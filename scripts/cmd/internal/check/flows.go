@@ -185,8 +185,11 @@ func (c *Checker) scenarioRuleIndex() map[string]map[string]bool {
 
 // checkFlowRuleVerification 强制 policy/invariant 与 scenario 或测试文件关联。
 func (c *Checker) checkFlowRuleVerification(rel string, doc map[string]any, scenarioRules map[string]map[string]bool) {
-	// contract-new 等局部夹具只拷贝 contracts/，没有测试工具链；与 enforcement gate 一样跳过。
 	if _, err := os.Stat(filepath.Join(c.root, "scripts/cmd")); err != nil {
+		if c.allowMissingRuleTests {
+			return
+		}
+		c.rulef("flow-rule-verified", "%s: test toolchain is missing; only contract fixtures may set AllowMissingRuleTests", rel)
 		return
 	}
 	for _, raw := range asList(doc["rules"]) {

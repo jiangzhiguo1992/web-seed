@@ -70,6 +70,17 @@ fields:
       - { name: next, type: _types.basics.string, required: false, pattern: '^([a-z][a-z0-9_]*|done)$', description: "下一步骤 ID；done 表示结束" }
       - { name: on_success, type: _types.basics.string, required: false, pattern: '^feature\.routes\.[a-z][a-z0-9_]*$', description: "成功后跳转的路由" }
 
+  - name: policy_targets
+    type: _types.structures.list<_types.structures.object>
+    required: false
+    min_items: 1
+    description: "policy.decision.target 的逻辑目标注册表；实体/字段必须真实存在"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$', description: "逻辑目标名，供 decision.target 引用" }
+      - { name: entity, type: _types.basics.string, required: true, pattern: '^data\.entities\.[a-z][a-z0-9_]*$', description: "目标实体" }
+      - { name: field, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "目标字段（json_name）" }
+      - { name: also, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.entities\.[a-z][a-z0-9_]*$', description: "同一逻辑目标对应的其他实体" }
+
   - name: rules
     type: _types.structures.list<_types.structures.object>
     required: true
@@ -107,8 +118,9 @@ rules:
   - { id: flow-rule-usage, text: "scope=ui 的流程中，每条规则必须被至少一个 step.rules 引用；scope=api 的流程不要求步骤引用", implemented_by: [ flow-rule-usage ] }
   - { id: flow-rule-verified, text: "kind=policy/invariant 必须有 verified_by；scenario 引用必须存在且该场景 rules 包含此规则；测试文件引用必须存在，policy 需在 policyExpectations、invariant 需在 invariantAssertions 中有对应键", implemented_by: [ flow-rule-verified ] }
   - { id: flow-refs, text: "entry 必须是存在的 feature.routes.*；步骤页面必须回指 route；规则 ID 必须以文件 ID 为前缀且全局唯一", implemented_by: [ flow-refs ] }
-  - { id: flow-rule-structure, text: "kind=constraint 必须有 entity/field/op/value 且不得有 assert/decision；entity 必须是存在的 data.entities.*，field 必须是该实体的非关系字段或基类列；kind=invariant 必须有 assert 且不得有 entity/field/op/value/decision；kind=policy 必须有非空 decision 且不得有 entity/field/op/value/assert；errors 必须是存在的 platform.errors.*；implemented_by 必须指向存在的 cap.services.*，非空由字段 min_items 保证", implemented_by: [ flow-rule-structure ] }
+  - { id: flow-rule-structure, text: "kind=constraint 必须有 entity/field/op/value 且不得有 assert/decision；entity 必须是存在的 data.entities.*，field 必须是该实体的非关系字段或基类列；kind=invariant 必须有 assert 且不得有 entity/field/op/value/decision；kind=policy 必须有非空 decision 且不得有 entity/field/op/value/assert；errors 必须是存在的 platform.errors.*；implemented_by 必须指向存在的 cap.services.*，非空由字段 min_items 保证；非 call 的 decision.target 必须由 policy_targets 注册", implemented_by: [ flow-rule-structure ] }
   - { id: flow-rule-value, text: "constraint 的 op/value 必须可判定：pattern 为非空合法正则且字段为 string；in/not_in 为非空标量列表；min_len/max_len 为非负整数且字段为 string；required/not_null 为布尔；eq/ne 为标量；gt/ge/lt/le 为数字且字段为数值或时间", implemented_by: [ flow-rule-value ] }
   - { id: flow-rule-dsl, text: "invariant.assert 与 policy.decision[].when 必须是 rulesdsl 可解析表达式；支持字段路径、字符串/数字/布尔/null、len()、比较、in/not in、&&/||/! 与括号", implemented_by: [ flow-rule-dsl ] }
   - { id: policy-decision, text: "policy.decision[].effect 必须合法；deny 必须有 error 且在 rule.errors 中；call 的 target 必须是存在的 cap.services.*；set/normalize/record/create/revoke 必须有 target；forbid 必须有 target 与 value∈(update,delete)；allow 不得带 error/target", implemented_by: [ policy-decision ] }
+  - { id: policy-target, text: "policy_targets 的 entity/field/also 必须指向存在的实体与字段；非 call 的 decision.target 必须在本流程 policy_targets 中注册", implemented_by: [ policy-target ] }
   - { id: flow-data-boundary, text: "features/pages 与 features/flows 不得引用 data.tables.* / data.queries.* / data.storage；只有 features/scenarios/** 允许引用 data.* 做持久化断言；flow.rules.constraint.entity 可引用 data.entities.*", implemented_by: [ flow-data-boundary ] }

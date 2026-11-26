@@ -10,6 +10,7 @@ do_not:
   - "不要在 handler 里手写验证码消费、重发或动作写入逻辑"
   - "账号状态规则与 lifecycle requires 必须由 service step 真正执行，不能只声明"
   - "密码强度只由 password_strength 规则约束，不在 handler 手写"
+
 scope: ui
 entry: feature.routes.login
 steps:
@@ -84,6 +85,20 @@ steps:
       - feature.flows.auth.auth_token_requires_active_account
       - feature.flows.auth.refresh_reuse_detection
     next: done
+
+policy_targets:
+  - id: auth.status
+    entity: data.entities.auth_email
+    field: status
+    also: [ data.entities.auth_phone ]
+  - id: auth.target
+    entity: data.entities.verification_body
+    field: auth_id
+  - id: verification_body
+    entity: data.entities.verification_body
+  - id: verification_action
+    entity: data.entities.verification_action
+
 rules:
   - id: feature.flows.auth.verification_one_time
     kind: policy

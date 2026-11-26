@@ -210,7 +210,7 @@ func copyContracts(t *testing.T, src, dst string) {
 	}
 }
 
-// TestScaffoldCheckRun 验证 contract-new 产物在 service 引用后能通过完整 check.Run。
+// TestScaffoldCheckRun 验证 contract-new 产物在 service 引用后能通过完整 check.RunWithOptions。
 func TestScaffoldCheckRun(t *testing.T) {
 	root, err := filepath.Abs("../../..")
 	if err != nil {
@@ -374,12 +374,12 @@ paths:
 		t.Fatalf("gen-graph write: %v", err)
 	}
 
-	if errs := check.Run(tmp); len(errs) != 0 {
-		t.Fatalf("check.Run failed:\n%s", strings.Join(errs, "\n"))
+	if errs := check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}); len(errs) != 0 {
+		t.Fatalf("check.RunWithOptions failed:\n%s", strings.Join(errs, "\n"))
 	}
 }
 
-// TestTypeVocabularyCrossFileCheckRun 验证完整 check.Run 下两个文件引用同一缺失类型都会报错，不跨文件去重。
+// TestTypeVocabularyCrossFileCheckRun 验证完整 check.RunWithOptions 下两个文件引用同一缺失类型都会报错，不跨文件去重。
 func TestTypeVocabularyCrossFileCheckRun(t *testing.T) {
 	root, err := filepath.Abs("../../..")
 	if err != nil {
@@ -393,7 +393,7 @@ func TestTypeVocabularyCrossFileCheckRun(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	errs := check.Run(tmp)
+	errs := check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true})
 	var hits []string
 	for _, e := range errs {
 		if strings.Contains(e, "[schema.type-vocabulary]") && strings.Contains(e, "zz_probe_") {
@@ -439,7 +439,7 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if errs := check.Run(tmp); len(errs) != 0 {
+	if errs := check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}); len(errs) != 0 {
 		t.Fatalf("feature.pages scaffold check failed:\n%s", strings.Join(errs, "\n"))
 	}
 }

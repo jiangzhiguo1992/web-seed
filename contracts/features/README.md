@@ -61,6 +61,7 @@ features.routes / features.pages / features.flows ✗ data.tables / data.queries
 - 每个 ui step 必须有 `page` / `action` / `rules`；`action` 必须存在于该页面；`rules` 必须属于本 flow
 - ui flow 的每条规则必须被至少一个 step 引用；不能写"只声明不挂步骤"的规则
 - `constraint` 必须有 `entity` / `field` / `op` / `value`；`invariant` 必须有可执行的 `assert`；`policy` 必须有非空 `decision`（`rulesdsl` 条件 + 结构化 effect：deny/allow/call/set/normalize/record/create/revoke/forbid）
+- 非 `call` 的 `decision.target` 必须先在 `policy_targets` 注册；注册项必须指向真实存在的 `data.entities.*` / 字段（`also` 可列同义实体）
 - `implemented_by` 只能指向 `cap.services.*`；规则用 `errors` 声明错误码，实现 service 必须覆盖
 - `policy` / `invariant` 必须有 `verified_by`：指向一个 `scenario.http.*`（该场景 `rules` 包含此规则）或 `scripts/cmd/internal/check/*_test.go`（`policy` 必须作为 `policyExpectations` 的键，`invariant` 必须作为 `invariantAssertions` 的键；其他 checker 测试可用 `mustContainRule` / `[rule-id]`）；否则 `contract-check` 报 `flow-rule-verified`
 - 不要写散文式规则；policy 不再接受 `given/when/then`，必须写成 `decision` 决策表

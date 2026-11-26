@@ -9,6 +9,7 @@ stability: draft
 do_not:
   - "字典只表达展示选项；不要在这里写业务分支规则"
   - "name 允许重复；只有 code 全局唯一且不可变"
+
 scope: api
 steps: [ ]
 rules:

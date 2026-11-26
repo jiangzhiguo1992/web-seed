@@ -19,6 +19,7 @@ func (c *Checker) checkRuleDoc(doc map[string]any, rel string, schema *Schema, s
 	if fileID != want {
 		c.rulef("flow-refs", "%s: id %q must be %q", rel, fileID, want)
 	}
+	targets := c.policyTargets(doc, rel)
 	seen := map[string]bool{}
 	for _, raw := range asList(doc["rules"]) {
 		item, _ := asMap(raw)
@@ -114,10 +115,14 @@ func (c *Checker) checkRuleDoc(doc map[string]any, rel string, schema *Schema, s
 				case "set", "normalize", "record", "create", "revoke":
 					if target == "" {
 						c.rulef("policy-decision", "%s: %s %s requires target", rel, where, effect)
+					} else if !targets[target] {
+						c.rulef("policy-target", "%s: %s target %q is not declared in policy_targets", rel, where, target)
 					}
 				case "forbid":
 					if target == "" {
 						c.rulef("policy-decision", "%s: %s forbid requires target", rel, where)
+					} else if !targets[target] {
+						c.rulef("policy-target", "%s: %s target %q is not declared in policy_targets", rel, where, target)
 					}
 					op, _ := value.(string)
 					if op != "update" && op != "delete" {
@@ -259,4 +264,53 @@ func ruleDeclaresError(rule map[string]any, code string) bool {
 		}
 	}
 	return false
+}
+
+// policyTargets 建立 flow.policy_targets 注册表，并校验实体/字段真实存在。
+func (c *Checker) policyTargets(doc map[string]any, rel string) map[string]bool {
+	targets := map[string]bool{}
+	validate := func(where, entity, field string) {
+		if entity == "" {
+			c.rulef("policy-target", "%s: %s requires entity", rel, where)
+			return
+		}
+		ent := c.entities[entity]
+		if ent == nil {
+			c.rulef("policy-target", "%s: %s unknown entity %s", rel, where, entity)
+			return
+		}
+		if field == "" {
+			return
+		}
+		f := findEntityFieldByJSONName(ent, field)
+		if f == nil {
+			f = findEntityField(ent, field)
+		}
+		if f == nil && !isBaseColumn(field) {
+			c.rulef("policy-target", "%s: %s field %s not found on %s", rel, where, field, entity)
+		}
+	}
+	for i, raw := range asList(doc["policy_targets"]) {
+		item, _ := asMap(raw)
+		id, _ := item["id"].(string)
+		where := fmt.Sprintf("policy_targets[%d] %s", i, id)
+		if id == "" {
+			c.rulef("policy-target", "%s: %s requires id", rel, where)
+			continue
+		}
+		if targets[id] {
+			c.rulef("policy-target", "%s: duplicate target %s", rel, id)
+		}
+		entity, _ := item["entity"].(string)
+		field, _ := item["field"].(string)
+		validate(where, entity, field)
+		for _, rawAlso := range asList(item["also"]) {
+			also, _ := rawAlso.(string)
+			if also != "" {
+				validate(where+" also", also, field)
+			}
+		}
+		targets[id] = true
+	}
+	return targets
 }

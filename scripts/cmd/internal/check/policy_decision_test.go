@@ -93,3 +93,75 @@ func TestPolicyDecisionRules(t *testing.T) {
 		})
 	}
 }
+
+func TestPolicyTargetRules(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "feature.flows")
+	rel := "contracts/features/flows/x.yaml"
+	c := &Checker{
+		root:       root,
+		errCodeSet: map[string]bool{"COMMON_INTERNAL": true},
+		entities: map[string]*entityInfo{
+			"data.entities.x": {ID: "data.entities.x", Fields: []entityFieldInfo{{JSONName: "status", Name: "Status"}}},
+		},
+	}
+	doc := func(targets, target string) string {
+		return `id: feature.flows.x
+summary: "x"
+owner_module: x
+schema_version: 1
+stability: draft
+do_not: []
+scope: api
+steps: [ ]
+` + targets + `
+rules:
+  - id: feature.flows.x.p1
+    kind: policy
+    summary: "p"
+    errors: [ platform.errors.COMMON_INTERNAL ]
+    decision:
+      - when: "true"
+        effect: set
+        target: ` + target + `
+    implemented_by: [ cap.services.x.create ]
+`
+	}
+	validTargets := `policy_targets:
+  - id: x.status
+    entity: data.entities.x
+    field: status`
+	cases := []struct {
+		name    string
+		targets string
+		target  string
+		want    bool
+	}{
+		{"registered", validTargets, "x.status", false},
+		{"unregistered", validTargets, "x.missing", true},
+		{"unknown entity", `policy_targets:
+  - id: x.status
+    entity: data.entities.missing
+    field: status`, "x.status", true},
+		{"unknown field", validTargets, "x.missing", true},
+	}
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			writeCapFile(t, root, rel, doc(tc.targets, tc.target))
+			d, err := loadYAML(filepath.Join(root, rel))
+			if err != nil {
+				t.Fatal(err)
+			}
+			c.errs = nil
+			c.checkRuleDoc(d, rel, schema, map[string]bool{"cap.services.x.create": true})
+			got := strings.Contains(strings.Join(c.errs, "\n"), "policy-target")
+			if got != tc.want {
+				t.Fatalf("policy-target = %v, want %v: %s", got, tc.want, strings.Join(c.errs, "\n"))
+			}
+			if tc.want {
+				mustContainRule(t, c.errs, "policy-target")
+			}
+		})
+	}
+}

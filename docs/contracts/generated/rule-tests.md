@@ -181,12 +181,13 @@
 | feature.flows | flow-structure | flow-structure | 1 | 0 |
 | feature.flows | flow-step | flow-step | 1 | 0 |
 | feature.flows | flow-rule-usage | flow-rule-usage | 1 | 0 |
-| feature.flows | flow-rule-verified | flow-rule-verified | 3 | 0 |
+| feature.flows | flow-rule-verified | flow-rule-verified | 4 | 0 |
 | feature.flows | flow-refs | flow-refs | 2 | 1 |
 | feature.flows | flow-rule-structure | flow-rule-structure | 1 | 1 |
 | feature.flows | flow-rule-value | flow-rule-value | 1 | 0 |
 | feature.flows | flow-rule-dsl | flow-rule-dsl | 1 | 1 |
 | feature.flows | policy-decision | policy-decision | 0 | 1 |
+| feature.flows | policy-target | policy-target | 1 | 1 |
 | feature.flows | flow-data-boundary | flow-data-boundary | 1 | 0 |
 | feature.pages | page-structure | page-structure | 0 | 1 |
 | feature.pages | page-params | page-params | 2 | 0 |

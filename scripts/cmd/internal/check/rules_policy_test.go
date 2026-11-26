@@ -755,3 +755,142 @@ func TestPolicyDecisionExpressionsEvaluate(t *testing.T) {
 		}
 	}
 }
+
+// policyBaseEnv 提供 policy decision 的完整符号环境；每个用例复制一份后再改字段。
+func policyBaseEnv() rulesdsl.Env {
+	return rulesdsl.Env{
+		"request":                 map[string]any{"number": "ACC-0001"},
+		"existing_active_numbers": []any{"ACC-0001"},
+		"current_user":            map[string]any{"is_admin": false, "id": "u1"},
+		"target_account":          map[string]any{"user_id": "u2", "status": "active", "deleted_at": nil, "missing": false, "deleted": false},
+		"target":                  map[string]any{"missing": false},
+		"auth":                    map[string]any{"account_id": "a1", "status": "verified", "changed": false, "missing": false, "disabled": false, "target": "t1"},
+		"auth_pwd":                map[string]any{"status": "verified", "failed_login_count": 0},
+		"auth_contact":            map[string]any{"status": "verified"},
+		"verification":            map[string]any{"account_id": "a1", "consumed_at": nil, "status": "pending", "expire_at": "2027-01-01", "attempt_count": 0, "purpose": "login", "verified": true, "pending_exists": false, "result": nil},
+		"verification_action":     map[string]any{"exists": false},
+		"old_token":               map[string]any{"revoked_at": nil},
+		"phone":                   map[string]any{"is_e164": true},
+		"email":                   map[string]any{"is_lowercase": true},
+		"password":                "long-enough-password",
+		"now":                     "2026-01-01",
+		"auth_policy": map[string]any{
+			"verification": map[string]any{"max_attempts": 5},
+			"password":     map[string]any{"max_attempts": 5, "min_length": 12},
+		},
+	}
+}
+
+func setPolicyEnv(env rulesdsl.Env, path string, value any) {
+	if path == "" {
+		return
+	}
+	parts := strings.Split(path, ".")
+	current := map[string]any(env)
+	for _, part := range parts[:len(parts)-1] {
+		next, ok := current[part].(map[string]any)
+		if !ok {
+			next = map[string]any{}
+			current[part] = next
+		}
+		current = next
+	}
+	current[parts[len(parts)-1]] = value
+}
+
+// TestPolicyDecisionTruthTablesAll 为每条 policy 的 decision[0] 固定一个真值；
+// 现有 5 条复杂 policy 的双向真值表在 TestPolicyDecisionTruthTables。
+func TestPolicyDecisionTruthTablesAll(t *testing.T) {
+	type tc struct {
+		id    string
+		path  string
+		value any
+		want  bool
+	}
+	cases := []tc{
+		{"feature.flows.account.number_unique", "request.number", "ACC-9999", false},
+		{"feature.flows.account.self_only", "current_user.id", "u2", false},
+		{"feature.flows.account.deleted_cannot_modify", "", nil, false},
+		{"feature.flows.account.delete_revokes_auth", "", nil, true},
+		{"feature.flows.account.activate_requires_pending_or_suspended", "target_account.status", "pending", false},
+		{"feature.flows.account.suspend_requires_active", "", nil, false},
+		{"feature.flows.auth.verification_one_time", "", nil, false},
+		{"feature.flows.auth.verification_expiry", "", nil, false},
+		{"feature.flows.auth.verification_attempts", "", nil, false},
+		{"feature.flows.auth.verification_auth_binding", "", nil, false},
+		{"feature.flows.auth.auth_login_requires_verified", "", nil, false},
+		{"feature.flows.auth.auth_login_rejects_pending_account", "", nil, false},
+		{"feature.flows.auth.auth_login_rejects_suspended_account", "", nil, false},
+		{"feature.flows.auth.auth_login_rejects_deleted_account", "", nil, false},
+		{"feature.flows.auth.auth_binding_rejects_suspended_account", "", nil, false},
+		{"feature.flows.auth.auth_binding_rejects_deleted_account", "", nil, false},
+		{"feature.flows.auth.auth_token_requires_active_account", "", nil, false},
+		{"feature.flows.auth.refresh_reuse_detection", "", nil, false},
+		{"feature.flows.auth.verification_purpose_status", "", nil, false},
+		{"feature.flows.auth.verification_auth_change", "", nil, false},
+		{"feature.flows.auth.verification_resend", "", nil, false},
+		{"feature.flows.auth.verification_target_normalization", "", nil, false},
+		{"feature.flows.auth.verification_no_enumeration", "", nil, false},
+		{"feature.flows.auth.verification_account_active", "", nil, false},
+		{"feature.flows.auth.verification_register_account", "", nil, false},
+		{"feature.flows.auth.verification_success_sets_verified", "", nil, false},
+		{"feature.flows.auth.verification_action_recorded", "", nil, false},
+		{"feature.flows.auth.verification_action_append_only", "", nil, false},
+		{"feature.flows.auth.login_lockout", "", nil, false},
+		{"feature.flows.auth.password_strength", "", nil, false},
+		{"feature.flows.account.number_unique", "", nil, true},
+		{"feature.flows.account.self_only", "", nil, true},
+		{"feature.flows.account.deleted_cannot_modify", "target_account.deleted_at", "2026-01-01", true},
+		{"feature.flows.account.activate_requires_pending_or_suspended", "", nil, true},
+		{"feature.flows.account.suspend_requires_active", "target_account.status", "suspended", true},
+		{"feature.flows.auth.verification_one_time", "verification.consumed_at", "2026-01-01", true},
+		{"feature.flows.auth.verification_expiry", "verification.expire_at", "2025-01-01", true},
+		{"feature.flows.auth.verification_attempts", "verification.attempt_count", 5, true},
+		{"feature.flows.auth.verification_auth_binding", "auth.account_id", "a2", true},
+		{"feature.flows.auth.auth_login_requires_verified", "auth_pwd.status", "pending", true},
+		{"feature.flows.auth.auth_login_rejects_pending_account", "target_account.status", "pending", true},
+		{"feature.flows.auth.auth_login_rejects_suspended_account", "target_account.status", "suspended", true},
+		{"feature.flows.auth.auth_login_rejects_deleted_account", "target_account.status", "deleted", true},
+		{"feature.flows.auth.auth_binding_rejects_suspended_account", "target_account.status", "suspended", true},
+		{"feature.flows.auth.auth_binding_rejects_deleted_account", "target_account.status", "deleted", true},
+		{"feature.flows.auth.auth_token_requires_active_account", "target_account.status", "pending", true},
+		{"feature.flows.auth.refresh_reuse_detection", "old_token.revoked_at", "2026-01-01", true},
+		{"feature.flows.auth.verification_purpose_status", "auth.status", "pending", true},
+		{"feature.flows.auth.verification_auth_change", "auth.changed", true, true},
+		{"feature.flows.auth.verification_resend", "verification.pending_exists", true, true},
+		{"feature.flows.auth.verification_target_normalization", "phone.is_e164", false, true},
+		{"feature.flows.auth.verification_no_enumeration", "target.missing", true, true},
+		{"feature.flows.auth.verification_account_active", "target_account.missing", true, true},
+		{"feature.flows.auth.verification_register_account", "verification", map[string]any{"purpose": "register", "account_id": nil}, true},
+		{"feature.flows.auth.verification_success_sets_verified", "verification.purpose", "register", true},
+		{"feature.flows.auth.verification_action_recorded", "verification.result", "success", true},
+		{"feature.flows.auth.verification_action_append_only", "verification_action.exists", true, true},
+		{"feature.flows.auth.login_lockout", "auth_pwd.failed_login_count", 5, true},
+		{"feature.flows.auth.password_strength", "password", "short", true},
+	}
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.id, func(t *testing.T) {
+			rule, err := loadPolicyRule(tc.id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(rule.Decision) == 0 {
+				t.Fatalf("policy %s has no decision", tc.id)
+			}
+			env := policyBaseEnv()
+			setPolicyEnv(env, tc.path, tc.value)
+			v, err := rulesdsl.Eval(rule.Decision[0].When, env)
+			if err != nil {
+				t.Fatalf("eval %s: %v", rule.Decision[0].When, err)
+			}
+			got, ok := v.(bool)
+			if !ok {
+				t.Fatalf("eval %s = %T, want bool", rule.Decision[0].When, v)
+			}
+			if got != tc.want {
+				t.Fatalf("eval %s = %v, want %v", rule.Decision[0].When, got, tc.want)
+			}
+		})
+	}
+}

@@ -75,6 +75,7 @@ rules:
 - `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.<rule>`；`implemented_by` 由 `make gen-graph` 写回。
 - `policy` / `invariant` 必须有 `verified_by`：指向一个 `scenario.http.*`（且该场景 `rules` 包含此规则）或一个 `scripts/cmd/internal/check/*_test.go`（`policy` 必须作为 `policyExpectations` 的键，`invariant` 必须作为 `invariantAssertions` 的键；其他 checker 测试可用 `mustContainRule` / `[rule-id]`）。
 - `policy.decision` 每项是 `when`（rulesdsl）+ `effect`；`deny` 必须有 `error`，`call` 的 `target` 必须是存在的 `cap.services.*`，`set`/`normalize`/`record`/`create`/`revoke`/`forbid` 必须有 `target`。policy 不再接受 `given/when/then`。
+- 非 `call` 的 `decision.target` 必须先在 `policy_targets` 注册；注册项必须指向真实存在的 `data.entities.*` / 字段，`also` 用于同一逻辑目标的其他实体。
 - `invariant.assert` 必须是 `rulesdsl` 可解析表达式；`make contract-check` 会解析，`make test-rules` 会用真值表执行。
 
 ### 2.2 page 结构

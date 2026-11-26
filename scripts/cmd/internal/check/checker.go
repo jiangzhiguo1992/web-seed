@@ -103,11 +103,22 @@ type Checker struct {
 	propertyKeys             []contractspec.Field
 	valueTypes               contractspec.ValueTypes
 	strictHTTP               bool
+	allowMissingRuleTests    bool
+}
+
+// Options 控制只在契约夹具中使用的校验豁免；生产 contract-check 使用零值。
+type Options struct {
+	AllowMissingRuleTests bool
 }
 
 // Run 执行全部契约校验并返回错误列表。
 func Run(root string) []string {
-	c := &Checker{root: root, strictHTTP: true}
+	return RunWithOptions(root, Options{})
+}
+
+// RunWithOptions 供 contract-new 等局部夹具显式关闭测试工具链依赖。
+func RunWithOptions(root string, opts Options) []string {
+	c := &Checker{root: root, strictHTTP: true, allowMissingRuleTests: opts.AllowMissingRuleTests}
 	c.run()
 	return c.errs
 }

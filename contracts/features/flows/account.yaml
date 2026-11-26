@@ -9,6 +9,7 @@ do_not:
   - "account 只关心业务主体；密码/手机/邮箱/令牌规则在 feature.flows.auth"
   - "不要在 handler/service 里手写编号格式或归属校验"
   - "不要在本文件写密码强度规则（见 platform/security/auth_policy）"
+
 scope: ui
 entry: feature.routes.account_list
 steps:

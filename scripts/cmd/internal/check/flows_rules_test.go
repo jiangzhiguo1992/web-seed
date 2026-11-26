@@ -312,3 +312,24 @@ var policyExpectations = map[string]struct{}{"feature.flows.x.p1": {}}
 		t.Fatalf("registered policy still reported: %s", got)
 	}
 }
+
+func TestFlowRuleVerificationRequiresToolchain(t *testing.T) {
+	root := t.TempDir()
+	doc := map[string]any{
+		"rules": []any{map[string]any{
+			"id":          "feature.flows.x.p1",
+			"kind":        "policy",
+			"decision":    []any{map[string]any{"when": "true", "effect": "allow"}},
+			"verified_by": []any{"scripts/cmd/internal/check/fake_test.go"},
+		}},
+	}
+	c := &Checker{root: root}
+	c.checkFlowRuleVerification("x.yaml", doc, nil)
+	mustContainRule(t, c.errs, "flow-rule-verified")
+
+	c = &Checker{root: root, allowMissingRuleTests: true}
+	c.checkFlowRuleVerification("x.yaml", doc, nil)
+	if len(c.errs) != 0 {
+		t.Fatalf("fixture opt-in should skip toolchain requirement: %v", c.errs)
+	}
+}

@@ -9,6 +9,7 @@ stability: draft
 do_not:
   - "附件只表达对象元数据；不要在这里写对象存储 ACL 或签名策略"
   - "owner_table_name + owner_id 是多态引用，必须由服务层校验"
+
 scope: api
 steps: [ ]
 rules:
