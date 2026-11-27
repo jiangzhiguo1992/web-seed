@@ -22,7 +22,6 @@ import (
 // Doc 是 _styles.yaml 的严格解析结果。
 type Doc struct {
 	ID            string              `yaml:"id"`
-	SchemaVersion int                 `yaml:"schema_version"`
 	Summary       string              `yaml:"summary"`
 	Sources       []string            `yaml:"sources"`
 	Primitives    map[string]any      `yaml:"primitives"`

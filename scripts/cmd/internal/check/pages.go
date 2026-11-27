@@ -8,11 +8,18 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"gopkg.in/yaml.v3"
 )
+
+// widgetIdentifierRe 与 feature.pages 的 page/template 标识符约束保持一致。
+var widgetIdentifierRe = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+
+// widgetGroupOrder 是注册表的固定分组顺序；文档与测试以此为唯一组清单。
+var widgetGroupOrder = []string{"page", "layout", "navigation", "input", "display", "feedback", "action"}
 
 // pageCallInfo 是页面动作的一次 service/HTTP 调用。
 type pageCallInfo struct {
@@ -57,6 +64,8 @@ type pageWidgetInfo struct {
 	Fields     []string
 	Field      string
 	Data       string
+	X          string
+	Series     []string
 	Source     string
 	RowActions []string
 	AuxActions []string
@@ -103,11 +112,19 @@ type widgetGroupSpec struct {
 	Widgets     []widgetSpec `yaml:"widgets"`
 }
 
+// widgetTemplateSpec 是页面模板：requires 的 widget 类型必须出现，forbids 的不得出现。
+type widgetTemplateSpec struct {
+	Name        string   `yaml:"name"`
+	Description string   `yaml:"description"`
+	Requires    []string `yaml:"requires"`
+	Forbids     []string `yaml:"forbids"`
+}
+
 type widgetRegistryDoc struct {
-	ID            string            `yaml:"id"`
-	SchemaVersion int               `yaml:"schema_version"`
-	Styles        string            `yaml:"styles"`
-	Groups        []widgetGroupSpec `yaml:"groups"`
+	ID        string               `yaml:"id"`
+	Styles    string               `yaml:"styles"`
+	Groups    []widgetGroupSpec    `yaml:"groups"`
+	Templates []widgetTemplateSpec `yaml:"templates"`
 }
 
 func (c *Checker) checkFeaturePages() {
@@ -119,6 +136,9 @@ func (c *Checker) checkFeaturePages() {
 	c.checkTargets(schema)
 	c.checkRules(schema)
 	c.loadWidgetRegistry()
+	if c.widgetRegistryErr {
+		return
+	}
 	c.loadPageIndex()
 	lifecycleIDs, lifecycleActions, lifecycleStates := c.pageLifecycleIndex()
 	serviceIDs := c.pageServiceIndex()
@@ -159,6 +179,7 @@ func (c *Checker) checkFeaturePages() {
 		c.checkPageActionLifecycle(rel, doc)
 		c.checkPageFieldRefs(rel, doc)
 		c.checkPageWidgets(rel, doc, pi)
+		c.checkPageTemplate(rel, doc, pi)
 		c.checkPageCommands(rel, doc)
 		c.checkPageTabs(rel, doc)
 		c.checkPageActionEffects(rel, doc, pi, routeIDs)
@@ -170,10 +191,16 @@ func (c *Checker) checkFeaturePages() {
 
 // loadWidgetRegistry 解析 _meta/_widgets.yaml；注册表不进入 contract 实例扫描。
 func (c *Checker) loadWidgetRegistry() {
+	if c.widgetRegistryLoaded {
+		return
+	}
+	c.widgetRegistryLoaded = true
 	c.widgetRegistry = map[string]widgetSpec{}
+	c.widgetTemplates = map[string]widgetTemplateSpec{}
 	path := filepath.Join(c.root, "contracts/_meta/_widgets.yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
+		c.widgetRegistryErr = true
 		c.rulef("schema.load", "load widget registry: %v", err)
 		return
 	}
@@ -181,21 +208,22 @@ func (c *Checker) loadWidgetRegistry() {
 	dec.KnownFields(true)
 	var doc widgetRegistryDoc
 	if err := dec.Decode(&doc); err != nil {
+		c.widgetRegistryErr = true
 		c.rulef("schema.load", "contracts/_meta/_widgets.yaml: %v", err)
 		return
 	}
 	if doc.ID != "meta.widgets" {
 		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: id must be meta.widgets, got %q", doc.ID)
 	}
-	if doc.SchemaVersion != 1 {
-		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: schema_version must be 1")
-	}
 	if strings.TrimSpace(doc.Styles) == "" {
 		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: styles must not be empty")
 	} else if _, err := os.Stat(filepath.Join(c.root, doc.Styles)); err != nil {
 		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: styles %s does not exist", doc.Styles)
 	}
-	groupNames := map[string]bool{"page": true, "layout": true, "navigation": true, "input": true, "display": true, "feedback": true, "action": true}
+	groupNames := map[string]bool{}
+	for _, name := range widgetGroupOrder {
+		groupNames[name] = true
+	}
 	fieldModes := map[string]bool{"none": true, "one": true, "many": true}
 	seenGroups := map[string]bool{}
 	seenWidgets := map[string]bool{}
@@ -225,6 +253,7 @@ func (c *Checker) loadWidgetRegistry() {
 			}
 			if seenWidgets[w.Name] {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: duplicate widget %s", w.Name)
+				continue
 			}
 			seenWidgets[w.Name] = true
 			widgetGroup[w.Name] = group.Name
@@ -243,10 +272,94 @@ func (c *Checker) loadWidgetRegistry() {
 			c.widgetRegistry[w.Name] = w
 		}
 	}
+	for _, name := range widgetGroupOrder {
+		if !seenGroups[name] {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: missing group %s", name)
+		}
+	}
 	if _, ok := c.widgetRegistry["page"]; !ok {
 		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: page widget is required")
 	} else if widgetGroup["page"] != "page" {
 		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: page widget must belong to group page, got %q", widgetGroup["page"])
+	}
+	if len(doc.Templates) == 0 {
+		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: templates must not be empty")
+	}
+	seenTemplates := map[string]bool{}
+	for _, template := range doc.Templates {
+		if strings.TrimSpace(template.Name) == "" {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template name must not be empty")
+			continue
+		}
+		if !widgetIdentifierRe.MatchString(template.Name) {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template name %q must match ^[a-z][a-z0-9_]*$", template.Name)
+			continue
+		}
+		if seenTemplates[template.Name] {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: duplicate template %s", template.Name)
+			continue
+		}
+		seenTemplates[template.Name] = true
+		if strings.TrimSpace(template.Description) == "" {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s missing description", template.Name)
+		}
+		required := map[string]bool{}
+		for _, name := range template.Requires {
+			if name == "page" {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s must not require page root", template.Name)
+			}
+			if _, ok := c.widgetRegistry[name]; !ok {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s requires unknown widget %s", template.Name, name)
+			}
+			if required[name] {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s repeats required widget %s", template.Name, name)
+			}
+			required[name] = true
+		}
+		forbidden := map[string]bool{}
+		for _, name := range template.Forbids {
+			if name == "page" {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s must not forbid page root", template.Name)
+			}
+			if _, ok := c.widgetRegistry[name]; !ok {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s forbids unknown widget %s", template.Name, name)
+			}
+			if required[name] {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s both requires and forbids widget %s", template.Name, name)
+			}
+			if forbidden[name] {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s repeats forbidden widget %s", template.Name, name)
+			}
+			forbidden[name] = true
+		}
+		c.widgetTemplates[template.Name] = template
+	}
+}
+
+// checkPageTemplate 校验页面模板的 requires/forbids 组合约束。
+func (c *Checker) checkPageTemplate(rel string, doc map[string]any, pi *pageInfo) {
+	name, _ := doc["template"].(string)
+	if name == "" {
+		return
+	}
+	template, ok := c.widgetTemplates[name]
+	if !ok {
+		c.rulef("page-template", "%s: template %q is not registered in _meta/_widgets.yaml", rel, name)
+		return
+	}
+	counts := map[string]int{}
+	for _, widget := range pi.Widgets {
+		counts[widget.Widget]++
+	}
+	for _, required := range template.Requires {
+		if counts[required] == 0 {
+			c.rulef("page-template", "%s: template %s requires widget %s", rel, name, required)
+		}
+	}
+	for _, forbidden := range template.Forbids {
+		if counts[forbidden] > 0 {
+			c.rulef("page-template", "%s: template %s forbids widget %s", rel, name, forbidden)
+		}
 	}
 }
 
@@ -350,6 +463,8 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 			Variant:    stringValue(item["variant"]),
 			Field:      stringValue(item["field"]),
 			Data:       stringValue(item["data"]),
+			X:          stringValue(item["x"]),
+			Series:     stringList(item["series"]),
 			Source:     stringValue(item["source"]),
 			Fields:     stringList(item["fields"]),
 			RowActions: stringList(item["row_actions"]),
@@ -610,6 +725,21 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 			}
 			c.checkDataColumns(where, pi, w.Data, w.Fields, fieldPlaced)
 			dataUsed[w.Data] = true
+		case "chart":
+			if w.Data == "" || w.X == "" || len(w.Series) == 0 {
+				c.rulef("page-widget-shape", "%s: chart requires data, x and series", where)
+			}
+			for _, series := range w.Series {
+				if series == w.X {
+					c.rulef("page-widget-shape", "%s: chart x %s must not also be a series", where, w.X)
+				}
+			}
+			columns := append([]string{}, w.Series...)
+			if w.X != "" {
+				columns = append([]string{w.X}, columns...)
+			}
+			c.checkDataColumns(where, pi, w.Data, columns, fieldPlaced)
+			dataUsed[w.Data] = true
 		case "pagination":
 			paginationCount++
 			if w.Data == "" {
@@ -659,7 +789,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 	}
 	for key := range pi.Data {
 		if !dataUsed[key] {
-			c.rulef("page-widget-shape", "%s: data key %s is not consumed by any table/detail/pagination widget", rel, key)
+			c.rulef("page-widget-shape", "%s: data key %s is not consumed by any table/detail/pagination/chart widget", rel, key)
 		}
 	}
 	if len(pi.Filters) > 0 && filterCount != 1 {

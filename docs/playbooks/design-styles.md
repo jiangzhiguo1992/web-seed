@@ -49,15 +49,17 @@ targets: [opencode, claude, cursor]
 | 主题角色（surface / text / border / action / feedback） | `semantic.color.*`，值必须是引用 |
 | 亮色 / 暗色 / 高对比度 / 高对比度暗色覆盖 | `themes.*.overrides` |
 | 组件视觉 | `recipes.<widget>`，variant 必须与 `_widgets.yaml` 完全一致 |
+| 网格列数 | `recipes.grid` 的 `grid-columns`（auto/1/2/3/4）；auto 使用 `size.grid.min` 自适应 |
+| 图表系列色 | `semantic.color.chart.1-8` 由 Chart 组件通过 CSS 变量消费；采用 `chart` widget 时计入采用闭包 |
 | 组件内部结构（表头 / 行 / 页码 / 对话框头尾） | `recipes.<widget>.parts`，selector 只允许简单后代选择器 |
 | 输入控件 | `controls.*` + `field_controls`（列表项 `{ widget, control }`） |
 | 字段展示模式（badge / code / link / date…） | `field_renders.*`，键必须与 `feature.pages.ui.fields[].render` 一致 |
 | 文本样式 | `text_styles.*` |
 | 对比度 / 焦点 / 目标尺寸 / 动效降级 | `a11y.*` |
 
-新增 widget 的顺序：先在 `_widgets.yaml` 的对应 group（page/layout/navigation/input/display/feedback/action）注册，再补 `recipes.<widget>`；新增 variant 的顺序：先改 `_widgets.yaml`，再补 recipe variant。checker 会双向对账。
+新增 widget 的顺序：先在 `_widgets.yaml` 的对应 group 注册，再补 `recipes.<widget>`；新增 variant 的顺序：先改 `_widgets.yaml`，再补 recipe variant。checker 会双向对账。
 
-> 页面模板（列表页/详情页/表单页）不是独立 widget：`page` 是唯一根节点，模板由 `page` + `layout` 区域 + 组合 widget 表达；注册表只登记可复用的积木。
+> 页面模板不是独立 widget 类型：`page` 是唯一根节点，模板在 `_widgets.yaml` 的 `templates` 登记 requires/forbids，由 `feature.pages.template` 引用；注册表只登记可复用的积木与组合约束。
 
 ---
 

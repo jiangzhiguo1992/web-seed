@@ -1350,6 +1350,7 @@ type pageFileScaffold struct {
 	Stability     string               `yaml:"stability"`
 	DoNot         []string             `yaml:"do_not"`
 	Page          string               `yaml:"page"`
+	Template      string               `yaml:"template"`
 	Route         any                  `yaml:"route"`
 	UI            pageUIScaffold       `yaml:"ui"`
 	Actions       map[string]any       `yaml:"actions,omitempty"`
@@ -1425,7 +1426,7 @@ func RenderPage(s *Schema, name, summary string) ([]byte, error) {
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "schema_version": true, "stability": true,
-		"do_not": true, "page": true, "route": true, "data": true, "ui": true,
+		"do_not": true, "page": true, "template": true, "route": true, "data": true, "ui": true,
 		"actions": true, "layout": true, "analytics": true, "security": true,
 	}, "feature.pages"); err != nil {
 		return nil, err
@@ -1480,6 +1481,7 @@ func RenderPage(s *Schema, name, summary string) ([]byte, error) {
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		Page:          name,
+		Template:      "empty",
 		Route:         nil,
 		UI: pageUIScaffold{
 			Widgets: []pageWidgetScaffold{

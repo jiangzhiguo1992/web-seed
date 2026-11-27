@@ -134,6 +134,7 @@
 | `size.avatar.lg` | `dimension` | `40px` |
 | `size.avatar.md` | `dimension` | `32px` |
 | `size.avatar.sm` | `dimension` | `24px` |
+| `size.chart.height` | `dimension` | `320px` |
 | `size.container.dialog` | `dimension` | `560px` |
 | `size.container.form` | `dimension` | `480px` |
 | `size.container.page` | `dimension` | `1200px` |
@@ -145,6 +146,7 @@
 | `size.control.xl` | `dimension` | `48px` |
 | `size.control.xs` | `dimension` | `24px` |
 | `size.full` | `dimension` | `100%` |
+| `size.grid.min` | `dimension` | `160px` |
 | `size.icon.lg` | `dimension` | `24px` |
 | `size.icon.md` | `dimension` | `20px` |
 | `size.icon.sm` | `dimension` | `16px` |
@@ -219,6 +221,14 @@
 | `semantic.color.border.focus` | `color` | `#60a5fa` | `#2563eb` |
 | `semantic.color.border.strong` | `color` | `#64748b` | `#64748b` |
 | `semantic.color.border.subtle` | `color` | `#1e293b` | `#f1f5f9` |
+| `semantic.color.chart.1` | `color` | `#60a5fa` | `#2563eb` |
+| `semantic.color.chart.2` | `color` | `#4ade80` | `#16a34a` |
+| `semantic.color.chart.3` | `color` | `#fbbf24` | `#d97706` |
+| `semantic.color.chart.4` | `color` | `#f87171` | `#dc2626` |
+| `semantic.color.chart.5` | `color` | `#a78bfa` | `#7c3aed` |
+| `semantic.color.chart.6` | `color` | `#22d3ee` | `#0891b2` |
+| `semantic.color.chart.7` | `color` | `#f472b6` | `#db2777` |
+| `semantic.color.chart.8` | `color` | `#9ca3af` | `#4b5563` |
 | `semantic.color.feedback.danger.bg` | `color` | `#450a0a` | `#fef2f2` |
 | `semantic.color.feedback.danger.border` | `color` | `#991b1b` | `#fecaca` |
 | `semantic.color.feedback.danger.fg` | `color` | `#fca5a5` | `#b91c1c` |
@@ -292,10 +302,11 @@
 | `badge` | false | danger, default, info, success, warning |  |  |  |
 | `breadcrumb` | false | default |  |  | item |
 | `button` | true | danger, default, ghost, link, primary, secondary | lg, md, sm |  |  |
+| `chart` | false | area, bar, default, line, pie |  |  |  |
 | `command_palette` | false | default |  |  | input, item |
 | `copy` | false | default, muted |  |  |  |
 | `date_picker` | false | default |  |  | day |
-| `detail` | false | card, default |  |  |  |
+| `detail` | false | card, default, stat |  |  |  |
 | `dialog` | false | default, modal |  |  | footer, header |
 | `drawer` | false | bottom, default, left, right |  |  |  |
 | `dropdown_menu` | false | default |  |  | item |
@@ -304,7 +315,7 @@
 | `filters` | false | default |  |  |  |
 | `flex` | false | between, column, default, wrap |  |  |  |
 | `form` | false | default, dialog, inline |  |  |  |
-| `grid` | false | compact, default, relaxed |  |  |  |
+| `grid` | false | default, four, three, two |  |  |  |
 | `page` | false | default |  |  |  |
 | `pagination` | true | default |  | hover, focus-visible, disabled, selected | item |
 | `popover` | false | default |  |  |  |
@@ -313,7 +324,7 @@
 | `skeleton` | false | button, default, detail, table |  |  |  |
 | `spinner` | false | default | lg, md, sm |  |  |
 | `switch` | true | default |  |  |  |
-| `table` | true | compact, default |  | hover, focus-visible | cell, header, row |
+| `table` | true | compact, default, list |  | hover, focus-visible | cell, header, row |
 | `tabs` | true | default, pills |  |  | trigger |
 | `toast` | false | default, error, info, success, warning |  |  |  |
 | `tooltip` | false | default |  |  |  |

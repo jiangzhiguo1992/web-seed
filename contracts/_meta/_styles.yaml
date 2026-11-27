@@ -121,17 +121,20 @@
 # recipes —— 组件配方；每个 widget 的 variant 必须与 _widgets.yaml 一致。
 #   page             页面根；放置 header/toolbar/body/aside/footer/overlay。
 #   section          区块容器；card/header/toolbar/aside/footer 变体。
+#   grid             网格容器；default/two/three/four 列数变体。
+#   flex             一维排列容器；default/column/wrap/between 变体。
 #   form             表单容器；inline/dialog 变体。
 #   field            单字段展示/输入容器；inline 变体。
-#   table            只读表格；compact 变体，parts 描述表头/行/单元格。
-#   detail           详情字段列表；card 变体。
-#   button           动作按钮；default/primary/secondary/danger/ghost 与 sm/md/lg。
+#   table            只读表格；compact/list 变体，parts 描述表头/行/单元格。
+#   detail           详情字段列表；card/stat 变体。
+#   chart            图表；default/line/bar/area/pie 变体。
+#   button           动作按钮；default/primary/secondary/danger/ghost/link 与 sm/md/lg。
 #   filters          筛选条。
 #   pagination       分页；parts 描述页码项。
 #   copy             文案块；muted 变体。
 #   dialog           对话框；modal 变体，parts 描述头尾。
-#   toast            轻提示；success/error 变体。
-#   alert            内联提示；info/error/forbidden 变体。
+#   toast            轻提示；default/info/success/warning/error 变体。
+#   alert            内联提示；default/info/success/warning/error/forbidden 变体。
 #   skeleton         骨架屏；table/detail/button 变体。
 #   empty_state      空态；not_found 变体。
 #   tabs             标签页；default/pills 变体。
@@ -162,7 +165,6 @@
 #
 
 id: meta.styles
-schema_version: 1
 summary: "前端设计样式契约：原始值（primitive tokens）、语义角色、主题、组件配方、输入控件与无障碍约束。"
 
 sources:
@@ -367,6 +369,11 @@ primitives:
       dialog: { $value: "560px" }
       page: { $value: "1200px" }
       wide: { $value: "1440px" }
+    grid:
+      $description: "网格最小列宽；auto-fit 列宽下限。"
+      min: { $value: "160px" }
+    chart:
+      height: { $value: "320px" }
     sidebar: { $value: "240px" }
     topbar: { $value: "56px" }
     icon:
@@ -1372,7 +1379,7 @@ recipes:
           border-top-width: "{border.width.1}"
           border-top-color: "{semantic.color.border.default}"
   grid:
-    $description: "网格容器；二维排列子 widget，列数由实现按容器宽度自适应。"
+    $description: "网格容器；default 按容器宽度自适应列数，two/three/four 固定列数。"
     widget: grid
     interactive: false
     base:
@@ -1380,23 +1387,29 @@ recipes:
       display: grid
       align-items: flex-start
       gap: "{space.4}"
+      grid-columns: auto
     variants:
       $description: "grid 配方的变体集合。"
       default:
-        $description: "默认间距。"
+        $description: "按容器宽度自适应列数。"
         properties: { }
-      compact:
-        $description: "紧凑间距。"
+      two:
+        $description: "两列。"
         properties:
-          $description: "compact 变体的默认属性。"
-          gap: "{space.2}"
-      relaxed:
-        $description: "宽松间距。"
+          $description: "two 变体的默认属性。"
+          grid-columns: "2"
+      three:
+        $description: "三列。"
         properties:
-          $description: "relaxed 变体的默认属性。"
-          gap: "{space.6}"
+          $description: "three 变体的默认属性。"
+          grid-columns: "3"
+      four:
+        $description: "四列。"
+        properties:
+          $description: "four 变体的默认属性。"
+          grid-columns: "4"
   flex:
-    $description: "一维排列容器；variant 控制方向、换行与对齐。"
+    $description: "一维排列容器；variant 在水平、垂直、换行与两端对齐中选择一种。"
     widget: flex
     interactive: false
     base:
@@ -1511,6 +1524,12 @@ recipes:
         properties:
           $description: "compact 变体的默认属性。"
           font-size: "{font.size.xs}"
+      list:
+        $description: "记录列表；隐藏表头，按行堆叠成卡片。"
+        properties:
+          $description: "list 变体的默认属性。"
+          display: block
+          border-width: "{border.width.0}"
     parts:
       $description: "table 配方的内部结构。"
       header:
@@ -1568,6 +1587,47 @@ recipes:
           padding-x: "{space.card}"
           padding-y: "{space.card}"
           shadow: "{shadow.sm}"
+      stat:
+        $description: "指标卡；单字段详情的强调布局。"
+        properties:
+          $description: "stat 变体的默认属性。"
+          background: "{semantic.color.surface.default}"
+          border-color: "{semantic.color.border.default}"
+          border-width: "{border.width.1}"
+          border-style: "{border.style.solid}"
+          radius: "{radius.card}"
+          padding-x: "{space.card}"
+          padding-y: "{space.card}"
+          shadow: "{shadow.sm}"
+          gap: "{space.2}"
+  chart:
+    $description: "图表；variant 选择折线、柱状、面积或饼图。"
+    widget: chart
+    interactive: false
+    base:
+      $description: "chart 配方的基础属性；所有变体共享。"
+      display: flex
+      flex-direction: column
+      gap: "{space.2}"
+      width: "{size.full}"
+      height: "{size.chart.height}"
+    variants:
+      $description: "chart 配方的变体集合。"
+      default:
+        $description: "折线图。"
+        properties: { }
+      line:
+        $description: "折线图。"
+        properties: { }
+      bar:
+        $description: "柱状图。"
+        properties: { }
+      area:
+        $description: "面积图。"
+        properties: { }
+      pie:
+        $description: "饼图。"
+        properties: { }
   button:
     $description: "动作按钮；variant 决定语义层级，size 决定密度。"
     widget: button

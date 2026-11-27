@@ -3,7 +3,7 @@
 
 id: feature.pages.login
 summary: "登录页"
-schema_version: 1
+schema_version: 2
 stability: draft
 do_not:
   - "不要把 token 存进 localStorage"
@@ -11,6 +11,7 @@ do_not:
   - "错误提示必须统一，避免枚举账号是否存在"
 
 page: login
+template: auth
 route: feature.routes.login
 
 ui:

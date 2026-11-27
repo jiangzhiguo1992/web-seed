@@ -19,6 +19,7 @@
 | `Select` | Reka UI `SelectRoot/Trigger/Content/Item` | `controls.select` + `ui-kit/styles.css` 的弹出层结构样式 |
 | `Tabs` | Reka UI `TabsRoot/List/Trigger` | `ui-kit/styles.css` 的 `ui-tabs-*` 结构样式 |
 | `Toast` | 本地 `useToast` 状态（默认 5s，hover/focus 暂停） | `recipes.toast` + `ui-toast-viewport` |
+| `Chart` | Chart.js canvas + `sr-only` 数据表回退 | `recipes.chart` + `semantic.color.chart.*` |
 
 ## shadcn-vue 配置
 
@@ -46,7 +47,7 @@ CLI 生成版是 **family API**：`Select` + `SelectTrigger` + `SelectContent` +
 
 ## 新增组件
 
-1. 在 `contracts/_meta/_widgets.yaml` 的对应 group（page/layout/navigation/input/display/feedback/action）注册 widget / variants。
+1. 在 `contracts/_meta/_widgets.yaml` 的对应 group 注册 widget / variants。
 2. 在 `contracts/_meta/_styles.yaml` 的 `recipes` 补同名 recipe，variant 集合必须完全一致。
 3. 运行 `make contract-check && make gen-styles`。
 4. 组件只使用生成的 `ui-*` 类、token 工具类或 `cn` 合并；禁止裸色值、任意 Tailwind 值和内联 px/rem（`make lint-web-styles`）。

@@ -147,7 +147,6 @@ type_families:
 `)
 	writeCapFile(t, root, "contracts/_meta/_types.yaml", string(mustRead(t, filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))))
 	writeCapFile(t, root, "contracts/_meta/cap.services.yaml", `id: meta.cap.services
-contract: cap.services
 targets:
   dir: contracts/capabilities/services
   glob: "*.yaml"
@@ -164,7 +163,7 @@ fields:
   - {name: services, type: _types.basics.any, description: "services"}
 `)
 	for _, typ := range []string{"feature.flows", "cap.lifecycles", "cap.events", "cap.protocols.http"} {
-		writeCapFile(t, root, "contracts/_meta/"+typ+".yaml", "id: meta."+typ+"\ncontract: "+typ+`
+		writeCapFile(t, root, "contracts/_meta/"+typ+".yaml", "id: meta."+typ+`
 targets:
   dir: contracts/features/unused
   glob: "*.yaml"

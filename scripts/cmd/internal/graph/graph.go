@@ -93,8 +93,8 @@ func resolveTarget(root, typ string) (scanTarget, error) {
 			return scanTarget{}, err
 		}
 		var head struct {
-			Contract string `yaml:"contract"`
-			Targets  struct {
+			ID      string `yaml:"id"`
+			Targets struct {
 				Dir  string `yaml:"dir"`
 				Glob string `yaml:"glob"`
 				ID   string `yaml:"id"`
@@ -103,7 +103,7 @@ func resolveTarget(root, typ string) (scanTarget, error) {
 		if err := yaml.Unmarshal(b, &head); err != nil {
 			return scanTarget{}, fmt.Errorf("%s: %w", file, err)
 		}
-		if head.Contract != typ {
+		if got, ok := contractspec.MetaTypeFromID(head.ID); !ok || got != typ {
 			continue
 		}
 		if found != nil {

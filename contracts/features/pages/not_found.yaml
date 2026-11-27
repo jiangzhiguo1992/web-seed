@@ -2,12 +2,13 @@
 
 id: feature.pages.not_found
 summary: "404 页"
-schema_version: 1
+schema_version: 2
 stability: draft
 do_not:
   - "不要展示原始路径（可能含敏感参数）"
 
 page: not_found
+template: empty
 route: null
 
 ui:

@@ -1,28 +1,21 @@
 # 前端 Widget 注册表：pages.ui 只能引用这里声明的 widget、事件、变体与插槽。
 # 颜色、字体、间距等全局样式只在 _meta/_styles.yaml 与 variants 中表达；页面不得声明样式。
 #
-# 分组是注册表的唯一分类源（widget 不再单独写 category）：
-#   page        页面模板：页面根与页面外壳；列表/详情/表单模板由 page + layout 区域 + 组合 widget 表达
-#   layout      布局容器：区块、网格与一维排列
-#   navigation  导航元素：层级、页签、菜单与分页
-#   input       输入元素：表单、字段容器、筛选与选择控件
-#   display     数据展示元素：表格、详情、静态文案、头像与状态徽标
-#   feedback    反馈与浮层：提示、加载态、进度以及对话框、抽屉、浮层
-#   action      操作元素：按钮及其视觉层级
+# 分组以 groups 的顺序为准，widget 不再单独写 category。
+# 页面模板是页面级组合约束，登记在 templates，由 feature.pages.template 引用。
 #
 # 标量输入控件由 feature.pages 的 ui.fields[].widget 枚举表达；标量展示由 ui.fields[].render 表达。
 # 这两类词汇不属于 widget 树，不在这里重复注册。
 
 id: meta.widgets
-schema_version: 1
 styles: contracts/_meta/_styles.yaml
 
 groups:
   - name: page
-    description: "页面模板：唯一 page 根节点；列表页/详情页/表单页由 page、layout 区域与组合 widget（table/detail/form）表达，不注册独立 widget"
+    description: "页面模板：唯一 page 根节点；列表/详情/表单/认证/空态/概览模板由 page、layout 区域与组合 widget 表达，模板约束登记在 templates"
     widgets:
       - name: page
-        description: "页面根；唯一根节点，顶层 widget 由 layout 放置到 header/toolbar/body/aside/footer/overlay；列表/详情/表单模板由本根与区域组合表达"
+        description: "页面根；唯一根节点，顶层 widget 由 layout 放置到 header/toolbar/body/aside/footer/overlay；页面模板由 feature.pages.template 引用 templates 的组合约束"
         slots: [ header, toolbar, body, aside, footer, overlay ]
         accepts: [ "*" ]
         fields: none
@@ -49,7 +42,7 @@ groups:
         variants: [ default, card, header, toolbar, aside, footer ]
 
       - name: grid
-        description: "网格容器；二维排列子 widget，variant 控制间距密度，列数由实现按容器宽度自适应"
+        description: "网格容器；二维排列子 widget，variant 控制列数，default 按容器宽度自适应"
         slots: [ content ]
         accepts: [ "*" ]
         fields: none
@@ -58,10 +51,10 @@ groups:
         row_actions: false
         copy: false
         events: [ ]
-        variants: [ default, compact, relaxed ]
+        variants: [ default, two, three, four ]
 
       - name: flex
-        description: "一维排列容器；variant 控制方向、换行与对齐"
+        description: "一维排列容器；variant 在水平、垂直、换行与两端对齐中选择一种"
         slots: [ content ]
         accepts: [ "*" ]
         fields: none
@@ -211,7 +204,7 @@ groups:
         row_actions: true
         copy: false
         events: [ ]
-        variants: [ default, compact ]
+        variants: [ default, compact, list ]
 
       - name: detail
         description: "详情字段组；data 指向页面数据源，fields 声明展示字段"
@@ -223,7 +216,19 @@ groups:
         row_actions: false
         copy: false
         events: [ ]
-        variants: [ default, card ]
+        variants: [ default, card, stat ]
+
+      - name: chart
+        description: "图表；data 指向页面数据源，x 声明分类字段，series 声明数值系列字段"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: true
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default, line, bar, area, pie ]
 
       - name: copy
         description: "静态文案；field 只能是 title 或 description，内容来自 ui.copy"
@@ -265,7 +270,7 @@ groups:
     description: "反馈与浮层：提示、加载态、进度以及对话框、抽屉、浮层"
     widgets:
       - name: alert
-        description: "内联提示；用于 error/forbidden 等状态，retry 事件绑定重试动作"
+        description: "内联提示；用于信息、成功、警告、错误与权限状态，retry 事件绑定重试动作"
         slots: [ ]
         accepts: [ ]
         fields: none
@@ -398,3 +403,31 @@ groups:
         copy: false
         events: [ click ]
         variants: [ default, primary, secondary, danger, ghost, link ]
+
+# 页面模板：页面级组合约束，由 feature.pages.template 引用。
+# requires 中的 widget 类型必须至少出现一次；forbids 中不得出现；page 根不参与约束。
+templates:
+  - name: list
+    description: "列表页：至少一个 table 承载数据源；filters/pagination/四态按页面需要组合"
+    requires: [ table ]
+    forbids: [ ]
+  - name: detail
+    description: "详情页：至少一个 detail 展示单条数据；动作与表单按页面需要组合"
+    requires: [ detail ]
+    forbids: [ ]
+  - name: form
+    description: "表单页：至少一个 form 承载提交；可叠加 detail/table 作为上下文"
+    requires: [ form ]
+    forbids: [ ]
+  - name: dashboard
+    description: "数据概览页：至少一个 chart；指标卡由 detail 的 stat 变体组合"
+    requires: [ chart ]
+    forbids: [ ]
+  - name: auth
+    description: "认证页：至少一个 form；禁止数据列表、详情、图表、分页与独立输入控件"
+    requires: [ form ]
+    forbids: [ table, detail, chart, pagination, filters, field, switch, date_picker ]
+  - name: empty
+    description: "空态/错误页：至少一个 empty_state；禁止数据列表、详情、图表、表单、分页与独立输入控件"
+    requires: [ empty_state ]
+    forbids: [ table, detail, chart, form, pagination, filters, field, switch, date_picker ]

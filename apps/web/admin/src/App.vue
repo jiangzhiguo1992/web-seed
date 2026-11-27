@@ -5,6 +5,7 @@ import {
   Badge,
   Breadcrumb,
   Button,
+  Chart,
   CommandPalette,
   DataGrid,
   DatePicker,
@@ -22,7 +23,7 @@ import {
   Tooltip,
   toast,
 } from '@webseed/ui-kit'
-import type { SelectOption, TabItem, TableColumn, TableRow } from '@webseed/ui-kit'
+import type { ChartSeries, SelectOption, TabItem, TableColumn, TableRow } from '@webseed/ui-kit'
 import CurrentAccount from './pages/CurrentAccount.vue'
 import { useAccountActions } from './shared/useAccountActions'
 
@@ -75,6 +76,12 @@ const columns: TableColumn[] = [
 const rows: TableRow[] = [
   { id: '1', account: 'admin', role: '管理员', status: '启用', updated: '2026-11-27' },
   { id: '2', account: 'auditor', role: '审计员', status: '停用', updated: '2026-11-26' },
+]
+
+const chartLabels = ['7月', '8月', '9月', '10月', '11月']
+const chartSeries: ChartSeries[] = [
+  { label: '新增', values: [120, 168, 142, 210, 184] },
+  { label: '停用', values: [12, 9, 18, 14, 11] },
 ]
 </script>
 
@@ -189,6 +196,12 @@ const rows: TableRow[] = [
         <Button intent="secondary" @click="commandOpen = true">命令面板</Button>
         <CommandPalette v-model:open="commandOpen" :items="commands" @select="onCommand" />
       </div>
+    </section>
+
+    <section class="ui-section ui-section--card mt-6">
+      <h2 class="ui-text-heading-2">图表</h2>
+      <p class="ui-text-body-sm text-text-muted mt-2">Chart 使用 Chart.js 渲染，数据表回退由组件内置。</p>
+      <Chart class="mt-4" type="line" title="账号趋势" :labels="chartLabels" :series="chartSeries" />
     </section>
 
     <Toast />

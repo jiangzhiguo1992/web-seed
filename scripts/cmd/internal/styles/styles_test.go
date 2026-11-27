@@ -82,8 +82,7 @@ func TestCSSVarNamespaces(t *testing.T) {
 
 func TestBuildResolvesThemesAndRejectsPrimitiveAlias(t *testing.T) {
 	doc := &Doc{
-		ID:            "meta.styles",
-		SchemaVersion: 1,
+		ID: "meta.styles",
 		Primitives: map[string]any{
 			"color": map[string]any{
 				"$type": "color",

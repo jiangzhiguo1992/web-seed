@@ -32,6 +32,7 @@ var styleProperties = map[string]bool{
 	"z-index":  true,
 	"position": true, "inset": true, "overflow": true, "flex-wrap": true,
 	"max-height": true, "transform": true, "animation": true,
+	"grid-columns": true,
 }
 
 var styleKeywords = map[string]map[string]bool{
@@ -48,6 +49,7 @@ var styleKeywords = map[string]map[string]bool{
 	"flex-wrap":       {"nowrap": true, "wrap": true, "wrap-reverse": true},
 	"transform":       {"none": true, "translate-x-full": true, "-translate-x-full": true, "translate-x-0": true, "translate-y-full": true, "translate-y-0": true, "scale-95": true, "scale-100": true},
 	"animation":       {"none": true, "spin": true, "fade-in": true, "slide-in-left": true, "slide-in-right": true, "slide-in-bottom": true},
+	"grid-columns":    {"auto": true, "1": true, "2": true, "3": true, "4": true},
 }
 
 var styleColorProps = map[string]bool{
@@ -83,9 +85,6 @@ func (c *Checker) checkStyles() {
 	}
 	if doc.ID != "meta.styles" {
 		c.rulef("style-registry", "contracts/_meta/_styles.yaml: id must be meta.styles, got %q", doc.ID)
-	}
-	if doc.SchemaVersion != 1 {
-		c.rulef("style-registry", "contracts/_meta/_styles.yaml: schema_version must be 1")
 	}
 	if strings.TrimSpace(doc.Summary) == "" {
 		c.rulef("style-registry", "contracts/_meta/_styles.yaml: summary must not be empty")
@@ -957,8 +956,9 @@ func (c *Checker) styleDimensionOrColor(model *styles.Model, where string, raw a
 }
 
 func (c *Checker) checkStyleCoverage(model *styles.Model) {
-	if c.widgetRegistry == nil {
-		c.loadWidgetRegistry()
+	c.loadWidgetRegistry()
+	if c.widgetRegistryErr {
+		return
 	}
 	recipes := model.Doc.Recipes
 	names := make([]string, 0, len(c.widgetRegistry))
@@ -1208,22 +1208,10 @@ func (c *Checker) checkStyleSelection() {
 		}
 	}
 
-	widgetDoc, err := loadYAML(filepath.Join(c.root, "contracts/_meta/_widgets.yaml"))
-	if err != nil {
-		c.rulef("style-select-exists", "contracts/features/styles.yaml: load _meta/_widgets.yaml: %v", err)
-	} else {
-		widgets := map[string]bool{}
-		for _, rawGroup := range asList(widgetDoc["groups"]) {
-			group, _ := asMap(rawGroup)
-			for _, raw := range asList(group["widgets"]) {
-				m, _ := asMap(raw)
-				if name, _ := m["name"].(string); name != "" {
-					widgets[name] = true
-				}
-			}
-		}
+	c.loadWidgetRegistry()
+	if !c.widgetRegistryErr {
 		for widget := range stringSet(asList(doc["widgets"])) {
-			if !widgets[widget] {
+			if _, ok := c.widgetRegistry[widget]; !ok {
 				c.rulef("style-select-exists", "contracts/features/styles.yaml: widget %q is not defined in _meta/_widgets.yaml", widget)
 			}
 		}
@@ -1318,7 +1306,16 @@ func (c *Checker) checkStyleSelection() {
 			collect(tok.Value)
 		}
 	}
+	selectedWidgets := stringSet(asList(doc["widgets"]))
 	for tokenPath := range semantic {
+		if strings.HasPrefix(tokenPath, "semantic.color.chart.") && selectedWidgets["chart"] {
+			// 图表系列色由 Chart 组件通过 CSS 变量消费，不经过 recipe 属性。
+			closure[tokenPath] = true
+			if tok, ok := model.Tokens[tokenPath]; ok {
+				collect(tok.Value)
+			}
+			continue
+		}
 		if !closure[tokenPath] {
 			c.rulef("style-select-unused", "contracts/features/styles.yaml: semantic token %q is not consumed by any selected recipe/control/render/text_style/a11y/baseline", tokenPath)
 		}

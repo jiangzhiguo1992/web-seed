@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/ruletests"
 	"gopkg.in/yaml.v3"
 )
@@ -528,13 +529,13 @@ func (c *Checker) contractTypes() map[string]bool {
 			continue
 		}
 		var head struct {
-			Contract string `yaml:"contract"`
+			ID string `yaml:"id"`
 		}
-		if err := yaml.Unmarshal(b, &head); err != nil {
+		if err := yaml.Unmarshal(b, &head); err != nil || contractspec.IsMetaVocabularyID(head.ID) {
 			continue
 		}
-		if head.Contract != "" {
-			out[head.Contract] = true
+		if typ, ok := contractspec.MetaTypeFromID(head.ID); ok {
+			out[typ] = true
 		}
 	}
 	return out
@@ -550,12 +551,16 @@ func (c *Checker) contractRules() map[string]map[string]bool {
 			continue
 		}
 		var head struct {
-			Contract string `yaml:"contract"`
-			Rules    []struct {
+			ID    string `yaml:"id"`
+			Rules []struct {
 				ID string `yaml:"id"`
 			} `yaml:"rules"`
 		}
-		if err := yaml.Unmarshal(b, &head); err != nil || head.Contract == "" {
+		if err := yaml.Unmarshal(b, &head); err != nil || contractspec.IsMetaVocabularyID(head.ID) {
+			continue
+		}
+		typ, ok := contractspec.MetaTypeFromID(head.ID)
+		if !ok {
 			continue
 		}
 		ids := map[string]bool{}
@@ -565,7 +570,7 @@ func (c *Checker) contractRules() map[string]map[string]bool {
 			}
 		}
 		if len(ids) > 0 {
-			out[head.Contract] = ids
+			out[typ] = ids
 		}
 	}
 	return out

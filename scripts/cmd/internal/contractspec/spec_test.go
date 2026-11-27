@@ -30,7 +30,6 @@ func TestLoadSchemaByType(t *testing.T) {
 	writeMeta(t, root, "_types.yaml", string(shared))
 	writeMeta(t, root, "data.tables.yaml", `
 id: meta.data.tables
-contract: data.tables
 fields:
   - { name: id, type: _types.basics.string }
 `)
@@ -50,7 +49,6 @@ func TestLoadSchemaByTypeRequiresSharedTypes(t *testing.T) {
 	root := t.TempDir()
 	writeMeta(t, root, "data.tables.yaml", `
 id: meta.data.tables
-contract: data.tables
 fields:
   - { name: id, type: _types.basics.string }
 `)
@@ -61,8 +59,8 @@ fields:
 
 func TestLoadSchemaByTypeDuplicate(t *testing.T) {
 	root := t.TempDir()
-	writeMeta(t, root, "a.yaml", "id: meta.a\ntype: data.tables\nfields:\n  - { name: id, type: _types.basics.string }\n")
-	writeMeta(t, root, "b.yaml", "id: meta.b\ntype: data.tables\nfields:\n  - { name: id, type: _types.basics.string }\n")
+	writeMeta(t, root, "a.yaml", "id: meta.data.tables\nfields:\n  - { name: id, type: _types.basics.string }\n")
+	writeMeta(t, root, "b.yaml", "id: meta.data.tables\nfields:\n  - { name: id, type: _types.basics.string }\n")
 	if _, _, err := LoadSchemaByType(root, "data.tables"); err == nil {
 		t.Fatal("duplicate meta type must fail")
 	}
@@ -73,7 +71,6 @@ func TestLoadSchemaRejectsUnknownField(t *testing.T) {
 	path := filepath.Join(root, "data.tables.yaml")
 	body := `
 id: meta.data.tables
-contract: data.tables
 fields:
   - { name: id, type: _types.basics.string, requred: true }
 `
@@ -457,7 +454,6 @@ func TestLoadSchemaRejectsUnanchoredPattern(t *testing.T) {
 	path := filepath.Join(root, "contracts/_meta/x.yaml")
 	writeMeta(t, root, "x.yaml", `
 id: meta.x
-contract: x
 fields:
   - { name: id, type: _types.basics.string, pattern: '^x' }
 `)
@@ -471,7 +467,6 @@ func TestLoadSchemaRejectsAllowedKey(t *testing.T) {
 	path := filepath.Join(root, "contracts/_meta/x.yaml")
 	writeMeta(t, root, "x.yaml", `
 id: meta.x
-contract: x
 fields:
   - { name: id, type: _types.basics.string, allowed: [a] }
 `)

@@ -45,6 +45,7 @@ grep -n "<关键词>" contracts/features/flows/*.yaml contracts/features/pages/*
 ```yaml
 id: feature.pages.<page>
 page: <page>
+template: <registered template>
 route: feature.routes.<route>
 
 ui:
@@ -72,10 +73,11 @@ layout:
       body: [ { widget: <top-level widget> } ]
 ```
 
+- `template` 必须来自 `_meta/_widgets.yaml` 的 `templates`，并满足其 `requires`/`forbids`；template 只约束组合，不替代 widget 树。
 - `ui.widgets[].widget` 必须来自 `_meta/_widgets.yaml`；颜色、间距、动画只在 `_meta/_styles.yaml` 的 recipes 与 variants 中表达，页面不得声明样式。
 - 唯一根节点是 `widget: page`；没有 `parent` 的其他 widget 是顶层 widget；嵌套 widget 必须写 `parent` + `slot`。
 - `events` 的 key 必须是注册表事件；value 必须是本页 action；每个 action 只能被一个事件（或 `row_actions`/`aux_actions`）绑定。
-- 每个字段必须被至少一个 widget 放置；每个 data key 必须被至少一个 table/detail/pagination 消费。
+- 每个字段必须被至少一个 widget 放置；每个 data key 必须被至少一个 table/detail/pagination/chart 消费。
 - `view_states` 必须有 loading/error/forbidden + empty 或 idle；除 `when: "false"` 外每个状态必须被一个 widget 的 `states` 承载。
 - `layout` 必须恰好一个 default；每个变体必须把每个顶层 widget 放置一次；非 default 变体必须有 `on`（state 或 action）。
 - 每个 action 的 `calls[].operation` 集合必须等于其 flow kind 的 `steps[].protocols` 集合。

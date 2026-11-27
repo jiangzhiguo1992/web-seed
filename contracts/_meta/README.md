@@ -1,6 +1,6 @@
 # 契约字段规范（_meta）
 
-> **字段命名铁律**：`type` 只承载数据类型（`_types.basics.*` / `_types.structures.*` / `data.*` / `context.Context` / `error` / `time.*`）；schema 结构节点用 `kind: _types.schemas.object|array|map` 判别，引用节点用 `type` 指向 entity/enum/本地 schema；`_meta` 的契约类型用 `contract`；`platform/http_conventions` 的 OpenAPI 原生类型用 `json_type`，由生成器还原为 `type`。任何非数据类型的值都不得占用 `type`。
+> **字段命名铁律**：`type` 只承载数据类型（`_types.basics.*` / `_types.structures.*` / `data.*` / `context.Context` / `error` / `time.*`）；schema 结构节点用 `kind: _types.schemas.object|array|map` 判别，引用节点用 `type` 指向 entity/enum/本地 schema；`_meta/<type>.yaml` 的契约类型由 `id: meta.<type>` 派生，不再写 `contract`；`_widgets.yaml` / `_styles.yaml` 是元层词汇表，不写 `schema_version`；`platform/http_conventions` 的 OpenAPI 原生类型用 `json_type`，由生成器还原为 `type`。任何非数据类型的值都不得占用 `type`。
 > 本目录是**契约的单一源**：字段树、值域、类型级规则与校验入口。
 > 不是业务契约：不登记 `contracts/index.yaml`，不进入 `generated/`。
 > `contracts/generated/` 只放机器生成物；人读生成视图在 `docs/contracts/generated/`。
@@ -22,13 +22,13 @@
 | `cap.events.yaml` | 异步 topic（publish/subscribe）与 crons/dispatches |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
-| `_widgets.yaml` | 前端 widget 注册表：按 page/layout/navigation/input/display/feedback/action 分组登记类型、事件、变体、槽位、字段/数据能力；pages.ui 只能从这里选 |
+| `_widgets.yaml` | 前端 widget 注册表：按 `groups` 分组登记类型、事件、变体、槽位、字段/数据能力，并用 `templates` 登记页面模板的 requires/forbids；pages.ui 只能从这里选 |
 | `_styles.yaml` | 前端样式契约：原始令牌、语义角色、主题、组件配方、输入控件、字段渲染、无障碍；页面不写样式 |
 | `feature.styles.yaml` | 样式采用清单契约：字段规范、引用存在性、未使用项与页面覆盖规则 |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/数据 → 表数据，并引用 protocols 场景 |
-| `feature.pages.yaml` | 页面契约：ui（widget 树/字段/状态）、actions（交互/协议/效果）、layout（排版变体） |
+| `feature.pages.yaml` | 页面契约：template（模板组合约束）、ui（widget 树/字段/状态）、actions（交互/协议/效果）、layout（排版变体） |
 | `feature.routes.yaml` | 路由与菜单；route/page/permission/layout 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 journey、kind 的 input/output/steps、分层规则；页面动作通过 flow 反向认领 kind |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |

@@ -497,6 +497,9 @@ func TestRenderPage(t *testing.T) {
 	if doc["id"] != "feature.pages.note_list" || doc["page"] != "note_list" {
 		t.Fatalf("id/page = %v/%v", doc["id"], doc["page"])
 	}
+	if doc["template"] != "empty" {
+		t.Fatalf("template = %v, want empty", doc["template"])
+	}
 	if v, ok := doc["route"]; !ok || v != nil {
 		t.Fatalf("route = %#v, want null", doc["route"])
 	}

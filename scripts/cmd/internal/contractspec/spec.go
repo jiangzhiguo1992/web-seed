@@ -16,7 +16,7 @@ import (
 
 type Schema struct {
 	ID         string                `yaml:"id"`
-	Contract   string                `yaml:"contract"`
+	Contract   string                `yaml:"-"`
 	Title      string                `yaml:"title"`
 	Targets    Targets               `yaml:"targets"`
 	ValueTypes ValueTypes            `yaml:"-"`
@@ -50,6 +50,18 @@ const (
 	TypeClassStructures = "structures"
 	TypeClassSchemas    = "schemas"
 )
+
+// MetaTypeFromID 从 `meta.<type>` 提取契约类型；元词汇文件（types/widgets/styles）也满足格式，
+// 调用方按需跳过。
+func MetaTypeFromID(id string) (string, bool) {
+	typ, ok := strings.CutPrefix(id, "meta.")
+	return typ, ok && typ != ""
+}
+
+// IsMetaVocabularyID 判断只提供词汇、不映射契约实例的 _meta 文件。
+func IsMetaVocabularyID(id string) bool {
+	return id == "meta.types" || id == "meta.widgets" || id == "meta.styles"
+}
 
 // SplitTypeRef 把 `_types.<class>.<name>` 拆成命名空间与名称。
 // 形如 `_types.string` 的旧写法与未知命名空间一律返回 ok=false。
@@ -269,8 +281,8 @@ type Field struct {
 	Unordered bool `yaml:"-"`
 }
 
-// LoadSchemaByType 在 contracts/_meta/*.yaml 中按 type 查找 meta。
-// 文件本身即 registry，不维护第二份类型映射；无 type 的辅助文件跳过。
+// LoadSchemaByType 在 contracts/_meta/*.yaml 中按 id=meta.<type> 查找 meta。
+// 文件本身即 registry，不维护第二份类型映射；无 id 的辅助文件跳过。
 func LoadSchemaByType(root, typ string) (*Schema, string, error) {
 	dir := filepath.Join(root, "contracts/_meta")
 	files, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
@@ -286,12 +298,12 @@ func LoadSchemaByType(root, typ string) (*Schema, string, error) {
 			return nil, "", err
 		}
 		var head struct {
-			Contract string `yaml:"contract"`
+			ID string `yaml:"id"`
 		}
 		if err := yaml.Unmarshal(b, &head); err != nil {
 			return nil, "", fmt.Errorf("%s: %w", file, err)
 		}
-		if head.Contract != typ {
+		if got, ok := MetaTypeFromID(head.ID); !ok || got != typ {
 			continue
 		}
 		if found != nil {
@@ -722,12 +734,14 @@ func LoadSchema(path string) (*Schema, error) {
 	} else if !os.IsNotExist(err) {
 		return nil, err
 	}
-	if s.Contract == "" || len(s.Fields) == 0 {
-		return nil, fmt.Errorf("%s: empty schema (type/fields)", path)
+	contract, ok := MetaTypeFromID(s.ID)
+	if !ok {
+		return nil, fmt.Errorf("%s: id must be meta.<type>, got %q", path, s.ID)
 	}
-	if s.ID != "meta."+s.Contract {
-		return nil, fmt.Errorf("%s: id must be meta.%s, got %q", path, s.Contract, s.ID)
+	if len(s.Fields) == 0 {
+		return nil, fmt.Errorf("%s: empty schema (fields)", path)
 	}
+	s.Contract = contract
 	if err := validateMetaFieldTypes(s.Fields); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}

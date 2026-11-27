@@ -2,13 +2,14 @@
 
 id: feature.pages.account_create
 summary: "新建账号页"
-schema_version: 1
+schema_version: 2
 stability: draft
 do_not:
   - "不要在本页收集密码/手机号/邮箱；认证信息由 auth 模块单独创建"
   - "不要硬编码编号格式，引用 feature.flows.account.number_format"
 
 page: account_create
+template: form
 route: feature.routes.account_create
 
 ui:

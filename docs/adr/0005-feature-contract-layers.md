@@ -22,6 +22,8 @@
 - `pages.layout`：排版变体列表，只放置顶层 widget 到区域并声明 `span`；非 default 变体必须有 `on`（state 或 action）。
 - 视觉、颜色、间距、动画只在 `_widgets.yaml` 的 variants 与 `_meta/_styles.yaml`（ADR 0006）；页面不得声明样式。
 
+> 后续修订（2026-11-27）：页面新增必填 `template`，模板的 `requires`/`forbids` 登记在 `_widgets.yaml` 的 `templates`，由 checker 校验组合约束；模板不是第二种页面结构，页面仍由唯一 `page` 根 + widget 树 + `layout` 表达。
+
 **否决**：继续用扁平 `layout[].kind` 作为结构源；让页面自定义颜色/间距；把 action 绑定同时写在 layout 和 action 两处。
 
 ## 决策 2：flow 由页面动作反向认领，steps 拥有协议与规则

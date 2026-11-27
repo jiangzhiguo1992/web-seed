@@ -4,7 +4,6 @@
     "default_theme": "light",
     "generated_by": "make gen-styles",
     "id": "meta.styles",
-    "schema_version": 1,
     "source": "contracts/features/styles.yaml"
   },
   "field_controls": [
@@ -609,6 +608,10 @@
       "type": "dimension",
       "value": "24px"
     },
+    "size.chart.height": {
+      "type": "dimension",
+      "value": "320px"
+    },
     "size.container.dialog": {
       "type": "dimension",
       "value": "560px"
@@ -652,6 +655,10 @@
     "size.full": {
       "type": "dimension",
       "value": "100%"
+    },
+    "size.grid.min": {
+      "type": "dimension",
+      "value": "160px"
     },
     "size.icon.lg": {
       "type": "dimension",
@@ -931,6 +938,38 @@
       "type": "color",
       "value": "{color.neutral.100}"
     },
+    "semantic.color.chart.1": {
+      "type": "color",
+      "value": "{color.brand.600}"
+    },
+    "semantic.color.chart.2": {
+      "type": "color",
+      "value": "{color.green.600}"
+    },
+    "semantic.color.chart.3": {
+      "type": "color",
+      "value": "{color.amber.600}"
+    },
+    "semantic.color.chart.4": {
+      "type": "color",
+      "value": "{color.red.600}"
+    },
+    "semantic.color.chart.5": {
+      "type": "color",
+      "value": "{color.violet.600}"
+    },
+    "semantic.color.chart.6": {
+      "type": "color",
+      "value": "{color.cyan.600}"
+    },
+    "semantic.color.chart.7": {
+      "type": "color",
+      "value": "{color.pink.600}"
+    },
+    "semantic.color.chart.8": {
+      "type": "color",
+      "value": "{color.gray.600}"
+    },
     "semantic.color.feedback.danger.bg": {
       "type": "color",
       "value": "{color.red.50}"
@@ -1163,6 +1202,14 @@
       "semantic.color.border.focus": "#60a5fa",
       "semantic.color.border.strong": "#64748b",
       "semantic.color.border.subtle": "#1e293b",
+      "semantic.color.chart.1": "#60a5fa",
+      "semantic.color.chart.2": "#4ade80",
+      "semantic.color.chart.3": "#fbbf24",
+      "semantic.color.chart.4": "#f87171",
+      "semantic.color.chart.5": "#a78bfa",
+      "semantic.color.chart.6": "#22d3ee",
+      "semantic.color.chart.7": "#f472b6",
+      "semantic.color.chart.8": "#9ca3af",
       "semantic.color.feedback.danger.bg": "#450a0a",
       "semantic.color.feedback.danger.border": "#991b1b",
       "semantic.color.feedback.danger.fg": "#fca5a5",
@@ -1223,6 +1270,14 @@
       "semantic.color.border.focus": "#2563eb",
       "semantic.color.border.strong": "#64748b",
       "semantic.color.border.subtle": "#f1f5f9",
+      "semantic.color.chart.1": "#2563eb",
+      "semantic.color.chart.2": "#16a34a",
+      "semantic.color.chart.3": "#d97706",
+      "semantic.color.chart.4": "#dc2626",
+      "semantic.color.chart.5": "#7c3aed",
+      "semantic.color.chart.6": "#0891b2",
+      "semantic.color.chart.7": "#db2777",
+      "semantic.color.chart.8": "#4b5563",
       "semantic.color.feedback.danger.bg": "#fef2f2",
       "semantic.color.feedback.danger.border": "#fecaca",
       "semantic.color.feedback.danger.fg": "#b91c1c",

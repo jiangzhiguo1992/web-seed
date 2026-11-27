@@ -10,16 +10,18 @@ const props = withDefaults(
     columns: TableColumn[]
     rows: TableRow[]
     rowKey?: string
+    variant?: 'default' | 'compact' | 'list'
     compact?: boolean
     caption?: string
     emptyText?: string
   }>(),
-  { rowKey: '', compact: false, caption: '', emptyText: '暂无数据' },
+  { rowKey: '', variant: 'default', compact: false, caption: '', emptyText: '暂无数据' },
 )
 
-const tableClass = computed(() =>
-  cn('ui-table', props.compact ? 'ui-table--compact' : 'ui-table--default'),
-)
+const tableClass = computed(() => {
+  const variant = props.variant === 'default' && props.compact ? 'compact' : props.variant
+  return cn('ui-table', `ui-table--${variant}`)
+})
 
 function cellClass(column: TableColumn) {
   if (column.align === 'right') return 'text-right'
@@ -64,6 +66,7 @@ function format(value: unknown) {
             v-for="column in props.columns"
             :key="column.key"
             :class="cellClass(column)"
+            :data-label="props.variant === 'list' ? column.label : undefined"
           >
             <slot :name="`cell-${column.key}`" :row="row" :value="row[column.key]">
               {{ format(row[column.key]) }}

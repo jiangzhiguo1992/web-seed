@@ -9,25 +9,25 @@ import (
 
 func TestAnchorsWriteAndCheck(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, root, "contracts/_meta/cap.services.yaml", `contract: cap.services
+	writeFixture(t, root, "contracts/_meta/cap.services.yaml", `id: meta.cap.services
 targets:
   dir: contracts/capabilities/services
   glob: "*.yaml"
   id: "cap.services.<file>"
 `)
-	writeFixture(t, root, "contracts/_meta/feature.flows.yaml", `contract: feature.flows
+	writeFixture(t, root, "contracts/_meta/feature.flows.yaml", `id: meta.feature.flows
 targets:
   dir: contracts/features/flows
   glob: "*.yaml"
   id: "feature.flows.<file>"
 `)
-	writeFixture(t, root, "contracts/_meta/cap.lifecycles.yaml", `contract: cap.lifecycles
+	writeFixture(t, root, "contracts/_meta/cap.lifecycles.yaml", `id: meta.cap.lifecycles
 targets:
   dir: contracts/capabilities/lifecycles
   glob: "*.yaml"
   id: "cap.lifecycles.<file>"
 `)
-	writeFixture(t, root, "contracts/_meta/cap.events.yaml", `contract: cap.events
+	writeFixture(t, root, "contracts/_meta/cap.events.yaml", `id: meta.cap.events
 targets:
   dir: contracts/capabilities/events
   glob: "*.yaml"
@@ -181,13 +181,13 @@ topics:
 
 func TestAnchorsReplaceMultilineFields(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, root, "contracts/_meta/cap.services.yaml", `contract: cap.services
+	writeFixture(t, root, "contracts/_meta/cap.services.yaml", `id: meta.cap.services
 targets:
   dir: contracts/capabilities/services
   glob: "*.yaml"
   id: "cap.services.<file>"
 `)
-	writeFixture(t, root, "contracts/_meta/cap.lifecycles.yaml", `contract: cap.lifecycles
+	writeFixture(t, root, "contracts/_meta/cap.lifecycles.yaml", `id: meta.cap.lifecycles
 targets:
   dir: contracts/capabilities/lifecycles
   glob: "*.yaml"

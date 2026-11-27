@@ -149,6 +149,14 @@
   --color-border-focus: #2563eb;
   --color-border-strong: #64748b;
   --color-border-subtle: #f1f5f9;
+  --color-chart-1: #2563eb;
+  --color-chart-2: #16a34a;
+  --color-chart-3: #d97706;
+  --color-chart-4: #dc2626;
+  --color-chart-5: #7c3aed;
+  --color-chart-6: #0891b2;
+  --color-chart-7: #db2777;
+  --color-chart-8: #4b5563;
   --color-feedback-danger-bg: #fef2f2;
   --color-feedback-danger-border: #fecaca;
   --color-feedback-danger-fg: #b91c1c;
@@ -189,6 +197,7 @@
   --size-avatar-lg: 40px;
   --size-avatar-md: 32px;
   --size-avatar-sm: 24px;
+  --size-chart-height: 320px;
   --size-container-dialog: 560px;
   --size-container-form: 480px;
   --size-container-page: 1200px;
@@ -200,6 +209,7 @@
   --size-control-xl: 48px;
   --size-control-xs: 24px;
   --size-full: 100%;
+  --size-grid-min: 160px;
   --size-icon-lg: 24px;
   --size-icon-md: 20px;
   --size-icon-sm: 16px;
@@ -272,6 +282,14 @@
   --color-border-focus: #60a5fa;
   --color-border-strong: #64748b;
   --color-border-subtle: #1e293b;
+  --color-chart-1: #60a5fa;
+  --color-chart-2: #4ade80;
+  --color-chart-3: #fbbf24;
+  --color-chart-4: #f87171;
+  --color-chart-5: #a78bfa;
+  --color-chart-6: #22d3ee;
+  --color-chart-7: #f472b6;
+  --color-chart-8: #9ca3af;
   --color-feedback-danger-bg: #450a0a;
   --color-feedback-danger-border: #991b1b;
   --color-feedback-danger-fg: #fca5a5;
@@ -889,6 +907,13 @@
   .ui-button--secondary:hover {
     background-color: var(--color-action-secondary-bg-hover);
   }
+  .ui-chart {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2);
+    height: var(--size-chart-height);
+    width: var(--size-full);
+  }
   .ui-command_palette {
     background-color: var(--color-surface-overlay);
     border-color: var(--color-border-default);
@@ -990,6 +1015,17 @@
     border-color: var(--color-border-default);
     border-style: var(--border-style-solid);
     border-width: var(--border-width-1);
+    padding-inline: var(--spacing-card);
+    padding-block: var(--spacing-card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+  }
+  .ui-detail--stat {
+    background-color: var(--color-surface-default);
+    border-color: var(--color-border-default);
+    border-style: var(--border-style-solid);
+    border-width: var(--border-width-1);
+    gap: var(--spacing-2);
     padding-inline: var(--spacing-card);
     padding-block: var(--spacing-card);
     border-radius: var(--radius-card);
@@ -1152,12 +1188,16 @@
     align-items: flex-start;
     display: grid;
     gap: var(--spacing-4);
+    grid-template-columns: repeat(auto-fit, minmax(var(--size-grid-min), 1fr));
   }
-  .ui-grid--compact {
-    gap: var(--spacing-2);
+  .ui-grid--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .ui-grid--relaxed {
-    gap: var(--spacing-6);
+  .ui-grid--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ui-grid--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ui-page {
     background-color: var(--color-surface-canvas);
@@ -1393,6 +1433,16 @@
     outline-style: solid;
   }
   .ui-table--default:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-table--list {
+    border-width: var(--border-width-0);
+    display: block;
+  }
+  .ui-table--list:focus-visible {
     outline-color: var(--color-focus-ring);
     outline-offset: var(--focus-offset);
     outline-width: var(--focus-width);
@@ -1666,21 +1716,24 @@
 <p class="ui-text-code">code · 设计系统是产品的语法</p>
 </section>
 <section class="preview-section"><h2 class="ui-text-heading-2">按钮</h2><div class="row">
-<button class="ui-button ui-button--default ui-button--sm" type="button">default / sm</button>
-<button class="ui-button ui-button--default ui-button--md" type="button">default / md</button>
-<button class="ui-button ui-button--default ui-button--lg" type="button">default / lg</button>
-<button class="ui-button ui-button--primary ui-button--sm" type="button">primary / sm</button>
-<button class="ui-button ui-button--primary ui-button--md" type="button">primary / md</button>
-<button class="ui-button ui-button--primary ui-button--lg" type="button">primary / lg</button>
-<button class="ui-button ui-button--secondary ui-button--sm" type="button">secondary / sm</button>
-<button class="ui-button ui-button--secondary ui-button--md" type="button">secondary / md</button>
-<button class="ui-button ui-button--secondary ui-button--lg" type="button">secondary / lg</button>
-<button class="ui-button ui-button--danger ui-button--sm" type="button">danger / sm</button>
-<button class="ui-button ui-button--danger ui-button--md" type="button">danger / md</button>
 <button class="ui-button ui-button--danger ui-button--lg" type="button">danger / lg</button>
-<button class="ui-button ui-button--ghost ui-button--sm" type="button">ghost / sm</button>
-<button class="ui-button ui-button--ghost ui-button--md" type="button">ghost / md</button>
+<button class="ui-button ui-button--danger ui-button--md" type="button">danger / md</button>
+<button class="ui-button ui-button--danger ui-button--sm" type="button">danger / sm</button>
+<button class="ui-button ui-button--default ui-button--lg" type="button">default / lg</button>
+<button class="ui-button ui-button--default ui-button--md" type="button">default / md</button>
+<button class="ui-button ui-button--default ui-button--sm" type="button">default / sm</button>
 <button class="ui-button ui-button--ghost ui-button--lg" type="button">ghost / lg</button>
+<button class="ui-button ui-button--ghost ui-button--md" type="button">ghost / md</button>
+<button class="ui-button ui-button--ghost ui-button--sm" type="button">ghost / sm</button>
+<button class="ui-button ui-button--link ui-button--lg" type="button">link / lg</button>
+<button class="ui-button ui-button--link ui-button--md" type="button">link / md</button>
+<button class="ui-button ui-button--link ui-button--sm" type="button">link / sm</button>
+<button class="ui-button ui-button--primary ui-button--lg" type="button">primary / lg</button>
+<button class="ui-button ui-button--primary ui-button--md" type="button">primary / md</button>
+<button class="ui-button ui-button--primary ui-button--sm" type="button">primary / sm</button>
+<button class="ui-button ui-button--secondary ui-button--lg" type="button">secondary / lg</button>
+<button class="ui-button ui-button--secondary ui-button--md" type="button">secondary / md</button>
+<button class="ui-button ui-button--secondary ui-button--sm" type="button">secondary / sm</button>
 </div><div class="row" style="margin-top: var(--spacing-3);"><button class="ui-button ui-button--primary ui-button--md" type="button" disabled>disabled</button>
 <button class="ui-button ui-button--primary ui-button--md" type="button" aria-disabled="true">aria-disabled</button>
 </div></section>
@@ -1706,6 +1759,8 @@
 <section class="preview-section"><h2 class="ui-text-heading-2">数据展示</h2>
 <table class="ui-table ui-table--default"><thead><tr><th>名称</th><th>状态</th><th>更新时间</th></tr></thead><tbody><tr><td>示例条目</td><td>启用</td><td>2026-11-27</td></tr><tr><td>另一条</td><td>停用</td><td>2026-11-26</td></tr></tbody></table>
 <div class="ui-pagination ui-pagination--default"><a href="#" aria-selected="true">1</a><a href="#">2</a><a href="#">3</a></div>
+<table class="ui-table ui-table--list" style="margin-top: var(--spacing-4);"><tbody><tr><td data-label="名称">示例条目</td><td data-label="状态">启用</td><td data-label="更新时间">2026-11-27</td></tr></tbody></table>
+<div class="ui-detail ui-detail--stat" style="margin-top: var(--spacing-4);"><div><span class="ui-text-label">本月新增</span><div class="ui-text-display">1,284</div></div></div>
 <div class="ui-empty_state ui-empty_state--default"><strong class="ui-text-heading-3">暂无数据</strong><span class="ui-text-body-sm">创建第一条记录后，这里会显示列表。</span></div>
 <div class="skeleton-stack"><div class="ui-skeleton ui-skeleton--default"></div><div class="ui-skeleton ui-skeleton--table"></div><div class="ui-skeleton ui-skeleton--detail"></div></div>
 </section>
@@ -1714,12 +1769,23 @@
 <div class="ui-filters ui-filters--default"><label class="ui-field ui-field--default"><span class="ui-text-label">角色</span><select class="ui-select"><option>全部</option><option>管理员</option></select></label><label class="ui-field ui-field--default"><span class="ui-text-label">状态</span><select class="ui-select"><option>全部</option><option>启用</option></select></label><button class="ui-button ui-button--primary ui-button--md" type="button">应用</button></div>
 <div class="ui-dialog ui-dialog--modal"><header><h3 class="ui-text-heading-3">确认操作</h3></header><p class="ui-text-body-sm" style="color: var(--color-text-muted); margin: var(--spacing-2) 0 var(--spacing-4);">此操作会立即生效，请确认。</p><footer><button class="ui-button ui-button--secondary ui-button--md" type="button">取消</button><button class="ui-button ui-button--danger ui-button--md" type="button">确认</button></footer></div>
 </section>
+<section class="preview-section"><h2 class="ui-text-heading-2">布局容器</h2>
+<div class="ui-grid ui-grid--two"><div class="ui-section ui-section--card"><span class="ui-text-label">网格一</span><p class="ui-text-body-sm">二维网格中的单元格。</p></div><div class="ui-section ui-section--card"><span class="ui-text-label">网格二</span><p class="ui-text-body-sm">二维网格中的单元格。</p></div><div class="ui-section ui-section--card"><span class="ui-text-label">网格三</span><p class="ui-text-body-sm">二维网格中的单元格。</p></div><div class="ui-section ui-section--card"><span class="ui-text-label">网格四</span><p class="ui-text-body-sm">二维网格中的单元格。</p></div></div>
+<div class="ui-flex ui-flex--between" style="margin-top: var(--spacing-4);"><strong class="ui-text-heading-3">两端对齐</strong><button class="ui-button ui-button--secondary ui-button--md" type="button">操作</button></div>
+<div class="ui-flex ui-flex--column" style="margin-top: var(--spacing-3);"><span class="ui-text-body-sm">垂直堆叠一</span><span class="ui-text-body-sm">垂直堆叠二</span></div>
+</section>
 <section class="preview-section"><h2 class="ui-text-heading-2">反馈</h2><div class="stack">
-<div class="ui-alert ui-alert--info">信息：这是一条信息提示。</div>
+<div class="ui-alert ui-alert--default">提示：这是一条普通提示。</div>
 <div class="ui-alert ui-alert--error">错误：保存失败，请重试。</div>
 <div class="ui-alert ui-alert--forbidden">权限不足：请联系管理员。</div>
-<div class="ui-toast ui-toast--success">成功：已保存。</div>
+<div class="ui-alert ui-alert--info">信息：这是一条信息提示。</div>
+<div class="ui-alert ui-alert--success">成功：操作已完成。</div>
+<div class="ui-alert ui-alert--warning">警告：请确认后再继续。</div>
+<div class="ui-toast ui-toast--default">提示：这是一条普通提示。</div>
 <div class="ui-toast ui-toast--error">错误：网络异常。</div>
+<div class="ui-toast ui-toast--info">信息：这是一条信息提示。</div>
+<div class="ui-toast ui-toast--success">成功：已保存。</div>
+<div class="ui-toast ui-toast--warning">警告：请确认后再继续。</div>
 </div></section>
 <section class="preview-section"><h2 class="ui-text-heading-2">页面原型</h2><div class="ui-page" style="border: var(--border-width-1) solid var(--color-border-default); border-radius: var(--radius-card); overflow: hidden;">
 <div class="ui-section ui-section--header" style="padding-inline: var(--spacing-page-x);"><div class="ui-section ui-section--toolbar"><strong class="ui-text-heading-2">账号列表</strong><span class="ui-text-caption" style="color: var(--color-text-muted);">32 条记录</span></div></div>

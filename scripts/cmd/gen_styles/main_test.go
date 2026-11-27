@@ -49,9 +49,46 @@ func TestThemeCSSRendersCompositeParts(t *testing.T) {
 		`.ui-render-badge`,
 		`border-bottom-width: var(--border-width-1)`,
 		`border-bottom-color: var(--color-border-default)`,
+		`.ui-table--list`,
+		`.ui-detail--stat`,
+		`.ui-chart`,
+		`height: var(--size-chart-height)`,
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("generated CSS is missing %q", want)
+		}
+	}
+}
+
+func TestThemeCSSRendersGridColumns(t *testing.T) {
+	css := themeCSS(loadRealModel(t), loadRealSelection(t))
+	for _, want := range []string{
+		`grid-template-columns: repeat(auto-fit, minmax(var(--size-grid-min), 1fr))`,
+		`grid-template-columns: repeat(2, minmax(0, 1fr))`,
+		`grid-template-columns: repeat(3, minmax(0, 1fr))`,
+		`grid-template-columns: repeat(4, minmax(0, 1fr))`,
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("generated CSS is missing %q", want)
+		}
+	}
+}
+
+func TestPreviewShowsAllSelectedVariants(t *testing.T) {
+	html := previewHTML(loadRealModel(t), loadRealSelection(t))
+	for _, want := range []string{
+		`ui-button ui-button--link`,
+		`ui-alert--success`,
+		`ui-alert--warning`,
+		`ui-toast--info`,
+		`ui-toast--warning`,
+		`ui-grid ui-grid--two`,
+		`ui-flex ui-flex--between`,
+		`ui-table ui-table--list`,
+		`ui-detail ui-detail--stat`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("preview is missing %q", want)
 		}
 	}
 }

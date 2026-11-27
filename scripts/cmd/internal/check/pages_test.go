@@ -45,6 +45,8 @@ services:
     params:
       - { name: ctx, type: context.Context }
       - { name: status, type: _types.basics.string }
+      - { name: count, type: _types.basics.integer.32 }
+      - { name: bucket, type: _types.basics.string }
   - name: delete
 `)
 	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
@@ -61,10 +63,11 @@ permissions:
 `)
 	valid := `id: feature.pages.x
 summary: "x"
-schema_version: 1
+schema_version: 2
 stability: draft
 do_not: []
 page: x
+template: detail
 route: feature.routes.x
 data:
   detail:
@@ -72,10 +75,13 @@ data:
     operation: cap.protocols.http.x.get
     params:
       status: { from: query.status, enum: cap.lifecycles.x.states.values }
+      count: { from: query.count, type: _types.basics.integer.32 }
+      bucket: { from: query.bucket, type: _types.basics.string }
 ui:
   widgets:
     - { id: page_root, widget: page }
     - { id: detail_fields, widget: detail, fields: [ status ], data: detail }
+    - { id: status_chart, widget: chart, data: detail, x: bucket, series: [ count ] }
     - { id: delete_btn, widget: button, variant: danger, events: { click: delete } }
     - { id: pager, widget: pagination, data: detail }
     - { id: loading_skeleton, widget: skeleton, states: [ loading ] }
@@ -87,6 +93,10 @@ ui:
       widget: string
       minLength: 1
       maxLength: 10
+    - name: count
+      render: text
+    - name: bucket
+      render: text
   pagination:
     style: offset
     param: offset
@@ -110,6 +120,7 @@ layout:
     regions:
       body:
         - { widget: detail_fields }
+        - { widget: status_chart }
         - { widget: loading_skeleton }
         - { widget: empty_state }
         - { widget: error_panel }
@@ -155,6 +166,8 @@ layout:
 		{"limits", strings.Replace(strings.Replace(valid, "limit_default: 20", "limit_default: 200", 1), "minLength: 1", "minLength: 20", 1), "must be <=", "page-limits"},
 		{"unbound action", strings.Replace(valid, "    - { id: delete_btn, widget: button, variant: danger, events: { click: delete } }\n", "", 1), "action delete must be bound", "page-widget-binding"},
 		{"unplaced field", strings.Replace(valid, "fields: [ status ]", "fields: [ ]", 1), "field status is not placed", "page-widget-shape"},
+		{"chart missing series", strings.Replace(valid, ", x: bucket, series: [ count ]", "", 1), "chart requires data, x and series", "page-widget-shape"},
+		{"chart x reused as series", strings.Replace(valid, "x: bucket, series: [ count ]", "x: bucket, series: [ bucket ]", 1), "must not also be a series", "page-widget-shape"},
 		{"unknown widget", strings.Replace(valid, "widget: detail", "widget: missing", 1), "is not registered", "page-widget-registry"},
 		{"unbound state", strings.Replace(valid, "states: [ loading ]", "states: [ ]", 1), "view_state loading is not bound", "page-widget-binding"},
 		{"layout missing widget", strings.Replace(valid, "        - { widget: empty_state }\n", "", 1), "top-level widget empty_state must be placed exactly once", "page-layout"},
@@ -177,6 +190,13 @@ layout:
 func TestPageAnalyticsRefs(t *testing.T) {
 	root := t.TempDir()
 	copyMeta(t, root, "feature.pages")
+	for _, name := range []string{"_widgets.yaml", "_styles.yaml"} {
+		b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeCapFile(t, root, "contracts/_meta/"+name, string(b))
+	}
 	writeCapFile(t, root, "contracts/platform/analytics/events.yaml", `events:
   - { name: page.x_viewed, description: "x", trigger: mount, properties: [] }
 `)

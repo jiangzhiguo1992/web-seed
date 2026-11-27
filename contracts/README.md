@@ -110,7 +110,7 @@ contracts/
 │
 ├── features/                 # ③ 功能契约（面向用户）
 │   ├── routes.yaml           #   路由、菜单、布局
-│   ├── pages/<page>.yaml     #   页面：ui（widget 树/字段/状态）、actions、layout
+│   ├── pages/<page>.yaml     #   页面：template、ui（widget 树/字段/状态）、actions、layout
 │   ├── flows/<flow>.yaml     #   多条 journey + kind 的 input/output/steps + 分层规则
 │   └── scenarios/
 │       ├── tables/<file>.yaml        # query 入参 → 返回 → 表数据

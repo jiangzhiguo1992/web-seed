@@ -120,13 +120,13 @@ func loadRows(root string, testRefs map[string]ruletests.Ref) ([]row, error) {
 			return nil, err
 		}
 		var head struct {
-			Contract string `yaml:"contract"`
+			ID string `yaml:"id"`
 		}
 		if err := yaml.Unmarshal(b, &head); err != nil {
 			return nil, err
 		}
-		if head.Contract == "" {
-			if filepath.Base(file) != "_styles.yaml" {
+		if contractspec.IsMetaVocabularyID(head.ID) {
+			if head.ID != "meta.styles" {
 				continue
 			}
 			var doc struct {

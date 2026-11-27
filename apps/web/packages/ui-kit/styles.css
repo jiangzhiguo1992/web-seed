@@ -226,4 +226,54 @@
     bottom: 0;
     max-height: 80vh;
   }
+
+  /* Table list：语义仍是 table；隐藏表头，按行堆叠为带字段标签的卡片。 */
+  .ui-table--list thead {
+    display: none;
+  }
+
+  .ui-table--list,
+  .ui-table--list tbody,
+  .ui-table--list tr,
+  .ui-table--list td {
+    display: block;
+    width: 100%;
+  }
+
+  .ui-table--list tr {
+    margin-bottom: var(--spacing-2);
+    padding: var(--spacing-card);
+    border: var(--border-width-1) solid var(--color-border-default);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .ui-table--list td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .ui-table--list td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .ui-table--list td + td {
+    margin-top: var(--spacing-1);
+  }
+
+  /* Chart：画布铺满 recipe 高度；数据表回退由组件渲染为 sr-only。 */
+  .ui-chart-canvas {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .ui-chart canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
 }

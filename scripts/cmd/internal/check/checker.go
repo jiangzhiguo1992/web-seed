@@ -105,6 +105,9 @@ type Checker struct {
 	pageActionOwners         map[string]string
 	pages                    map[string]*pageInfo
 	widgetRegistry           map[string]widgetSpec
+	widgetTemplates          map[string]widgetTemplateSpec
+	widgetRegistryLoaded     bool
+	widgetRegistryErr        bool
 	lifecycleStates          map[string]map[string]bool
 	lifecycleActionStates    map[string]map[string]map[string]bool
 	lifecycleSubjectTables   map[string]map[string]bool

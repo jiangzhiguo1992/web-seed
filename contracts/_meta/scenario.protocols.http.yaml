@@ -2,7 +2,6 @@
 # 每个步骤固定 operation、入参、响应与持久数据差异，并可引用 tables 场景作为下层证据。
 
 id: meta.scenario.protocols.http
-contract: scenario.protocols.http
 title: "HTTP 协议验收场景"
 targets:
   dir: "contracts/features/scenarios/protocols/http"

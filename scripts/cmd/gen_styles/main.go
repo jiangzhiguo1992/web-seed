@@ -474,6 +474,8 @@ func cssProperty(key string) string {
 		return "margin-block"
 	case "shadow":
 		return "box-shadow"
+	case "grid-columns":
+		return "grid-template-columns"
 	}
 	return key
 }
@@ -512,6 +514,19 @@ func cssValue(m *styles.Model, prop, raw string) string {
 			return "ui-slide-in-right 200ms ease-out"
 		case "slide-in-bottom":
 			return "ui-slide-in-bottom 200ms ease-out"
+		}
+	case "grid-columns":
+		switch raw {
+		case "auto":
+			return "repeat(auto-fit, minmax(var(--size-grid-min), 1fr))"
+		case "1":
+			return "repeat(1, minmax(0, 1fr))"
+		case "2":
+			return "repeat(2, minmax(0, 1fr))"
+		case "3":
+			return "repeat(3, minmax(0, 1fr))"
+		case "4":
+			return "repeat(4, minmax(0, 1fr))"
 		}
 	}
 	return raw
@@ -570,12 +585,11 @@ func stateSelector(base, state string) string {
 func themeJSON(m *styles.Model, sel *selection) string {
 	payload := map[string]any{
 		"$meta": map[string]any{
-			"id":             m.Doc.ID,
-			"schema_version": m.Doc.SchemaVersion,
-			"default_theme":  m.DefaultTheme,
-			"generated_by":   "make gen-styles",
-			"source":         "contracts/features/styles.yaml",
-			"base":           "contracts/_meta/_styles.yaml",
+			"id":            m.Doc.ID,
+			"default_theme": m.DefaultTheme,
+			"generated_by":  "make gen-styles",
+			"source":        "contracts/features/styles.yaml",
+			"base":          "contracts/_meta/_styles.yaml",
 		},
 	}
 	primitives := map[string]any{}
@@ -848,6 +862,18 @@ func contrastRows(m *styles.Model, themes []string) []contrastRow {
 	return rows
 }
 
+// recipeVariants 返回 recipe 的 variant 名（跳过 $description），按字母序。
+func recipeVariants(m *styles.Model, widget string) []string {
+	node, _ := asMap(m.Doc.Recipes[widget])
+	return mapKeys(node["variants"])
+}
+
+// recipeSizes 返回 recipe 的 size 名（跳过 $description），按字母序。
+func recipeSizes(m *styles.Model, widget string) []string {
+	node, _ := asMap(m.Doc.Recipes[widget])
+	return mapKeys(node["sizes"])
+}
+
 func mapKeys(raw any) []string {
 	node, ok := asMap(raw)
 	if !ok {
@@ -948,8 +974,8 @@ func previewHTML(m *styles.Model, sel *selection) string {
 
 	// Buttons.
 	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">按钮</h2><div class=\"row\">\n")
-	for _, variant := range []string{"default", "primary", "secondary", "danger", "ghost"} {
-		for _, size := range []string{"sm", "md", "lg"} {
+	for _, variant := range recipeVariants(m, "button") {
+		for _, size := range recipeSizes(m, "button") {
 			class := "ui-button ui-button--" + variant + " ui-button--" + size
 			fmt.Fprintf(&b, "<button class=\"%s\" type=\"button\">%s / %s</button>\n", class, variant, size)
 		}
@@ -1006,6 +1032,8 @@ func previewHTML(m *styles.Model, sel *selection) string {
 	b.WriteString("<table class=\"ui-table ui-table--default\"><thead><tr><th>名称</th><th>状态</th><th>更新时间</th></tr></thead><tbody>")
 	b.WriteString("<tr><td>示例条目</td><td>启用</td><td>2026-11-27</td></tr><tr><td>另一条</td><td>停用</td><td>2026-11-26</td></tr></tbody></table>\n")
 	b.WriteString("<div class=\"ui-pagination ui-pagination--default\"><a href=\"#\" aria-selected=\"true\">1</a><a href=\"#\">2</a><a href=\"#\">3</a></div>\n")
+	b.WriteString("<table class=\"ui-table ui-table--list\" style=\"margin-top: var(--spacing-4);\"><tbody><tr><td data-label=\"名称\">示例条目</td><td data-label=\"状态\">启用</td><td data-label=\"更新时间\">2026-11-27</td></tr></tbody></table>\n")
+	b.WriteString("<div class=\"ui-detail ui-detail--stat\" style=\"margin-top: var(--spacing-4);\"><div><span class=\"ui-text-label\">本月新增</span><div class=\"ui-text-display\">1,284</div></div></div>\n")
 	b.WriteString("<div class=\"ui-empty_state ui-empty_state--default\"><strong class=\"ui-text-heading-3\">暂无数据</strong><span class=\"ui-text-body-sm\">创建第一条记录后，这里会显示列表。</span></div>\n")
 	b.WriteString("<div class=\"skeleton-stack\"><div class=\"ui-skeleton ui-skeleton--default\"></div><div class=\"ui-skeleton ui-skeleton--table\"></div><div class=\"ui-skeleton ui-skeleton--detail\"></div></div>\n")
 	b.WriteString("</section>\n")
@@ -1020,13 +1048,58 @@ func previewHTML(m *styles.Model, sel *selection) string {
 	b.WriteString("<div class=\"ui-dialog ui-dialog--modal\"><header><h3 class=\"ui-text-heading-3\">确认操作</h3></header><p class=\"ui-text-body-sm\" style=\"color: var(--color-text-muted); margin: var(--spacing-2) 0 var(--spacing-4);\">此操作会立即生效，请确认。</p><footer><button class=\"ui-button ui-button--secondary ui-button--md\" type=\"button\">取消</button><button class=\"ui-button ui-button--danger ui-button--md\" type=\"button\">确认</button></footer></div>\n")
 	b.WriteString("</section>\n")
 
+	// Layout containers.
+	if sel.widget("grid") || sel.widget("flex") {
+		b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">布局容器</h2>\n")
+		if sel.widget("grid") {
+			b.WriteString("<div class=\"ui-grid ui-grid--two\">")
+			for _, label := range []string{"网格一", "网格二", "网格三", "网格四"} {
+				fmt.Fprintf(&b, "<div class=\"ui-section ui-section--card\"><span class=\"ui-text-label\">%s</span><p class=\"ui-text-body-sm\">二维网格中的单元格。</p></div>", htmlEscape(label))
+			}
+			b.WriteString("</div>\n")
+		}
+		if sel.widget("flex") {
+			b.WriteString("<div class=\"ui-flex ui-flex--between\" style=\"margin-top: var(--spacing-4);\"><strong class=\"ui-text-heading-3\">两端对齐</strong><button class=\"ui-button ui-button--secondary ui-button--md\" type=\"button\">操作</button></div>\n")
+			b.WriteString("<div class=\"ui-flex ui-flex--column\" style=\"margin-top: var(--spacing-3);\"><span class=\"ui-text-body-sm\">垂直堆叠一</span><span class=\"ui-text-body-sm\">垂直堆叠二</span></div>\n")
+		}
+		b.WriteString("</section>\n")
+	}
+
 	// Feedback.
 	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">反馈</h2><div class=\"stack\">\n")
-	b.WriteString("<div class=\"ui-alert ui-alert--info\">信息：这是一条信息提示。</div>\n")
-	b.WriteString("<div class=\"ui-alert ui-alert--error\">错误：保存失败，请重试。</div>\n")
-	b.WriteString("<div class=\"ui-alert ui-alert--forbidden\">权限不足：请联系管理员。</div>\n")
-	b.WriteString("<div class=\"ui-toast ui-toast--success\">成功：已保存。</div>\n")
-	b.WriteString("<div class=\"ui-toast ui-toast--error\">错误：网络异常。</div>\n")
+	if sel.widget("alert") {
+		alertSamples := map[string]string{
+			"default":   "提示：这是一条普通提示。",
+			"info":      "信息：这是一条信息提示。",
+			"success":   "成功：操作已完成。",
+			"warning":   "警告：请确认后再继续。",
+			"error":     "错误：保存失败，请重试。",
+			"forbidden": "权限不足：请联系管理员。",
+		}
+		for _, variant := range recipeVariants(m, "alert") {
+			text := alertSamples[variant]
+			if text == "" {
+				text = variant
+			}
+			fmt.Fprintf(&b, "<div class=\"ui-alert ui-alert--%s\">%s</div>\n", variant, htmlEscape(text))
+		}
+	}
+	if sel.widget("toast") {
+		toastSamples := map[string]string{
+			"default": "提示：这是一条普通提示。",
+			"info":    "信息：这是一条信息提示。",
+			"success": "成功：已保存。",
+			"warning": "警告：请确认后再继续。",
+			"error":   "错误：网络异常。",
+		}
+		for _, variant := range recipeVariants(m, "toast") {
+			text := toastSamples[variant]
+			if text == "" {
+				text = variant
+			}
+			fmt.Fprintf(&b, "<div class=\"ui-toast ui-toast--%s\">%s</div>\n", variant, htmlEscape(text))
+		}
+	}
 	b.WriteString("</div></section>\n")
 
 	// Page prototype.

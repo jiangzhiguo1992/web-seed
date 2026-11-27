@@ -22,6 +22,7 @@ widgets:
   - field
   - table
   - detail
+  - chart
   - button
   - filters
   - pagination
@@ -166,6 +167,7 @@ tokens:
     - shadow.sm
     - shadow.xl
     - shadow.xs
+    - size.chart.height
     - size.container.dialog
     - size.container.form
     - size.container.toast
@@ -174,6 +176,7 @@ tokens:
     - size.control.sm
     - size.control.xs
     - size.full
+    - size.grid.min
     - size.sidebar
     - size.skeleton.block
     - size.skeleton.button
@@ -256,6 +259,14 @@ tokens:
     - semantic.color.border.focus
     - semantic.color.border.strong
     - semantic.color.border.subtle
+    - semantic.color.chart.1
+    - semantic.color.chart.2
+    - semantic.color.chart.3
+    - semantic.color.chart.4
+    - semantic.color.chart.5
+    - semantic.color.chart.6
+    - semantic.color.chart.7
+    - semantic.color.chart.8
     - semantic.color.feedback.danger.bg
     - semantic.color.feedback.danger.border
     - semantic.color.feedback.danger.fg

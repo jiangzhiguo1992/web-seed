@@ -2,13 +2,14 @@
 
 id: feature.pages.account_security
 summary: "账号认证安全页"
-schema_version: 1
+schema_version: 2
 stability: draft
 do_not:
   - "认证绑定只通过 cap.services.auth.bind_*；页面不得直连 auth_* 表"
   - "密码/验证码输入必须标记 secret，不得写入页面状态或日志"
 
 page: account_security
+template: form
 route: feature.routes.account_security
 
 data:
