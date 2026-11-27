@@ -155,6 +155,7 @@ func (c *Checker) checkFeaturePages() {
 		c.checkPageFieldRefs(rel, doc)
 		c.checkPageWidgets(rel, doc, pi)
 		c.checkPageCommands(rel, doc)
+		c.checkPageTabs(rel, doc)
 		c.checkPageActionEffects(rel, doc, pi, routeIDs)
 		c.checkPageLayout(rel, doc, pi)
 		c.checkPageProtocol(rel, pi)
@@ -1590,6 +1591,7 @@ func (c *Checker) checkPageCommands(rel string, doc map[string]any) {
 		if name, _ := widget["widget"].(string); name != "command_palette" {
 			continue
 		}
+		seen := map[string]bool{}
 		for _, rawCommand := range asList(widget["commands"]) {
 			command, ok := asMap(rawCommand)
 			if !ok {
@@ -1599,9 +1601,59 @@ func (c *Checker) checkPageCommands(rel string, doc map[string]any) {
 			if value == "" {
 				continue
 			}
+			if seen[value] {
+				c.rulef("page-commands", "%s: duplicate command value %q", rel, value)
+			}
+			seen[value] = true
+			if label, _ := command["label"].(string); strings.TrimSpace(label) == "" {
+				c.rulef("page-commands", "%s: command %q must have a non-empty label", rel, value)
+			}
 			if _, exists := actions[value]; !exists {
 				c.rulef("page-commands", "%s: command %q is not declared in page actions", rel, value)
 			}
+		}
+	}
+}
+
+// checkPageTabs 校验 tabs widget 的 tabs[].value 在本页内唯一。
+func (c *Checker) checkPageTabs(rel string, doc map[string]any) {
+	ui, ok := asMap(doc["ui"])
+	if !ok {
+		return
+	}
+	for _, raw := range asList(ui["widgets"]) {
+		widget, ok := asMap(raw)
+		if !ok {
+			continue
+		}
+		if name, _ := widget["widget"].(string); name != "tabs" {
+			continue
+		}
+		seen := map[string]bool{}
+		labels := map[string]bool{}
+		for _, rawTab := range asList(widget["tabs"]) {
+			tab, ok := asMap(rawTab)
+			if !ok {
+				continue
+			}
+			value, _ := tab["value"].(string)
+			if value == "" {
+				continue
+			}
+			label, _ := tab["label"].(string)
+			label = strings.TrimSpace(label)
+			if label == "" {
+				c.rulef("page-tabs", "%s: tab %q must have a non-empty label", rel, value)
+			} else {
+				if labels[label] {
+					c.rulef("page-tabs", "%s: duplicate tab label %q", rel, label)
+				}
+				labels[label] = true
+			}
+			if seen[value] {
+				c.rulef("page-tabs", "%s: duplicate tab value %q", rel, value)
+			}
+			seen[value] = true
 		}
 	}
 }

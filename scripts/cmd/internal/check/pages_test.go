@@ -265,3 +265,84 @@ func TestCheckPageCommands(t *testing.T) {
 		t.Fatalf("missing command not reported:\n%s", errs)
 	}
 }
+
+func TestCheckPageTabs(t *testing.T) {
+	c := &Checker{}
+	c.checkPageTabs("contracts/features/pages/x.yaml", map[string]any{
+		"ui": map[string]any{"widgets": []any{
+			map[string]any{"widget": "tabs", "tabs": []any{
+				map[string]any{"value": "overview"},
+				map[string]any{"value": "overview"},
+			}},
+		}},
+	})
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-tabs]") || !strings.Contains(errs, "overview") {
+		t.Fatalf("duplicate tab not reported:\n%s", errs)
+	}
+}
+
+func TestCheckPageCommandsDuplicate(t *testing.T) {
+	c := &Checker{}
+	c.checkPageCommands("contracts/features/pages/x.yaml", map[string]any{
+		"actions": map[string]any{"refresh": map[string]any{}},
+		"ui": map[string]any{"widgets": []any{
+			map[string]any{"widget": "command_palette", "commands": []any{
+				map[string]any{"value": "refresh"},
+				map[string]any{"value": "refresh"},
+			}},
+		}},
+	})
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-commands]") || !strings.Contains(errs, "duplicate") {
+		t.Fatalf("duplicate command not reported:\n%s", errs)
+	}
+}
+
+func TestCheckPageTabsLabel(t *testing.T) {
+	c := &Checker{}
+	c.checkPageTabs("contracts/features/pages/x.yaml", map[string]any{
+		"ui": map[string]any{"widgets": []any{
+			map[string]any{"widget": "tabs", "tabs": []any{
+				map[string]any{"value": "overview", "label": "概览"},
+				map[string]any{"value": "security", "label": ""},
+			}},
+		}},
+	})
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-tabs]") || !strings.Contains(errs, "label") {
+		t.Fatalf("empty tab label not reported:\n%s", errs)
+	}
+}
+
+func TestCheckPageCommandsLabel(t *testing.T) {
+	c := &Checker{}
+	c.checkPageCommands("contracts/features/pages/x.yaml", map[string]any{
+		"actions": map[string]any{"refresh": map[string]any{}},
+		"ui": map[string]any{"widgets": []any{
+			map[string]any{"widget": "command_palette", "commands": []any{
+				map[string]any{"value": "refresh", "label": ""},
+			}},
+		}},
+	})
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-commands]") || !strings.Contains(errs, "label") {
+		t.Fatalf("empty command label not reported:\n%s", errs)
+	}
+}
+
+func TestCheckPageTabsDuplicateLabel(t *testing.T) {
+	c := &Checker{}
+	c.checkPageTabs("contracts/features/pages/x.yaml", map[string]any{
+		"ui": map[string]any{"widgets": []any{
+			map[string]any{"widget": "tabs", "tabs": []any{
+				map[string]any{"value": "overview", "label": "概览"},
+				map[string]any{"value": "security", "label": "概览"},
+			}},
+		}},
+	})
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-tabs]") || !strings.Contains(errs, "duplicate tab label") {
+		t.Fatalf("duplicate tab label not reported:\n%s", errs)
+	}
+}

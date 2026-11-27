@@ -214,7 +214,8 @@
 | feature.pages | page-action-lifecycle | page-action-lifecycle | 1 | 0 |
 | feature.pages | page-field-refs | page-field-refs | 2 | 0 |
 | feature.pages | page-field-sensitivity | page-field-sensitivity | 1 | 0 |
-| feature.pages | page-commands | page-commands | 1 | 1 |
+| feature.pages | page-commands | page-commands | 3 | 1 |
+| feature.pages | page-tabs | page-tabs | 3 | 1 |
 | feature.routes | route-structure | route-structure | 2 | 0 |
 | feature.routes | route-redirect | route-redirect | 1 | 0 |
 | feature.styles | style-select-source | style-select-source | 1 | 0 |

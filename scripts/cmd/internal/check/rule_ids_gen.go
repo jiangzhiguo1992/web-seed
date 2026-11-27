@@ -146,6 +146,7 @@ var knownRuleIDs = map[string]bool{
 	"page-scenario-refs":          true,
 	"page-scenario-structure":     true,
 	"page-structure":              true,
+	"page-tabs":                   true,
 	"page-widget-binding":         true,
 	"page-widget-registry":        true,
 	"page-widget-shape":           true,

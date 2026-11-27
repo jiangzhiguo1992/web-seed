@@ -23,6 +23,10 @@ import {
   toast,
 } from '@webseed/ui-kit'
 import type { SelectOption, TabItem, TableColumn, TableRow } from '@webseed/ui-kit'
+import CurrentAccount from './pages/CurrentAccount.vue'
+import { useAccountActions } from './shared/useAccountActions'
+
+const isCurrentAccount = window.location.pathname === '/me'
 
 const open = ref(false)
 const role = ref('admin')
@@ -38,11 +42,7 @@ const menuItems = [
 const onMenuSelect = (value: string) => toast(`已选择 ${value}`)
 const commandOpen = ref(false)
 const dateValue = ref('2026-11-27')
-const commands = [
-  { label: '刷新 JWT', value: 'refresh', keywords: 'token' },
-  { label: '退出登录', value: 'logout', keywords: 'auth' },
-]
-const onCommand = (value: string) => toast(`命令 ${value}`)
+const { commands, onCommand } = useAccountActions()
 
 function onKeydown(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -79,7 +79,8 @@ const rows: TableRow[] = [
 </script>
 
 <template>
-  <main class="ui-page p-8">
+  <CurrentAccount v-if="isCurrentAccount" />
+  <main v-else class="ui-page p-8">
     <header class="flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="ui-text-heading-1">web-seed admin</h1>

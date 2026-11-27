@@ -128,8 +128,11 @@ test('ui-kit avatar, badge, breadcrumb and dropdown menu', async ({ page }) => {
 })
 
 // 日期选择器与命令面板。
-test('ui-kit date picker and command palette', async ({ page }) => {
-  await page.goto('/')
+test('current account page: tabs, date picker and command palette', async ({ page }) => {
+  await page.goto('/me')
+
+  await page.getByRole('tab', { name: '安全' }).click()
+  await expect(page.getByText('当前视图：security')).toBeVisible()
 
   const dateTrigger = page.getByRole('button', { name: '日期' })
   await expect(dateTrigger).toContainText('2026-11-27')
@@ -144,5 +147,10 @@ test('ui-kit date picker and command palette', async ({ page }) => {
   await expect(dialog).toBeVisible()
   await dialog.getByLabel('搜索命令').fill('刷新')
   await dialog.getByRole('button', { name: '刷新 JWT' }).click()
-  await expect(page.getByRole('status').filter({ hasText: '命令 refresh' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'JWT 已刷新' })).toBeVisible()
+
+  await page.keyboard.press('Control+k')
+  await dialog.getByLabel('搜索命令').fill('退出')
+  await dialog.getByRole('button', { name: '退出登录' }).click()
+  await expect(page.getByRole('status').filter({ hasText: '已退出登录' })).toBeVisible()
 })
