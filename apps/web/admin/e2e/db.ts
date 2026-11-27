@@ -14,6 +14,7 @@ export interface Diff {
   removed: Record<string, Array<Record<string, unknown>>>
 }
 
+// PageDB 串行使用：reset 会 DROP SCHEMA public，不能并行跑多个场景。
 export class PageDB {
   private client: Client
   private tableName: Record<string, string>
@@ -33,6 +34,7 @@ export class PageDB {
 
   async connect(): Promise<void> {
     await this.client.connect()
+    await this.client.query("SET statement_timeout = '60s'")
   }
 
   async close(): Promise<void> {
@@ -114,6 +116,8 @@ export class PageDB {
 
   assertDB(diff: Diff, want: DBExpect): string[] {
     const errors: string[] = []
+    diff = filterDiff(diff, want.ignore_columns ?? {})
+    want = filterExpected(want)
     if (want.unchanged !== 'strict') {
       errors.push('then.db.unchanged must be strict')
     }
@@ -191,6 +195,54 @@ function normalizeValue(value: unknown): unknown {
     return out
   }
   return value
+}
+
+function filterDiff(diff: Diff, ignore: Record<string, string[]>): Diff {
+  if (Object.keys(ignore).length === 0) {
+    return diff
+  }
+  const out: Diff = { added: {}, changed: {}, removed: diff.removed }
+  for (const [table, rows] of Object.entries(diff.added)) {
+    const columns = new Set(ignore[table] ?? [])
+    out.added[table] = rows.map(row => dropColumns(row, columns))
+  }
+  for (const [table, rows] of Object.entries(diff.changed)) {
+    const columns = new Set(ignore[table] ?? [])
+    for (const row of rows) {
+      const set = dropColumns(row.set, columns)
+      if (Object.keys(set).length === 0) continue
+      ;(out.changed[table] ??= []).push({ key: row.key, set })
+    }
+  }
+  return out
+}
+
+function filterExpected(want: DBExpect): DBExpect {
+  if (!want.ignore_columns || Object.keys(want.ignore_columns).length === 0) {
+    return want
+  }
+  const out: DBExpect = { ...want, added: {}, changed: {} }
+  for (const [table, rows] of Object.entries(want.added)) {
+    const columns = new Set(want.ignore_columns[table] ?? [])
+    out.added[table] = rows.map(row => dropColumns(row, columns))
+  }
+  for (const [table, rows] of Object.entries(want.changed)) {
+    const columns = new Set(want.ignore_columns[table] ?? [])
+    out.changed[table] = rows.map(row => {
+      const set = row.set && typeof row.set === 'object' ? dropColumns(row.set as Record<string, unknown>, columns) : {}
+      return { ...row, set }
+    })
+  }
+  return out
+}
+
+function dropColumns(row: Record<string, unknown>, columns: Set<string>): Record<string, unknown> {
+  if (columns.size === 0) return row
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(row)) {
+    if (!columns.has(key)) out[key] = value
+  }
+  return out
 }
 
 function byKey(rows: Array<Record<string, unknown>>): Map<string, Record<string, unknown>> {

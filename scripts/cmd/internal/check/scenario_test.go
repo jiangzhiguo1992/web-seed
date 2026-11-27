@@ -341,8 +341,10 @@ func TestHTTPScenarioPathParams(t *testing.T) {
 		httpOps: map[string]httpOpInfo{
 			"cap.protocols.http.x.get": {
 				Path: "/x/{id}", Method: "get", Service: "cap.services.x.get",
-				Statuses: map[int]bool{200: true},
-				Codes:    map[string]bool{},
+				Statuses:      map[int]bool{200: true},
+				Codes:         map[string]bool{},
+				Query:         map[string]bool{"limit": true, "status": true},
+				RequiredQuery: map[string]bool{"limit": true},
 			},
 		},
 		permissionSet: map[string]bool{},
@@ -355,7 +357,7 @@ func TestHTTPScenarioPathParams(t *testing.T) {
 		"steps": []any{
 			map[string]any{
 				"id": "get", "kind": "get", "operation": "cap.protocols.http.x.get",
-				"when": map[string]any{"path": map[string]any{"other": 1}},
+				"when": map[string]any{"path": map[string]any{"other": 1}, "query": map[string]any{"other": 1}},
 				"then": map[string]any{
 					"response": map[string]any{"status": 200},
 					"db":       map[string]any{"added": map[string]any{}, "changed": map[string]any{}, "removed": map[string]any{}, "unchanged": "strict"},
@@ -367,6 +369,69 @@ func TestHTTPScenarioPathParams(t *testing.T) {
 	for _, want := range []string{
 		"when.path missing route parameter id",
 		"when.path.other is not a route parameter",
+		"when.query.other is not a query parameter",
+		"when.query missing required parameter limit",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+}
+
+func TestHTTPScenarioIgnoreColumns(t *testing.T) {
+	c := &Checker{
+		flowIDs:   map[string]bool{"feature.flows.x": true},
+		flowKinds: map[string]map[string]bool{"feature.flows.x": {"create": true}},
+		flowKindRules: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"create": {}},
+		},
+		flowKindAPIs: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"create": {"cap.protocols.http.x.create": true}},
+		},
+		httpOps: map[string]httpOpInfo{
+			"cap.protocols.http.x.create": {
+				Path: "/x", Method: "post", Service: "cap.services.x.create",
+				Statuses: map[int]bool{201: true},
+				Codes:    map[string]bool{},
+			},
+		},
+		serviceQueryClosure: map[string]map[string]bool{
+			"cap.services.x.create": {"data.queries.x.create": true},
+		},
+		queries: map[string]*queryInfo{
+			"data.queries.x.create": {Targets: []string{"data.tables.x"}, Writes: []string{"data.tables.x"}},
+		},
+		tableColumns: map[string]map[string]columnMeta{
+			"data.tables.x": {"id": {}, "code_hash": {sensitivity: "secret"}},
+		},
+		permissionSet: map[string]bool{},
+		eventPayloads: map[string]map[string]eventField{},
+	}
+	step := map[string]any{
+		"id": "create", "kind": "create", "operation": "cap.protocols.http.x.create",
+		"then": map[string]any{
+			"response": map[string]any{"status": 201},
+			"db": map[string]any{
+				"added": map[string]any{
+					"data.tables.x": []any{map[string]any{"id": 1, "code_hash": "random"}},
+				},
+				"changed":        map[string]any{},
+				"removed":        map[string]any{},
+				"ignore_columns": map[string]any{"data.tables.x": []any{"id", "code_hash"}},
+				"unchanged":      "strict",
+			},
+		},
+	}
+	c.checkHTTPScenarioItem("where", map[string]any{
+		"flow":  "feature.flows.x",
+		"actor": map[string]any{"anonymous": true},
+		"given": map[string]any{"db": map[string]any{}},
+		"steps": []any{step},
+	}, map[string]bool{})
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{
+		"ignore_columns.data.tables.x.id must be a secret column",
+		"then.db.added.data.tables.x[0] must omit ignored column code_hash",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)

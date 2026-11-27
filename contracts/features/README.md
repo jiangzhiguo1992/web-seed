@@ -176,6 +176,7 @@ scenarios:
 - 场景名在文件内唯一；步骤 id 在场景内唯一。
 - 页面步骤可用 `path_params` 提供路由参数、`row`（`table` + `key`）定位表格行；只有读取 `row.*` 的动作才允许 `row`。
 - 页面实现使用 `page.<page>.field/action/element/row/state` testid；Playwright runner 只依赖 testid，不写 CSS。执行方式见 `docs/playbooks/acceptance-pages.md`。
+- 认证等非确定 secret 列用 `then.db.ignore_columns` 按步骤忽略；expected 行不得再写这些列，规则见 `docs/adr/0004-nondeterministic-column-assertions.md`。
 
 ## 6. 不做的事
 

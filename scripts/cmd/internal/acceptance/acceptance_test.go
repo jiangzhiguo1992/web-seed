@@ -201,3 +201,31 @@ func TestSplitStatementsSkipsComments(t *testing.T) {
 		t.Fatalf("statements = %#v", got)
 	}
 }
+
+func TestAssertDBIgnoreColumns(t *testing.T) {
+	diff := Diff{
+		Added: map[string][]map[string]any{
+			"data.tables.verification_body": {
+				{"id": int64(1), "code_hash": "random", "content": "secret"},
+			},
+		},
+		Changed: map[string][]ChangedRow{
+			"data.tables.verification_body": {
+				{Key: map[string]any{"id": int64(1)}, Set: map[string]any{"code_hash": "rotated"}},
+			},
+		},
+		Removed: map[string][]map[string]any{},
+	}
+	want := DBExpect{
+		Added: map[string][]map[string]any{
+			"data.tables.verification_body": {{"id": int64(1)}},
+		},
+		Changed:       map[string][]map[string]any{},
+		Removed:       map[string][]map[string]any{},
+		IgnoreColumns: map[string][]string{"data.tables.verification_body": {"code_hash", "content"}},
+		Unchanged:     "strict",
+	}
+	if errs := assertDB(diff, want); len(errs) != 0 {
+		t.Fatalf("assertDB = %v", errs)
+	}
+}

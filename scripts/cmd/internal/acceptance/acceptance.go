@@ -80,10 +80,11 @@ type Response struct {
 }
 
 type DBExpect struct {
-	Added     map[string][]map[string]any `yaml:"added"`
-	Changed   map[string][]map[string]any `yaml:"changed"`
-	Removed   map[string][]map[string]any `yaml:"removed"`
-	Unchanged string                      `yaml:"unchanged"`
+	Added         map[string][]map[string]any `yaml:"added"`
+	Changed       map[string][]map[string]any `yaml:"changed"`
+	Removed       map[string][]map[string]any `yaml:"removed"`
+	IgnoreColumns map[string][]string         `yaml:"ignore_columns"`
+	Unchanged     string                      `yaml:"unchanged"`
 }
 
 type ChangedRow struct {
@@ -108,6 +109,8 @@ type Store interface {
 	Snapshot(ctx context.Context, tables []string) (map[string][]map[string]any, error)
 }
 
+// Runner 串行执行场景：Store 与 Client 不要求并发安全；
+// 每次 RunScenario 会 Reset 数据库，不能并行跑多个场景。
 type Runner struct {
 	BaseURL string
 	Client  Doer
@@ -235,7 +238,8 @@ func (r *Runner) RunScenario(ctx context.Context, scenario Scenario) ScenarioRep
 		if err != nil {
 			stepReport.Errors = append(stepReport.Errors, "snapshot: "+err.Error())
 			report.Steps = append(report.Steps, stepReport)
-			continue
+			report.Err = fmt.Errorf("snapshot after step %s: %w", step.ID, err)
+			break
 		}
 		diff := DiffSnapshots(before, after)
 		stepReport.Diff = diff
@@ -330,6 +334,8 @@ func DiffSnapshots(before, after map[string][]map[string]any) Diff {
 
 func assertDB(diff Diff, want DBExpect) []string {
 	var errs []string
+	diff = filterDiff(diff, want.IgnoreColumns)
+	want = filterExpected(want)
 	if want.Unchanged != "strict" {
 		errs = append(errs, "then.db.unchanged must be strict")
 	}
@@ -343,6 +349,82 @@ func assertDB(diff Diff, want DBExpect) []string {
 		errs = append(errs, fmt.Sprintf("db.changed mismatch: got %v, want %v", diff.Changed, want.Changed))
 	}
 	return errs
+}
+
+func filterDiff(diff Diff, ignore map[string][]string) Diff {
+	if len(ignore) == 0 {
+		return diff
+	}
+	out := Diff{Added: map[string][]map[string]any{}, Changed: map[string][]ChangedRow{}, Removed: diff.Removed}
+	for table, rows := range diff.Added {
+		columns := columnSet(ignore[table])
+		filtered := make([]map[string]any, 0, len(rows))
+		for _, row := range rows {
+			filtered = append(filtered, dropColumns(row, columns))
+		}
+		out.Added[table] = filtered
+	}
+	for table, rows := range diff.Changed {
+		columns := columnSet(ignore[table])
+		for _, row := range rows {
+			set := dropColumns(row.Set, columns)
+			if len(set) == 0 {
+				continue
+			}
+			out.Changed[table] = append(out.Changed[table], ChangedRow{Table: table, Key: row.Key, Set: set})
+		}
+	}
+	return out
+}
+
+func filterExpected(want DBExpect) DBExpect {
+	if len(want.IgnoreColumns) == 0 {
+		return want
+	}
+	out := want
+	out.Added = map[string][]map[string]any{}
+	for table, rows := range want.Added {
+		columns := columnSet(want.IgnoreColumns[table])
+		for _, row := range rows {
+			out.Added[table] = append(out.Added[table], dropColumns(row, columns))
+		}
+	}
+	out.Changed = map[string][]map[string]any{}
+	for table, rows := range want.Changed {
+		columns := columnSet(want.IgnoreColumns[table])
+		for _, row := range rows {
+			item := map[string]any{}
+			for key, value := range row {
+				item[key] = value
+			}
+			if set := asMap(item["set"]); set != nil {
+				item["set"] = dropColumns(set, columns)
+			}
+			out.Changed[table] = append(out.Changed[table], item)
+		}
+	}
+	return out
+}
+
+func columnSet(columns []string) map[string]bool {
+	out := map[string]bool{}
+	for _, column := range columns {
+		out[column] = true
+	}
+	return out
+}
+
+func dropColumns(row map[string]any, columns map[string]bool) map[string]any {
+	if len(columns) == 0 {
+		return row
+	}
+	out := map[string]any{}
+	for key, value := range row {
+		if !columns[key] {
+			out[key] = value
+		}
+	}
+	return out
 }
 
 func expectChanged(rows map[string][]map[string]any) map[string][]ChangedRow {
@@ -570,10 +652,11 @@ func parseThen(m map[string]any) Then {
 			Body:    response["body"],
 		},
 		DB: DBExpect{
-			Added:     asRows(db["added"]),
-			Changed:   asRows(db["changed"]),
-			Removed:   asRows(db["removed"]),
-			Unchanged: stringValue(db["unchanged"]),
+			Added:         asRows(db["added"]),
+			Changed:       asRows(db["changed"]),
+			Removed:       asRows(db["removed"]),
+			IgnoreColumns: asStringListMap(db["ignore_columns"]),
+			Unchanged:     stringValue(db["unchanged"]),
 		},
 		Events: stringList(m["events"]),
 	}
@@ -582,6 +665,18 @@ func parseThen(m map[string]any) Then {
 func asMap(v any) map[string]any {
 	m, _ := v.(map[string]any)
 	return m
+}
+
+func asStringListMap(v any) map[string][]string {
+	out := map[string][]string{}
+	for key, raw := range asMap(v) {
+		for _, item := range asList(raw) {
+			if value, ok := item.(string); ok && value != "" {
+				out[key] = append(out[key], value)
+			}
+		}
+	}
+	return out
 }
 
 func asRows(v any) map[string][]map[string]any {

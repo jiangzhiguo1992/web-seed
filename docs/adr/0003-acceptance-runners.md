@@ -2,7 +2,7 @@
 
 - 状态：已采纳（runner 与单测已落地；真实执行依赖 API 实现与前端页面）
 - 日期：2026-11-26
-- 关联：`contracts/generated/scenarios/{http,pages}.yaml`、`scripts/cmd/acceptance_http`、`apps/web/admin/e2e`、`scripts/cmd/internal/acceptance`、`docs/playbooks/acceptance-{http,pages}.md`
+- 关联：`contracts/generated/scenarios/{http,pages}.yaml`、`scripts/cmd/acceptance_http`、`apps/web/admin/e2e`、`scripts/cmd/internal/acceptance`、`docs/playbooks/acceptance-{http,pages}.md`、`docs/adr/0004-nondeterministic-column-assertions.md`
 
 ## 背景
 

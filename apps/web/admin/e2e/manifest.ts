@@ -48,6 +48,7 @@ export interface DBExpect {
   added: Record<string, Array<Record<string, unknown>>>
   changed: Record<string, Array<Record<string, unknown>>>
   removed: Record<string, Array<Record<string, unknown>>>
+  ignore_columns?: Record<string, string[]>
   unchanged: string
 }
 

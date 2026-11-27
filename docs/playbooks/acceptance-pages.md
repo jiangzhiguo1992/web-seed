@@ -51,6 +51,7 @@ make test-e2e
 
 - 未设置 `E2E_PAGES_READY=1` 时，`make test-e2e` 直接跳过；这是为了在页面实现前不伪造通过。
 - `ACCEPTANCE_DATABASE_URL` 必须是包含 `acceptance`/`test` 的一次性库；否则 runner 拒绝执行。
+- `E2E_DB_TIMEOUT_MS` 控制单步 DB diff 轮询超时，默认 `15000`；PG 会话 `statement_timeout=60s`。
 - 不设置 `E2E_BASE_URL` 时，Playwright 会启动 `pnpm dev`（Vite）作为 webServer。
 
 ## 2. 执行语义
@@ -66,6 +67,10 @@ make test-e2e
    - 断言 `then.route`、`then.state`、`then.visible`、`then.hidden`。
    - 轮询数据库直到 diff 与 `then.db` 一致；超过 15s 失败。
 3. `then.events` 当前标记为 unverified warning（没有事件 sink）。
+
+## 2.1 非确定列
+
+与 HTTP 相同：`then.db.ignore_columns` 只允许本步骤动作写表上的 secret 列；页面 runner 在 diff 前剔除，expected 行不得包含这些列。详见 `docs/adr/0004-nondeterministic-column-assertions.md`。
 
 ## 3. 当前覆盖与缺口
 

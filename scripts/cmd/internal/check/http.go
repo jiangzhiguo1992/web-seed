@@ -21,12 +21,14 @@ var allowedOperationExtensions = map[string]bool{
 
 // httpOpInfo 是 scenario 校验所需的 operation 摘要。
 type httpOpInfo struct {
-	Path     string
-	Method   string
-	Service  string
-	Statuses map[int]bool
-	Codes    map[string]bool
-	UsedBy   []string
+	Path          string
+	Method        string
+	Service       string
+	Statuses      map[int]bool
+	Codes         map[string]bool
+	UsedBy        []string
+	Query         map[string]bool
+	RequiredQuery map[string]bool
 }
 
 // httpPolicy 是 platform/http_conventions.yaml 中与 HTTP 绑定相关的硬约束。
@@ -636,7 +638,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				}
 			}
 			for _, op := range rawOps {
-				c.httpOps[op.ID] = httpOpInfo{Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses}
+				c.httpOps[op.ID] = httpOpInfo{Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses, Query: op.Query, RequiredQuery: op.RequiredQuery}
 				c.addServiceUsedBy(op.Service, op.ID)
 			}
 			continue
@@ -879,7 +881,21 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				if serviceID != "" {
 					serviceOps[serviceID] = append(serviceOps[serviceID], method+" "+path)
 				}
-				info := httpOpInfo{Path: path, Method: method, Service: serviceID, Statuses: map[int]bool{}, Codes: map[string]bool{}, UsedBy: append([]string{}, meta.UsedBy...)}
+				info := httpOpInfo{Path: path, Method: method, Service: serviceID, Statuses: map[int]bool{}, Codes: map[string]bool{}, UsedBy: append([]string{}, meta.UsedBy...), Query: map[string]bool{}, RequiredQuery: map[string]bool{}}
+				for _, rawParam := range asList(op["parameters"]) {
+					param, _ := asMap(rawParam)
+					if in, _ := param["in"].(string); in != "query" {
+						continue
+					}
+					name, _ := param["name"].(string)
+					if name == "" {
+						continue
+					}
+					info.Query[name] = true
+					if required, _ := param["required"].(bool); required {
+						info.RequiredQuery[name] = true
+					}
+				}
 				for status, rawResp := range responses {
 					if n, err := strconv.Atoi(status); err == nil {
 						info.Statuses[n] = true
@@ -1016,11 +1032,13 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 }
 
 type rawHTTPOperation struct {
-	ID       string
-	Service  string
-	Method   string
-	Path     string
-	Statuses map[int]bool
+	ID            string
+	Service       string
+	Method        string
+	Path          string
+	Statuses      map[int]bool
+	Query         map[string]bool
+	RequiredQuery map[string]bool
 }
 
 // rawHTTPOps 从源契约读取 operation 元数据；normalizer 失败时仍可用它登记
@@ -1047,6 +1065,21 @@ func rawHTTPOps(doc map[string]any, mount openapispec.HTTPMount, policy httpPoli
 				continue
 			}
 			service, _ := op["service"].(string)
+			query := map[string]bool{}
+			requiredQuery := map[string]bool{}
+			if request, ok := asMap(op["request"]); ok {
+				for _, rawQuery := range asList(request["query"]) {
+					param, _ := asMap(rawQuery)
+					name, _ := param["name"].(string)
+					if name == "" {
+						continue
+					}
+					query[name] = true
+					if required, _ := param["required"].(bool); required {
+						requiredQuery[name] = true
+					}
+				}
+			}
 			statuses := map[int]bool{}
 			for status := range asMapValue(op["response"]) {
 				if n, err := strconv.Atoi(status); err == nil {
@@ -1084,11 +1117,13 @@ func rawHTTPOps(doc map[string]any, mount openapispec.HTTPMount, policy httpPoli
 				}
 			}
 			out = append(out, rawHTTPOperation{
-				ID:       id,
-				Service:  service,
-				Method:   method,
-				Path:     strings.TrimSuffix(mount.Path, "/") + path,
-				Statuses: statuses,
+				ID:            id,
+				Service:       service,
+				Method:        method,
+				Path:          strings.TrimSuffix(mount.Path, "/") + path,
+				Statuses:      statuses,
+				Query:         query,
+				RequiredQuery: requiredQuery,
 			})
 		}
 	}

@@ -110,10 +110,14 @@ fields:
                   - { name: added, type: _types.basics.any, soft: true, required: true, description: "表 ID → 新增行" }
                   - { name: changed, type: _types.basics.any, soft: true, required: true, description: "表 ID → {key,set} 变更" }
                   - { name: removed, type: _types.basics.any, soft: true, required: true, description: "表 ID → 删除行 key" }
+                  - name: ignore_columns
+                    type: _types.structures.map<_types.structures.list<_types.basics.string>>
+                    required: false
+                    description: "表 ID → 非确定 secret 列；runner 在 diff 前剔除这些列，expected 行不得再写它们"
                   - { name: unchanged, type: _types.basics.string, required: true, enum: [ strict ], description: "全库未声明变化必须为零" }
               - { name: events, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤期望发出的领域事件" }
 
 rules:
   - { id: page-scenario-structure, text: "id 必须由 targets 派生；场景 name 在文件内唯一；steps 非空且 step id 唯一；每个 step 必须有 kind/page/action/then 且 then.db.unchanged: strict", implemented_by: [ page-scenario-structure ] }
   - { id: page-scenario-refs, text: "flow 必须存在；kind 必须属于该 flow；page/action 必须是该 kind 的 ui 入口且在本页声明；rules 必须属于该 kind；then.route 必须存在；then.state 必须是本页 view_states 的 key；visible/hidden 必须是本页布局元素 ID；input 的 key 必须是本页 field；path_params 必须与页面路由参数一致；row.table 必须是本页 table 元素，row.key 必须是该表数据源的返回列，且只有读取 row.* 的动作才允许声明 row；role/permissions/events 必须存在", implemented_by: [ page-scenario-refs ] }
-  - { id: page-scenario-db, text: "given.db 与 then.db 的表 ID 必须存在且属于全部 step 动作 service 链的并集；每个 step 的 then.db 只允许该 step 动作 service 的写表；并集内每张表都必须被 given 或某个 then 覆盖；只有 features/scenarios/** 允许引用 data.*", implemented_by: [ page-scenario-db ] }
+  - { id: page-scenario-db, text: "given.db 与 then.db 的表 ID 必须存在且属于全部 step 动作 service 链的并集；每个 step 的 then.db 只允许该 step 动作 service 的写表；并集内每张表都必须被 given 或某个 then 覆盖；ignore_columns 只允许本步骤写入的 secret 列，且 expected added/changed 不得包含被忽略列；只有 features/scenarios/** 允许引用 data.*", implemented_by: [ page-scenario-db ] }

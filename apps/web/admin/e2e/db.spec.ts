@@ -65,6 +65,21 @@ test('page db reset/seed/snapshot/diff against real PostgreSQL', async () => {
       removed: {},
       unchanged: 'strict',
     })).toEqual([])
+
+    expect(db.assertDB(
+      {
+        added: { 'data.tables.verification_body': [{ id: 1, code_hash: 'random' }] },
+        changed: { 'data.tables.verification_body': [{ key: { id: 1 }, set: { code_hash: 'rotated' } }] },
+        removed: {},
+      },
+      {
+        added: { 'data.tables.verification_body': [{ id: 1 }] },
+        changed: {},
+        removed: {},
+        ignore_columns: { 'data.tables.verification_body': ['code_hash'] },
+        unchanged: 'strict',
+      },
+    )).toEqual([])
   } finally {
     await db.close()
   }

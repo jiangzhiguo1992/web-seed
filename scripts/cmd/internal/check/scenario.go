@@ -143,6 +143,17 @@ func (c *Checker) checkHTTPScenarioItem(where string, sc map[string]any, roles m
 				c.rulef("scenario-refs", "%s: when.path.%s is not a route parameter of %s", whereStep, key, opID)
 			}
 		}
+		queryValues, _ := asMap(when["query"])
+		for key := range queryValues {
+			if !op.Query[key] {
+				c.rulef("scenario-refs", "%s: when.query.%s is not a query parameter of %s", whereStep, key, opID)
+			}
+		}
+		for key := range op.RequiredQuery {
+			if _, ok := queryValues[key]; !ok {
+				c.rulef("scenario-refs", "%s: when.query missing required parameter %s", whereStep, key)
+			}
+		}
 		then, _ := asMap(step["then"])
 		response, _ := asMap(then["response"])
 		status, ok := toInt(response["status"])
@@ -164,6 +175,9 @@ func (c *Checker) checkHTTPScenarioItem(where string, sc map[string]any, roles m
 			c.rulef("scenario-structure", "%s: then.db.unchanged must be strict", whereStep)
 		}
 		_, writes := c.scenarioTables(c.serviceQueryClosure[op.Service])
+		for _, msg := range c.scenarioIgnoreErrors(whereStep, db, writes) {
+			c.rulef("scenario-db", "%s", msg)
+		}
 		for _, key := range []string{"added", "changed", "removed"} {
 			rowsByTable, _ := asMap(db[key])
 			for table, rawRows := range rowsByTable {
@@ -320,6 +334,26 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			}
 		}
 		actionInfo := page.Actions[action]
+		stepWrites := map[string]bool{}
+		for _, call := range actionInfo.Calls {
+			_, writes := c.scenarioTables(c.serviceQueryClosure[call.Capability])
+			for table := range writes {
+				stepWrites[table] = true
+			}
+		}
+		then, _ := asMap(step["then"])
+		db, _ := asMap(then["db"])
+		for _, msg := range c.scenarioIgnoreErrors(whereStep, db, stepWrites) {
+			c.rulef("page-scenario-db", "%s", msg)
+		}
+		for _, key := range []string{"added", "changed", "removed"} {
+			rowsByTable, _ := asMap(db[key])
+			for table := range rowsByTable {
+				if !stepWrites[table] {
+					c.rulef("page-scenario-db", "%s: then.db.%s table %s is not written by any action call", whereStep, key, table)
+				}
+			}
+		}
 		routeParams := pathParams(page.Route, c.routePaths)
 		pathParamsDecl := asMapValue(step["path_params"])
 		for key := range routeParams {
@@ -356,7 +390,6 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 				}
 			}
 		}
-		then, _ := asMap(step["then"])
 		if route, _ := then["route"].(string); route != "" && !c.routeExists(route) {
 			c.rulef("page-scenario-refs", "%s: unknown route %s", whereStep, route)
 		}
@@ -383,18 +416,8 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 				}
 			}
 		}
-		db, _ := asMap(then["db"])
 		if unchanged, _ := db["unchanged"].(string); unchanged != "strict" {
 			c.rulef("page-scenario-structure", "%s: then.db.unchanged must be strict", whereStep)
-		}
-		stepWrites := map[string]bool{}
-		if info, ok := page.Actions[action]; ok {
-			for _, call := range info.Calls {
-				_, writes := c.scenarioTables(c.serviceQueryClosure[call.Capability])
-				for table := range writes {
-					stepWrites[table] = true
-				}
-			}
 		}
 		for _, key := range []string{"added", "changed", "removed"} {
 			rowsByTable, _ := asMap(db[key])
@@ -497,6 +520,64 @@ func (c *Checker) roleIDs() map[string]bool {
 // routeExists 判断 feature.routes.* 是否存在。
 func (c *Checker) routeExists(routeID string) bool {
 	return c.routeIDSet[routeID]
+}
+
+// scenarioIgnoreErrors 校验 then.db.ignore_columns：只允许本步骤写入的 secret 列，
+// 且 expected added/changed 中不得重复声明被忽略的列。
+func (c *Checker) scenarioIgnoreErrors(where string, db map[string]any, writes map[string]bool) []string {
+	var errs []string
+	ignore, _ := asMap(db["ignore_columns"])
+	if len(ignore) == 0 {
+		return errs
+	}
+	added, _ := asMap(db["added"])
+	changed, _ := asMap(db["changed"])
+	for table, rawColumns := range ignore {
+		columns := stringList(rawColumns)
+		if len(columns) == 0 {
+			errs = append(errs, fmt.Sprintf("%s: ignore_columns.%s must not be empty", where, table))
+			continue
+		}
+		if !writes[table] {
+			errs = append(errs, fmt.Sprintf("%s: ignore_columns table %s is not written by this step", where, table))
+		}
+		_, inAdded := added[table]
+		_, inChanged := changed[table]
+		if !inAdded && !inChanged {
+			errs = append(errs, fmt.Sprintf("%s: ignore_columns.%s is only allowed with added or changed rows", where, table))
+		}
+		ignored := map[string]bool{}
+		for _, column := range columns {
+			meta, ok := c.tableColumns[table][column]
+			if !ok {
+				errs = append(errs, fmt.Sprintf("%s: ignore_columns.%s uses unknown column %s", where, table, column))
+				continue
+			}
+			if meta.sensitivity != "secret" {
+				errs = append(errs, fmt.Sprintf("%s: ignore_columns.%s.%s must be a secret column", where, table, column))
+				continue
+			}
+			ignored[column] = true
+		}
+		for index, rawRow := range asList(added[table]) {
+			row, _ := asMap(rawRow)
+			for column := range ignored {
+				if _, ok := row[column]; ok {
+					errs = append(errs, fmt.Sprintf("%s: then.db.added.%s[%d] must omit ignored column %s", where, table, index, column))
+				}
+			}
+		}
+		for index, rawRow := range asList(changed[table]) {
+			row, _ := asMap(rawRow)
+			set, _ := asMap(row["set"])
+			for column := range ignored {
+				if _, ok := set[column]; ok {
+					errs = append(errs, fmt.Sprintf("%s: then.db.changed.%s[%d].set must omit ignored column %s", where, table, index, column))
+				}
+			}
+		}
+	}
+	return errs
 }
 
 // pathParams 返回 route path 中的 :param 集合。

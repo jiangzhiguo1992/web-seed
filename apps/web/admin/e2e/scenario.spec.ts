@@ -132,6 +132,11 @@ function routeRegex(routeID: string): RegExp {
   return new RegExp(`^${escapeRegExp(new URL(baseURL).origin)}${escaped}$`)
 }
 
+function dbTimeout(): number {
+  const value = Number(process.env.E2E_DB_TIMEOUT_MS ?? 15_000)
+  return Number.isFinite(value) && value > 0 ? value : 15_000
+}
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
@@ -147,7 +152,7 @@ async function waitForDB(
       const after = await db.snapshot(tables)
       const diff: Diff = await db.diff(before, after)
       return db.assertDB(diff, want).join('; ')
-    }, { timeout: 15_000 })
+    }, { timeout: dbTimeout() })
     .toBe('')
   return db.snapshot(tables)
 }

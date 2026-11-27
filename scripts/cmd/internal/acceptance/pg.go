@@ -15,6 +15,7 @@ import (
 
 // PGStore 是真实 PostgreSQL 的种子/快照适配器。
 // 只应由 CLI 在一次性验收库上使用；Reset 会 DROP SCHEMA public。
+// pgx.Conn 不是并发安全的，Runner 必须串行调用。
 type PGStore struct {
 	conn      *pgx.Conn
 	tableName map[string]string
@@ -25,6 +26,10 @@ func NewPGStore(ctx context.Context, databaseURL string, tableName map[string]st
 	conn, err := pgx.Connect(ctx, databaseURL)
 	if err != nil {
 		return nil, err
+	}
+	if _, err := conn.Exec(ctx, "SET statement_timeout = '60s'"); err != nil {
+		conn.Close(ctx)
+		return nil, fmt.Errorf("set statement_timeout: %w", err)
 	}
 	return &PGStore{conn: conn, tableName: tableName, schemaSQL: schemaSQL}, nil
 }

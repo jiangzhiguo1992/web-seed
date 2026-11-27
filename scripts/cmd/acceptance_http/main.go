@@ -32,6 +32,7 @@ func main() {
 	databaseURL := flag.String("database-url", "", "disposable PostgreSQL URL (env ACCEPTANCE_DATABASE_URL)")
 	scenarioFilter := flag.String("scenario", "", "only run scenario ID")
 	dryRun := flag.Bool("dry-run", false, "print requests without connecting to PG/API")
+	timeout := flag.Duration("timeout", 10*time.Minute, "overall acceptance run timeout")
 	flag.Parse()
 
 	abs, err := filepath.Abs(*root)
@@ -88,7 +89,7 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()
 	store, err := acceptance.NewPGStore(ctx, *databaseURL, tableNames, string(schema))
 	if err != nil {
