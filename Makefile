@@ -4,7 +4,7 @@ SHELL := /bin/bash
 APP_API := apps/api
 
 .PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools typecheck \
-        gen gen-openapi gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-check gen-async gen-async-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
+        gen gen-openapi gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-check gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-async gen-async-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
         gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core test-rules coverage-api audit-types dev api-dev web-dev compose-up compose-down doctor derive check-docs check-index
 
 help: ## 显示可用目标
@@ -111,11 +111,23 @@ gen-rule-tests: ## 规则 → 测试映射（docs/contracts/generated/rule-tests
 gen-rule-tests-check: ## 校验规则测试映射是否最新（CI）
 	cd scripts/cmd && go run ./gen_rule_tests -root "$(CURDIR)" -check -max-zero 0
 
-gen-scenarios: contract-check ## 把 HTTP/页面验收场景投影为 contracts/generated/scenarios/{http,pages}.yaml
+gen-scenarios: contract-check ## 把 tables/协议/页面验收场景投影为 generated/scenarios
 	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)"
 
 gen-scenarios-check: ## 校验验收场景清单是否最新
 	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -check
+
+gen-scenarios-strict: contract-check ## 严格校验全部 query/operation/页面动作都有正反场景（当前为覆盖目标）
+	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -check -strict
+
+gen-scenarios-strict-tables: contract-check ## 严格校验每个 query 的正反与返回覆盖
+	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -check -strict-tables
+
+gen-scenarios-strict-protocols: contract-check ## 严格校验每个 operation/状态/错误码覆盖
+	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -check -strict-protocols
+
+gen-scenarios-strict-pages: contract-check ## 严格校验每个页面动作覆盖
+	cd scripts/cmd && go run ./gen_scenarios -root "$(CURDIR)" -check -strict-pages
 
 gen-flow-closure: contract-check ## 把 feature.flows 的 kind 展开为调用闭包
 	cd scripts/cmd && go run ./gen_flow_closure -root "$(CURDIR)"
@@ -170,6 +182,9 @@ db-verify: ## 空库重放迁移并与契约目标态比对（P5）
 
 test-acceptance: ## HTTP 验收（需 ACCEPTANCE_BASE_URL + ACCEPTANCE_DATABASE_URL；一次性 PG）
 	cd scripts/cmd && go run ./acceptance_http -root "$(CURDIR)"
+
+test-acceptance-seed: ## 用真实 schema 验证生成场景的 given.db 可 seed（需 ACCEPTANCE_DATABASE_URL）
+	cd scripts/cmd && go test ./internal/acceptance -run 'TestGenerated.*Seeds' -count=1
 
 test-e2e: ## Playwright 页面验收（需 E2E_PAGES_READY=1 + ACCEPTANCE_DATABASE_URL；可选 E2E_BASE_URL）
 	@if [ "$$E2E_PAGES_READY" != "1" ] || [ -z "$$ACCEPTANCE_DATABASE_URL" ]; then echo "test-e2e: skipped（需 E2E_PAGES_READY=1 与 ACCEPTANCE_DATABASE_URL）"; else pnpm -C apps/web/admin test:e2e; fi

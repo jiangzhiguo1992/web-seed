@@ -1,7 +1,7 @@
 # 功能契约（features）
 
-> 功能 = 用户可感知的业务操作 + 页面规格 + 可执行验收。描述“业务 kind 如何闭环、页面上有哪些元素与动作、点击触发哪个 HTTP operation、每一步如何验收”。
-> 生命周期属于 capabilities，见 `capabilities/README.md`；**不描述组件树、像素布局与样式**。
+> 功能 = 页面结构 + 页面交互 + 业务流程 + 三层验收证据。描述“页面上有什么、能做什么、底层走哪个协议、每一步如何从用户操作验证到数据库”。
+> 生命周期属于 capabilities，见 `capabilities/README.md`；**不描述像素、颜色与组件实现**。
 
 ---
 
@@ -10,147 +10,212 @@
 | 文件 | 内容 | 产物 |
 |---|---|---|
 | `routes.yaml` | 路由、菜单、布局、页面级权限 | Vue Router 配置、菜单数据 |
-| `pages/<page>.yaml` | 查询数据源、元素布局、动作调用、字段、四态、筛选、分页、文案 | 页面骨架、query 类型、表单校验、测试骨架 |
-| `flows/<flow>.yaml` | 业务 kind 闭环（journey）、UI 入口、HTTP operation 绑定、流程内嵌规则 | 页面动作编排、规则校验、E2E 骨架 |
-| `scenarios/http/<file>.yaml` | 多步骤 HTTP 验收：请求 → 响应 → 持久数据差异 | `contracts/generated/scenarios/http.yaml` |
-| `scenarios/pages/<file>.yaml` | 多步骤页面验收：页面动作 → 页面状态 → 持久数据差异 | `contracts/generated/scenarios/pages.yaml` |
+| `pages/<page>.yaml` | `ui`（widget 树、字段、状态）、`actions`（交互与协议）、`layout`（排版变体） | 页面骨架、query 类型、表单校验、testid |
+| `flows/<flow>.yaml` | 多条 `journeys`、业务 `kinds`、kind 的 `input/output/steps`、内嵌规则 | 动作编排、规则校验、调用闭包 |
+| `scenarios/tables/<file>.yaml` | 从 `data.queries.*` 出发：入参 → 返回 → 表数据变化 | `contracts/generated/scenarios/tables.yaml` |
+| `scenarios/protocols/http/<file>.yaml` | 从 `cap.protocols.http.*` 出发：请求 → 响应 → 表数据变化，并引用 tables 场景 | `contracts/generated/scenarios/protocols/http/manifest.yaml` |
+| `scenarios/pages/<file>.yaml` | 页面动作 → 页面元素/数据变化 → 持久数据，并引用 protocols 场景 | `contracts/generated/scenarios/pages.yaml` |
 
-**规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，由 `kinds[].rules` 引用。`cap.services` 仍通过 `step.rules` 引用 `feature.flows.<flow>.<rule>`；`implemented_by` 由 `gen-graph` 反向写回。
+**规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，由 `kinds[].steps[].rules` 引用。`cap.services` 通过 service step 的 `rules` 反向引用 `feature.flows.<flow>.<rule>`；`implemented_by` 由 `gen-graph` 写回。
 
-## 2. 引用方向
+## 2. 唯一权威关系
 
 ```
-features.scenarios ──flow/kind/rules──> features.flows
-features.scenarios ──operation──> cap.protocols.http
-features.scenarios ──page/action──> features.pages
-features.scenarios ──data.*（仅 scenarios 允许）──> data.tables
-features.flows ──ui.page/action──> feature.pages
-features.flows ──api──> cap.protocols.http
-features.flows ──kinds[].rules──> 本 flow 的 rules
-features.flows.rules ──entity──> data.entities
-features.pages ──data/actions.calls──> cap.services + cap.protocols.http
-features.pages ──layout──> 本页 fields / actions / data / copy
-features.pages ──available_when──> cap.lifecycles / feature.flows.rules
-cap.services ──kind=logic|when──> feature.flows.rules
+pages.actions[].flow ──────────────> flows.kinds
+pages.actions[].calls[].operation ─> cap.protocols.http
+pages.actions[].calls[].capability ─> cap.services
+pages.ui.widgets[].events ─────────> pages.actions
+pages.layout[].regions ────────────> pages.ui 顶层 widget
+flows.kinds[].steps[].protocols ───> cap.protocols.http
+flows.kinds[].steps[].rules ───────> flows.rules
+flows.rules[].implemented_by ──────> cap.services（gen-graph 写回）
+scenario.tables[].query ───────────> data.queries
+scenario.protocols.http[].steps[].operation ─> cap.protocols.http
+scenario.protocols.http[].steps[].tables ────> scenario.tables
+scenario.pages[].steps[].page/action ────────> pages
+scenario.pages[].steps[].protocols ──────────> scenario.protocols.http
 ```
 
-- `features.scenarios` 是唯一允许引用 `data.tables.*` / `data.queries.*` 的 features 子目录：验收需要精确断言持久化结果。
-- `features.flows` / `features.pages` 不得引用持久化对象；页面只能通过 `cap.services` 取数据。
-- `features.flows.rules.constraint.entity` 可以引用 `data.entities.*`（业务主体），但不得引用表/查询/存储。
+- **页面动作是 UI 触发的唯一源**：`flows.kinds[].ui` 已删除；flow-closure 从 `pages.actions[].flow` 反向展开入口，避免两张表互相漂移。
+- **kind 的协议集合由 steps 派生**：不再手写 `kinds[].api`；`steps[].protocols` 的并集就是 kind 的协议集合。
+- **kind 的规则集合由 steps 派生**：不再手写 `kinds[].rules`；每个 step 的 `rules` 按执行顺序声明。
+- **只有 `features/scenarios/**` 允许引用 `data.*`**；pages/flows 不得引用表、查询或存储。
 
-## 3. flow：kind + journey
+## 3. page：ui / actions / layout 三层
+
+```yaml
+id: feature.pages.login
+page: login
+route: feature.routes.login
+
+ui:
+  widgets:
+    - { id: page_root, widget: page }
+    - id: password_form
+      widget: form
+      fields: [ auth_type, identifier, password ]
+      events: { submit: submit }
+      states: [ idle, loading ]
+    - { id: login_error, widget: alert, variant: error, states: [ error ] }
+    - { id: login_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - { name: identifier, widget: string, required: true, maxLength: 254, label: "账号标识" }
+  view_states:
+    idle: { when: "true" }
+    loading: { when: "mutation.isPending" }
+    error: { when: "mutation.isError", show: "problem.title" }
+    forbidden: { when: "problem.code == 'AUTH_LOCKED'" }
+
+actions:
+  submit:
+    flow: feature.flows.auth.login
+    calls:
+      - capability: cap.services.auth.login
+        operation: cap.protocols.http.auth.login
+        params:
+          identifier: { from: form.identifier, type: _types.basics.string, required: true }
+    effects:
+      - { effect: close_and_redirect, route: feature.routes.account_list }
+    on_error:
+      - { error: "platform.errors.AUTH_INVALID_CREDENTIALS", ui: "inline" }
+
+layout:
+  - id: default
+    regions:
+      body:
+        - { widget: password_form }
+        - { widget: login_error }
+        - { widget: login_forbidden }
+```
+
+### 3.1 ui
+
+- `ui.widgets` 是唯一的界面结构源；`widget` 必须来自 `contracts/_meta/_widgets.yaml` 注册表。
+- 唯一根节点是 `widget: page`；没有 `parent` 的其他 widget 是顶层 widget，由 `layout` 放置；嵌套 widget 必须写 `parent` 与 `slot`。
+- `events` 的 key 必须是该 widget 在注册表中声明的事件；value 必须是本页 action。一个 action 只能被一个 widget 事件（或 table 的 `row_actions`、form 的 `aux_actions`）绑定。
+- `states` 声明该 widget 承载哪些 `view_state`；除 `when: "false"` 的不可达状态外，每个状态必须被至少一个 widget 承载。
+- 字段写在 `ui.fields`；form/table/detail/field widget 通过 `fields`/`field` 放置字段。每个字段必须被至少一个 widget 放置。
+- `table` 需要 `data` + `fields`；行级动作写在 `row_actions`，动作必须读取 `row.*`。`detail` 需要 `data` + `fields`；`pagination` 需要 `data`。
+- `filters`/`pagination` 配置在 `ui`；`filters` 非空时必须有且仅有一个 filters widget；`pagination` 存在时必须有且仅有一个 pagination widget。
+- 视觉、颜色、间距、动画只在 `_widgets.yaml` 的 `variants` 与 design tokens 中表达；页面不得声明样式字段。
+
+### 3.2 actions
+
+- 有 `calls` 的动作必须声明 `flow`；无 `calls` 的纯导航/纯 UI 动作不得声明 `flow`。
+- `flow` 指向 `feature.flows.<flow>.<kind>`；动作的 `calls[].operation` 集合必须等于该 kind 的 `steps[].protocols` 集合。
+- `rules` 是该动作在前端执行或提示的业务规则；必须属于该 kind，且规则 `layers` 含 `frontend`。
+- `effects` 是动作成功后的页面效果：`navigate`/`close_and_redirect`（route）、`open_dialog`/`close_dialog`/`show`/`hide`（widget）、`refresh`（本页 data key）、`toast`。
+- `on_error` 的错误码必须是该动作某次 call 的 operation 业务错误码；`available_when` 的 lifecycle 与规则引用必须存在。
+
+### 3.3 layout
+
+- `layout` 是排版变体列表；必须恰好一个 `id: default`。
+- 每个变体必须把每个顶层 widget 恰好放置一次；`regions` 的 key 必须是 page widget 的槽位（`header/toolbar/body/aside/footer/overlay`）。
+- 非 default 变体必须声明 `on`（`state` 或 `action` 二选一），且触发点不得重复；排版变化必须有明确触发点。
+- `span` 只表达跨列大小（`full/half/third/quarter/auto`），不表达像素。
+
+## 4. flow：journeys + kinds + steps + rules
 
 ```yaml
 id: feature.flows.account
-journey: [ browse, create, view, update, activate, suspend, delete ]
+
+journeys:
+  - { id: lifecycle, summary: "主闭环", path: [ browse, create, view, update, activate, suspend, delete ] }
+  - { id: list_actions, summary: "列表行级动作", path: [ browse, activate, suspend, delete ] }
+
 kinds:
-  - id: activate
-    summary: "激活或解封账号"
-    ui:
-      - { page: feature.pages.account_detail, action: activate }
-      - { page: feature.pages.account_list, action: activate }
-    api: [ cap.protocols.http.account.activate ]
-    rules:
-      - feature.flows.account.activate_requires_pending_or_suspended
+  - id: create
+    summary: "创建账号"
+    input:
+      - { name: number, type: _types.basics.account_number, required: true, description: "账号编号" }
+    output:
+      - { name: account, type: data.entities.account, description: "创建后的账号" }
+    steps:
+      - { id: validate, summary: "校验编号与昵称", layer: backend, rules: [ feature.flows.account.number_format ] }
+      - { id: create, summary: "写入账号", layer: backend, protocols: [ cap.protocols.http.account.create ] }
+
 rules:
-  - id: feature.flows.account.activate_requires_pending_or_suspended
-    kind: policy
-    summary: "..."
-    decision: [...]
-    implemented_by: [ cap.services.account.activate ]   # gen-graph 写回
-    verified_by: [ scenario.http.account.create_then_activate ]
+  - id: feature.flows.account.number_format
+    kind: constraint
+    layers: [ frontend, backend ]
+    summary: "账号编号格式"
+    errors: [ platform.errors.ACCOUNT_NUMBER_INVALID ]
+    entity: data.entities.account
+    field: number
+    op: pattern
+    value: "^[A-Za-z0-9_-]{4,64}$"
+    implemented_by: [ cap.services.account.create ]
 ```
 
-硬约束：
+- `journeys` 是多条独立用户路径；每条 `path` 是 kind 的有序序列，不表达分支。每个 kind 至少出现在一条路径中，路径内不得重复 kind。
+- `kinds[].input` 是业务入参，必须命中 kind 服务闭包内的参数或对象字段；有 UI 时，页面动作读取的 `form/row/route` 输入必须被声明。
+- `kinds[].output` 是业务出参，必须命中服务返回名/返回字段；失败时可用 `{ name: err, type: error }`。
+- `kinds[].steps` 是业务执行步骤，不是 service 内部实现步骤；`layer=frontend` 由页面执行，`layer=backend` 由 service 执行。
+- 每个 step 的 `protocols` 与 `rules` 按执行顺序声明；step 的规则 `layers` 必须包含该 step 的 `layer`。
+- `rules[].layers` 至少一项：`backend` 必须有非空 `implemented_by` 且至少一个实现在引用它的 kind 调用闭包内；`frontend` 必须被至少一个页面动作的 `rules` 或 `available_when.rules` 引用。
+- `policy`/`invariant` 必须有 `verified_by`：指向 `scenario.protocols.http.*` / `scenario.pages.*` 的步骤 `rules`，或测试文件。
 
-- `journey` 必须恰好覆盖全部 kind 一次；kind id 在本流程内唯一。
-- 每个 kind 必须有非空 `api`；`ui` 可选，但一个 kind 可以列出多个页面入口。
-- 有 `ui` 时，`api` 必须等于全部 UI 动作 `calls[].operation` 的集合；无 `ui` 时由 `api` 直接定义。
-- 同一页面动作只能归属一个 kind；所有带 `calls` 的页面动作必须被某个 kind 认领。
-- 所有 `used_by` 包含页面的 HTTP operation 必须至少出现在一个 kind 的 `api` 中。
-- 每条规则必须被至少一个 kind 引用；kind 规则的 `implemented_by` 至少有一个 service 必须在 kind 的 `api` 调用闭包内；`kind=constraint` 必须有可判定的 `entity/field/op/value`；`invariant` 必须有 rulesdsl `assert`；`policy` 必须有非空 `decision`。
-- 非 `call` 的 `decision.target` 必须先在 `policy_targets` 注册。
-- `policy` / `invariant` 必须有 `verified_by`：指向 `scenario.http.*` / `scenario.pages.*` 的某个步骤 `rules`，或测试文件；否则 `contract-check` 报 `flow-rule-verified`。
+## 5. scenario：三层验收，正向 + 反向
 
-## 4. page：数据源 + 动作 + 元素布局
-
-```yaml
-data:
-  list:
-    capability: cap.services.account.list
-    operation: cap.protocols.http.account.list   # 必填；service 一致且本页在 used_by
-actions:
-  suspend:
-    calls:
-      - capability: cap.services.account.suspend
-        operation: cap.protocols.http.account.suspend
-        params:
-          id: { from: row.id, type: _types.basics.id, required: true }
-          reason: { from: form.reason, type: _types.basics.string, required: true }
-    permission: platform.security.permissions.account_write
-    available_when: { transition: cap.lifecycles.account.transitions.suspend }
-    on_error: [ { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" } ]
-layout:
-  - { id: account_table, region: body, kind: table, fields: [ number, status ], data: list, actions: [ activate, delete ] }
-  - { id: suspend_form, region: body, kind: form, fields: [ reason ], action: suspend, source: row }
-```
-
-元素 kind：
-
-| kind | 必需 | 语义 |
-|---|---|---|
-| `field` | `field` | 单字段展示 |
-| `form` | `fields`、`action` | 表单；可带 `actions` 辅助按钮；`source: page|row` |
-| `table` | `fields`、`data` | 表格；`actions` 为行动作 |
-| `detail` | `fields`、`data` | 详情字段组 |
-| `button` | `action` | 独立动作按钮 |
-| `filters` | — | 页面筛选项容器 |
-| `pagination` | `data` | 分页器 |
-| `copy` | `field: title|description` | 静态文案 |
-
-硬约束：
-
-- `layout` 非空；元素 id 唯一；`region` 只允许 `header/toolbar/body/aside/footer`。
-- 每个 `fields[]` 必须被至少一个元素放置；每个 action 必须被恰好一个 form/button/table 绑定；每个 data key 必须被至少一个 table/detail/pagination 消费。
-- `form.*` 参数必须由绑定 form 的 `fields` 覆盖；`row.*` 参数必须来自 table 行动作或 `source: row` 的 form。
-- table/detail 的列必须由对应 data 的 service 返回。
-- 本页 `used_by` 中的每个 GET operation 必须被某个 `data.operation` 绑定，每个非 GET operation 必须被某个 action call 绑定。
-- `on_error` 的错误码必须是该动作某次 call 的 operation 业务错误码；`invalidates` 只能引用本页 `data` key。
-- `view_states` 四态（loading/empty 或 idle/error/forbidden）缺一不可；`view_states.*.action` 必须是本页动作。
-- `from` 只允许 `query` / `route.params` / `form` / `row` / `device` / `user` / `page` / `auth` 前缀。
-- 页面不得展示 secret 字段；只有输入字段可以声明 `secret: true`。
-
-**不约束**：像素坐标、间距、颜色、动画、组件复用。位置只到 `region + 元素顺序`；视觉由 `platform/design/tokens.json` 与实现决定。
-
-## 5. scenario：两类、多步骤、绑定 kind
-
-HTTP：
+### 5.1 tables（query 层）
 
 ```yaml
-id: scenario.http.account
 scenarios:
-  - name: create_then_activate
-    flow: feature.flows.account
+  - name: create_account
+    summary: "CreateAccount 数据层验收"
+    dimension: positive
+    query: data.queries.account.create_account
+    given: { clock: "...", id_seq: [ 1001 ], db: { data.tables.account: [ ] } }
+    input: { id: 1001, status: 0, number: "A-001", nickname: "Alice", user_id: null }
+    expect:
+      db:
+        added: { data.tables.account: [ { id: 1001, status: 0, number: "A-001", nickname: "Alice" } ] }
+        changed: { }
+        removed: { }
+        unchanged: strict
+```
+
+- `query` 必须存在；`input` 的 key 必须是 query 参数（`ctx` 除外），必填参数不得缺失。
+- `expect.returns` 的 key 必须是 query 返回名；positive 必须断言全部非 err 返回，entity 返回值按实体字段校验；negative 不得声明 returns。
+- `expect.db` 只能写 query 的写表；读 query 不得有 `added/changed/removed`；`unchanged: strict` 必填。
+- `dimension=positive` 不得有 `expect.error`；`dimension=negative` 必须有 `expect.error`，且不得有数据变化。
+- 反向用例覆盖 query 声明的业务错误；错误码必须属于 `query.errors`。
+
+### 5.2 protocols/http（协议层）
+
+```yaml
+scenarios:
+  - name: create_success
+    summary: "创建账号成功"
     actor: { anonymous: false, permissions: [ platform.security.permissions.account_write ] }
     given: { clock: "...", id_seq: [ 1001 ], db: { data.tables.account: [ ] } }
     steps:
       - id: create
-        kind: create
+        dimension: positive
         operation: cap.protocols.http.account.create
         rules: [ feature.flows.account.number_format ]
-        when: { body: { number: "A-002", nickname: "Bob", user_id: null } }
-        then: { response: { status: 201 }, db: { added: {...}, changed: {}, removed: {}, unchanged: strict }, events: [ cap.events.account.created ] }
-      - id: activate
-        kind: activate
-        operation: cap.protocols.http.account.activate
-        when: { path: { id: 1001 } }
-        then: { response: { status: 200 }, db: { added: {}, changed: {...}, removed: {}, unchanged: strict } }
+        tables: [ scenario.tables.account.create_account ]
+        when: { body: { number: "A-001", nickname: "Alice", user_id: null } }
+        then:
+          response: { status: 201 }
+          db:
+            added: { data.tables.account: [ { id: 1001, ... } ] }
+            changed: { }
+            removed: { }
+            unchanged: strict
 ```
 
-页面：
+- 从 `operation` 出发，不引用页面或 flow kind；`when.path/query` 必须与 operation 参数一致，必填 query 不得缺失。
+- `steps[].tables` 引用 tables 场景；其 query 必须在 operation 服务查询闭包内，且每个写表至少被一个引用场景覆盖。
+- 页面动作没有 `calls` 时，页面场景可以省略 `protocols`；有 `calls` 时必须覆盖全部 call operation。
+- `rules` 必须是存在的规则且 `layers` 含 `backend`；至少一个 `implemented_by` 在 operation 服务闭包内。
+- `dimension=positive` 必须无 `then.error` 且 status < 400；`dimension=negative` 必须有 `then.error` 且 status >= 400，错误码必须是 operation 业务错误。
+- 只为覆盖矩阵而写、尚未具备真实请求体的场景标 `pending: true`；`acceptance_http` 默认跳过，`-include-pending` 才执行。
+- 事件、响应头、响应体、`ignore_fields`、`ignore_columns` 规则与旧 HTTP 场景一致。
+
+### 5.3 pages（页面层）
 
 ```yaml
-id: scenario.pages.account
 scenarios:
   - name: create_success
     flow: feature.flows.account
@@ -158,31 +223,35 @@ scenarios:
     given: { clock: "...", id_seq: [ 1001 ], db: { data.tables.account: [ ] } }
     steps:
       - id: create
+        dimension: positive
         kind: create
         page: feature.pages.account_create
         action: submit
-        input: { number: "A-101", nickname: "Carol" }
+        rules: [ feature.flows.account.number_format ]
+        protocols: [ scenario.protocols.http.account.create_success ]
+        input: { number: "A-101", nickname: "Carol", user_id: null }
         then:
           route: feature.routes.account_detail
-          db: { added: {...}, changed: {}, removed: {}, unchanged: strict }
+          db:
+            added: { data.tables.account: [ { id: 1001, ... } ] }
+            changed: { }
+            removed: { }
+            unchanged: strict
 ```
 
-硬约束：
-
-- 每个步骤的 `kind` 必须属于 `flow`；HTTP 步骤的 operation 必须是该 kind 的 `api`；页面步骤的 page/action 必须是该 kind 的 UI 入口。
-- 步骤 `rules` 必须属于该 kind；`then.response.status` 必须是 operation 的有效响应；`role/permissions/events` 必须存在。
-- 页面步骤的 `input` key 必须是本页字段；`then.route` 必须存在；`then.state` 必须是本页 view_state；`visible/hidden` 必须是本页布局元素 ID。
-- `given.db` + 全部步骤必须覆盖流程链上的表；每一步 `then.db` 只能写该步骤 service 的写表；`then.db.unchanged: strict` 必须声明。
-- 场景名在文件内唯一；步骤 id 在场景内唯一。
-- 页面步骤可用 `path_params` 提供路由参数、`row`（`table` + `key`）定位表格行；只有读取 `row.*` 的动作才允许 `row`。
-- `steps[].clock` 可覆盖本步骤注入时钟（`given.clock` 仍是 schema 默认时间），用于多步骤 `updated_at` 断言。
-- 页面实现使用 `page.<page>.field/action/element/row/state` testid；Playwright runner 只依赖 testid，不写 CSS。执行方式见 `docs/playbooks/acceptance-pages.md`。
-- 认证等非确定 secret 列用 `then.db.ignore_columns` 按步骤忽略；expected 行不得再写这些列。响应里的随机 token 用 `then.response.ignore_fields`，末端必须是响应 schema 的 `read_only` 字段。规则见 `docs/adr/0004-nondeterministic-column-assertions.md`。
+- `flow` 必须存在；`kind` 必须属于该 flow；`page.action` 必须存在且其 `flow` 必须等于 `flow.kind`。
+- `protocols` 引用的协议场景必须覆盖该动作全部 call operation；每个引用场景至少要命中一个 call operation；动作没有 `calls` 时可省略 `protocols`。
+- `input` 的 key 必须是本页字段；`path_params` 必须与路由参数一致；`row.table` 必须是 table widget，`row.key` 必须是该数据源返回列。
+- `then.visible/hidden` 引用 widget ID；`then.state` 引用 `ui.view_states`；`then.data` 的 key 必须是本页 data key。
+- `dimension=positive` 不得有 `then.error`；`dimension=negative` 必须有 `then.error`，且必须是动作 `on_error` 或某个 operation 的业务错误。
+- 页面尚未实现、仅用于固定动作/协议链路的场景标 `pending: true`；Playwright 默认跳过，`E2E_INCLUDE_PENDING=1` 才执行。
+- `given.db` + 全部步骤必须覆盖动作 service 链上的表；每步 `then.db` 只允许该步动作的写表；`unchanged: strict` 必填。
+- 数据层 `make gen-scenarios-strict-tables` 要求每个 query 有正向、每个非 err 返回被断言、每个错误有反向；协议/页面层分别用 `-strict-protocols` / `-strict-pages`。
 
 ## 6. 不做的事
 
-- 不定义组件层级、样式、间距、颜色、像素坐标。
-- 不定义接口字段类型 → 由 `capabilities/http` 生成，页面契约只引用。
-- 不在 flow 里复制 service 内部步骤/查询/表链 → flow 只引用 operation 与规则，闭包由 checker 校验、由生成清单展开。
-- 不在页面/流程里引用 `data.tables` / `data.queries` / `data.storage`；只有 `features/scenarios` 例外。
+- 不定义组件实现、样式、间距、颜色、像素坐标；只定义 widget 类型、事件、变体与排版区域。
+- 不复制 service 内部 query/table 链到 flow；flow 只引用 protocol、service 与规则，闭包由 checker 校验、由 flow-closure 展开。
+- 不在 pages/flows 引用 `data.tables` / `data.queries` / `data.storage`；只有 `scenarios/**` 例外。
 - 不写不可执行的散文规则；policy/invariant 必须可执行或被行为断言覆盖。
+- 不手写 `kinds[].ui`、`kinds[].api`、`kinds[].rules`；分别由页面动作、steps、steps 派生。

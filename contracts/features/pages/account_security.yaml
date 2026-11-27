@@ -18,23 +18,77 @@ data:
     params:
       id: { from: route.params.id, type: _types.basics.id, required: true }
 
-view_states:
-  loading:
-    when: "query.isPending"
-    ui: "skeleton-detail"
-  empty:
-    when: "false"
-    note: "安全页无空态"
-  error:
-    when: "query.isError"
-    ui: "error-panel"
-    show: "problem.detail"
-  forbidden:
-    when: "!hasPermission('platform.security.permissions.account_read')"
-    ui: "forbidden-panel"
+ui:
+  widgets:
+    - { id: page_root, widget: page }
+    - id: account_info
+      widget: detail
+      fields: [ number, status ]
+      data: account
+    - id: password_form
+      widget: form
+      fields: [ action, username, password ]
+      events: { submit: bind_password }
+    - id: phone_form
+      widget: form
+      fields: [ action, code, phone ]
+      events: { submit: bind_phone }
+    - id: email_form
+      widget: form
+      fields: [ action, username, email ]
+      events: { submit: bind_email }
+    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - { id: security_error, widget: alert, variant: error, states: [ error ] }
+    - { id: security_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - name: number
+      render: code
+    - name: status
+      enum: cap.lifecycles.account.states.values
+      render: badge
+    - name: action
+      widget: hidden
+      required: true
+    - name: username
+      widget: string
+      optional: true
+      label: "用户名"
+    - name: password
+      widget: password
+      optional: true
+      minLength: 12
+      label: "密码"
+      autocomplete: new-password
+      secret: true
+    - name: phone
+      widget: tel
+      optional: true
+      label: "手机号"
+    - name: code
+      widget: string
+      optional: true
+      maxLength: 6
+      label: "验证码"
+      autocomplete: one-time-code
+    - name: email
+      widget: email
+      optional: true
+      label: "邮箱"
+  view_states:
+    loading:
+      when: "query.isPending"
+    empty:
+      when: "false"
+      note: "安全页无空态"
+    error:
+      when: "query.isError"
+      show: "problem.detail"
+    forbidden:
+      when: "!hasPermission('platform.security.permissions.account_read')"
 
 actions:
   bind_password:
+    flow: feature.flows.auth.bind_password
     calls:
       - capability: cap.services.auth.bind_password
         operation: cap.protocols.http.auth.bind_password
@@ -43,8 +97,8 @@ actions:
           action: { from: form.action, type: _types.basics.string, required: true }
           username: { from: form.username, type: _types.basics.string, optional: true }
           password: { from: form.password, type: _types.basics.string, optional: true, secret: true }
+    rules: [ feature.flows.auth.password_strength ]
     permission: platform.security.permissions.account_write
-    ui: "primary-button"
     label: "设置密码"
     on_error:
       - { error: "platform.errors.ACCOUNT_SUSPENDED", ui: "panel" }
@@ -52,6 +106,7 @@ actions:
       - { error: "platform.errors.AUTH_WEAK_PASSWORD", ui: "field" }
       - { error: "platform.errors.AUTH_USERNAME_TAKEN", ui: "field" }
   bind_phone:
+    flow: feature.flows.auth.bind_phone
     calls:
       - capability: cap.services.auth.bind_phone
         operation: cap.protocols.http.auth.bind_phone
@@ -61,7 +116,6 @@ actions:
           code: { from: form.code, type: _types.basics.string, optional: true }
           number: { from: form.phone, type: _types.basics.string, optional: true }
     permission: platform.security.permissions.account_write
-    ui: "primary-button"
     label: "绑定手机号"
     on_error:
       - { error: "platform.errors.ACCOUNT_SUSPENDED", ui: "panel" }
@@ -69,6 +123,7 @@ actions:
       - { error: "platform.errors.AUTH_PHONE_TAKEN", ui: "field" }
       - { error: "platform.errors.AUTH_PHONE_INVALID", ui: "field" }
   bind_email:
+    flow: feature.flows.auth.bind_email
     calls:
       - capability: cap.services.auth.bind_email
         operation: cap.protocols.http.auth.bind_email
@@ -78,7 +133,6 @@ actions:
           username: { from: form.username, type: _types.basics.string, optional: true }
           domain: { from: form.email, type: _types.basics.string, optional: true }
     permission: platform.security.permissions.account_write
-    ui: "primary-button"
     label: "绑定邮箱"
     on_error:
       - { error: "platform.errors.ACCOUNT_SUSPENDED", ui: "panel" }
@@ -86,50 +140,18 @@ actions:
       - { error: "platform.errors.AUTH_EMAIL_TAKEN", ui: "field" }
       - { error: "platform.errors.AUTH_EMAIL_INVALID", ui: "field" }
 
-fields:
-  - name: number
-    render: code
-  - name: status
-    enum: cap.lifecycles.account.states.values
-    render: badge
-  - name: action
-    widget: hidden
-    required: true
-  - name: username
-    widget: string
-    optional: true
-    label: "用户名"
-  - name: password
-    widget: password
-    optional: true
-    minLength: 12
-    label: "密码"
-    autocomplete: new-password
-    secret: true
-  - name: phone
-    widget: tel
-    optional: true
-    label: "手机号"
-  - name: code
-    widget: string
-    optional: true
-    maxLength: 6
-    label: "验证码"
-    autocomplete: one-time-code
-  - name: email
-    widget: email
-    optional: true
-    label: "邮箱"
-
 layout:
-  - id: account_info
-    region: header
-    kind: detail
-    fields: [ number, status ]
-    data: account
-  - { id: password_form, region: body, kind: form, fields: [ action, username, password ], action: bind_password }
-  - { id: phone_form, region: body, kind: form, fields: [ action, code, phone ], action: bind_phone }
-  - { id: email_form, region: body, kind: form, fields: [ action, username, email ], action: bind_email }
+  - id: default
+    regions:
+      header:
+        - { widget: account_info }
+      body:
+        - { widget: password_form }
+        - { widget: phone_form }
+        - { widget: email_form }
+        - { widget: loading_skeleton }
+        - { widget: security_error }
+        - { widget: security_forbidden }
 
 analytics:
   page_view: page.account_security_viewed

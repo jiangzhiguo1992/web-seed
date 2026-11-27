@@ -26,6 +26,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/yourorg/web-seed/apps/api/internal/generated"
+	"github.com/yourorg/web-seed/apps/api/internal/platform/acceptancefaults"
 )
 
 // Options 是启动 HTTP 服务所需的参数。
@@ -57,6 +58,7 @@ func NewRouterWithOptions(opts Options) chi.Router {
 	}
 	r := chi.NewRouter()
 	r.Use(serverRequestID)
+	r.Use(acceptancefaults.Middleware)
 	r.Use(WithProblemWriter(log))
 	// RealIP 信任 X-Forwarded-For / X-Real-IP，仅在可信反代之后启用。
 	// 直接暴露公网时必须移除，否则客户端可伪造来源 IP。

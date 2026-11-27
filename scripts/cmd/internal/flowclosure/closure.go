@@ -21,16 +21,21 @@ type Doc struct {
 }
 
 type Flow struct {
+	ID       string    `yaml:"id"`
+	Summary  string    `yaml:"summary"`
+	Journeys []Journey `yaml:"journeys"`
+	Kinds    []Kind    `yaml:"kinds"`
+}
+
+type Journey struct {
 	ID      string   `yaml:"id"`
 	Summary string   `yaml:"summary"`
-	Journey []string `yaml:"journey"`
-	Kinds   []Kind   `yaml:"kinds"`
+	Path    []string `yaml:"path"`
 }
 
 type Kind struct {
 	ID       string    `yaml:"id"`
 	Summary  string    `yaml:"summary"`
-	Position int       `yaml:"position"`
 	Triggers []Trigger `yaml:"triggers,omitempty"`
 	APIs     []API     `yaml:"apis"`
 	Services []Service `yaml:"services"`
@@ -38,10 +43,11 @@ type Kind struct {
 }
 
 type Trigger struct {
-	Page    string  `yaml:"page"`
-	Action  string  `yaml:"action"`
-	Calls   []Call  `yaml:"calls"`
-	Effects Effects `yaml:"effects,omitempty"`
+	Page    string    `yaml:"page"`
+	Action  string    `yaml:"action"`
+	Calls   []Call    `yaml:"calls"`
+	Effects []Effect  `yaml:"effects,omitempty"`
+	OnError []ErrorUI `yaml:"on_error,omitempty"`
 }
 
 type Call struct {
@@ -58,11 +64,11 @@ type Param struct {
 	Type     string `yaml:"type,omitempty"`
 }
 
-type Effects struct {
-	OnSuccess   string    `yaml:"on_success,omitempty"`
-	SuccessUI   string    `yaml:"success_ui,omitempty"`
-	Invalidates []string  `yaml:"invalidates,omitempty"`
-	OnError     []ErrorUI `yaml:"on_error,omitempty"`
+type Effect struct {
+	Effect string   `yaml:"effect"`
+	Route  string   `yaml:"route,omitempty"`
+	Widget string   `yaml:"widget,omitempty"`
+	Data   []string `yaml:"data,omitempty"`
 }
 
 type ErrorUI struct {
@@ -96,6 +102,7 @@ type Query struct {
 type Rule struct {
 	ID            string   `yaml:"id"`
 	Kind          string   `yaml:"kind"`
+	Layers        []string `yaml:"layers,omitempty"`
 	Summary       string   `yaml:"summary"`
 	Errors        []string `yaml:"errors,omitempty"`
 	ImplementedBy []string `yaml:"implemented_by"`
@@ -128,7 +135,13 @@ func Build(root string) (*Doc, error) {
 		if flowID == "" {
 			continue
 		}
-		flow := Flow{ID: flowID, Summary: stringValue(flowDoc["summary"]), Journey: stringList(flowDoc["journey"])}
+		flow := Flow{ID: flowID, Summary: stringValue(flowDoc["summary"])}
+		for _, raw := range asList(flowDoc["journeys"]) {
+			item := asMap(raw)
+			if id := stringValue(item["id"]); id != "" {
+				flow.Journeys = append(flow.Journeys, Journey{ID: id, Summary: stringValue(item["summary"]), Path: stringList(item["path"])})
+			}
+		}
 		rules := map[string]map[string]any{}
 		for _, raw := range asList(flowDoc["rules"]) {
 			item := asMap(raw)
@@ -136,73 +149,98 @@ func Build(root string) (*Doc, error) {
 				rules[id] = item
 			}
 		}
-		position := map[string]int{}
-		for i, id := range flow.Journey {
-			position[id] = i + 1
+		pageIDs := make([]string, 0, len(idx.pages))
+		for pageID := range idx.pages {
+			pageIDs = append(pageIDs, pageID)
 		}
+		sort.Strings(pageIDs)
 		for _, raw := range asList(flowDoc["kinds"]) {
 			kindDoc := asMap(raw)
-			kind := Kind{
-				ID:       stringValue(kindDoc["id"]),
-				Summary:  stringValue(kindDoc["summary"]),
-				Position: position[stringValue(kindDoc["id"])],
-			}
+			kind := Kind{ID: stringValue(kindDoc["id"]), Summary: stringValue(kindDoc["summary"])}
 			if kind.ID == "" {
 				continue
 			}
-			for _, rawUI := range asList(kindDoc["ui"]) {
-				ui := asMap(rawUI)
-				pageID := stringValue(ui["page"])
-				actionName := stringValue(ui["action"])
-				trigger := Trigger{Page: pageID, Action: actionName}
-				action := actionDoc(idx, pageID, actionName)
-				for _, rawCall := range asList(action["calls"]) {
-					callDoc := asMap(rawCall)
-					trigger.Calls = append(trigger.Calls, Call{
-						Capability: stringValue(callDoc["capability"]),
-						Operation:  stringValue(callDoc["operation"]),
-						Params:     paramList(callDoc["params"]),
+			kindKey := flowID + "." + kind.ID
+			apiSeen := map[string]bool{}
+			ruleSeen := map[string]bool{}
+			for _, rawStep := range asList(kindDoc["steps"]) {
+				step := asMap(rawStep)
+				for _, opID := range stringList(step["protocols"]) {
+					if apiSeen[opID] {
+						continue
+					}
+					apiSeen[opID] = true
+					if op, ok := idx.httpOps[opID]; ok {
+						kind.APIs = append(kind.APIs, op)
+					}
+				}
+				for _, ruleID := range stringList(step["rules"]) {
+					if ruleSeen[ruleID] {
+						continue
+					}
+					ruleSeen[ruleID] = true
+					ruleDoc := rules[ruleID]
+					if ruleDoc == nil {
+						continue
+					}
+					kind.Rules = append(kind.Rules, Rule{
+						ID:            ruleID,
+						Kind:          stringValue(ruleDoc["kind"]),
+						Layers:        stringList(ruleDoc["layers"]),
+						Summary:       stringValue(ruleDoc["summary"]),
+						Errors:        stringList(ruleDoc["errors"]),
+						ImplementedBy: stringList(ruleDoc["implemented_by"]),
 					})
 				}
-				trigger.Effects = Effects{
-					OnSuccess:   stringValue(action["on_success"]),
-					SuccessUI:   stringValue(action["success_ui"]),
-					Invalidates: stringList(action["invalidates"]),
-				}
-				for _, rawErr := range asList(action["on_error"]) {
-					e := asMap(rawErr)
-					trigger.Effects.OnError = append(trigger.Effects.OnError, ErrorUI{
-						Error: stringValue(e["error"]),
-						UI:    stringValue(e["ui"]),
-					})
-				}
-				kind.Triggers = append(kind.Triggers, trigger)
 			}
-			for _, opID := range stringList(kindDoc["api"]) {
-				if op, ok := idx.httpOps[opID]; ok {
-					kind.APIs = append(kind.APIs, op)
+			for _, pageID := range pageIDs {
+				for _, actionName := range sortedKeys(mapKeys(asMap(idx.pages[pageID]["actions"]))) {
+					action := asMap(asMap(idx.pages[pageID]["actions"])[actionName])
+					if stringValue(action["flow"]) != kindKey {
+						continue
+					}
+					trigger := Trigger{Page: pageID, Action: actionName}
+					for _, rawCall := range asList(action["calls"]) {
+						callDoc := asMap(rawCall)
+						trigger.Calls = append(trigger.Calls, Call{
+							Capability: stringValue(callDoc["capability"]),
+							Operation:  stringValue(callDoc["operation"]),
+							Params:     paramList(callDoc["params"]),
+						})
+					}
+					for _, rawEffect := range asList(action["effects"]) {
+						e := asMap(rawEffect)
+						trigger.Effects = append(trigger.Effects, Effect{
+							Effect: stringValue(e["effect"]),
+							Route:  stringValue(e["route"]),
+							Widget: stringValue(e["widget"]),
+							Data:   stringList(e["data"]),
+						})
+					}
+					for _, rawErr := range asList(action["on_error"]) {
+						e := asMap(rawErr)
+						trigger.OnError = append(trigger.OnError, ErrorUI{
+							Error: stringValue(e["error"]),
+							UI:    stringValue(e["ui"]),
+						})
+					}
+					kind.Triggers = append(kind.Triggers, trigger)
 				}
 			}
 			kind.Services = serviceClosure(idx, kind.APIs)
-			for _, ruleID := range stringList(kindDoc["rules"]) {
-				ruleDoc := rules[ruleID]
-				if ruleDoc == nil {
-					continue
-				}
-				kind.Rules = append(kind.Rules, Rule{
-					ID:            ruleID,
-					Kind:          stringValue(ruleDoc["kind"]),
-					Summary:       stringValue(ruleDoc["summary"]),
-					Errors:        stringList(ruleDoc["errors"]),
-					ImplementedBy: stringList(ruleDoc["implemented_by"]),
-				})
-			}
 			flow.Kinds = append(flow.Kinds, kind)
 		}
-		sort.SliceStable(flow.Kinds, func(i, j int) bool { return flow.Kinds[i].Position < flow.Kinds[j].Position })
 		doc.Flows = append(doc.Flows, flow)
 	}
 	return doc, nil
+}
+
+func mapKeys(m map[string]any) map[string]bool {
+	out := map[string]bool{}
+	for k := range m {
+		out[k] = true
+	}
+	return out
 }
 
 func loadIndex(root string) (*index, error) {

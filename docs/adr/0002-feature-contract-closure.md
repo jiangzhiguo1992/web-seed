@@ -1,6 +1,6 @@
 # ADR 0002：feature 契约的闭环、页面元素与双类场景
 
-- 状态：已采纳（checker、实例、生成器、flow-closure 与 HTTP/页面 runner 已落地；真实执行依赖 API 与前端实现）
+- 状态：已被 `docs/adr/0005-feature-contract-layers.md` 取代（journey/kind.ui/flat layout/双场景部分）
 - 日期：2026-11-26
 - 关联：`contracts/_meta/feature.flows.yaml`、`contracts/_meta/feature.pages.yaml`、`contracts/_meta/scenario.http.yaml`、`contracts/_meta/scenario.pages.yaml`、`contracts/features/**`、`docs/adr/0003-acceptance-runners.md`
 

@@ -236,5 +236,4 @@ paths:
             - platform.errors.ACCOUNT_ALREADY_DELETED
             - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
       used_by:
-        - feature.pages.account_list
         - feature.pages.account_detail

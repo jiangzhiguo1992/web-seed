@@ -6,55 +6,32 @@ import (
 	"testing"
 )
 
-func TestFlowKindStructureAndUsageRules(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "scripts/cmd/.keep", "")
-	copyMeta(t, root, "feature.flows")
-	copyMeta(t, root, "feature.pages")
-	copyMeta(t, root, "feature.routes")
-	writeCapFile(t, root, "contracts/index.yaml", `schema_version: 1
-entries:
-  - { id: feature.routes, path: features/routes.yaml }
-`)
-	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
-routes:
-  - { id: feature.routes.x, page: feature.pages.x }
-`)
-	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
-summary: "x"
-schema_version: 1
-stability: draft
-do_not: []
-page: x
-route: feature.routes.x
-view_states:
-  loading: { when: "true" }
-  empty: { when: "false" }
-  error: { when: "false" }
-  forbidden: { when: "false" }
-actions:
-  submit:
-    calls:
-      - capability: cap.services.x.create
-        operation: cap.protocols.http.x.create
-`)
-	valid := `id: feature.flows.x
+func validFlowYAML() string {
+	return `id: feature.flows.x
 summary: "x"
 owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-journey: [ create ]
+journeys:
+  - { id: main, summary: "x", path: [ create ] }
 kinds:
   - id: create
     summary: "x"
-    ui:
-      - { page: feature.pages.x, action: submit }
-    api: [ cap.protocols.http.x.create ]
-    rules: [ feature.flows.x.r1 ]
+    input:
+      - { name: id, type: _types.basics.id, required: true, description: "x" }
+    output:
+      - { name: result, description: "x" }
+    steps:
+      - id: create
+        summary: "x"
+        layer: backend
+        protocols: [ cap.protocols.http.x.create ]
+        rules: [ feature.flows.x.r1 ]
 rules:
   - id: feature.flows.x.r1
     kind: constraint
+    layers: [ backend ]
     summary: "x"
     errors: [ platform.errors.X ]
     entity: data.entities.x
@@ -63,7 +40,27 @@ rules:
     value: "^x$"
     implemented_by: [ cap.services.x.create ]
 `
-	writeCapFile(t, root, "contracts/features/flows/x.yaml", valid)
+}
+
+func validFlowPageYAML() string {
+	return `id: feature.pages.x
+summary: "x"
+actions:
+  submit:
+    flow: feature.flows.x.create
+    calls:
+      - capability: cap.services.x.create
+        operation: cap.protocols.http.x.create
+`
+}
+
+func TestFlowKindStructureAndUsageRules(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "scripts/cmd/.keep", "")
+	copyMeta(t, root, "feature.flows")
+	copyMeta(t, root, "feature.pages")
+	writeCapFile(t, root, "contracts/features/pages/x.yaml", validFlowPageYAML())
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", validFlowYAML())
 	c := &Checker{
 		root: root,
 		httpOps: map[string]httpOpInfo{
@@ -72,129 +69,57 @@ rules:
 				Statuses: map[int]bool{201: true},
 				UsedBy:   []string{"feature.pages.x"},
 			},
+			"cap.protocols.http.x.other": {
+				Path: "/x/other", Method: "post", Service: "cap.services.x.other",
+				Statuses: map[int]bool{200: true},
+			},
+		},
+		pageParamTypes: map[string]map[string]string{
+			"cap.services.x.create": {"id": "_types.basics.id"},
+		},
+		methodReturns: map[string]map[string]returnType{
+			"cap.services.x.create": {"result": {typ: "_types.basics.string"}},
 		},
 	}
-	c.checkFeatureFlows()
+	reload := func() {
+		c.pages = nil
+		c.errs = nil
+		c.checkFeatureFlows()
+	}
+	reload()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid flow reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
-summary: "x"
-owner_module: x
-schema_version: 1
-stability: draft
-do_not: []
-journey: [ other ]
-kinds:
-  - id: create
-    summary: "x"
-    ui:
-      - { page: feature.pages.x, action: submit }
-    api: [ cap.protocols.http.x.create ]
-    rules: [ feature.flows.x.r1 ]
-rules:
-  - id: feature.flows.x.r1
-    kind: constraint
-    summary: "x"
-    implemented_by: [ cap.services.x.create ]
-`)
-	c.errs = nil
-	c.checkFeatureFlows()
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "path: [ create ]", "path: [ other ]", 1))
+	reload()
 	mustContainRule(t, c.errs, "flow-structure")
 
-	writeCapFile(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
-summary: "x"
-owner_module: x
-schema_version: 1
-stability: draft
-do_not: []
-journey: [ create ]
-kinds:
-  - id: create
-    summary: "x"
-    ui:
-      - { page: feature.pages.x, action: submit }
-    api: [ cap.protocols.http.x.create ]
-rules:
-  - id: feature.flows.x.r1
-    kind: constraint
-    summary: "x"
-    implemented_by: [ cap.services.x.create ]
-`)
-	c.errs = nil
-	c.checkFeatureFlows()
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "\n        rules: [ feature.flows.x.r1 ]", "", 1))
+	reload()
 	mustContainRule(t, c.errs, "flow-rule-usage")
 
-	writeCapFile(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
-summary: "x"
-owner_module: x
-schema_version: 1
-stability: draft
-do_not: []
-journey: [ create ]
-kinds:
-  - id: create
-    summary: "x"
-    api: [ cap.protocols.http.x.create ]
-    rules: [ feature.flows.x.r1 ]
-rules:
-  - id: feature.flows.x.r1
-    kind: constraint
-    summary: "x"
-    implemented_by: [ cap.services.x.create ]
-`)
-	c.errs = nil
-	c.checkFeatureFlows()
+	writeCapFile(t, root, "contracts/features/pages/x.yaml", strings.Replace(validFlowPageYAML(), "\n    flow: feature.flows.x.create", "", 1))
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", validFlowYAML())
+	reload()
 	mustContainRule(t, c.errs, "flow-kind")
 
-	writeCapFile(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
-summary: "x"
-owner_module: x
-schema_version: 1
-stability: draft
-do_not: []
-journey: [ create ]
-kinds:
-  - id: create
-    summary: "x"
-    ui:
-      - { page: feature.pages.x, action: submit }
-    api: [ cap.protocols.http.x.other ]
-    rules: [ feature.flows.x.r1 ]
-rules:
-  - id: feature.flows.x.r1
-    kind: constraint
-    summary: "x"
-    implemented_by: [ cap.services.x.create ]
-`)
-	c.errs = nil
-	c.checkFeatureFlows()
+	writeCapFile(t, root, "contracts/features/pages/x.yaml", validFlowPageYAML())
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "protocols: [ cap.protocols.http.x.create ]", "protocols: [ cap.protocols.http.x.other ]", 1))
+	reload()
 	mustContainRule(t, c.errs, "flow-kind")
 
-	writeCapFile(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
-summary: "x"
-owner_module: x
-schema_version: 1
-stability: draft
-do_not: []
-journey: [ create ]
-kinds:
-  - id: create
-    summary: "x"
-    ui:
-      - { page: feature.pages.x, action: submit }
-    api: [ cap.protocols.http.x.create ]
-    rules: [ feature.flows.x.r1 ]
-rules:
-  - id: feature.flows.x.r1
-    kind: constraint
-    summary: "x"
-    implemented_by: [ cap.services.x.other ]
-`)
-	c.errs = nil
-	c.checkFeatureFlows()
-	mustContainRule(t, c.errs, "flow-kind")
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "        protocols: [ cap.protocols.http.x.create ]\n", "", 1))
+	reload()
+	mustContainRule(t, c.errs, "flow-kind-steps")
+
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "name: id", "name: missing", 1))
+	reload()
+	mustContainRule(t, c.errs, "flow-kind-io")
+
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "implemented_by: [ cap.services.x.create ]", "implemented_by: [ cap.services.x.other ]", 1))
+	reload()
+	mustContainRule(t, c.errs, "flow-rule-usage")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "not implemented by any service") {
 		t.Fatalf("rule implementation outside kind chain not reported: %v", c.errs)
 	}
@@ -213,12 +138,11 @@ func TestFlowDataBoundary(t *testing.T) {
 func TestPageActionAndFieldRules(t *testing.T) {
 	c := &Checker{ruleIDSet: map[string]bool{}, errCodeSet: map[string]bool{}}
 	c.checkPageActionLifecycle("x.yaml", map[string]any{
-		"data": map[string]any{"list": map[string]any{}},
 		"actions": map[string]any{
 			"submit": map[string]any{
+				"rules":          []any{"feature.flows.x.missing"},
 				"available_when": map[string]any{"rules": []any{"feature.flows.x.missing"}},
 				"on_error":       []any{map[string]any{"error": "platform.errors.NOPE", "ui": "toast"}},
-				"invalidates":    []any{"missing"},
 			},
 		},
 	})
@@ -236,15 +160,15 @@ func TestPageActionAndFieldRules(t *testing.T) {
 		},
 	}
 	c.checkPageFieldRefs("x.yaml", map[string]any{
-		"data":   map[string]any{"detail": map[string]any{"capability": "cap.services.x.get"}},
-		"fields": []any{map[string]any{"name": "ghost"}},
+		"data": map[string]any{"detail": map[string]any{"capability": "cap.services.x.get"}},
+		"ui":   map[string]any{"fields": []any{map[string]any{"name": "ghost"}}},
 	})
 	mustContainRule(t, c.errs, "page-field-refs")
 
 	c.errs = nil
 	c.checkPageFieldRefs("x.yaml", map[string]any{
-		"data":   map[string]any{"detail": map[string]any{"capability": "cap.services.x.get"}},
-		"fields": []any{map[string]any{"name": "password"}},
+		"data": map[string]any{"detail": map[string]any{"capability": "cap.services.x.get"}},
+		"ui":   map[string]any{"fields": []any{map[string]any{"name": "password"}}},
 	})
 	mustContainRule(t, c.errs, "page-field-sensitivity")
 
@@ -254,7 +178,7 @@ func TestPageActionAndFieldRules(t *testing.T) {
 			"capability": "cap.services.x.get",
 			"params":     map[string]any{"q": map[string]any{"from": "form.q"}},
 		}},
-		"filters": []any{map[string]any{"name": "q"}},
+		"ui": map[string]any{"filters": []any{map[string]any{"name": "q"}}},
 	})
 	mustContainRule(t, c.errs, "page-field-refs")
 
@@ -263,29 +187,39 @@ func TestPageActionAndFieldRules(t *testing.T) {
 	}
 }
 
-func TestFlowRuleDSL(t *testing.T) {
-	root := t.TempDir()
-	schema := copyMeta(t, root, "feature.flows")
-	rel := "contracts/features/flows/x.yaml"
-	writeCapFile(t, root, rel, `id: feature.flows.x
+func flowRuleDoc(rules string) string {
+	return `id: feature.flows.x
 summary: "x"
 owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-journey: [ example ]
+journeys:
+  - { id: example, summary: "x", path: [ example ] }
 kinds:
   - id: example
     summary: "x"
-    api: [ cap.protocols.http.x.get ]
-    rules: [ feature.flows.x.i1 ]
+    input:
+      - { name: id, type: _types.basics.id, required: true, description: "x" }
+    output:
+      - { name: result, description: "x" }
+    steps:
+      - { id: example, summary: "x", layer: backend, protocols: [ cap.protocols.http.x.get ] }
 rules:
-  - id: feature.flows.x.i1
+` + rules
+}
+
+func TestFlowRuleDSL(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "feature.flows")
+	rel := "contracts/features/flows/x.yaml"
+	writeCapFile(t, root, rel, flowRuleDoc(`  - id: feature.flows.x.i1
     kind: invariant
+    layers: [ backend ]
     summary: "bad"
     assert: "len("
     implemented_by: [ cap.services.x.create ]
-`)
+`))
 	doc, err := loadYAML(filepath.Join(root, rel))
 	if err != nil {
 		t.Fatal(err)

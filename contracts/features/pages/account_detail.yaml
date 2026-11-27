@@ -20,32 +20,74 @@ data:
     cache:
       stale_time: 10s
 
-view_states:
-  loading:
-    when: "query.isPending"
-    ui: "skeleton-detail"
-  empty:
-    when: "false"
-    note: "详情页无空态，不存在时进入 error/not_found"
-  error:
-    when: "query.isError"
-    ui: "error-panel"
-    show: "problem.detail"
-  forbidden:
-    when: "problem.code == 'COMMON_FORBIDDEN'"
-    ui: "forbidden-panel"
+ui:
+  widgets:
+    - { id: page_root, widget: page }
+    - { id: number_title, widget: field, field: number }
+    - { id: status_badge, widget: field, field: status }
+    - id: detail_fields
+      widget: detail
+      fields: [ nickname, user_id, created_at, updated_at ]
+      data: detail
+    - id: edit_form
+      widget: form
+      fields: [ nickname ]
+      source: page
+      events: { submit: edit }
+    - id: suspend_form
+      widget: form
+      fields: [ reason ]
+      source: page
+      events: { submit: suspend }
+    - { id: activate_btn, widget: button, variant: secondary, events: { click: activate } }
+    - { id: delete_btn, widget: button, variant: danger, events: { click: delete } }
+    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - name: number
+      render: heading
+    - name: nickname
+      widget: string
+      render: text
+    - name: user_id
+      render: code
+    - name: status
+      enum: cap.lifecycles.account.states.values
+      render: badge
+    - name: created_at
+      render: relative_time
+    - name: updated_at
+      render: relative_time
+    - name: reason
+      widget: textarea
+      required: true
+      maxLength: 200
+      label: "封禁原因"
+  view_states:
+    loading:
+      when: "query.isPending"
+    empty:
+      when: "false"
+      note: "详情页无空态，不存在时进入 error/not_found"
+    error:
+      when: "query.isError"
+      show: "problem.detail"
+    forbidden:
+      when: "problem.code == 'COMMON_FORBIDDEN'"
 
 actions:
   edit:
+    flow: feature.flows.account.update
     calls:
       - capability: cap.services.account.update
         operation: cap.protocols.http.account.update
         params:
           id: { from: route.params.id, type: _types.basics.id, required: true }
           nickname: { from: form.nickname, type: _types.basics.string, required: true }
+    rules: [ feature.flows.account.nickname_length ]
     permission: platform.security.permissions.account_write
     available_when: { state_not: [ deleted ], rules: [ feature.flows.account.self_only ] }
-    ui: "primary-button"
     label: "保存"
     on_error:
       - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "panel" }
@@ -53,6 +95,7 @@ actions:
       - { error: "platform.errors.ACCOUNT_NICKNAME_INVALID", ui: "field" }
     pending: disable
   activate:
+    flow: feature.flows.account.activate
     calls:
       - capability: cap.services.account.activate
         operation: cap.protocols.http.account.activate
@@ -60,13 +103,13 @@ actions:
           id: { from: route.params.id, type: _types.basics.id, required: true }
     permission: platform.security.permissions.account_write
     available_when: { transitions: [ cap.lifecycles.account.transitions.activate, cap.lifecycles.account.transitions.reactivate ] }
-    ui: "secondary-button"
     label: "激活"
     on_error:
       - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "panel" }
       - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
       - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
   suspend:
+    flow: feature.flows.account.suspend
     calls:
       - capability: cap.services.account.suspend
         operation: cap.protocols.http.account.suspend
@@ -75,7 +118,6 @@ actions:
           reason: { from: form.reason, type: _types.basics.string, required: true }
     permission: platform.security.permissions.account_write
     available_when: { transition: cap.lifecycles.account.transitions.suspend }
-    ui: "secondary-button"
     label: "封禁"
     confirm: true
     on_error:
@@ -83,6 +125,7 @@ actions:
       - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
       - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
   delete:
+    flow: feature.flows.account.delete
     calls:
       - capability: cap.services.account.delete
         operation: cap.protocols.http.account.delete
@@ -90,46 +133,29 @@ actions:
           id: { from: route.params.id, type: _types.basics.id, required: true }
     permission: platform.security.permissions.account_delete
     available_when: { transition: cap.lifecycles.account.destroy }
-    ui: "danger-button"
     label: "删除"
     confirm: true
     danger: true
-    on_success: "navigate(feature.routes.account_list)"
+    effects:
+      - { effect: navigate, route: feature.routes.account_list }
     on_error:
       - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "panel" }
       - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
       - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
 
-fields:
-  - name: number
-    render: heading
-  - name: nickname
-    widget: string
-    render: text
-  - name: user_id
-    render: code
-  - name: status
-    enum: cap.lifecycles.account.states.values
-    render: badge
-  - name: created_at
-    render: relative_time
-  - name: updated_at
-    render: relative_time
-  - name: reason
-    widget: textarea
-    required: true
-    maxLength: 200
-    label: "封禁原因"
-
 layout:
-  - { id: number_title, region: header, kind: field, field: number }
-  - { id: status_badge, region: header, kind: field, field: status }
-  - id: detail_fields
-    region: body
-    kind: detail
-    fields: [ nickname, user_id, created_at, updated_at ]
-    data: detail
-  - { id: edit_form, region: body, kind: form, fields: [ nickname ], action: edit, source: page }
-  - { id: suspend_form, region: body, kind: form, fields: [ reason ], action: suspend, source: page }
-  - { id: activate_btn, region: footer, kind: button, action: activate }
-  - { id: delete_btn, region: footer, kind: button, action: delete }
+  - id: default
+    regions:
+      header:
+        - { widget: number_title }
+        - { widget: status_badge }
+      body:
+        - { widget: detail_fields }
+        - { widget: edit_form }
+        - { widget: suspend_form }
+        - { widget: loading_skeleton }
+        - { widget: detail_error }
+        - { widget: detail_forbidden }
+      footer:
+        - { widget: activate_btn }
+        - { widget: delete_btn }

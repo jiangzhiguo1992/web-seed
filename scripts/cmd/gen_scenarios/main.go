@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -36,30 +37,40 @@ type httpInfo struct {
 func main() {
 	root := flag.String("root", "../..", "repo root")
 	check := flag.Bool("check", false, "only verify manifests are up to date")
-	strict := flag.Bool("strict", false, "fail when an HTTP operation/status/code has no scenario")
+	strict := flag.Bool("strict", false, "fail on any coverage gap across protocols, tables and pages")
+	strictProtocols := flag.Bool("strict-protocols", false, "fail on protocol coverage gaps")
+	strictTables := flag.Bool("strict-tables", false, "fail on table coverage gaps")
+	strictPages := flag.Bool("strict-pages", false, "fail on page coverage gaps")
 	flag.Parse()
 	abs, err := filepath.Abs(*root)
 	if err != nil {
 		fail(err)
 	}
-	httpDoc, httpCoverage, err := buildHTTP(abs)
+	protocolDoc, protocolCoverage, err := buildProtocols(abs)
 	if err != nil {
 		fail(err)
 	}
-	pageDoc, err := buildPages(abs)
+	tableDoc, tableCoverage, err := buildTables(abs)
 	if err != nil {
 		fail(err)
 	}
-	if *strict {
-		if gaps := coverageGaps(httpCoverage); len(gaps) > 0 {
-			fail(fmt.Errorf("HTTP scenario coverage gaps:\n%s", strings.Join(gaps, "\n")))
-		}
+	pageDoc, pageCoverage, err := buildPages(abs)
+	if err != nil {
+		fail(err)
+	}
+	protocolGaps := coverageGaps(protocolCoverage)
+	tableGaps := tableCoverageGaps(tableCoverage)
+	pageGaps := pageCoverageGaps(pageCoverage)
+	gaps := collectGaps(*strict, *strictProtocols, *strictTables, *strictPages, protocolGaps, tableGaps, pageGaps)
+	if len(gaps) > 0 {
+		fail(fmt.Errorf("scenario coverage gaps:\n%s", strings.Join(gaps, "\n")))
 	}
 	targets := []struct {
 		path string
 		body []byte
 	}{
-		{filepath.Join(abs, "contracts/generated/scenarios/http.yaml"), httpDoc},
+		{filepath.Join(abs, "contracts/generated/scenarios/protocols/http/manifest.yaml"), protocolDoc},
+		{filepath.Join(abs, "contracts/generated/scenarios/tables.yaml"), tableDoc},
 		{filepath.Join(abs, "contracts/generated/scenarios/pages.yaml"), pageDoc},
 	}
 	if *check {
@@ -85,49 +96,58 @@ func main() {
 		fmt.Println("generated", target.path)
 	}
 	// 旧版单文件清单已拆分；删除以免误导。
-	legacy := filepath.Join(abs, "contracts/generated/scenarios/manifest.yaml")
-	if _, err := os.Stat(legacy); err == nil {
-		if err := os.Remove(legacy); err != nil {
-			fail(err)
+	for _, legacy := range []string{
+		filepath.Join(abs, "contracts/generated/scenarios/manifest.yaml"),
+		filepath.Join(abs, "contracts/generated/scenarios/http.yaml"),
+	} {
+		if _, err := os.Stat(legacy); err == nil {
+			if err := os.Remove(legacy); err != nil {
+				fail(err)
+			}
+			fmt.Println("removed", legacy)
 		}
-		fmt.Println("removed", legacy)
 	}
 }
 
 type httpStepEntry struct {
 	ID        string         `yaml:"id"`
-	Kind      string         `yaml:"kind"`
+	Dimension string         `yaml:"dimension"`
 	Operation string         `yaml:"operation"`
 	Rules     []string       `yaml:"rules,omitempty"`
+	Faults    []string       `yaml:"faults,omitempty"`
+	Tables    []string       `yaml:"tables,omitempty"`
 	HTTP      httpManifest   `yaml:"http"`
 	Scenario  map[string]any `yaml:"scenario"`
 }
 
-type httpScenarioEntry struct {
-	ID    string          `yaml:"id"`
-	Flow  string          `yaml:"flow"`
-	Actor map[string]any  `yaml:"actor"`
-	Given map[string]any  `yaml:"given"`
-	Steps []httpStepEntry `yaml:"steps"`
+type protocolScenarioEntry struct {
+	ID      string          `yaml:"id"`
+	Pending bool            `yaml:"pending,omitempty"`
+	Actor   map[string]any  `yaml:"actor"`
+	Given   map[string]any  `yaml:"given"`
+	Steps   []httpStepEntry `yaml:"steps"`
 }
 
 type pageStepEntry struct {
-	ID       string         `yaml:"id"`
-	Kind     string         `yaml:"kind"`
-	Page     string         `yaml:"page"`
-	Action   string         `yaml:"action"`
-	Rules    []string       `yaml:"rules,omitempty"`
-	Services []string       `yaml:"services,omitempty"`
-	Scenario map[string]any `yaml:"scenario"`
+	ID        string         `yaml:"id"`
+	Dimension string         `yaml:"dimension"`
+	Kind      string         `yaml:"kind"`
+	Page      string         `yaml:"page"`
+	Action    string         `yaml:"action"`
+	Rules     []string       `yaml:"rules,omitempty"`
+	Protocols []string       `yaml:"protocols,omitempty"`
+	Services  []string       `yaml:"services,omitempty"`
+	Scenario  map[string]any `yaml:"scenario"`
 }
 
 type pageScenarioEntry struct {
-	ID    string          `yaml:"id"`
-	Flow  string          `yaml:"flow"`
-	Actor map[string]any  `yaml:"actor"`
-	Given map[string]any  `yaml:"given"`
-	Pages []string        `yaml:"pages"`
-	Steps []pageStepEntry `yaml:"steps"`
+	ID      string          `yaml:"id"`
+	Pending bool            `yaml:"pending,omitempty"`
+	Flow    string          `yaml:"flow"`
+	Actor   map[string]any  `yaml:"actor"`
+	Given   map[string]any  `yaml:"given"`
+	Pages   []string        `yaml:"pages"`
+	Steps   []pageStepEntry `yaml:"steps"`
 }
 
 type pageCoverageEntry struct {
@@ -137,7 +157,7 @@ type pageCoverageEntry struct {
 	Scenarios int    `yaml:"scenarios"`
 }
 
-func buildHTTP(root string) ([]byte, []coverageEntry, error) {
+func buildProtocols(root string) ([]byte, []coverageEntry, error) {
 	policy, err := loadPolicy(root)
 	if err != nil {
 		return nil, nil, err
@@ -160,12 +180,12 @@ func buildHTTP(root string) ([]byte, []coverageEntry, error) {
 			ops[id] = info
 		}
 	}
-	files, err := filepath.Glob(filepath.Join(root, "contracts/features/scenarios/http/*.yaml"))
+	files, err := filepath.Glob(filepath.Join(root, "contracts/features/scenarios/protocols/http/*.yaml"))
 	if err != nil {
 		return nil, nil, err
 	}
 	sort.Strings(files)
-	out := []httpScenarioEntry{}
+	out := []protocolScenarioEntry{}
 	for _, file := range files {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -175,8 +195,8 @@ func buildHTTP(root string) ([]byte, []coverageEntry, error) {
 		for _, raw := range asList(doc["scenarios"]) {
 			scenario := asMap(raw)
 			name, _ := scenario["name"].(string)
-			flow, _ := scenario["flow"].(string)
-			entry := httpScenarioEntry{ID: fileID + "." + name, Flow: flow, Actor: asMap(scenario["actor"]), Given: asMap(scenario["given"])}
+			pending, _ := scenario["pending"].(bool)
+			entry := protocolScenarioEntry{ID: fileID + "." + name, Pending: pending, Actor: asMap(scenario["actor"]), Given: asMap(scenario["given"])}
 			for _, rawStep := range asList(scenario["steps"]) {
 				step := asMap(rawStep)
 				opID, _ := step["operation"].(string)
@@ -186,9 +206,11 @@ func buildHTTP(root string) ([]byte, []coverageEntry, error) {
 				}
 				entry.Steps = append(entry.Steps, httpStepEntry{
 					ID:        stringValue(step["id"]),
-					Kind:      stringValue(step["kind"]),
+					Dimension: stringValue(step["dimension"]),
 					Operation: opID,
 					Rules:     stringValues(step["rules"]),
+					Faults:    stringValues(step["faults"]),
+					Tables:    stringValues(step["tables"]),
 					HTTP: httpManifest{
 						Method:   info.Method,
 						Path:     info.Path,
@@ -206,7 +228,7 @@ func buildHTTP(root string) ([]byte, []coverageEntry, error) {
 	coverage := buildCoverage(ops, out)
 	manifest := map[string]any{
 		"schema_version": 1,
-		"generated_from": "contracts/features/scenarios/http",
+		"generated_from": "contracts/features/scenarios/protocols/http",
 		"scenarios":      out,
 		"coverage":       coverage,
 	}
@@ -214,25 +236,26 @@ func buildHTTP(root string) ([]byte, []coverageEntry, error) {
 	return b, coverage, err
 }
 
-func buildPages(root string) ([]byte, error) {
+func buildPages(root string) ([]byte, []pageCoverageEntry, error) {
 	calls := loadPageActionCalls(root)
 	files, err := filepath.Glob(filepath.Join(root, "contracts/features/scenarios/pages/*.yaml"))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	sort.Strings(files)
 	out := []pageScenarioEntry{}
 	for _, file := range files {
 		doc, err := loadYAML(file)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["scenarios"]) {
 			scenario := asMap(raw)
 			name, _ := scenario["name"].(string)
 			flow, _ := scenario["flow"].(string)
-			entry := pageScenarioEntry{ID: fileID + "." + name, Flow: flow, Actor: asMap(scenario["actor"]), Given: asMap(scenario["given"])}
+			pending, _ := scenario["pending"].(bool)
+			entry := pageScenarioEntry{ID: fileID + "." + name, Pending: pending, Flow: flow, Actor: asMap(scenario["actor"]), Given: asMap(scenario["given"])}
 			pages := map[string]bool{}
 			for _, rawStep := range asList(scenario["steps"]) {
 				step := asMap(rawStep)
@@ -240,13 +263,15 @@ func buildPages(root string) ([]byte, error) {
 				pages[page] = true
 				action := stringValue(step["action"])
 				entry.Steps = append(entry.Steps, pageStepEntry{
-					ID:       stringValue(step["id"]),
-					Kind:     stringValue(step["kind"]),
-					Page:     page,
-					Action:   action,
-					Rules:    stringValues(step["rules"]),
-					Services: calls[page+"."+action],
-					Scenario: step,
+					ID:        stringValue(step["id"]),
+					Dimension: stringValue(step["dimension"]),
+					Kind:      stringValue(step["kind"]),
+					Page:      page,
+					Action:    action,
+					Rules:     stringValues(step["rules"]),
+					Protocols: stringValues(step["protocols"]),
+					Services:  calls[page+"."+action],
+					Scenario:  step,
 				})
 			}
 			for page := range pages {
@@ -264,7 +289,22 @@ func buildPages(root string) ([]byte, error) {
 		"scenarios":      out,
 		"coverage":       coverage,
 	}
-	return marshal(manifest)
+	b, err := marshal(manifest)
+	return b, coverage, err
+}
+
+func collectGaps(all, protocols, tables, pages bool, protocolGaps, tableGaps, pageGaps []string) []string {
+	var gaps []string
+	if all || protocols {
+		gaps = append(gaps, protocolGaps...)
+	}
+	if all || tables {
+		gaps = append(gaps, tableGaps...)
+	}
+	if all || pages {
+		gaps = append(gaps, pageGaps...)
+	}
+	return gaps
 }
 
 func coverageGaps(coverage []coverageEntry) []string {
@@ -304,7 +344,7 @@ type coverageEntry struct {
 	Codes           []codeCoverage `yaml:"codes"`
 }
 
-func buildCoverage(ops map[string]httpInfo, scenarios []httpScenarioEntry) []coverageEntry {
+func buildCoverage(ops map[string]httpInfo, scenarios []protocolScenarioEntry) []coverageEntry {
 	type opCoverage struct {
 		ids      map[string]bool
 		statuses map[int]bool
@@ -366,13 +406,13 @@ func buildCoverage(ops map[string]httpInfo, scenarios []httpScenarioEntry) []cov
 	return out
 }
 
-// buildPageCoverage 列出所有带 UI 的 kind 入口及其场景覆盖数。
+// buildPageCoverage 列出所有带 flow 认领的页面动作及其场景覆盖数。
 func buildPageCoverage(root string, scenarios []pageScenarioEntry) []pageCoverageEntry {
 	counts := map[string]int{}
 	for _, sc := range scenarios {
 		seen := map[string]bool{}
 		for _, step := range sc.Steps {
-			key := step.Kind + "|" + step.Page + "|" + step.Action
+			key := step.Page + "|" + step.Action
 			if seen[key] {
 				continue
 			}
@@ -380,38 +420,195 @@ func buildPageCoverage(root string, scenarios []pageScenarioEntry) []pageCoverag
 			counts[key]++
 		}
 	}
-	files, _ := filepath.Glob(filepath.Join(root, "contracts/features/flows/*.yaml"))
+	files, _ := filepath.Glob(filepath.Join(root, "contracts/features/pages/*.yaml"))
 	out := []pageCoverageEntry{}
 	for _, file := range files {
 		doc, err := loadYAML(file)
 		if err != nil {
 			continue
 		}
-		flow, _ := doc["id"].(string)
-		for _, rawKind := range asList(doc["kinds"]) {
-			kind := asMap(rawKind)
-			kindID, _ := kind["id"].(string)
-			for _, rawUI := range asList(kind["ui"]) {
-				ui := asMap(rawUI)
-				page, _ := ui["page"].(string)
-				action, _ := ui["action"].(string)
-				key := kindID + "|" + page + "|" + action
-				out = append(out, pageCoverageEntry{
-					Kind:      flow + "." + kindID,
-					Page:      page,
-					Action:    action,
-					Scenarios: counts[key],
-				})
+		page, _ := doc["id"].(string)
+		for action, raw := range asMap(doc["actions"]) {
+			item := asMap(raw)
+			flow, _ := item["flow"].(string)
+			if flow == "" {
+				continue
 			}
+			out = append(out, pageCoverageEntry{
+				Kind:      flow,
+				Page:      page,
+				Action:    action,
+				Scenarios: counts[page+"|"+action],
+			})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Kind != out[j].Kind {
 			return out[i].Kind < out[j].Kind
 		}
-		return out[i].Page < out[j].Page
+		if out[i].Page != out[j].Page {
+			return out[i].Page < out[j].Page
+		}
+		return out[i].Action < out[j].Action
 	})
 	return out
+}
+
+func pageCoverageGaps(coverage []pageCoverageEntry) []string {
+	var gaps []string
+	for _, entry := range coverage {
+		if entry.Scenarios == 0 {
+			gaps = append(gaps, fmt.Sprintf("%s.%s: no page scenario", entry.Page, entry.Action))
+		}
+	}
+	return gaps
+}
+
+type tableCaseEntry struct {
+	ID        string         `yaml:"id"`
+	Query     string         `yaml:"query"`
+	Dimension string         `yaml:"dimension"`
+	Given     map[string]any `yaml:"given"`
+	Input     map[string]any `yaml:"input"`
+	Expect    map[string]any `yaml:"expect"`
+}
+
+type tableScenarioEntry struct {
+	ID    string           `yaml:"id"`
+	Cases []tableCaseEntry `yaml:"cases"`
+}
+
+type tableCoverageEntry struct {
+	Query         string   `yaml:"query"`
+	Cases         int      `yaml:"cases"`
+	Positive      int      `yaml:"positive"`
+	Negative      int      `yaml:"negative"`
+	Errors        []string `yaml:"errors"`
+	CoveredErrors []string `yaml:"covered_errors"`
+	MissingErrors []string `yaml:"missing_errors"`
+}
+
+func buildTables(root string) ([]byte, []tableCoverageEntry, error) {
+	files, err := filepath.Glob(filepath.Join(root, "contracts/features/scenarios/tables/*.yaml"))
+	if err != nil {
+		return nil, nil, err
+	}
+	sort.Strings(files)
+	out := []tableScenarioEntry{}
+	byQuery := map[string][]tableCaseEntry{}
+	for _, file := range files {
+		doc, err := loadYAML(file)
+		if err != nil {
+			return nil, nil, err
+		}
+		fileID, _ := doc["id"].(string)
+		entry := tableScenarioEntry{ID: fileID}
+		for _, raw := range asList(doc["scenarios"]) {
+			sc := asMap(raw)
+			name, _ := sc["name"].(string)
+			c := tableCaseEntry{
+				ID:        fileID + "." + name,
+				Query:     stringValue(sc["query"]),
+				Dimension: stringValue(sc["dimension"]),
+				Given:     asMap(sc["given"]),
+				Input:     asMap(sc["input"]),
+				Expect:    asMap(sc["expect"]),
+			}
+			entry.Cases = append(entry.Cases, c)
+			byQuery[c.Query] = append(byQuery[c.Query], c)
+		}
+		out = append(out, entry)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	coverage := buildTableCoverage(root, byQuery)
+	manifest := map[string]any{
+		"schema_version": 1,
+		"generated_from": "contracts/features/scenarios/tables",
+		"scenarios":      out,
+		"coverage":       coverage,
+	}
+	b, err := marshal(manifest)
+	return b, coverage, err
+}
+
+func buildTableCoverage(root string, byQuery map[string][]tableCaseEntry) []tableCoverageEntry {
+	type queryMeta struct {
+		id     string
+		errors []string
+	}
+	queries := map[string]queryMeta{}
+	files, _ := filepath.Glob(filepath.Join(root, "contracts/data/queries/*.yaml"))
+	for _, file := range files {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		fileID, _ := doc["id"].(string)
+		for _, raw := range asList(doc["queries"]) {
+			item := asMap(raw)
+			name, _ := item["name"].(string)
+			if fileID == "" || name == "" {
+				continue
+			}
+			qid := fileID + "." + snakeCase(name)
+			queries[qid] = queryMeta{id: qid, errors: stringValues(item["errors"])}
+		}
+	}
+	ids := make([]string, 0, len(queries))
+	for id := range queries {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	out := []tableCoverageEntry{}
+	for _, id := range ids {
+		meta := queries[id]
+		entry := tableCoverageEntry{Query: id, Errors: meta.errors}
+		covered := map[string]bool{}
+		for _, c := range byQuery[id] {
+			entry.Cases++
+			switch c.Dimension {
+			case "positive":
+				entry.Positive++
+			case "negative":
+				entry.Negative++
+			}
+			if code := stringValue(asMap(c.Expect)["error"]); code != "" {
+				covered[code] = true
+			}
+		}
+		for _, code := range meta.errors {
+			if covered[code] {
+				entry.CoveredErrors = append(entry.CoveredErrors, code)
+			} else {
+				entry.MissingErrors = append(entry.MissingErrors, code)
+			}
+		}
+		out = append(out, entry)
+	}
+	return out
+}
+
+func tableCoverageGaps(coverage []tableCoverageEntry) []string {
+	var gaps []string
+	for _, entry := range coverage {
+		if entry.Cases == 0 {
+			gaps = append(gaps, fmt.Sprintf("%s: no table scenario", entry.Query))
+			continue
+		}
+		if entry.Positive == 0 {
+			gaps = append(gaps, fmt.Sprintf("%s: no positive table scenario", entry.Query))
+		}
+		for _, code := range entry.MissingErrors {
+			gaps = append(gaps, fmt.Sprintf("%s: no scenario for %s", entry.Query, code))
+		}
+	}
+	return gaps
+}
+
+func snakeCase(name string) string {
+	s := regexp.MustCompile(`([A-Z]+)([A-Z][a-z])`).ReplaceAllString(name, `${1}_${2}`)
+	s = regexp.MustCompile(`([a-z0-9])([A-Z])`).ReplaceAllString(s, `${1}_${2}`)
+	return strings.ToLower(s)
 }
 
 func intValue(v any) (int, bool) {
@@ -451,9 +648,11 @@ func loadErrorBizCodes(root string) (errorBizCodes, error) {
 			}
 			if biz, ok := intValue(item["biz_code"]); ok {
 				out.code[code] = biz
+				out.code["platform.errors."+code] = biz
 			}
 			if status, ok := intValue(item["status"]); ok {
 				out.status[code] = status
+				out.status["platform.errors."+code] = status
 			}
 		}
 	}

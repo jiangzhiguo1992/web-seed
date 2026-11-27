@@ -1,0 +1,244 @@
+# 数据层验收场景：固定 query 入参、期望返回与表数据变化。
+
+id: scenario.tables.account
+summary: "数据层验收场景"
+schema_version: 1
+stability: draft
+do_not:
+  - "数据层场景只引用 data.queries 与 data.tables，不引用页面或协议"
+
+scenarios:
+
+
+
+  - name: create_account
+    summary: "CreateAccount 数据层验收"
+    dimension: positive
+    query: data.queries.account.create_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account: [ ]
+    input:
+      id: 1001
+      status: 0
+      number: "A-001"
+      nickname: "Alice"
+      user_id: null
+    expect:
+      returns:
+        account: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: A-001, nickname: Alice, user_id: null}
+      db:
+        added:
+          data.tables.account:
+            - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: update_account
+    summary: "UpdateAccount 数据层验收"
+    dimension: positive
+    query: data.queries.account.update_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    input:
+      id: 1001
+      nickname: "Bob"
+    expect:
+      returns:
+        account: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Bob", user_id: null }
+      db:
+        added: { }
+        changed:
+          data.tables.account:
+            - key: { id: 1001 }
+              set: { nickname: "Bob" }
+        removed: { }
+        unchanged: strict
+
+  - name: set_account_status
+    summary: "SetAccountStatus 数据层验收"
+    dimension: positive
+    query: data.queries.account.set_account_status
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    input:
+      id: 1001
+      status: 1
+    expect:
+      returns:
+        account: { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+      db:
+        added: { }
+        changed:
+          data.tables.account:
+            - key: { id: 1001 }
+              set: { status: 1 }
+        removed: { }
+        unchanged: strict
+
+  - name: soft_delete_account
+    summary: "SoftDeleteAccount 数据层验收"
+    dimension: positive
+    query: data.queries.account.soft_delete_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    input:
+      id: 1001
+      status: 3
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.account:
+            - key: { id: 1001 }
+              set: { status: 3, deleted_at: 0 }
+        removed: { }
+        unchanged: strict
+
+  - name: get_account
+    summary: "GetAccount 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.account.get_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    input:
+      id: 1001
+    expect:
+      returns:
+        account: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: A-001, nickname: Alice, user_id: null}
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: exists_account_number
+    summary: "ExistsAccountNumber 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.account.exists_account_number
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    input:
+      number: "A-001"
+    expect:
+      returns:
+        exists: true
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: list_accounts
+    summary: "ListAccounts 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.account.list_accounts
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    input:
+      status: 0
+      offset: 0
+      limit: 20
+    expect:
+      returns:
+        accounts: [ {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: A-001, nickname: Alice, user_id: null} ]
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: create_account_account_number_taken
+    summary: "CreateAccount 反向 platform.errors.ACCOUNT_NUMBER_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.account.create_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    input:
+      id: 1001
+      status: 0
+      number: "A-001"
+      nickname: "Alice"
+      user_id: null
+    expect:
+      error: "platform.errors.ACCOUNT_NUMBER_TAKEN"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: set_account_status_account_illegal_transition
+    summary: "SetAccountStatus 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.account.set_account_status
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    input:
+      id: 1001
+      status: 0
+    expect:
+      error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: soft_delete_account_account_illegal_transition
+    summary: "SoftDeleteAccount 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.account.soft_delete_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 3, created_at: 0, updated_at: 0, deleted_at: 0, number: "A-001", nickname: "Alice", user_id: null }
+    input:
+      id: 1001
+      status: 3
+    expect:
+      error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict

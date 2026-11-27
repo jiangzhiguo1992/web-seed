@@ -1,4 +1,4 @@
-# 账号列表页。表格、筛选、分页与行级状态动作都由布局与动作绑定。
+# 账号列表页。表格、筛选、分页与行级状态动作都由 ui.widgets 与 layout 绑定。
 
 id: feature.pages.account_list
 summary: "账号列表页"
@@ -23,30 +23,63 @@ data:
       stale_time: 30s
       refetch_on_focus: false
 
-view_states:
-  loading:
-    when: "query.isPending"
-    ui: "skeleton-table"
-  empty:
-    when: "query.isSuccess && items.length == 0"
-    ui: "empty-state"
-    action: "create"
-  error:
-    when: "query.isError"
-    ui: "error-panel"
-    show: "problem.detail"
-    retry: true
-  forbidden:
-    when: "!hasPermission('platform.security.permissions.account_read')"
-    ui: "forbidden-panel"
+ui:
+  widgets:
+    - { id: page_root, widget: page }
+    - { id: filters, widget: filters }
+    - { id: create_btn, widget: button, variant: primary, events: { click: create } }
+    - id: account_table
+      widget: table
+      fields: [ number, nickname, status, created_at ]
+      data: list
+      row_actions: [ activate, delete ]
+    - { id: pager, widget: pagination, data: list }
+    - { id: loading_skeleton, widget: skeleton, variant: table, states: [ loading ] }
+    - { id: empty_state, widget: empty_state, states: [ empty ] }
+    - { id: error_panel, widget: alert, variant: error, states: [ error ] }
+    - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - name: number
+      render: text
+    - name: nickname
+      render: text
+    - name: status
+      enum: cap.lifecycles.account.states.values
+      render: badge
+    - name: created_at
+      render: relative_time
+  filters:
+    - { name: status, enum: cap.lifecycles.account.states.values, multiple: false, label: "状态" }
+  pagination:
+    style: offset
+    param: offset
+    limit_default: 20
+    limit_max: 100
+  view_states:
+    loading:
+      when: "query.isPending"
+    empty:
+      when: "query.isSuccess && items.length == 0"
+      action: "create"
+    error:
+      when: "query.isError"
+      show: "problem.detail"
+      retry: true
+    forbidden:
+      when: "!hasPermission('platform.security.permissions.account_read')"
+  empty_copy:
+    title: "还没有账号"
+    description: "创建第一个账号开始使用"
+    action_label: 新建账号
 
 actions:
   create:
     permission: platform.security.permissions.account_write
-    ui: "primary-button"
     label: "新建账号"
-    on_success: "navigate(feature.routes.account_create)"
+    effects:
+      - { effect: navigate, route: feature.routes.account_create }
   activate:
+    flow: feature.flows.account.activate
     calls:
       - capability: cap.services.account.activate
         operation: cap.protocols.http.account.activate
@@ -54,29 +87,13 @@ actions:
           id: { from: row.id, type: _types.basics.id, required: true }
     permission: platform.security.permissions.account_write
     available_when: { transitions: [ cap.lifecycles.account.transitions.activate, cap.lifecycles.account.transitions.reactivate ] }
-    ui: "row-action"
     label: "激活"
     on_error:
       - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "toast" }
       - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
       - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
-  suspend:
-    calls:
-      - capability: cap.services.account.suspend
-        operation: cap.protocols.http.account.suspend
-        params:
-          id: { from: row.id, type: _types.basics.id, required: true }
-          reason: { from: form.reason, type: _types.basics.string, required: true }
-    permission: platform.security.permissions.account_write
-    available_when: { transition: cap.lifecycles.account.transitions.suspend }
-    ui: "row-action"
-    label: "封禁"
-    confirm: true
-    on_error:
-      - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "toast" }
-      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
-      - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
   delete:
+    flow: feature.flows.account.delete
     calls:
       - capability: cap.services.account.delete
         operation: cap.protocols.http.account.delete
@@ -84,7 +101,6 @@ actions:
           id: { from: row.id, type: _types.basics.id, required: true }
     permission: platform.security.permissions.account_delete
     available_when: { transition: cap.lifecycles.account.destroy }
-    ui: "row-action"
     label: "删除"
     confirm: true
     danger: true
@@ -93,47 +109,20 @@ actions:
       - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
       - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
 
-fields:
-  - name: number
-    render: text
-  - name: nickname
-    render: text
-  - name: status
-    enum: cap.lifecycles.account.states.values
-    render: badge
-  - name: created_at
-    render: relative_time
-  - name: reason
-    widget: textarea
-    required: true
-    maxLength: 200
-    label: "封禁原因"
-
-filters:
-  - { name: status, enum: cap.lifecycles.account.states.values, multiple: false, label: "状态" }
-
-pagination:
-  style: offset
-  param: offset
-  limit_default: 20
-  limit_max: 100
-
 layout:
-  - { id: filters, region: toolbar, kind: filters }
-  - { id: create_btn, region: toolbar, kind: button, action: create }
-  - id: account_table
-    region: body
-    kind: table
-    fields: [ number, nickname, status, created_at ]
-    data: list
-    actions: [ activate, delete ]
-  - { id: suspend_form, region: body, kind: form, fields: [ reason ], action: suspend, data: list, source: row }
-  - { id: pager, region: footer, kind: pagination, data: list }
-
-empty_copy:
-  title: "还没有账号"
-  description: "创建第一个账号开始使用"
-  action_label: 新建账号
+  - id: default
+    regions:
+      toolbar:
+        - { widget: filters }
+        - { widget: create_btn }
+      body:
+        - { widget: account_table }
+        - { widget: loading_skeleton }
+        - { widget: empty_state }
+        - { widget: error_panel }
+        - { widget: forbidden_panel }
+      footer:
+        - { widget: pager }
 
 analytics:
   page_view: page.account_list_viewed

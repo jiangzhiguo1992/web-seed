@@ -400,21 +400,9 @@ func TestCheckRuleDoc(t *testing.T) {
 	schema := copyMeta(t, root, "feature.flows")
 	serviceIDs := map[string]bool{"cap.services.x.create": true}
 	rel := "contracts/features/flows/x.yaml"
-	valid := `id: feature.flows.x
-summary: "x"
-owner_module: x
-schema_version: 1
-stability: draft
-do_not: []
-journey: [ example ]
-kinds:
-  - id: example
-    summary: "x"
-    api: [ cap.protocols.http.x.get ]
-    rules: [ feature.flows.x.r1 ]
-rules:
-  - id: feature.flows.x.r1
+	writeCapFile(t, root, rel, flowRuleDoc(`  - id: feature.flows.x.r1
     kind: policy
+    layers: [ backend ]
     summary: "x"
     errors: [platform.errors.COMMON_INTERNAL]
     decision:
@@ -422,8 +410,7 @@ rules:
         effect: deny
         error: platform.errors.COMMON_INTERNAL
     implemented_by: [cap.services.x.create]
-`
-	writeCapFile(t, root, rel, valid)
+`))
 	doc, err := loadYAML(filepath.Join(root, rel))
 	if err != nil {
 		t.Fatal(err)
@@ -434,24 +421,12 @@ rules:
 		t.Fatalf("valid rule reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, `id: feature.flows.x
-summary: "x"
-owner_module: x
-schema_version: 1
-stability: draft
-do_not: []
-journey: [ example ]
-kinds:
-  - id: example
-    summary: "x"
-    api: [ cap.protocols.http.x.get ]
-    rules: [ feature.flows.x.r2 ]
-rules:
-  - id: feature.flows.x.r2
+	writeCapFile(t, root, rel, flowRuleDoc(`  - id: feature.flows.x.r2
     kind: constraint
+    layers: [ backend ]
     summary: "x"
     implemented_by: [cap.services.x.create]
-`)
+`))
 	doc, err = loadYAML(filepath.Join(root, rel))
 	if err != nil {
 		t.Fatal(err)
@@ -462,18 +437,12 @@ rules:
 		t.Fatalf("constraint without field/op/value not reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, `id: feature.flows.x
-summary: "x"
-owner_module: x
-schema_version: 1
-stability: draft
-do_not: []
-rules:
-  - id: feature.flows.x.r3
+	writeCapFile(t, root, rel, flowRuleDoc(`  - id: feature.flows.x.r3
     kind: policy
+    layers: [ backend ]
     summary: "x"
     implemented_by: [cap.services.missing.create]
-`)
+`))
 	doc, err = loadYAML(filepath.Join(root, rel))
 	if err != nil {
 		t.Fatal(err)
@@ -484,19 +453,13 @@ rules:
 		t.Fatalf("unknown service not reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, `id: feature.flows.x
-summary: "x"
-owner_module: x
-schema_version: 1
-stability: draft
-do_not: []
-rules:
-  - id: feature.flows.x.r4
+	writeCapFile(t, root, rel, flowRuleDoc(`  - id: feature.flows.x.r4
     kind: policy
+    layers: [ backend ]
     summary: "x"
     on_violation: platform.errors.COMMON_INTERNAL
     implemented_by: [cap.services.x.create]
-`)
+`))
 	doc, err = loadYAML(filepath.Join(root, rel))
 	if err != nil {
 		t.Fatal(err)

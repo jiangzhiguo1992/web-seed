@@ -1,19 +1,20 @@
-# HTTP 验收场景：绑定 flow 的 kind，按顺序执行请求 → 响应 → 持久数据。
+# 协议层验收：从 cap.protocols.http 出发，不依赖页面与 flow；
+# 每个步骤固定 operation、入参、响应与持久数据差异，并可引用 tables 场景作为下层证据。
 
-id: meta.scenario.http
-contract: scenario.http
-title: "HTTP 验收场景"
+id: meta.scenario.protocols.http
+contract: scenario.protocols.http
+title: "HTTP 协议验收场景"
 targets:
-  dir: "contracts/features/scenarios/http"
+  dir: "contracts/features/scenarios/protocols/http"
   glob: "*.yaml"
-  id: "scenario.http.<file>"
+  id: "scenario.protocols.http.<file>"
   naming: "snake_case"
 
 fields:
   - name: id
     type: _types.basics.string
     required: true
-    pattern: '^scenario\.http\.[a-z][a-z0-9_]*$'
+    pattern: '^scenario\.protocols\.http\.[a-z][a-z0-9_]*$'
     description: "契约 ID"
 
   - name: summary
@@ -44,11 +45,11 @@ fields:
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
-    description: "场景列表；每个场景是一条有序的 HTTP 验收流程"
+    description: "场景列表；每个场景是一条有序的 HTTP 协议验收流程"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "场景名；项 ID 为 scenario.http.<file>.<name>" }
+      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "场景名；项 ID 为 scenario.protocols.http.<file>.<name>" }
       - { name: summary, type: _types.basics.string, required: true, description: "场景说明" }
-      - { name: flow, type: _types.basics.string, required: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*$', description: "被测流程；必须存在" }
+      - { name: pending, type: _types.basics.boolean, required: false, description: "结构性/待实现场景；acceptance runner 默认跳过，-include-pending 可强制执行" }
       - name: actor
         type: _types.structures.object
         required: true
@@ -79,13 +80,15 @@ fields:
         type: _types.structures.list<_types.structures.object>
         required: true
         min_items: 1
-        description: "按顺序执行的 HTTP 步骤；每个步骤对应 flow 的一个 kind"
+        description: "按顺序执行的 HTTP 步骤；每个步骤对应一次 operation"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "步骤 ID；本场景内唯一" }
-          - { name: kind, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "被测 flow kind；必须属于 flow" }
-          - { name: operation, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "被测 HTTP operation；必须是该 kind 的 api 之一" }
-          - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤显式覆盖的规则；必须属于该 kind" }
-          - { name: clock, type: _types.basics.string, required: false, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$', description: "本步骤注入时钟；省略时用 given.clock。用于多步骤 updated_at 断言" }
+          - { name: dimension, type: _types.basics.string, required: true, enum: [ positive, negative ], description: "正向或反向用例；negative 必须期望错误码" }
+          - { name: operation, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "被测 HTTP operation" }
+          - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤显式覆盖的规则；必须属于该 operation 的服务闭包且 layers 含 backend" }
+          - { name: faults, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_.]*$', description: "验收故障注入名；随 X-Acceptance-Faults 发送，仅 ACCEPTANCE_FAULTS=1 时生效" }
+          - { name: clock, type: _types.basics.string, required: false, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$', description: "本步骤注入时钟；省略时用 given.clock" }
+          - { name: tables, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^scenario\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤引用的数据层场景；其 query 必须在该 operation 的服务查询闭包内" }
           - name: when
             type: _types.structures.object
             required: true
@@ -100,6 +103,7 @@ fields:
             required: true
             description: "期望"
             fields:
+              - { name: error, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "期望的业务错误码；negative 必填，positive 禁止" }
               - name: response
                 type: _types.structures.object
                 required: true
@@ -125,6 +129,8 @@ fields:
               - { name: events, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤期望发出的领域事件" }
 
 rules:
-  - { id: scenario-structure, text: "id 必须由 targets 派生；场景 name 在文件内唯一；steps 非空且 step id 唯一；每个 step 必须有 kind/operation/when/then 且 then.db.unchanged: strict", implemented_by: [ scenario-structure ] }
-  - { id: scenario-refs, text: "flow 必须是已存在的 feature.flows.*；kind 必须属于该 flow；operation 必须是该 kind 的 api 之一；rules 必须属于该 kind；when.path / when.query 必须与 operation 的 path/query 参数一致，必填 query 不得缺失；then.response.status 必须在该 operation 的有效 responses 中；then.response.ignore_fields 必须指向响应 schema 的 read_only 字段；role/permissions/events 必须存在", implemented_by: [ scenario-refs ] }
-  - { id: scenario-db, text: "given.db 与 then.db 的表 ID 必须存在且属于全部 step 的 service 链并集；每个 step 的 then.db 只允许该 step operation 的写表；并集内每张表都必须被 given 或某个 then 覆盖；ignore_columns 只允许本步骤写入的 secret 列，且 expected added/changed 不得包含被忽略列；只有 features/scenarios/** 允许引用 data.*", implemented_by: [ scenario-db ] }
+  - { id: protocol-scenario-structure, text: "id 必须由 targets 派生；场景 name 在文件内唯一；steps 非空且 step id 唯一；每个 step 必须有 dimension/operation/when/then 且 then.db.unchanged: strict", implemented_by: [ protocol-scenario-structure ] }
+  - { id: protocol-scenario-refs, text: "operation 必须存在；when.path / when.query 必须与 operation 的 path/query 参数一致，必填 query 不得缺失；then.response.status 必须在该 operation 的有效 responses 中；then.error 必须是该 operation 的业务错误码；rules 必须存在、layers 含 backend 且 implemented_by 与 operation 服务闭包有交集；role/permissions/events 必须存在", implemented_by: [ protocol-scenario-refs ] }
+  - { id: protocol-scenario-db, text: "given.db 与 then.db 的表 ID 必须存在且属于全部 step 的 service 链并集；每个 step 的 then.db 只允许该 step operation 的写表；并集内每张表都必须被 given 或某个 then 覆盖；ignore_columns 只允许本步骤写入的 secret 列，且 expected added/changed 不得包含被忽略列", implemented_by: [ protocol-scenario-db ] }
+  - { id: protocol-scenario-tables, text: "step.tables 引用的 scenario.tables.* 必须存在；其 query 必须在该 operation 的服务查询闭包内；本步骤的每个写表必须至少被一个引用的 tables 场景覆盖；没有写表的步骤可以不声明 tables", implemented_by: [ protocol-scenario-tables ] }
+  - { id: protocol-scenario-dimension, text: "dimension=positive 时 then.error 必须省略且 status 必须 < 400；dimension=negative 时 then.error 必填且 status 必须 >= 400", implemented_by: [ protocol-scenario-dimension ] }

@@ -215,7 +215,7 @@
 |---|---|---|
 | `data/` | 物理表（含 `_base` 基类）、逻辑实体、查询、存储约束、冗余关系、逻辑外键、迁移规则（不感知业务） | `data/tables/*.yaml`（migrations 由此生成）+ `data/storage.yaml` |
 | `capabilities/` | 能力层：`services` 服务、`events` 异步事件与任务、`protocols` 协议绑定 | `capabilities/**` |
-| `features/` | 功能定义：路由、页面、流程（含业务规则）、验收场景 | `features/**` |
+| `features/` | 功能定义：路由、页面（ui/actions/layout）、流程（journeys/kinds/steps/rules）、三层验收场景 | `features/**` |
 | `platform/` | 横切：环境、版本、错误、枚举、HTTP 约定、质量、配置、架构、设计、观测、埋点、安全 | `platform/**` |
 
 `index.yaml` 是契约地图，`generated/` 是产物。详见 [`contracts/README.md`](../../contracts/README.md)。
@@ -236,9 +236,9 @@ data/queries/*.yaml ──> (P2) queries/*.sql ──> sqlc
 capabilities/{lifecycles,events}/** + features/flows/** ──> (P2) 生命周期 / 流程 / 常量 / 测试骨架；invariant.assert 与 policy.decision.when 已由 rulesdsl 执行
 features/routes.yaml + features/pages/*.yaml ──> (P2) 前端路由/页面骨架（暂不生成 apps 代码）
 features/flows/*.yaml invariant.assert 与 policy.decision.when ──> rulesdsl（checker 解析 + 测试执行）
-features/scenarios/{http,pages}/*.yaml ──> gen-scenarios ──> generated/scenarios/{http,pages}.yaml（验收 runner 输入）
+features/scenarios/{tables,protocols/http,pages}/*.yaml ──> gen-scenarios ──> generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}（三层验收 runner 输入）
 features/flows/*.yaml ──> gen-flow-closure ──> generated/features/flow-closure.yaml（kind → 页面动作 → operation → service → rules/queries/tables）
-generated/scenarios/http.yaml ──> acceptance_http（真实 PG + HTTP）
+generated/scenarios/protocols/http/manifest.yaml ──> acceptance_http（真实 PG + HTTP）
 generated/scenarios/pages.yaml ──> Playwright runner（testid + 真实 PG）
 features/** ──> (P2) 业务 kind / 页面元素 / 类型 / 校验函数
 platform/** ──> (P2) 配置校验 / 常量 / CSS 变量
@@ -690,7 +690,7 @@ description: 新增 API 端点的完整流程
 | 权限点 | 生成常量 + lint 禁止裸字符串 |
 | design tokens | 生成 CSS 变量 + stylelint 禁止裸色值 |
 | 埋点事件 | 生成 TS 类型，未登记事件编译失败 |
-| 页面契约 | 数据源必须指向 capability；四态缺一即校验失败 |
+| 页面契约 | widget 必须来自注册表；动作/字段/数据/状态绑定与 layout 穷尽放置；四态缺一即校验失败 |
 | 架构分层 | linter 本身 |
 | 数据库 | 迁移由 `data/tables` 生成；空库重放后 dump 必须等于契约目标态 |
 | 锚点关系 | 图校验：ID 唯一、引用可解析、分层合法、无孤儿 |

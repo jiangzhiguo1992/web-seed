@@ -1,4 +1,4 @@
-// acceptance_http 执行 scenario.http 清单。
+// acceptance_http 执行 scenario.protocols.http 清单。
 //
 // 前置：
 //   - 一个一次性 PostgreSQL 库（库名含 acceptance/test，或显式 ACCEPTANCE_ALLOW_DESTRUCTIVE=1）
@@ -27,10 +27,11 @@ import (
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	manifestPath := flag.String("manifest", "", "scenario manifest (default contracts/generated/scenarios/http.yaml)")
+	manifestPath := flag.String("manifest", "", "scenario manifest (default contracts/generated/scenarios/protocols/http/manifest.yaml)")
 	baseURL := flag.String("base-url", "", "API base URL (env ACCEPTANCE_BASE_URL)")
 	databaseURL := flag.String("database-url", "", "disposable PostgreSQL URL (env ACCEPTANCE_DATABASE_URL)")
 	scenarioFilter := flag.String("scenario", "", "only run scenario ID")
+	includePending := flag.Bool("include-pending", false, "run structural pending scenarios too")
 	dryRun := flag.Bool("dry-run", false, "print requests without connecting to PG/API")
 	timeout := flag.Duration("timeout", 10*time.Minute, "overall acceptance run timeout")
 	flag.Parse()
@@ -40,7 +41,7 @@ func main() {
 		fail(err)
 	}
 	if *manifestPath == "" {
-		*manifestPath = filepath.Join(abs, "contracts/generated/scenarios/http.yaml")
+		*manifestPath = filepath.Join(abs, "contracts/generated/scenarios/protocols/http/manifest.yaml")
 	}
 	if *baseURL == "" {
 		*baseURL = os.Getenv("ACCEPTANCE_BASE_URL")
@@ -56,17 +57,19 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	if *scenarioFilter != "" {
-		filtered := manifest.Scenarios[:0]
-		for _, sc := range manifest.Scenarios {
-			if sc.ID == *scenarioFilter {
-				filtered = append(filtered, sc)
-			}
+	filtered := manifest.Scenarios[:0]
+	for _, sc := range manifest.Scenarios {
+		if sc.Pending && !*includePending {
+			continue
 		}
-		manifest.Scenarios = filtered
-		if len(manifest.Scenarios) == 0 {
-			fail(fmt.Errorf("scenario %s not found", *scenarioFilter))
+		if *scenarioFilter != "" && sc.ID != *scenarioFilter {
+			continue
 		}
+		filtered = append(filtered, sc)
+	}
+	manifest.Scenarios = filtered
+	if *scenarioFilter != "" && len(manifest.Scenarios) == 0 {
+		fail(fmt.Errorf("scenario %s not found (pending scenarios need -include-pending)", *scenarioFilter))
 	}
 	if *dryRun {
 		printDryRun(*baseURL, manifest)

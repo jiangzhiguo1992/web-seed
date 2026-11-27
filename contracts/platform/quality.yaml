@@ -44,7 +44,7 @@ must_test:
 e2e:
   tool: playwright
   required_scenarios:
-    - scenario.http.account.create_success
+    - scenario.protocols.http.account.create_success
     - scenario.pages.account.create_success
   base_url_source: platform.environments
 

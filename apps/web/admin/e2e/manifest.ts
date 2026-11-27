@@ -8,6 +8,7 @@ export interface PageScenarioManifest {
 
 export interface PageScenario {
   id: string
+  pending?: boolean
   flow: string
   actor: Actor
   given: Given
@@ -30,10 +31,12 @@ export interface Given {
 
 export interface PageStep {
   id: string
+  dimension?: 'positive' | 'negative'
   kind: string
   page: string
   action: string
   rules?: string[]
+  protocols?: string[]
   scenario: Record<string, unknown>
 }
 
@@ -42,6 +45,8 @@ export interface Then {
   state?: string
   visible?: string[]
   hidden?: string[]
+  error?: string
+  data?: Record<string, unknown>
   db: DBExpect
   events?: string[]
 }

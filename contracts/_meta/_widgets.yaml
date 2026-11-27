@@ -1,0 +1,202 @@
+# 前端 Widget 注册表：pages.ui 只能引用这里声明的 widget、事件、变体与插槽。
+# 颜色、字体、间距等全局样式只在 design tokens 与 variants 中表达；页面不得声明样式。
+
+id: meta.widgets
+schema_version: 1
+tokens: contracts/platform/design/tokens.json
+
+widgets:
+  - name: page
+    category: layout
+    description: "页面根；唯一根节点，顶层 widget 由 layout 放置到 header/toolbar/body/aside/footer/overlay"
+    slots: [ header, toolbar, body, aside, footer, overlay ]
+    accepts: [ "*" ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ ]
+    variants: [ default ]
+
+  - name: section
+    category: layout
+    description: "通用区块容器；用于把一组 widget 组织成一个可被布局放置的顶层单元"
+    slots: [ content ]
+    accepts: [ "*" ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ ]
+    variants: [ default, card, header, toolbar, aside, footer ]
+
+  - name: form
+    category: input
+    description: "表单容器；字段通过 fields 声明，提交通过 submit 事件绑定动作"
+    slots: [ ]
+    accepts: [ ]
+    fields: many
+    data: true
+    source: true
+    row_actions: false
+    copy: false
+    events: [ submit ]
+    variants: [ default, inline, dialog ]
+
+  - name: field
+    category: display
+    description: "单字段展示或输入；field 指向 ui.fields 中的字段名"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ ]
+    variants: [ default, inline ]
+
+  - name: table
+    category: display
+    description: "表格；data 指向页面数据源，fields 声明列，row_actions 声明行级动作"
+    slots: [ ]
+    accepts: [ ]
+    fields: many
+    data: true
+    source: false
+    row_actions: true
+    copy: false
+    events: [ ]
+    variants: [ default, compact ]
+
+  - name: detail
+    category: display
+    description: "详情字段组；data 指向页面数据源，fields 声明展示字段"
+    slots: [ ]
+    accepts: [ ]
+    fields: many
+    data: true
+    source: false
+    row_actions: false
+    copy: false
+    events: [ ]
+    variants: [ default, card ]
+
+  - name: button
+    category: action
+    description: "动作按钮；click 事件绑定页面动作，variant 决定视觉层级"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ click ]
+    variants: [ default, primary, secondary, danger, ghost ]
+
+  - name: filters
+    category: input
+    description: "筛选项容器；筛选项来自 ui.filters，变更后刷新页面数据源"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ change ]
+    variants: [ default ]
+
+  - name: pagination
+    category: navigation
+    description: "分页器；data 指向页面数据源，change 事件绑定页面动作"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: true
+    source: false
+    row_actions: false
+    copy: false
+    events: [ change ]
+    variants: [ default ]
+
+  - name: copy
+    category: display
+    description: "静态文案；field 只能是 title 或 description，内容来自 ui.copy"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: true
+    events: [ ]
+    variants: [ default, muted ]
+
+  - name: dialog
+    category: layout
+    description: "对话框容器；open/close 由页面动作 effects 控制，content 槽位放内部 widget"
+    slots: [ content, footer ]
+    accepts: [ "*" ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ close ]
+    variants: [ default, modal ]
+
+  - name: toast
+    category: feedback
+    description: "轻提示；展示由页面动作 effects 触发，不放业务字段"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ ]
+    variants: [ default, success, error ]
+
+  - name: alert
+    category: feedback
+    description: "内联提示；用于 error/forbidden 等状态，retry 事件绑定重试动作"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ retry, close ]
+    variants: [ default, info, error, forbidden ]
+
+  - name: skeleton
+    category: feedback
+    description: "骨架屏；只用于 loading 状态"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ ]
+    variants: [ default, table, detail, button ]
+
+  - name: empty_state
+    category: feedback
+    description: "空态；用于 empty 或 not_found 状态"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ ]
+    variants: [ default, not_found ]

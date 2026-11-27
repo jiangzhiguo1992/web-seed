@@ -1,4 +1,4 @@
-// Package acceptance 是 scenario.http 的验收执行器。
+// Package acceptance 是 scenario.protocols.http 的验收执行器。
 //
 // 依赖注入：HTTP 客户端与数据库快照/种子由调用方提供，便于单测；
 // CLI 用 pgx 接真实 PG。执行器只做：构造请求、记录响应、比较持久数据差异。
@@ -25,11 +25,12 @@ type Manifest struct {
 }
 
 type Scenario struct {
-	ID    string `yaml:"id"`
-	Flow  string `yaml:"flow"`
-	Actor Actor  `yaml:"actor"`
-	Given Given  `yaml:"given"`
-	Steps []Step `yaml:"steps"`
+	ID      string `yaml:"id"`
+	Flow    string `yaml:"flow"`
+	Pending bool   `yaml:"pending"`
+	Actor   Actor  `yaml:"actor"`
+	Given   Given  `yaml:"given"`
+	Steps   []Step `yaml:"steps"`
 }
 
 type Actor struct {
@@ -58,6 +59,7 @@ type Step struct {
 	Kind      string
 	Operation string
 	Rules     []string
+	Faults    []string
 	Clock     string
 	HTTP      HTTPInfo
 	When      When
@@ -326,6 +328,9 @@ func (r *Runner) BuildRequest(ctx context.Context, scenario Scenario, step Step)
 	}
 	if scenario.Given.Request.Location != "" {
 		req.Header.Set("X-Acceptance-Request-Location", scenario.Given.Request.Location)
+	}
+	if len(step.Faults) > 0 {
+		req.Header.Set("X-Acceptance-Faults", strings.Join(step.Faults, ","))
 	}
 	if scenario.Given.Request.Operator != "" {
 		req.Header.Set("X-Acceptance-Operator", scenario.Given.Request.Operator)
@@ -651,7 +656,7 @@ func ParseManifest(data []byte) (Manifest, error) {
 	}
 	out := Manifest{}
 	for _, item := range raw.Scenarios {
-		sc := Scenario{ID: item.ID, Flow: item.Flow, Actor: item.Actor, Given: item.Given}
+		sc := Scenario{ID: item.ID, Flow: item.Flow, Pending: item.Pending, Actor: item.Actor, Given: item.Given}
 		for _, rawStep := range item.Steps {
 			when := asMap(rawStep.Scenario["when"])
 			then := asMap(rawStep.Scenario["then"])
@@ -660,6 +665,7 @@ func ParseManifest(data []byte) (Manifest, error) {
 				Kind:      rawStep.Kind,
 				Operation: rawStep.Operation,
 				Rules:     rawStep.Rules,
+				Faults:    rawStep.Faults,
 				Clock:     stringValue(rawStep.Scenario["clock"]),
 				HTTP:      rawStep.HTTP,
 				When: When{
@@ -681,11 +687,12 @@ type rawManifest struct {
 }
 
 type rawScenario struct {
-	ID    string    `yaml:"id"`
-	Flow  string    `yaml:"flow"`
-	Actor Actor     `yaml:"actor"`
-	Given Given     `yaml:"given"`
-	Steps []rawStep `yaml:"steps"`
+	ID      string    `yaml:"id"`
+	Flow    string    `yaml:"flow"`
+	Pending bool      `yaml:"pending"`
+	Actor   Actor     `yaml:"actor"`
+	Given   Given     `yaml:"given"`
+	Steps   []rawStep `yaml:"steps"`
 }
 
 type rawStep struct {
@@ -693,6 +700,7 @@ type rawStep struct {
 	Kind      string         `yaml:"kind"`
 	Operation string         `yaml:"operation"`
 	Rules     []string       `yaml:"rules"`
+	Faults    []string       `yaml:"faults"`
 	HTTP      HTTPInfo       `yaml:"http"`
 	Scenario  map[string]any `yaml:"scenario"`
 }

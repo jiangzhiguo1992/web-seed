@@ -2,15 +2,15 @@
 
 - 状态：已采纳（runner 与单测已落地；真实执行依赖 API 实现与前端页面）
 - 日期：2026-11-26
-- 关联：`contracts/generated/scenarios/{http,pages}.yaml`、`scripts/cmd/acceptance_http`、`apps/web/admin/e2e`、`scripts/cmd/internal/acceptance`、`docs/playbooks/acceptance-{http,pages}.md`、`docs/adr/0004-nondeterministic-column-assertions.md`
+- 关联：`contracts/generated/scenarios/{protocols/http/manifest.yaml,pages.yaml}`、`scripts/cmd/acceptance_http`、`apps/web/admin/e2e`、`scripts/cmd/internal/acceptance`、`docs/playbooks/acceptance-{protocols,pages,tables}.md`、`docs/adr/0004-nondeterministic-column-assertions.md`
 
 ## 背景
 
-`scenario.http` / `scenario.pages` 已经是多步骤、绑定 flow kind 的契约，但只有生成清单，没有执行器。没有执行器时，“场景通过”只能靠人工或实现侧另写一套断言，契约会重新退化为文档。
+`scenario.protocols.http` / `scenario.pages` 已经是多步骤、逐层引用的契约，但只有生成清单，没有执行器。没有执行器时，“场景通过”只能靠人工或实现侧另写一套断言，契约会重新退化为文档。
 
 ## 决策 1：HTTP 验收在真实 PG + 真实 HTTP 边界执行
 
-- runner 读取 `contracts/generated/scenarios/http.yaml`，每个场景：
+- runner 读取 `contracts/generated/scenarios/protocols/http/manifest.yaml`，每个场景：
   1. 重置一次性 PG schema，应用 `apps/api/schema.sql`；应用前把 `DEFAULT (now())` 固定为 `given.clock`，让数据库默认 `created_at/updated_at` 也具备确定性；
   2. 写入 `given.db`；
   3. 逐步发 HTTP 请求；
@@ -29,7 +29,7 @@
 
 ## 决策 2：页面验收用 Playwright + testid，不用 CSS
 
-- 页面契约的 `layout[].id` 映射为稳定 testid：
+- 页面契约的 `ui.widgets[].id` 映射为稳定 testid：
   - 页面根 `page.<page>`；
   - 字段 `page.<page>.field.<field>`；
   - 动作 `page.<page>.action.<action>`；
@@ -46,7 +46,7 @@
 
 ## 决策 3：runner 与生成物同源
 
-- HTTP runner 只读 `contracts/generated/scenarios/http.yaml`；页面 runner 只读 `pages.yaml`。
+- HTTP runner 只读 `contracts/generated/scenarios/protocols/http/manifest.yaml`；页面 runner 只读 `pages.yaml`。
 - 清单中的 `actor`/`given`/`steps` 由 `gen_scenarios` 生成；`http` 段含 method/path/service，页面步骤含 `services`/`rules` 标注。
 - 生成器纳入 `make gen-check`；runner 不手写第二份场景。
 

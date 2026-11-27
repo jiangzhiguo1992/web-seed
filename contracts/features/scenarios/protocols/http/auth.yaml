@@ -1,0 +1,3175 @@
+# 认证 HTTP 验收场景：验证码发送、验证码校验失败路径、手机号登录。
+
+id: scenario.protocols.http.auth
+summary: "认证 HTTP 验收场景"
+schema_version: 1
+stability: draft
+do_not:
+  - "不得在 then.response.body 写真实 token；token 原文用 ignore_fields 忽略"
+  - "不得把 code_hash/content 等 secret 列写进 then.db；用 ignore_columns 声明"
+
+scenarios:
+
+
+
+
+  - name: send_code_success
+    summary: "向已验证手机号发送登录验证码"
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 2001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-100"
+            nickname: "Auth"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            code: "+86"
+            number: "13800138000"
+            operator: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email: [ ]
+        data.tables.verification_body: [ ]
+    steps:
+      - id: send
+        dimension: positive
+        operation: cap.protocols.http.auth.verification_send
+        rules:
+          - feature.flows.auth.verification_target_normalization
+          - feature.flows.auth.verification_no_enumeration
+          - feature.flows.auth.verification_resend
+          - feature.flows.auth.verification_account_active
+        tables: [ scenario.tables.verification.create_verification, scenario.tables.verification.mark_verification_sent, scenario.tables.verification.revoke_active_verifications_by_auth, scenario.tables.verification.set_verification_status ]
+        when:
+          body:
+            auth_type: phone
+            target: "+8613800138000"
+            purpose: login
+        then:
+          response:
+            status: 202
+          db:
+            added:
+              data.tables.verification_body:
+                - id: 2001
+                  status: 1
+                  account_id: 1001
+                  auth_type: 1
+                  auth_id: 3001
+                  purpose: 1
+                  sent_at: "2026-01-01T00:00:00Z"
+                  expire_at: "2026-01-01T00:10:00Z"
+                  consumed_at: null
+                  attempt_count: 0
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed: { }
+            removed: { }
+            ignore_columns:
+              data.tables.verification_body: [ code_hash, content ]
+            unchanged: strict
+
+  - name: verify_code_unknown_target
+    summary: "未知接收目标不泄露账号存在性"
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 2001 ]
+      db:
+        data.tables.account: [ ]
+        data.tables.auth_phone: [ ]
+        data.tables.auth_email: [ ]
+        data.tables.verification_body: [ ]
+        data.tables.verification_action: [ ]
+      request:
+        ip: "203.0.113.10"
+        device_id: "acceptance-device"
+        location: "test"
+    steps:
+      - id: verify
+        dimension: negative
+        operation: cap.protocols.http.auth.verification_verify
+        rules:
+          - feature.flows.auth.verification_no_enumeration
+          - feature.flows.auth.verification_auth_binding
+        tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
+        when:
+          body:
+            auth_type: phone
+            target: "+8613900000000"
+            purpose: login
+            code: "000000"
+        then:
+          error: "platform.errors.AUTH_VERIFICATION_EXPIRED"
+          response:
+            status: 422
+            body:
+              code: 4002
+              msg: "验证码已过期"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: login_phone_success
+    summary: "已验证手机号登录并签发令牌"
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 2001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-100"
+            nickname: "Auth"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_pwd: [ ]
+        data.tables.auth_phone:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            code: "+86"
+            number: "13800138000"
+            operator: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email: [ ]
+        data.tables.token: [ ]
+    steps:
+      - id: login
+        dimension: positive
+        operation: cap.protocols.http.auth.login
+        rules:
+          - feature.flows.auth.auth_login_requires_verified
+          - feature.flows.auth.auth_login_rejects_pending_account
+          - feature.flows.auth.auth_login_rejects_suspended_account
+          - feature.flows.auth.auth_login_rejects_deleted_account
+          - feature.flows.auth.login_lockout
+          - feature.flows.auth.auth_token_requires_active_account
+        tables: [ scenario.tables.auth.record_auth_pwd_login_failure, scenario.tables.auth.record_auth_pwd_login_success, scenario.tables.token.create_token ]
+        when:
+          body:
+            auth_type: phone
+            identifier: "13800138000"
+            code: "+86"
+            device_id: null
+        then:
+          response:
+            status: 200
+            body:
+              code: 0
+              msg: "ok"
+              data:
+                account:
+                  id: 1001
+                  status: active
+                  number: "A-100"
+                  nickname: "Auth"
+                  user_id: null
+                  created_at: 1767225600
+                  updated_at: 1767225600
+                  deleted_at: null
+                tokens:
+                  access_token: ""
+                  token_type: Bearer
+                  access_expire_at: 1767226500
+                attributes:
+                  auth_type: phone
+                  device_id: null
+                refresh:
+                  refresh_token: ""
+                  refresh_expire_at: 1769817600
+            ignore_fields:
+              - data.tokens.access_token
+              - data.refresh.refresh_token
+          db:
+            added:
+              data.tables.token:
+                - id: 2001
+                  status: 0
+                  account_id: 1001
+                  user_id: null
+                  device_id: null
+                  access_expire_at: "2026-01-01T00:15:00Z"
+                  refresh_expire_at: "2026-01-31T00:00:00Z"
+                  revoked_at: null
+                  revoke_reason: null
+                  replaced_by_id: null
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed: { }
+            removed: { }
+            ignore_columns:
+              data.tables.token: [ access_token_hash, refresh_token_hash ]
+            unchanged: strict
+          events:
+            - cap.events.token.issued
+            - cap.events.account.login_succeeded
+
+  - name: verify_code_success
+    summary: "验证码校验成功并消费验证体"
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 2001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-101"
+            nickname: "Verify"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 0
+            account_id: 1001
+            code: "+86"
+            number: "13800138000"
+            operator: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email: [ ]
+        data.tables.verification_body:
+          - id: 2001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "f8f0b6adf240a735f5713f10449d15652af387b9d197b47cdf64e17b5bb12935"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_action: [ ]
+      request:
+        ip: "203.0.113.10"
+        device_id: "acceptance-device"
+        location: "test"
+    steps:
+      - id: verify
+        dimension: positive
+        operation: cap.protocols.http.auth.verification_verify
+        rules:
+          - feature.flows.auth.verification_one_time
+          - feature.flows.auth.verification_expiry
+          - feature.flows.auth.verification_attempts
+          - feature.flows.auth.verification_auth_binding
+          - feature.flows.auth.verification_purpose_status
+          - feature.flows.auth.verification_no_enumeration
+          - feature.flows.auth.verification_register_account
+          - feature.flows.auth.verification_account_active
+          - feature.flows.auth.verification_success_sets_verified
+          - feature.flows.auth.verification_action_recorded
+          - feature.flows.auth.verification_action_append_only
+          - feature.flows.auth.verification_consumed_consistent
+        clock: "2026-01-01T00:01:00Z"
+        tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
+        when:
+          body:
+            auth_type: phone
+            target: "+8613800138000"
+            purpose: login
+            code: "123456"
+        then:
+          response:
+            status: 200
+            body:
+              code: 0
+              msg: "ok"
+              data:
+                verified: true
+                verification_id: 2001
+                consumed_at: 1767225660
+          db:
+            added:
+              data.tables.verification_action:
+                - id: 2001
+                  status: 0
+                  verification_id: 2001
+                  account_id: 1001
+                  result: 1
+                  request_ip: "203.0.113.10"
+                  device_id: "acceptance-device"
+                  location: "test"
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed:
+              data.tables.verification_body:
+                - key: { id: 2001 }
+                  set:
+                    status: 2
+                    consumed_at: "2026-01-01T00:01:00Z"
+                    updated_at: "2026-01-01T00:01:00Z"
+              data.tables.auth_phone:
+                - key: { id: 3001 }
+                  set:
+                    status: 1
+            removed: { }
+            ignore_columns:
+              data.tables.verification_action: [ input_hash ]
+            unchanged: strict
+
+  - name: bind_password_success
+    summary: "为当前账号创建密码绑定"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-102"
+            nickname: "BindPwd"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_pwd: [ ]
+        data.tables.verification_body: [ ]
+        data.tables.token: [ ]
+    steps:
+      - id: bind_password
+        dimension: positive
+        operation: cap.protocols.http.auth.bind_password
+        rules:
+          - feature.flows.auth.password_strength
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: create
+            username: "acceptance"
+            password: "Acceptance-Password-123"
+        then:
+          response:
+            status: 200
+          db:
+            added:
+              data.tables.auth_pwd:
+                - id: 3001
+                  status: 1
+                  account_id: 1001
+                  username: "acceptance"
+                  failed_login_count: 0
+                  locked_until: null
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed: { }
+            removed: { }
+            ignore_columns:
+              data.tables.auth_pwd: [ password_hash ]
+            unchanged: strict
+
+  - name: bind_phone_success
+    summary: "为当前账号创建手机号绑定"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-103"
+            nickname: "BindPhone"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone: [ ]
+        data.tables.verification_body: [ ]
+        data.tables.token: [ ]
+      request:
+        operator: "acceptance-operator"
+    steps:
+      - id: bind_phone
+        dimension: positive
+        operation: cap.protocols.http.auth.bind_phone
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.auth.verification_auth_change
+        tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: create
+            code: "+86"
+            number: "13900139000"
+        then:
+          response:
+            status: 200
+          db:
+            added:
+              data.tables.auth_phone:
+                - id: 3001
+                  status: 0
+                  account_id: 1001
+                  code: "+86"
+                  number: "13900139000"
+                  operator: "acceptance-operator"
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_email_success
+    summary: "为当前账号创建邮箱绑定"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-104"
+            nickname: "BindEmail"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email: [ ]
+        data.tables.verification_body: [ ]
+        data.tables.token: [ ]
+    steps:
+      - id: bind_email
+        dimension: positive
+        operation: cap.protocols.http.auth.bind_email
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.auth.verification_auth_change
+        tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: create
+            username: "acceptance"
+            domain: "example.com"
+        then:
+          response:
+            status: 200
+          db:
+            added:
+              data.tables.auth_email:
+                - id: 3001
+                  status: 0
+                  account_id: 1001
+                  username: "acceptance"
+                  domain: "example.com"
+                  entity: "example"
+                  tld: "com"
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_password_update
+    summary: "修改当前账号密码并吊销旧令牌"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-105"
+            nickname: "UpdatePwd"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_pwd:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            username: "acceptance"
+            password_hash: "old-hash"
+            failed_login_count: 0
+            locked_until: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body: [ ]
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_password
+        dimension: positive
+        operation: cap.protocols.http.auth.bind_password
+        rules:
+          - feature.flows.auth.password_strength
+        clock: "2026-01-01T00:01:00Z"
+        tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: update
+            username: "acceptance"
+            password: "Acceptance-Password-456"
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_pwd:
+                - key: { id: 3001 }
+                  set:
+                    updated_at: "2026-01-01T00:01:00Z"
+              data.tables.token:
+                - key: { id: 5001 }
+                  set:
+                    status: 1
+                    revoked_at: "2026-01-01T00:01:00Z"
+                    revoke_reason: 7
+            removed: { }
+            ignore_columns:
+              data.tables.auth_pwd: [ password_hash ]
+            unchanged: strict
+
+  - name: bind_password_enable
+    summary: "启用已停用的密码绑定"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-106"
+            nickname: "EnablePwd"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_pwd:
+          - id: 3001
+            status: 2
+            account_id: 1001
+            username: "acceptance"
+            password_hash: "old-hash"
+            failed_login_count: 0
+            locked_until: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body: [ ]
+        data.tables.token: [ ]
+    steps:
+      - id: bind_password
+        dimension: positive
+        operation: cap.protocols.http.auth.bind_password
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: enable
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_pwd:
+                - key: { id: 3001 }
+                  set:
+                    status: 1
+            removed: { }
+            unchanged: strict
+
+  - name: bind_password_disable
+    summary: "停用密码绑定并作废未消费验证体"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-107"
+            nickname: "DisablePwd"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_pwd:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            username: "acceptance"
+            password_hash: "old-hash"
+            failed_login_count: 0
+            locked_until: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body: [ ]
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_password
+        dimension: positive
+        operation: cap.protocols.http.auth.bind_password
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: disable
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_pwd:
+                - key: { id: 3001 }
+                  set:
+                    status: 2
+              data.tables.token:
+                - key: { id: 5001 }
+                  set:
+                    status: 1
+                    revoked_at: "2026-01-01T00:00:00Z"
+                    revoke_reason: 7
+            removed: { }
+            unchanged: strict
+
+  - name: bind_phone_replace
+    summary: "换绑手机号并软删旧绑定"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3002 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-108"
+            nickname: "ReplacePhone"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            code: "+86"
+            number: "13900139000"
+            operator: "seed"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+      request:
+        operator: "acceptance-operator"
+    steps:
+      - id: bind_phone
+        dimension: positive
+        operation: cap.protocols.http.auth.bind_phone
+        rules:
+          - feature.flows.auth.verification_auth_change
+        tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: replace
+            code: "+86"
+            number: "13900139001"
+        then:
+          response:
+            status: 200
+          db:
+            added:
+              data.tables.auth_phone:
+                - id: 3002
+                  status: 0
+                  account_id: 1001
+                  code: "+86"
+                  number: "13900139001"
+                  operator: "acceptance-operator"
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed:
+              data.tables.auth_phone:
+                - key: { id: 3001 }
+                  set:
+                    account_id: null
+                    deleted_at: "2026-01-01T00:00:00Z"
+              data.tables.verification_body:
+                - key: { id: 4001 }
+                  set:
+                    status: 3
+              data.tables.token:
+                - key: { id: 5001 }
+                  set:
+                    status: 1
+                    revoked_at: "2026-01-01T00:00:00Z"
+                    revoke_reason: 7
+            removed: { }
+            unchanged: strict
+
+  - name: bind_phone_enable
+    summary: "启用已停用的手机号绑定"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-109"
+            nickname: "EnablePhone"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 2
+            account_id: 1001
+            code: "+86"
+            number: "13900139000"
+            operator: "seed"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body: [ ]
+        data.tables.token: [ ]
+    steps:
+      - id: bind_phone
+        dimension: positive
+        operation: cap.protocols.http.auth.bind_phone
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: enable
+            code: "+86"
+            number: "13900139000"
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_phone:
+                - key: { id: 3001 }
+                  set:
+                    status: 1
+            removed: { }
+            unchanged: strict
+
+  - name: bind_phone_disable
+    summary: "停用手机号绑定并作废未消费验证体"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-110"
+            nickname: "DisablePhone"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            code: "+86"
+            number: "13900139000"
+            operator: "seed"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_phone
+        dimension: positive
+        operation: cap.protocols.http.auth.bind_phone
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: disable
+            code: "+86"
+            number: "13900139000"
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_phone:
+                - key: { id: 3001 }
+                  set:
+                    status: 2
+              data.tables.verification_body:
+                - key: { id: 4001 }
+                  set:
+                    status: 3
+              data.tables.token:
+                - key: { id: 5001 }
+                  set:
+                    status: 1
+                    revoked_at: "2026-01-01T00:00:00Z"
+                    revoke_reason: 7
+            removed: { }
+            unchanged: strict
+
+  - name: bind_email_replace
+    summary: "换绑邮箱并软删旧绑定"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3002 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-111"
+            nickname: "ReplaceEmail"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            username: "acceptance"
+            domain: "example.com"
+            entity: "example"
+            tld: "com"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 2
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_email
+        dimension: positive
+        operation: cap.protocols.http.auth.bind_email
+        rules:
+          - feature.flows.auth.verification_auth_change
+        tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: replace
+            username: "acceptance2"
+            domain: "new.com"
+        then:
+          response:
+            status: 200
+          db:
+            added:
+              data.tables.auth_email:
+                - id: 3002
+                  status: 0
+                  account_id: 1001
+                  username: "acceptance2"
+                  domain: "new.com"
+                  entity: "new"
+                  tld: "com"
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed:
+              data.tables.auth_email:
+                - key: { id: 3001 }
+                  set:
+                    account_id: null
+                    deleted_at: "2026-01-01T00:00:00Z"
+              data.tables.verification_body:
+                - key: { id: 4001 }
+                  set:
+                    status: 3
+              data.tables.token:
+                - key: { id: 5001 }
+                  set:
+                    status: 1
+                    revoked_at: "2026-01-01T00:00:00Z"
+                    revoke_reason: 7
+            removed: { }
+            unchanged: strict
+
+  - name: bind_email_enable
+    summary: "启用已停用的邮箱绑定"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-112"
+            nickname: "EnableEmail"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email:
+          - id: 3001
+            status: 2
+            account_id: 1001
+            username: "acceptance"
+            domain: "example.com"
+            entity: "example"
+            tld: "com"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body: [ ]
+        data.tables.token: [ ]
+    steps:
+      - id: bind_email
+        dimension: positive
+        operation: cap.protocols.http.auth.bind_email
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: enable
+            username: "acceptance"
+            domain: "example.com"
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_email:
+                - key: { id: 3001 }
+                  set:
+                    status: 1
+            removed: { }
+            unchanged: strict
+
+  - name: bind_email_disable
+    summary: "停用邮箱绑定并作废未消费验证体"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-113"
+            nickname: "DisableEmail"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            username: "acceptance"
+            domain: "example.com"
+            entity: "example"
+            tld: "com"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 2
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_email
+        dimension: positive
+        operation: cap.protocols.http.auth.bind_email
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: disable
+            username: "acceptance"
+            domain: "example.com"
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_email:
+                - key: { id: 3001 }
+                  set:
+                    status: 2
+              data.tables.verification_body:
+                - key: { id: 4001 }
+                  set:
+                    status: 3
+              data.tables.token:
+                - key: { id: 5001 }
+                  set:
+                    status: 1
+                    revoked_at: "2026-01-01T00:00:00Z"
+                    revoke_reason: 7
+            removed: { }
+            unchanged: strict
+
+  - name: bind_password_weak
+    summary: "弱密码创建失败且不写入绑定"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-114"
+            nickname: "WeakPwd"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_pwd: [ ]
+        data.tables.verification_body: [ ]
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_password
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_password
+        rules:
+          - feature.flows.auth.password_strength
+        tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: create
+            username: "weak"
+            password: "short"
+        then:
+          error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          response:
+            status: 422
+            body:
+              code: 4004
+              msg: "验证目标格式不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_phone_taken
+    summary: "手机号已被占用时创建失败"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3002 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-115"
+            nickname: "PhoneTaken"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            code: "+86"
+            number: "13900139000"
+            operator: "seed"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_phone
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_phone
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: create
+            code: "+86"
+            number: "13900139000"
+        then:
+          error: "platform.errors.ACCOUNT_ALREADY_DELETED"
+          response:
+            status: 409
+            body:
+              code: 2007
+              msg: "账号已删除"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_email_taken
+    summary: "邮箱已被占用时创建失败"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3002 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-116"
+            nickname: "EmailTaken"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            username: "acceptance"
+            domain: "example.com"
+            entity: "example"
+            tld: "com"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 2
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_email
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_email
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: create
+            username: "acceptance"
+            domain: "example.com"
+        then:
+          error: "platform.errors.ACCOUNT_ALREADY_DELETED"
+          response:
+            status: 409
+            body:
+              code: 2007
+              msg: "账号已删除"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_phone_suspended_account
+    summary: "封禁账号不可创建手机绑定"
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 2
+            number: "A-117"
+            nickname: "Suspended"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone: [ ]
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_phone
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_phone
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+        tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: create
+            code: "+86"
+            number: "13900139002"
+        then:
+          error: "platform.errors.ACCOUNT_SUSPENDED"
+          response:
+            status: 403
+            body:
+              code: 2005
+              msg: "账号已被封禁"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: verify_code_mismatch
+    summary: "验证码不匹配时记录动作并递增尝试次数"
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 2001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-118"
+            nickname: "Mismatch"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 0
+            account_id: 1001
+            code: "+86"
+            number: "13800138000"
+            operator: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email: [ ]
+        data.tables.verification_body:
+          - id: 2001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_action: [ ]
+      request:
+        ip: "203.0.113.11"
+        device_id: "acceptance-device"
+        location: "test"
+    steps:
+      - id: verify
+        dimension: positive
+        operation: cap.protocols.http.auth.verification_verify
+        rules:
+          - feature.flows.auth.verification_one_time
+          - feature.flows.auth.verification_attempts
+          - feature.flows.auth.verification_action_recorded
+          - feature.flows.auth.verification_action_append_only
+        tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
+        when:
+          body:
+            auth_type: phone
+            target: "+8613800138000"
+            purpose: login
+            code: "654321"
+        then:
+          response:
+            status: 200
+          db:
+            added:
+              data.tables.verification_action:
+                - id: 2001
+                  status: 0
+                  verification_id: 2001
+                  account_id: 1001
+                  result: 2
+                  request_ip: "203.0.113.11"
+                  device_id: "acceptance-device"
+                  location: "test"
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed:
+              data.tables.verification_body:
+                - key: { id: 2001 }
+                  set:
+                    attempt_count: 1
+            removed: { }
+            ignore_columns:
+              data.tables.verification_action: [ input_hash ]
+            unchanged: strict
+
+  - name: verify_code_expired
+    summary: "过期验证码返回过期错误并记录动作"
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 2001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-119"
+            nickname: "Expired"
+            user_id: null
+            created_at: "2025-12-31T23:00:00Z"
+            updated_at: "2025-12-31T23:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 0
+            account_id: 1001
+            code: "+86"
+            number: "13800138000"
+            operator: null
+            created_at: "2025-12-31T23:00:00Z"
+            updated_at: "2025-12-31T23:00:00Z"
+            deleted_at: null
+        data.tables.auth_email: [ ]
+        data.tables.verification_body:
+          - id: 2001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2025-12-31T23:00:00Z"
+            expire_at: "2025-12-31T23:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2025-12-31T23:00:00Z"
+            updated_at: "2025-12-31T23:00:00Z"
+            deleted_at: null
+        data.tables.verification_action: [ ]
+      request:
+        ip: "203.0.113.12"
+        device_id: "acceptance-device"
+        location: "test"
+    steps:
+      - id: verify
+        dimension: negative
+        operation: cap.protocols.http.auth.verification_verify
+        rules:
+          - feature.flows.auth.verification_expiry
+          - feature.flows.auth.verification_action_recorded
+        tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
+        when:
+          body:
+            auth_type: phone
+            target: "+8613800138000"
+            purpose: login
+            code: "123456"
+        then:
+          error: "platform.errors.AUTH_VERIFICATION_EXPIRED"
+          response:
+            status: 422
+            body:
+              code: 4002
+              msg: "验证码已过期"
+              data: null
+          db:
+            added:
+              data.tables.verification_action:
+                - id: 2001
+                  status: 0
+                  verification_id: 2001
+                  account_id: 1001
+                  result: 3
+                  request_ip: "203.0.113.12"
+                  device_id: "acceptance-device"
+                  location: "test"
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed: { }
+            removed: { }
+            ignore_columns:
+              data.tables.verification_action: [ input_hash ]
+            unchanged: strict
+
+  - name: verify_code_attempts_exceeded
+    summary: "尝试次数超限返回锁定错误并记录动作"
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 2001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-120"
+            nickname: "Attempts"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 0
+            account_id: 1001
+            code: "+86"
+            number: "13800138000"
+            operator: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email: [ ]
+        data.tables.verification_body:
+          - id: 2001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 5
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_action: [ ]
+      request:
+        ip: "203.0.113.13"
+        device_id: "acceptance-device"
+        location: "test"
+    steps:
+      - id: verify
+        dimension: negative
+        operation: cap.protocols.http.auth.verification_verify
+        rules:
+          - feature.flows.auth.verification_attempts
+          - feature.flows.auth.verification_action_recorded
+        tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
+        when:
+          body:
+            auth_type: phone
+            target: "+8613800138000"
+            purpose: login
+            code: "654321"
+        then:
+          error: "platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED"
+          response:
+            status: 423
+            body:
+              code: 4003
+              msg: "验证码尝试次数过多"
+              data: null
+          db:
+            added:
+              data.tables.verification_action:
+                - id: 2001
+                  status: 0
+                  verification_id: 2001
+                  account_id: 1001
+                  result: 4
+                  request_ip: "203.0.113.13"
+                  device_id: "acceptance-device"
+                  location: "test"
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed: { }
+            removed: { }
+            ignore_columns:
+              data.tables.verification_action: [ input_hash ]
+            unchanged: strict
+
+  - name: login_auth_invalid_credentials
+    summary: "cap.protocols.http.auth.login 反向 platform.errors.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.login
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.get_auth_email_by_username_domain, scenario.tables.auth.get_auth_phone_by_number, scenario.tables.auth.get_auth_pwd_by_username, scenario.tables.auth.record_auth_pwd_login_failure, scenario.tables.auth.record_auth_pwd_login_success, scenario.tables.token.create_token ]
+        when:
+          body:
+            auth_type: "phone"
+            identifier: "13900139000"
+            password: "sample"
+            code: null
+            device_id: null
+        then:
+          error: "platform.errors.AUTH_INVALID_CREDENTIALS"
+          response:
+            status: 401
+            body:
+              code: 3001
+              msg: "账号标识或凭据不正确"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: login_auth_token_invalid
+    summary: "cap.protocols.http.auth.login 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现；需 token 签发故障注入，静态 fixture 不可达）"
+    pending: true
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.login
+        faults: [ token.issue_invalid ]
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.get_auth_email_by_username_domain, scenario.tables.auth.get_auth_phone_by_number, scenario.tables.auth.get_auth_pwd_by_username, scenario.tables.auth.record_auth_pwd_login_failure, scenario.tables.auth.record_auth_pwd_login_success, scenario.tables.token.create_token ]
+        when:
+          body:
+            auth_type: "phone"
+            identifier: "13900139000"
+            password: "sample"
+            code: "+86"
+            device_id: null
+        then:
+          error: "platform.errors.AUTH_TOKEN_INVALID"
+          response:
+            status: 401
+            body:
+              code: 5001
+              msg: "令牌无效"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: login_account_suspended
+    summary: "cap.protocols.http.auth.login 反向 platform.errors.ACCOUNT_SUSPENDED（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.login
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.get_auth_email_by_username_domain, scenario.tables.auth.get_auth_phone_by_number, scenario.tables.auth.get_auth_pwd_by_username, scenario.tables.auth.record_auth_pwd_login_failure, scenario.tables.auth.record_auth_pwd_login_success, scenario.tables.token.create_token ]
+        when:
+          body:
+            auth_type: "phone"
+            identifier: "13900139000"
+            password: "sample"
+            code: "+86"
+            device_id: null
+        then:
+          error: "platform.errors.ACCOUNT_SUSPENDED"
+          response:
+            status: 403
+            body:
+              code: 2005
+              msg: "账号已被封禁"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: login_auth_locked
+    summary: "cap.protocols.http.auth.login 反向 platform.errors.AUTH_LOCKED（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: 1000 }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.login
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.get_auth_email_by_username_domain, scenario.tables.auth.get_auth_phone_by_number, scenario.tables.auth.get_auth_pwd_by_username, scenario.tables.auth.record_auth_pwd_login_failure, scenario.tables.auth.record_auth_pwd_login_success, scenario.tables.token.create_token ]
+        when:
+          body:
+            auth_type: "phone"
+            identifier: "13900139000"
+            password: "sample"
+            code: "+86"
+            device_id: null
+        then:
+          error: "platform.errors.AUTH_LOCKED"
+          response:
+            status: 423
+            body:
+              code: 3002
+              msg: "认证已锁定，请稍后再试"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: verification_send_auth_email_invalid
+    summary: "cap.protocols.http.auth.verification_send 反向 platform.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.verification_send
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.verification.create_verification, scenario.tables.verification.mark_verification_sent, scenario.tables.verification.revoke_active_verifications_by_auth, scenario.tables.verification.set_verification_status ]
+        when:
+          body:
+            auth_type: email
+            account_id: null
+            target: "bad"
+            purpose: "login"
+        then:
+          error: "platform.errors.AUTH_EMAIL_INVALID"
+          response:
+            status: 422
+            body:
+              code: 3007
+              msg: "邮箱格式不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: verification_send_auth_phone_invalid
+    summary: "cap.protocols.http.auth.verification_send 反向 platform.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.verification_send
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.verification.create_verification, scenario.tables.verification.mark_verification_sent, scenario.tables.verification.revoke_active_verifications_by_auth, scenario.tables.verification.set_verification_status ]
+        when:
+          body:
+            auth_type: phone
+            account_id: null
+            target: "abc"
+            purpose: "login"
+        then:
+          error: "platform.errors.AUTH_PHONE_INVALID"
+          response:
+            status: 422
+            body:
+              code: 3006
+              msg: "手机号格式不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: verification_send_auth_verification_invalid
+    summary: "cap.protocols.http.auth.verification_send 反向 platform.errors.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.verification_send
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.verification.create_verification, scenario.tables.verification.mark_verification_sent, scenario.tables.verification.revoke_active_verifications_by_auth, scenario.tables.verification.set_verification_status ]
+        when:
+          body:
+            auth_type: "phone"
+            account_id: null
+            target: "13900139000"
+            purpose: "login"
+        then:
+          error: "platform.errors.AUTH_VERIFICATION_INVALID"
+          response:
+            status: 422
+            body:
+              code: 4001
+              msg: "验证码不正确"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: verification_send_auth_verification_target_invalid
+    summary: "cap.protocols.http.auth.verification_send 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.verification_send
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.verification.create_verification, scenario.tables.verification.mark_verification_sent, scenario.tables.verification.revoke_active_verifications_by_auth, scenario.tables.verification.set_verification_status ]
+        when:
+          body:
+            auth_type: pwd
+            account_id: null
+            target: "bad"
+            purpose: "login"
+        then:
+          error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          response:
+            status: 422
+            body:
+              code: 4004
+              msg: "验证目标格式不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: verification_verify_auth_verification_invalid
+    summary: "cap.protocols.http.auth.verification_verify 反向 platform.errors.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.verification_action:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, verification_id: 1001, account_id: 1001, result: 1, request_ip: null, device_id: null, location: null, input_hash: "hash" }
+        data.tables.verification_body:
+          - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: 0, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.verification_verify
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.get_latest_verification, scenario.tables.verification.increment_verification_attempt ]
+        when:
+          body:
+            auth_type: "phone"
+            account_id: null
+            target: "13900139000"
+            purpose: "login"
+            code: "123456"
+        then:
+          error: "platform.errors.AUTH_VERIFICATION_INVALID"
+          response:
+            status: 422
+            body:
+              code: 4001
+              msg: "验证码不正确"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: verification_verify_auth_verification_target_invalid
+    summary: "cap.protocols.http.auth.verification_verify 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.verification_action:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, verification_id: 1001, account_id: 1001, result: 1, request_ip: null, device_id: null, location: null, input_hash: "hash" }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.verification_verify
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.get_latest_verification, scenario.tables.verification.increment_verification_attempt ]
+        when:
+          body:
+            auth_type: pwd
+            account_id: null
+            target: "bad"
+            purpose: "login"
+            code: "123456"
+        then:
+          error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          response:
+            status: 422
+            body:
+              code: 4004
+              msg: "验证目标格式不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: verification_verify_auth_phone_invalid
+    summary: "cap.protocols.http.auth.verification_verify 反向 platform.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.verification_action:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, verification_id: 1001, account_id: 1001, result: 1, request_ip: null, device_id: null, location: null, input_hash: "hash" }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.verification_verify
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.get_latest_verification, scenario.tables.verification.increment_verification_attempt ]
+        when:
+          body:
+            auth_type: phone
+            account_id: null
+            target: "abc"
+            purpose: "login"
+            code: "123456"
+        then:
+          error: "platform.errors.AUTH_PHONE_INVALID"
+          response:
+            status: 422
+            body:
+              code: 3006
+              msg: "手机号格式不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: verification_verify_auth_email_invalid
+    summary: "cap.protocols.http.auth.verification_verify 反向 platform.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.verification_action:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, verification_id: 1001, account_id: 1001, result: 1, request_ip: null, device_id: null, location: null, input_hash: "hash" }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.verification_verify
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.get_latest_verification, scenario.tables.verification.increment_verification_attempt ]
+        when:
+          body:
+            auth_type: email
+            account_id: null
+            target: "bad"
+            purpose: "login"
+            code: "123456"
+        then:
+          error: "platform.errors.AUTH_EMAIL_INVALID"
+          response:
+            status: 422
+            body:
+              code: 3007
+              msg: "邮箱格式不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: refresh_success_200
+    summary: "cap.protocols.http.auth.refresh 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 2001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.auth.refresh
+        tables: [ scenario.tables.account.get_account, scenario.tables.token.create_token, scenario.tables.token.get_token_by_refresh, scenario.tables.token.revoke_token, scenario.tables.token.revoke_tokens_by_account ]
+        when:
+          body:
+            refresh_token: "refresh-token"
+        then:
+          response:
+            status: 200
+          db:
+            added:
+              data.tables.token:
+                - { id: 2001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+            changed:
+              data.tables.token:
+                - key: { id: 1001 }
+                  set: { status: 1, revoked_at: 0, revoke_reason: 0, replaced_by_id: 2001 }
+            removed: { }
+            ignore_columns:
+              data.tables.token: [ access_token_hash, refresh_token_hash ]
+            unchanged: strict
+
+  - name: refresh_auth_token_expired
+    summary: "cap.protocols.http.auth.refresh 反向 platform.errors.AUTH_TOKEN_EXPIRED（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: -1, refresh_expire_at: 0, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.refresh
+        tables: [ scenario.tables.account.get_account, scenario.tables.token.create_token, scenario.tables.token.get_token_by_refresh, scenario.tables.token.revoke_token, scenario.tables.token.revoke_tokens_by_account ]
+        when:
+          body:
+            refresh_token: "sample"
+        then:
+          error: "platform.errors.AUTH_TOKEN_EXPIRED"
+          response:
+            status: 401
+            body:
+              code: 5002
+              msg: "令牌已过期"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: refresh_auth_token_invalid
+    summary: "cap.protocols.http.auth.refresh 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.token: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.refresh
+        tables: [ scenario.tables.account.get_account, scenario.tables.token.create_token, scenario.tables.token.get_token_by_refresh, scenario.tables.token.revoke_token, scenario.tables.token.revoke_tokens_by_account ]
+        when:
+          body:
+            refresh_token: "sample"
+        then:
+          error: "platform.errors.AUTH_TOKEN_INVALID"
+          response:
+            status: 401
+            body:
+              code: 5001
+              msg: "令牌无效"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: logout_success_204
+    summary: "cap.protocols.http.auth.logout 204 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.auth.logout
+        tables: [ scenario.tables.token.get_token_by_refresh, scenario.tables.token.revoke_token ]
+        when:
+          body:
+            refresh_token: "refresh-token"
+        then:
+          response:
+            status: 204
+          db:
+            added: { }
+            changed:
+              data.tables.token:
+                - key: { id: 1001 }
+                  set: { status: 1, revoked_at: 0, revoke_reason: 2 }
+            removed: { }
+            unchanged: strict
+
+  - name: logout_auth_token_invalid
+    summary: "cap.protocols.http.auth.logout 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.token: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.logout
+        tables: [ scenario.tables.token.get_token_by_refresh, scenario.tables.token.revoke_token ]
+        when:
+          body:
+            refresh_token: "sample"
+        then:
+          error: "platform.errors.AUTH_TOKEN_INVALID"
+          response:
+            status: 401
+            body:
+              code: 5001
+              msg: "令牌无效"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_password_auth_invalid_credentials
+    summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_password
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_pwd, scenario.tables.auth.get_auth_pwd_by_id, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: "create"
+            username: null
+            password: "sample"
+        then:
+          error: "platform.errors.AUTH_INVALID_CREDENTIALS"
+          response:
+            status: 401
+            body:
+              code: 3001
+              msg: "账号标识或凭据不正确"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_password_account_suspended
+    summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.ACCOUNT_SUSPENDED（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_password
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_pwd, scenario.tables.auth.get_auth_pwd_by_id, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: "create"
+            username: "alice"
+            password: "sample"
+        then:
+          error: "platform.errors.ACCOUNT_SUSPENDED"
+          response:
+            status: 403
+            body:
+              code: 2005
+              msg: "账号已被封禁"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_password_account_already_deleted
+    summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 3, created_at: 0, updated_at: 0, deleted_at: 0, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_password
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_pwd, scenario.tables.auth.get_auth_pwd_by_id, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: "create"
+            username: "alice"
+            password: "sample"
+        then:
+          error: "platform.errors.ACCOUNT_ALREADY_DELETED"
+          response:
+            status: 409
+            body:
+              code: 2007
+              msg: "账号已删除"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_password_auth_username_taken
+    summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.AUTH_USERNAME_TAKEN（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_password
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_pwd, scenario.tables.auth.get_auth_pwd_by_id, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: "create"
+            username: "alice"
+            password: "sample"
+        then:
+          error: "platform.errors.AUTH_USERNAME_TAKEN"
+          response:
+            status: 409
+            body:
+              code: 3003
+              msg: "登录名已被使用"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_password_auth_weak_password
+    summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.AUTH_WEAK_PASSWORD（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_password
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_pwd, scenario.tables.auth.get_auth_pwd_by_id, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: "create"
+            username: "alice"
+            password: "short"
+        then:
+          error: "platform.errors.AUTH_WEAK_PASSWORD"
+          response:
+            status: 422
+            body:
+              code: 3008
+              msg: "密码强度不足"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_phone_auth_phone_taken
+    summary: "cap.protocols.http.auth.bind_phone 反向 platform.errors.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_phone
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_phone, scenario.tables.auth.get_auth_phone_by_id, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: "create"
+            code: "+86"
+            number: "13900139000"
+        then:
+          error: "platform.errors.AUTH_PHONE_TAKEN"
+          response:
+            status: 409
+            body:
+              code: 3004
+              msg: "手机号已被绑定"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_phone_auth_phone_invalid
+    summary: "cap.protocols.http.auth.bind_phone 反向 platform.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_phone
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_phone, scenario.tables.auth.get_auth_phone_by_id, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: "create"
+            code: "+86"
+            number: "abc"
+        then:
+          error: "platform.errors.AUTH_PHONE_INVALID"
+          response:
+            status: 422
+            body:
+              code: 3006
+              msg: "手机号格式不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_phone_auth_verification_target_invalid
+    summary: "cap.protocols.http.auth.bind_phone 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_phone
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_phone, scenario.tables.auth.get_auth_phone_by_id, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: "create"
+            code: "bad"
+            number: "13900139000"
+        then:
+          error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          response:
+            status: 422
+            body:
+              code: 4004
+              msg: "验证目标格式不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_email_account_suspended
+    summary: "cap.protocols.http.auth.bind_email 反向 platform.errors.ACCOUNT_SUSPENDED（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_email
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_email, scenario.tables.auth.get_auth_email_by_id, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: "create"
+            username: "alice"
+            domain: "example.com"
+        then:
+          error: "platform.errors.ACCOUNT_SUSPENDED"
+          response:
+            status: 403
+            body:
+              code: 2005
+              msg: "账号已被封禁"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_email_auth_email_taken
+    summary: "cap.protocols.http.auth.bind_email 反向 platform.errors.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_email
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_email, scenario.tables.auth.get_auth_email_by_id, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: "create"
+            username: "alice"
+            domain: "example.com"
+        then:
+          error: "platform.errors.AUTH_EMAIL_TAKEN"
+          response:
+            status: 409
+            body:
+              code: 3005
+              msg: "邮箱已被绑定"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_email_auth_email_invalid
+    summary: "cap.protocols.http.auth.bind_email 反向 platform.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_email
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_email, scenario.tables.auth.get_auth_email_by_id, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: "create"
+            username: "alice"
+            domain: "bad"
+        then:
+          error: "platform.errors.AUTH_EMAIL_INVALID"
+          response:
+            status: 422
+            body:
+              code: 3007
+              msg: "邮箱格式不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_email_auth_verification_target_invalid
+    summary: "cap.protocols.http.auth.bind_email 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.bind_email
+        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_email, scenario.tables.auth.get_auth_email_by_id, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        when:
+          body:
+            action: "create"
+            username: "alice"
+            domain: "bad"
+        then:
+          error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          response:
+            status: 422
+            body:
+              code: 4004
+              msg: "验证目标格式不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: me_success_200
+    summary: "cap.protocols.http.auth.me 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.auth.me
+        tables: [ scenario.tables.account.get_account, scenario.tables.token.get_token_by_access ]
+        when: { }
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: me_auth_token_expired
+    summary: "cap.protocols.http.auth.me 反向 platform.errors.AUTH_TOKEN_EXPIRED（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: -1, refresh_expire_at: 0, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.me
+        tables: [ scenario.tables.account.get_account, scenario.tables.token.get_token_by_access ]
+        when: { }
+        then:
+          error: "platform.errors.AUTH_TOKEN_EXPIRED"
+          response:
+            status: 401
+            body:
+              code: 5002
+              msg: "令牌已过期"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: me_auth_token_invalid
+    summary: "cap.protocols.http.auth.me 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.token: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.auth.me
+        tables: [ scenario.tables.account.get_account, scenario.tables.token.get_token_by_access ]
+        when: { }
+        then:
+          error: "platform.errors.AUTH_TOKEN_INVALID"
+          response:
+            status: 401
+            body:
+              code: 5001
+              msg: "令牌无效"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict

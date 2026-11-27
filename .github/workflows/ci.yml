@@ -65,6 +65,33 @@ jobs:
           test -z "$(gofmt -l .)"
           go test ./...
 
+  acceptance-seed:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: acceptance
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: scripts/cmd/go.mod
+          cache-dependency-path: scripts/cmd/go.sum
+      - name: seed generated scenarios
+        env:
+          ACCEPTANCE_DATABASE_URL: postgres://postgres:postgres@localhost:5432/acceptance?sslmode=disable
+        run: make test-acceptance-seed
+
   contracts:
     runs-on: ubuntu-latest
     steps:

@@ -1,6 +1,6 @@
 ---
 name: acceptance-pages
-description: 用 Playwright 执行 scenario.pages，按 layout[].id 稳定定位页面元素并断言页面/数据库变化
+description: 用 Playwright 执行 scenario.pages，按 ui.widgets[].id 稳定定位页面元素并断言页面/数据库变化
 targets: [opencode, claude, cursor]
 ---
 
@@ -18,14 +18,16 @@ targets: [opencode, claude, cursor]
 | 页面根 | `page.<page>` |
 | 字段输入/展示 | `page.<page>.field.<field>` |
 | 动作触发 | `page.<page>.action.<action>` |
-| 布局元素 | `page.<page>.element.<elementId>` |
+| 布局元素 / widget | `page.<page>.element.<widgetId>` |
 | 表格行 | `page.<page>.row.<tableElementId>.<keyValue>` |
 | 视图状态 | `page.<page>.state.<stateKey>` |
 
-- `page` 取 `feature.pages.<name>` 的 `<name>`。
-- 每个 `layout[]` 元素都必须在根节点渲染 `page.<page>.element.<id>`；`elementId` 取 `layout[].id`，`visible`/`hidden` 断言直接使用它。动作/字段可在其上再叠加 action/field testid。
-- `row` 步骤用 `row.table`（table 元素 ID）与 `row.key` 定位；`keyValue` 优先取 `key.id`。
-- row form 的字段/动作必须放在该行 testid 的子树内（内联表单，或把行容器 testid 放在弹层根节点）；否则 runner 无法把弹层与行关联。
+- `page` 取 `feature.pages.<name>` 的 `<name>`；`widgetId` 取 `ui.widgets[].id`。
+- 每个顶层 widget 都必须在根节点渲染 `page.<page>.element.<widgetId>`；`visible`/`hidden` 断言直接使用 widget ID。动作/字段可在其上再叠加 action/field testid。
+- `row` 步骤用 `row.table`（table widget ID）与 `row.key` 定位；`keyValue` 优先取 `key.id`。
+- 标记 `pending: true` 的页面场景默认跳过；设置 `E2E_INCLUDE_PENDING=1` 才执行。
+- negative 步骤除了断言 `page.<page>.state.error` 可见，还要求该元素带 `data-error-code="<platform.errors.X>"`；runner 会精确比对 `then.error`。
+- `source: row` 的 form 的字段/动作必须放在该行 testid 的子树内（内联表单，或把行容器 testid 放在弹层根节点）；否则 runner 无法把弹层与行关联。
 - 页面必须渲染 `page.<page>.state.<stateKey>` 容器；否则 `then.state` 断言无法定位。
 
 ## 0.1 注入头
@@ -64,7 +66,7 @@ make test-e2e
    - 若有 `row`，先定位行；所有字段/动作在该行范围内查找。
    - 按 `input` 填表单字段（select/checkbox 自动识别）。
    - 点击 `page.<page>.action.<action>`。
-   - 断言 `then.route`、`then.state`、`then.visible`、`then.hidden`。
+   - 断言 `then.route`、`then.state`、`then.visible`、`then.hidden`；`dimension=negative` 时断言 `then.error`。
    - 轮询数据库直到 diff 与 `then.db` 一致；超过 15s 失败。
 3. `then.events` 当前标记为 unverified warning（没有事件 sink）。
 

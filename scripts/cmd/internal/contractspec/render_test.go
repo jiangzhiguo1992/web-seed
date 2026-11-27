@@ -500,10 +500,11 @@ func TestRenderPage(t *testing.T) {
 	if v, ok := doc["route"]; !ok || v != nil {
 		t.Fatalf("route = %#v, want null", doc["route"])
 	}
-	if !strings.Contains(string(b), `when: "loading"`) {
+	if !strings.Contains(string(b), `when: "false"`) {
 		t.Fatalf("when must be double-quoted:\n%s", b)
 	}
-	states, _ := doc["view_states"].(map[string]any)
+	ui, _ := doc["ui"].(map[string]any)
+	states, _ := ui["view_states"].(map[string]any)
 	for _, key := range []string{"loading", "empty", "error", "forbidden"} {
 		state, _ := states[key].(map[string]any)
 		if state["when"] == "" || state["when"] == nil {

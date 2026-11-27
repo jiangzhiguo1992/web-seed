@@ -67,3 +67,137 @@ paths:
 		t.Fatalf("transport header not rejected: %v", err)
 	}
 }
+
+func TestTableCoverageGaps(t *testing.T) {
+	coverage := []tableCoverageEntry{
+		{Query: "data.queries.x.none"},
+		{Query: "data.queries.x.no_positive", Cases: 1, Negative: 1},
+		{Query: "data.queries.x.missing_error", Cases: 1, Positive: 1, MissingErrors: []string{"platform.errors.X"}},
+	}
+	gaps := tableCoverageGaps(coverage)
+	if len(gaps) != 3 {
+		t.Fatalf("gaps = %v", gaps)
+	}
+	if gaps[0] != "data.queries.x.none: no table scenario" {
+		t.Fatalf("gaps[0] = %q", gaps[0])
+	}
+	if !strings.Contains(gaps[2], "no scenario for platform.errors.X") {
+		t.Fatalf("gaps[2] = %q", gaps[2])
+	}
+}
+
+func TestPageCoverageGaps(t *testing.T) {
+	gaps := pageCoverageGaps([]pageCoverageEntry{{Page: "feature.pages.x", Action: "submit"}})
+	if len(gaps) != 1 || !strings.Contains(gaps[0], "feature.pages.x.submit") {
+		t.Fatalf("gaps = %v", gaps)
+	}
+}
+
+func TestBuildTables(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, body string) {
+		t.Helper()
+		path := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("contracts/data/queries/x.yaml", `id: data.queries.x
+queries:
+  - name: CreateThing
+    tables:
+      - { table: data.tables.x, write: true }
+    params:
+      - { name: ctx, type: context.Context }
+      - { name: id, type: _types.basics.id }
+    returns:
+      - { name: row, kind: entity, type: data.entities.x }
+    errors: [ platform.errors.X_TAKEN ]
+`)
+	write("contracts/features/scenarios/tables/x.yaml", `id: scenario.tables.x
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+scenarios:
+  - name: create_thing
+    summary: "x"
+    dimension: positive
+    query: data.queries.x.create_thing
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.x: [ ]
+    input:
+      id: 1
+    expect:
+      db:
+        added:
+          data.tables.x:
+            - { id: 1 }
+        changed: { }
+        removed: { }
+        unchanged: strict
+`)
+	b, coverage, err := buildTables(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "data.queries.x.create_thing") {
+		t.Fatalf("manifest missing query:\n%s", b)
+	}
+	if len(coverage) != 1 || coverage[0].Cases != 1 || coverage[0].Positive != 1 {
+		t.Fatalf("coverage = %+v", coverage)
+	}
+	if len(coverage[0].MissingErrors) != 1 {
+		t.Fatalf("missing errors = %+v", coverage[0].MissingErrors)
+	}
+}
+
+func TestSnakeCase(t *testing.T) {
+	cases := map[string]string{
+		"CreateThing":   "create_thing",
+		"SetHTTPStatus": "set_http_status",
+		"Already_Snake": "already_snake",
+		"X":             "x",
+	}
+	for in, want := range cases {
+		if got := snakeCase(in); got != want {
+			t.Fatalf("snakeCase(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestCollectGapsByLayer(t *testing.T) {
+	p := []string{"protocol"}
+	tb := []string{"table"}
+	pg := []string{"page"}
+	cases := []struct {
+		name          string
+		all, p, t, pg bool
+		want          []string
+	}{
+		{"all", true, false, false, false, []string{"protocol", "table", "page"}},
+		{"protocol-only", false, true, false, false, []string{"protocol"}},
+		{"table-only", false, false, true, false, []string{"table"}},
+		{"page-only", false, false, false, true, []string{"page"}},
+		{"none", false, false, false, false, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := collectGaps(tc.all, tc.p, tc.t, tc.pg, p, tb, pg)
+			if len(got) != len(tc.want) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+			for i := range got {
+				if got[i] != tc.want[i] {
+					t.Fatalf("got %v, want %v", got, tc.want)
+				}
+			}
+		})
+	}
+}

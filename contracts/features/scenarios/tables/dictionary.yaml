@@ -1,0 +1,537 @@
+# 数据层验收场景：固定 query 入参、期望返回与表数据变化。
+
+id: scenario.tables.dictionary
+summary: "数据层验收场景"
+schema_version: 1
+stability: draft
+do_not:
+  - "字典数据层场景只覆盖 dictionary 表，不覆盖树形缓存"
+
+scenarios:
+
+
+
+  - name: list_root_dictionaries
+    summary: "ListRootDictionaries 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.dictionary.list_root_dictionaries
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      offset: 0
+      limit: 20
+    expect:
+      returns:
+        dictionaries: [ {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null} ]
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: list_dictionary_children
+    summary: "ListDictionaryChildren 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.dictionary.list_dictionary_children
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 2001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "parent_code", name: "Parent", color: null, sort: 0, remark: null, extra: null }
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: 2001, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      parent_id: 2001
+      offset: 0
+      limit: 20
+    expect:
+      returns:
+        children: [ { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: 2001, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null } ]
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: get_dictionary
+    summary: "GetDictionary 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.dictionary.get_dictionary
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      code: "sample_code"
+    expect:
+      returns:
+        dictionary: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null}
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: get_dictionary_by_id
+    summary: "GetDictionaryByID 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.dictionary.get_dictionary_by_id
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      id: 1001
+    expect:
+      returns:
+        dictionary: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null}
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: exists_dictionary_code
+    summary: "ExistsDictionaryCode 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.dictionary.exists_dictionary_code
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      code: "sample_code"
+    expect:
+      returns:
+        exists: true
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: exists_dictionary_children
+    summary: "ExistsDictionaryChildren 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.dictionary.exists_dictionary_children
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 2001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "parent_code", name: "Parent", color: null, sort: 0, remark: null, extra: null }
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: 2001, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      parent_id: 2001
+    expect:
+      returns:
+        exists: true
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: create_dictionary
+    summary: "CreateDictionary 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.dictionary.create_dictionary
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary: [ ]
+    input:
+      id: 1001
+      parent_id: null
+      code: "sample_code"
+      name: "Sample"
+      color: null
+      sort: 0
+      remark: null
+      extra: null
+      status: 0
+    expect:
+      returns:
+        dictionary: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null}
+      db:
+        added:
+          data.tables.dictionary:
+            - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: create_dictionary_dictionary_code_taken
+    summary: "CreateDictionary 反向 platform.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.dictionary.create_dictionary
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      id: 1001
+      parent_id: 1001
+      code: "sample_code"
+      name: "Sample"
+      color: null
+      sort: 0
+      remark: null
+      extra: null
+      status: 0
+    expect:
+      error: "platform.errors.DICTIONARY_CODE_TAKEN"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: create_dictionary_dictionary_parent_invalid
+    summary: "CreateDictionary 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.dictionary.create_dictionary
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      id: 1001
+      parent_id: 9999
+      code: "sample_code"
+      name: "Sample"
+      color: null
+      sort: 0
+      remark: null
+      extra: null
+      status: 0
+    expect:
+      error: "platform.errors.DICTIONARY_PARENT_INVALID"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: create_dictionary_dictionary_invalid
+    summary: "CreateDictionary 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.dictionary.create_dictionary
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      id: 1001
+      parent_id: 1001
+      code: "sample_code"
+      name: ""
+      color: null
+      sort: 0
+      remark: null
+      extra: null
+      status: 0
+    expect:
+      error: "platform.errors.DICTIONARY_INVALID"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: update_dictionary
+    summary: "UpdateDictionary 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.dictionary.update_dictionary
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      id: 1001
+      name: "Updated"
+      color: "#ffffff"
+      sort: 10
+      remark: "updated"
+      extra: { source: "test" }
+    expect:
+      returns:
+        dictionary: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Updated", color: "#ffffff", sort: 10, remark: "updated", extra: { source: "test" } }
+      db:
+        added: { }
+        changed:
+          data.tables.dictionary:
+            - key: { id: 1001 }
+              set: { name: "Updated", color: "#ffffff", sort: 10, remark: "updated", extra: { source: "test" } }
+        removed: { }
+        unchanged: strict
+
+  - name: update_dictionary_dictionary_invalid
+    summary: "UpdateDictionary 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.dictionary.update_dictionary
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      id: 1001
+      name: ""
+      color: null
+      sort: 0
+      remark: null
+      extra: null
+    expect:
+      error: "platform.errors.DICTIONARY_INVALID"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: set_dictionary_status
+    summary: "SetDictionaryStatus 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.dictionary.set_dictionary_status
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      id: 1001
+      status: 1
+    expect:
+      returns:
+        dictionary: {id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null}
+      db:
+        added: { }
+        changed:
+          data.tables.dictionary:
+            - key: { id: 1001 }
+              set: { status: 1 }
+        removed: { }
+        unchanged: strict
+
+  - name: set_dictionary_status_dictionary_illegal_transition
+    summary: "SetDictionaryStatus 反向 platform.errors.DICTIONARY_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.dictionary.set_dictionary_status
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      id: 1001
+      status: 0
+    expect:
+      error: "platform.errors.DICTIONARY_ILLEGAL_TRANSITION"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: soft_delete_dictionary
+    summary: "SoftDeleteDictionary 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.dictionary.soft_delete_dictionary
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      id: 1001
+      status: 2
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.dictionary:
+            - key: { id: 1001 }
+              set: { status: 2, deleted_at: 0 }
+        removed: { }
+        unchanged: strict
+
+  - name: soft_delete_dictionary_dictionary_has_children
+    summary: "SoftDeleteDictionary 反向 platform.errors.DICTIONARY_HAS_CHILDREN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.dictionary.soft_delete_dictionary
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+          - { id: 2001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: 1001, code: "child_code", name: "Child", color: null, sort: 0, remark: null, extra: null }
+    input:
+      id: 1001
+      status: 2
+    expect:
+      error: "platform.errors.DICTIONARY_HAS_CHILDREN"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: move_dictionary
+    summary: "MoveDictionary 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.dictionary.move_dictionary
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 2001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "parent_code", name: "Parent", color: null, sort: 0, remark: null, extra: null }
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      id: 1001
+      parent_id: 2001
+    expect:
+      returns:
+        dictionary: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: 2001, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+      db:
+        added: { }
+        changed:
+          data.tables.dictionary:
+            - key: { id: 1001 }
+              set: { parent_id: 2001 }
+        removed: { }
+        unchanged: strict
+
+  - name: move_dictionary_dictionary_parent_invalid
+    summary: "MoveDictionary 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.dictionary.move_dictionary
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      id: 1001
+      parent_id: 9999
+    expect:
+      error: "platform.errors.DICTIONARY_PARENT_INVALID"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: bulk_create_dictionaries
+    summary: "BulkCreateDictionaries 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.dictionary.bulk_create_dictionaries
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary: [ ]
+    input:
+      items:
+        - { parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added:
+          data.tables.dictionary:
+            - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: bulk_create_dictionaries_dictionary_code_taken
+    summary: "BulkCreateDictionaries 反向 platform.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.dictionary.bulk_create_dictionaries
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      items:
+        - { parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    expect:
+      error: "platform.errors.DICTIONARY_CODE_TAKEN"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: bulk_create_dictionaries_dictionary_parent_invalid
+    summary: "BulkCreateDictionaries 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.dictionary.bulk_create_dictionaries
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    input:
+      items:
+        - { parent_id: 9999, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    expect:
+      error: "platform.errors.DICTIONARY_PARENT_INVALID"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: bulk_create_dictionaries_dictionary_invalid
+    summary: "BulkCreateDictionaries 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.dictionary.bulk_create_dictionaries
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "", color: null, sort: 0, remark: null, extra: null }
+    input:
+      items:
+        - { parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    expect:
+      error: "platform.errors.DICTIONARY_INVALID"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict

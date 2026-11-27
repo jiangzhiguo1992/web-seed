@@ -57,14 +57,24 @@ permissions: []
 	}
 }
 
-func TestPageActionTarget(t *testing.T) {
+func TestPageActionEffects(t *testing.T) {
 	c := &Checker{}
-	routes := map[string]bool{"feature.routes.account_list": true}
-	c.checkPageActionTarget("x.yaml", "navigate(feature.flows.account_create)", routes)
-	c.checkPageActionTarget("x.yaml", "navigate(feature.routes.missing)", routes)
+	doc := map[string]any{
+		"actions": map[string]any{
+			"go": map[string]any{
+				"effects": []any{
+					map[string]any{"effect": "navigate", "route": "feature.routes.missing"},
+					map[string]any{"effect": "open_dialog", "widget": "missing"},
+					map[string]any{"effect": "refresh", "data": []any{"missing"}},
+				},
+			},
+		},
+	}
+	pi := buildPageInfo("feature.pages.x", doc)
+	c.checkPageActionEffects("x.yaml", doc, pi, map[string]bool{"feature.routes.account_list": true})
 	got := strings.Join(c.errs, "\n")
-	if strings.Count(got, "[page-action-target]") != 2 {
-		t.Fatalf("page action target errors = %v", c.errs)
+	if strings.Count(got, "[page-action-effects]") != 3 {
+		t.Fatalf("page action effect errors = %v", c.errs)
 	}
 }
 
@@ -151,7 +161,7 @@ must_test:
   - { id: x }
   - { id: x }
 e2e:
-  required_scenarios: [scenario.http.x.missing]
+  required_scenarios: [scenario.protocols.http.x.missing]
 forbidden: [x]
 gates:
   - { name: x, command: "make missing-target", blocking: true }
@@ -160,7 +170,7 @@ gates:
 	c := &Checker{root: root}
 	c.checkQuality()
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"unknown scenario.http.x.missing", "missing-target", "duplicate id", "[quality-refs]"} {
+	for _, want := range []string{"unknown scenario.protocols.http.x.missing", "missing-target", "duplicate id", "[quality-refs]"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
@@ -173,7 +183,7 @@ stability: draft
 do_not: []
 coverage: {}
 must_test: [ { id: x } ]
-e2e: { required_scenarios: [scenario.http.x.missing] }
+e2e: { required_scenarios: [scenario.protocols.http.x.missing] }
 forbidden: [x]
 gates:
   - { name: x, command: "make present", blocking: false }

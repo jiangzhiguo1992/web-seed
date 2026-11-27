@@ -1,0 +1,685 @@
+# 数据层验收场景：固定 query 入参、期望返回与表数据变化。
+
+id: scenario.tables.auth
+summary: "数据层验收场景"
+schema_version: 1
+stability: draft
+do_not:
+  - "认证数据层场景只覆盖 auth_* 表的写入，不覆盖令牌轮换"
+
+scenarios:
+
+
+
+  - name: create_auth_pwd
+    summary: "CreateAuthPwd 数据层验收"
+    dimension: positive
+    query: data.queries.auth.create_auth_pwd
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_pwd: [ ]
+    input:
+      id: 1001
+      account_id: 1001
+      status: 1
+      username: "alice"
+      password_hash: "hash"
+    expect:
+      returns:
+        row: { status: 1 }
+      db:
+        added:
+          data.tables.auth_pwd:
+            - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: update_auth_pwd_hash
+    summary: "UpdateAuthPwdHash 数据层验收"
+    dimension: positive
+    query: data.queries.auth.update_auth_pwd_hash
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+    input:
+      id: 1001
+      password_hash: "new-hash"
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.auth_pwd:
+            - key: { id: 1001 }
+              set: { password_hash: "new-hash" }
+        removed: { }
+        unchanged: strict
+
+  - name: record_auth_pwd_login_success
+    summary: "RecordAuthPwdLoginSuccess 数据层验收"
+    dimension: positive
+    query: data.queries.auth.record_auth_pwd_login_success
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 1, locked_until: null }
+    input:
+      id: 1001
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.auth_pwd:
+            - key: { id: 1001 }
+              set: { failed_login_count: 0 }
+        removed: { }
+        unchanged: strict
+
+  - name: record_auth_pwd_login_failure
+    summary: "RecordAuthPwdLoginFailure 数据层验收"
+    dimension: positive
+    query: data.queries.auth.record_auth_pwd_login_failure
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+    input:
+      id: 1001
+      lock_until: 1000
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.auth_pwd:
+            - key: { id: 1001 }
+              set: { locked_until: 1000 }
+        removed: { }
+        unchanged: strict
+
+  - name: create_auth_phone
+    summary: "CreateAuthPhone 数据层验收"
+    dimension: positive
+    query: data.queries.auth.create_auth_phone
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_phone: [ ]
+    input:
+      id: 1001
+      account_id: 1001
+      status: 1
+      code: "+86"
+      number: "13900139000"
+      operator: null
+    expect:
+      returns:
+        row: { status: 1 }
+      db:
+        added:
+          data.tables.auth_phone:
+            - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: create_auth_email
+    summary: "CreateAuthEmail 数据层验收"
+    dimension: positive
+    query: data.queries.auth.create_auth_email
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_email: [ ]
+    input:
+      id: 1001
+      account_id: 1001
+      status: 1
+      username: "alice"
+      domain: "example.com"
+      entity: null
+      tld: null
+    expect:
+      returns:
+        row: { status: 1 }
+      db:
+        added:
+          data.tables.auth_email:
+            - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: soft_delete_auth_pwd_by_account
+    summary: "SoftDeleteAuthPwdByAccount 数据层验收"
+    dimension: positive
+    query: data.queries.auth.soft_delete_auth_pwd_by_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+    input:
+      account_id: 1001
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.auth_pwd:
+            - key: { id: 1001 }
+              set: { status: 2, deleted_at: 0, account_id: null }
+        removed: { }
+        unchanged: strict
+
+  - name: soft_delete_auth_phone_by_account
+    summary: "SoftDeleteAuthPhoneByAccount 数据层验收"
+    dimension: positive
+    query: data.queries.auth.soft_delete_auth_phone_by_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+    input:
+      account_id: 1001
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.auth_phone:
+            - key: { id: 1001 }
+              set: { status: 2, deleted_at: 0, account_id: null }
+        removed: { }
+        unchanged: strict
+
+  - name: soft_delete_auth_email_by_account
+    summary: "SoftDeleteAuthEmailByAccount 数据层验收"
+    dimension: positive
+    query: data.queries.auth.soft_delete_auth_email_by_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+    input:
+      account_id: 1001
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.auth_email:
+            - key: { id: 1001 }
+              set: { status: 2, deleted_at: 0, account_id: null }
+        removed: { }
+        unchanged: strict
+
+  - name: set_auth_phone_status
+    summary: "SetAuthPhoneStatus 数据层验收"
+    dimension: positive
+    query: data.queries.auth.set_auth_phone_status
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+    input:
+      id: 1001
+      status: 2
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.auth_phone:
+            - key: { id: 1001 }
+              set: { status: 2 }
+        removed: { }
+        unchanged: strict
+
+  - name: set_auth_email_status
+    summary: "SetAuthEmailStatus 数据层验收"
+    dimension: positive
+    query: data.queries.auth.set_auth_email_status
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+    input:
+      id: 1001
+      status: 2
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.auth_email:
+            - key: { id: 1001 }
+              set: { status: 2 }
+        removed: { }
+        unchanged: strict
+
+  - name: set_auth_pwd_status
+    summary: "SetAuthPwdStatus 数据层验收"
+    dimension: positive
+    query: data.queries.auth.set_auth_pwd_status
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+    input:
+      id: 1001
+      status: 2
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.auth_pwd:
+            - key: { id: 1001 }
+              set: { status: 2 }
+        removed: { }
+        unchanged: strict
+
+  - name: get_auth_pwd_by_username
+    summary: "GetAuthPwdByUsername 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.auth.get_auth_pwd_by_username
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+    input:
+      username: "alice"
+    expect:
+      returns:
+        row: { status: 1 }
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: create_auth_pwd_auth_username_taken
+    summary: "CreateAuthPwd 反向 platform.errors.AUTH_USERNAME_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.create_auth_pwd
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+    input:
+      id: 1001
+      account_id: 1001
+      status: 1
+      username: "alice"
+      password_hash: "hash"
+    expect:
+      error: "platform.errors.AUTH_USERNAME_TAKEN"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: create_auth_pwd_auth_invalid_credentials
+    summary: "CreateAuthPwd 反向 platform.errors.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.create_auth_pwd
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+    input:
+      id: 1001
+      account_id: 1001
+      status: 1
+      username: "alice"
+      password_hash: "hash"
+    expect:
+      error: "platform.errors.AUTH_INVALID_CREDENTIALS"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: get_auth_phone_by_number
+    summary: "GetAuthPhoneByNumber 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.auth.get_auth_phone_by_number
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+    input:
+      code: "+86"
+      number: "13900139000"
+    expect:
+      returns:
+        row: { status: 1 }
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: create_auth_phone_auth_phone_taken
+    summary: "CreateAuthPhone 反向 platform.errors.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.create_auth_phone
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+    input:
+      id: 1001
+      account_id: 1001
+      status: 1
+      code: "+86"
+      number: "13900139000"
+      operator: null
+    expect:
+      error: "platform.errors.AUTH_PHONE_TAKEN"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: resolve_verification_target
+    summary: "ResolveVerificationTarget 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.auth.resolve_verification_target
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "13900139000", nickname: "Alice", user_id: null }
+    input:
+      auth_type: 0
+      account_id: 1001
+      code: "+86"
+      number: "13900139000"
+      username: "alice"
+      domain: "example.com"
+    expect:
+      returns:
+        auth_id: 1001
+        account_id: 1001
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: resolve_verification_target_auth_verification_target_invalid
+    summary: "ResolveVerificationTarget 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.resolve_verification_target
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "13900139000", nickname: "Alice", user_id: null }
+    input:
+      auth_type: 0
+      account_id: 1001
+      code: "+86"
+      number: "13900139000"
+      username: "alice"
+      domain: "example.com"
+    expect:
+      error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: resolve_verification_target_auth_phone_invalid
+    summary: "ResolveVerificationTarget 反向 platform.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.resolve_verification_target
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "13900139000", nickname: "Alice", user_id: null }
+    input:
+      auth_type: 0
+      account_id: 1001
+      code: "+86"
+      number: "abc"
+      username: "alice"
+      domain: "example.com"
+    expect:
+      error: "platform.errors.AUTH_PHONE_INVALID"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: resolve_verification_target_auth_email_invalid
+    summary: "ResolveVerificationTarget 反向 platform.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.resolve_verification_target
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "13900139000", nickname: "Alice", user_id: null }
+    input:
+      auth_type: 0
+      account_id: 1001
+      code: "+86"
+      number: "13900139000"
+      username: "alice"
+      domain: "example.com"
+    expect:
+      error: "platform.errors.AUTH_EMAIL_INVALID"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: get_auth_email_by_username_domain
+    summary: "GetAuthEmailByUsernameDomain 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.auth.get_auth_email_by_username_domain
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+    input:
+      username: "alice"
+      domain: "example.com"
+    expect:
+      returns:
+        row: { status: 1 }
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: create_auth_email_auth_email_taken
+    summary: "CreateAuthEmail 反向 platform.errors.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.create_auth_email
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+    input:
+      id: 1001
+      account_id: 1001
+      status: 1
+      username: "alice"
+      domain: "example.com"
+      entity: null
+      tld: null
+    expect:
+      error: "platform.errors.AUTH_EMAIL_TAKEN"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: create_auth_email_auth_email_invalid
+    summary: "CreateAuthEmail 反向 platform.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.auth.create_auth_email
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+    input:
+      id: 1001
+      account_id: 1001
+      status: 1
+      username: "alice"
+      domain: "bad domain"
+      entity: null
+      tld: null
+    expect:
+      error: "platform.errors.AUTH_EMAIL_INVALID"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: get_auth_pwd_by_id
+    summary: "GetAuthPwdById 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.auth.get_auth_pwd_by_id
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+    input:
+      id: 1001
+    expect:
+      returns:
+        row: { status: 1 }
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: get_auth_phone_by_id
+    summary: "GetAuthPhoneById 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.auth.get_auth_phone_by_id
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+    input:
+      id: 1001
+    expect:
+      returns:
+        row: { status: 1 }
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: get_auth_email_by_id
+    summary: "GetAuthEmailById 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.auth.get_auth_email_by_id
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+    input:
+      id: 1001
+    expect:
+      returns:
+        row: { status: 1 }
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict

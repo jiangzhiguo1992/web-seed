@@ -1,0 +1,745 @@
+# 协议层验收场景：operation → 请求/响应 → 表数据。
+
+id: scenario.protocols.http.attachment
+summary: "协议层验收场景"
+schema_version: 1
+stability: draft
+do_not:
+  - "附件协议层场景只覆盖附件操作，不覆盖对象存储"
+
+scenarios:
+
+
+
+
+  - name: list_success_200
+    summary: "cap.protocols.http.attachment.list 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: 1, sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.attachment.list
+        tables: [ scenario.tables.attachment.list_attachments ]
+        when:
+          query:
+            owner_table_name: account
+            owner_id: 1001
+            purpose: attachment
+            offset: 0
+            limit: 20
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: create_upload_success_201
+    summary: "cap.protocols.http.attachment.create_upload 201 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment: [ ]
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.attachment.create_upload
+        tables: [ scenario.tables.attachment.create_attachment ]
+        when:
+          body:
+            owner_table_name: "account"
+            owner_id: 1001
+            purpose: "attachment"
+            sort: 0
+            original_name: "a.png"
+            content_type: "image/png"
+            size_bytes: 0
+            sha256: null
+            visibility: "private"
+            replaces_id: null
+        then:
+          response:
+            status: 201
+          db:
+            added:
+              data.tables.attachment:
+                - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "a.png", content_type: "image/png", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: create_upload_attachment_object_key_taken
+    summary: "cap.protocols.http.attachment.create_upload 反向 platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN（结构性；runner 待实现；需对象 key 碰撞注入，静态 fixture 不可达）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "a.png", content_type: "image/png", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.attachment.create_upload
+        faults: [ attachment.object_key_collision ]
+        tables: [ scenario.tables.attachment.create_attachment ]
+        when:
+          body:
+            owner_table_name: "account"
+            owner_id: 1001
+            purpose: "attachment"
+            sort: 0
+            original_name: "a.png"
+            content_type: "image/png"
+            size_bytes: 0
+            sha256: null
+            visibility: "private"
+            replaces_id: null
+        then:
+          error: "platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN"
+          response:
+            status: 409
+            body:
+              code: 8002
+              msg: "对象 key 已被占用"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: create_upload_attachment_invalid
+    summary: "cap.protocols.http.attachment.create_upload 反向 platform.errors.ATTACHMENT_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: 1, sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.attachment.create_upload
+        tables: [ scenario.tables.attachment.create_attachment ]
+        when:
+          body:
+            owner_table_name: "account"
+            owner_id: 1001
+            purpose: "attachment"
+            sort: 0
+            original_name: "a.png"
+            content_type: ""
+            size_bytes: 0
+            sha256: null
+            visibility: "private"
+            replaces_id: null
+        then:
+          error: "platform.errors.ATTACHMENT_INVALID"
+          response:
+            status: 422
+            body:
+              code: 8004
+              msg: "附件字段不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: create_upload_attachment_owner_invalid
+    summary: "cap.protocols.http.attachment.create_upload 反向 platform.errors.ATTACHMENT_OWNER_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: 1, sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.attachment.create_upload
+        tables: [ scenario.tables.attachment.create_attachment ]
+        when:
+          body:
+            owner_table_name: "unknown"
+            owner_id: 1001
+            purpose: "attachment"
+            sort: 0
+            original_name: "a.png"
+            content_type: "image/png"
+            size_bytes: 0
+            sha256: null
+            visibility: "private"
+            replaces_id: null
+        then:
+          error: "platform.errors.ATTACHMENT_OWNER_INVALID"
+          response:
+            status: 422
+            body:
+              code: 8003
+              msg: "附件所有者不存在或不可用"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: get_success_200
+    summary: "cap.protocols.http.attachment.get 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: 1, sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.attachment.get
+        tables: [ scenario.tables.attachment.get_attachment ]
+        when:
+          path:
+            id: 1001
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: get_attachment_not_found
+    summary: "cap.protocols.http.attachment.get 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.attachment.get
+        tables: [ scenario.tables.attachment.get_attachment ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ATTACHMENT_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 8001
+              msg: "附件不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: delete_success_204
+    summary: "cap.protocols.http.attachment.delete 204 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "a.png", content_type: "image/png", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.attachment.delete
+        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.soft_delete_attachment ]
+        when:
+          path:
+            id: 1001
+        then:
+          response:
+            status: 204
+          db:
+            added: { }
+            changed:
+              data.tables.attachment:
+                - key: { id: 1001 }
+                  set: { status: 2, deleted_at: 0 }
+            removed: { }
+            unchanged: strict
+
+  - name: delete_attachment_not_found
+    summary: "cap.protocols.http.attachment.delete 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.attachment.delete
+        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.soft_delete_attachment ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ATTACHMENT_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 8001
+              msg: "附件不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: delete_attachment_illegal_transition
+    summary: "cap.protocols.http.attachment.delete 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: 0, owner_table_name: "account", owner_id: 1001, purpose: 1, sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.attachment.delete
+        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.soft_delete_attachment ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+          response:
+            status: 409
+            body:
+              code: 8005
+              msg: "当前状态不允许该操作"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: complete_success_200
+    summary: "cap.protocols.http.attachment.complete 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "a.png", content_type: "image/png", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.attachment.complete
+        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status, scenario.tables.attachment.soft_delete_attachment ]
+        when:
+          path:
+            id: 1001
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.attachment:
+                - key: { id: 1001 }
+                  set: { status: 1 }
+            removed: { }
+            unchanged: strict
+
+  - name: complete_attachment_not_found
+    summary: "cap.protocols.http.attachment.complete 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.attachment.complete
+        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status, scenario.tables.attachment.soft_delete_attachment ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ATTACHMENT_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 8001
+              msg: "附件不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: complete_attachment_illegal_transition
+    summary: "cap.protocols.http.attachment.complete 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: 0, owner_table_name: "account", owner_id: 1001, purpose: 1, sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.attachment.complete
+        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status, scenario.tables.attachment.soft_delete_attachment ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+          response:
+            status: 409
+            body:
+              code: 8005
+              msg: "当前状态不允许该操作"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: complete_attachment_invalid
+    summary: "cap.protocols.http.attachment.complete 反向 platform.errors.ATTACHMENT_INVALID（结构性；runner 待实现；需对象存储元数据不一致，静态 fixture 不可达）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "a.png", content_type: "image/png", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.attachment.complete
+        faults: [ attachment.object_metadata_mismatch ]
+        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status, scenario.tables.attachment.soft_delete_attachment ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ATTACHMENT_INVALID"
+          response:
+            status: 422
+            body:
+              code: 8004
+              msg: "附件字段不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: download_success_200
+    summary: "cap.protocols.http.attachment.download 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: 1, sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.attachment.download
+        tables: [ scenario.tables.attachment.get_attachment ]
+        when:
+          path:
+            id: 1001
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: download_attachment_not_found
+    summary: "cap.protocols.http.attachment.download 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.attachment.download
+        tables: [ scenario.tables.attachment.get_attachment ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ATTACHMENT_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 8001
+              msg: "附件不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: download_attachment_illegal_transition
+    summary: "cap.protocols.http.attachment.download 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: 0, owner_table_name: "account", owner_id: 1001, purpose: 1, sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.attachment.download
+        tables: [ scenario.tables.attachment.get_attachment ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+          response:
+            status: 409
+            body:
+              code: 8005
+              msg: "当前状态不允许该操作"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: fail_success_200
+    summary: "cap.protocols.http.attachment.fail 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "a.png", content_type: "image/png", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.attachment.fail
+        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status ]
+        when:
+          path:
+            id: 1001
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.attachment:
+                - key: { id: 1001 }
+                  set: { status: 3 }
+            removed: { }
+            unchanged: strict
+
+  - name: fail_attachment_not_found
+    summary: "cap.protocols.http.attachment.fail 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.attachment.fail
+        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ATTACHMENT_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 8001
+              msg: "附件不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: fail_attachment_illegal_transition
+    summary: "cap.protocols.http.attachment.fail 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.attachment:
+          - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: 0, owner_table_name: "account", owner_id: 1001, purpose: 1, sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.attachment.fail
+        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+          response:
+            status: 409
+            body:
+              code: 8005
+              msg: "当前状态不允许该操作"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict

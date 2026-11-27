@@ -354,3 +354,95 @@ func pathTemplateParams(path string) map[string]bool {
 	}
 	return out
 }
+
+// serviceResponseFields 展开 service 返回类型中的字段名与敏感级别。
+func (c *Checker) serviceResponseFields(serviceID string) map[string]string {
+	out := map[string]string{}
+	for _, rt := range c.methodReturns[serviceID] {
+		c.collectTypeFields(rt.typ, out, map[string]bool{})
+	}
+	return out
+}
+
+func (c *Checker) collectTypeFields(typ string, out map[string]string, seen map[string]bool) {
+	typ = strings.TrimPrefix(normalizeContractType(typ), "*")
+	for strings.HasPrefix(typ, "List<") && strings.HasSuffix(typ, ">") {
+		typ = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(typ, "List<"), ">"))
+	}
+	if strings.HasPrefix(typ, "Map<") && strings.HasSuffix(typ, ">") {
+		inner := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(typ, "Map<"), ">"))
+		if idx := strings.LastIndex(inner, ","); idx >= 0 {
+			typ = strings.TrimSpace(inner[idx+1:])
+		}
+	}
+	if typ == "" || seen[typ] {
+		return
+	}
+	seen[typ] = true
+	if strings.HasPrefix(typ, "data.entities.") {
+		entity := c.entities[typ]
+		if entity == nil {
+			return
+		}
+		for _, field := range entity.Fields {
+			name := field.JSONName
+			if name == "" {
+				name = snakeCase(field.Name)
+			}
+			out[name] = field.Sensitivity
+			if field.IsRelation && field.Type != "" {
+				c.collectTypeFields(field.Type, out, seen)
+			}
+		}
+		return
+	}
+	if strings.HasPrefix(typ, "cap.services.") && strings.Contains(typ, ".schemas.") {
+		def := c.methodTypeDefs[typ]
+		if def == nil {
+			return
+		}
+		for _, raw := range asList(def["properties"]) {
+			prop, _ := asMap(raw)
+			name, _ := prop["name"].(string)
+			if name == "" {
+				continue
+			}
+			out[name] = ""
+			schema, _ := asMap(prop["schema"])
+			if schema == nil {
+				continue
+			}
+			if t, _ := schema["type"].(string); t != "" {
+				c.collectTypeFields(t, out, seen)
+			}
+			if r, _ := schema["ref"].(string); r != "" {
+				c.collectTypeFields(r, out, seen)
+			}
+			if items, _ := asMap(schema["items"]); items != nil {
+				if t, _ := items["type"].(string); t != "" {
+					c.collectTypeFields(t, out, seen)
+				}
+				if r, _ := items["ref"].(string); r != "" {
+					c.collectTypeFields(r, out, seen)
+				}
+			}
+		}
+	}
+}
+
+func containsStringValue(values []string, value string) bool {
+	for _, v := range values {
+		if v == value {
+			return true
+		}
+	}
+	return false
+}
+
+func setOf(values []string) map[string]bool {
+	out := map[string]bool{}
+	for _, v := range values {
+		out[v] = true
+	}
+	return out
+}

@@ -1,4 +1,5 @@
 # 认证功能流程：验证体一次性消费、过期、尝试上限、重发、绑定与令牌。
+# 页面入口由 pages.actions[].flow 反向认领，本文件不再手写 ui。
 
 id: feature.flows.auth
 summary: "认证功能流程"
@@ -11,96 +12,198 @@ do_not:
   - "账号状态规则与 lifecycle requires 必须由 service step 真正执行，不能只声明"
   - "密码强度只由 password_strength 规则约束，不在 handler 手写"
 
-journey: [ send_code, verify_code, login, profile, refresh, bind_password, bind_phone, bind_email, logout ]
+journeys:
+  - id: login
+    summary: "验证码登录到刷新令牌与登出"
+    path: [ send_code, verify_code, login, profile, refresh, logout ]
+  - id: bind
+    summary: "查看当前账号并绑定密码、手机号与邮箱"
+    path: [ profile, bind_password, bind_phone, bind_email ]
+  - id: session
+    summary: "登录后刷新与登出"
+    path: [ login, refresh, logout ]
+
 kinds:
   - id: send_code
     summary: "发送验证码"
-    ui:
-      - { page: feature.pages.login, action: send_code }
-    api: [ cap.protocols.http.auth.verification_send ]
-    rules:
-      - feature.flows.auth.verification_target_normalization
-      - feature.flows.auth.verification_no_enumeration
-      - feature.flows.auth.verification_register_account
-      - feature.flows.auth.verification_auth_binding
-      - feature.flows.auth.verification_purpose_status
-      - feature.flows.auth.verification_resend
-      - feature.flows.auth.verification_account_active
+    input:
+      - { name: auth_type, type: data.enums.auth_type, required: true, description: "认证方式" }
+      - { name: account_id, type: _types.basics.id, required: false, description: "目标账号 ID" }
+      - { name: target, type: _types.basics.string, required: true, description: "目标手机号或邮箱" }
+      - { name: purpose, type: data.enums.verification_purpose, required: true, description: "验证用途" }
+    output:
+      - { name: verification, type: cap.services.verification.schemas.VerificationSent, description: "验证体发送结果" }
+    steps:
+      - id: normalize
+        summary: "归一化手机号/邮箱"
+        layer: backend
+        rules: [ feature.flows.auth.verification_target_normalization ]
+      - id: validate
+        summary: "校验账号状态、绑定、用途与重发"
+        layer: backend
+        rules:
+          - feature.flows.auth.verification_no_enumeration
+          - feature.flows.auth.verification_register_account
+          - feature.flows.auth.verification_auth_binding
+          - feature.flows.auth.verification_purpose_status
+          - feature.flows.auth.verification_resend
+          - feature.flows.auth.verification_account_active
+      - { id: send, summary: "创建并发送验证体", layer: backend, protocols: [ cap.protocols.http.auth.verification_send ] }
+
   - id: verify_code
     summary: "校验验证码"
-    ui:
-      - { page: feature.pages.login, action: verify_code }
-    api: [ cap.protocols.http.auth.verification_verify ]
-    rules:
-      - feature.flows.auth.verification_one_time
-      - feature.flows.auth.verification_expiry
-      - feature.flows.auth.verification_attempts
-      - feature.flows.auth.verification_auth_binding
-      - feature.flows.auth.verification_purpose_status
-      - feature.flows.auth.verification_no_enumeration
-      - feature.flows.auth.verification_register_account
-      - feature.flows.auth.verification_account_active
-      - feature.flows.auth.verification_success_sets_verified
-      - feature.flows.auth.verification_action_recorded
-      - feature.flows.auth.verification_action_append_only
-      - feature.flows.auth.verification_consumed_consistent
+    input:
+      - { name: auth_type, type: data.enums.auth_type, required: true, description: "认证方式" }
+      - { name: account_id, type: _types.basics.id, required: false, description: "目标账号 ID" }
+      - { name: target, type: _types.basics.string, required: true, description: "目标手机号或邮箱" }
+      - { name: purpose, type: data.enums.verification_purpose, required: true, description: "验证用途" }
+      - { name: code, type: _types.basics.string, required: true, description: "验证码" }
+    output:
+      - { name: result, type: cap.services.verification.schemas.VerificationResult, description: "校验结果" }
+    steps:
+      - id: validate
+        summary: "校验一次性、过期、尝试上限与绑定"
+        layer: backend
+        rules:
+          - feature.flows.auth.verification_one_time
+          - feature.flows.auth.verification_expiry
+          - feature.flows.auth.verification_attempts
+          - feature.flows.auth.verification_auth_binding
+          - feature.flows.auth.verification_purpose_status
+          - feature.flows.auth.verification_no_enumeration
+          - feature.flows.auth.verification_register_account
+          - feature.flows.auth.verification_account_active
+      - id: verify
+        summary: "消费验证码并记录动作"
+        layer: backend
+        protocols: [ cap.protocols.http.auth.verification_verify ]
+        rules:
+          - feature.flows.auth.verification_success_sets_verified
+          - feature.flows.auth.verification_action_recorded
+          - feature.flows.auth.verification_action_append_only
+          - feature.flows.auth.verification_consumed_consistent
+
   - id: login
     summary: "登录"
-    ui:
-      - { page: feature.pages.login, action: submit }
-    api: [ cap.protocols.http.auth.login ]
-    rules:
-      - feature.flows.auth.auth_login_requires_verified
-      - feature.flows.auth.auth_login_rejects_pending_account
-      - feature.flows.auth.auth_login_rejects_suspended_account
-      - feature.flows.auth.auth_login_rejects_deleted_account
-      - feature.flows.auth.login_lockout
-      - feature.flows.auth.auth_token_requires_active_account
+    input:
+      - { name: auth_type, type: data.enums.auth_type, required: true, description: "认证方式" }
+      - { name: identifier, type: _types.basics.string, required: true, description: "账号标识" }
+      - { name: password, type: _types.basics.string, required: false, description: "密码" }
+      - { name: code, type: _types.basics.string, required: false, description: "验证码" }
+      - { name: device_id, type: _types.basics.string, required: false, description: "设备标识" }
+    output:
+      - { name: result, type: cap.services.auth.schemas.AuthResult, description: "登录结果" }
+    steps:
+      - id: validate
+        summary: "校验认证记录、账号状态与锁定"
+        layer: backend
+        rules:
+          - feature.flows.auth.auth_login_requires_verified
+          - feature.flows.auth.auth_login_rejects_pending_account
+          - feature.flows.auth.auth_login_rejects_suspended_account
+          - feature.flows.auth.auth_login_rejects_deleted_account
+          - feature.flows.auth.login_lockout
+      - id: login
+        summary: "校验凭据并签发令牌"
+        layer: backend
+        protocols: [ cap.protocols.http.auth.login ]
+        rules: [ feature.flows.auth.auth_token_requires_active_account ]
+
   - id: profile
     summary: "读取当前账号"
-    api: [ cap.protocols.http.auth.me ]
-    rules:
-      - feature.flows.auth.auth_token_requires_active_account
+    input:
+      - { name: access_token, type: _types.basics.string, required: true, description: "访问令牌" }
+    output:
+      - { name: account, type: data.entities.account, description: "当前账号" }
+    steps:
+      - id: verify
+        summary: "校验令牌并读取账号"
+        layer: backend
+        protocols: [ cap.protocols.http.auth.me ]
+        rules: [ feature.flows.auth.auth_token_requires_active_account ]
+
   - id: refresh
     summary: "刷新 JWT"
-    ui:
-      - { page: feature.pages.current_account, action: refresh }
-    api: [ cap.protocols.http.auth.refresh ]
-    rules:
-      - feature.flows.auth.auth_token_requires_active_account
-      - feature.flows.auth.refresh_reuse_detection
+    input:
+      - { name: refresh_token, type: _types.basics.string, required: true, description: "刷新令牌" }
+    output:
+      - { name: result, type: cap.services.token.schemas.RefreshResult, description: "新令牌对" }
+    steps:
+      - id: guard
+        summary: "校验账号与旧令牌状态"
+        layer: backend
+        rules: [ feature.flows.auth.auth_token_requires_active_account ]
+      - id: refresh
+        summary: "轮换令牌并检测复用"
+        layer: backend
+        protocols: [ cap.protocols.http.auth.refresh ]
+        rules: [ feature.flows.auth.refresh_reuse_detection ]
+
   - id: bind_password
     summary: "绑定或修改密码"
-    ui:
-      - { page: feature.pages.account_security, action: bind_password }
-    api: [ cap.protocols.http.auth.bind_password ]
-    rules:
-      - feature.flows.auth.password_strength
-      - feature.flows.auth.auth_binding_rejects_suspended_account
-      - feature.flows.auth.auth_binding_rejects_deleted_account
+    input:
+      - { name: account_id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { name: action, type: _types.basics.string, required: true, description: "绑定动作" }
+      - { name: username, type: _types.basics.string, required: false, description: "登录用户名" }
+      - { name: password, type: _types.basics.string, required: false, description: "新密码" }
+    output:
+      - { name: binding, type: cap.services.auth.schemas.AuthBinding, description: "密码绑定结果" }
+    steps:
+      - id: validate
+        summary: "校验密码强度与账号状态"
+        layer: backend
+        rules:
+          - feature.flows.auth.password_strength
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+      - { id: bind, summary: "写入密码绑定", layer: backend, protocols: [ cap.protocols.http.auth.bind_password ] }
+
   - id: bind_phone
     summary: "绑定或换绑手机号"
-    ui:
-      - { page: feature.pages.account_security, action: bind_phone }
-    api: [ cap.protocols.http.auth.bind_phone ]
-    rules:
-      - feature.flows.auth.auth_binding_rejects_suspended_account
-      - feature.flows.auth.auth_binding_rejects_deleted_account
-      - feature.flows.auth.verification_auth_change
+    input:
+      - { name: account_id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { name: action, type: _types.basics.string, required: true, description: "绑定动作" }
+      - { name: code, type: _types.basics.string, required: false, description: "验证码" }
+      - { name: number, type: _types.basics.string, required: false, description: "手机号" }
+    output:
+      - { name: binding, type: cap.services.auth.schemas.AuthBinding, description: "手机号绑定结果" }
+    steps:
+      - id: validate
+        summary: "校验账号状态与验证体作废"
+        layer: backend
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.auth.verification_auth_change
+      - { id: bind, summary: "写入手机号绑定", layer: backend, protocols: [ cap.protocols.http.auth.bind_phone ] }
+
   - id: bind_email
     summary: "绑定或换绑邮箱"
-    ui:
-      - { page: feature.pages.account_security, action: bind_email }
-    api: [ cap.protocols.http.auth.bind_email ]
-    rules:
-      - feature.flows.auth.auth_binding_rejects_suspended_account
-      - feature.flows.auth.auth_binding_rejects_deleted_account
-      - feature.flows.auth.verification_auth_change
+    input:
+      - { name: account_id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { name: action, type: _types.basics.string, required: true, description: "绑定动作" }
+      - { name: username, type: _types.basics.string, required: false, description: "邮箱用户名" }
+      - { name: domain, type: _types.basics.string, required: false, description: "邮箱域名" }
+    output:
+      - { name: binding, type: cap.services.auth.schemas.AuthBinding, description: "邮箱绑定结果" }
+    steps:
+      - id: validate
+        summary: "校验账号状态与验证体作废"
+        layer: backend
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.auth.verification_auth_change
+      - { id: bind, summary: "写入邮箱绑定", layer: backend, protocols: [ cap.protocols.http.auth.bind_email ] }
+
   - id: logout
     summary: "退出登录"
-    ui:
-      - { page: feature.pages.current_account, action: logout }
-    api: [ cap.protocols.http.auth.logout ]
+    input:
+      - { name: refresh_token, type: _types.basics.string, required: true, description: "刷新令牌" }
+    output:
+      - { name: err, type: error, description: "登出失败时返回错误" }
+    steps:
+      - { id: logout, summary: "吊销刷新令牌", layer: backend, protocols: [ cap.protocols.http.auth.logout ] }
 
 policy_targets:
   - id: auth.status
@@ -118,6 +221,7 @@ policy_targets:
 rules:
   - id: feature.flows.auth.verification_one_time
     kind: policy
+    layers: [ backend ]
     summary: "验证码只能消费一次"
     errors: [ platform.errors.AUTH_VERIFICATION_INVALID ]
     decision:
@@ -128,6 +232,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_expiry
     kind: policy
+    layers: [ backend ]
     summary: "过期验证码不可消费"
     errors: [ platform.errors.AUTH_VERIFICATION_EXPIRED ]
     decision:
@@ -138,6 +243,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_attempts
     kind: policy
+    layers: [ backend ]
     summary: "失败次数达到上限后作废验证码"
     errors: [ platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED ]
     decision:
@@ -148,6 +254,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_auth_binding
     kind: policy
+    layers: [ backend ]
     summary: "验证体的 account_id 必须与 auth_id 所属账号一致"
     errors: [ platform.errors.AUTH_VERIFICATION_INVALID ]
     decision:
@@ -158,6 +265,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.auth_login_requires_verified
     kind: policy
+    layers: [ backend ]
     summary: "只有已验证且未停用的认证记录可以登录"
     errors: [ platform.errors.AUTH_INVALID_CREDENTIALS ]
     decision:
@@ -168,6 +276,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.auth_login_rejects_pending_account
     kind: policy
+    layers: [ backend ]
     summary: "待激活账号不可登录"
     errors: [ platform.errors.AUTH_INVALID_CREDENTIALS ]
     decision:
@@ -178,6 +287,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.auth_login_rejects_suspended_account
     kind: policy
+    layers: [ backend ]
     summary: "封禁账号不可登录"
     errors: [ platform.errors.ACCOUNT_SUSPENDED ]
     decision:
@@ -188,6 +298,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.auth_login_rejects_deleted_account
     kind: policy
+    layers: [ backend ]
     summary: "已删除账号不可登录"
     errors: [ platform.errors.AUTH_INVALID_CREDENTIALS ]
     decision:
@@ -198,6 +309,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.auth_binding_rejects_suspended_account
     kind: policy
+    layers: [ backend ]
     summary: "封禁账号不可变更认证绑定"
     errors: [ platform.errors.ACCOUNT_SUSPENDED ]
     decision:
@@ -208,6 +320,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.auth_binding_rejects_deleted_account
     kind: policy
+    layers: [ backend ]
     summary: "已删除账号不可变更认证绑定"
     errors: [ platform.errors.ACCOUNT_ALREADY_DELETED ]
     decision:
@@ -218,6 +331,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.auth_token_requires_active_account
     kind: policy
+    layers: [ backend ]
     summary: "非 active 账号不可签发、刷新或使用 JWT"
     errors: [ platform.errors.AUTH_TOKEN_INVALID ]
     decision:
@@ -228,6 +342,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.refresh_reuse_detection
     kind: policy
+    layers: [ backend ]
     summary: "复用已吊销 refresh JWT 时吊销账号全部 token 记录"
     errors: [ platform.errors.AUTH_TOKEN_INVALID ]
     decision:
@@ -242,6 +357,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_purpose_status
     kind: policy
+    layers: [ backend ]
     summary: "登录/重置/解绑/注销要求认证记录已验证；注册/绑定/换绑允许未认证"
     errors: [ platform.errors.AUTH_VERIFICATION_INVALID ]
     decision:
@@ -252,6 +368,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_auth_change
     kind: policy
+    layers: [ backend ]
     summary: "换绑/解绑/停用认证绑定时作废对应未消费验证体"
     errors: [ platform.errors.COMMON_INTERNAL ]
     decision:
@@ -263,6 +380,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_resend
     kind: policy
+    layers: [ backend ]
     summary: "重发前作废同一 auth_id+purpose 的旧验证码"
     errors: [ platform.errors.COMMON_INTERNAL ]
     decision:
@@ -276,6 +394,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_target_normalization
     kind: policy
+    layers: [ backend ]
     summary: "target 用于解析 auth_id，写入前按 auth_type 归一化"
     errors: [ platform.errors.AUTH_VERIFICATION_TARGET_INVALID ]
     decision:
@@ -286,6 +405,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_no_enumeration
     kind: policy
+    layers: [ backend ]
     summary: "发送/校验失败不枚举账号或认证绑定是否存在"
     errors: [ platform.errors.AUTH_VERIFICATION_INVALID ]
     decision:
@@ -296,6 +416,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_account_active
     kind: policy
+    layers: [ backend ]
     summary: "验证体必须绑定未删除且未封禁账号"
     errors: [ platform.errors.AUTH_VERIFICATION_INVALID ]
     decision:
@@ -306,6 +427,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_register_account
     kind: policy
+    layers: [ backend ]
     summary: "注册验证必须携带 pending account ID"
     errors: [ platform.errors.AUTH_VERIFICATION_INVALID ]
     decision:
@@ -316,6 +438,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_success_sets_verified
     kind: policy
+    layers: [ backend ]
     summary: "验证成功后认证记录置为已认证"
     errors: [ platform.errors.COMMON_INTERNAL ]
     decision:
@@ -327,6 +450,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_action_recorded
     kind: policy
+    layers: [ backend ]
     summary: "校验必须追加动作日志"
     errors: [ platform.errors.COMMON_INTERNAL ]
     decision:
@@ -337,6 +461,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_action_append_only
     kind: policy
+    layers: [ backend ]
     summary: "验证动作只追加，不更新"
     errors: [ platform.errors.COMMON_INTERNAL ]
     decision:
@@ -352,6 +477,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_consumed_consistent
     kind: invariant
+    layers: [ backend ]
     summary: "consumed 状态当且仅当 consumed_at 非空"
     errors: [ platform.errors.AUTH_VERIFICATION_INVALID ]
     assert: "(status == \"consumed\") == (consumed_at != nil)"
@@ -359,6 +485,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/invariants_test.go ]
   - id: feature.flows.auth.login_lockout
     kind: policy
+    layers: [ backend ]
     summary: "连续登录失败达到阈值后锁定一段时间"
     errors: [ platform.errors.AUTH_LOCKED ]
     decision:
@@ -373,6 +500,7 @@ rules:
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.password_strength
     kind: policy
+    layers: [ frontend, backend ]
     summary: "密码必须满足 auth_policy.password 的最小长度与复杂度"
     errors: [ platform.errors.AUTH_WEAK_PASSWORD ]
     decision:

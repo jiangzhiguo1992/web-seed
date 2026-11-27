@@ -22,11 +22,13 @@
 | `cap.events.yaml` | 异步 topic（publish/subscribe）与 crons/dispatches |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
-| `scenario.http.yaml` | 多步骤 HTTP 验收场景（请求/响应/持久数据差异） |
-| `scenario.pages.yaml` | 多步骤页面验收场景（页面动作/状态/持久数据差异） |
-| `feature.pages.yaml` | 页面契约；data/actions.params 对齐 service 输入 |
+| `_widgets.yaml` | 前端 widget 注册表：类型、事件、变体、槽位、字段/数据能力；pages.ui 只能从这里选 |
+| `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
+| `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
+| `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/数据 → 表数据，并引用 protocols 场景 |
+| `feature.pages.yaml` | 页面契约：ui（widget 树/字段/状态）、actions（交互/协议/效果）、layout（排版变体） |
 | `feature.routes.yaml` | 路由与菜单；route/page/permission/layout 引用 |
-| `feature.flows.yaml` | 用户功能流程：业务 kind 闭环（journey）+ UI/HTTP 绑定 + 内嵌规则；所有规则都是 error，违反即阻止提交 |
+| `feature.flows.yaml` | 用户功能流程：多条 journey、kind 的 input/output/steps、分层规则；页面动作通过 flow 反向认领 kind |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |
 | `platform.http_conventions.yaml` | HTTP 信封、分页、header、状态码与平台组件 |
 | `platform.errors.yaml` | 错误码文件（全局约定 + 分域错误 + 基础设施基线） |
@@ -115,12 +117,16 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make gen-check` | 校验全部生成物最新 |
 | `make gen-rule-ids` | 从 checker 的 `rulef("...")` 重新生成 `rule_ids_gen.go` |
 | `make gen-rule-tests` | 生成 `docs/contracts/generated/rule-tests.md`（规则 → `implemented_by` → 测试直接引用数） |
-| `make gen-scenarios` | 把 `contracts/features/scenarios/{http,pages}/*.yaml` 投影为 `contracts/generated/scenarios/{http,pages}.yaml` |
+| `make gen-scenarios` | 把 `contracts/features/scenarios/{tables,protocols/http,pages}/*.yaml` 投影为 `contracts/generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}` |
 | `make gen-flow-closure` | 把 `contracts/features/flows/*.yaml` 的 kind 展开为 `contracts/generated/features/flow-closure.yaml` |
 | `make gen-async` | 把 `contracts/capabilities/events/*.yaml` 投影为 `contracts/generated/async/manifest.yaml`（worker 重试/并发/调度策略） |
 | `make test-rules` | 运行 `feature.flows` 的 policy 行为断言骨架（`go test -tags rules`） |
-| `make test-acceptance` | 用真实 PG + 运行中的 API 执行 `scenario.http`（需 `ACCEPTANCE_*` 环境） |
+| `make test-acceptance` | 用真实 PG + 运行中的 API 执行 `scenario.protocols.http`（需 `ACCEPTANCE_*` 环境） |
 | `make test-e2e` | 用 Playwright 执行 `scenario.pages`（需 `E2E_PAGES_READY=1`） |
+| `make gen-scenarios-strict` | 严格检查全部 query / operation / 页面动作都有正反场景（当前覆盖目标） |
+| `make gen-scenarios-strict-tables` | 只检查 table 层：每个 query 有正向、每个返回被断言、每个错误有反向 |
+| `make gen-scenarios-strict-protocols` | 只检查协议层：每个 operation/状态/错误码覆盖 |
+| `make gen-scenarios-strict-pages` | 只检查页面层：每个带 flow 的动作覆盖 |
 
 `contract-check` 已接入 `lefthook` pre-commit（`contracts/**/*.yaml`）与 CI；CI 额外运行 `make audit-types` 输出类型词汇报告。
 

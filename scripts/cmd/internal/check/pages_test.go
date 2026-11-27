@@ -1,6 +1,8 @@
 package check
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -12,6 +14,13 @@ func TestCheckFeaturePages(t *testing.T) {
 	copyMeta(t, root, "cap.services")
 	copyMeta(t, root, "cap.lifecycles")
 	copyMeta(t, root, "feature.pages")
+	copyMeta(t, root, "feature.routes")
+	widgets, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts/_meta/_widgets.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", string(widgets))
+	writeCapFile(t, root, "contracts/platform/design/tokens.json", "{}\n")
 	writeCapFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
 states:
   values: [active, deleted]
@@ -59,32 +68,51 @@ data:
     operation: cap.protocols.http.x.get
     params:
       status: { from: query.status, enum: cap.lifecycles.x.states.values }
-view_states:
-  loading: { when: "true" }
-  empty: { when: "false" }
-  error: { when: "false" }
-  forbidden: { when: "false" }
+ui:
+  widgets:
+    - { id: page_root, widget: page }
+    - { id: detail_fields, widget: detail, fields: [ status ], data: detail }
+    - { id: delete_btn, widget: button, variant: danger, events: { click: delete } }
+    - { id: pager, widget: pagination, data: detail }
+    - { id: loading_skeleton, widget: skeleton, states: [ loading ] }
+    - { id: empty_state, widget: empty_state, states: [ empty ] }
+    - { id: error_panel, widget: alert, variant: error, states: [ error ] }
+    - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - name: status
+      widget: string
+      minLength: 1
+      maxLength: 10
+  pagination:
+    style: offset
+    param: offset
+    limit_default: 20
+    limit_max: 100
+  view_states:
+    loading: { when: "true" }
+    empty: { when: "false" }
+    error: { when: "false" }
+    forbidden: { when: "false" }
 actions:
   delete:
+    flow: feature.flows.x.delete
     calls:
       - capability: cap.services.x.delete
         operation: cap.protocols.http.x.delete
     permission: platform.security.permissions.account_read
     available_when: { transition: cap.lifecycles.x.destroy, state_not: [deleted] }
-fields:
-  - name: status
-    widget: string
-    minLength: 1
-    maxLength: 10
-pagination:
-  style: "offset"
-  param: "offset"
-  limit_default: 20
-  limit_max: 100
 layout:
-  - { id: detail_fields, region: body, kind: detail, fields: [ status ], data: detail }
-  - { id: delete_btn, region: footer, kind: button, action: delete }
-  - { id: pager, region: footer, kind: pagination, data: detail }
+  - id: default
+    regions:
+      body:
+        - { widget: detail_fields }
+        - { widget: loading_skeleton }
+        - { widget: empty_state }
+        - { widget: error_panel }
+        - { widget: forbidden_panel }
+      footer:
+        - { widget: delete_btn }
+        - { widget: pager }
 `
 	check := func(body string) string {
 		writeCapFile(t, root, "contracts/features/pages/x.yaml", body)
@@ -116,13 +144,18 @@ layout:
 		{"unknown permission", strings.Replace(valid, "platform.security.permissions.account_read", "platform.security.permissions.missing", 1), "unknown permission", "page-refs"},
 		{"unknown enum reference", strings.Replace(valid, "enum: cap.lifecycles.x.states.values", "enum: garbage", 1), "must be a data.enums.* or cap.lifecycles.* reference", "page-refs"},
 		{"unknown route", strings.Replace(valid, "route: feature.routes.x", "route: feature.routes.missing", 1), "unknown route", "page-refs"},
-		{"missing forbidden state", strings.Replace(valid, "  forbidden: { when: \"false\" }\n", "", 1), "view_states missing forbidden", "page-structure"},
+		{"missing forbidden state", strings.Replace(valid, "    forbidden: { when: \"false\" }\n", "", 1), "view_states missing forbidden", "page-structure"},
 		{"page mismatch", strings.Replace(valid, "page: x", "page: y", 1), `page "y" must be "x"`, "page-structure"},
 		{"id mismatch", strings.Replace(valid, "id: feature.pages.x", "id: feature.pages.y", 1), `id "feature.pages.y" must be "feature.pages.x"`, "page-structure"},
 		{"top-level order", strings.Replace(valid, "id: feature.pages.x\nsummary: \"x\"", "summary: \"x\"\nid: feature.pages.x", 1), "must come before", "schema.field-order"},
 		{"limits", strings.Replace(strings.Replace(valid, "limit_default: 20", "limit_default: 200", 1), "minLength: 1", "minLength: 20", 1), "must be <=", "page-limits"},
-		{"unbound action", strings.Replace(valid, "  - { id: delete_btn, region: footer, kind: button, action: delete }\n", "", 1), "action delete must be bound", "page-layout"},
-		{"unplaced field", strings.Replace(valid, "fields: [ status ]", "fields: [ ]", 1), "field status is not placed", "page-layout"},
+		{"unbound action", strings.Replace(valid, "    - { id: delete_btn, widget: button, variant: danger, events: { click: delete } }\n", "", 1), "action delete must be bound", "page-widget-binding"},
+		{"unplaced field", strings.Replace(valid, "fields: [ status ]", "fields: [ ]", 1), "field status is not placed", "page-widget-shape"},
+		{"unknown widget", strings.Replace(valid, "widget: detail", "widget: missing", 1), "is not registered", "page-widget-registry"},
+		{"unbound state", strings.Replace(valid, "states: [ loading ]", "states: [ ]", 1), "view_state loading is not bound", "page-widget-binding"},
+		{"layout missing widget", strings.Replace(valid, "        - { widget: empty_state }\n", "", 1), "top-level widget empty_state must be placed exactly once", "page-layout"},
+		{"action flow missing", strings.Replace(valid, "    flow: feature.flows.x.delete\n", "", 1), "does not declare flow", "page-action-flow"},
+		{"bad effect", strings.Replace(valid, "    available_when: { transition: cap.lifecycles.x.destroy, state_not: [deleted] }\n", "    available_when: { transition: cap.lifecycles.x.destroy, state_not: [deleted] }\n    effects: [ { effect: refresh, data: [ missing ] } ]\n", 1), "unknown data key missing", "page-action-effects"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

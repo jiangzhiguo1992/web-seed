@@ -1,0 +1,975 @@
+# 账号 HTTP 验收场景。期望值是精确值，不是模式匹配。
+
+id: scenario.protocols.http.account
+summary: "账号 HTTP 验收场景"
+schema_version: 1
+stability: draft
+do_not:
+  - "期望响应体必须写完整信封，不得只写 data"
+  - "given.db 与 then.db 的表 ID 必须来自 data.tables.*，不得写物理表名"
+
+scenarios:
+
+
+
+
+  - name: create_success
+    summary: "创建账号成功"
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account: [ ]
+    steps:
+      - id: create
+        dimension: positive
+        operation: cap.protocols.http.account.create
+        rules:
+          - feature.flows.account.number_format
+          - feature.flows.account.number_unique
+          - feature.flows.account.nickname_length
+        tables: [ scenario.tables.account.create_account ]
+        when:
+          body:
+            number: "A-001"
+            nickname: "Alice"
+            user_id: null
+        then:
+          response:
+            status: 201
+            body:
+              code: 0
+              msg: "ok"
+              data:
+                id: 1001
+                status: pending
+                number: "A-001"
+                nickname: "Alice"
+                user_id: null
+                created_at: 1767225600
+                updated_at: 1767225600
+                deleted_at: null
+          db:
+            added:
+              data.tables.account:
+                - id: 1001
+                  status: 0
+                  number: "A-001"
+                  nickname: "Alice"
+                  user_id: null
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed: { }
+            removed: { }
+            unchanged: strict
+          events:
+            - cap.events.account.created
+
+  - name: create_then_activate
+    summary: "创建后激活，逐步断言响应与持久数据"
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account: [ ]
+    steps:
+      - id: create
+        dimension: positive
+        operation: cap.protocols.http.account.create
+        rules:
+          - feature.flows.account.number_format
+          - feature.flows.account.nickname_length
+        tables: [ scenario.tables.account.create_account ]
+        when:
+          body:
+            number: "A-002"
+            nickname: "Bob"
+            user_id: null
+        then:
+          response:
+            status: 201
+          db:
+            added:
+              data.tables.account:
+                - id: 1001
+                  status: 0
+                  number: "A-002"
+                  nickname: "Bob"
+                  user_id: null
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed: { }
+            removed: { }
+            unchanged: strict
+          events:
+            - cap.events.account.created
+      - id: activate
+        dimension: positive
+        operation: cap.protocols.http.account.activate
+        rules:
+          - feature.flows.account.activate_requires_pending_or_suspended
+        tables: [ scenario.tables.account.set_account_status ]
+        when:
+          path:
+            id: 1001
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.account:
+                - key: { id: 1001 }
+                  set:
+                    status: 1
+            removed: { }
+            unchanged: strict
+          events:
+            - cap.events.account.activated
+
+  - name: list_empty
+    summary: "空列表"
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.account: [ ]
+    steps:
+      - id: list
+        dimension: positive
+        operation: cap.protocols.http.account.list
+        when:
+          query:
+            offset: 0
+            limit: 20
+        then:
+          response:
+            status: 200
+            body:
+              code: 0
+              msg: "ok"
+              data:
+                items: [ ]
+                offset: 0
+                limit: 20
+                has_more: false
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: get_not_found
+    summary: "账号不存在"
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.account: [ ]
+    steps:
+      - id: get
+        dimension: negative
+        operation: cap.protocols.http.account.get
+        rules:
+          - feature.flows.account.self_only
+        when:
+          path:
+            id: 999
+        then:
+          error: "platform.errors.ACCOUNT_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 2001
+              msg: "账号不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: update_success
+    summary: "更新账号昵称"
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-003"
+            nickname: "Old"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: update
+        dimension: positive
+        operation: cap.protocols.http.account.update
+        rules:
+          - feature.flows.account.nickname_length
+          - feature.flows.account.deleted_cannot_modify
+        clock: "2026-01-01T00:01:00Z"
+        tables: [ scenario.tables.account.update_account ]
+        when:
+          path:
+            id: 1001
+          body:
+            nickname: "New"
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.account:
+                - key: { id: 1001 }
+                  set:
+                    nickname: "New"
+                    updated_at: "2026-01-01T00:01:00Z"
+            removed: { }
+            unchanged: strict
+
+  - name: suspend_success
+    summary: "封禁 active 账号"
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-004"
+            nickname: "Alice"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: suspend
+        dimension: positive
+        operation: cap.protocols.http.account.suspend
+        rules:
+          - feature.flows.account.suspend_requires_active
+        tables: [ scenario.tables.account.set_account_status ]
+        when:
+          path:
+            id: 1001
+          body:
+            reason: "spam"
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.account:
+                - key: { id: 1001 }
+                  set:
+                    status: 2
+            removed: { }
+            unchanged: strict
+          events:
+            - cap.events.account.suspended
+
+  - name: suspend_pending_conflict
+    summary: "pending 账号不可封禁"
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 0
+            number: "A-005"
+            nickname: "Bob"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: suspend
+        dimension: negative
+        operation: cap.protocols.http.account.suspend
+        rules:
+          - feature.flows.account.suspend_requires_active
+        tables: [ scenario.tables.account.set_account_status ]
+        when:
+          path:
+            id: 1001
+          body:
+            reason: "spam"
+        then:
+          error: "platform.errors.ACCOUNT_ALREADY_DELETED"
+          response:
+            status: 409
+            body:
+              code: 2007
+              msg: "账号已删除"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: delete_success
+    summary: "软删 active 账号并清理认证数据"
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-006"
+            nickname: "Carol"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_pwd: [ ]
+        data.tables.auth_phone: [ ]
+        data.tables.auth_email: [ ]
+        data.tables.token: [ ]
+        data.tables.verification_body: [ ]
+    steps:
+      - id: delete
+        dimension: positive
+        operation: cap.protocols.http.account.delete
+        rules:
+          - feature.flows.account.deleted_cannot_modify
+          - feature.flows.account.delete_revokes_auth
+          - feature.flows.account.deleted_status_consistent
+        tables: [ scenario.tables.account.soft_delete_account, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.auth.soft_delete_auth_pwd_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_account ]
+        when:
+          path:
+            id: 1001
+        then:
+          response:
+            status: 204
+          db:
+            added: { }
+            changed:
+              data.tables.account:
+                - key: { id: 1001 }
+                  set:
+                    status: 3
+                    deleted_at: "2026-01-01T00:00:00Z"
+            removed: { }
+            unchanged: strict
+          events:
+            - cap.events.account.deleted
+            - cap.events.account.notify_deleted
+  - name: create_account_number_taken
+    summary: "cap.protocols.http.account.create 反向 platform.errors.ACCOUNT_NUMBER_TAKEN（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.create
+        tables: [ scenario.tables.account.create_account, scenario.tables.account.exists_account_number ]
+        when:
+          body:
+            number: "sample"
+            nickname: "sample"
+            user_id: "sample"
+        then:
+          error: "platform.errors.ACCOUNT_NUMBER_TAKEN"
+          response:
+            status: 409
+            body:
+              code: 2002
+              msg: "账号编号已被使用"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: create_account_nickname_invalid
+    summary: "cap.protocols.http.account.create 反向 platform.errors.ACCOUNT_NICKNAME_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.create
+        tables: [ scenario.tables.account.create_account, scenario.tables.account.exists_account_number ]
+        when:
+          body:
+            number: "sample"
+            nickname: ""
+            user_id: "sample"
+        then:
+          error: "platform.errors.ACCOUNT_NICKNAME_INVALID"
+          response:
+            status: 422
+            body:
+              code: 2004
+              msg: "昵称长度不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: create_account_number_invalid
+    summary: "cap.protocols.http.account.create 反向 platform.errors.ACCOUNT_NUMBER_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.create
+        tables: [ scenario.tables.account.create_account, scenario.tables.account.exists_account_number ]
+        when:
+          body:
+            number: "bad"
+            nickname: "sample"
+            user_id: "sample"
+        then:
+          error: "platform.errors.ACCOUNT_NUMBER_INVALID"
+          response:
+            status: 422
+            body:
+              code: 2003
+              msg: "账号编号格式不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: get_success_200
+    summary: "cap.protocols.http.account.get 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.account.get
+        tables: [ scenario.tables.account.get_account ]
+        when:
+          path:
+            id: 1001
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: update_account_not_found
+    summary: "cap.protocols.http.account.update 反向 platform.errors.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.update
+        tables: [ scenario.tables.account.get_account, scenario.tables.account.update_account ]
+        when:
+          path:
+            id: 1001
+          body:
+            nickname: "sample"
+        then:
+          error: "platform.errors.ACCOUNT_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 2001
+              msg: "账号不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: update_account_already_deleted
+    summary: "cap.protocols.http.account.update 反向 platform.errors.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 3, created_at: 0, updated_at: 0, deleted_at: 0, number: "A-001", nickname: "Alice", user_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.update
+        tables: [ scenario.tables.account.get_account, scenario.tables.account.update_account ]
+        when:
+          path:
+            id: 1001
+          body:
+            nickname: "sample"
+        then:
+          error: "platform.errors.ACCOUNT_ALREADY_DELETED"
+          response:
+            status: 409
+            body:
+              code: 2007
+              msg: "账号已删除"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: update_account_nickname_invalid
+    summary: "cap.protocols.http.account.update 反向 platform.errors.ACCOUNT_NICKNAME_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.update
+        tables: [ scenario.tables.account.get_account, scenario.tables.account.update_account ]
+        when:
+          path:
+            id: 1001
+          body:
+            nickname: ""
+        then:
+          error: "platform.errors.ACCOUNT_NICKNAME_INVALID"
+          response:
+            status: 422
+            body:
+              code: 2004
+              msg: "昵称长度不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: delete_account_not_found
+    summary: "cap.protocols.http.account.delete 反向 platform.errors.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account: [ ]
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.delete
+        tables: [ scenario.tables.account.get_account, scenario.tables.account.soft_delete_account, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.auth.soft_delete_auth_pwd_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_account ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ACCOUNT_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 2001
+              msg: "账号不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: delete_account_already_deleted
+    summary: "cap.protocols.http.account.delete 反向 platform.errors.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 3, created_at: 0, updated_at: 0, deleted_at: 0, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.delete
+        tables: [ scenario.tables.account.get_account, scenario.tables.account.soft_delete_account, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.auth.soft_delete_auth_pwd_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_account ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ACCOUNT_ALREADY_DELETED"
+          response:
+            status: 409
+            body:
+              code: 2007
+              msg: "账号已删除"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: delete_account_illegal_transition
+    summary: "cap.protocols.http.account.delete 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 3, created_at: 0, updated_at: 0, deleted_at: 0, number: "A-001", nickname: "Alice", user_id: null }
+        data.tables.auth_email:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
+        data.tables.auth_phone:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
+        data.tables.auth_pwd:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        data.tables.verification_body:
+          - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.delete
+        tables: [ scenario.tables.account.get_account, scenario.tables.account.soft_delete_account, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.auth.soft_delete_auth_pwd_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_account ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION"
+          response:
+            status: 409
+            body:
+              code: 2006
+              msg: "当前状态不允许该操作"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: activate_account_not_found
+    summary: "cap.protocols.http.account.activate 反向 platform.errors.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.activate
+        tables: [ scenario.tables.account.get_account, scenario.tables.account.set_account_status ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ACCOUNT_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 2001
+              msg: "账号不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: activate_account_already_deleted
+    summary: "cap.protocols.http.account.activate 反向 platform.errors.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 3, created_at: 0, updated_at: 0, deleted_at: 0, number: "A-001", nickname: "Alice", user_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.activate
+        tables: [ scenario.tables.account.get_account, scenario.tables.account.set_account_status ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ACCOUNT_ALREADY_DELETED"
+          response:
+            status: 409
+            body:
+              code: 2007
+              msg: "账号已删除"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: activate_account_illegal_transition
+    summary: "cap.protocols.http.account.activate 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 3, created_at: 0, updated_at: 0, deleted_at: 0, number: "A-001", nickname: "Alice", user_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.activate
+        tables: [ scenario.tables.account.get_account, scenario.tables.account.set_account_status ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION"
+          response:
+            status: 409
+            body:
+              code: 2006
+              msg: "当前状态不允许该操作"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: suspend_account_not_found
+    summary: "cap.protocols.http.account.suspend 反向 platform.errors.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.suspend
+        tables: [ scenario.tables.account.get_account, scenario.tables.account.set_account_status ]
+        when:
+          path:
+            id: 1001
+          body:
+            reason: "sample"
+        then:
+          error: "platform.errors.ACCOUNT_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 2001
+              msg: "账号不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: suspend_account_illegal_transition
+    summary: "cap.protocols.http.account.suspend 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account:
+          - { id: 1001, status: 3, created_at: 0, updated_at: 0, deleted_at: 0, number: "A-001", nickname: "Alice", user_id: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.account.suspend
+        tables: [ scenario.tables.account.get_account, scenario.tables.account.set_account_status ]
+        when:
+          path:
+            id: 1001
+          body:
+            reason: "sample"
+        then:
+          error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION"
+          response:
+            status: 409
+            body:
+              code: 2006
+              msg: "当前状态不允许该操作"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict

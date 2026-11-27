@@ -1,0 +1,971 @@
+# 协议层验收场景：operation → 请求/响应 → 表数据。
+
+id: scenario.protocols.http.dictionary
+summary: "协议层验收场景"
+schema_version: 1
+stability: draft
+do_not:
+  - "字典协议层场景只覆盖字典操作，不覆盖树形缓存"
+
+scenarios:
+
+
+
+
+  - name: list_success_200
+    summary: "cap.protocols.http.dictionary.list 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.dictionary.list
+        tables: [ scenario.tables.dictionary.list_root_dictionaries ]
+        when:
+          query:
+            offset: 0
+            limit: 20
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: create_success_201
+    summary: "cap.protocols.http.dictionary.create 201 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary: [ ]
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.dictionary.create
+        tables: [ scenario.tables.dictionary.create_dictionary, scenario.tables.dictionary.exists_dictionary_code, scenario.tables.dictionary.get_dictionary_by_id ]
+        when:
+          body:
+            parent_id: null
+            code: "sample_code"
+            name: "Sample"
+            color: null
+            sort: 0
+            remark: null
+            extra: null
+        then:
+          response:
+            status: 201
+          db:
+            added:
+              data.tables.dictionary:
+                - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: create_dictionary_code_taken
+    summary: "cap.protocols.http.dictionary.create 反向 platform.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.create
+        tables: [ scenario.tables.dictionary.create_dictionary, scenario.tables.dictionary.exists_dictionary_code, scenario.tables.dictionary.get_dictionary_by_id ]
+        when:
+          body:
+            parent_id: null
+            code: "sample_code"
+            name: "Sample"
+            color: null
+            sort: 0
+            remark: null
+            extra: null
+        then:
+          error: "platform.errors.DICTIONARY_CODE_TAKEN"
+          response:
+            status: 409
+            body:
+              code: 7002
+              msg: "字典编码已被使用"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: create_dictionary_invalid
+    summary: "cap.protocols.http.dictionary.create 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.create
+        tables: [ scenario.tables.dictionary.create_dictionary, scenario.tables.dictionary.exists_dictionary_code, scenario.tables.dictionary.get_dictionary_by_id ]
+        when:
+          body:
+            parent_id: null
+            code: "sample_code"
+            name: ""
+            color: null
+            sort: 0
+            remark: null
+            extra: null
+        then:
+          error: "platform.errors.DICTIONARY_INVALID"
+          response:
+            status: 422
+            body:
+              code: 7003
+              msg: "字典字段不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: create_dictionary_parent_invalid
+    summary: "cap.protocols.http.dictionary.create 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: 9999, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.create
+        tables: [ scenario.tables.dictionary.create_dictionary, scenario.tables.dictionary.exists_dictionary_code, scenario.tables.dictionary.get_dictionary_by_id ]
+        when:
+          body:
+            parent_id: 9999
+            code: "sample_code"
+            name: "Sample"
+            color: null
+            sort: 0
+            remark: null
+            extra: null
+        then:
+          error: "platform.errors.DICTIONARY_PARENT_INVALID"
+          response:
+            status: 422
+            body:
+              code: 7004
+              msg: "父节点不存在或不可用"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: import_success_200
+    summary: "cap.protocols.http.dictionary.import 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary: [ ]
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.dictionary.import
+        tables: [ scenario.tables.dictionary.bulk_create_dictionaries ]
+        when:
+          body:
+            items:
+              - { parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+        then:
+          response:
+            status: 200
+          db:
+            added:
+              data.tables.dictionary:
+                - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: import_dictionary_code_taken
+    summary: "cap.protocols.http.dictionary.import 反向 platform.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.import
+        tables: [ scenario.tables.dictionary.bulk_create_dictionaries ]
+        when:
+          body:
+            items:
+              - { parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+        then:
+          error: "platform.errors.DICTIONARY_CODE_TAKEN"
+          response:
+            status: 409
+            body:
+              code: 7002
+              msg: "字典编码已被使用"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: import_dictionary_invalid
+    summary: "cap.protocols.http.dictionary.import 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.import
+        tables: [ scenario.tables.dictionary.bulk_create_dictionaries ]
+        when:
+          body:
+            items:
+              - { parent_id: null, code: "bad_code", name: "", color: null, sort: 0, remark: null, extra: null }
+        then:
+          error: "platform.errors.DICTIONARY_INVALID"
+          response:
+            status: 422
+            body:
+              code: 7003
+              msg: "字典字段不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: import_dictionary_parent_invalid
+    summary: "cap.protocols.http.dictionary.import 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: 9999, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.import
+        tables: [ scenario.tables.dictionary.bulk_create_dictionaries ]
+        when:
+          body:
+            items:
+              - { parent_id: 9999, code: "bad_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+        then:
+          error: "platform.errors.DICTIONARY_PARENT_INVALID"
+          response:
+            status: 422
+            body:
+              code: 7004
+              msg: "父节点不存在或不可用"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: get_by_code_success_200
+    summary: "cap.protocols.http.dictionary.get_by_code 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.dictionary.get_by_code
+        tables: [ scenario.tables.dictionary.get_dictionary ]
+        when:
+          path:
+            code: sample_code
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: get_by_code_dictionary_not_found
+    summary: "cap.protocols.http.dictionary.get_by_code 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.get_by_code
+        tables: [ scenario.tables.dictionary.get_dictionary ]
+        when:
+          path:
+            code: sample_code
+        then:
+          error: "platform.errors.DICTIONARY_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 7001
+              msg: "字典不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: get_success_200
+    summary: "cap.protocols.http.dictionary.get 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.dictionary.get
+        tables: [ scenario.tables.dictionary.get_dictionary_by_id ]
+        when:
+          path:
+            id: 1001
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: get_dictionary_not_found
+    summary: "cap.protocols.http.dictionary.get 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.get
+        tables: [ scenario.tables.dictionary.get_dictionary_by_id ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.DICTIONARY_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 7001
+              msg: "字典不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: update_success_200
+    summary: "cap.protocols.http.dictionary.update 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.dictionary.update
+        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.update_dictionary ]
+        when:
+          path:
+            id: 1001
+          body:
+            name: "Updated"
+            color: "#ffffff"
+            sort: 10
+            remark: "updated"
+            extra: { source: "test" }
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.dictionary:
+                - key: { id: 1001 }
+                  set: { name: "Updated", color: "#ffffff", sort: 10, remark: "updated", extra: { source: "test" } }
+            removed: { }
+            unchanged: strict
+
+  - name: update_dictionary_not_found
+    summary: "cap.protocols.http.dictionary.update 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.update
+        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.update_dictionary ]
+        when:
+          path:
+            id: 1001
+          body:
+            name: "Sample"
+            color: null
+            sort: 0
+            remark: null
+            extra: null
+        then:
+          error: "platform.errors.DICTIONARY_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 7001
+              msg: "字典不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: update_dictionary_invalid
+    summary: "cap.protocols.http.dictionary.update 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.update
+        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.update_dictionary ]
+        when:
+          path:
+            id: 1001
+          body:
+            name: ""
+            color: null
+            sort: 0
+            remark: null
+            extra: null
+        then:
+          error: "platform.errors.DICTIONARY_INVALID"
+          response:
+            status: 422
+            body:
+              code: 7003
+              msg: "字典字段不合法"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: delete_success_204
+    summary: "cap.protocols.http.dictionary.delete 204 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.dictionary.delete
+        tables: [ scenario.tables.dictionary.exists_dictionary_children, scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.soft_delete_dictionary ]
+        when:
+          path:
+            id: 1001
+        then:
+          response:
+            status: 204
+          db:
+            added: { }
+            changed:
+              data.tables.dictionary:
+                - key: { id: 1001 }
+                  set: { status: 2, deleted_at: 0 }
+            removed: { }
+            unchanged: strict
+
+  - name: delete_dictionary_not_found
+    summary: "cap.protocols.http.dictionary.delete 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.delete
+        tables: [ scenario.tables.dictionary.exists_dictionary_children, scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.soft_delete_dictionary ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.DICTIONARY_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 7001
+              msg: "字典不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: delete_dictionary_has_children
+    summary: "cap.protocols.http.dictionary.delete 反向 platform.errors.DICTIONARY_HAS_CHILDREN（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+          - { id: 2001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: 1001, code: "child_code", name: "Child", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.delete
+        tables: [ scenario.tables.dictionary.exists_dictionary_children, scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.soft_delete_dictionary ]
+        when:
+          path:
+            id: 1001
+        then:
+          error: "platform.errors.DICTIONARY_HAS_CHILDREN"
+          response:
+            status: 409
+            body:
+              code: 7006
+              msg: "字典存在子节点，不能删除"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: children_success_200
+    summary: "cap.protocols.http.dictionary.children 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.dictionary.children
+        tables: [ scenario.tables.dictionary.list_dictionary_children ]
+        when:
+          path:
+            id: 1001
+          query:
+            offset: 0
+            limit: 20
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: set_status_success_200
+    summary: "cap.protocols.http.dictionary.set_status 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.dictionary.set_status
+        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.set_dictionary_status ]
+        when:
+          path:
+            id: 1001
+          body:
+            status: disabled
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.dictionary:
+                - key: { id: 1001 }
+                  set: { status: 1 }
+            removed: { }
+            unchanged: strict
+
+  - name: set_status_dictionary_not_found
+    summary: "cap.protocols.http.dictionary.set_status 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.set_status
+        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.set_dictionary_status ]
+        when:
+          path:
+            id: 1001
+          body:
+            status: "enabled"
+        then:
+          error: "platform.errors.DICTIONARY_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 7001
+              msg: "字典不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: set_status_dictionary_illegal_transition
+    summary: "cap.protocols.http.dictionary.set_status 反向 platform.errors.DICTIONARY_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.set_status
+        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.set_dictionary_status ]
+        when:
+          path:
+            id: 1001
+          body:
+            status: "enabled"
+        then:
+          error: "platform.errors.DICTIONARY_ILLEGAL_TRANSITION"
+          response:
+            status: 409
+            body:
+              code: 7005
+              msg: "当前状态不允许该操作"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: move_success_200
+    summary: "cap.protocols.http.dictionary.move 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 2001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "parent_code", name: "Parent", color: null, sort: 0, remark: null, extra: null }
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.dictionary.move
+        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.move_dictionary ]
+        when:
+          path:
+            id: 1001
+          body:
+            parent_id: 2001
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.dictionary:
+                - key: { id: 1001 }
+                  set: { parent_id: 2001 }
+            removed: { }
+            unchanged: strict
+
+  - name: move_dictionary_not_found
+    summary: "cap.protocols.http.dictionary.move 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.move
+        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.move_dictionary ]
+        when:
+          path:
+            id: 1001
+          body:
+            parent_id: null
+        then:
+          error: "platform.errors.DICTIONARY_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 7001
+              msg: "字典不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: move_dictionary_parent_invalid
+    summary: "cap.protocols.http.dictionary.move 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.dictionary:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: 9999, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.dictionary.move
+        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.move_dictionary ]
+        when:
+          path:
+            id: 1001
+          body:
+            parent_id: 9999
+        then:
+          error: "platform.errors.DICTIONARY_PARENT_INVALID"
+          response:
+            status: 422
+            body:
+              code: 7004
+              msg: "父节点不存在或不可用"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict

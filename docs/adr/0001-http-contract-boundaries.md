@@ -3,9 +3,9 @@
 - 状态：已采纳（mount、错误模型、audience、consumer、多 app、模板封闭化、错误闭包、覆盖率报告已实现；acceptance runner 待实现）
 - 修订：文末「2026-11-23 决策修订」「2026-11-23 JWT 认证决策」「2026-11-25 `_types.basics.id` 决策」分别取代本文关于版本归属、`shared.yaml`、`_types.basics.any`、`request.idempotency`、旧认证方案以及 `_types.basics.positive_integer` 的结论。
 - 日期：2026-11-23
-- 关联：`contracts/capabilities/protocols/http/*.yaml`、`contracts/platform/http_conventions.yaml`、`contracts/_meta/cap.protocols.http.yaml`、`contracts/_meta/scenario.http.yaml`
+- 关联：`contracts/capabilities/protocols/http/*.yaml`、`contracts/platform/http_conventions.yaml`、`contracts/_meta/cap.protocols.http.yaml`、`contracts/_meta/scenario.protocols.http.yaml`
 
-> 2026-11-26 修订：`scenario.http` 已改为多步骤并新增 `scenario.pages`，生成清单拆为 `contracts/generated/scenarios/{http,pages}.yaml`。本文关于场景形状与单文件清单的描述已被 `docs/adr/0002-feature-contract-closure.md` 取代。
+> 2026-11-27 修订：场景已拆为 `scenario.tables` / `scenario.protocols.http` / `scenario.pages` 三层，生成清单为 `contracts/generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}`。本文关于场景形状与单文件清单的描述已被 `docs/adr/0005-feature-contract-layers.md` 取代。
 
 ## 背景
 
@@ -96,7 +96,7 @@ paths:
 
 ## 决策 5：验收场景源在 contracts，清单在 contracts/generated
 
-- 源场景：`contracts/features/scenarios/http/<file>.yaml`（类型 `scenario.http`）。
+- 源场景：`contracts/features/scenarios/protocols/http/<file>.yaml`（类型 `scenario.protocols.http`）。
 - 生成清单：`contracts/generated/scenarios/{http,pages}.yaml`（`make gen-scenarios`），包含每个步骤解析后的 `method/path/service/有效状态码/codes`，供实现侧 runner 读取。
 - 实现侧 runner 尚未实现：当前 `apps/api` 只有装配骨架，没有 handler/DB，无法在契约层伪造端到端执行。runner 落地时必须读生成清单，不得读源 YAML。
 - 不选 `scripts/`（工具不是真相）与 `apps/api/testdata`（实现拥有期望，测不出契约漂移）。
@@ -206,7 +206,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 
 ## 当前覆盖率现状
 
-`contracts/generated/scenarios/http.yaml` 的 `coverage` 段由 `make gen-scenarios` 生成，列出每个 operation 的 `scenarios`、`success_statuses`、`missing_statuses`、每个错误码的 `covered`。当前 account 场景覆盖 create/activate/list/get，`go run ./gen_scenarios -strict` 仍会列出未覆盖 operation 与错误码缺口；这是真实信号，不是脚本失败。补齐场景的前提是先有 acceptance runner（真实 PG、整库 diff），否则只会得到“结构合法但语义空洞”的假覆盖。
+`contracts/generated/scenarios/protocols/http/manifest.yaml` 的 `coverage` 段由 `make gen-scenarios` 生成，列出每个 operation 的 `scenarios`、`success_statuses`、`missing_statuses`、每个错误码的 `covered`。当前 account 场景覆盖 create/activate/list/get，`go run ./gen_scenarios -strict` 仍会列出未覆盖 operation 与错误码缺口；这是真实信号，不是脚本失败。补齐场景的前提是先有 acceptance runner（真实 PG、整库 diff），否则只会得到“结构合法但语义空洞”的假覆盖。
 
 ## 2026-11-23 硬化增量
 

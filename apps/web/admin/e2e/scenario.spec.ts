@@ -13,6 +13,7 @@ import {
   stepThen,
   type DBExpect,
 } from './manifest'
+import { pageTestId } from '../src/shared/testing/testid'
 import { PageDB, type Diff } from './db'
 import { actionTestId, elementTestId, fieldTestId, rowKeyValue, rowTestId, stateTestId } from '../src/shared/testing/testid'
 
@@ -20,6 +21,7 @@ const manifest = loadPageManifest()
 const routes = loadRoutes()
 const pageRoutes = loadPageRoutes()
 const enabled = process.env.E2E_PAGES_READY === '1'
+const includePending = process.env.E2E_INCLUDE_PENDING === '1'
 const databaseURL = process.env.ACCEPTANCE_DATABASE_URL ?? ''
 const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173'
 
@@ -31,6 +33,7 @@ if (!enabled || !databaseURL) {
   })
 } else {
   for (const scenario of manifest.scenarios) {
+    if (scenario.pending && !includePending) continue
     test(scenario.id, async ({ page }) => {
     const db = new PageDB(databaseURL)
     await db.connect()
@@ -74,6 +77,14 @@ if (!enabled || !databaseURL) {
         for (const id of then.hidden ?? []) {
           await expect(page.getByTestId(elementTestId(name, id))).toBeHidden()
         }
+        if (step.dimension === 'negative' && then.error) {
+          const errorState = page.getByTestId(stateTestId(name, 'error'))
+          await expect(errorState).toBeVisible()
+          await expect(errorState).toHaveAttribute('data-error-code', then.error)
+        }
+        if (then.data) {
+          await assertDataContains(page, name, then.data)
+        }
         if (then.events?.length) {
           test.info().annotations.push({ type: 'events-unverified', description: then.events.join(', ') })
         }
@@ -84,6 +95,28 @@ if (!enabled || !databaseURL) {
       }
     })
   }
+}
+
+async function assertDataContains(page: Page, pageName: string, data: Record<string, unknown>): Promise<void> {
+  const root = page.getByTestId(pageTestId(pageName))
+  for (const value of flattenPrimitives(data)) {
+    await expect(root.getByText(value, { exact: false }).first()).toBeVisible()
+  }
+}
+
+function flattenPrimitives(value: unknown, out: string[] = []): string[] {
+  if (value === null || value === undefined) return out
+  if (Array.isArray(value)) {
+    for (const item of value) flattenPrimitives(item, out)
+    return out
+  }
+  if (typeof value === 'object') {
+    for (const item of Object.values(value as Record<string, unknown>)) flattenPrimitives(item, out)
+    return out
+  }
+  const text = String(value)
+  if (text !== '') out.push(text)
+  return out
 }
 
 function acceptanceHeaders(scenario: (typeof manifest.scenarios)[number], stepClock?: string): Record<string, string> {

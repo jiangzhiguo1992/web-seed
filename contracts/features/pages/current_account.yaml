@@ -17,61 +17,78 @@ data:
     capability: cap.services.token.verify
     operation: cap.protocols.http.auth.me
 
-view_states:
-  loading:
-    when: "query.isPending"
-    ui: "skeleton-detail"
-  empty:
-    when: "false"
-    note: "认证页无空态"
-  error:
-    when: "query.isError"
-    ui: "error-panel"
-    show: "problem.detail"
-  forbidden:
-    when: "problem.code == 'COMMON_UNAUTHORIZED'"
-    ui: "login-redirect"
+ui:
+  widgets:
+    - { id: page_root, widget: page }
+    - id: account_info
+      widget: detail
+      fields: [ number, status ]
+      data: current
+    - { id: refresh_btn, widget: button, variant: secondary, events: { click: refresh } }
+    - { id: logout_btn, widget: button, variant: danger, events: { click: logout } }
+    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - { id: account_error, widget: alert, variant: error, states: [ error ] }
+    - { id: account_forbidden, widget: alert, variant: forbidden, events: { retry: back_to_login }, states: [ forbidden ] }
+  fields:
+    - name: number
+      render: code
+    - name: status
+      enum: cap.lifecycles.account.states.values
+      render: badge
+  view_states:
+    loading:
+      when: "query.isPending"
+    empty:
+      when: "false"
+      note: "认证页无空态"
+    error:
+      when: "query.isError"
+      show: "problem.detail"
+    forbidden:
+      when: "problem.code == 'COMMON_UNAUTHORIZED'"
+      action: "back_to_login"
 
 actions:
   refresh:
+    flow: feature.flows.auth.refresh
     calls:
       - capability: cap.services.token.refresh
         operation: cap.protocols.http.auth.refresh
         params:
           input: { from: auth.refresh_token, type: cap.services.token.schemas.RefreshInput, required: true }
-    ui: "secondary-button"
     label: "刷新 JWT"
     on_error:
       - { error: "platform.errors.AUTH_TOKEN_EXPIRED", ui: "toast" }
       - { error: "platform.errors.AUTH_TOKEN_INVALID", ui: "toast" }
   logout:
+    flow: feature.flows.auth.logout
     calls:
       - capability: cap.services.token.logout
         operation: cap.protocols.http.auth.logout
         params:
           input: { from: auth.refresh_token, type: cap.services.token.schemas.RefreshInput, required: true }
-    ui: "danger-button"
     label: "退出登录"
     confirm: true
-    on_success: "navigate(feature.routes.login)"
+    effects:
+      - { effect: navigate, route: feature.routes.login }
     on_error:
       - { error: "platform.errors.AUTH_TOKEN_INVALID", ui: "toast" }
-
-fields:
-  - name: number
-    render: code
-  - name: status
-    enum: cap.lifecycles.account.states.values
-    render: badge
+  back_to_login:
+    label: "返回登录"
+    effects:
+      - { effect: navigate, route: feature.routes.login }
 
 layout:
-  - id: account_info
-    region: body
-    kind: detail
-    fields: [ number, status ]
-    data: current
-  - { id: refresh_btn, region: footer, kind: button, action: refresh }
-  - { id: logout_btn, region: footer, kind: button, action: logout }
+  - id: default
+    regions:
+      body:
+        - { widget: account_info }
+        - { widget: loading_skeleton }
+        - { widget: account_error }
+        - { widget: account_forbidden }
+      footer:
+        - { widget: refresh_btn }
+        - { widget: logout_btn }
 
 analytics:
   page_view: page.current_account_viewed

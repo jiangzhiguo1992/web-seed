@@ -18,9 +18,10 @@ import (
 // 只应由 CLI 在一次性验收库上使用；Reset 会 DROP SCHEMA public。
 // pgx.Conn 不是并发安全的，Runner 必须串行调用。
 type PGStore struct {
-	conn      *pgx.Conn
-	tableName map[string]string
-	schemaSQL string
+	conn        *pgx.Conn
+	tableName   map[string]string
+	schemaSQL   string
+	columnTypes map[string]string
 }
 
 func NewPGStore(ctx context.Context, databaseURL string, tableName map[string]string, schemaSQL string) (*PGStore, error) {
@@ -72,6 +73,9 @@ func (s *PGStore) Reset(ctx context.Context, clock string) error {
 }
 
 func (s *PGStore) Seed(ctx context.Context, rows map[string][]map[string]any) error {
+	if err := s.loadColumnTypes(ctx); err != nil {
+		return err
+	}
 	tables := make([]string, 0, len(rows))
 	for table := range rows {
 		tables = append(tables, table)
@@ -96,7 +100,7 @@ func (s *PGStore) Seed(ctx context.Context, rows map[string][]map[string]any) er
 			values := make([]any, len(columns))
 			for i, column := range columns {
 				placeholders[i] = fmt.Sprintf("$%d", i+1)
-				values[i] = encodeDBValue(row[column])
+				values[i] = encodeDBValue(s.seedValue(table, column, row[column]))
 			}
 			quoted := make([]string, len(columns))
 			for i, column := range columns {
@@ -113,6 +117,45 @@ func (s *PGStore) Seed(ctx context.Context, rows map[string][]map[string]any) er
 		}
 	}
 	return nil
+}
+
+func (s *PGStore) loadColumnTypes(ctx context.Context) error {
+	if s.columnTypes != nil {
+		return nil
+	}
+	rows, err := s.conn.Query(ctx, `SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema = 'public'`)
+	if err != nil {
+		return fmt.Errorf("load column types: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var table, column, dataType string
+		if err := rows.Scan(&table, &column, &dataType); err != nil {
+			return err
+		}
+		out[table+"."+column] = dataType
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	s.columnTypes = out
+	return nil
+}
+
+func (s *PGStore) seedValue(table, column string, value any) any {
+	if !strings.Contains(s.columnTypes[table+"."+column], "timestamp") {
+		return value
+	}
+	switch n := value.(type) {
+	case int:
+		return time.Unix(int64(n), 0).UTC()
+	case int64:
+		return time.Unix(n, 0).UTC()
+	case float64:
+		return time.Unix(int64(n), 0).UTC()
+	}
+	return value
 }
 
 func (s *PGStore) Snapshot(ctx context.Context, tables []string) (map[string][]map[string]any, error) {

@@ -20,17 +20,25 @@ func TestBuildExpandsKindClosure(t *testing.T) {
 	}
 	write("contracts/features/flows/x.yaml", `id: feature.flows.x
 summary: "x"
-journey: [ create ]
+journeys:
+  - { id: main, summary: "main", path: [ create ] }
 kinds:
   - id: create
     summary: "create"
-    ui:
-      - { page: feature.pages.x, action: submit }
-    api: [ cap.protocols.http.x.create ]
-    rules: [ feature.flows.x.r1 ]
+    input:
+      - { name: name, type: _types.basics.string, required: true, description: "name" }
+    output:
+      - { name: result, description: "result" }
+    steps:
+      - id: create
+        summary: "create"
+        layer: backend
+        protocols: [ cap.protocols.http.x.create ]
+        rules: [ feature.flows.x.r1 ]
 rules:
   - id: feature.flows.x.r1
     kind: policy
+    layers: [ backend ]
     summary: "r1"
     errors: [ platform.errors.X ]
     implemented_by: [ cap.services.x.create ]
@@ -38,12 +46,14 @@ rules:
 	write("contracts/features/pages/x.yaml", `id: feature.pages.x
 actions:
   submit:
+    flow: feature.flows.x.create
     calls:
       - capability: cap.services.x.create
         operation: cap.protocols.http.x.create
         params:
           name: { from: form.name, type: _types.basics.string, required: true }
-    on_success: "navigate(feature.routes.x)"
+    effects:
+      - { effect: navigate, route: feature.routes.x }
     on_error:
       - { error: "platform.errors.X", ui: "toast" }
 `)
@@ -111,15 +121,15 @@ queries:
 	if len(doc.Flows) != 1 || len(doc.Flows[0].Kinds) != 1 {
 		t.Fatalf("unexpected doc: %+v", doc)
 	}
-	kind := doc.Flows[0].Kinds[0]
-	if kind.Position != 1 {
-		t.Fatalf("position = %d", kind.Position)
+	if len(doc.Flows[0].Journeys) != 1 || len(doc.Flows[0].Journeys[0].Path) != 1 || doc.Flows[0].Journeys[0].Path[0] != "create" {
+		t.Fatalf("journeys = %+v", doc.Flows[0].Journeys)
 	}
+	kind := doc.Flows[0].Kinds[0]
 	if len(kind.Triggers) != 1 || len(kind.Triggers[0].Calls) != 1 {
 		t.Fatalf("triggers = %+v", kind.Triggers)
 	}
-	if kind.Triggers[0].Effects.OnSuccess != "navigate(feature.routes.x)" {
-		t.Fatalf("on_success = %q", kind.Triggers[0].Effects.OnSuccess)
+	if len(kind.Triggers[0].Effects) != 1 || kind.Triggers[0].Effects[0].Effect != "navigate" || kind.Triggers[0].Effects[0].Route != "feature.routes.x" {
+		t.Fatalf("effects = %+v", kind.Triggers[0].Effects)
 	}
 	if len(kind.APIs) != 1 || kind.APIs[0].Method != "POST" {
 		t.Fatalf("apis = %+v", kind.APIs)

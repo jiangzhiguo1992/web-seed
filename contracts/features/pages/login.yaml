@@ -1,4 +1,5 @@
 # 登录页。认证用例已在 cap.services.auth 落地。
+# ui.widgets 只引用 _widgets.yaml 注册的 widget；布局由 layout 变体放置顶层 widget。
 
 id: feature.pages.login
 summary: "登录页"
@@ -12,24 +13,71 @@ do_not:
 page: login
 route: feature.routes.login
 
-view_states:
-  idle:
-    when: "true"
-    ui: "form"
-  loading:
-    when: "mutation.isPending"
-    ui: "button_spinner"
-  error:
-    when: "mutation.isError"
-    ui: "inline_alert"
-    show: "problem.title"
-  forbidden:
-    when: "problem.code == 'AUTH_LOCKED' || problem.code == 'ACCOUNT_SUSPENDED'"
-    ui: "inline_alert"
-    show: "problem.message"
+ui:
+  widgets:
+    - { id: page_root, widget: page }
+    - id: password_form
+      widget: form
+      fields: [ auth_type, identifier, password ]
+      events: { submit: submit }
+      states: [ idle, loading ]
+    - id: code_form
+      widget: form
+      fields: [ auth_type, identifier, purpose, account_id, code ]
+      aux_actions: [ send_code ]
+      events: { submit: verify_code }
+    - { id: login_error, widget: alert, variant: error, states: [ error ] }
+    - { id: login_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - name: auth_type
+      widget: select
+      required: true
+      label: "认证方式"
+      enum: data.enums.auth_type
+    - name: identifier
+      widget: string
+      required: true
+      maxLength: 254
+      label: "账号标识"
+      autocomplete: username
+    - name: password
+      widget: password
+      required: true
+      minLength: 12
+      label: "密码"
+      autocomplete: current-password
+      secret: true
+    - name: code
+      widget: string
+      optional: true
+      maxLength: 6
+      label: "验证码"
+      autocomplete: one-time-code
+      secret: true
+    - name: purpose
+      widget: select
+      optional: true
+      label: "验证用途"
+      enum: data.enums.verification_purpose
+    - name: account_id
+      widget: integer
+      optional: true
+      label: "账号 ID"
+  view_states:
+    idle:
+      when: "true"
+    loading:
+      when: "mutation.isPending"
+    error:
+      when: "mutation.isError"
+      show: "problem.title"
+    forbidden:
+      when: "problem.code == 'AUTH_LOCKED' || problem.code == 'ACCOUNT_SUSPENDED'"
+      show: "problem.message"
 
 actions:
   submit:
+    flow: feature.flows.auth.login
     calls:
       - capability: cap.services.auth.login
         operation: cap.protocols.http.auth.login
@@ -38,9 +86,9 @@ actions:
           identifier: { from: form.identifier, type: _types.basics.string, required: true }
           password: { from: form.password, type: _types.basics.string, required: true, secret: true }
           device_id: { from: device.id, type: _types.basics.string }
-    ui: "primary-button"
     label: "登录"
-    on_success: "close_and_redirect(feature.routes.account_list)"
+    effects:
+      - { effect: close_and_redirect, route: feature.routes.account_list }
     on_error:
       - { error: "platform.errors.AUTH_INVALID_CREDENTIALS", ui: "inline" }
       - { error: "platform.errors.ACCOUNT_SUSPENDED", ui: "inline" }
@@ -48,6 +96,7 @@ actions:
       - { error: "platform.errors.AUTH_TOKEN_INVALID", ui: "inline" }
     pending: disable
   send_code:
+    flow: feature.flows.auth.send_code
     calls:
       - capability: cap.services.verification.send
         operation: cap.protocols.http.auth.verification_send
@@ -56,7 +105,6 @@ actions:
           target: { from: form.identifier, type: _types.basics.string, required: true }
           purpose: { from: form.purpose, type: _types.basics.string, required: true }
           account_id: { from: form.account_id, type: _types.basics.id, optional: true }
-    ui: "secondary-button"
     label: "发送验证码"
     on_error:
       - { error: "platform.errors.AUTH_EMAIL_INVALID", ui: "field" }
@@ -64,6 +112,7 @@ actions:
       - { error: "platform.errors.AUTH_VERIFICATION_INVALID", ui: "inline" }
       - { error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID", ui: "field" }
   verify_code:
+    flow: feature.flows.auth.verify_code
     calls:
       - capability: cap.services.verification.verify
         operation: cap.protocols.http.auth.verification_verify
@@ -73,52 +122,20 @@ actions:
           purpose: { from: form.purpose, type: _types.basics.string, required: true }
           code: { from: form.code, type: _types.basics.string, required: true, secret: true }
           account_id: { from: form.account_id, type: _types.basics.id, optional: true }
-    ui: "primary-button"
     label: "校验验证码"
     on_error:
       - { error: "platform.errors.AUTH_VERIFICATION_EXPIRED", ui: "inline" }
       - { error: "platform.errors.AUTH_VERIFICATION_INVALID", ui: "inline" }
       - { error: "platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED", ui: "inline" }
 
-fields:
-  - name: auth_type
-    widget: select
-    required: true
-    label: "认证方式"
-    enum: data.enums.auth_type
-  - name: identifier
-    widget: string
-    required: true
-    maxLength: 254
-    label: "账号标识"
-    autocomplete: username
-  - name: password
-    widget: password
-    required: true
-    minLength: 12
-    label: "密码"
-    autocomplete: current-password
-    secret: true
-  - name: code
-    widget: string
-    optional: true
-    maxLength: 6
-    label: "验证码"
-    autocomplete: one-time-code
-    secret: true
-  - name: purpose
-    widget: select
-    optional: true
-    label: "验证用途"
-    enum: data.enums.verification_purpose
-  - name: account_id
-    widget: integer
-    optional: true
-    label: "账号 ID"
-
 layout:
-  - { id: password_form, region: body, kind: form, fields: [ auth_type, identifier, password ], action: submit }
-  - { id: code_form, region: body, kind: form, fields: [ auth_type, identifier, purpose, account_id, code ], action: verify_code, actions: [ send_code ] }
+  - id: default
+    regions:
+      body:
+        - { widget: password_form }
+        - { widget: code_form }
+        - { widget: login_error }
+        - { widget: login_forbidden }
 
 analytics:
   page_view: page.login_viewed

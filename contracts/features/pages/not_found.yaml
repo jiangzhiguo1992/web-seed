@@ -10,25 +10,35 @@ do_not:
 page: not_found
 route: null
 
-view_states:
-  empty:
-    when: "true"
-    ui: "not_found_illustration"
-  loading: { when: "false" }
-  error: { when: "false" }
-  forbidden: { when: "false" }
+ui:
+  widgets:
+    - { id: page_root, widget: page }
+    - { id: title_copy, widget: copy, field: title }
+    - { id: description_copy, widget: copy, field: description }
+    - { id: not_found_state, widget: empty_state, variant: not_found, states: [ empty ] }
+    - { id: back_home_btn, widget: button, variant: secondary, events: { click: back_home } }
+  view_states:
+    empty:
+      when: "true"
+    loading: { when: "false" }
+    error: { when: "false" }
+    forbidden: { when: "false" }
+  copy:
+    title: "页面不存在"
+    description: "链接可能已失效，或你没有访问权限"
 
 actions:
   back_home:
-    ui: "secondary-button"
     label: "返回首页"
-    on_success: "navigate(feature.routes.account_list)"
+    effects:
+      - { effect: navigate, route: feature.routes.account_list }
 
 layout:
-  - { id: title_copy, region: body, kind: copy, field: title }
-  - { id: description_copy, region: body, kind: copy, field: description }
-  - { id: back_home_btn, region: footer, kind: button, action: back_home }
-
-copy:
-  title: "页面不存在"
-  description: "链接可能已失效，或你没有访问权限"
+  - id: default
+    regions:
+      body:
+        - { widget: title_copy }
+        - { widget: description_copy }
+        - { widget: not_found_state }
+      footer:
+        - { widget: back_home_btn }

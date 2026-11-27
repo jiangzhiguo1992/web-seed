@@ -2,7 +2,7 @@
 
 - 状态：已采纳（契约字段与两个 runner 已落地；已补 23 条认证 HTTP 场景）
 - 日期：2026-11-27
-- 关联：`contracts/_meta/scenario.http.yaml`、`contracts/_meta/scenario.pages.yaml`、`scripts/cmd/internal/acceptance`、`apps/web/admin/e2e/db.ts`、`docs/adr/0003-acceptance-runners.md`
+- 关联：`contracts/_meta/scenario.protocols.http.yaml`、`contracts/_meta/scenario.pages.yaml`、`scripts/cmd/internal/acceptance`、`apps/web/admin/e2e/db.ts`、`docs/adr/0003-acceptance-runners.md`
 
 ## 问题
 

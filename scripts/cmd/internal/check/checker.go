@@ -93,11 +93,18 @@ type Checker struct {
 	routePaths               map[string]string
 	flowKinds                map[string]map[string]bool
 	flowRules                map[string]map[string]bool
+	flowRuleLayers           map[string]map[string]map[string]bool
+	flowRuleImpl             map[string]map[string][]string
+	ruleLayerIndex           map[string]map[string]bool
+	ruleImplIndex            map[string][]string
+	tableCases               map[string]tableCaseInfo
+	protocolCases            map[string]map[string]bool
 	flowKindRules            map[string]map[string]map[string]bool
 	flowKindActions          map[string]map[string]map[string]bool
-	flowKindAPIs             map[string]map[string]map[string]bool
+	flowKindProtocols        map[string]map[string]map[string]bool
 	pageActionOwners         map[string]string
 	pages                    map[string]*pageInfo
+	widgetRegistry           map[string]widgetSpec
 	lifecycleStates          map[string]map[string]bool
 	lifecycleActionStates    map[string]map[string]map[string]bool
 	lifecycleSubjectTables   map[string]map[string]bool

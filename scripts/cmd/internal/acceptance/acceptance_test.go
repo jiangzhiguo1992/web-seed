@@ -52,7 +52,7 @@ func TestRunScenarioPasses(t *testing.T) {
 	doer := &fakeDoer{status: 201, body: `{"code":0,"msg":"ok","data":{"id":1001,"status":0,"number":"A-001"}}`}
 	runner := &Runner{BaseURL: "http://api.test", Client: doer, Store: store}
 	scenario := Scenario{
-		ID:    "scenario.http.x.create",
+		ID:    "scenario.protocols.http.x.create",
 		Flow:  "feature.flows.x",
 		Actor: Actor{Anonymous: false, Permissions: []string{"platform.security.permissions.account_write"}},
 		Given: Given{
@@ -158,7 +158,7 @@ func TestDiffSnapshots(t *testing.T) {
 
 func TestParseManifest(t *testing.T) {
 	data := []byte(`scenarios:
-  - id: scenario.http.x.create
+  - id: scenario.protocols.http.x.create
     flow: feature.flows.x
     actor:
       anonymous: false
@@ -291,5 +291,45 @@ func TestRunScenarioIgnoresOptionalField(t *testing.T) {
 	report := runner.RunScenario(context.Background(), scenario)
 	if len(report.Steps) != 1 || len(report.Steps[0].Errors) != 0 {
 		t.Fatalf("errors: %+v", report.Steps)
+	}
+}
+
+func TestParseManifestPending(t *testing.T) {
+	manifest, err := ParseManifest([]byte(`scenarios:
+  - id: scenario.protocols.http.x.pending
+    pending: true
+    actor: { anonymous: true }
+    given: { clock: "2026-01-01T00:00:00Z", id_seq: [ 1 ], db: { } }
+    steps:
+      - id: step
+        operation: cap.protocols.http.x.get
+        http: { method: get, path: /x }
+        scenario:
+          then:
+            response: { status: 200 }
+            db: { added: { }, changed: { }, removed: { }, unchanged: strict }
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(manifest.Scenarios) != 1 || !manifest.Scenarios[0].Pending {
+		t.Fatalf("pending not parsed: %+v", manifest.Scenarios)
+	}
+}
+
+func TestBuildRequestFaults(t *testing.T) {
+	runner := &Runner{BaseURL: "http://api.test"}
+	scenario := Scenario{Actor: Actor{Anonymous: true}}
+	step := Step{
+		ID:     "step",
+		Faults: []string{"token.issue_invalid", "attachment.object_key_collision"},
+		HTTP:   HTTPInfo{Method: "post", Path: "/auth/login"},
+	}
+	req, err := runner.BuildRequest(context.Background(), scenario, step)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := req.Header.Get("X-Acceptance-Faults"); got != "token.issue_invalid,attachment.object_key_collision" {
+		t.Fatalf("faults header = %q", got)
 	}
 }

@@ -1,0 +1,146 @@
+# 协议层验收场景：operation → 请求/响应 → 表数据。
+
+id: scenario.protocols.http.unit
+summary: "协议层验收场景"
+schema_version: 1
+stability: draft
+do_not:
+  - "单位协议层场景只覆盖单位只读接口，不覆盖换算精度"
+
+scenarios:
+
+
+
+
+  - name: list_success_200
+    summary: "cap.protocols.http.unit.list 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.unit:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", dimension: "length", rate: null, symbol: null, step: 0, sort: 0, remark: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.unit.list
+        tables: [ scenario.tables.unit.list_units ]
+        when:
+          query:
+            dimension: length
+            offset: 0
+            limit: 20
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: get_success_200
+    summary: "cap.protocols.http.unit.get 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.unit:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", dimension: "length", rate: null, symbol: null, step: 0, sort: 0, remark: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.unit.get
+        tables: [ scenario.tables.unit.get_unit_by_code ]
+        when:
+          path:
+            code: sample_code
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: get_unit_not_found
+    summary: "cap.protocols.http.unit.get 反向 platform.errors.UNIT_NOT_FOUND（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.unit: [ ]
+    steps:
+      - id: step
+        dimension: negative
+        operation: cap.protocols.http.unit.get
+        tables: [ scenario.tables.unit.get_unit_by_code ]
+        when:
+          path:
+            code: sample_code
+        then:
+          error: "platform.errors.UNIT_NOT_FOUND"
+          response:
+            status: 404
+            body:
+              code: 9001
+              msg: "计量单位不存在"
+              data: null
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: list_children_success_200
+    summary: "cap.protocols.http.unit.list_children 200 正向用例（结构性；runner 待实现）"
+    pending: true
+    actor:
+      anonymous: false
+      account_id: 1001
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.unit:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", dimension: "length", rate: null, symbol: null, step: 0, sort: 0, remark: null }
+    steps:
+      - id: step
+        dimension: positive
+        operation: cap.protocols.http.unit.list_children
+        tables: [ scenario.tables.unit.list_unit_children ]
+        when:
+          path:
+            id: 1001
+          query:
+            offset: 0
+            limit: 20
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict

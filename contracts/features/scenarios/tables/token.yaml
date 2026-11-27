@@ -1,0 +1,210 @@
+# 数据层验收场景：固定 query 入参、期望返回与表数据变化。
+
+id: scenario.tables.token
+summary: "数据层验收场景"
+schema_version: 1
+stability: draft
+do_not:
+  - "令牌数据层场景只覆盖 token 表，不覆盖 JWT 签发策略"
+
+scenarios:
+
+
+
+  - name: create_token
+    summary: "CreateToken 数据层验收"
+    dimension: positive
+    query: data.queries.token.create_token
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.token: [ ]
+    input:
+      id: 1001
+      account_id: 1001
+      user_id: null
+      device_id: null
+      access_token_hash: "access-hash"
+      refresh_token_hash: "refresh-hash"
+      access_expire_at: 0
+      refresh_expire_at: 100
+    expect:
+      returns:
+        row: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: access-hash, refresh_token_hash: refresh-hash, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null}
+      db:
+        added:
+          data.tables.token:
+            - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: revoke_token
+    summary: "RevokeToken 数据层验收"
+    dimension: positive
+    query: data.queries.token.revoke_token
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    input:
+      refresh_token_hash: "refresh-hash"
+      revoked_at: 0
+      revoke_reason: 0
+      replaced_by_id: 1001
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.token:
+            - key: { id: 1001 }
+              set: { status: 1, revoked_at: 0, revoke_reason: 0, replaced_by_id: 1001 }
+        removed: { }
+        unchanged: strict
+
+  - name: revoke_tokens_by_account
+    summary: "RevokeTokensByAccount 数据层验收"
+    dimension: positive
+    query: data.queries.token.revoke_tokens_by_account
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    input:
+      account_id: 1001
+      revoked_at: 0
+      revoke_reason: 0
+      status: 1
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.token:
+            - key: { id: 1001 }
+              set: { status: 1, revoked_at: 0, revoke_reason: 0 }
+        removed: { }
+        unchanged: strict
+
+  - name: expire_tokens
+    summary: "ExpireTokens 数据层验收"
+    dimension: positive
+    query: data.queries.token.expire_tokens
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    input:
+      now: 0
+      status: 0
+      limit: 0
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.token:
+            - key: { id: 1001 }
+              set: { status: 1 }
+        removed: { }
+        unchanged: strict
+
+  - name: delete_expired_tokens
+    summary: "DeleteExpiredTokens 数据层验收"
+    dimension: positive
+    query: data.queries.token.delete_expired_tokens
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    input:
+      limit: 0
+    expect:
+      returns:
+        affected_rows: 1
+      db:
+        added: { }
+        changed:
+          data.tables.token:
+            - key: { id: 1001 }
+              set: { status: 1 }
+        removed: { }
+        unchanged: strict
+
+  - name: get_token_by_refresh
+    summary: "GetTokenByRefresh 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.token.get_token_by_refresh
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    input:
+      refresh_token_hash: "refresh-hash"
+    expect:
+      returns:
+        row: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: access-hash, refresh_token_hash: refresh-hash, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null}
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: get_token_by_access
+    summary: "GetTokenByAccess 正向用例（结构性；runner 待实现）"
+    dimension: positive
+    query: data.queries.token.get_token_by_access
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    input:
+      access_token_hash: "access-hash"
+    expect:
+      returns:
+        row: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: access-hash, refresh_token_hash: refresh-hash, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null}
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
+
+  - name: revoke_token_auth_token_invalid
+    summary: "RevokeToken 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
+    dimension: negative
+    query: data.queries.token.revoke_token
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.token:
+          - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "missing-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
+    input:
+      refresh_token_hash: "refresh-hash"
+      revoked_at: 0
+      revoke_reason: 0
+      replaced_by_id: 1001
+    expect:
+      error: "platform.errors.AUTH_TOKEN_INVALID"
+      db:
+        added: { }
+        changed: { }
+        removed: { }
+        unchanged: strict
