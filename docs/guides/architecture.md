@@ -105,7 +105,7 @@
 - [ ] `data/enums/<module>.yaml` → Go 常量 + TS union + entity 整数映射
 - [ ] `platform/errors/*.yaml` + `platform/security/permissions.yaml` → 两端常量
 - [ ] `platform/config/env.json` → `.env.example`（`gen-env.sh`）
-- [ ] `platform/design/tokens.json` → CSS variables（`@theme`）
+- [x] `_meta/_styles.yaml` → CSS variables / tokens / 样式指南 / 预览（`make gen-styles`）
 - [ ] `capabilities/{lifecycles,events}/**` + `features/flows/**` → 生命周期常量 / 状态常量 + 断言 + 测试骨架
 - [ ] `features/**` → 路由表 + 页面骨架 + 类型
 - [ ] 结构化依赖 → 按需生成 graph；`lineage.md` → `docs/contracts/generated/lineage.md`
@@ -688,7 +688,7 @@ description: 新增 API 端点的完整流程
 | env schema | Go/TS 各写一个测试：代码注册的 key 集合 == schema key 集合 |
 | 错误码 | 生成常量 + lint 禁止裸字符串错误码 |
 | 权限点 | 生成常量 + lint 禁止裸字符串 |
-| design tokens | 生成 CSS 变量 + stylelint 禁止裸色值 |
+| design styles | `_meta/_styles.yaml` 生成 CSS 变量与组件类；checker 校验 token/引用/主题/配方/覆盖率/对比度；stylelint 禁止裸色值（P7） |
 | 埋点事件 | 生成 TS 类型，未登记事件编译失败 |
 | 页面契约 | widget 必须来自注册表；动作/字段/数据/状态绑定与 layout 穷尽放置；四态缺一即校验失败 |
 | 架构分层 | linter 本身 |

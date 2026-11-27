@@ -1,0 +1,1341 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>样式契约预览 · 前端设计样式契约：原始令牌、语义角色、主题、组件配方、输入控件与无障碍约束。</title>
+<style>
+/* 预览内联样式：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成。 */
+:root {
+  --border-style-dashed: dashed;
+  --border-style-solid: solid;
+  --border-width-0: 0px;
+  --border-width-1: 1px;
+  --border-width-2: 2px;
+  --border-width-4: 4px;
+  --breakpoint-2xl: 1536px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-md: 768px;
+  --breakpoint-sm: 640px;
+  --breakpoint-xl: 1280px;
+  --palette-amber-100: #fef3c7;
+  --palette-amber-200: #fde68a;
+  --palette-amber-300: #fcd34d;
+  --palette-amber-400: #fbbf24;
+  --palette-amber-50: #fffbeb;
+  --palette-amber-500: #f59e0b;
+  --palette-amber-600: #d97706;
+  --palette-amber-700: #b45309;
+  --palette-amber-800: #92400e;
+  --palette-amber-900: #78350f;
+  --palette-amber-950: #451a03;
+  --palette-brand-100: #dbeafe;
+  --palette-brand-200: #bfdbfe;
+  --palette-brand-300: #93c5fd;
+  --palette-brand-400: #60a5fa;
+  --palette-brand-50: #eff6ff;
+  --palette-brand-500: #3b82f6;
+  --palette-brand-600: #2563eb;
+  --palette-brand-700: #1d4ed8;
+  --palette-brand-800: #1e40af;
+  --palette-brand-900: #1e3a8a;
+  --palette-brand-950: #172554;
+  --palette-cyan-400: #22d3ee;
+  --palette-cyan-600: #0891b2;
+  --palette-gray-400: #9ca3af;
+  --palette-gray-600: #4b5563;
+  --palette-green-100: #dcfce7;
+  --palette-green-200: #bbf7d0;
+  --palette-green-300: #86efac;
+  --palette-green-400: #4ade80;
+  --palette-green-50: #f0fdf4;
+  --palette-green-500: #22c55e;
+  --palette-green-600: #16a34a;
+  --palette-green-700: #15803d;
+  --palette-green-800: #166534;
+  --palette-green-900: #14532d;
+  --palette-green-950: #052e16;
+  --palette-neutral-0: #ffffff;
+  --palette-neutral-100: #f1f5f9;
+  --palette-neutral-200: #e2e8f0;
+  --palette-neutral-300: #cbd5e1;
+  --palette-neutral-400: #94a3b8;
+  --palette-neutral-50: #f8fafc;
+  --palette-neutral-500: #64748b;
+  --palette-neutral-600: #475569;
+  --palette-neutral-700: #334155;
+  --palette-neutral-800: #1e293b;
+  --palette-neutral-900: #0f172a;
+  --palette-neutral-950: #020617;
+  --palette-pink-400: #f472b6;
+  --palette-pink-600: #db2777;
+  --palette-red-100: #fee2e2;
+  --palette-red-200: #fecaca;
+  --palette-red-300: #fca5a5;
+  --palette-red-400: #f87171;
+  --palette-red-50: #fef2f2;
+  --palette-red-500: #ef4444;
+  --palette-red-600: #dc2626;
+  --palette-red-700: #b91c1c;
+  --palette-red-800: #991b1b;
+  --palette-red-900: #7f1d1d;
+  --palette-red-950: #450a0a;
+  --palette-scrim: #000000cc;
+  --palette-sky-100: #e0f2fe;
+  --palette-sky-200: #bae6fd;
+  --palette-sky-300: #7dd3fc;
+  --palette-sky-400: #38bdf8;
+  --palette-sky-50: #f0f9ff;
+  --palette-sky-500: #0ea5e9;
+  --palette-sky-600: #0284c7;
+  --palette-sky-700: #0369a1;
+  --palette-sky-800: #075985;
+  --palette-sky-900: #0c4a6e;
+  --palette-sky-950: #082f49;
+  --palette-transparent: #00000000;
+  --palette-violet-400: #a78bfa;
+  --palette-violet-600: #7c3aed;
+  --focus-offset: 2px;
+  --focus-width: 2px;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --leading-loose: 2;
+  --leading-none: 1;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.625;
+  --leading-snug: 1.375;
+  --leading-tight: 1.25;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-sm: 0.875rem;
+  --text-xl: 1.25rem;
+  --text-xs: 0.75rem;
+  --tracking-normal: 0em;
+  --tracking-tight: -0.025em;
+  --tracking-wide: 0.025em;
+  --font-weight-bold: 700;
+  --font-weight-medium: 500;
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --duration-base: 150ms;
+  --duration-fast: 100ms;
+  --duration-instant: 0ms;
+  --duration-moderate: 200ms;
+  --duration-slow: 300ms;
+  --duration-slower: 500ms;
+  --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
+  --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --ease-emphasized: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-linear: cubic-bezier(0, 0, 1, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --opacity-disabled: 0.5;
+  --opacity-ghost: 0.08;
+  --opacity-loading: 0.6;
+  --opacity-muted: 0.7;
+  --opacity-overlay: 0.4;
+  --radius-2xl: 16px;
+  --radius-badge: 9999px;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-dialog: 16px;
+  --radius-full: 9999px;
+  --radius-input: 8px;
+  --radius-lg: 8px;
+  --radius-md: 6px;
+  --radius-none: 0px;
+  --radius-sm: 4px;
+  --radius-xl: 12px;
+  --radius-xs: 2px;
+  --color-action-danger-bg: #dc2626;
+  --color-action-danger-bg-active: #991b1b;
+  --color-action-danger-bg-hover: #b91c1c;
+  --color-action-danger-border: #dc2626;
+  --color-action-danger-fg: #ffffff;
+  --color-action-disabled-bg: #f1f5f9;
+  --color-action-disabled-border: #e2e8f0;
+  --color-action-disabled-fg: #94a3b8;
+  --color-action-ghost-bg: #00000000;
+  --color-action-ghost-border: #00000000;
+  --color-action-ghost-fg: #1d4ed8;
+  --color-action-primary-bg: #2563eb;
+  --color-action-primary-bg-active: #1e40af;
+  --color-action-primary-bg-hover: #1d4ed8;
+  --color-action-primary-border: #2563eb;
+  --color-action-primary-fg: #ffffff;
+  --color-action-secondary-bg: #f1f5f9;
+  --color-action-secondary-bg-active: #cbd5e1;
+  --color-action-secondary-bg-hover: #e2e8f0;
+  --color-action-secondary-border: #e2e8f0;
+  --color-action-secondary-fg: #0f172a;
+  --color-border-danger: #dc2626;
+  --color-border-default: #e2e8f0;
+  --color-border-focus: #2563eb;
+  --color-border-strong: #64748b;
+  --color-border-subtle: #f1f5f9;
+  --color-border-success: #16a34a;
+  --color-chart-1: #2563eb;
+  --color-chart-2: #16a34a;
+  --color-chart-3: #d97706;
+  --color-chart-4: #dc2626;
+  --color-chart-5: #7c3aed;
+  --color-chart-6: #0891b2;
+  --color-chart-7: #db2777;
+  --color-chart-8: #4b5563;
+  --color-feedback-danger-bg: #fef2f2;
+  --color-feedback-danger-border: #fecaca;
+  --color-feedback-danger-fg: #b91c1c;
+  --color-feedback-info-bg: #f0f9ff;
+  --color-feedback-info-border: #bae6fd;
+  --color-feedback-info-fg: #0369a1;
+  --color-feedback-success-bg: #f0fdf4;
+  --color-feedback-success-border: #bbf7d0;
+  --color-feedback-success-fg: #15803d;
+  --color-feedback-warning-bg: #fffbeb;
+  --color-feedback-warning-border: #fde68a;
+  --color-feedback-warning-fg: #b45309;
+  --color-focus-ring: #2563eb;
+  --color-focus-ring-offset: #ffffff;
+  --color-overlay-scrim: #000000cc;
+  --color-selection-bg: #dbeafe;
+  --color-selection-fg: #1e3a8a;
+  --color-skeleton-base: #e2e8f0;
+  --color-skeleton-highlight: #f1f5f9;
+  --color-surface-canvas: #f8fafc;
+  --color-surface-default: #ffffff;
+  --color-surface-disabled: #f1f5f9;
+  --color-surface-inverse: #0f172a;
+  --color-surface-overlay: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-selected: #eff6ff;
+  --color-surface-subtle: #f1f5f9;
+  --color-surface-transparent: #00000000;
+  --color-text-danger: #b91c1c;
+  --color-text-default: #0f172a;
+  --color-text-disabled: #94a3b8;
+  --color-text-info: #0369a1;
+  --color-text-inverse: #ffffff;
+  --color-text-link: #1d4ed8;
+  --color-text-muted: #475569;
+  --color-text-on-action: #ffffff;
+  --color-text-subtle: #64748b;
+  --color-text-success: #15803d;
+  --color-text-warning: #b45309;
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.10), 0 2px 4px -2px rgb(0 0 0 / 0.10);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.10), 0 8px 10px -6px rgb(0 0 0 / 0.10);
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --size-avatar-lg: 40px;
+  --size-avatar-md: 32px;
+  --size-avatar-sm: 24px;
+  --size-container-dialog: 560px;
+  --size-container-form: 480px;
+  --size-container-page: 1440px;
+  --size-container-toast: 360px;
+  --size-container-wide: 1200px;
+  --size-control-lg: 40px;
+  --size-control-md: 32px;
+  --size-control-sm: 28px;
+  --size-control-xl: 48px;
+  --size-control-xs: 24px;
+  --size-full: 100%;
+  --size-icon-lg: 24px;
+  --size-icon-md: 20px;
+  --size-icon-sm: 16px;
+  --size-icon-xl: 32px;
+  --size-icon-xs: 12px;
+  --size-row-lg: 56px;
+  --size-row-md: 48px;
+  --size-row-sm: 40px;
+  --size-sidebar: 240px;
+  --size-skeleton-block: 96px;
+  --size-skeleton-button: 96px;
+  --size-skeleton-row: 40px;
+  --size-target-min: 24px;
+  --size-textarea-min: 96px;
+  --size-topbar: 56px;
+  --spacing-0: 0px;
+  --spacing-1: 4px;
+  --spacing-10: 40px;
+  --spacing-12: 48px;
+  --spacing-16: 64px;
+  --spacing-2: 8px;
+  --spacing-20: 80px;
+  --spacing-24: 96px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 20px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+  --spacing-card: 16px;
+  --spacing-field-gap: 6px;
+  --spacing-form-gap: 16px;
+  --spacing-inline: 8px;
+  --spacing-page-x: 24px;
+  --spacing-page-y: 24px;
+  --spacing-section: 32px;
+  --spacing-stack-md: 16px;
+  --spacing-stack-sm: 8px;
+  --z-base: 0;
+  --z-dropdown: 1000;
+  --z-modal: 1300;
+  --z-overlay: 1200;
+  --z-popover: 1400;
+  --z-sticky: 1100;
+  --z-toast: 1500;
+  --z-tooltip: 1600;
+}
+
+[data-theme="dark"] {
+  --color-action-danger-bg: #dc2626;
+  --color-action-danger-bg-active: #991b1b;
+  --color-action-danger-bg-hover: #b91c1c;
+  --color-action-danger-border: #dc2626;
+  --color-action-danger-fg: #ffffff;
+  --color-action-disabled-bg: #1e293b;
+  --color-action-disabled-border: #334155;
+  --color-action-disabled-fg: #475569;
+  --color-action-ghost-fg: #60a5fa;
+  --color-action-primary-bg: #60a5fa;
+  --color-action-primary-bg-active: #bfdbfe;
+  --color-action-primary-bg-hover: #93c5fd;
+  --color-action-primary-border: #60a5fa;
+  --color-action-primary-fg: #020617;
+  --color-action-secondary-bg: #1e293b;
+  --color-action-secondary-bg-active: #475569;
+  --color-action-secondary-bg-hover: #334155;
+  --color-action-secondary-border: #334155;
+  --color-action-secondary-fg: #f1f5f9;
+  --color-border-danger: #f87171;
+  --color-border-default: #334155;
+  --color-border-focus: #60a5fa;
+  --color-border-strong: #64748b;
+  --color-border-subtle: #1e293b;
+  --color-border-success: #4ade80;
+  --color-chart-1: #60a5fa;
+  --color-chart-2: #4ade80;
+  --color-chart-3: #fbbf24;
+  --color-chart-4: #f87171;
+  --color-chart-5: #a78bfa;
+  --color-chart-6: #22d3ee;
+  --color-chart-7: #f472b6;
+  --color-chart-8: #9ca3af;
+  --color-feedback-danger-bg: #450a0a;
+  --color-feedback-danger-border: #991b1b;
+  --color-feedback-danger-fg: #fca5a5;
+  --color-feedback-info-bg: #082f49;
+  --color-feedback-info-border: #075985;
+  --color-feedback-info-fg: #7dd3fc;
+  --color-feedback-success-bg: #052e16;
+  --color-feedback-success-border: #166534;
+  --color-feedback-success-fg: #86efac;
+  --color-feedback-warning-bg: #451a03;
+  --color-feedback-warning-border: #92400e;
+  --color-feedback-warning-fg: #fcd34d;
+  --color-focus-ring: #60a5fa;
+  --color-focus-ring-offset: #020617;
+  --color-selection-bg: #1e3a8a;
+  --color-selection-fg: #dbeafe;
+  --color-skeleton-base: #1e293b;
+  --color-skeleton-highlight: #334155;
+  --color-surface-canvas: #020617;
+  --color-surface-default: #0f172a;
+  --color-surface-disabled: #1e293b;
+  --color-surface-inverse: #f1f5f9;
+  --color-surface-overlay: #1e293b;
+  --color-surface-raised: #1e293b;
+  --color-surface-selected: #172554;
+  --color-surface-subtle: #1e293b;
+  --color-text-danger: #f87171;
+  --color-text-default: #f1f5f9;
+  --color-text-disabled: #475569;
+  --color-text-info: #38bdf8;
+  --color-text-inverse: #020617;
+  --color-text-link: #60a5fa;
+  --color-text-muted: #94a3b8;
+  --color-text-on-action: #020617;
+  --color-text-subtle: #94a3b8;
+  --color-text-success: #4ade80;
+  --color-text-warning: #fbbf24;
+}
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  :root { color-scheme: light; }
+  [data-theme="dark"] { color-scheme: dark; }
+  body {
+    margin: 0;
+    background-color: var(--color-surface-canvas);
+    color: var(--color-text-default);
+    font-family: var(--font-sans);
+    line-height: var(--leading-normal);
+  }
+  ::selection {
+    background-color: var(--color-selection-bg);
+    color: var(--color-selection-fg);
+  }
+  a:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+}
+
+@layer components {
+  .ui-text-body {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-regular);
+    letter-spacing: var(--tracking-normal);
+    line-height: var(--leading-normal);
+  }
+  .ui-text-body-sm {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-regular);
+    letter-spacing: var(--tracking-normal);
+    line-height: var(--leading-normal);
+  }
+  .ui-text-button {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-normal);
+    line-height: var(--leading-snug);
+  }
+  .ui-text-caption {
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-regular);
+    letter-spacing: var(--tracking-wide);
+    line-height: var(--leading-normal);
+  }
+  .ui-text-code {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-regular);
+    letter-spacing: var(--tracking-normal);
+    line-height: var(--leading-normal);
+  }
+  .ui-text-display {
+    font-size: var(--text-4xl);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-tight);
+  }
+  .ui-text-heading-1 {
+    font-size: var(--text-3xl);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-tight);
+  }
+  .ui-text-heading-2 {
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-normal);
+    line-height: var(--leading-snug);
+  }
+  .ui-text-heading-3 {
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-normal);
+    line-height: var(--leading-snug);
+  }
+  .ui-text-label {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-normal);
+    line-height: var(--leading-snug);
+  }
+  .ui-render-badge {
+    align-items: center;
+    background-color: var(--color-surface-subtle);
+    display: inline-flex;
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-default);
+    padding-inline: var(--spacing-2);
+    padding-block: var(--spacing-1);
+    border-radius: var(--radius-badge);
+  }
+  .ui-render-boolean {
+    align-items: center;
+    display: inline-flex;
+    font-size: var(--text-sm);
+    color: var(--color-text-default);
+    gap: var(--spacing-1);
+  }
+  .ui-render-code {
+    background-color: var(--color-surface-subtle);
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--color-text-default);
+    padding-inline: var(--spacing-1);
+    padding-block: var(--spacing-0);
+    border-radius: var(--radius-xs);
+  }
+  .ui-render-date {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .ui-render-heading {
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-default);
+    line-height: var(--leading-snug);
+  }
+  .ui-render-link {
+    cursor: pointer;
+    font-size: var(--text-sm);
+    color: var(--color-text-link);
+    text-decoration: underline;
+  }
+  .ui-render-relative_time {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .ui-render-text {
+    font-size: var(--text-sm);
+    color: var(--color-text-default);
+  }
+  .ui-checkbox {
+    accent-color: var(--color-action-primary-bg);
+    background-color: var(--color-surface-default);
+    border-color: var(--color-border-default);
+    border-style: var(--border-style-solid);
+    border-width: var(--border-width-1);
+    cursor: pointer;
+    display: inline-block;
+    color: var(--color-text-on-action);
+    height: var(--size-control-xs);
+    border-radius: var(--radius-xs);
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    width: var(--size-control-xs);
+  }
+  .ui-checkbox:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-checkbox:disabled, .ui-checkbox[aria-disabled="true"] {
+    background-color: var(--color-surface-disabled);
+    border-color: var(--color-border-subtle);
+    cursor: not-allowed;
+    opacity: var(--opacity-disabled);
+  }
+  .ui-checkbox:checked, .ui-checkbox[aria-checked="true"] {
+    background-color: var(--color-action-primary-bg);
+    border-color: var(--color-action-primary-border);
+    color: var(--color-action-primary-fg);
+  }
+  .ui-checkbox:hover {
+    border-color: var(--color-border-strong);
+  }
+  .ui-input {
+    background-color: var(--color-surface-default);
+    border-color: var(--color-border-default);
+    border-style: var(--border-style-solid);
+    border-width: var(--border-width-1);
+    cursor: text;
+    display: block;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-text-default);
+    line-height: var(--leading-normal);
+    min-height: var(--size-control-md);
+    padding-inline: var(--spacing-3);
+    padding-block: var(--spacing-2);
+    border-radius: var(--radius-input);
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    width: var(--size-full);
+  }
+  .ui-input:focus-visible {
+    border-color: var(--color-border-focus);
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-input:disabled, .ui-input[aria-disabled="true"] {
+    background-color: var(--color-surface-disabled);
+    border-color: var(--color-border-subtle);
+    cursor: not-allowed;
+    color: var(--color-text-disabled);
+    opacity: var(--opacity-disabled);
+  }
+  .ui-input:hover {
+    border-color: var(--color-border-strong);
+  }
+  .ui-input[aria-invalid="true"] {
+    border-color: var(--color-border-danger);
+    outline-color: var(--color-border-danger);
+  }
+  .ui-radio {
+    accent-color: var(--color-action-primary-bg);
+    background-color: var(--color-surface-default);
+    border-color: var(--color-border-default);
+    border-style: var(--border-style-solid);
+    border-width: var(--border-width-1);
+    cursor: pointer;
+    display: inline-block;
+    color: var(--color-text-on-action);
+    height: var(--size-control-xs);
+    border-radius: var(--radius-full);
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    width: var(--size-control-xs);
+  }
+  .ui-radio:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-radio:disabled, .ui-radio[aria-disabled="true"] {
+    background-color: var(--color-surface-disabled);
+    border-color: var(--color-border-subtle);
+    cursor: not-allowed;
+    opacity: var(--opacity-disabled);
+  }
+  .ui-radio:checked, .ui-radio[aria-checked="true"] {
+    background-color: var(--color-action-primary-bg);
+    border-color: var(--color-action-primary-border);
+    color: var(--color-action-primary-fg);
+  }
+  .ui-radio:hover {
+    border-color: var(--color-border-strong);
+  }
+  .ui-select {
+    background-color: var(--color-surface-default);
+    border-color: var(--color-border-default);
+    border-style: var(--border-style-solid);
+    border-width: var(--border-width-1);
+    cursor: pointer;
+    display: block;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-text-default);
+    line-height: var(--leading-normal);
+    min-height: var(--size-control-md);
+    padding-inline: var(--spacing-3);
+    padding-block: var(--spacing-2);
+    border-radius: var(--radius-input);
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    width: var(--size-full);
+  }
+  .ui-select:focus-visible {
+    border-color: var(--color-border-focus);
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-select:disabled, .ui-select[aria-disabled="true"] {
+    background-color: var(--color-surface-disabled);
+    border-color: var(--color-border-subtle);
+    cursor: not-allowed;
+    color: var(--color-text-disabled);
+    opacity: var(--opacity-disabled);
+  }
+  .ui-select:hover {
+    border-color: var(--color-border-strong);
+  }
+  .ui-select[aria-invalid="true"] {
+    border-color: var(--color-border-danger);
+    outline-color: var(--color-border-danger);
+  }
+  .ui-textarea {
+    background-color: var(--color-surface-default);
+    border-color: var(--color-border-default);
+    border-style: var(--border-style-solid);
+    border-width: var(--border-width-1);
+    cursor: text;
+    display: block;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-text-default);
+    line-height: var(--leading-normal);
+    min-height: var(--size-textarea-min);
+    padding-inline: var(--spacing-3);
+    padding-block: var(--spacing-2);
+    border-radius: var(--radius-input);
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    width: var(--size-full);
+  }
+  .ui-textarea:focus-visible {
+    border-color: var(--color-border-focus);
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-textarea:disabled, .ui-textarea[aria-disabled="true"] {
+    background-color: var(--color-surface-disabled);
+    border-color: var(--color-border-subtle);
+    cursor: not-allowed;
+    color: var(--color-text-disabled);
+    opacity: var(--opacity-disabled);
+  }
+  .ui-textarea:hover {
+    border-color: var(--color-border-strong);
+  }
+  .ui-textarea[aria-invalid="true"] {
+    border-color: var(--color-border-danger);
+    outline-color: var(--color-border-danger);
+  }
+  .ui-alert {
+    background-color: var(--color-surface-subtle);
+    border-color: var(--color-border-default);
+    border-style: var(--border-style-solid);
+    border-width: var(--border-width-1);
+    font-size: var(--text-sm);
+    color: var(--color-text-default);
+    line-height: var(--leading-normal);
+    padding-inline: var(--spacing-4);
+    padding-block: var(--spacing-3);
+    border-radius: var(--radius-md);
+  }
+  .ui-alert--error {
+    background-color: var(--color-feedback-danger-bg);
+    border-color: var(--color-feedback-danger-border);
+    color: var(--color-feedback-danger-fg);
+  }
+  .ui-alert--forbidden {
+    background-color: var(--color-feedback-warning-bg);
+    border-color: var(--color-feedback-warning-border);
+    color: var(--color-feedback-warning-fg);
+  }
+  .ui-alert--info {
+    background-color: var(--color-feedback-info-bg);
+    border-color: var(--color-feedback-info-border);
+    color: var(--color-feedback-info-fg);
+  }
+  .ui-button {
+    align-items: center;
+    border-style: var(--border-style-solid);
+    border-width: var(--border-width-1);
+    cursor: pointer;
+    display: inline-flex;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    gap: var(--spacing-2);
+    justify-content: center;
+    line-height: var(--leading-snug);
+    min-height: var(--size-control-md);
+    padding-inline: var(--spacing-4);
+    padding-block: var(--spacing-2);
+    border-radius: var(--radius-control);
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+  .ui-button--lg {
+    font-size: var(--text-base);
+    min-height: var(--size-control-lg);
+    padding-inline: var(--spacing-5);
+    padding-block: var(--spacing-3);
+  }
+  .ui-button--md {
+    font-size: var(--text-sm);
+    min-height: var(--size-control-md);
+    padding-inline: var(--spacing-4);
+    padding-block: var(--spacing-2);
+  }
+  .ui-button--sm {
+    font-size: var(--text-xs);
+    min-height: var(--size-control-sm);
+    padding-inline: var(--spacing-3);
+    padding-block: var(--spacing-1);
+  }
+  .ui-button--danger {
+    background-color: var(--color-action-danger-bg);
+    border-color: var(--color-action-danger-border);
+    color: var(--color-action-danger-fg);
+  }
+  .ui-button--danger:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-button--danger:disabled, .ui-button--danger[aria-disabled="true"] {
+    background-color: var(--color-action-disabled-bg);
+    border-color: var(--color-action-disabled-border);
+    cursor: not-allowed;
+    color: var(--color-action-disabled-fg);
+    opacity: var(--opacity-disabled);
+  }
+  .ui-button--danger:active {
+    background-color: var(--color-action-danger-bg-active);
+  }
+  .ui-button--danger:hover {
+    background-color: var(--color-action-danger-bg-hover);
+  }
+  .ui-button--default {
+    background-color: var(--color-surface-default);
+    border-color: var(--color-border-default);
+    color: var(--color-text-default);
+  }
+  .ui-button--default:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-button--default:disabled, .ui-button--default[aria-disabled="true"] {
+    background-color: var(--color-action-disabled-bg);
+    border-color: var(--color-action-disabled-border);
+    cursor: not-allowed;
+    color: var(--color-action-disabled-fg);
+    opacity: var(--opacity-disabled);
+  }
+  .ui-button--default:active {
+    background-color: var(--color-surface-selected);
+  }
+  .ui-button--default:hover {
+    background-color: var(--color-surface-subtle);
+  }
+  .ui-button--ghost {
+    background-color: var(--color-action-ghost-bg);
+    border-color: var(--color-action-ghost-border);
+    color: var(--color-action-ghost-fg);
+  }
+  .ui-button--ghost:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-button--ghost:disabled, .ui-button--ghost[aria-disabled="true"] {
+    background-color: var(--color-action-disabled-bg);
+    border-color: var(--color-action-disabled-border);
+    cursor: not-allowed;
+    color: var(--color-action-disabled-fg);
+    opacity: var(--opacity-disabled);
+  }
+  .ui-button--ghost:active {
+    background-color: var(--color-surface-selected);
+  }
+  .ui-button--ghost:hover {
+    background-color: var(--color-surface-subtle);
+  }
+  .ui-button--primary {
+    background-color: var(--color-action-primary-bg);
+    border-color: var(--color-action-primary-border);
+    color: var(--color-action-primary-fg);
+  }
+  .ui-button--primary:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-button--primary:disabled, .ui-button--primary[aria-disabled="true"] {
+    background-color: var(--color-action-disabled-bg);
+    border-color: var(--color-action-disabled-border);
+    cursor: not-allowed;
+    color: var(--color-action-disabled-fg);
+    opacity: var(--opacity-disabled);
+  }
+  .ui-button--primary:active {
+    background-color: var(--color-action-primary-bg-active);
+  }
+  .ui-button--primary:hover {
+    background-color: var(--color-action-primary-bg-hover);
+  }
+  .ui-button--secondary {
+    background-color: var(--color-action-secondary-bg);
+    border-color: var(--color-action-secondary-border);
+    color: var(--color-action-secondary-fg);
+  }
+  .ui-button--secondary:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-button--secondary:disabled, .ui-button--secondary[aria-disabled="true"] {
+    background-color: var(--color-action-disabled-bg);
+    border-color: var(--color-action-disabled-border);
+    cursor: not-allowed;
+    color: var(--color-action-disabled-fg);
+    opacity: var(--opacity-disabled);
+  }
+  .ui-button--secondary:active {
+    background-color: var(--color-action-secondary-bg-active);
+  }
+  .ui-button--secondary:hover {
+    background-color: var(--color-action-secondary-bg-hover);
+  }
+  .ui-copy {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+  }
+  .ui-copy--default {
+    color: var(--color-text-default);
+  }
+  .ui-copy--muted {
+    color: var(--color-text-muted);
+  }
+  .ui-detail {
+    display: grid;
+    font-size: var(--text-sm);
+    color: var(--color-text-default);
+    gap: var(--spacing-stack-sm);
+  }
+  .ui-detail--card {
+    background-color: var(--color-surface-default);
+    border-color: var(--color-border-default);
+    border-style: var(--border-style-solid);
+    border-width: var(--border-width-1);
+    padding-inline: var(--spacing-card);
+    padding-block: var(--spacing-card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+  }
+  .ui-dialog {
+    background-color: var(--color-surface-overlay);
+    border-color: var(--color-border-default);
+    border-style: var(--border-style-solid);
+    border-width: var(--border-width-1);
+    color: var(--color-text-default);
+    max-width: var(--size-container-dialog);
+    padding-inline: var(--spacing-6);
+    padding-block: var(--spacing-6);
+    border-radius: var(--radius-dialog);
+    box-shadow: var(--shadow-xl);
+    width: var(--size-full);
+  }
+  .ui-dialog--modal {
+    box-shadow: var(--shadow-xl);
+  }
+  .ui-dialog footer {
+    display: flex;
+    gap: var(--spacing-2);
+    justify-content: flex-end;
+    margin-top: var(--spacing-4);
+  }
+  .ui-dialog header {
+    margin-bottom: var(--spacing-2);
+  }
+  .ui-empty_state {
+    display: grid;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    gap: var(--spacing-stack-sm);
+    justify-content: center;
+    padding-inline: var(--spacing-8);
+    padding-block: var(--spacing-8);
+    text-align: center;
+  }
+  .ui-field {
+    display: grid;
+    font-size: var(--text-sm);
+    gap: var(--spacing-field-gap);
+  }
+  .ui-field--inline {
+    align-items: center;
+    display: flex;
+    gap: var(--spacing-inline);
+  }
+  .ui-filters {
+    align-items: flex-end;
+    display: flex;
+    gap: var(--spacing-inline);
+    padding-block: var(--spacing-3);
+  }
+  .ui-form {
+    display: grid;
+    gap: var(--spacing-form-gap);
+    max-width: var(--size-container-form);
+  }
+  .ui-form--dialog {
+    gap: var(--spacing-2);
+    max-width: var(--size-full);
+  }
+  .ui-form--inline {
+    align-items: flex-end;
+    display: flex;
+    gap: var(--spacing-2);
+    max-width: var(--size-full);
+  }
+  .ui-page {
+    background-color: var(--color-surface-canvas);
+    display: block;
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    color: var(--color-text-default);
+    line-height: var(--leading-normal);
+    min-height: var(--size-full);
+  }
+  .ui-pagination {
+    align-items: center;
+    display: flex;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    gap: var(--spacing-1);
+  }
+  .ui-pagination--default:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-pagination--default:disabled, .ui-pagination--default[aria-disabled="true"] {
+    cursor: not-allowed;
+    color: var(--color-text-disabled);
+    opacity: var(--opacity-disabled);
+  }
+  .ui-pagination a, .ui-pagination button {
+    align-items: center;
+    display: inline-flex;
+    color: var(--color-text-muted);
+    justify-content: center;
+    min-height: var(--size-control-sm);
+    min-width: var(--size-control-sm);
+    padding-inline: var(--spacing-2);
+    padding-block: var(--spacing-1);
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+  }
+  .ui-pagination a:focus-visible, .ui-pagination button:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-pagination a:hover, .ui-pagination button:hover {
+    background-color: var(--color-surface-subtle);
+    color: var(--color-text-default);
+  }
+  .ui-pagination a[aria-selected="true"], .ui-pagination button[aria-selected="true"] {
+    background-color: var(--color-surface-selected);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-default);
+  }
+  .ui-section {
+    background-color: var(--color-surface-transparent);
+    display: block;
+    color: var(--color-text-default);
+  }
+  .ui-section--aside {
+    background-color: var(--color-surface-default);
+    border-right-color: var(--color-border-default);
+    border-right-width: var(--border-width-1);
+    border-right-style: solid;
+    padding-inline: var(--spacing-4);
+    width: var(--size-sidebar);
+  }
+  .ui-section--card {
+    background-color: var(--color-surface-default);
+    border-color: var(--color-border-default);
+    border-style: var(--border-style-solid);
+    border-width: var(--border-width-1);
+    padding-inline: var(--spacing-card);
+    padding-block: var(--spacing-card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+  }
+  .ui-section--footer {
+    border-top-color: var(--color-border-default);
+    border-top-width: var(--border-width-1);
+    border-top-style: solid;
+    padding-block: var(--spacing-3);
+  }
+  .ui-section--header {
+    background-color: var(--color-surface-default);
+    border-bottom-color: var(--color-border-default);
+    border-bottom-width: var(--border-width-1);
+    border-bottom-style: solid;
+    padding-block: var(--spacing-3);
+  }
+  .ui-section--toolbar {
+    align-items: center;
+    background-color: var(--color-surface-default);
+    display: flex;
+    gap: var(--spacing-2);
+    padding-block: var(--spacing-2);
+  }
+  .ui-skeleton {
+    background-color: var(--color-skeleton-base);
+    border-radius: var(--radius-control);
+  }
+  .ui-skeleton--button {
+    height: var(--size-control-md);
+    width: var(--size-skeleton-button);
+  }
+  .ui-skeleton--default {
+    height: var(--size-control-md);
+  }
+  .ui-skeleton--detail {
+    height: var(--size-skeleton-block);
+    border-radius: var(--radius-sm);
+  }
+  .ui-skeleton--table {
+    height: var(--size-skeleton-row);
+    border-radius: var(--radius-sm);
+  }
+  .ui-table {
+    background-color: var(--color-surface-default);
+    border-collapse: collapse;
+    border-color: var(--color-border-default);
+    border-style: var(--border-style-solid);
+    border-width: var(--border-width-1);
+    display: table;
+    font-size: var(--text-sm);
+    color: var(--color-text-default);
+    line-height: var(--leading-snug);
+    border-radius: var(--radius-card);
+    width: var(--size-full);
+  }
+  .ui-table--compact {
+    font-size: var(--text-xs);
+  }
+  .ui-table--compact:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-table--default:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+    outline-width: var(--focus-width);
+    outline-style: solid;
+  }
+  .ui-table th, .ui-table td {
+    border-bottom-color: var(--color-border-default);
+    border-bottom-width: var(--border-width-1);
+    border-bottom-style: solid;
+    padding-inline: var(--spacing-3);
+    padding-block: var(--spacing-2);
+  }
+  .ui-table thead th {
+    background-color: var(--color-surface-subtle);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-muted);
+  }
+  .ui-table tbody tr:hover {
+    background-color: var(--color-surface-subtle);
+  }
+  .ui-table tbody tr[aria-selected="true"] {
+    background-color: var(--color-surface-selected);
+  }
+  .ui-toast {
+    background-color: var(--color-surface-overlay);
+    border-color: var(--color-border-default);
+    border-style: var(--border-style-solid);
+    border-width: var(--border-width-1);
+    font-size: var(--text-sm);
+    color: var(--color-text-default);
+    max-width: var(--size-container-toast);
+    padding-inline: var(--spacing-4);
+    padding-block: var(--spacing-3);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-lg);
+  }
+  .ui-toast--error {
+    background-color: var(--color-feedback-danger-bg);
+    border-color: var(--color-feedback-danger-border);
+    color: var(--color-feedback-danger-fg);
+  }
+  .ui-toast--success {
+    background-color: var(--color-feedback-success-bg);
+    border-color: var(--color-feedback-success-border);
+    color: var(--color-feedback-success-fg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+  }
+}
+
+.preview-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-4); padding: var(--spacing-3) var(--spacing-page-x); border-bottom: var(--border-width-1) solid var(--color-border-default); background: var(--color-surface-default); position: sticky; top: 0; z-index: var(--z-sticky); }
+.preview-main { max-width: var(--size-container-page); margin: 0 auto; padding: var(--spacing-page-y) var(--spacing-page-x); }
+.preview-section { display: grid; gap: var(--spacing-stack-md); padding-block: var(--spacing-section); border-bottom: var(--border-width-1) solid var(--color-border-subtle); }
+.preview-section:last-child { border-bottom: 0; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2); }
+.stack, .form-grid { display: grid; gap: var(--spacing-form-gap); }
+.form-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: end; }
+.swatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--spacing-2); }
+.swatch { display: flex; align-items: center; gap: var(--spacing-2); font-size: var(--text-xs); }
+.swatch-chip { width: 28px; height: 28px; border-radius: var(--radius-sm); border: var(--border-width-1) solid var(--color-border-default); }
+.skeleton-stack { display: grid; gap: var(--spacing-2); max-width: 420px; }
+.ui-pagination a { padding: var(--spacing-1) var(--spacing-2); border-radius: var(--radius-sm); text-decoration: none; }
+</style>
+</head>
+<body>
+<header class="preview-bar"><div><strong>样式契约预览</strong><span class="ui-text-caption"> 由 _meta/_styles.yaml 生成</span></div><button class="ui-button ui-button--secondary ui-button--sm" id="theme-toggle" type="button">切换主题</button></header>
+<main class="ui-page preview-main">
+<section class="preview-section"><h1 class="ui-text-display">Design styles</h1><p class="ui-text-body-sm" style="color: var(--color-text-muted); max-width: 60ch;">这一页由样式契约生成：颜色、排版、按钮、输入、表格、反馈、动效与无障碍要求都来自同一份令牌与配方。页面本身不写样式。</p></section>
+<section class="preview-section"><h2 class="ui-text-heading-2">语义颜色</h2><div class="swatch-grid">
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-danger-bg)"></span><code>action.danger.bg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-danger-bg-active)"></span><code>action.danger.bg-active</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-danger-bg-hover)"></span><code>action.danger.bg-hover</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-danger-border)"></span><code>action.danger.border</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-danger-fg)"></span><code>action.danger.fg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-disabled-bg)"></span><code>action.disabled.bg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-disabled-border)"></span><code>action.disabled.border</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-disabled-fg)"></span><code>action.disabled.fg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-ghost-bg)"></span><code>action.ghost.bg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-ghost-border)"></span><code>action.ghost.border</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-ghost-fg)"></span><code>action.ghost.fg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-primary-bg)"></span><code>action.primary.bg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-primary-bg-active)"></span><code>action.primary.bg-active</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-primary-bg-hover)"></span><code>action.primary.bg-hover</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-primary-border)"></span><code>action.primary.border</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-primary-fg)"></span><code>action.primary.fg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-secondary-bg)"></span><code>action.secondary.bg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-secondary-bg-active)"></span><code>action.secondary.bg-active</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-secondary-bg-hover)"></span><code>action.secondary.bg-hover</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-secondary-border)"></span><code>action.secondary.border</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-action-secondary-fg)"></span><code>action.secondary.fg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-border-danger)"></span><code>border.danger</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-border-default)"></span><code>border.default</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-border-focus)"></span><code>border.focus</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-border-strong)"></span><code>border.strong</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-border-subtle)"></span><code>border.subtle</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-border-success)"></span><code>border.success</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-chart-1)"></span><code>chart.1</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-chart-2)"></span><code>chart.2</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-chart-3)"></span><code>chart.3</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-chart-4)"></span><code>chart.4</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-chart-5)"></span><code>chart.5</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-chart-6)"></span><code>chart.6</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-chart-7)"></span><code>chart.7</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-chart-8)"></span><code>chart.8</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-feedback-danger-bg)"></span><code>feedback.danger.bg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-feedback-danger-border)"></span><code>feedback.danger.border</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-feedback-danger-fg)"></span><code>feedback.danger.fg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-feedback-info-bg)"></span><code>feedback.info.bg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-feedback-info-border)"></span><code>feedback.info.border</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-feedback-info-fg)"></span><code>feedback.info.fg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-feedback-success-bg)"></span><code>feedback.success.bg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-feedback-success-border)"></span><code>feedback.success.border</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-feedback-success-fg)"></span><code>feedback.success.fg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-feedback-warning-bg)"></span><code>feedback.warning.bg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-feedback-warning-border)"></span><code>feedback.warning.border</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-feedback-warning-fg)"></span><code>feedback.warning.fg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-focus-ring)"></span><code>focus.ring</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-focus-ring-offset)"></span><code>focus.ring-offset</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-overlay-scrim)"></span><code>overlay.scrim</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-selection-bg)"></span><code>selection.bg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-selection-fg)"></span><code>selection.fg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-skeleton-base)"></span><code>skeleton.base</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-skeleton-highlight)"></span><code>skeleton.highlight</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-surface-canvas)"></span><code>surface.canvas</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-surface-default)"></span><code>surface.default</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-surface-disabled)"></span><code>surface.disabled</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-surface-inverse)"></span><code>surface.inverse</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-surface-overlay)"></span><code>surface.overlay</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-surface-raised)"></span><code>surface.raised</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-surface-selected)"></span><code>surface.selected</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-surface-subtle)"></span><code>surface.subtle</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-text-danger)"></span><code>text.danger</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-text-default)"></span><code>text.default</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-text-disabled)"></span><code>text.disabled</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-text-info)"></span><code>text.info</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-text-inverse)"></span><code>text.inverse</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-text-link)"></span><code>text.link</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-text-muted)"></span><code>text.muted</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-text-on-action)"></span><code>text.on-action</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-text-subtle)"></span><code>text.subtle</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-text-success)"></span><code>text.success</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--color-text-warning)"></span><code>text.warning</code></div>
+</div></section>
+<section class="preview-section"><h2 class="ui-text-heading-2">排版</h2>
+<p class="ui-text-display">display · 设计系统是产品的语法</p>
+<p class="ui-text-heading-1">heading-1 · 设计系统是产品的语法</p>
+<p class="ui-text-heading-2">heading-2 · 设计系统是产品的语法</p>
+<p class="ui-text-heading-3">heading-3 · 设计系统是产品的语法</p>
+<p class="ui-text-body">body · 设计系统是产品的语法</p>
+<p class="ui-text-body-sm">body-sm · 设计系统是产品的语法</p>
+<p class="ui-text-label">label · 设计系统是产品的语法</p>
+<p class="ui-text-caption">caption · 设计系统是产品的语法</p>
+<p class="ui-text-code">code · 设计系统是产品的语法</p>
+</section>
+<section class="preview-section"><h2 class="ui-text-heading-2">按钮</h2><div class="row">
+<button class="ui-button ui-button--default ui-button--sm" type="button">default / sm</button>
+<button class="ui-button ui-button--default ui-button--md" type="button">default / md</button>
+<button class="ui-button ui-button--default ui-button--lg" type="button">default / lg</button>
+<button class="ui-button ui-button--primary ui-button--sm" type="button">primary / sm</button>
+<button class="ui-button ui-button--primary ui-button--md" type="button">primary / md</button>
+<button class="ui-button ui-button--primary ui-button--lg" type="button">primary / lg</button>
+<button class="ui-button ui-button--secondary ui-button--sm" type="button">secondary / sm</button>
+<button class="ui-button ui-button--secondary ui-button--md" type="button">secondary / md</button>
+<button class="ui-button ui-button--secondary ui-button--lg" type="button">secondary / lg</button>
+<button class="ui-button ui-button--danger ui-button--sm" type="button">danger / sm</button>
+<button class="ui-button ui-button--danger ui-button--md" type="button">danger / md</button>
+<button class="ui-button ui-button--danger ui-button--lg" type="button">danger / lg</button>
+<button class="ui-button ui-button--ghost ui-button--sm" type="button">ghost / sm</button>
+<button class="ui-button ui-button--ghost ui-button--md" type="button">ghost / md</button>
+<button class="ui-button ui-button--ghost ui-button--lg" type="button">ghost / lg</button>
+</div><div class="row" style="margin-top: var(--spacing-3);"><button class="ui-button ui-button--primary ui-button--md" type="button" disabled>disabled</button>
+<button class="ui-button ui-button--primary ui-button--md" type="button" aria-disabled="true">aria-disabled</button>
+</div></section>
+<section class="preview-section"><h2 class="ui-text-heading-2">输入</h2><div class="form-grid">
+<label class="ui-field ui-field--default"><span class="ui-text-label">文本</span><input class="ui-input" placeholder="请输入"></label>
+<label class="ui-field ui-field--default"><span class="ui-text-label">无效</span><input class="ui-input" aria-invalid="true" value="必填"></label>
+<label class="ui-field ui-field--default"><span class="ui-text-label">禁用</span><input class="ui-input" disabled value="不可编辑"></label>
+<label class="ui-field ui-field--default"><span class="ui-text-label">选择</span><select class="ui-select"><option>选项 A</option><option>选项 B</option></select></label>
+<label class="ui-field ui-field--default"><span class="ui-text-label">多行</span><textarea class="ui-textarea" rows="3"></textarea></label>
+<label class="ui-field ui-field--inline"><input class="ui-checkbox" type="checkbox" checked><span class="ui-text-label">复选框</span></label>
+<label class="ui-field ui-field--inline"><input class="ui-radio" type="radio" name="r" checked><span class="ui-text-label">单选框</span></label>
+</div></section>
+<section class="preview-section"><h2 class="ui-text-heading-2">字段渲染</h2><div class="row">
+<span class="ui-render-badge">启用</span>
+<span class="ui-render-boolean">是</span>
+<code class="ui-render-code">npm run build</code>
+<span class="ui-render-date">2026-11-27</span>
+<span class="ui-render-heading">标题</span>
+<a class="ui-render-link" href="#">链接</a>
+<span class="ui-render-relative_time">3 分钟前</span>
+<span class="ui-render-text">文本</span>
+</div></section>
+<section class="preview-section"><h2 class="ui-text-heading-2">数据展示</h2>
+<table class="ui-table ui-table--default"><thead><tr><th>名称</th><th>状态</th><th>更新时间</th></tr></thead><tbody><tr><td>示例条目</td><td>启用</td><td>2026-11-27</td></tr><tr><td>另一条</td><td>停用</td><td>2026-11-26</td></tr></tbody></table>
+<div class="ui-pagination ui-pagination--default"><a href="#" aria-selected="true">1</a><a href="#">2</a><a href="#">3</a></div>
+<div class="ui-empty_state ui-empty_state--default"><strong class="ui-text-heading-3">暂无数据</strong><span class="ui-text-body-sm">创建第一条记录后，这里会显示列表。</span></div>
+<div class="skeleton-stack"><div class="ui-skeleton ui-skeleton--default"></div><div class="ui-skeleton ui-skeleton--table"></div><div class="ui-skeleton ui-skeleton--detail"></div></div>
+</section>
+<section class="preview-section"><h2 class="ui-text-heading-2">容器与组合</h2>
+<div class="row" style="align-items: stretch;"><div class="ui-section ui-section--card" style="flex: 1; min-width: 260px;"><h3 class="ui-text-heading-3">卡片</h3><div class="ui-detail ui-detail--default" style="margin-top: var(--spacing-3);"><div><span class="ui-text-label">名称</span><div class="ui-text-body-sm">示例条目</div></div><div><span class="ui-text-label">状态</span><div class="ui-text-body-sm">启用</div></div><div><span class="ui-text-label">更新时间</span><div class="ui-text-body-sm">2026-11-27</div></div></div></div><div class="ui-section ui-section--card" style="flex: 1; min-width: 260px;"><h3 class="ui-text-heading-3">表单</h3><form class="ui-form ui-form--inline" style="margin-top: var(--spacing-3);"><label class="ui-field ui-field--default" style="flex: 1;"><span class="ui-text-label">关键词</span><input class="ui-input" placeholder="搜索"></label><button class="ui-button ui-button--secondary ui-button--md" type="button">筛选</button></form><p class="ui-copy ui-copy--muted" style="margin-top: var(--spacing-3);">Muted copy：辅助说明不抢主信息。</p></div></div>
+<div class="ui-filters ui-filters--default"><label class="ui-field ui-field--default"><span class="ui-text-label">角色</span><select class="ui-select"><option>全部</option><option>管理员</option></select></label><label class="ui-field ui-field--default"><span class="ui-text-label">状态</span><select class="ui-select"><option>全部</option><option>启用</option></select></label><button class="ui-button ui-button--primary ui-button--md" type="button">应用</button></div>
+<div class="ui-dialog ui-dialog--modal"><header><h3 class="ui-text-heading-3">确认操作</h3></header><p class="ui-text-body-sm" style="color: var(--color-text-muted); margin: var(--spacing-2) 0 var(--spacing-4);">此操作会立即生效，请确认。</p><footer><button class="ui-button ui-button--secondary ui-button--md" type="button">取消</button><button class="ui-button ui-button--danger ui-button--md" type="button">确认</button></footer></div>
+</section>
+<section class="preview-section"><h2 class="ui-text-heading-2">反馈</h2><div class="stack">
+<div class="ui-alert ui-alert--info">信息：这是一条信息提示。</div>
+<div class="ui-alert ui-alert--error">错误：保存失败，请重试。</div>
+<div class="ui-alert ui-alert--forbidden">权限不足：请联系管理员。</div>
+<div class="ui-toast ui-toast--success">成功：已保存。</div>
+<div class="ui-toast ui-toast--error">错误：网络异常。</div>
+</div></section>
+<section class="preview-section"><h2 class="ui-text-heading-2">页面原型</h2><div class="ui-page" style="border: var(--border-width-1) solid var(--color-border-default); border-radius: var(--radius-card); overflow: hidden;">
+<div class="ui-section ui-section--header" style="padding-inline: var(--spacing-page-x);"><div class="ui-section ui-section--toolbar"><strong class="ui-text-heading-2">账号列表</strong><span class="ui-text-caption" style="color: var(--color-text-muted);">32 条记录</span></div></div>
+<div style="padding: var(--spacing-page-y) var(--spacing-page-x);">
+<div class="ui-section ui-section--toolbar"><input class="ui-input" placeholder="搜索账号" style="max-width: 240px;"><button class="ui-button ui-button--primary ui-button--md" type="button">新建</button></div>
+<table class="ui-table ui-table--compact"><thead><tr><th>账号</th><th>角色</th><th>状态</th><th>操作</th></tr></thead><tbody><tr><td>admin</td><td>管理员</td><td>启用</td><td><button class="ui-button ui-button--ghost ui-button--sm" type="button">编辑</button></td></tr></tbody></table>
+<div class="ui-pagination ui-pagination--default"><a href="#" aria-selected="true">1</a><a href="#">2</a></div>
+<div class="ui-section ui-section--footer" style="padding-inline: var(--spacing-page-x);"><span class="ui-text-caption" style="color: var(--color-text-muted);">共 32 条 · 第 1 页</span></div>
+</div></div></section>
+<section class="preview-section"><h2 class="ui-text-heading-2">无障碍对比度</h2><table class="ui-table ui-table--compact"><thead><tr><th>名称</th><th>类型</th><th>最低要求</th><th>dark</th><th>light</th></tr></thead><tbody><tr><td><code>body-on-canvas</code></td><td>text</td><td>4.5</td><td>18.41</td><td>17.06</td></tr><tr><td><code>body-on-surface</code></td><td>text</td><td>4.5</td><td>16.30</td><td>17.85</td></tr><tr><td><code>muted-on-surface</code></td><td>text</td><td>4.5</td><td>6.96</td><td>7.58</td></tr><tr><td><code>body-on-subtle</code></td><td>text</td><td>4.5</td><td>13.35</td><td>16.30</td></tr><tr><td><code>body-on-selected</code></td><td>text</td><td>4.5</td><td>13.41</td><td>16.40</td></tr><tr><td><code>subtle-on-surface</code></td><td>text</td><td>4.5</td><td>6.96</td><td>4.76</td></tr><tr><td><code>inverse-on-inverse</code></td><td>text</td><td>4.5</td><td>18.41</td><td>17.85</td></tr><tr><td><code>link-on-surface</code></td><td>text</td><td>4.5</td><td>7.02</td><td>6.70</td></tr><tr><td><code>primary-action</code></td><td>text</td><td>4.5</td><td>7.93</td><td>5.17</td></tr><tr><td><code>primary-action-hover</code></td><td>text</td><td>4.5</td><td>11.19</td><td>6.70</td></tr><tr><td><code>primary-action-active</code></td><td>text</td><td>4.5</td><td>14.20</td><td>8.72</td></tr><tr><td><code>secondary-action</code></td><td>text</td><td>4.5</td><td>13.35</td><td>16.30</td></tr><tr><td><code>secondary-action-hover</code></td><td>text</td><td>4.5</td><td>9.45</td><td>14.48</td></tr><tr><td><code>secondary-action-active</code></td><td>text</td><td>4.5</td><td>6.92</td><td>12.02</td></tr><tr><td><code>danger-action</code></td><td>text</td><td>4.5</td><td>4.83</td><td>4.83</td></tr><tr><td><code>danger-action-hover</code></td><td>text</td><td>4.5</td><td>6.47</td><td>6.47</td></tr><tr><td><code>danger-action-active</code></td><td>text</td><td>4.5</td><td>8.31</td><td>8.31</td></tr><tr><td><code>ghost-action</code></td><td>text</td><td>4.5</td><td>7.02</td><td>6.70</td></tr><tr><td><code>ghost-action-hover</code></td><td>text</td><td>4.5</td><td>5.75</td><td>6.12</td></tr><tr><td><code>success-alert</code></td><td>text</td><td>4.5</td><td>10.62</td><td>4.79</td></tr><tr><td><code>warning-alert</code></td><td>text</td><td>4.5</td><td>10.39</td><td>4.84</td></tr><tr><td><code>danger-alert</code></td><td>text</td><td>4.5</td><td>8.51</td><td>5.91</td></tr><tr><td><code>info-alert</code></td><td>text</td><td>4.5</td><td>8.32</td><td>5.57</td></tr><tr><td><code>border-strong</code></td><td>ui</td><td>3.0</td><td>3.75</td><td>4.76</td></tr><tr><td><code>focus-on-canvas</code></td><td>ui</td><td>3.0</td><td>7.93</td><td>4.94</td></tr><tr><td><code>focus-on-surface</code></td><td>ui</td><td>3.0</td><td>7.02</td><td>5.17</td></tr></tbody></table></section>
+</main>
+<script>
+document.getElementById('theme-toggle').addEventListener('click', function () {
+  var root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+});
+</script>
+</body>
+</html>

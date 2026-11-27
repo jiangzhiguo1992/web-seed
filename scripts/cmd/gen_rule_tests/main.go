@@ -126,6 +126,26 @@ func loadRows(root string, testRefs map[string]ruletests.Ref) ([]row, error) {
 			return nil, err
 		}
 		if head.Contract == "" {
+			if filepath.Base(file) != "_styles.yaml" {
+				continue
+			}
+			var doc struct {
+				ID    string              `yaml:"id"`
+				Rules []contractspec.Rule `yaml:"rules"`
+			}
+			if err := yaml.Unmarshal(b, &doc); err != nil {
+				return nil, err
+			}
+			for _, r := range doc.Rules {
+				tr := testRefs[r.ID]
+				rows = append(rows, row{
+					Type:          doc.ID,
+					Rule:          r.ID,
+					ImplementedBy: strings.Join(r.ImplementedBy, ", "),
+					Asserted:      tr.Asserted,
+					Dynamic:       tr.Dynamic,
+				})
+			}
 			continue
 		}
 		s, err := contractspec.LoadSchema(file)

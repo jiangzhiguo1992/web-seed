@@ -49,13 +49,13 @@ web-seed/
 ├── contracts/                   [C] 契约层：唯一真相源
 │   ├── README.md                #   契约规范：原则、ID、分层、拆分、工作流
 │   ├── index.yaml               #   契约地图（AI 唯一入口，只放摘要）
-│   ├── _meta/                   #   契约字段规范 + 类型默认值（data.tables / data.enums / _types）
+│   ├── _meta/                   #   契约字段规范 + 类型默认值（data.tables / data.enums / _types / _widgets / _styles）
 │   ├── project.yaml             #   项目元信息（derive 唯一输入）
 │   ├── data/                    #   ① 数据：tables（真相源）/ entities / queries
 │   ├── capabilities/            #   ② 能力层：methods / flows + protocols/http
 │   ├── capabilities/               #   ③ 服务 / 规则 / 状态机 / 事件 / 协议
 │   ├── features/                #   ④ 功能：routes / pages / flows
-│   ├── platform/                #   ⑤ 横切：环境/版本/错误/枚举/HTTP/质量/配置/架构/设计/观测/埋点/安全
+│   ├── platform/                #   ⑤ 横切：环境/版本/错误/枚举/HTTP/质量/配置/架构/观测/埋点/安全
 │   └── generated/               #   产物索引：manifest / graph / lineage
 │
 ├── docs/                        [C] 文档层（面向 AI + 人）
@@ -87,7 +87,7 @@ web-seed/
 │       └── packages/            [C] 前端共享包
 │           ├── api-client/      [C] 契约生成的客户端（P2 填充）
 │           ├── ui-kit/          [C] primitives（Button、cn、styles）
-│           ├── design-tokens/   [C] tokens.json → theme.css 生成器与产物
+│           ├── design-tokens/   [C] _meta/_styles.yaml → theme.css / tokens.json（make gen-styles）
 │           ├── tsconfig/        [C] 共享 TS 配置
 │           └── eslint-config/   [P] ESLint flat config（P7 接入）
 │
@@ -175,8 +175,9 @@ make build-web        # apps/web/admin/dist
 | `make build` | 构建 Go + 前端 |
 | `make lint` | 静态检查 |
 | `make test` | 运行测试（P1 仅 Go） |
-| `make gen` | 重新生成全部契约产物（P2 实现，当前会失败） |
+| `make gen` | 重新生成全部契约产物 |
 | `make gen-openapi` / `gen-db` / `gen-graph` / `gen-client` | 分项生成（P2） |
+| `make gen-styles` / `gen-styles-check` | 样式契约 → `theme.css` / `tokens.json` / 样式指南 / 预览；校验生成物 |
 | `make contract-new type=data.tables name=note` | 从 `_meta` 生成契约骨架 |
 | `make contract-check` | 校验契约结构、ID、约束/索引、`used_by`、`owner_module` 写归属、`persistence.queries`（data.tables / data.enums 试点） |
 | `make check-index` | 校验 `index.yaml` 全类型登记及 renderer/targets ID 一致 |

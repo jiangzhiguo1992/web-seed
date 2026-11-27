@@ -1,0 +1,90 @@
+---
+name: design-styles
+description: 修改设计令牌、语义样式、组件配方、主题与无障碍约束（_meta/_styles.yaml）
+targets: [opencode, claude, cursor]
+---
+
+# 修改设计样式
+
+> 适用：颜色、字体、间距、尺寸、圆角、边框、阴影、动效、断点、层级、主题、组件配方、对比度。
+> 不适用：页面结构（改 `feature.pages`）、业务文案（改 `pages.copy`）、像素级布局（不属于契约）。
+
+---
+
+## 0. 硬前提
+
+1. **页面契约不声明样式**。页面只选择 widget 与 variant；视觉由 `_meta/_styles.yaml` 的 recipe 决定。
+2. **三层单向依赖**：`primitive`（原始值）→ `semantic`（主题角色）→ `recipe`（组件映射）。禁止跨层引用。
+3. **任何颜色、尺寸、动效值都必须先成为 token**；recipe / control 里禁止字面量。
+4. **生成物禁止手改**：`apps/web/packages/design-tokens/{theme.css,tokens.json}`、`docs/contracts/generated/styles.md`、`docs/contracts/generated/style-preview.html`。
+5. **样式表是唯一真相源**：`contracts/_meta/_styles.yaml`。
+
+---
+
+## 1. 读
+
+- `contracts/_meta/README.md`
+- `contracts/_meta/_styles.yaml`（字段、层级、规则）
+- `contracts/_meta/_widgets.yaml`（widget 与 variant 的唯一注册表）
+- `contracts/_meta/feature.pages.yaml`（`ui.fields[].widget` 的输入控件枚举）
+- `docs/adr/0006-style-contract.md`（决策与否决方案）
+
+---
+
+## 2. 改
+
+| 要改什么 | 改哪里 |
+|---|---|
+| 原始色板 / 字号 / 间距 / 圆角 / 阴影 / 动效 | `tokens.<type>.*` |
+| 主题角色（surface / text / border / action / feedback） | `semantic.color.*`，值必须是引用 |
+| 亮色 / 暗色覆盖 | `themes.*.overrides` |
+| 组件视觉 | `recipes.<widget>`，variant 必须与 `_widgets.yaml` 完全一致 |
+| 组件内部结构（表头 / 行 / 页码 / 对话框头尾） | `recipes.<widget>.parts`，selector 只允许简单后代选择器 |
+| 输入控件 | `controls.*` + `field_controls`（列表项 `{ widget, control }`） |
+| 字段展示模式（badge / code / link / date…） | `field_renders.*`，键必须与 `feature.pages.ui.fields[].render` 一致 |
+| 文本样式 | `text_styles.*` |
+| 对比度 / 焦点 / 目标尺寸 / 动效降级 | `a11y.*` |
+
+新增 widget variant 的顺序：先改 `_widgets.yaml`，再补 recipe variant；checker 会双向对账。
+
+---
+
+## 3. 校验
+
+```bash
+make contract-check       # token / 引用 / 主题 / 配方 / 覆盖率 / 对比度 / a11y
+make gen-styles           # 生成 tokens.json / theme.css / styles.md / style-preview.html
+make gen-styles-check     # 生成物是否最新
+make gen-rule-tests       # 规则 → 测试映射（改 rules 后）
+make gen-rule-tests-check # 映射是否最新
+make test-tools           # checker 单测
+make check-docs           # 文档链接
+```
+
+---
+
+## 4. 验收
+
+- [ ] 所有 token 引用可解析，无环，无跨层引用
+- [ ] 每个 `_widgets.yaml` widget 有 recipe，variant 集合完全一致
+- [ ] 每个 part 有 `selector`，且 selector 不逃逸成全局选择器
+- [ ] 每个 `ui.fields[].widget` 在 `field_controls` 中有 control 或 `none`
+- [ ] 每个 `ui.fields[].render` 在 `field_renders` 中有对应配方
+- [ ] 所有正文对比度 ≥ 4.5，UI 边界与焦点 ≥ 3.0（WCAG AA）
+- [ ] 目标尺寸 ≥ 24px，焦点可见，`prefers-reduced-motion` 时动效为 0ms
+- [ ] `make gen-styles-check` 无 diff
+- [ ] 若改了视觉语义，同步 `docs/contracts/generated/styles.md` 的阅读结论
+
+---
+
+## 5. 常见错误
+
+| 错误 | 后果 | 正确做法 |
+|---|---|---|
+| 在 recipe 里写 `#2563eb` | 暗色主题失效，无法审计 | 先建 token，再引用 |
+| recipe 直接引用 primitive 颜色 | 暗色主题不生效 | 引用 `semantic.color.*` |
+| 页面里加 `class="mt-3 text-red-500"` | 契约无法约束，风格漂移 | 用 widget variant；缺口回到 recipe |
+| 只改 `theme.css` | 下次生成被覆盖 | 改 `_styles.yaml` 后重新生成 |
+| 新增 variant 只改 recipe | checker 报未注册 variant | 先改 `_widgets.yaml` |
+| 为了让对比度通过而调低 `min` | 无障碍闸门失效 | 调整颜色，不降低阈值 |
+| 把像素坐标写进 recipe | 制造不可验证的假精度 | 坐标属于页面布局实现，不进契约 |

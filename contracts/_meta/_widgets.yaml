@@ -1,9 +1,9 @@
 # 前端 Widget 注册表：pages.ui 只能引用这里声明的 widget、事件、变体与插槽。
-# 颜色、字体、间距等全局样式只在 design tokens 与 variants 中表达；页面不得声明样式。
+# 颜色、字体、间距等全局样式只在 _meta/_styles.yaml 与 variants 中表达；页面不得声明样式。
 
 id: meta.widgets
 schema_version: 1
-tokens: contracts/platform/design/tokens.json
+tokens: contracts/_meta/_styles.yaml
 
 widgets:
   - name: page

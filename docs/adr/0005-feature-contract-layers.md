@@ -20,7 +20,7 @@
 - `pages.ui`：`widgets`（唯一 `page` 根，顶层 widget 无 parent，嵌套 widget 写 `parent`/`slot`）、`fields`、`filters`、`pagination`、`view_states`、`copy`、`empty_copy`。
 - `pages.actions`：`flow`、`calls`、`rules`、`permission`、`available_when`、`effects`、`on_error`。动作绑定只由 widget 的 `events`、table 的 `row_actions`、form 的 `aux_actions` 产生。
 - `pages.layout`：排版变体列表，只放置顶层 widget 到区域并声明 `span`；非 default 变体必须有 `on`（state 或 action）。
-- 视觉、颜色、间距、动画只在 `_widgets.yaml` 的 variants 与 design tokens；页面不得声明样式。
+- 视觉、颜色、间距、动画只在 `_widgets.yaml` 的 variants 与 `_meta/_styles.yaml`（ADR 0006）；页面不得声明样式。
 
 **否决**：继续用扁平 `layout[].kind` 作为结构源；让页面自定义颜色/间距；把 action 绑定同时写在 layout 和 action 两处。
 

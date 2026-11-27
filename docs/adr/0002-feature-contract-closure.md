@@ -53,7 +53,7 @@ kinds:
   - `on_error` 的错误码必须是该动作某次 call 的 operation 业务错误码。
 - 删除 `transition_ui`：动作可用性已经由 `actions.available_when.transition/transitions/state_not/rules` 结构化表达，散文规则不再进入契约。
 
-位置只约束到 **region + 元素顺序**。像素坐标、间距、颜色仍属于 `platform/design/tokens.json` 与实现；把它们写进契约会制造不可验证的假精度。
+位置只约束到 **region + 元素顺序**。像素坐标仍属于实现；间距与颜色属于 `_meta/_styles.yaml` 的令牌与配方（ADR 0006）。把它们中的不可验证部分写进契约会制造假精度。
 
 ## 决策 3：场景拆为 http / pages 两类，场景是步骤序列
 

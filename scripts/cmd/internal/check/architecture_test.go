@@ -37,6 +37,7 @@ var sharedFiles = map[string]bool{
 	"redundancy.go": true, "references.go": true, "refs.go": true,
 	"rule_ids.go": true, "rule_ids_gen.go": true, "scaffold.go": true, "schema.go": true,
 	"platform.go":    true,
+	"styles.go":      true,
 	"sensitivity.go": true, "storage.go": true, "tables.go": true,
 	"targets.go": true, "typevocab.go": true, "util.go": true, "validate.go": true, "when.go": true,
 }

@@ -30,6 +30,7 @@
 | 改生命周期 | `contract-change` | `capabilities/lifecycles/*.yaml`、`capabilities/README.md` |
 | 改存储引擎 | `contract-change` | `data/storage.yaml` |
 | 新增页面 | `contract-change` + `add-feature` | `features/README.md`、`features/pages/*.yaml`、`features/routes.yaml`、`features/flows/*.yaml` |
+| 改样式 / 设计令牌 / 组件视觉 | `design-styles` | `_meta/_styles.yaml`、`_meta/_widgets.yaml`、`feature.pages.yaml`（控件枚举） |
 | 改平台约定（错误码 / 权限 / 配置） | `contract-change` | `platform/README.md`、对应文件 |
 | 补数据 / 协议 / 页面验收场景 | `contract-change` | `_meta/scenario.{tables,protocols.http,pages}.yaml`、`features/scenarios/{tables,protocols/http,pages}/*.yaml` |
 | 跑协议验收 | `acceptance-protocols` | `contracts/generated/scenarios/protocols/http/manifest.yaml`、`apps/api/schema.sql` |

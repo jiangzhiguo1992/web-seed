@@ -8,6 +8,37 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/ruletests"
 )
 
+func TestLoadRowsIncludesStyleRegistryRules(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "contracts/_meta")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	body := `id: meta.styles
+rules:
+  - { id: style-a, text: "a", implemented_by: [style-a] }
+  - { id: style-b, text: "b", implemented_by: [style-b] }
+`
+	if err := os.WriteFile(filepath.Join(dir, "_styles.yaml"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := loadRows(root, map[string]ruletests.Ref{
+		"style-a": {Asserted: 1},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("rows = %+v, want 2", rows)
+	}
+	if rows[0].Type != "meta.styles" || rows[0].Rule != "style-a" || rows[0].Asserted != 1 {
+		t.Fatalf("first row = %+v", rows[0])
+	}
+	if rows[1].Rule != "style-b" || rows[1].Asserted != 0 {
+		t.Fatalf("second row = %+v", rows[1])
+	}
+}
+
 func TestLoadTestRefs(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "scripts/cmd/internal/check")

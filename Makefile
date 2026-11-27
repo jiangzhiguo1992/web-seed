@@ -5,7 +5,7 @@ APP_API := apps/api
 
 .PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools typecheck \
         gen gen-openapi gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-check gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-async gen-async-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
-        gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core test-rules coverage-api audit-types dev api-dev web-dev compose-up compose-down doctor derive check-docs check-index
+        gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check test-rules coverage-api audit-types dev api-dev web-dev compose-up compose-down doctor derive check-docs check-index
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -15,7 +15,7 @@ build: build-api build-web ## 构建全部
 build-api: ## 构建 Go API
 	cd $(APP_API) && go build ./...
 
-build-web: ## 构建前端（按拓扑：tokens/ui 先于 app）
+build-web: ## 构建前端（tokens 由 make gen-styles 生成；ui 先于 app）
 	pnpm -C apps/web -r build
 
 test: test-api test-tools ## 运行测试（API + 契约工具）
@@ -60,6 +60,7 @@ gen: contract-check ## 重新生成契约产物
 	$(MAKE) gen-scenarios
 	$(MAKE) gen-flow-closure
 	$(MAKE) gen-async
+	$(MAKE) gen-styles
 
 gen-openapi: contract-check ## 合并 protocols/http/* → contracts/generated/openapi
 	cd scripts/cmd && go run ./gen_openapi -root "$(CURDIR)"
@@ -80,6 +81,7 @@ gen-check-core: ## 校验除规则测试映射外的生成物
 	$(MAKE) gen-scenarios-check
 	$(MAKE) gen-flow-closure-check
 	$(MAKE) gen-async-check
+	$(MAKE) gen-styles-check
 
 gen-db: contract-check ## data/tables/* → PostgreSQL schema + migrations
 	cd scripts/cmd && go run ./gen_db -root "$(CURDIR)"
@@ -140,6 +142,12 @@ gen-async: contract-check ## cap.events → contracts/generated/async/manifest.y
 
 gen-async-check: ## 校验异步任务清单是否最新
 	cd scripts/cmd && go run ./gen_async -root "$(CURDIR)" -check
+
+gen-styles: contract-check ## _meta/_styles.yaml → theme.css / tokens.json / styles.md / preview
+	cd scripts/cmd && go run ./gen_styles -root "$(CURDIR)"
+
+gen-styles-check: contract-check ## 校验样式生成物是否最新
+	cd scripts/cmd && go run ./gen_styles -root "$(CURDIR)" -check
 
 contract-new: ## 生成契约骨架（data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.events|cap.protocols.http）
 	@type="$(type)" name="$(name)" module="$(module)" summary="$(summary)" column_type="$(column_type)" table="$(table)" service="$(service)" path="$(path)" http_method="$(http_method)" ./scripts/contract/scaffold.sh

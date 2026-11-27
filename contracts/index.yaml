@@ -23,7 +23,7 @@ groups:
     layers: [ routes, pages, flows, scenarios ]
   platform:
     description: "平台约定：环境、错误、架构、观测、安全等。"
-    layers: [ environments, versioning, errors, http_conventions, quality, config, architecture, design, observability, analytics, security, modules ]
+    layers: [ environments, versioning, errors, http_conventions, quality, config, architecture, observability, analytics, security, modules ]
 
 # enforcement: generated | generated+tested | tested | review-only
 # stability: stable | draft | deprecated
@@ -196,7 +196,6 @@ entries:
   - { id: platform.config.env, path: platform/config/env.json, summary: "环境变量 schema", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
   - { id: platform.architecture.go_arch, path: platform/architecture/go_arch.yaml, summary: "Go 分层约束", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.architecture.web_deps, path: platform/architecture/web_deps.json, summary: "前端依赖方向约束", consumers: [ tools ], enforcement: tested, stability: draft }
-  - { id: platform.design.tokens, path: platform/design/tokens.json, summary: "设计令牌", consumers: [ web/admin ], enforcement: review-only, stability: draft }
   - { id: platform.observability.log_fields, path: platform/observability/log_fields.yaml, summary: "日志字段与 PII 规则", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.observability.metrics, path: platform/observability/metrics.yaml, summary: "指标名与标签", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.analytics.events, path: platform/analytics/events.yaml, summary: "埋点事件与属性", consumers: [ web/admin, api ], enforcement: tested, stability: draft }

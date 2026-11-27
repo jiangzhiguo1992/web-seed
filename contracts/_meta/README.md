@@ -23,6 +23,7 @@
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
 | `_widgets.yaml` | 前端 widget 注册表：类型、事件、变体、槽位、字段/数据能力；pages.ui 只能从这里选 |
+| `_styles.yaml` | 前端样式契约：原始令牌、语义角色、主题、组件配方、输入控件、字段渲染、无障碍；页面不写样式 |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/数据 → 表数据，并引用 protocols 场景 |
@@ -109,17 +110,19 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make contract-new type=<type> name=<name> [module=...] [table=...] [service=...]` | 按 `_meta/<type>.yaml` 渲染最小骨架；`contract-new` 不支持的类型需手写 |
 | `make gen-graph` | 写回 `table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables[].description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `indexes[].used_by` / `enums[].used_by` / 规则锚点 / 生命周期动作与 `states.values[].steps` / `topics[].publish.emitted_by` / `dispatches[].emitted_by` |
 | `make gen-graph-check` | 只校验生成字段是否最新 |
-| `make contract-check` | 结构 / ID / 约束 / 索引 / 引用 / owner / 数据流 / 类型级规则 / service.used_by 与 states.values[].steps 对账 |
+| `make contract-check` | 结构 / ID / 约束 / 索引 / 引用 / owner / 数据流 / 类型级规则 / service.used_by 与 states.values[].steps 对账 / 样式（token / 引用 / 主题 / 配方 / 覆盖率 / 对比度） |
 | `make audit-types` | 审计全部契约 `type` 键：`_types.*` / 外部引用 / 显式例外，输出计数并以非零退出码报告裸类型 |
 | `make check-index` | 校验 index 全类型登记及 renderer/targets ID 一致 |
 | `make gen-model` | 生成 Go 模型（`apps/api/internal/generated/model`）与 TS 模型（`apps/web/packages/api-client/src/generated/model.ts`） |
-| `make gen` | 生成 DDL / OpenAPI（HTTP + `cap.events` payload components）/ Go/TS 模型 / 错误文档 |
+| `make gen` | 生成 DDL / OpenAPI（HTTP + `cap.events` payload components）/ Go/TS 模型 / 错误文档 / 场景 / 样式 |
 | `make gen-check` | 校验全部生成物最新 |
 | `make gen-rule-ids` | 从 checker 的 `rulef("...")` 重新生成 `rule_ids_gen.go` |
 | `make gen-rule-tests` | 生成 `docs/contracts/generated/rule-tests.md`（规则 → `implemented_by` → 测试直接引用数） |
 | `make gen-scenarios` | 把 `contracts/features/scenarios/{tables,protocols/http,pages}/*.yaml` 投影为 `contracts/generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}` |
 | `make gen-flow-closure` | 把 `contracts/features/flows/*.yaml` 的 kind 展开为 `contracts/generated/features/flow-closure.yaml` |
 | `make gen-async` | 把 `contracts/capabilities/events/*.yaml` 投影为 `contracts/generated/async/manifest.yaml`（worker 重试/并发/调度策略） |
+| `make gen-styles` | `contracts/_meta/_styles.yaml` → `theme.css` / `tokens.json` / 样式指南 / 单文件预览 |
+| `make gen-styles-check` | 校验样式生成物是否最新（CI `gen-check` 的一环） |
 | `make test-rules` | 运行 `feature.flows` 的 policy 行为断言骨架（`go test -tags rules`） |
 | `make test-acceptance` | 用真实 PG + 运行中的 API 执行 `scenario.protocols.http`（需 `ACCEPTANCE_*` 环境） |
 | `make test-e2e` | 用 Playwright 执行 `scenario.pages`（需 `E2E_PAGES_READY=1`） |

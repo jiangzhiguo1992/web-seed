@@ -124,8 +124,8 @@ contracts/
 │   ├── http_conventions.yaml #   信封、分页、header、状态码、平台组件
 │   ├── quality.yaml          #   测试策略与门槛
 │   ├── config/env.json  architecture/{go_arch.yaml,web_deps.json}
-│   ├── design/tokens.json      observability/{log_fields,metrics}.yaml
-│   └── analytics/events.yaml   security/{permissions,roles,auth_policy}.yaml
+│   ├── observability/{log_fields,metrics}.yaml  analytics/events.yaml
+│   └── security/{permissions,roles,auth_policy}.yaml
 │
 └── generated/                # 机器产物（见 4.7；禁止手改）
     ├── openapi/*.yaml        #   各 app 的合并 OpenAPI spec

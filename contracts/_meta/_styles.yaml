@@ -1,0 +1,1538 @@
+# 样式契约：三层令牌 + 组件配方 + 可计算的无障碍闸门。
+#
+# 层级（单向）：primitive -> semantic -> recipe -> page(widget+variant)。
+# - 色值只允许出现在 tokens.color.*；semantic 与 recipe 的颜色必须引用 semantic.color.*。
+# - 页面契约不写样式；页面只选 _widgets.yaml 的 widget 与 variant。
+# - 组件内部结构用 recipes.*.parts 表达；字段展示模式用 field_renders 表达。
+# - 生成物：apps/web/packages/design-tokens/{theme.css,tokens.json}、
+#   docs/contracts/generated/{styles.md,style-preview.html}。
+# - 令牌语法与 DTCG（W3C Design Tokens）兼容：$type / $value / $description。
+
+id: meta.styles
+schema_version: 1
+summary: "前端设计样式契约：原始令牌、语义角色、主题、组件配方、输入控件与无障碍约束。"
+
+sources:
+  - "W3C Design Tokens Community Group: $type / $value / alias 语法"
+  - "GitHub Primer: 语义色层、焦点环、组件状态覆盖率"
+  - "Material Design 3: 角色化颜色、状态层、动效降级"
+  - "Apple Human Interface Guidelines: 目标尺寸、可读性、深色模式"
+  - "Ant Design: seed / map / alias token 分层与组件 token"
+  - "shadcn/ui + Tailwind CSS v4: CSS 变量驱动的组件配方"
+
+tokens:
+  color:
+    $type: color
+    $description: "原始色板；唯一允许出现十六进制色值的地方。"
+    transparent:
+      $value: "#00000000"
+    scrim:
+      $description: "遮罩层；带 alpha，不参与对比度计算。"
+      $value: "#000000cc"
+    neutral:
+      $description: "中性色阶；0 为纯白，950 为近黑。"
+      "0": { $value: "#ffffff" }
+      "50": { $value: "#f8fafc" }
+      "100": { $value: "#f1f5f9" }
+      "200": { $value: "#e2e8f0" }
+      "300": { $value: "#cbd5e1" }
+      "400": { $value: "#94a3b8" }
+      "500": { $value: "#64748b" }
+      "600": { $value: "#475569" }
+      "700": { $value: "#334155" }
+      "800": { $value: "#1e293b" }
+      "900": { $value: "#0f172a" }
+      "950": { $value: "#020617" }
+    brand:
+      $description: "品牌蓝；主操作、链接与焦点环。"
+      "50": { $value: "#eff6ff" }
+      "100": { $value: "#dbeafe" }
+      "200": { $value: "#bfdbfe" }
+      "300": { $value: "#93c5fd" }
+      "400": { $value: "#60a5fa" }
+      "500": { $value: "#3b82f6" }
+      "600": { $value: "#2563eb" }
+      "700": { $value: "#1d4ed8" }
+      "800": { $value: "#1e40af" }
+      "900": { $value: "#1e3a8a" }
+      "950": { $value: "#172554" }
+    green:
+      $description: "成功色阶。"
+      "50": { $value: "#f0fdf4" }
+      "100": { $value: "#dcfce7" }
+      "200": { $value: "#bbf7d0" }
+      "300": { $value: "#86efac" }
+      "400": { $value: "#4ade80" }
+      "500": { $value: "#22c55e" }
+      "600": { $value: "#16a34a" }
+      "700": { $value: "#15803d" }
+      "800": { $value: "#166534" }
+      "900": { $value: "#14532d" }
+      "950": { $value: "#052e16" }
+    amber:
+      $description: "警告色阶。"
+      "50": { $value: "#fffbeb" }
+      "100": { $value: "#fef3c7" }
+      "200": { $value: "#fde68a" }
+      "300": { $value: "#fcd34d" }
+      "400": { $value: "#fbbf24" }
+      "500": { $value: "#f59e0b" }
+      "600": { $value: "#d97706" }
+      "700": { $value: "#b45309" }
+      "800": { $value: "#92400e" }
+      "900": { $value: "#78350f" }
+      "950": { $value: "#451a03" }
+    red:
+      $description: "危险色阶。"
+      "50": { $value: "#fef2f2" }
+      "100": { $value: "#fee2e2" }
+      "200": { $value: "#fecaca" }
+      "300": { $value: "#fca5a5" }
+      "400": { $value: "#f87171" }
+      "500": { $value: "#ef4444" }
+      "600": { $value: "#dc2626" }
+      "700": { $value: "#b91c1c" }
+      "800": { $value: "#991b1b" }
+      "900": { $value: "#7f1d1d" }
+      "950": { $value: "#450a0a" }
+    sky:
+      $description: "信息色阶。"
+      "50": { $value: "#f0f9ff" }
+      "100": { $value: "#e0f2fe" }
+      "200": { $value: "#bae6fd" }
+      "300": { $value: "#7dd3fc" }
+      "400": { $value: "#38bdf8" }
+      "500": { $value: "#0ea5e9" }
+      "600": { $value: "#0284c7" }
+      "700": { $value: "#0369a1" }
+      "800": { $value: "#075985" }
+      "900": { $value: "#0c4a6e" }
+      "950": { $value: "#082f49" }
+    violet:
+      $description: "数据可视化辅助色。"
+      "400": { $value: "#a78bfa" }
+      "600": { $value: "#7c3aed" }
+    cyan:
+      $description: "数据可视化辅助色。"
+      "400": { $value: "#22d3ee" }
+      "600": { $value: "#0891b2" }
+    pink:
+      $description: "数据可视化辅助色。"
+      "400": { $value: "#f472b6" }
+      "600": { $value: "#db2777" }
+    gray:
+      $description: "数据可视化中性辅助色。"
+      "400": { $value: "#9ca3af" }
+      "600": { $value: "#4b5563" }
+
+  font:
+    $description: "字体族与排版尺度。"
+    family:
+      $type: fontFamily
+      $description: "字体族；中文优先使用系统中文字体，避免额外字体文件。"
+      sans: { $value: "Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif" }
+      mono: { $value: "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace" }
+    size:
+      $type: dimension
+      $description: "字号尺度；使用 rem 以尊重根字号。"
+      xs: { $value: "0.75rem" }
+      sm: { $value: "0.875rem" }
+      base: { $value: "1rem" }
+      lg: { $value: "1.125rem" }
+      xl: { $value: "1.25rem" }
+      "2xl": { $value: "1.5rem" }
+      "3xl": { $value: "1.875rem" }
+      "4xl": { $value: "2.25rem" }
+      "5xl": { $value: "3rem" }
+    weight:
+      $type: fontWeight
+      $description: "字重。"
+      regular: { $value: 400 }
+      medium: { $value: 500 }
+      semibold: { $value: 600 }
+      bold: { $value: 700 }
+    leading:
+      $description: "行高；无单位数值表示倍数。"
+      none: { $type: number, $value: 1 }
+      tight: { $type: number, $value: 1.25 }
+      snug: { $type: number, $value: 1.375 }
+      normal: { $type: number, $value: 1.5 }
+      relaxed: { $type: number, $value: 1.625 }
+      loose: { $type: number, $value: 2 }
+    tracking:
+      $type: dimension
+      $description: "字距。"
+      tight: { $value: "-0.025em" }
+      normal: { $value: "0em" }
+      wide: { $value: "0.025em" }
+
+  space:
+    $type: dimension
+    $description: "间距尺度；同时用于 padding、gap 与堆叠间隔。"
+    "0": { $value: "0px" }
+    "1": { $value: "4px" }
+    "2": { $value: "8px" }
+    "3": { $value: "12px" }
+    "4": { $value: "16px" }
+    "5": { $value: "20px" }
+    "6": { $value: "24px" }
+    "8": { $value: "32px" }
+    "10": { $value: "40px" }
+    "12": { $value: "48px" }
+    "16": { $value: "64px" }
+    "20": { $value: "80px" }
+    "24": { $value: "96px" }
+    page-x: { $value: "24px" }
+    page-y: { $value: "24px" }
+    section: { $value: "32px" }
+    card: { $value: "16px" }
+    form-gap: { $value: "16px" }
+    field-gap: { $value: "6px" }
+    inline: { $value: "8px" }
+    stack-sm: { $value: "8px" }
+    stack-md: { $value: "16px" }
+
+  size:
+    $type: dimension
+    $description: "控件、图标、容器与骨架尺寸。"
+    full: { $value: "100%" }
+    control:
+      xs: { $value: "24px" }
+      sm: { $value: "28px" }
+      md: { $value: "32px" }
+      lg: { $value: "40px" }
+      xl: { $value: "48px" }
+    target:
+      min: { $value: "24px" }
+    icon:
+      xs: { $value: "12px" }
+      sm: { $value: "16px" }
+      md: { $value: "20px" }
+      lg: { $value: "24px" }
+      xl: { $value: "32px" }
+    avatar:
+      sm: { $value: "24px" }
+      md: { $value: "32px" }
+      lg: { $value: "40px" }
+    row:
+      sm: { $value: "40px" }
+      md: { $value: "48px" }
+      lg: { $value: "56px" }
+    container:
+      form: { $value: "480px" }
+      toast: { $value: "360px" }
+      dialog: { $value: "560px" }
+      wide: { $value: "1200px" }
+      page: { $value: "1440px" }
+    sidebar: { $value: "240px" }
+    topbar: { $value: "56px" }
+    textarea:
+      min: { $value: "96px" }
+    skeleton:
+      button: { $value: "96px" }
+      row: { $value: "40px" }
+      block: { $value: "96px" }
+
+  radius:
+    $type: dimension
+    $description: "圆角尺度与语义圆角。"
+    none: { $value: "0px" }
+    xs: { $value: "2px" }
+    sm: { $value: "4px" }
+    md: { $value: "6px" }
+    lg: { $value: "8px" }
+    xl: { $value: "12px" }
+    "2xl": { $value: "16px" }
+    full: { $value: "9999px" }
+    control: { $value: "8px" }
+    input: { $value: "8px" }
+    card: { $value: "12px" }
+    dialog: { $value: "16px" }
+    badge: { $value: "9999px" }
+
+  border:
+    $description: "边框宽度与线型。"
+    width:
+      $type: dimension
+      "0": { $value: "0px" }
+      "1": { $value: "1px" }
+      "2": { $value: "2px" }
+      "4": { $value: "4px" }
+    style:
+      $type: strokeStyle
+      $description: "线型；只允许 CSS 标准值。"
+      solid: { $value: "solid" }
+      dashed: { $value: "dashed" }
+
+  shadow:
+    $type: shadow
+    $description: "高度层级；暗色主题通过降低对比度复用同一组阴影。"
+    xs: { $value: "0 1px 2px 0 rgb(0 0 0 / 0.05)" }
+    sm: { $value: "0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10)" }
+    md: { $value: "0 4px 6px -1px rgb(0 0 0 / 0.10), 0 2px 4px -2px rgb(0 0 0 / 0.10)" }
+    lg: { $value: "0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)" }
+    xl: { $value: "0 20px 25px -5px rgb(0 0 0 / 0.10), 0 8px 10px -6px rgb(0 0 0 / 0.10)" }
+
+  motion:
+    $description: "动效时长与缓动；必须支持 reduced-motion 降级。"
+    duration:
+      $type: duration
+      instant: { $value: "0ms" }
+      fast: { $value: "100ms" }
+      base: { $value: "150ms" }
+      moderate: { $value: "200ms" }
+      slow: { $value: "300ms" }
+      slower: { $value: "500ms" }
+    easing:
+      $type: cubicBezier
+      standard: { $value: [0.2, 0, 0, 1] }
+      decelerate: { $value: [0, 0, 0.2, 1] }
+      accelerate: { $value: [0.4, 0, 1, 1] }
+      emphasized: { $value: [0.34, 1.56, 0.64, 1] }
+      linear: { $value: [0, 0, 1, 1] }
+
+  breakpoint:
+    $type: dimension
+    $description: "响应式断点（min-width）。"
+    sm: { $value: "640px" }
+    md: { $value: "768px" }
+    lg: { $value: "1024px" }
+    xl: { $value: "1280px" }
+    "2xl": { $value: "1536px" }
+
+  z:
+    $type: number
+    $description: "层级；只允许使用这里的层，禁止页面随手写 9999。"
+    base: { $value: 0 }
+    dropdown: { $value: 1000 }
+    sticky: { $value: 1100 }
+    overlay: { $value: 1200 }
+    modal: { $value: 1300 }
+    popover: { $value: 1400 }
+    toast: { $value: 1500 }
+    tooltip: { $value: 1600 }
+
+  opacity:
+    $type: number
+    $description: "透明度语义值。"
+    disabled: { $value: 0.5 }
+    muted: { $value: 0.7 }
+    overlay: { $value: 0.4 }
+    ghost: { $value: 0.08 }
+    loading: { $value: 0.6 }
+
+  focus:
+    $type: dimension
+    $description: "焦点环尺寸；必须与 semantic.color.focus.ring 配套使用。"
+    width: { $value: "2px" }
+    offset: { $value: "2px" }
+
+semantic:
+  color:
+    $type: color
+    $description: "主题角色；值只能是引用。页面与 recipe 只能消费这一层。"
+    surface:
+      canvas: { $value: "{color.neutral.50}" }
+      default: { $value: "{color.neutral.0}" }
+      subtle: { $value: "{color.neutral.100}" }
+      raised: { $value: "{color.neutral.0}" }
+      overlay: { $value: "{color.neutral.0}" }
+      inverse: { $value: "{color.neutral.900}" }
+      selected: { $value: "{color.brand.50}" }
+      disabled: { $value: "{color.neutral.100}" }
+      transparent: { $value: "{color.transparent}" }
+    text:
+      default: { $value: "{color.neutral.900}" }
+      muted: { $value: "{color.neutral.600}" }
+      subtle: { $value: "{color.neutral.500}" }
+      inverse: { $value: "{color.neutral.0}" }
+      link: { $value: "{color.brand.700}" }
+      disabled: { $value: "{color.neutral.400}" }
+      on-action: { $value: "{color.neutral.0}" }
+      success: { $value: "{color.green.700}" }
+      warning: { $value: "{color.amber.700}" }
+      danger: { $value: "{color.red.700}" }
+      info: { $value: "{color.sky.700}" }
+    border:
+      default: { $value: "{color.neutral.200}" }
+      strong: { $value: "{color.neutral.500}" }
+      subtle: { $value: "{color.neutral.100}" }
+      focus: { $value: "{color.brand.600}" }
+      danger: { $value: "{color.red.600}" }
+      success: { $value: "{color.green.600}" }
+    action:
+      primary:
+        bg: { $value: "{color.brand.600}" }
+        bg-hover: { $value: "{color.brand.700}" }
+        bg-active: { $value: "{color.brand.800}" }
+        fg: { $value: "{color.neutral.0}" }
+        border: { $value: "{color.brand.600}" }
+      secondary:
+        bg: { $value: "{color.neutral.100}" }
+        bg-hover: { $value: "{color.neutral.200}" }
+        bg-active: { $value: "{color.neutral.300}" }
+        fg: { $value: "{color.neutral.900}" }
+        border: { $value: "{color.neutral.200}" }
+      danger:
+        bg: { $value: "{color.red.600}" }
+        bg-hover: { $value: "{color.red.700}" }
+        bg-active: { $value: "{color.red.800}" }
+        fg: { $value: "{color.neutral.0}" }
+        border: { $value: "{color.red.600}" }
+      ghost:
+        bg: { $value: "{color.transparent}" }
+        fg: { $value: "{color.brand.700}" }
+        border: { $value: "{color.transparent}" }
+      disabled:
+        bg: { $value: "{color.neutral.100}" }
+        fg: { $value: "{color.neutral.400}" }
+        border: { $value: "{color.neutral.200}" }
+    feedback:
+      success:
+        bg: { $value: "{color.green.50}" }
+        fg: { $value: "{color.green.700}" }
+        border: { $value: "{color.green.200}" }
+      warning:
+        bg: { $value: "{color.amber.50}" }
+        fg: { $value: "{color.amber.700}" }
+        border: { $value: "{color.amber.200}" }
+      danger:
+        bg: { $value: "{color.red.50}" }
+        fg: { $value: "{color.red.700}" }
+        border: { $value: "{color.red.200}" }
+      info:
+        bg: { $value: "{color.sky.50}" }
+        fg: { $value: "{color.sky.700}" }
+        border: { $value: "{color.sky.200}" }
+    focus:
+      ring: { $value: "{color.brand.600}" }
+      ring-offset: { $value: "{color.neutral.0}" }
+    overlay:
+      scrim: { $value: "{color.scrim}" }
+    skeleton:
+      base: { $value: "{color.neutral.200}" }
+      highlight: { $value: "{color.neutral.100}" }
+    selection:
+      bg: { $value: "{color.brand.100}" }
+      fg: { $value: "{color.brand.900}" }
+    chart:
+      "1": { $value: "{color.brand.600}" }
+      "2": { $value: "{color.green.600}" }
+      "3": { $value: "{color.amber.600}" }
+      "4": { $value: "{color.red.600}" }
+      "5": { $value: "{color.violet.600}" }
+      "6": { $value: "{color.cyan.600}" }
+      "7": { $value: "{color.pink.600}" }
+      "8": { $value: "{color.gray.600}" }
+
+text_styles:
+  $description: "文本样式配方；由字号、行高、字重、字距组合而成。"
+  display:
+    $description: "页面主标题。"
+    font-size: "{font.size.4xl}"
+    line-height: "{font.leading.tight}"
+    font-weight: "{font.weight.bold}"
+    letter-spacing: "{font.tracking.tight}"
+  heading-1:
+    $description: "一级标题。"
+    font-size: "{font.size.3xl}"
+    line-height: "{font.leading.tight}"
+    font-weight: "{font.weight.semibold}"
+    letter-spacing: "{font.tracking.tight}"
+  heading-2:
+    $description: "二级标题。"
+    font-size: "{font.size.2xl}"
+    line-height: "{font.leading.snug}"
+    font-weight: "{font.weight.semibold}"
+    letter-spacing: "{font.tracking.normal}"
+  heading-3:
+    $description: "三级标题。"
+    font-size: "{font.size.xl}"
+    line-height: "{font.leading.snug}"
+    font-weight: "{font.weight.semibold}"
+    letter-spacing: "{font.tracking.normal}"
+  body:
+    $description: "正文。"
+    font-family: "{font.family.sans}"
+    font-size: "{font.size.base}"
+    line-height: "{font.leading.normal}"
+    font-weight: "{font.weight.regular}"
+    letter-spacing: "{font.tracking.normal}"
+  body-sm:
+    $description: "次要正文。"
+    font-size: "{font.size.sm}"
+    line-height: "{font.leading.normal}"
+    font-weight: "{font.weight.regular}"
+    letter-spacing: "{font.tracking.normal}"
+  label:
+    $description: "表单标签。"
+    font-size: "{font.size.sm}"
+    line-height: "{font.leading.snug}"
+    font-weight: "{font.weight.medium}"
+    letter-spacing: "{font.tracking.normal}"
+  caption:
+    $description: "辅助说明。"
+    font-size: "{font.size.xs}"
+    line-height: "{font.leading.normal}"
+    font-weight: "{font.weight.regular}"
+    letter-spacing: "{font.tracking.wide}"
+  code:
+    $description: "行内代码与等宽文本。"
+    font-family: "{font.family.mono}"
+    font-size: "{font.size.sm}"
+    line-height: "{font.leading.normal}"
+    font-weight: "{font.weight.regular}"
+    letter-spacing: "{font.tracking.normal}"
+  button:
+    $description: "按钮文字。"
+    font-size: "{font.size.sm}"
+    line-height: "{font.leading.snug}"
+    font-weight: "{font.weight.medium}"
+    letter-spacing: "{font.tracking.normal}"
+
+themes:
+  default: light
+  light:
+    $description: "亮色主题；semantic 的默认值即亮色，不需要覆盖。"
+    overrides: { }
+  dark:
+    $description: "暗色主题；只覆盖语义角色，不复制配方。"
+    overrides:
+      semantic.color.surface.canvas: "{color.neutral.950}"
+      semantic.color.surface.default: "{color.neutral.900}"
+      semantic.color.surface.subtle: "{color.neutral.800}"
+      semantic.color.surface.raised: "{color.neutral.800}"
+      semantic.color.surface.overlay: "{color.neutral.800}"
+      semantic.color.surface.inverse: "{color.neutral.100}"
+      semantic.color.surface.selected: "{color.brand.950}"
+      semantic.color.surface.disabled: "{color.neutral.800}"
+      semantic.color.text.default: "{color.neutral.100}"
+      semantic.color.text.muted: "{color.neutral.400}"
+      semantic.color.text.subtle: "{color.neutral.400}"
+      semantic.color.text.inverse: "{color.neutral.950}"
+      semantic.color.text.link: "{color.brand.400}"
+      semantic.color.text.disabled: "{color.neutral.600}"
+      semantic.color.text.on-action: "{color.neutral.950}"
+      semantic.color.text.success: "{color.green.400}"
+      semantic.color.text.warning: "{color.amber.400}"
+      semantic.color.text.danger: "{color.red.400}"
+      semantic.color.text.info: "{color.sky.400}"
+      semantic.color.border.default: "{color.neutral.700}"
+      semantic.color.border.strong: "{color.neutral.500}"
+      semantic.color.border.subtle: "{color.neutral.800}"
+      semantic.color.border.focus: "{color.brand.400}"
+      semantic.color.border.danger: "{color.red.400}"
+      semantic.color.border.success: "{color.green.400}"
+      semantic.color.action.primary.bg: "{color.brand.400}"
+      semantic.color.action.primary.bg-hover: "{color.brand.300}"
+      semantic.color.action.primary.bg-active: "{color.brand.200}"
+      semantic.color.action.primary.fg: "{color.neutral.950}"
+      semantic.color.action.primary.border: "{color.brand.400}"
+      semantic.color.action.secondary.bg: "{color.neutral.800}"
+      semantic.color.action.secondary.bg-hover: "{color.neutral.700}"
+      semantic.color.action.secondary.bg-active: "{color.neutral.600}"
+      semantic.color.action.secondary.fg: "{color.neutral.100}"
+      semantic.color.action.secondary.border: "{color.neutral.700}"
+      semantic.color.action.danger.bg: "{color.red.600}"
+      semantic.color.action.danger.bg-hover: "{color.red.700}"
+      semantic.color.action.danger.bg-active: "{color.red.800}"
+      semantic.color.action.danger.fg: "{color.neutral.0}"
+      semantic.color.action.danger.border: "{color.red.600}"
+      semantic.color.action.ghost.fg: "{color.brand.400}"
+      semantic.color.action.disabled.bg: "{color.neutral.800}"
+      semantic.color.action.disabled.fg: "{color.neutral.600}"
+      semantic.color.action.disabled.border: "{color.neutral.700}"
+      semantic.color.feedback.success.bg: "{color.green.950}"
+      semantic.color.feedback.success.fg: "{color.green.300}"
+      semantic.color.feedback.success.border: "{color.green.800}"
+      semantic.color.feedback.warning.bg: "{color.amber.950}"
+      semantic.color.feedback.warning.fg: "{color.amber.300}"
+      semantic.color.feedback.warning.border: "{color.amber.800}"
+      semantic.color.feedback.danger.bg: "{color.red.950}"
+      semantic.color.feedback.danger.fg: "{color.red.300}"
+      semantic.color.feedback.danger.border: "{color.red.800}"
+      semantic.color.feedback.info.bg: "{color.sky.950}"
+      semantic.color.feedback.info.fg: "{color.sky.300}"
+      semantic.color.feedback.info.border: "{color.sky.800}"
+      semantic.color.focus.ring: "{color.brand.400}"
+      semantic.color.focus.ring-offset: "{color.neutral.950}"
+      semantic.color.skeleton.base: "{color.neutral.800}"
+      semantic.color.skeleton.highlight: "{color.neutral.700}"
+      semantic.color.selection.bg: "{color.brand.900}"
+      semantic.color.selection.fg: "{color.brand.100}"
+      semantic.color.chart.1: "{color.brand.400}"
+      semantic.color.chart.2: "{color.green.400}"
+      semantic.color.chart.3: "{color.amber.400}"
+      semantic.color.chart.4: "{color.red.400}"
+      semantic.color.chart.5: "{color.violet.400}"
+      semantic.color.chart.6: "{color.cyan.400}"
+      semantic.color.chart.7: "{color.pink.400}"
+      semantic.color.chart.8: "{color.gray.400}"
+
+controls:
+  $description: "输入控件配方；由 feature.pages.ui.fields[].widget 映射到这里。"
+  input:
+    $description: "单行文本输入。"
+    base:
+      display: block
+      width: "{size.full}"
+      background: "{semantic.color.surface.default}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.input}"
+      padding-x: "{space.3}"
+      padding-y: "{space.2}"
+      font-family: "{font.family.sans}"
+      font-size: "{font.size.sm}"
+      line-height: "{font.leading.normal}"
+      min-height: "{size.control.md}"
+      transition-duration: "{motion.duration.fast}"
+      transition-timing-function: "{motion.easing.standard}"
+      cursor: text
+    focus:
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+      border-color: "{semantic.color.border.focus}"
+    disabled:
+      background: "{semantic.color.surface.disabled}"
+      foreground: "{semantic.color.text.disabled}"
+      border-color: "{semantic.color.border.subtle}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      hover:
+        border-color: "{semantic.color.border.strong}"
+      invalid:
+        border-color: "{semantic.color.border.danger}"
+        outline-color: "{semantic.color.border.danger}"
+  textarea:
+    $description: "多行文本输入。"
+    base:
+      display: block
+      width: "{size.full}"
+      background: "{semantic.color.surface.default}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.input}"
+      padding-x: "{space.3}"
+      padding-y: "{space.2}"
+      font-family: "{font.family.sans}"
+      font-size: "{font.size.sm}"
+      line-height: "{font.leading.normal}"
+      min-height: "{size.textarea.min}"
+      transition-duration: "{motion.duration.fast}"
+      transition-timing-function: "{motion.easing.standard}"
+      cursor: text
+    focus:
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+      border-color: "{semantic.color.border.focus}"
+    disabled:
+      background: "{semantic.color.surface.disabled}"
+      foreground: "{semantic.color.text.disabled}"
+      border-color: "{semantic.color.border.subtle}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      hover:
+        border-color: "{semantic.color.border.strong}"
+      invalid:
+        border-color: "{semantic.color.border.danger}"
+        outline-color: "{semantic.color.border.danger}"
+  select:
+    $description: "下拉选择。"
+    base:
+      display: block
+      width: "{size.full}"
+      background: "{semantic.color.surface.default}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.input}"
+      padding-x: "{space.3}"
+      padding-y: "{space.2}"
+      font-family: "{font.family.sans}"
+      font-size: "{font.size.sm}"
+      line-height: "{font.leading.normal}"
+      min-height: "{size.control.md}"
+      transition-duration: "{motion.duration.fast}"
+      transition-timing-function: "{motion.easing.standard}"
+      cursor: pointer
+    focus:
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+      border-color: "{semantic.color.border.focus}"
+    disabled:
+      background: "{semantic.color.surface.disabled}"
+      foreground: "{semantic.color.text.disabled}"
+      border-color: "{semantic.color.border.subtle}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      hover:
+        border-color: "{semantic.color.border.strong}"
+      invalid:
+        border-color: "{semantic.color.border.danger}"
+        outline-color: "{semantic.color.border.danger}"
+  checkbox:
+    $description: "复选框。"
+    base:
+      display: inline-block
+      width: "{size.control.xs}"
+      height: "{size.control.xs}"
+      background: "{semantic.color.surface.default}"
+      foreground: "{semantic.color.text.on-action}"
+      accent-color: "{semantic.color.action.primary.bg}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.xs}"
+      transition-duration: "{motion.duration.fast}"
+      transition-timing-function: "{motion.easing.standard}"
+      cursor: pointer
+    focus:
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    disabled:
+      background: "{semantic.color.surface.disabled}"
+      border-color: "{semantic.color.border.subtle}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, checked]
+    states:
+      hover:
+        border-color: "{semantic.color.border.strong}"
+      checked:
+        background: "{semantic.color.action.primary.bg}"
+        foreground: "{semantic.color.action.primary.fg}"
+        border-color: "{semantic.color.action.primary.border}"
+  radio:
+    $description: "单选框。"
+    base:
+      display: inline-block
+      width: "{size.control.xs}"
+      height: "{size.control.xs}"
+      background: "{semantic.color.surface.default}"
+      foreground: "{semantic.color.text.on-action}"
+      accent-color: "{semantic.color.action.primary.bg}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.full}"
+      transition-duration: "{motion.duration.fast}"
+      transition-timing-function: "{motion.easing.standard}"
+      cursor: pointer
+    focus:
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    disabled:
+      background: "{semantic.color.surface.disabled}"
+      border-color: "{semantic.color.border.subtle}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, checked]
+    states:
+      hover:
+        border-color: "{semantic.color.border.strong}"
+      checked:
+        background: "{semantic.color.action.primary.bg}"
+        foreground: "{semantic.color.action.primary.fg}"
+        border-color: "{semantic.color.action.primary.border}"
+
+field_controls:
+  - { widget: text, control: input }
+  - { widget: string, control: input }
+  - { widget: integer, control: input }
+  - { widget: email, control: input }
+  - { widget: password, control: input }
+  - { widget: number, control: input }
+  - { widget: tel, control: input }
+  - { widget: url, control: input }
+  - { widget: date, control: input }
+  - { widget: datetime-local, control: input }
+  - { widget: time, control: input }
+  - { widget: search, control: input }
+  - { widget: textarea, control: textarea }
+  - { widget: select, control: select }
+  - { widget: checkbox, control: checkbox }
+  - { widget: radio, control: radio }
+  - { widget: hidden, control: none }
+
+field_renders:
+  $description: "字段展示渲染模式；由 feature.pages.ui.fields[].render 映射到这里。"
+  text:
+    $description: "默认文本。"
+    base:
+      foreground: "{semantic.color.text.default}"
+      font-size: "{font.size.sm}"
+  badge:
+    $description: "状态徽标。"
+    base:
+      display: inline-flex
+      align-items: center
+      padding-x: "{space.2}"
+      padding-y: "{space.1}"
+      radius: "{radius.badge}"
+      background: "{semantic.color.surface.subtle}"
+      foreground: "{semantic.color.text.default}"
+      font-size: "{font.size.xs}"
+      font-weight: "{font.weight.medium}"
+  code:
+    $description: "行内代码。"
+    base:
+      display: inline-block
+      padding-x: "{space.1}"
+      padding-y: "{space.0}"
+      radius: "{radius.xs}"
+      background: "{semantic.color.surface.subtle}"
+      foreground: "{semantic.color.text.default}"
+      font-family: "{font.family.mono}"
+      font-size: "{font.size.sm}"
+  heading:
+    $description: "字段作为小标题。"
+    base:
+      foreground: "{semantic.color.text.default}"
+      font-size: "{font.size.xl}"
+      line-height: "{font.leading.snug}"
+      font-weight: "{font.weight.semibold}"
+  relative_time:
+    $description: "相对时间。"
+    base:
+      foreground: "{semantic.color.text.muted}"
+      font-size: "{font.size.xs}"
+  link:
+    $description: "链接。"
+    base:
+      foreground: "{semantic.color.text.link}"
+      font-size: "{font.size.sm}"
+      text-decoration: underline
+      cursor: pointer
+  date:
+    $description: "日期。"
+    base:
+      foreground: "{semantic.color.text.muted}"
+      font-size: "{font.size.xs}"
+  boolean:
+    $description: "布尔值。"
+    base:
+      display: inline-flex
+      align-items: center
+      gap: "{space.1}"
+      foreground: "{semantic.color.text.default}"
+      font-size: "{font.size.sm}"
+
+recipes:
+  $description: "组件配方；每个 widget 的 variant 必须与 _widgets.yaml 完全一致。"
+  page:
+    $description: "页面根容器：默认背景、正文颜色与字体。"
+    widget: page
+    interactive: false
+    base:
+      display: block
+      min-height: "{size.full}"
+      background: "{semantic.color.surface.canvas}"
+      foreground: "{semantic.color.text.default}"
+      font-family: "{font.family.sans}"
+      font-size: "{font.size.base}"
+      line-height: "{font.leading.normal}"
+    variants:
+      default:
+        $description: "默认页面。"
+        tokens: { }
+  section:
+    $description: "区块容器；card/header/toolbar/aside/footer 是页面骨架的语义变体。"
+    widget: section
+    interactive: false
+    base:
+      display: block
+      background: "{semantic.color.surface.transparent}"
+      foreground: "{semantic.color.text.default}"
+    variants:
+      default:
+        $description: "无装饰区块。"
+        tokens: { }
+      card:
+        $description: "卡片区块。"
+        tokens:
+          background: "{semantic.color.surface.default}"
+          border-color: "{semantic.color.border.default}"
+          border-width: "{border.width.1}"
+          border-style: "{border.style.solid}"
+          radius: "{radius.card}"
+          padding-x: "{space.card}"
+          padding-y: "{space.card}"
+          shadow: "{shadow.sm}"
+      header:
+        $description: "页面头部。"
+        tokens:
+          background: "{semantic.color.surface.default}"
+          padding-y: "{space.3}"
+          border-bottom-width: "{border.width.1}"
+          border-bottom-color: "{semantic.color.border.default}"
+      toolbar:
+        $description: "工具条。"
+        tokens:
+          display: flex
+          align-items: center
+          gap: "{space.2}"
+          padding-y: "{space.2}"
+          background: "{semantic.color.surface.default}"
+      aside:
+        $description: "侧边栏。"
+        tokens:
+          background: "{semantic.color.surface.default}"
+          border-right-width: "{border.width.1}"
+          border-right-color: "{semantic.color.border.default}"
+          padding-x: "{space.4}"
+          width: "{size.sidebar}"
+      footer:
+        $description: "页脚。"
+        tokens:
+          padding-y: "{space.3}"
+          border-top-width: "{border.width.1}"
+          border-top-color: "{semantic.color.border.default}"
+  form:
+    $description: "表单容器；字段由共享 controls 渲染。"
+    widget: form
+    interactive: false
+    base:
+      display: grid
+      gap: "{space.form-gap}"
+      max-width: "{size.container.form}"
+    variants:
+      default:
+        $description: "页面内表单。"
+        tokens: { }
+      inline:
+        $description: "行内表单。"
+        tokens:
+          display: flex
+          align-items: flex-end
+          gap: "{space.2}"
+          max-width: "{size.full}"
+      dialog:
+        $description: "对话框内表单。"
+        tokens:
+          gap: "{space.2}"
+          max-width: "{size.full}"
+  field:
+    $description: "字段容器；标签、输入、提示与错误的排版。"
+    widget: field
+    interactive: false
+    base:
+      display: grid
+      gap: "{space.field-gap}"
+      font-size: "{font.size.sm}"
+    variants:
+      default:
+        $description: "堆叠字段。"
+        tokens: { }
+      inline:
+        $description: "标签与控件同行。"
+        tokens:
+          display: flex
+          align-items: center
+          gap: "{space.inline}"
+  table:
+    $description: "数据表格。"
+    widget: table
+    interactive: true
+    required_states: [hover, focus-visible]
+    base:
+      display: table
+      width: "{size.full}"
+      border-collapse: collapse
+      background: "{semantic.color.surface.default}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.card}"
+      font-size: "{font.size.sm}"
+      line-height: "{font.leading.snug}"
+    focus:
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    variants:
+      default:
+        $description: "标准表格。"
+        tokens: { }
+      compact:
+        $description: "紧凑表格。"
+        tokens:
+          font-size: "{font.size.xs}"
+    parts:
+      header:
+        $description: "表头单元格。"
+        selector: "thead th"
+        base:
+          background: "{semantic.color.surface.subtle}"
+          foreground: "{semantic.color.text.muted}"
+          font-weight: "{font.weight.medium}"
+      cell:
+        $description: "数据单元格。"
+        selector: "th, td"
+        base:
+          padding-x: "{space.3}"
+          padding-y: "{space.2}"
+          border-bottom-width: "{border.width.1}"
+          border-bottom-color: "{semantic.color.border.default}"
+      row:
+        $description: "数据行；hover 与选中是行级状态，不是整表状态。"
+        selector: "tbody tr"
+        states:
+          hover:
+            background: "{semantic.color.surface.subtle}"
+          selected:
+            background: "{semantic.color.surface.selected}"
+  detail:
+    $description: "详情字段组。"
+    widget: detail
+    interactive: false
+    base:
+      display: grid
+      gap: "{space.stack-sm}"
+      foreground: "{semantic.color.text.default}"
+      font-size: "{font.size.sm}"
+    variants:
+      default:
+        $description: "无装饰详情。"
+        tokens: { }
+      card:
+        $description: "卡片详情。"
+        tokens:
+          background: "{semantic.color.surface.default}"
+          border-color: "{semantic.color.border.default}"
+          border-width: "{border.width.1}"
+          border-style: "{border.style.solid}"
+          radius: "{radius.card}"
+          padding-x: "{space.card}"
+          padding-y: "{space.card}"
+          shadow: "{shadow.sm}"
+  button:
+    $description: "动作按钮；variant 决定语义层级，size 决定密度。"
+    widget: button
+    interactive: true
+    base:
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      gap: "{space.2}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.control}"
+      font-family: "{font.family.sans}"
+      font-size: "{font.size.sm}"
+      font-weight: "{font.weight.medium}"
+      line-height: "{font.leading.snug}"
+      padding-x: "{space.4}"
+      padding-y: "{space.2}"
+      min-height: "{size.control.md}"
+      transition-duration: "{motion.duration.fast}"
+      transition-timing-function: "{motion.easing.standard}"
+      cursor: pointer
+    focus:
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    disabled:
+      background: "{semantic.color.action.disabled.bg}"
+      foreground: "{semantic.color.action.disabled.fg}"
+      border-color: "{semantic.color.action.disabled.border}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    sizes:
+      sm:
+        $description: "紧凑按钮。"
+        padding-x: "{space.3}"
+        padding-y: "{space.1}"
+        min-height: "{size.control.sm}"
+        font-size: "{font.size.xs}"
+      md:
+        $description: "默认按钮。"
+        padding-x: "{space.4}"
+        padding-y: "{space.2}"
+        min-height: "{size.control.md}"
+        font-size: "{font.size.sm}"
+      lg:
+        $description: "大按钮。"
+        padding-x: "{space.5}"
+        padding-y: "{space.3}"
+        min-height: "{size.control.lg}"
+        font-size: "{font.size.base}"
+    variants:
+      default:
+        $description: "中性按钮。"
+        tokens:
+          background: "{semantic.color.surface.default}"
+          foreground: "{semantic.color.text.default}"
+          border-color: "{semantic.color.border.default}"
+        states:
+          hover:
+            background: "{semantic.color.surface.subtle}"
+          active:
+            background: "{semantic.color.surface.selected}"
+      primary:
+        $description: "主操作按钮。"
+        tokens:
+          background: "{semantic.color.action.primary.bg}"
+          foreground: "{semantic.color.action.primary.fg}"
+          border-color: "{semantic.color.action.primary.border}"
+        states:
+          hover:
+            background: "{semantic.color.action.primary.bg-hover}"
+          active:
+            background: "{semantic.color.action.primary.bg-active}"
+      secondary:
+        $description: "次操作按钮。"
+        tokens:
+          background: "{semantic.color.action.secondary.bg}"
+          foreground: "{semantic.color.action.secondary.fg}"
+          border-color: "{semantic.color.action.secondary.border}"
+        states:
+          hover:
+            background: "{semantic.color.action.secondary.bg-hover}"
+          active:
+            background: "{semantic.color.action.secondary.bg-active}"
+      danger:
+        $description: "危险操作按钮。"
+        tokens:
+          background: "{semantic.color.action.danger.bg}"
+          foreground: "{semantic.color.action.danger.fg}"
+          border-color: "{semantic.color.action.danger.border}"
+        states:
+          hover:
+            background: "{semantic.color.action.danger.bg-hover}"
+          active:
+            background: "{semantic.color.action.danger.bg-active}"
+      ghost:
+        $description: "无背景按钮。"
+        tokens:
+          background: "{semantic.color.action.ghost.bg}"
+          foreground: "{semantic.color.action.ghost.fg}"
+          border-color: "{semantic.color.action.ghost.border}"
+        states:
+          hover:
+            background: "{semantic.color.surface.subtle}"
+          active:
+            background: "{semantic.color.surface.selected}"
+  filters:
+    $description: "筛选条。"
+    widget: filters
+    interactive: false
+    base:
+      display: flex
+      align-items: flex-end
+      gap: "{space.inline}"
+      padding-y: "{space.3}"
+    variants:
+      default:
+        $description: "默认筛选条。"
+        tokens: { }
+  pagination:
+    $description: "分页器。"
+    widget: pagination
+    interactive: true
+    required_states: [hover, focus-visible, disabled, selected]
+    base:
+      display: flex
+      align-items: center
+      gap: "{space.1}"
+      font-size: "{font.size.sm}"
+      foreground: "{semantic.color.text.muted}"
+    focus:
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    disabled:
+      foreground: "{semantic.color.text.disabled}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    variants:
+      default:
+        $description: "默认分页器。"
+        tokens: { }
+    parts:
+      item:
+        $description: "页码项；selected 对应当前页。"
+        selector: "a, button"
+        base:
+          display: inline-flex
+          align-items: center
+          justify-content: center
+          min-width: "{size.control.sm}"
+          min-height: "{size.control.sm}"
+          padding-x: "{space.2}"
+          padding-y: "{space.1}"
+          radius: "{radius.sm}"
+          foreground: "{semantic.color.text.muted}"
+          text-decoration: none
+        states:
+          hover:
+            background: "{semantic.color.surface.subtle}"
+            foreground: "{semantic.color.text.default}"
+          focus-visible:
+            outline-color: "{semantic.color.focus.ring}"
+            outline-width: "{focus.width}"
+            outline-offset: "{focus.offset}"
+          selected:
+            background: "{semantic.color.surface.selected}"
+            foreground: "{semantic.color.text.default}"
+            font-weight: "{font.weight.medium}"
+  copy:
+    $description: "静态文案。"
+    widget: copy
+    interactive: false
+    base:
+      font-family: "{font.family.sans}"
+      font-size: "{font.size.base}"
+      line-height: "{font.leading.normal}"
+    variants:
+      default:
+        $description: "正文文案。"
+        tokens:
+          foreground: "{semantic.color.text.default}"
+      muted:
+        $description: "弱化文案。"
+        tokens:
+          foreground: "{semantic.color.text.muted}"
+  dialog:
+    $description: "对话框容器。"
+    widget: dialog
+    interactive: false
+    base:
+      background: "{semantic.color.surface.overlay}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.dialog}"
+      shadow: "{shadow.xl}"
+      padding-x: "{space.6}"
+      padding-y: "{space.6}"
+      width: "{size.full}"
+      max-width: "{size.container.dialog}"
+    variants:
+      default:
+        $description: "标准对话框。"
+        tokens: { }
+      modal:
+        $description: "模态对话框。"
+        tokens:
+          shadow: "{shadow.xl}"
+    parts:
+      header:
+        $description: "对话框头部。"
+        selector: "header"
+        base:
+          margin-bottom: "{space.2}"
+      footer:
+        $description: "对话框底部操作区。"
+        selector: "footer"
+        base:
+          display: flex
+          justify-content: flex-end
+          gap: "{space.2}"
+          margin-top: "{space.4}"
+  toast:
+    $description: "轻提示。"
+    widget: toast
+    interactive: false
+    base:
+      background: "{semantic.color.surface.overlay}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.card}"
+      shadow: "{shadow.lg}"
+      padding-x: "{space.4}"
+      padding-y: "{space.3}"
+      max-width: "{size.container.toast}"
+      font-size: "{font.size.sm}"
+    variants:
+      default:
+        $description: "普通提示。"
+        tokens: { }
+      success:
+        $description: "成功提示。"
+        tokens:
+          background: "{semantic.color.feedback.success.bg}"
+          foreground: "{semantic.color.feedback.success.fg}"
+          border-color: "{semantic.color.feedback.success.border}"
+      error:
+        $description: "错误提示。"
+        tokens:
+          background: "{semantic.color.feedback.danger.bg}"
+          foreground: "{semantic.color.feedback.danger.fg}"
+          border-color: "{semantic.color.feedback.danger.border}"
+  alert:
+    $description: "内联提示。"
+    widget: alert
+    interactive: false
+    base:
+      background: "{semantic.color.surface.subtle}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.md}"
+      padding-x: "{space.4}"
+      padding-y: "{space.3}"
+      font-size: "{font.size.sm}"
+      line-height: "{font.leading.normal}"
+    variants:
+      default:
+        $description: "普通提示。"
+        tokens: { }
+      info:
+        $description: "信息提示。"
+        tokens:
+          background: "{semantic.color.feedback.info.bg}"
+          foreground: "{semantic.color.feedback.info.fg}"
+          border-color: "{semantic.color.feedback.info.border}"
+      error:
+        $description: "错误提示。"
+        tokens:
+          background: "{semantic.color.feedback.danger.bg}"
+          foreground: "{semantic.color.feedback.danger.fg}"
+          border-color: "{semantic.color.feedback.danger.border}"
+      forbidden:
+        $description: "权限不足提示。"
+        tokens:
+          background: "{semantic.color.feedback.warning.bg}"
+          foreground: "{semantic.color.feedback.warning.fg}"
+          border-color: "{semantic.color.feedback.warning.border}"
+  skeleton:
+    $description: "骨架屏。"
+    widget: skeleton
+    interactive: false
+    base:
+      background: "{semantic.color.skeleton.base}"
+      radius: "{radius.control}"
+    variants:
+      default:
+        $description: "单行骨架。"
+        tokens:
+          height: "{size.control.md}"
+      table:
+        $description: "表格骨架。"
+        tokens:
+          height: "{size.skeleton.row}"
+          radius: "{radius.sm}"
+      detail:
+        $description: "详情骨架。"
+        tokens:
+          height: "{size.skeleton.block}"
+          radius: "{radius.sm}"
+      button:
+        $description: "按钮骨架。"
+        tokens:
+          height: "{size.control.md}"
+          width: "{size.skeleton.button}"
+  empty_state:
+    $description: "空态。"
+    widget: empty_state
+    interactive: false
+    base:
+      display: grid
+      justify-content: center
+      text-align: center
+      gap: "{space.stack-sm}"
+      padding-x: "{space.8}"
+      padding-y: "{space.8}"
+      foreground: "{semantic.color.text.muted}"
+      font-size: "{font.size.sm}"
+    variants:
+      default:
+        $description: "空数据。"
+        tokens: { }
+      not_found:
+        $description: "未找到。"
+        tokens: { }
+
+a11y:
+  $description: "可计算的无障碍闸门；checker 会按每个主题重算，不信任手写结论。"
+  target_size: "{size.target.min}"
+  focus:
+    visible: true
+    ring: "{semantic.color.focus.ring}"
+    width: "{focus.width}"
+    offset: "{focus.offset}"
+  motion:
+    respect_reduced_motion: true
+    reduced_duration: "{motion.duration.instant}"
+  contrast:
+    - name: body-on-canvas
+      foreground: "{semantic.color.text.default}"
+      background: "{semantic.color.surface.canvas}"
+      min: 4.5
+      kind: text
+    - name: body-on-surface
+      foreground: "{semantic.color.text.default}"
+      background: "{semantic.color.surface.default}"
+      min: 4.5
+      kind: text
+    - name: muted-on-surface
+      foreground: "{semantic.color.text.muted}"
+      background: "{semantic.color.surface.default}"
+      min: 4.5
+      kind: text
+    - name: body-on-subtle
+      foreground: "{semantic.color.text.default}"
+      background: "{semantic.color.surface.subtle}"
+      min: 4.5
+      kind: text
+    - name: body-on-selected
+      foreground: "{semantic.color.text.default}"
+      background: "{semantic.color.surface.selected}"
+      min: 4.5
+      kind: text
+    - name: subtle-on-surface
+      foreground: "{semantic.color.text.subtle}"
+      background: "{semantic.color.surface.default}"
+      min: 4.5
+      kind: text
+    - name: inverse-on-inverse
+      foreground: "{semantic.color.text.inverse}"
+      background: "{semantic.color.surface.inverse}"
+      min: 4.5
+      kind: text
+    - name: link-on-surface
+      foreground: "{semantic.color.text.link}"
+      background: "{semantic.color.surface.default}"
+      min: 4.5
+      kind: text
+    - name: primary-action
+      foreground: "{semantic.color.action.primary.fg}"
+      background: "{semantic.color.action.primary.bg}"
+      min: 4.5
+      kind: text
+    - name: primary-action-hover
+      foreground: "{semantic.color.action.primary.fg}"
+      background: "{semantic.color.action.primary.bg-hover}"
+      min: 4.5
+      kind: text
+    - name: primary-action-active
+      foreground: "{semantic.color.action.primary.fg}"
+      background: "{semantic.color.action.primary.bg-active}"
+      min: 4.5
+      kind: text
+    - name: secondary-action
+      foreground: "{semantic.color.action.secondary.fg}"
+      background: "{semantic.color.action.secondary.bg}"
+      min: 4.5
+      kind: text
+    - name: secondary-action-hover
+      foreground: "{semantic.color.action.secondary.fg}"
+      background: "{semantic.color.action.secondary.bg-hover}"
+      min: 4.5
+      kind: text
+    - name: secondary-action-active
+      foreground: "{semantic.color.action.secondary.fg}"
+      background: "{semantic.color.action.secondary.bg-active}"
+      min: 4.5
+      kind: text
+    - name: danger-action
+      foreground: "{semantic.color.action.danger.fg}"
+      background: "{semantic.color.action.danger.bg}"
+      min: 4.5
+      kind: text
+    - name: danger-action-hover
+      foreground: "{semantic.color.action.danger.fg}"
+      background: "{semantic.color.action.danger.bg-hover}"
+      min: 4.5
+      kind: text
+    - name: danger-action-active
+      foreground: "{semantic.color.action.danger.fg}"
+      background: "{semantic.color.action.danger.bg-active}"
+      min: 4.5
+      kind: text
+    - name: ghost-action
+      foreground: "{semantic.color.action.ghost.fg}"
+      background: "{semantic.color.surface.default}"
+      min: 4.5
+      kind: text
+    - name: ghost-action-hover
+      foreground: "{semantic.color.action.ghost.fg}"
+      background: "{semantic.color.surface.subtle}"
+      min: 4.5
+      kind: text
+    - name: success-alert
+      foreground: "{semantic.color.feedback.success.fg}"
+      background: "{semantic.color.feedback.success.bg}"
+      min: 4.5
+      kind: text
+    - name: warning-alert
+      foreground: "{semantic.color.feedback.warning.fg}"
+      background: "{semantic.color.feedback.warning.bg}"
+      min: 4.5
+      kind: text
+    - name: danger-alert
+      foreground: "{semantic.color.feedback.danger.fg}"
+      background: "{semantic.color.feedback.danger.bg}"
+      min: 4.5
+      kind: text
+    - name: info-alert
+      foreground: "{semantic.color.feedback.info.fg}"
+      background: "{semantic.color.feedback.info.bg}"
+      min: 4.5
+      kind: text
+    - name: border-strong
+      foreground: "{semantic.color.border.strong}"
+      background: "{semantic.color.surface.default}"
+      min: 3.0
+      kind: ui
+    - name: focus-on-canvas
+      foreground: "{semantic.color.focus.ring}"
+      background: "{semantic.color.surface.canvas}"
+      min: 3.0
+      kind: ui
+    - name: focus-on-surface
+      foreground: "{semantic.color.focus.ring}"
+      background: "{semantic.color.surface.default}"
+      min: 3.0
+      kind: ui
+
+rules:
+  - id: style-registry
+    text: "id 必须是 meta.styles，schema_version 必须是 1；tokens/semantic/text_styles/themes/controls/field_renders/recipes/a11y/rules/sources 必须存在；token、recipe、control、theme 名称不得重复"
+    implemented_by: [style-registry]
+  - id: style-token
+    text: "token 路径必须是点分隔的小写名称；叶子必须有 $type（可继承）且 $value 必须符合该类型的值域；只允许 $type/$value/$description"
+    implemented_by: [style-token]
+  - id: style-ref
+    text: "所有 {path} 引用必须可解析且无环；semantic 叶子必须是引用；recipe/control/field_renders 的值必须是引用或声明的关键字；颜色属性只能引用 semantic.color.*"
+    implemented_by: [style-ref]
+  - id: style-theme
+    text: "themes.default 必须存在且指向已声明主题；每个主题必须有 overrides；覆盖键必须是已存在的 semantic.color token；覆盖值必须是引用"
+    implemented_by: [style-theme]
+  - id: style-recipe
+    text: "recipe 必须有 widget/$description/variants；variant 必须有 tokens；属性键必须在属性词汇表内；interactive recipe 必须覆盖 required_states；size/state 名称不得重复"
+    implemented_by: [style-recipe]
+  - id: style-part
+    text: "recipe parts 必须有 $description/selector，可选 base/states；selector 必须是无 {}、;、@ 的简单后代选择器；part 名称不得重复"
+    implemented_by: [style-part]
+  - id: style-coverage
+    text: "每个 _widgets.yaml widget 必须有 recipe 且 variant 集合完全一致；每个 feature.pages ui.fields[].widget 必须在 field_controls 中有 control 或 none；每个 ui.fields[].render 必须在 field_renders 中；control 必须存在且被引用"
+    implemented_by: [style-coverage]
+  - id: style-contrast
+    text: "a11y.contrast 的 foreground/background 必须是颜色引用；kind=text 的 min 不得低于 4.5，kind=ui 的 min 不得低于 3.0；每个主题的实测对比度必须达到 min"
+    implemented_by: [style-contrast]
+  - id: style-a11y
+    text: "a11y.target_size 必须解析为 >= 24px；focus.visible 必须为 true 且 ring/width/offset 可解析；motion.respect_reduced_motion 必须为 true 且 reduced_duration 必须为 0ms"
+    implemented_by: [style-a11y]

@@ -20,7 +20,11 @@ func TestCheckFeaturePages(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", string(widgets))
-	writeCapFile(t, root, "contracts/platform/design/tokens.json", "{}\n")
+	stylesDoc, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts/_meta/_styles.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeCapFile(t, root, "contracts/_meta/_styles.yaml", string(stylesDoc))
 	writeCapFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
 states:
   values: [active, deleted]

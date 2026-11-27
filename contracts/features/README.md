@@ -97,7 +97,7 @@ layout:
 - 字段写在 `ui.fields`；form/table/detail/field widget 通过 `fields`/`field` 放置字段。每个字段必须被至少一个 widget 放置。
 - `table` 需要 `data` + `fields`；行级动作写在 `row_actions`，动作必须读取 `row.*`。`detail` 需要 `data` + `fields`；`pagination` 需要 `data`。
 - `filters`/`pagination` 配置在 `ui`；`filters` 非空时必须有且仅有一个 filters widget；`pagination` 存在时必须有且仅有一个 pagination widget。
-- 视觉、颜色、间距、动画只在 `_widgets.yaml` 的 `variants` 与 design tokens 中表达；页面不得声明样式字段。
+- 视觉、颜色、间距、动画只在 `_widgets.yaml` 的 `variants` 与 `_meta/_styles.yaml` 中表达；页面不得声明样式字段。
 
 ### 3.2 actions
 

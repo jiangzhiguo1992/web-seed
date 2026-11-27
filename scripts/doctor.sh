@@ -33,10 +33,11 @@ echo "== contracts =="
 make audit-types
 ./scripts/contract/validate.sh
 
-echo "== design tokens =="
-if [[ ! -f apps/web/packages/design-tokens/theme.css ]]; then
-  echo "theme.css missing; run: pnpm --filter @webseed/design-tokens build"
+echo "== design styles =="
+if [[ ! -f apps/web/packages/design-tokens/theme.css || ! -f apps/web/packages/design-tokens/tokens.json ]]; then
+  echo "design style artifacts missing; run: make gen-styles"
   exit 1
 fi
+make gen-styles-check
 
 echo "doctor: ok"
