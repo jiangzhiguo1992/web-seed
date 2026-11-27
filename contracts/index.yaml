@@ -20,7 +20,7 @@ groups:
     layers: [ http, services, lifecycles, events ]
   features:
     description: "路由、页面、流程（含业务规则）、验收场景。"
-    layers: [ routes, pages, flows, scenarios ]
+    layers: [ routes, pages, flows, scenarios, styles ]
   platform:
     description: "平台约定：环境、错误、架构、观测、安全等。"
     layers: [ environments, versioning, errors, http_conventions, quality, config, architecture, observability, analytics, security, modules ]
@@ -143,6 +143,7 @@ entries:
 
   # ---------- features ----------
   - { id: feature.routes, path: features/routes.yaml, summary: "路由与菜单", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: feature.styles, path: features/styles.yaml, summary: "项目采用的样式令牌与组件能力", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.flows.account, path: features/flows/account.yaml, summary: "账号功能流程：列表、创建、编辑、状态转换与删除", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
   - { id: feature.flows.auth, path: features/flows/auth.yaml, summary: "认证功能流程：登录、验证码、绑定与令牌刷新", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
   - { id: feature.flows.dictionary, path: features/flows/dictionary.yaml, summary: "字典业务规则流程（API-only）", consumers: [ api ], enforcement: tested, stability: draft }
@@ -256,6 +257,7 @@ enforcement_gates:
     platform.errors: [ make gen-errors ]
     platform.http_conventions: [ make gen-openapi ]
   tested:
+    feature.styles: [ scripts/cmd/internal/check/styles_test.go ]
     data.tables: [ scripts/cmd/internal/check/check_test.go ]
     data.entities: [ scripts/cmd/internal/check/entities_test.go ]
     data.enums: [ scripts/cmd/internal/check/check_test.go ]

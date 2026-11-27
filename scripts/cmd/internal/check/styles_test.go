@@ -163,3 +163,81 @@ func TestCheckStylesRequiredStateCoverage(t *testing.T) {
 		t.Fatalf("required state not reported:\n%s", errs)
 	}
 }
+
+func TestCheckStyleSelectionSource(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	copyMeta(t, root, "feature.styles")
+	writeCapFile(t, root, "contracts/features/styles.yaml", `id: feature.styles
+summary: "fixture"
+schema_version: 1
+stability: draft
+do_not: ["fixture"]
+source: contracts/_meta/other.yaml
+themes: [light]
+widgets: [page]
+controls: [input]
+field_renders: [text]
+text_styles: [body]
+tokens:
+  primitives: [font.family.sans]
+  semantic: [semantic.color.surface.canvas]
+`)
+	c := &Checker{root: root}
+	c.checkStyleSelection()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[style-select-source]") {
+		t.Fatalf("source violation not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStyleSelectionExists(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	copyMeta(t, root, "feature.styles")
+	writeCapFile(t, root, "contracts/features/styles.yaml", `id: feature.styles
+summary: "fixture"
+schema_version: 1
+stability: draft
+do_not: ["fixture"]
+source: contracts/_meta/_styles.yaml
+themes: [light]
+widgets: [page]
+controls: [input]
+field_renders: [text]
+text_styles: [body]
+tokens:
+  primitives: [color.not_exist]
+  semantic: [semantic.color.surface.canvas]
+`)
+	c := &Checker{root: root}
+	c.checkStyleSelection()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[style-select-exists]") {
+		t.Fatalf("exists violation not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStyleSelectionBaseline(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	copyMeta(t, root, "feature.styles")
+	writeCapFile(t, root, "contracts/features/styles.yaml", `id: feature.styles
+summary: "fixture"
+schema_version: 1
+stability: draft
+do_not: ["fixture"]
+source: contracts/_meta/_styles.yaml
+themes: [light]
+widgets: [page]
+controls: [input]
+field_renders: [text]
+text_styles: [body]
+tokens:
+  primitives: [color.neutral.0]
+  semantic: [semantic.color.surface.canvas]
+`)
+	c := &Checker{root: root}
+	c.checkStyleSelection()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[style-select-baseline]") {
+		t.Fatalf("baseline violation not reported:\n%s", errs)
+	}
+}

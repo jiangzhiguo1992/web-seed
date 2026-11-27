@@ -216,6 +216,9 @@
 | feature.pages | page-field-sensitivity | page-field-sensitivity | 1 | 0 |
 | feature.routes | route-structure | route-structure | 2 | 0 |
 | feature.routes | route-redirect | route-redirect | 1 | 0 |
+| feature.styles | style-select-source | style-select-source | 1 | 0 |
+| feature.styles | style-select-exists | style-select-exists | 1 | 0 |
+| feature.styles | style-select-baseline | style-select-baseline | 1 | 0 |
 | platform.analytics.events | analytics-pii | analytics-pii | 1 | 0 |
 | platform.analytics.events | analytics-types | analytics-types | 2 | 0 |
 | platform.analytics.events | analytics-refs | analytics-refs, analytics-types | 1 | 0 |

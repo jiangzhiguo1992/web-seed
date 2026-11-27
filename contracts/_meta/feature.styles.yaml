@@ -1,0 +1,113 @@
+# 样式采用清单契约；只引用 _meta/_styles.yaml，不定义值。
+
+id: meta.feature.styles
+contract: feature.styles
+title: "样式采用清单"
+targets:
+  dir: "contracts/features"
+  glob: "styles.yaml"
+  id: "feature.styles"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: feature.styles
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ stable, draft, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: source
+    type: _types.basics.string
+    required: true
+    const: contracts/_meta/_styles.yaml
+    description: "唯一值源"
+
+  - name: themes
+    type: _types.structures.list<_types.basics.string>
+    required: true
+    min_items: 1
+    unique: true
+    pattern: '^[a-z][a-z0-9-]*$'
+    description: "启用的主题；必须包含 _styles.yaml 的默认主题"
+
+  - name: widgets
+    type: _types.structures.list<_types.basics.string>
+    required: true
+    min_items: 1
+    unique: true
+    pattern: '^[a-z][a-z0-9_]*$'
+    description: "采用的 widget；必须存在于 _widgets.yaml"
+
+  - name: controls
+    type: _types.structures.list<_types.basics.string>
+    required: true
+    min_items: 1
+    unique: true
+    pattern: '^[a-z][a-z0-9_]*$'
+    description: "采用的输入控件；必须存在于 _styles.yaml controls"
+
+  - name: field_renders
+    type: _types.structures.list<_types.basics.string>
+    required: true
+    min_items: 1
+    unique: true
+    pattern: '^[a-z][a-z0-9_]*$'
+    description: "采用的字段展示模式；必须存在于 _styles.yaml field_renders"
+
+  - name: text_styles
+    type: _types.structures.list<_types.basics.string>
+    required: true
+    min_items: 1
+    unique: true
+    pattern: '^[a-z][a-z0-9-]*$'
+    description: "采用的文本样式；必须存在于 _styles.yaml text_styles"
+
+  - name: tokens
+    type: _types.structures.object
+    required: true
+    description: "采用的令牌；按 primitive/semantic 分组"
+    fields:
+      - name: primitives
+        type: _types.structures.list<_types.basics.string>
+        required: true
+        min_items: 1
+        unique: true
+        pattern: '^(color|font|space|size|radius|border|shadow|motion|breakpoint|z|opacity|focus)\.[a-z0-9.-]+$'
+        description: "primitive token 路径"
+
+      - name: semantic
+        type: _types.structures.list<_types.basics.string>
+        required: true
+        min_items: 1
+        unique: true
+        pattern: '^semantic\.[a-z0-9.-]+$'
+        description: "semantic token 路径"
+
+rules:
+  - { id: style-select-source, text: "id 必须为 feature.styles；source 必须是 contracts/_meta/_styles.yaml；themes 必须包含 _styles.yaml 的默认主题且每个主题存在", implemented_by: [style-select-source] }
+  - { id: style-select-exists, text: "tokens/widgets/controls/field_renders/text_styles 的每一项必须存在于 _meta/_styles.yaml 或 _meta/_widgets.yaml", implemented_by: [style-select-exists] }
+  - { id: style-select-baseline, text: "生成器硬编码消费的 token（body/selection/focus/scrim 等）必须在 tokens 中声明", implemented_by: [style-select-baseline] }

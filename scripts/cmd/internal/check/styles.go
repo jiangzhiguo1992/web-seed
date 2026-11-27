@@ -3,6 +3,7 @@ package check
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -1112,4 +1113,118 @@ func numberValue(raw any) (float64, bool) {
 		return float64(n), true
 	}
 	return 0, false
+}
+
+// checkStyleSelection 校验 feature.styles 采用清单：只引用 _meta/_styles.yaml 的已定义项。
+func (c *Checker) checkStyleSelection() {
+	path := filepath.Join(c.root, "contracts/features/styles.yaml")
+	if _, err := os.Stat(path); err != nil {
+		return
+	}
+	schema, err := c.loadSchemaByType("feature.styles")
+	if err != nil {
+		c.rulef("schema.load", "feature.styles: %v", err)
+		return
+	}
+	c.checkRules(schema)
+	doc, err := loadYAML(path)
+	if err != nil {
+		c.rulef("style-select-source", "contracts/features/styles.yaml: %v", err)
+		return
+	}
+	if id, _ := doc["id"].(string); id != "feature.styles" {
+		c.rulef("style-select-source", "contracts/features/styles.yaml: id must be feature.styles, got %q", id)
+	}
+	if src, _ := doc["source"].(string); src != "contracts/_meta/_styles.yaml" {
+		c.rulef("style-select-source", "contracts/features/styles.yaml: source must be contracts/_meta/_styles.yaml, got %q", src)
+	}
+	stylesDoc, err := styles.Load(filepath.Join(c.root, "contracts/_meta/_styles.yaml"))
+	if err != nil {
+		c.rulef("style-select-source", "contracts/features/styles.yaml: load _meta/_styles.yaml: %v", err)
+		return
+	}
+	model, _ := styles.Build(stylesDoc)
+
+	themes := stringSet(asList(doc["themes"]))
+	defaultTheme, _ := stylesDoc.Themes["default"].(string)
+	if defaultTheme != "" && !themes[defaultTheme] {
+		c.rulef("style-select-source", "contracts/features/styles.yaml: themes must include default theme %q", defaultTheme)
+	}
+	for theme := range themes {
+		if _, ok := stylesDoc.Themes[theme]; !ok {
+			c.rulef("style-select-source", "contracts/features/styles.yaml: theme %q is not defined in _meta/_styles.yaml", theme)
+		}
+	}
+
+	tokenDoc := asMapValue(doc["tokens"])
+	primitives := stringSet(asList(tokenDoc["primitives"]))
+	semantic := stringSet(asList(tokenDoc["semantic"]))
+	for tokenPath := range primitives {
+		tok, ok := model.Tokens[tokenPath]
+		if !ok {
+			c.rulef("style-select-exists", "contracts/features/styles.yaml: primitive token %q is not defined in _meta/_styles.yaml", tokenPath)
+			continue
+		}
+		if tok.Semantic {
+			c.rulef("style-select-exists", "contracts/features/styles.yaml: %q is a semantic token, not a primitive", tokenPath)
+		}
+	}
+	for tokenPath := range semantic {
+		tok, ok := model.Tokens[tokenPath]
+		if !ok {
+			c.rulef("style-select-exists", "contracts/features/styles.yaml: semantic token %q is not defined in _meta/_styles.yaml", tokenPath)
+			continue
+		}
+		if !tok.Semantic {
+			c.rulef("style-select-exists", "contracts/features/styles.yaml: %q is a primitive token, not semantic", tokenPath)
+		}
+	}
+
+	widgetDoc, err := loadYAML(filepath.Join(c.root, "contracts/_meta/_widgets.yaml"))
+	if err != nil {
+		c.rulef("style-select-exists", "contracts/features/styles.yaml: load _meta/_widgets.yaml: %v", err)
+	} else {
+		widgets := map[string]bool{}
+		for _, raw := range asList(widgetDoc["widgets"]) {
+			m, _ := asMap(raw)
+			if name, _ := m["name"].(string); name != "" {
+				widgets[name] = true
+			}
+		}
+		for widget := range stringSet(asList(doc["widgets"])) {
+			if !widgets[widget] {
+				c.rulef("style-select-exists", "contracts/features/styles.yaml: widget %q is not defined in _meta/_widgets.yaml", widget)
+			}
+		}
+	}
+
+	checkKeys := func(field string, defined map[string]any) {
+		for name := range stringSet(asList(doc[field])) {
+			if _, ok := defined[name]; !ok {
+				c.rulef("style-select-exists", "contracts/features/styles.yaml: %s %q is not defined in _meta/_styles.yaml", field, name)
+			}
+		}
+	}
+	checkKeys("controls", stylesDoc.Controls)
+	checkKeys("field_renders", stylesDoc.FieldRenders)
+	checkKeys("text_styles", stylesDoc.TextStyles)
+
+	baseline := []string{
+		"semantic.color.surface.canvas",
+		"semantic.color.text.default",
+		"font.family.sans",
+		"font.leading.normal",
+		"semantic.color.selection.bg",
+		"semantic.color.selection.fg",
+		"semantic.color.focus.ring",
+		"focus.width",
+		"focus.offset",
+		"semantic.color.border.default",
+		"semantic.color.overlay.scrim",
+	}
+	for _, tokenPath := range baseline {
+		if !primitives[tokenPath] && !semantic[tokenPath] {
+			c.rulef("style-select-baseline", "contracts/features/styles.yaml: %q is required by generated base CSS and must be declared", tokenPath)
+		}
+	}
 }
