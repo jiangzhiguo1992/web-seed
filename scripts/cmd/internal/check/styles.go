@@ -1213,10 +1213,13 @@ func (c *Checker) checkStyleSelection() {
 		c.rulef("style-select-exists", "contracts/features/styles.yaml: load _meta/_widgets.yaml: %v", err)
 	} else {
 		widgets := map[string]bool{}
-		for _, raw := range asList(widgetDoc["widgets"]) {
-			m, _ := asMap(raw)
-			if name, _ := m["name"].(string); name != "" {
-				widgets[name] = true
+		for _, rawGroup := range asList(widgetDoc["groups"]) {
+			group, _ := asMap(rawGroup)
+			for _, raw := range asList(group["widgets"]) {
+				m, _ := asMap(raw)
+				if name, _ := m["name"].(string); name != "" {
+					widgets[name] = true
+				}
 			}
 		}
 		for widget := range stringSet(asList(doc["widgets"])) {

@@ -16,6 +16,8 @@ themes: [ light, dark ]
 widgets:
   - page
   - section
+  - grid
+  - flex
   - form
   - field
   - table

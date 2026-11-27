@@ -292,7 +292,7 @@ fields:
 
 rules:
   - { id: page-structure, text: "id 必须由 targets 派生；page 必须等于文件 stem；ui.view_states 必须包含 loading、error、forbidden，以及 empty 或 idle 之一；ui.widgets 必须恰好一个 page 根节点且 id 唯一", implemented_by: [ page-structure ] }
-  - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 注册；parent 必须存在且无环；slot 必须是父 widget 声明的槽位；子 widget 必须被父 widget 的 accepts 接受；variant 必须由注册表声明；events 的 key 必须是注册表声明的事件", implemented_by: [ page-widget-registry ] }
+  - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定 group（page/layout/navigation/input/display/feedback/action）中恰好注册一次，page 必须属于 page 组；parent 必须存在且无环；slot 必须是父 widget 声明的槽位；子 widget 必须被父 widget 的 accepts 接受；variant 必须由注册表声明；events 的 key 必须是注册表声明的事件", implemented_by: [ page-widget-registry ] }
   - { id: page-widget-shape, text: "按 widget 类型校验必需/禁止属性：form 需要 fields 与 submit 事件且 source 只能是 page/row；table 需要 data 与 fields；detail 需要 data 与 fields；pagination 需要 data；field/copy 需要 field；button 至少绑定一个事件；filters 需要页面 filters；每个 data key 必须被 table/detail/pagination 消费；每个 field 必须被至少一个 widget 放置", implemented_by: [ page-widget-shape ] }
   - { id: page-widget-binding, text: "每个 action 必须被恰好一个 widget 的 events 或 table.row_actions 绑定；events 的值必须存在于 actions；每个 view_state key 必须被至少一个 widget 的 states 承载；form.* 参数必须由绑定 form 的 fields 覆盖；row.* 参数必须来自 table 行动作或 source=row 的 form", implemented_by: [ page-widget-binding ] }
   - { id: page-action-flow, text: "有 calls 的动作必须声明 flow，且 flow kind 存在；动作的 calls.operation 集合必须等于该 kind 的 protocols 集合；动作 rules 必须属于该 kind 且 layers 含 frontend；同一页面动作只能绑定一个 kind", implemented_by: [ page-action-flow ] }

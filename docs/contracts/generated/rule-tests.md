@@ -201,7 +201,7 @@
 | feature.flows | policy-target | policy-target | 1 | 1 |
 | feature.flows | flow-data-boundary | flow-data-boundary | 1 | 0 |
 | feature.pages | page-structure | page-structure | 0 | 1 |
-| feature.pages | page-widget-registry | page-widget-registry | 0 | 1 |
+| feature.pages | page-widget-registry | page-widget-registry | 1 | 1 |
 | feature.pages | page-widget-shape | page-widget-shape | 0 | 1 |
 | feature.pages | page-widget-binding | page-widget-binding | 0 | 1 |
 | feature.pages | page-action-flow | page-action-flow | 0 | 1 |

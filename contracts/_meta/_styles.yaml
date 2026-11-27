@@ -1371,6 +1371,64 @@ recipes:
           padding-y: "{space.3}"
           border-top-width: "{border.width.1}"
           border-top-color: "{semantic.color.border.default}"
+  grid:
+    $description: "网格容器；二维排列子 widget，列数由实现按容器宽度自适应。"
+    widget: grid
+    interactive: false
+    base:
+      $description: "grid 配方的基础属性；所有变体共享。"
+      display: grid
+      align-items: flex-start
+      gap: "{space.4}"
+    variants:
+      $description: "grid 配方的变体集合。"
+      default:
+        $description: "默认间距。"
+        properties: { }
+      compact:
+        $description: "紧凑间距。"
+        properties:
+          $description: "compact 变体的默认属性。"
+          gap: "{space.2}"
+      relaxed:
+        $description: "宽松间距。"
+        properties:
+          $description: "relaxed 变体的默认属性。"
+          gap: "{space.6}"
+  flex:
+    $description: "一维排列容器；variant 控制方向、换行与对齐。"
+    widget: flex
+    interactive: false
+    base:
+      $description: "flex 配方的基础属性；所有变体共享。"
+      display: flex
+      align-items: center
+      gap: "{space.2}"
+    variants:
+      $description: "flex 配方的变体集合。"
+      default:
+        $description: "水平排列。"
+        properties: { }
+      column:
+        $description: "垂直堆叠。"
+        properties:
+          $description: "column 变体的默认属性。"
+          flex-direction: column
+          align-items: stretch
+          gap: "{space.3}"
+      wrap:
+        $description: "水平换行。"
+        properties:
+          $description: "wrap 变体的默认属性。"
+          flex-wrap: wrap
+          align-items: flex-start
+          gap: "{space.2}"
+      between:
+        $description: "两端对齐。"
+        properties:
+          $description: "between 变体的默认属性。"
+          justify-content: space-between
+          align-items: center
   form:
     $description: "表单容器；字段由共享 controls 渲染。"
     widget: form
@@ -1642,6 +1700,24 @@ recipes:
           active:
             $description: "ghost 变体的 active 态。"
             background: "{semantic.color.surface.selected}"
+      link:
+        $description: "文本链接按钮；用于低强调导航或行内操作。"
+        properties:
+          $description: "link 变体的默认属性。"
+          background: "{semantic.color.surface.transparent}"
+          foreground: "{semantic.color.text.link}"
+          border-color: "{semantic.color.surface.transparent}"
+          padding-x: "{space.0}"
+          padding-y: "{space.0}"
+          min-height: "{size.target.min}"
+        states:
+          $description: "link 变体的状态覆盖。"
+          hover:
+            $description: "link 变体的 hover 态。"
+            text-decoration: underline
+          active:
+            $description: "link 变体的 active 态。"
+            foreground: "{semantic.color.action.primary.bg-active}"
   filters:
     $description: "筛选条。"
     widget: filters
@@ -1804,6 +1880,13 @@ recipes:
       default:
         $description: "普通提示。"
         properties: { }
+      info:
+        $description: "信息提示。"
+        properties:
+          $description: "info 变体的默认属性。"
+          background: "{semantic.color.feedback.info.bg}"
+          foreground: "{semantic.color.feedback.info.fg}"
+          border-color: "{semantic.color.feedback.info.border}"
       success:
         $description: "成功提示。"
         properties:
@@ -1811,6 +1894,13 @@ recipes:
           background: "{semantic.color.feedback.success.bg}"
           foreground: "{semantic.color.feedback.success.fg}"
           border-color: "{semantic.color.feedback.success.border}"
+      warning:
+        $description: "警告提示。"
+        properties:
+          $description: "warning 变体的默认属性。"
+          background: "{semantic.color.feedback.warning.bg}"
+          foreground: "{semantic.color.feedback.warning.fg}"
+          border-color: "{semantic.color.feedback.warning.border}"
       error:
         $description: "错误提示。"
         properties:
@@ -1846,6 +1936,20 @@ recipes:
           background: "{semantic.color.feedback.info.bg}"
           foreground: "{semantic.color.feedback.info.fg}"
           border-color: "{semantic.color.feedback.info.border}"
+      success:
+        $description: "成功提示。"
+        properties:
+          $description: "success 变体的默认属性。"
+          background: "{semantic.color.feedback.success.bg}"
+          foreground: "{semantic.color.feedback.success.fg}"
+          border-color: "{semantic.color.feedback.success.border}"
+      warning:
+        $description: "警告提示。"
+        properties:
+          $description: "warning 变体的默认属性。"
+          background: "{semantic.color.feedback.warning.bg}"
+          foreground: "{semantic.color.feedback.warning.fg}"
+          border-color: "{semantic.color.feedback.warning.border}"
       error:
         $description: "错误提示。"
         properties:

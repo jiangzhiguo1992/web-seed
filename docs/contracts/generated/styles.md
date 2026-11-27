@@ -287,11 +287,11 @@
 
 | widget | 交互 | variants | sizes | required states | parts |
 |---|---|---|---|---|---|
-| `alert` | false | default, error, forbidden, info |  |  |  |
+| `alert` | false | default, error, forbidden, info, success, warning |  |  |  |
 | `avatar` | false | default | lg, md, sm |  |  |
 | `badge` | false | danger, default, info, success, warning |  |  |  |
 | `breadcrumb` | false | default |  |  | item |
-| `button` | true | danger, default, ghost, primary, secondary | lg, md, sm |  |  |
+| `button` | true | danger, default, ghost, link, primary, secondary | lg, md, sm |  |  |
 | `command_palette` | false | default |  |  | input, item |
 | `copy` | false | default, muted |  |  |  |
 | `date_picker` | false | default |  |  | day |
@@ -302,7 +302,9 @@
 | `empty_state` | false | default, not_found |  |  |  |
 | `field` | false | default, inline |  |  |  |
 | `filters` | false | default |  |  |  |
+| `flex` | false | between, column, default, wrap |  |  |  |
 | `form` | false | default, dialog, inline |  |  |  |
+| `grid` | false | compact, default, relaxed |  |  |  |
 | `page` | false | default |  |  |  |
 | `pagination` | true | default |  | hover, focus-visible, disabled, selected | item |
 | `popover` | false | default |  |  |  |
@@ -313,7 +315,7 @@
 | `switch` | true | default |  |  |  |
 | `table` | true | compact, default |  | hover, focus-visible | cell, header, row |
 | `tabs` | true | default, pills |  |  | trigger |
-| `toast` | false | default, error, success |  |  |  |
+| `toast` | false | default, error, info, success, warning |  |  |  |
 | `tooltip` | false | default |  |  |  |
 
 ### 4.1 组件内部部件

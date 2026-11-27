@@ -82,10 +82,9 @@ type pageInfo struct {
 	Elements map[string]pageWidgetInfo
 }
 
-// widgetSpec 是 _widgets.yaml 的一个注册项。
+// widgetSpec 是 _widgets.yaml 的一个注册项；分组由所属 widgetGroupSpec 表达。
 type widgetSpec struct {
 	Name        string   `yaml:"name"`
-	Category    string   `yaml:"category"`
 	Description string   `yaml:"description"`
 	Slots       []string `yaml:"slots"`
 	Accepts     []string `yaml:"accepts"`
@@ -98,11 +97,17 @@ type widgetSpec struct {
 	Variants    []string `yaml:"variants"`
 }
 
+type widgetGroupSpec struct {
+	Name        string       `yaml:"name"`
+	Description string       `yaml:"description"`
+	Widgets     []widgetSpec `yaml:"widgets"`
+}
+
 type widgetRegistryDoc struct {
-	ID            string       `yaml:"id"`
-	SchemaVersion int          `yaml:"schema_version"`
-	Styles        string       `yaml:"styles"`
-	Widgets       []widgetSpec `yaml:"widgets"`
+	ID            string            `yaml:"id"`
+	SchemaVersion int               `yaml:"schema_version"`
+	Styles        string            `yaml:"styles"`
+	Groups        []widgetGroupSpec `yaml:"groups"`
 }
 
 func (c *Checker) checkFeaturePages() {
@@ -190,37 +195,58 @@ func (c *Checker) loadWidgetRegistry() {
 	} else if _, err := os.Stat(filepath.Join(c.root, doc.Styles)); err != nil {
 		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: styles %s does not exist", doc.Styles)
 	}
-	seen := map[string]bool{}
-	categories := map[string]bool{"layout": true, "input": true, "display": true, "action": true, "feedback": true, "navigation": true}
+	groupNames := map[string]bool{"page": true, "layout": true, "navigation": true, "input": true, "display": true, "feedback": true, "action": true}
 	fieldModes := map[string]bool{"none": true, "one": true, "many": true}
-	for _, w := range doc.Widgets {
-		if w.Name == "" {
-			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget name must not be empty")
+	seenGroups := map[string]bool{}
+	seenWidgets := map[string]bool{}
+	widgetGroup := map[string]string{}
+	for _, group := range doc.Groups {
+		if strings.TrimSpace(group.Name) == "" {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: group name must not be empty")
 			continue
 		}
-		if seen[w.Name] {
-			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: duplicate widget %s", w.Name)
+		if seenGroups[group.Name] {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: duplicate group %s", group.Name)
 		}
-		seen[w.Name] = true
-		if !categories[w.Category] {
-			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s has unknown category %s", w.Name, w.Category)
+		seenGroups[group.Name] = true
+		if !groupNames[group.Name] {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: unknown group %s", group.Name)
 		}
-		if strings.TrimSpace(w.Description) == "" {
-			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s missing description", w.Name)
+		if strings.TrimSpace(group.Description) == "" {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: group %s missing description", group.Name)
 		}
-		if !fieldModes[w.Fields] {
-			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s has invalid fields mode %q", w.Name, w.Fields)
+		if len(group.Widgets) == 0 {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: group %s must not be empty", group.Name)
 		}
-		if !containsStringValue(w.Variants, "default") {
-			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s variants must contain default", w.Name)
+		for _, w := range group.Widgets {
+			if w.Name == "" {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget name must not be empty")
+				continue
+			}
+			if seenWidgets[w.Name] {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: duplicate widget %s", w.Name)
+			}
+			seenWidgets[w.Name] = true
+			widgetGroup[w.Name] = group.Name
+			if strings.TrimSpace(w.Description) == "" {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s missing description", w.Name)
+			}
+			if !fieldModes[w.Fields] {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s has invalid fields mode %q", w.Name, w.Fields)
+			}
+			if !containsStringValue(w.Variants, "default") {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s variants must contain default", w.Name)
+			}
+			if len(w.Slots) > 0 && len(w.Accepts) == 0 {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s has slots but no accepts", w.Name)
+			}
+			c.widgetRegistry[w.Name] = w
 		}
-		if len(w.Slots) > 0 && len(w.Accepts) == 0 {
-			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s has slots but no accepts", w.Name)
-		}
-		c.widgetRegistry[w.Name] = w
 	}
 	if _, ok := c.widgetRegistry["page"]; !ok {
 		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: page widget is required")
+	} else if widgetGroup["page"] != "page" {
+		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: page widget must belong to group page, got %q", widgetGroup["page"])
 	}
 }
 

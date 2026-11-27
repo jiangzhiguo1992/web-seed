@@ -1,371 +1,400 @@
 # 前端 Widget 注册表：pages.ui 只能引用这里声明的 widget、事件、变体与插槽。
 # 颜色、字体、间距等全局样式只在 _meta/_styles.yaml 与 variants 中表达；页面不得声明样式。
+#
+# 分组是注册表的唯一分类源（widget 不再单独写 category）：
+#   page        页面模板：页面根与页面外壳；列表/详情/表单模板由 page + layout 区域 + 组合 widget 表达
+#   layout      布局容器：区块、网格与一维排列
+#   navigation  导航元素：层级、页签、菜单与分页
+#   input       输入元素：表单、字段容器、筛选与选择控件
+#   display     数据展示元素：表格、详情、静态文案、头像与状态徽标
+#   feedback    反馈与浮层：提示、加载态、进度以及对话框、抽屉、浮层
+#   action      操作元素：按钮及其视觉层级
+#
+# 标量输入控件由 feature.pages 的 ui.fields[].widget 枚举表达；标量展示由 ui.fields[].render 表达。
+# 这两类词汇不属于 widget 树，不在这里重复注册。
 
 id: meta.widgets
 schema_version: 1
 styles: contracts/_meta/_styles.yaml
 
-widgets:
+groups:
   - name: page
-    category: layout
-    description: "页面根；唯一根节点，顶层 widget 由 layout 放置到 header/toolbar/body/aside/footer/overlay"
-    slots: [ header, toolbar, body, aside, footer, overlay ]
-    accepts: [ "*" ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ ]
-    variants: [ default ]
+    description: "页面模板：唯一 page 根节点；列表页/详情页/表单页由 page、layout 区域与组合 widget（table/detail/form）表达，不注册独立 widget"
+    widgets:
+      - name: page
+        description: "页面根；唯一根节点，顶层 widget 由 layout 放置到 header/toolbar/body/aside/footer/overlay；列表/详情/表单模板由本根与区域组合表达"
+        slots: [ header, toolbar, body, aside, footer, overlay ]
+        accepts: [ "*" ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default ]
 
-  - name: section
-    category: layout
-    description: "通用区块容器；用于把一组 widget 组织成一个可被布局放置的顶层单元"
-    slots: [ content ]
-    accepts: [ "*" ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ ]
-    variants: [ default, card, header, toolbar, aside, footer ]
+  - name: layout
+    description: "布局容器：区块、网格与一维排列；只组织子 widget，不承载业务字段"
+    widgets:
+      - name: section
+        description: "通用区块容器；用于把一组 widget 组织成一个可被布局放置的顶层单元"
+        slots: [ content ]
+        accepts: [ "*" ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default, card, header, toolbar, aside, footer ]
 
-  - name: form
-    category: input
-    description: "表单容器；字段通过 fields 声明，提交通过 submit 事件绑定动作"
-    slots: [ ]
-    accepts: [ ]
-    fields: many
-    data: true
-    source: true
-    row_actions: false
-    copy: false
-    events: [ submit ]
-    variants: [ default, inline, dialog ]
+      - name: grid
+        description: "网格容器；二维排列子 widget，variant 控制间距密度，列数由实现按容器宽度自适应"
+        slots: [ content ]
+        accepts: [ "*" ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default, compact, relaxed ]
 
-  - name: field
-    category: display
-    description: "单字段展示或输入；field 指向 ui.fields 中的字段名"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ ]
-    variants: [ default, inline ]
+      - name: flex
+        description: "一维排列容器；variant 控制方向、换行与对齐"
+        slots: [ content ]
+        accepts: [ "*" ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default, column, wrap, between ]
 
-  - name: table
-    category: display
-    description: "表格；data 指向页面数据源，fields 声明列，row_actions 声明行级动作"
-    slots: [ ]
-    accepts: [ ]
-    fields: many
-    data: true
-    source: false
-    row_actions: true
-    copy: false
-    events: [ ]
-    variants: [ default, compact ]
+  - name: navigation
+    description: "导航元素：层级、页签、菜单与分页"
+    widgets:
+      - name: breadcrumb
+        description: "面包屑；层级导航"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default ]
 
-  - name: detail
-    category: display
-    description: "详情字段组；data 指向页面数据源，fields 声明展示字段"
-    slots: [ ]
-    accepts: [ ]
-    fields: many
-    data: true
-    source: false
-    row_actions: false
-    copy: false
-    events: [ ]
-    variants: [ default, card ]
+      - name: tabs
+        description: "标签页；tabs 声明标签，panels 通过插槽提供内容，change 事件绑定页面动作"
+        slots: [ tabs, panels ]
+        accepts: [ "*" ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ change ]
+        variants: [ default, pills ]
 
-  - name: button
-    category: action
-    description: "动作按钮；click 事件绑定页面动作，variant 决定视觉层级"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ click ]
-    variants: [ default, primary, secondary, danger, ghost ]
+      - name: dropdown_menu
+        description: "下拉菜单；动作列表，select 事件绑定页面动作"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ select ]
+        variants: [ default ]
 
-  - name: filters
-    category: input
-    description: "筛选项容器；筛选项来自 ui.filters，变更后刷新页面数据源"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ change ]
-    variants: [ default ]
+      - name: command_palette
+        description: "命令面板；搜索并执行命令，select 事件绑定页面动作"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ select ]
+        variants: [ default ]
 
-  - name: pagination
-    category: navigation
-    description: "分页器；data 指向页面数据源，change 事件绑定页面动作"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: true
-    source: false
-    row_actions: false
-    copy: false
-    events: [ change ]
-    variants: [ default ]
+      - name: pagination
+        description: "分页器；data 指向页面数据源，change 事件绑定页面动作"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: true
+        source: false
+        row_actions: false
+        copy: false
+        events: [ change ]
+        variants: [ default ]
 
-  - name: copy
-    category: display
-    description: "静态文案；field 只能是 title 或 description，内容来自 ui.copy"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: true
-    events: [ ]
-    variants: [ default, muted ]
+  - name: input
+    description: "输入元素：表单、字段容器、筛选与选择控件；标量输入控件由 ui.fields[].widget 枚举表达"
+    widgets:
+      - name: form
+        description: "表单容器；字段通过 fields 声明，提交通过 submit 事件绑定动作"
+        slots: [ ]
+        accepts: [ ]
+        fields: many
+        data: true
+        source: true
+        row_actions: false
+        copy: false
+        events: [ submit ]
+        variants: [ default, inline, dialog ]
 
-  - name: dialog
-    category: layout
-    description: "对话框容器；open/close 由页面动作 effects 控制，content 槽位放内部 widget"
-    slots: [ content, footer ]
-    accepts: [ "*" ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ close ]
-    variants: [ default, modal ]
+      - name: field
+        description: "单字段展示或输入；field 指向 ui.fields 中的字段名"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default, inline ]
 
-  - name: toast
-    category: feedback
-    description: "轻提示；展示由页面动作 effects 触发，不放业务字段"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ ]
-    variants: [ default, success, error ]
+      - name: filters
+        description: "筛选项容器；筛选项来自 ui.filters，变更后刷新页面数据源"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ change ]
+        variants: [ default ]
 
-  - name: alert
-    category: feedback
-    description: "内联提示；用于 error/forbidden 等状态，retry 事件绑定重试动作"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ retry, close ]
-    variants: [ default, info, error, forbidden ]
+      - name: switch
+        description: "开关；在两种互斥状态间切换，change 事件绑定页面动作"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ change ]
+        variants: [ default ]
 
-  - name: skeleton
-    category: feedback
-    description: "骨架屏；只用于 loading 状态"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ ]
-    variants: [ default, table, detail, button ]
+      - name: date_picker
+        description: "日期选择器；单日期输入，change 事件绑定页面动作"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ change ]
+        variants: [ default ]
 
-  - name: empty_state
-    category: feedback
-    description: "空态；用于 empty 或 not_found 状态"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ ]
-    variants: [ default, not_found ]
+  - name: display
+    description: "数据展示元素：表格、详情、静态文案、头像与状态徽标；标量展示由 ui.fields[].render 表达"
+    widgets:
+      - name: table
+        description: "表格；data 指向页面数据源，fields 声明列，row_actions 声明行级动作"
+        slots: [ ]
+        accepts: [ ]
+        fields: many
+        data: true
+        source: false
+        row_actions: true
+        copy: false
+        events: [ ]
+        variants: [ default, compact ]
 
-  - name: tabs
-    category: navigation
-    description: "标签页；tabs 声明标签，panels 通过插槽提供内容，change 事件绑定页面动作"
-    slots: [ tabs, panels ]
-    accepts: [ "*" ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ change ]
-    variants: [ default, pills ]
+      - name: detail
+        description: "详情字段组；data 指向页面数据源，fields 声明展示字段"
+        slots: [ ]
+        accepts: [ ]
+        fields: many
+        data: true
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default, card ]
 
-  - name: tooltip
-    category: feedback
-    description: "工具提示；鼠标悬停或聚焦时展示一段短说明"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: true
-    events: [ ]
-    variants: [ default ]
+      - name: copy
+        description: "静态文案；field 只能是 title 或 description，内容来自 ui.copy"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: true
+        events: [ ]
+        variants: [ default, muted ]
 
-  - name: popover
-    category: feedback
-    description: "浮层；点击触发器后在锚点附近展示可交互内容"
-    slots: [ content ]
-    accepts: [ "*" ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ open, close ]
-    variants: [ default ]
+      - name: avatar
+        description: "头像；图片或首字母占位"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default ]
 
-  - name: drawer
-    category: layout
-    description: "抽屉；从屏幕边缘滑入的侧面板，常用于详情、筛选与设置"
-    slots: [ header, body, footer ]
-    accepts: [ "*" ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ close ]
-    variants: [ default, left, right, bottom ]
+      - name: badge
+        description: "状态徽标；独立展示组件"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default, success, warning, danger, info ]
 
-  - name: switch
-    category: input
-    description: "开关；在两种互斥状态间切换，change 事件绑定页面动作"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ change ]
-    variants: [ default ]
+  - name: feedback
+    description: "反馈与浮层：提示、加载态、进度以及对话框、抽屉、浮层"
+    widgets:
+      - name: alert
+        description: "内联提示；用于 error/forbidden 等状态，retry 事件绑定重试动作"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ retry, close ]
+        variants: [ default, info, success, warning, error, forbidden ]
 
-  - name: progress
-    category: feedback
-    description: "进度条；展示任务完成比例，variant 表达成功与失败语义"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ ]
-    variants: [ default, success, danger ]
+      - name: toast
+        description: "轻提示；展示由页面动作 effects 触发，不放业务字段"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default, info, success, warning, error ]
 
-  - name: spinner
-    category: feedback
-    description: "加载指示器；尺寸由 size 选择，颜色继承当前语义"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ ]
-    variants: [ default ]
+      - name: progress
+        description: "进度条；展示任务完成比例，variant 表达成功与失败语义"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default, success, danger ]
 
-  - name: avatar
-    category: display
-    description: "头像；图片或首字母占位"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ ]
-    variants: [ default ]
+      - name: spinner
+        description: "加载指示器；尺寸由 size 选择，颜色继承当前语义"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default ]
 
-  - name: badge
-    category: display
-    description: "状态徽标；独立展示组件"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ ]
-    variants: [ default, success, warning, danger, info ]
+      - name: skeleton
+        description: "骨架屏；只用于 loading 状态"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default, table, detail, button ]
 
-  - name: breadcrumb
-    category: navigation
-    description: "面包屑；层级导航"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ ]
-    variants: [ default ]
+      - name: empty_state
+        description: "空态；用于 empty 或 not_found 状态"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ ]
+        variants: [ default, not_found ]
 
-  - name: dropdown_menu
-    category: navigation
-    description: "下拉菜单；动作列表，select 事件绑定页面动作"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ select ]
-    variants: [ default ]
+      - name: tooltip
+        description: "工具提示；鼠标悬停或聚焦时展示一段短说明"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: true
+        events: [ ]
+        variants: [ default ]
 
-  - name: date_picker
-    category: input
-    description: "日期选择器；单日期输入，change 事件绑定页面动作"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ change ]
-    variants: [ default ]
+      - name: popover
+        description: "浮层；点击触发器后在锚点附近展示可交互内容"
+        slots: [ content ]
+        accepts: [ "*" ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ open, close ]
+        variants: [ default ]
 
-  - name: command_palette
-    category: navigation
-    description: "命令面板；搜索并执行命令，select 事件绑定页面动作"
-    slots: [ ]
-    accepts: [ ]
-    fields: none
-    data: false
-    source: false
-    row_actions: false
-    copy: false
-    events: [ select ]
-    variants: [ default ]
+      - name: dialog
+        description: "对话框容器；open/close 由页面动作 effects 控制，content 槽位放内部 widget"
+        slots: [ content, footer ]
+        accepts: [ "*" ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ close ]
+        variants: [ default, modal ]
+
+      - name: drawer
+        description: "抽屉；从屏幕边缘滑入的侧面板，常用于详情、筛选与设置"
+        slots: [ header, body, footer ]
+        accepts: [ "*" ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ close ]
+        variants: [ default, left, right, bottom ]
+
+  - name: action
+    description: "操作元素：按钮及其视觉层级"
+    widgets:
+      - name: button
+        description: "动作按钮；click 事件绑定页面动作，variant 决定视觉层级"
+        slots: [ ]
+        accepts: [ ]
+        fields: none
+        data: false
+        source: false
+        row_actions: false
+        copy: false
+        events: [ click ]
+        variants: [ default, primary, secondary, danger, ghost, link ]

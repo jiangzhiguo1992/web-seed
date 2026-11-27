@@ -55,7 +55,9 @@ targets: [opencode, claude, cursor]
 | 文本样式 | `text_styles.*` |
 | 对比度 / 焦点 / 目标尺寸 / 动效降级 | `a11y.*` |
 
-新增 widget variant 的顺序：先改 `_widgets.yaml`，再补 recipe variant；checker 会双向对账。
+新增 widget 的顺序：先在 `_widgets.yaml` 的对应 group（page/layout/navigation/input/display/feedback/action）注册，再补 `recipes.<widget>`；新增 variant 的顺序：先改 `_widgets.yaml`，再补 recipe variant。checker 会双向对账。
+
+> 页面模板（列表页/详情页/表单页）不是独立 widget：`page` 是唯一根节点，模板由 `page` + `layout` 区域 + 组合 widget 表达；注册表只登记可复用的积木。
 
 ---
 
@@ -78,6 +80,7 @@ make check-docs           # 文档链接
 
 - [ ] 所有 token 引用可解析，无环，无跨层引用
 - [ ] `make lint-web-styles` 通过（Vue/TS/CSS 无裸色值、无任意 Tailwind 值）
+- [ ] 每个 `_widgets.yaml` widget 只属于一个 group，group 名在固定集合内，且 `page` 属于 `page` 组
 - [ ] 每个 `_widgets.yaml` widget 有 recipe，variant 集合完全一致
 - [ ] 每个 part 有 `selector`，且 selector 不逃逸成全局选择器
 - [ ] 每个 `ui.fields[].widget` 在 `field_controls` 中有 control 或 `none`

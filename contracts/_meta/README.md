@@ -22,7 +22,7 @@
 | `cap.events.yaml` | 异步 topic（publish/subscribe）与 crons/dispatches |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
-| `_widgets.yaml` | 前端 widget 注册表：类型、事件、变体、槽位、字段/数据能力；pages.ui 只能从这里选 |
+| `_widgets.yaml` | 前端 widget 注册表：按 page/layout/navigation/input/display/feedback/action 分组登记类型、事件、变体、槽位、字段/数据能力；pages.ui 只能从这里选 |
 | `_styles.yaml` | 前端样式契约：原始令牌、语义角色、主题、组件配方、输入控件、字段渲染、无障碍；页面不写样式 |
 | `feature.styles.yaml` | 样式采用清单契约：字段规范、引用存在性、未使用项与页面覆盖规则 |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |

@@ -91,7 +91,7 @@ layout:
 
 ### 3.1 ui
 
-- `ui.widgets` 是唯一的界面结构源；`widget` 必须来自 `contracts/_meta/_widgets.yaml` 注册表。
+- `ui.widgets` 是唯一的界面结构源；`widget` 必须来自 `contracts/_meta/_widgets.yaml` 注册表（按 page/layout/navigation/input/display/feedback/action 分组）。
 - 唯一根节点是 `widget: page`；没有 `parent` 的其他 widget 是顶层 widget，由 `layout` 放置；嵌套 widget 必须写 `parent` 与 `slot`。
 - `events` 的 key 必须是该 widget 在注册表中声明的事件；value 必须是本页 action。一个 action 只能被一个 widget 事件（或 table 的 `row_actions`、form 的 `aux_actions`）绑定。
 - `states` 声明该 widget 承载哪些 `view_state`；除 `when: "false"` 的不可达状态外，每个状态必须被至少一个 widget 承载。

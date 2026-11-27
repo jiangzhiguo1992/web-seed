@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 
-export type ToastTone = 'default' | 'success' | 'error'
+export type ToastTone = 'default' | 'info' | 'success' | 'warning' | 'error'
 
 export type ToastItem = {
   id: number
