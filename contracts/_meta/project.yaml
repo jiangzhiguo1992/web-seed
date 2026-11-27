@@ -1,7 +1,6 @@
 # 项目元信息：derive 脚本与生成器共享的唯一输入。
 
 id: meta.project
-contract: project
 title: "项目元信息"
 targets:
   dir: "contracts"

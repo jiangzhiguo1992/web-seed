@@ -2,7 +2,6 @@
 # 有 call 的步骤引用协议层场景，形成 pages → protocols → tables 的完整链路。
 
 id: meta.scenario.pages
-contract: scenario.pages
 title: "页面验收场景"
 targets:
   dir: "contracts/features/scenarios/pages"

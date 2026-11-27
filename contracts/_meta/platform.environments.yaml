@@ -1,7 +1,6 @@
 # 环境清单与显式差异。
 
 id: meta.platform.environments
-contract: platform.environments
 title: "环境清单与差异"
 targets:
   dir: "contracts/platform"

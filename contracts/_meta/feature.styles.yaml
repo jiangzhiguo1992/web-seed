@@ -1,7 +1,6 @@
 # 样式采用清单契约；只引用 _meta/_styles.yaml，不定义值。
 
 id: meta.feature.styles
-contract: feature.styles
 title: "样式采用清单"
 targets:
   dir: "contracts/features"

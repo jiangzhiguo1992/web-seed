@@ -2,7 +2,6 @@
 # 这是页面/协议场景的下层证据，不依赖页面、HTTP 或 flow。
 
 id: meta.scenario.tables
-contract: scenario.tables
 title: "数据层验收场景"
 targets:
   dir: "contracts/features/scenarios/tables"

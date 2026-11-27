@@ -2,7 +2,6 @@
 # 页面动作通过 actions[].flow 反向认领 kind，flow 不再手写 UI 入口。
 
 id: meta.feature.flows
-contract: feature.flows
 title: "用户功能流程契约"
 targets:
   dir: "contracts/features/flows"
