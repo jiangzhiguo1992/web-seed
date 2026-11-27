@@ -8,6 +8,139 @@
 #   docs/contracts/generated/{styles.md,style-preview.html}。
 # - 语法与 DTCG（W3C Design Tokens）兼容：$type / $value / $description。
 # - 术语：design token（设计令牌）是设计系统术语，与 auth token（登录令牌）无关。
+# - 本文件是全量词汇表；项目实际采用哪些 token/widget/control/render 由
+#   contracts/features/styles.yaml 决定，未采用项不会进入生成物。
+#
+# ── 字段导航 ─────────────────────────────────────────────────────────────
+#
+# primitives —— 原始值层；唯一允许字面量的地方，不承诺用途。
+#   color            色板；所有语义色的取值来源，配方不得直接引用。
+#     neutral        中性灰阶 0-950；表面、文字、边框。
+#     brand          品牌蓝阶 50-950；主操作、链接、焦点环。
+#     green          成功色阶；成功反馈与成功态文字。
+#     amber          警告色阶；警告反馈与待处理状态。
+#     red            危险色阶；错误、删除、危险操作。
+#     sky            信息色阶；信息提示与中性通知。
+#     violet         数据可视化辅助色；图表系列 5。
+#     cyan           数据可视化辅助色；图表系列 6。
+#     pink           数据可视化辅助色；图表系列 7。
+#     gray           数据可视化中性辅助色；图表系列 8。
+#     transparent    全透明；ghost 按钮等无背景场景。
+#     scrim          带 alpha 的遮罩；对话框、抽屉的背景遮罩。
+#   font             字体族与排版尺度。
+#     family         字体族；sans 用于界面，mono 用于代码。
+#     size           字号尺度；xs 到 5xl。
+#     weight         字重；thin 到 black。
+#     leading        行高；none/tight/snug/normal/relaxed/loose。
+#     tracking       字距；tight/normal/wide。
+#   space            间距尺度；padding、gap、margin、堆叠间隔。
+#   size             控件、容器与骨架尺寸。
+#     control        控件高度档位；xs/sm/md/lg，按钮与输入框共用。
+#     target         最小点击目标；a11y.target_size 引用 min。
+#     container      容器宽度；表单、对话框、toast。
+#     textarea       多行输入最小高度。
+#     skeleton       骨架屏高度；按钮、行、块。
+#   radius           圆角尺度与语义圆角；input/card/dialog/badge 直接对应组件。
+#   border           边框宽度与线型。
+#     width          边框宽度档位；0/1/2/4。
+#     style          线型；solid/dashed/dotted。
+#   shadow           高度层级；卡片、弹层、对话框。
+#   motion           动效时长与缓动；必须支持 reduced-motion 降级。
+#     duration       时长；instant/fast/base/moderate/slow。
+#     easing         缓动曲线；standard/decelerate/accelerate/linear。
+#   breakpoint       响应式断点；sm/md/lg/xl/2xl，对应 Tailwind 前缀。
+#   z                层级；base/dropdown/sticky/overlay/modal/popover/toast/tooltip。
+#   opacity          透明度；disabled 等。
+#   focus            焦点环尺寸；width 与 offset，与 semantic.color.focus.ring 配套。
+#
+# semantic —— 主题角色层；值只能引用上游 token，主题覆盖只发生在这里。
+#   color            颜色角色；配方、控件、展示模式只能消费这一层。
+#     surface        背景表面；canvas/default/subtle/raised/overlay/inverse/selected/disabled/transparent。
+#     text           文字颜色；default/muted/subtle/inverse/link/disabled/on-action/success/warning/danger/info。
+#     border         边框颜色；default/strong/subtle/focus/danger/success。
+#     action         交互动作状态色。
+#       primary      主操作；bg/bg-hover/bg-active/fg/border。
+#       secondary    次操作；同上。
+#       danger       危险操作；同上。
+#       ghost        无背景操作；bg/fg/border。
+#       disabled     禁用操作；bg/fg/border。
+#     feedback       反馈提示的背景/前景/边框。
+#       success      成功反馈。
+#       warning      警告反馈。
+#       danger       错误反馈。
+#       info         信息反馈。
+#     focus          焦点环颜色；ring 与 ring-offset。
+#     overlay        遮罩；scrim。
+#     skeleton       骨架屏；base 与 highlight。
+#     selection      文本选中；bg 与 fg。
+#     chart          图表系列色；1-8，仅数据可视化页面采用。
+#
+# text_styles —— 文本排版配方；字号/行高/字重/字距组合，生成 ui-text-* 类。
+#   display          页面主标题。
+#   heading-1/2/3    一至三级标题。
+#   body             正文。
+#   body-sm          小号正文。
+#   label            表单标签。
+#   caption          辅助说明。
+#   code             行内代码。
+#   button           按钮文本。
+#
+# themes —— 主题；只覆盖 semantic，不复制配方。
+#   default          默认主题指针；指向 light。
+#   light            亮色主题；semantic 默认值即亮色，无覆盖。
+#   dark             暗色主题；只覆盖 semantic。
+#   high-contrast    高对比度亮色；低视力与强光环境。
+#   high-contrast-dark 高对比度暗色。
+#
+# controls —— 输入控件视觉配方；由 field_controls 映射字段控件。
+#   input            单行文本/数字/邮箱/密码/电话/日期等。
+#   textarea         多行文本。
+#   select           下拉选择。
+#   checkbox         复选框；DataGrid 行选择也复用它。
+#   radio            单选框。
+#
+# field_controls —— 映射表：feature.pages.ui.fields[].widget -> controls.*。
+#   每项 { widget, control }；control=none 表示无需视觉配方（如 hidden）。
+#
+# field_renders —— 字段展示模式配方；由 feature.pages.ui.fields[].render 映射。
+#   text             默认文本。
+#   badge            状态徽标。
+#   code             行内代码。
+#   heading          字段作为小标题。
+#   relative_time    相对时间。
+#   link             链接。
+#   date             日期。
+#   boolean          布尔值。
+#
+# recipes —— 组件配方；每个 widget 的 variant 必须与 _widgets.yaml 一致。
+#   page             页面根；放置 header/toolbar/body/aside/footer/overlay。
+#   section          区块容器；card/header/toolbar/aside/footer 变体。
+#   form             表单容器；inline/dialog 变体。
+#   field            单字段展示/输入容器；inline 变体。
+#   table            只读表格；compact 变体，parts 描述表头/行/单元格。
+#   detail           详情字段列表；card 变体。
+#   button           动作按钮；default/primary/secondary/danger/ghost 与 sm/md/lg。
+#   filters          筛选条。
+#   pagination       分页；parts 描述页码项。
+#   copy             文案块；muted 变体。
+#   dialog           对话框；modal 变体，parts 描述头尾。
+#   toast            轻提示；success/error 变体。
+#   alert            内联提示；info/error/forbidden 变体。
+#   skeleton         骨架屏；table/detail/button 变体。
+#   empty_state      空态；not_found 变体。
+#
+# 配方内部结构（每个 recipes.<widget> 下）：
+#   base             所有变体共享的基础属性。
+#   variants         变体差异；properties 与 states（hover/active/focus-visible/disabled）。
+#   sizes            尺寸档位；仅 button 等有尺寸维度的组件使用。
+#   parts            组件内部结构；selector + base/states，如表头、分页项、对话框头尾。
+#
+# a11y —— 可计算的无障碍闸门；checker 按每个主题重算。
+#   target_size      最小点击目标；解析后必须 >= 24px。
+#   focus            焦点可见性；visible/ring/width/offset。
+#   motion           动效降级；respect_reduced_motion 且 reduced_duration=0ms。
+#   contrast         对比度检查列表；正文 >=4.5，UI 边界与焦点 >=3.0。
+#
 
 id: meta.styles
 schema_version: 1
