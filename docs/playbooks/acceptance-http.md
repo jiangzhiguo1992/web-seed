@@ -98,4 +98,5 @@ then:
 - 时间/ID/actor 注入是 API 实现责任；runner 只发送头。未识别头的 API 会得到不确定时间/ID，DB 断言会失败，这是真实信号。
 - 事件断言需要未来的 outbox/事件 sink；在接入前保持 warning，不伪造覆盖。
 - `then.response.body` 是精确等值；如果实现返回额外字段，会失败。这是契约要求，不是 runner 过严。
+- `TestGeneratedScenarioSeeds` 会把所有生成场景的 `given.db` 在真实 schema 上 seed 一遍；新增场景后先跑它，避免约束错误拖到 API 联调。
 - 响应里的随机 token 用 `then.response.ignore_fields`（点路径，末端必须是响应 schema 的 `read_only` 字段）；runner 在比较前从 actual 与 expected 同时删除。业务字段不允许忽略。可选字段允许忽略；数组内部路径当前不支持，checker 会拒绝。

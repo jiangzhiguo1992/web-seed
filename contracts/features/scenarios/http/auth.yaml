@@ -287,6 +287,7 @@ scenarios:
           - feature.flows.auth.verification_action_recorded
           - feature.flows.auth.verification_action_append_only
           - feature.flows.auth.verification_consumed_consistent
+        clock: "2026-01-01T00:01:00Z"
         when:
           body:
             auth_type: phone
@@ -302,7 +303,7 @@ scenarios:
               data:
                 verified: true
                 verification_id: 2001
-                consumed_at: 1767225600
+                consumed_at: 1767225660
           db:
             added:
               data.tables.verification_action:
@@ -322,7 +323,8 @@ scenarios:
                 - key: { id: 2001 }
                   set:
                     status: 2
-                    consumed_at: "2026-01-01T00:00:00Z"
+                    consumed_at: "2026-01-01T00:01:00Z"
+                    updated_at: "2026-01-01T00:01:00Z"
               data.tables.auth_phone:
                 - key: { id: 3001 }
                   set:
@@ -497,4 +499,1295 @@ scenarios:
                   deleted_at: null
             changed: { }
             removed: { }
+            unchanged: strict
+
+  - name: bind_password_update
+    summary: "修改当前账号密码并吊销旧令牌"
+    flow: feature.flows.auth
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-105"
+            nickname: "UpdatePwd"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_pwd:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            username: "acceptance"
+            password_hash: "old-hash"
+            failed_login_count: 0
+            locked_until: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body: [ ]
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_password
+        kind: bind_password
+        operation: cap.protocols.http.auth.bind_password
+        rules:
+          - feature.flows.auth.password_strength
+        clock: "2026-01-01T00:01:00Z"
+        when:
+          body:
+            action: update
+            username: "acceptance"
+            password: "Acceptance-Password-456"
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_pwd:
+                - key: { id: 3001 }
+                  set:
+                    updated_at: "2026-01-01T00:01:00Z"
+              data.tables.token:
+                - key: { id: 5001 }
+                  set:
+                    status: 1
+                    revoked_at: "2026-01-01T00:01:00Z"
+                    revoke_reason: 7
+            removed: { }
+            ignore_columns:
+              data.tables.auth_pwd: [ password_hash ]
+            unchanged: strict
+
+  - name: bind_password_enable
+    summary: "启用已停用的密码绑定"
+    flow: feature.flows.auth
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-106"
+            nickname: "EnablePwd"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_pwd:
+          - id: 3001
+            status: 2
+            account_id: 1001
+            username: "acceptance"
+            password_hash: "old-hash"
+            failed_login_count: 0
+            locked_until: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body: [ ]
+        data.tables.token: [ ]
+    steps:
+      - id: bind_password
+        kind: bind_password
+        operation: cap.protocols.http.auth.bind_password
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        when:
+          body:
+            action: enable
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_pwd:
+                - key: { id: 3001 }
+                  set:
+                    status: 1
+            removed: { }
+            unchanged: strict
+
+  - name: bind_password_disable
+    summary: "停用密码绑定并作废未消费验证体"
+    flow: feature.flows.auth
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-107"
+            nickname: "DisablePwd"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_pwd:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            username: "acceptance"
+            password_hash: "old-hash"
+            failed_login_count: 0
+            locked_until: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body: [ ]
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_password
+        kind: bind_password
+        operation: cap.protocols.http.auth.bind_password
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        when:
+          body:
+            action: disable
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_pwd:
+                - key: { id: 3001 }
+                  set:
+                    status: 2
+              data.tables.token:
+                - key: { id: 5001 }
+                  set:
+                    status: 1
+                    revoked_at: "2026-01-01T00:00:00Z"
+                    revoke_reason: 7
+            removed: { }
+            unchanged: strict
+
+  - name: bind_phone_replace
+    summary: "换绑手机号并软删旧绑定"
+    flow: feature.flows.auth
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3002 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-108"
+            nickname: "ReplacePhone"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            code: "+86"
+            number: "13900139000"
+            operator: "seed"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+      request:
+        operator: "acceptance-operator"
+    steps:
+      - id: bind_phone
+        kind: bind_phone
+        operation: cap.protocols.http.auth.bind_phone
+        rules:
+          - feature.flows.auth.verification_auth_change
+        when:
+          body:
+            action: replace
+            code: "+86"
+            number: "13900139001"
+        then:
+          response:
+            status: 200
+          db:
+            added:
+              data.tables.auth_phone:
+                - id: 3002
+                  status: 0
+                  account_id: 1001
+                  code: "+86"
+                  number: "13900139001"
+                  operator: "acceptance-operator"
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed:
+              data.tables.auth_phone:
+                - key: { id: 3001 }
+                  set:
+                    account_id: null
+                    deleted_at: "2026-01-01T00:00:00Z"
+              data.tables.verification_body:
+                - key: { id: 4001 }
+                  set:
+                    status: 3
+              data.tables.token:
+                - key: { id: 5001 }
+                  set:
+                    status: 1
+                    revoked_at: "2026-01-01T00:00:00Z"
+                    revoke_reason: 7
+            removed: { }
+            unchanged: strict
+
+  - name: bind_phone_enable
+    summary: "启用已停用的手机号绑定"
+    flow: feature.flows.auth
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-109"
+            nickname: "EnablePhone"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 2
+            account_id: 1001
+            code: "+86"
+            number: "13900139000"
+            operator: "seed"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body: [ ]
+        data.tables.token: [ ]
+    steps:
+      - id: bind_phone
+        kind: bind_phone
+        operation: cap.protocols.http.auth.bind_phone
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        when:
+          body:
+            action: enable
+            code: "+86"
+            number: "13900139000"
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_phone:
+                - key: { id: 3001 }
+                  set:
+                    status: 1
+            removed: { }
+            unchanged: strict
+
+  - name: bind_phone_disable
+    summary: "停用手机号绑定并作废未消费验证体"
+    flow: feature.flows.auth
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-110"
+            nickname: "DisablePhone"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            code: "+86"
+            number: "13900139000"
+            operator: "seed"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_phone
+        kind: bind_phone
+        operation: cap.protocols.http.auth.bind_phone
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        when:
+          body:
+            action: disable
+            code: "+86"
+            number: "13900139000"
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_phone:
+                - key: { id: 3001 }
+                  set:
+                    status: 2
+              data.tables.verification_body:
+                - key: { id: 4001 }
+                  set:
+                    status: 3
+              data.tables.token:
+                - key: { id: 5001 }
+                  set:
+                    status: 1
+                    revoked_at: "2026-01-01T00:00:00Z"
+                    revoke_reason: 7
+            removed: { }
+            unchanged: strict
+
+  - name: bind_email_replace
+    summary: "换绑邮箱并软删旧绑定"
+    flow: feature.flows.auth
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3002 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-111"
+            nickname: "ReplaceEmail"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            username: "acceptance"
+            domain: "example.com"
+            entity: "example"
+            tld: "com"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 2
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_email
+        kind: bind_email
+        operation: cap.protocols.http.auth.bind_email
+        rules:
+          - feature.flows.auth.verification_auth_change
+        when:
+          body:
+            action: replace
+            username: "acceptance2"
+            domain: "new.com"
+        then:
+          response:
+            status: 200
+          db:
+            added:
+              data.tables.auth_email:
+                - id: 3002
+                  status: 0
+                  account_id: 1001
+                  username: "acceptance2"
+                  domain: "new.com"
+                  entity: "new"
+                  tld: "com"
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed:
+              data.tables.auth_email:
+                - key: { id: 3001 }
+                  set:
+                    account_id: null
+                    deleted_at: "2026-01-01T00:00:00Z"
+              data.tables.verification_body:
+                - key: { id: 4001 }
+                  set:
+                    status: 3
+              data.tables.token:
+                - key: { id: 5001 }
+                  set:
+                    status: 1
+                    revoked_at: "2026-01-01T00:00:00Z"
+                    revoke_reason: 7
+            removed: { }
+            unchanged: strict
+
+  - name: bind_email_enable
+    summary: "启用已停用的邮箱绑定"
+    flow: feature.flows.auth
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-112"
+            nickname: "EnableEmail"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email:
+          - id: 3001
+            status: 2
+            account_id: 1001
+            username: "acceptance"
+            domain: "example.com"
+            entity: "example"
+            tld: "com"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body: [ ]
+        data.tables.token: [ ]
+    steps:
+      - id: bind_email
+        kind: bind_email
+        operation: cap.protocols.http.auth.bind_email
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        when:
+          body:
+            action: enable
+            username: "acceptance"
+            domain: "example.com"
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_email:
+                - key: { id: 3001 }
+                  set:
+                    status: 1
+            removed: { }
+            unchanged: strict
+
+  - name: bind_email_disable
+    summary: "停用邮箱绑定并作废未消费验证体"
+    flow: feature.flows.auth
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-113"
+            nickname: "DisableEmail"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            username: "acceptance"
+            domain: "example.com"
+            entity: "example"
+            tld: "com"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 2
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_email
+        kind: bind_email
+        operation: cap.protocols.http.auth.bind_email
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        when:
+          body:
+            action: disable
+            username: "acceptance"
+            domain: "example.com"
+        then:
+          response:
+            status: 200
+          db:
+            added: { }
+            changed:
+              data.tables.auth_email:
+                - key: { id: 3001 }
+                  set:
+                    status: 2
+              data.tables.verification_body:
+                - key: { id: 4001 }
+                  set:
+                    status: 3
+              data.tables.token:
+                - key: { id: 5001 }
+                  set:
+                    status: 1
+                    revoked_at: "2026-01-01T00:00:00Z"
+                    revoke_reason: 7
+            removed: { }
+            unchanged: strict
+
+  - name: bind_password_weak
+    summary: "弱密码创建失败且不写入绑定"
+    flow: feature.flows.auth
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-114"
+            nickname: "WeakPwd"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_pwd: [ ]
+        data.tables.verification_body: [ ]
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_password
+        kind: bind_password
+        operation: cap.protocols.http.auth.bind_password
+        rules:
+          - feature.flows.auth.password_strength
+        when:
+          body:
+            action: create
+            username: "weak"
+            password: "short"
+        then:
+          response:
+            status: 422
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_phone_taken
+    summary: "手机号已被占用时创建失败"
+    flow: feature.flows.auth
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3002 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-115"
+            nickname: "PhoneTaken"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            code: "+86"
+            number: "13900139000"
+            operator: "seed"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_phone
+        kind: bind_phone
+        operation: cap.protocols.http.auth.bind_phone
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        when:
+          body:
+            action: create
+            code: "+86"
+            number: "13900139000"
+        then:
+          response:
+            status: 409
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_email_taken
+    summary: "邮箱已被占用时创建失败"
+    flow: feature.flows.auth
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3002 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-116"
+            nickname: "EmailTaken"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email:
+          - id: 3001
+            status: 1
+            account_id: 1001
+            username: "acceptance"
+            domain: "example.com"
+            entity: "example"
+            tld: "com"
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 2
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_email
+        kind: bind_email
+        operation: cap.protocols.http.auth.bind_email
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        when:
+          body:
+            action: create
+            username: "acceptance"
+            domain: "example.com"
+        then:
+          response:
+            status: 409
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: bind_phone_suspended_account
+    summary: "封禁账号不可创建手机绑定"
+    flow: feature.flows.auth
+    actor:
+      anonymous: false
+      account_id: 1001
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 3001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 2
+            number: "A-117"
+            nickname: "Suspended"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone: [ ]
+        data.tables.verification_body:
+          - id: 4001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.token:
+          - id: 5001
+            status: 0
+            account_id: 1001
+            user_id: null
+            device_id: null
+            access_token_hash: "seed-access-hash-0123456789abcdef"
+            refresh_token_hash: "seed-refresh-hash-0123456789abcdef"
+            access_expire_at: "2026-01-01T00:15:00Z"
+            refresh_expire_at: "2026-01-01T01:00:00Z"
+            revoked_at: null
+            revoke_reason: null
+            replaced_by_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: bind_phone
+        kind: bind_phone
+        operation: cap.protocols.http.auth.bind_phone
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+        when:
+          body:
+            action: create
+            code: "+86"
+            number: "13900139002"
+        then:
+          response:
+            status: 403
+          db:
+            added: { }
+            changed: { }
+            removed: { }
+            unchanged: strict
+
+  - name: verify_code_mismatch
+    summary: "验证码不匹配时记录动作并递增尝试次数"
+    flow: feature.flows.auth
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 2001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-118"
+            nickname: "Mismatch"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 0
+            account_id: 1001
+            code: "+86"
+            number: "13800138000"
+            operator: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email: [ ]
+        data.tables.verification_body:
+          - id: 2001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_action: [ ]
+      request:
+        ip: "203.0.113.11"
+        device_id: "acceptance-device"
+        location: "test"
+    steps:
+      - id: verify
+        kind: verify_code
+        operation: cap.protocols.http.auth.verification_verify
+        rules:
+          - feature.flows.auth.verification_one_time
+          - feature.flows.auth.verification_attempts
+          - feature.flows.auth.verification_action_recorded
+          - feature.flows.auth.verification_action_append_only
+        when:
+          body:
+            auth_type: phone
+            target: "+8613800138000"
+            purpose: login
+            code: "654321"
+        then:
+          response:
+            status: 200
+          db:
+            added:
+              data.tables.verification_action:
+                - id: 2001
+                  status: 0
+                  verification_id: 2001
+                  account_id: 1001
+                  result: 2
+                  request_ip: "203.0.113.11"
+                  device_id: "acceptance-device"
+                  location: "test"
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed:
+              data.tables.verification_body:
+                - key: { id: 2001 }
+                  set:
+                    attempt_count: 1
+            removed: { }
+            ignore_columns:
+              data.tables.verification_action: [ input_hash ]
+            unchanged: strict
+
+  - name: verify_code_expired
+    summary: "过期验证码返回过期错误并记录动作"
+    flow: feature.flows.auth
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 2001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-119"
+            nickname: "Expired"
+            user_id: null
+            created_at: "2025-12-31T23:00:00Z"
+            updated_at: "2025-12-31T23:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 0
+            account_id: 1001
+            code: "+86"
+            number: "13800138000"
+            operator: null
+            created_at: "2025-12-31T23:00:00Z"
+            updated_at: "2025-12-31T23:00:00Z"
+            deleted_at: null
+        data.tables.auth_email: [ ]
+        data.tables.verification_body:
+          - id: 2001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2025-12-31T23:00:00Z"
+            expire_at: "2025-12-31T23:10:00Z"
+            consumed_at: null
+            attempt_count: 0
+            created_at: "2025-12-31T23:00:00Z"
+            updated_at: "2025-12-31T23:00:00Z"
+            deleted_at: null
+        data.tables.verification_action: [ ]
+      request:
+        ip: "203.0.113.12"
+        device_id: "acceptance-device"
+        location: "test"
+    steps:
+      - id: verify
+        kind: verify_code
+        operation: cap.protocols.http.auth.verification_verify
+        rules:
+          - feature.flows.auth.verification_expiry
+          - feature.flows.auth.verification_action_recorded
+        when:
+          body:
+            auth_type: phone
+            target: "+8613800138000"
+            purpose: login
+            code: "123456"
+        then:
+          response:
+            status: 422
+          db:
+            added:
+              data.tables.verification_action:
+                - id: 2001
+                  status: 0
+                  verification_id: 2001
+                  account_id: 1001
+                  result: 3
+                  request_ip: "203.0.113.12"
+                  device_id: "acceptance-device"
+                  location: "test"
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed: { }
+            removed: { }
+            ignore_columns:
+              data.tables.verification_action: [ input_hash ]
+            unchanged: strict
+
+  - name: verify_code_attempts_exceeded
+    summary: "尝试次数超限返回锁定错误并记录动作"
+    flow: feature.flows.auth
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 2001 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "A-120"
+            nickname: "Attempts"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_phone:
+          - id: 3001
+            status: 0
+            account_id: 1001
+            code: "+86"
+            number: "13800138000"
+            operator: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_email: [ ]
+        data.tables.verification_body:
+          - id: 2001
+            status: 1
+            account_id: 1001
+            auth_type: 1
+            auth_id: 3001
+            purpose: 1
+            code_hash: "seed-code-hash-0123456789abcdef"
+            content: null
+            sent_at: "2026-01-01T00:00:00Z"
+            expire_at: "2026-01-01T00:10:00Z"
+            consumed_at: null
+            attempt_count: 5
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.verification_action: [ ]
+      request:
+        ip: "203.0.113.13"
+        device_id: "acceptance-device"
+        location: "test"
+    steps:
+      - id: verify
+        kind: verify_code
+        operation: cap.protocols.http.auth.verification_verify
+        rules:
+          - feature.flows.auth.verification_attempts
+          - feature.flows.auth.verification_action_recorded
+        when:
+          body:
+            auth_type: phone
+            target: "+8613800138000"
+            purpose: login
+            code: "654321"
+        then:
+          response:
+            status: 423
+          db:
+            added:
+              data.tables.verification_action:
+                - id: 2001
+                  status: 0
+                  verification_id: 2001
+                  account_id: 1001
+                  result: 4
+                  request_ip: "203.0.113.13"
+                  device_id: "acceptance-device"
+                  location: "test"
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed: { }
+            removed: { }
+            ignore_columns:
+              data.tables.verification_action: [ input_hash ]
             unchanged: strict

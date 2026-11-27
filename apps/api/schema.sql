@@ -214,6 +214,7 @@ CREATE TABLE "token" (
   "revoked_at" TIMESTAMP(6),
   "revoke_reason" INTEGER,
   "replaced_by_id" BIGINT,
+  CONSTRAINT "ck_token_status" CHECK (status IN (0, 1, 2)),
   CONSTRAINT "ck_token_expire_order" CHECK (refresh_expire_at > access_expire_at),
   CONSTRAINT "ck_token_revoked_consistent" CHECK ((status = 1) = (revoked_at IS NOT NULL)),
   CONSTRAINT "ck_token_revoke_reason_consistent" CHECK ((status = 1) = (revoke_reason IS NOT NULL)),

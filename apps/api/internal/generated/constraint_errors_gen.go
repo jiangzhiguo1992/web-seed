@@ -19,6 +19,7 @@ var ConstraintErrors = map[string]string{
 	"ck_token_replaced_by_self":             "platform.errors.COMMON_INTERNAL",
 	"ck_token_revoke_reason_consistent":     "platform.errors.COMMON_INTERNAL",
 	"ck_token_revoked_consistent":           "platform.errors.COMMON_INTERNAL",
+	"ck_token_status":                       "platform.errors.COMMON_INTERNAL",
 	"ck_verification_action_input":          "platform.errors.COMMON_INTERNAL",
 	"ck_verification_action_no_soft_delete": "platform.errors.COMMON_INTERNAL",
 	"ck_verification_action_result":         "platform.errors.COMMON_INTERNAL",

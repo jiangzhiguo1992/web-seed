@@ -542,6 +542,7 @@ const (
 	TokenRevokeReasonPasswordChange TokenRevokeReason = 4 // 密码变更
 	TokenRevokeReasonPhoneChange    TokenRevokeReason = 5 // 手机变更
 	TokenRevokeReasonEmailChange    TokenRevokeReason = 6 // 邮箱变更
+	TokenRevokeReasonAccountRevoked TokenRevokeReason = 7 // 账号级吊销
 )
 
 func (s TokenRevokeReason) String() string {
@@ -560,6 +561,8 @@ func (s TokenRevokeReason) String() string {
 		return "phone_change"
 	case TokenRevokeReasonEmailChange:
 		return "email_change"
+	case TokenRevokeReasonAccountRevoked:
+		return "account_revoked"
 	default:
 		return ""
 	}
@@ -581,6 +584,8 @@ func ParseTokenRevokeReason(v string) (TokenRevokeReason, error) {
 		return TokenRevokeReasonPhoneChange, nil
 	case "email_change":
 		return TokenRevokeReasonEmailChange, nil
+	case "account_revoked":
+		return TokenRevokeReasonAccountRevoked, nil
 	default:
 		return 0, fmt.Errorf("unknown TokenRevokeReason %q", v)
 	}

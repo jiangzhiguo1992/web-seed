@@ -18,14 +18,14 @@ enums:
       - { value: suspended, code: 2, description: "已封禁，不能登录" }
       - { value: deleted, code: 3, description: "已软删，终态；与 deleted_at 同步" }
     used_by:
-      - data.entities.account
+      - cap.events.account.created
       - cap.protocols.http.account.list
       - cap.services.account.activate
       - cap.services.account.create
       - cap.services.account.delete
       - cap.services.account.list
       - cap.services.account.suspend
-      - cap.events.account.created
+      - data.entities.account
 
   - name: auth_status
     description: "认证记录状态"
@@ -36,9 +36,6 @@ enums:
       - { value: verified, code: 1, description: "已认证" }
       - { value: disabled, code: 2, description: "已停用" }
     used_by:
-      - data.entities.auth_email
-      - data.entities.auth_phone
-      - data.entities.auth_pwd
       - cap.protocols.http.auth.bind_email
       - cap.protocols.http.auth.bind_password
       - cap.protocols.http.auth.bind_phone
@@ -47,6 +44,9 @@ enums:
       - cap.services.auth.bind_phone
       - cap.services.auth.login
       - cap.services.verification.verify
+      - data.entities.auth_email
+      - data.entities.auth_phone
+      - data.entities.auth_pwd
 
   - name: token_status
     description: "令牌状态"
@@ -58,6 +58,7 @@ enums:
       - { value: expired, code: 2, description: "已过期" }
     used_by:
       - cap.services.token.expire
+      - cap.services.token.revoke_by_account
       - data.entities.token
 
   - name: token_revoke_reason
@@ -72,11 +73,12 @@ enums:
       - { value: password_change, code: 4, description: "密码变更" }
       - { value: phone_change, code: 5, description: "手机变更" }
       - { value: email_change, code: 6, description: "邮箱变更" }
+      - { value: account_revoked, code: 7, description: "账号级吊销" }
     used_by:
-      - data.entities.token
       - cap.services.token.logout
       - cap.services.token.refresh
       - cap.services.token.revoke_by_account
+      - data.entities.token
 
   - name: auth_type
     description: "认证方式"
@@ -87,7 +89,6 @@ enums:
       - { value: phone, code: 1, description: "手机号认证" }
       - { value: email, code: 2, description: "邮箱认证" }
     used_by:
-      - data.entities.verification_body
       - cap.protocols.http.auth.bind_email
       - cap.protocols.http.auth.bind_password
       - cap.protocols.http.auth.bind_phone
@@ -101,6 +102,7 @@ enums:
       - cap.services.verification.revoke_by_auth
       - cap.services.verification.send
       - cap.services.verification.verify
+      - data.entities.verification_body
 
   - name: verification_status
     description: "验证体状态"
@@ -137,12 +139,12 @@ enums:
       - { value: change_email, code: 8, description: "换绑邮箱" }
       - { value: delete_account, code: 9, description: "注销账号" }
     used_by:
-      - data.entities.verification_body
       - cap.protocols.http.auth.verification_send
       - cap.protocols.http.auth.verification_verify
       - cap.services.verification.revoke_by_auth
       - cap.services.verification.send
       - cap.services.verification.verify
+      - data.entities.verification_body
 
   - name: verification_result
     description: "验证动作结果"
@@ -197,6 +199,6 @@ enums:
       - { value: suspended, code: 2, description: "账号封禁" }
       - { value: not_found, code: 3, description: "账号不存在" }
     used_by:
+      - cap.events.account.login_failed
       - cap.services.auth.login
       - cap.services.auth.record_login_failure
-      - cap.events.account.login_failed

@@ -1,6 +1,6 @@
 # ADR 0004：认证场景的非确定列断言
 
-- 状态：已采纳（契约字段与两个 runner 已落地；已补 7 条认证 HTTP 场景）
+- 状态：已采纳（契约字段与两个 runner 已落地；已补 23 条认证 HTTP 场景）
 - 日期：2026-11-27
 - 关联：`contracts/_meta/scenario.http.yaml`、`contracts/_meta/scenario.pages.yaml`、`scripts/cmd/internal/acceptance`、`apps/web/admin/e2e/db.ts`、`docs/adr/0003-acceptance-runners.md`
 
@@ -101,4 +101,4 @@ then:
 - `ignore_columns` 只解决非确定 secret 值；不解决时间/ID。时间与 ID 必须由 `given.clock` / `given.id_seq` 注入并精确断言。
 - 不提供“忽略整张表”的开关；整表忽略等于放弃验收。
 - 响应体里的 token 原文用 `then.response.ignore_fields` 按路径忽略；checker 要求路径指向响应 schema 的 `read_only` 字段（`access_token`/`refresh_token`），不是任意字段。认证 login 场景已使用该机制；`send_code` 只断言状态与 DB，避免猜测 `masked_target` 格式。
-- 当前认证场景覆盖：`send_code_success`、`verify_code_unknown_target`、`verify_code_success`、`login_phone_success`、`bind_password_success`、`bind_phone_success`、`bind_email_success`；`verify_code_success` 使用固定测试向量：`AUTH_VERIFICATION_SECRET=acceptance-secret`、code `123456`、HMAC-SHA256 hex `f8f0b6ad...12935`。`bind_*` 当前只覆盖 create 成功路径，replace/enable/disable 仍待补。
+- 当前认证场景覆盖：`send_code_success`、`verify_code_unknown_target`、`verify_code_success`、`login_phone_success`、`bind_password_success`、`bind_phone_success`、`bind_email_success`、`bind_password_update`、`bind_password_enable`、`bind_password_disable`、`bind_phone_replace`、`bind_phone_enable`、`bind_phone_disable`、`bind_email_replace`、`bind_email_enable`、`bind_email_disable`、`bind_password_weak`、`bind_phone_taken`、`bind_email_taken`、`bind_phone_suspended_account`、`verify_code_mismatch`、`verify_code_expired`、`verify_code_attempts_exceeded`；`verify_code_success` 使用固定测试向量：`AUTH_VERIFICATION_SECRET=acceptance-secret`、code `123456`、HMAC-SHA256 hex `f8f0b6ad...12935`。`bind_*` 已覆盖 create/update/replace/enable/disable 成功路径、弱密码、重复手机/邮箱、封禁账号错误路径，以及 disable/replace/update 的 token 吊销；`verify_*` 已覆盖成功、未知目标、mismatch、过期、尝试次数超限。

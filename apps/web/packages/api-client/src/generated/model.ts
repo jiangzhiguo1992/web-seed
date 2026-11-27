@@ -84,6 +84,7 @@ export const TokenRevokeReason = {
   PasswordChange: "password_change",
   PhoneChange: "phone_change",
   EmailChange: "email_change",
+  AccountRevoked: "account_revoked",
 } as const
 
 export type TokenRevokeReason = (typeof TokenRevokeReason)[keyof typeof TokenRevokeReason]

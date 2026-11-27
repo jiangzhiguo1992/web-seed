@@ -54,6 +54,7 @@
 
 - runner 不启动 API/数据库容器，只消费 `ACCEPTANCE_BASE_URL` 与 `ACCEPTANCE_DATABASE_URL`。
 - schema reset 只固定 `DEFAULT (now())`；应用 SQL 里显式 `now()`（尤其是 UPDATE 的 `updated_at`）仍必须由实现使用注入时钟，否则 strict diff 会失败。这是有意的真实信号，不在 runner 侧容忍。
+- `TestGeneratedScenarioSeeds` 会把生成后的每个 HTTP 场景 `given.db` 在真实 schema 上 reset/seed 一遍，提前拦截约束错误；它不启动 API。
 - 不验证事件（暂）与 UI 视觉（永远）。
 - 不把时间/ID 注入写进生产逻辑；只在 test 模式识别注入头。
 

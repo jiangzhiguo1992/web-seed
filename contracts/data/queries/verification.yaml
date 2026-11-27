@@ -87,6 +87,7 @@ queries:
       - { name: ctx, type: context.Context }
       - { name: id, type: _types.basics.id, column: data.tables.verification_body.col.id }
       - { name: consumed_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.col.consumed_at }
+      - { name: updated_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.col.updated_at }
       - { name: status, type: data.enums.verification_status, column: data.tables.verification_body.col.status }
     returns:
       - { name: affected_rows, kind: affected_rows }

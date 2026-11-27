@@ -90,6 +90,15 @@ columns:
     comment: "轮换后新令牌 ID（旧→新的前向指针）；不是吊销者 ID"
 
 constraints:
+  - name: ck_token_status
+    expr: "status IN (0, 1, 2)"
+    on_violation: platform.errors.COMMON_INTERNAL
+    used_by:
+      - data.queries.token.create_token
+      - data.queries.token.expire_tokens
+      - data.queries.token.revoke_token
+      - data.queries.token.revoke_tokens_by_account
+
   - name: ck_token_expire_order
     expr: "refresh_expire_at > access_expire_at"
     on_violation: platform.errors.COMMON_INTERNAL

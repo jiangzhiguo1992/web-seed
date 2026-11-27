@@ -60,13 +60,34 @@ services:
       - { name: verification, type: cap.services.verification.schemas.VerificationSent, value: step.send.verification }
       - { name: err, type: error, value: "*" }
     steps:
+      - id: normalize_target
+        kind: logic
+        summary: "归一化接收目标，拆出手机区号/号码与邮箱用户名/域名"
+        input:
+          - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { name: target, value: params.input.target, description: "验证码接收目标" }
+        output:
+          - { name: code, type: _types.basics.string, description: "手机区号；邮箱目标为空" }
+          - { name: number, type: _types.basics.string, description: "手机号；邮箱目标为空" }
+          - { name: username, type: _types.basics.string, description: "邮箱本地部分；手机目标为空" }
+          - { name: domain, type: _types.basics.string, description: "邮箱域名；手机目标为空" }
+        errors:
+          - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - platform.errors.AUTH_PHONE_INVALID
+          - platform.errors.AUTH_EMAIL_INVALID
+        rules:
+          - { rule: feature.flows.auth.verification_target_normalization }
+        goto: resolve_target
       - id: resolve_target
         kind: query
         summary: "按认证类型与接收目标解析验证账号与认证绑定"
         input:
           - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { name: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
-          - { name: target, value: params.input.target, description: "验证码接收目标" }
+          - { name: code, value: step.normalize_target.code, description: "手机区号" }
+          - { name: number, value: step.normalize_target.number, description: "手机号" }
+          - { name: username, value: step.normalize_target.username, description: "邮箱本地部分" }
+          - { name: domain, value: step.normalize_target.domain, description: "邮箱域名" }
         output:
           - { name: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
           - { name: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
@@ -78,7 +99,6 @@ services:
         input:
           - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { name: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
-          - { name: target, value: params.input.target, description: "验证码接收目标" }
           - { name: purpose, value: params.input.purpose, description: "验证码用途" }
           - { name: resolved_auth_id, value: step.resolve_target.auth_id, description: "解析出的认证绑定 ID" }
           - { name: resolved_account_id, value: step.resolve_target.account_id, description: "解析出的验证目标账号 ID" }
@@ -142,7 +162,6 @@ services:
         input:
           - { name: code, value: step.gen_code.code, description: "验证码原文" }
           - { name: auth_type, value: params.input.auth_type, description: "认证类型，决定短信或邮件模板" }
-          - { name: target, value: params.input.target, description: "验证码接收目标" }
           - { name: purpose, value: params.input.purpose, description: "验证码用途" }
         output:
           - { name: content, type: _types.basics.string, description: "下发给用户的验证内容" }
@@ -327,13 +346,33 @@ services:
       - { name: result, type: cap.services.verification.schemas.VerificationResult, value: step.record_done.result }
       - { name: err, type: error, value: "*" }
     steps:
+      - id: normalize_target
+        kind: logic
+        summary: "归一化接收目标，拆出手机区号/号码与邮箱用户名/域名"
+        input:
+          - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { name: target, value: params.input.target, description: "验证码接收目标" }
+        output:
+          - { name: code, type: _types.basics.string, description: "手机区号；邮箱目标为空" }
+          - { name: number, type: _types.basics.string, description: "手机号；邮箱目标为空" }
+          - { name: username, type: _types.basics.string, description: "邮箱本地部分；手机目标为空" }
+          - { name: domain, type: _types.basics.string, description: "邮箱域名；手机目标为空" }
+        errors:
+          - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - platform.errors.AUTH_PHONE_INVALID
+          - platform.errors.AUTH_EMAIL_INVALID
+        rules: [ ]
+        goto: resolve_target
       - id: resolve_target
         kind: query
         summary: "按认证类型与接收目标解析验证账号与认证绑定"
         input:
           - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { name: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
-          - { name: target, value: params.input.target, description: "验证码接收目标" }
+          - { name: code, value: step.normalize_target.code, description: "手机区号" }
+          - { name: number, value: step.normalize_target.number, description: "手机号" }
+          - { name: username, value: step.normalize_target.username, description: "邮箱本地部分" }
+          - { name: domain, value: step.normalize_target.domain, description: "邮箱域名" }
         output:
           - { name: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
           - { name: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
@@ -582,6 +621,7 @@ services:
         input:
           - { name: id, value: step.load_verification.row.id, description: "待消费的验证体 ID" }
           - { name: consumed_at, value: step.now.consumed_at, description: "消费时间" }
+          - { name: updated_at, value: step.now.consumed_at, description: "更新时间" }
           - { name: status, value: step.status_consumed.status, description: "目标状态：已消费" }
         output: [ ]
         query: data.queries.verification.consume_verification

@@ -439,6 +439,15 @@ services:
           - { name: revoke_reason, type: data.enums.token_revoke_reason, description: "吊销原因：账号注销" }
         errors: [ ]
         rules: [ ]
+        goto: status_revoked
+      - id: status_revoked
+        kind: logic
+        summary: "构造令牌目标状态：已吊销"
+        input: [ ]
+        output:
+          - { name: status, type: data.enums.token_status, description: "目标状态 revoked" }
+        errors: [ ]
+        rules: [ ]
         goto: revoke_tokens_by_account
       - id: revoke_tokens_by_account
         kind: query
@@ -450,6 +459,7 @@ services:
           - { name: account_id, value: params.account_id, description: "被吊销令牌的账号 ID" }
           - { name: revoked_at, value: step.now.revoked_at, description: "吊销时间" }
           - { name: revoke_reason, value: step.reason.revoke_reason, description: "吊销原因：account_revoked" }
+          - { name: status, value: step.status_revoked.status, description: "目标状态：已吊销" }
         output: [ ]
         errors:
           - platform.errors.COMMON_INTERNAL

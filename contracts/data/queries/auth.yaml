@@ -147,7 +147,7 @@ queries:
       - cap.services.auth.bind_phone
 
   - name: ResolveVerificationTarget
-    description: "按认证类型与接收目标解析验证账号与认证绑定"
+    description: "按认证类型与归一化接收目标解析验证账号与认证绑定"
     tables:
       - { table: data.tables.auth_phone }
       - { table: data.tables.auth_email }
@@ -156,7 +156,10 @@ queries:
       - { name: ctx, type: context.Context }
       - { name: auth_type, type: data.enums.auth_type }
       - { name: account_id, type: _types.basics.id, nullable: true }
-      - { name: target, type: _types.basics.verification_target }
+      - { name: code, type: _types.basics.string, nullable: true }
+      - { name: number, type: _types.basics.string, nullable: true }
+      - { name: username, type: _types.basics.string, nullable: true }
+      - { name: domain, type: _types.basics.string, nullable: true }
     returns:
       - { name: auth_id, kind: scalar, type: _types.basics.id }
       - { name: account_id, kind: scalar, type: _types.basics.id }
