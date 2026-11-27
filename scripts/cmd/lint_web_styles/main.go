@@ -19,6 +19,9 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
+	"gopkg.in/yaml.v3"
 )
 
 // Issue 是一处实现层样式违规。
@@ -42,6 +45,7 @@ var (
 	bracketRe      = regexp.MustCompile(`\[[^\]\n]+\]`)
 	inlineLengthRe = regexp.MustCompile(`(?i)\b-?\d+(?:\.\d+)?(?:px|rem|em)\b`)
 	paletteClassRe = regexp.MustCompile(`\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to|divide|placeholder|accent|caret|decoration)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|brand)-(?:50|100|200|300|400|500|600|700|800|900|950)\b|\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to|divide|placeholder|accent|caret|decoration)-(?:white|black)\b`)
+	cssVarRe       = regexp.MustCompile(`var\((--[a-z0-9-]+)`)
 )
 
 var allowedClassDirs = map[string]bool{
@@ -60,7 +64,11 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	issues, err := scanRoot(abs)
+	allowedVars, err := loadAllowedVars(abs)
+	if err != nil {
+		fail(err)
+	}
+	issues, err := scanRoot(abs, allowedVars)
 	if err != nil {
 		fail(err)
 	}
@@ -79,7 +87,31 @@ func fail(err error) {
 	os.Exit(1)
 }
 
-func scanRoot(root string) ([]Issue, error) {
+func loadAllowedVars(root string) (map[string]bool, error) {
+	b, err := os.ReadFile(filepath.Join(root, "contracts/features/styles.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	var sel struct {
+		Tokens struct {
+			Primitives []string `yaml:"primitives"`
+			Semantic   []string `yaml:"semantic"`
+		} `yaml:"tokens"`
+	}
+	if err := yaml.Unmarshal(b, &sel); err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, path := range sel.Tokens.Primitives {
+		out[styles.CSSVar(path)] = true
+	}
+	for _, path := range sel.Tokens.Semantic {
+		out[styles.CSSVar(path)] = true
+	}
+	return out, nil
+}
+
+func scanRoot(root string, allowedVars map[string]bool) ([]Issue, error) {
 	base := filepath.Join(root, "apps/web")
 	var issues []Issue
 	err := filepath.WalkDir(base, func(path string, entry fs.DirEntry, err error) error {
@@ -107,7 +139,7 @@ func scanRoot(root string) ([]Issue, error) {
 		if err != nil {
 			relRoot = path
 		}
-		issues = append(issues, scanFile(filepath.ToSlash(relRoot), path, string(b))...)
+		issues = append(issues, scanFile(filepath.ToSlash(relRoot), path, string(b), allowedVars)...)
 		return nil
 	})
 	if err != nil {
@@ -139,7 +171,7 @@ func wantedFile(rel string) bool {
 	return false
 }
 
-func scanFile(rel, path, raw string) []Issue {
+func scanFile(rel, path, raw string, allowedVars map[string]bool) []Issue {
 	src := stripComments(raw)
 	var issues []Issue
 	add := func(idx int, message string) {
@@ -152,6 +184,12 @@ func scanFile(rel, path, raw string) []Issue {
 	}
 	for _, match := range colorFuncRe.FindAllStringIndex(src, -1) {
 		add(match[0], "rgb()/hsl() literals are not allowed; use a semantic token class or CSS variable")
+	}
+	for _, match := range cssVarRe.FindAllStringSubmatchIndex(src, -1) {
+		name := src[match[2]:match[3]]
+		if allowedVars != nil && !allowedVars[name] {
+			add(match[0], fmt.Sprintf("CSS variable %q is not declared in contracts/features/styles.yaml", name))
+		}
 	}
 
 	ext := strings.ToLower(filepath.Ext(path))

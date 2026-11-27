@@ -16,7 +16,67 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
+	"gopkg.in/yaml.v3"
 )
+
+// selection 是 contracts/features/styles.yaml 的采用清单；生成物只输出清单内的项。
+type selection struct {
+	Themes       []string `yaml:"themes"`
+	Widgets      []string `yaml:"widgets"`
+	Controls     []string `yaml:"controls"`
+	FieldRenders []string `yaml:"field_renders"`
+	TextStyles   []string `yaml:"text_styles"`
+	Tokens       struct {
+		Primitives []string `yaml:"primitives"`
+		Semantic   []string `yaml:"semantic"`
+	} `yaml:"tokens"`
+
+	tokens     map[string]bool
+	widgets    map[string]bool
+	controls   map[string]bool
+	renders    map[string]bool
+	textStyles map[string]bool
+	themes     map[string]bool
+}
+
+func loadSelection(path string) (*selection, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var sel selection
+	if err := yaml.Unmarshal(b, &sel); err != nil {
+		return nil, err
+	}
+	sel.tokens = map[string]bool{}
+	for _, p := range sel.Tokens.Primitives {
+		sel.tokens[p] = true
+	}
+	for _, p := range sel.Tokens.Semantic {
+		sel.tokens[p] = true
+	}
+	sel.widgets = setOf(sel.Widgets)
+	sel.controls = setOf(sel.Controls)
+	sel.renders = setOf(sel.FieldRenders)
+	sel.textStyles = setOf(sel.TextStyles)
+	sel.themes = setOf(sel.Themes)
+	return &sel, nil
+}
+
+func setOf(values []string) map[string]bool {
+	out := map[string]bool{}
+	for _, value := range values {
+		out[value] = true
+	}
+	return out
+}
+
+func (s *selection) token(path string) bool     { return s.tokens[path] }
+func (s *selection) widget(name string) bool    { return s.widgets[name] }
+func (s *selection) control(name string) bool   { return s.controls[name] }
+func (s *selection) render(name string) bool    { return s.renders[name] }
+func (s *selection) textStyle(name string) bool { return s.textStyles[name] }
+func (s *selection) theme(name string) bool     { return s.themes[name] }
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
@@ -38,15 +98,19 @@ func main() {
 		}
 		fail(fmt.Errorf("%d style issue(s)", len(issues)))
 	}
+	sel, err := loadSelection(filepath.Join(abs, "contracts/features/styles.yaml"))
+	if err != nil {
+		fail(err)
+	}
 
 	outputs := []struct {
 		path string
 		data string
 	}{
-		{filepath.Join(abs, "apps/web/packages/design-tokens/theme.css"), themeCSS(model)},
-		{filepath.Join(abs, "apps/web/packages/design-tokens/design-tokens.json"), themeJSON(model)},
+		{filepath.Join(abs, "apps/web/packages/design-tokens/theme.css"), themeCSS(model, sel)},
+		{filepath.Join(abs, "apps/web/packages/design-tokens/design-tokens.json"), themeJSON(model, sel)},
 		{filepath.Join(abs, "docs/contracts/generated/styles.md"), stylesMD(model)},
-		{filepath.Join(abs, "docs/contracts/generated/style-preview.html"), previewHTML(model)},
+		{filepath.Join(abs, "docs/contracts/generated/style-preview.html"), previewHTML(model, sel)},
 	}
 	for _, out := range outputs {
 		if *check {
@@ -111,11 +175,14 @@ func asMap(v any) (map[string]any, bool) {
 	return out, true
 }
 
-func themeCSS(m *styles.Model) string {
+func themeCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
 	b.WriteString("/* 生成物：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成，禁止手改。 */\n\n")
 	b.WriteString("@theme {\n")
 	for _, path := range sortedPaths(m) {
+		if !sel.token(path) {
+			continue
+		}
 		tok := m.Tokens[path]
 		value := tok.Value
 		if tok.Semantic {
@@ -129,12 +196,15 @@ func themeCSS(m *styles.Model) string {
 	}
 	b.WriteString("}\n\n")
 	for _, theme := range m.ThemesSorted() {
-		if theme == m.DefaultTheme {
+		if theme == m.DefaultTheme || !sel.theme(theme) {
 			continue
 		}
 		fmt.Fprintf(&b, "[data-theme=%q] {\n", theme)
 		paths := make([]string, 0, len(m.Overrides[theme]))
 		for path := range m.Overrides[theme] {
+			if !sel.token(path) {
+				continue
+			}
 			paths = append(paths, path)
 		}
 		sort.Strings(paths)
@@ -148,7 +218,7 @@ func themeCSS(m *styles.Model) string {
 		b.WriteString("}\n\n")
 	}
 	b.WriteString(baseCSS())
-	b.WriteString(componentCSS(m))
+	b.WriteString(componentCSS(m, sel))
 	return b.String()
 }
 
@@ -177,12 +247,12 @@ func baseCSS() string {
 `
 }
 
-func componentCSS(m *styles.Model) string {
+func componentCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
 	b.WriteString("@layer components {\n")
 	if textStyles := m.Doc.TextStyles; len(textStyles) > 0 {
 		for _, name := range sortedKeys(textStyles) {
-			if strings.HasPrefix(name, "$") {
+			if strings.HasPrefix(name, "$") || !sel.textStyle(name) {
 				continue
 			}
 			props, ok := asMap(textStyles[name])
@@ -193,7 +263,7 @@ func componentCSS(m *styles.Model) string {
 		}
 	}
 	for _, name := range sortedKeys(m.Doc.FieldRenders) {
-		if strings.HasPrefix(name, "$") {
+		if strings.HasPrefix(name, "$") || !sel.render(name) {
 			continue
 		}
 		node, ok := asMap(m.Doc.FieldRenders[name])
@@ -205,7 +275,7 @@ func componentCSS(m *styles.Model) string {
 		}
 	}
 	for _, name := range sortedKeys(m.Doc.Controls) {
-		if strings.HasPrefix(name, "$") {
+		if strings.HasPrefix(name, "$") || !sel.control(name) {
 			continue
 		}
 		node, ok := asMap(m.Doc.Controls[name])
@@ -235,7 +305,7 @@ func componentCSS(m *styles.Model) string {
 		}
 	}
 	for _, name := range sortedKeys(m.Doc.Recipes) {
-		if strings.HasPrefix(name, "$") {
+		if strings.HasPrefix(name, "$") || !sel.widget(name) {
 			continue
 		}
 		node, ok := asMap(m.Doc.Recipes[name])
@@ -439,19 +509,23 @@ func stateSelector(base, state string) string {
 	return base
 }
 
-func themeJSON(m *styles.Model) string {
+func themeJSON(m *styles.Model, sel *selection) string {
 	payload := map[string]any{
 		"$meta": map[string]any{
 			"id":             m.Doc.ID,
 			"schema_version": m.Doc.SchemaVersion,
 			"default_theme":  m.DefaultTheme,
 			"generated_by":   "make gen-styles",
-			"source":         "contracts/_meta/_styles.yaml",
+			"source":         "contracts/features/styles.yaml",
+			"base":           "contracts/_meta/_styles.yaml",
 		},
 	}
 	primitives := map[string]any{}
 	semantic := map[string]any{}
 	for _, path := range sortedPaths(m) {
+		if !sel.token(path) {
+			continue
+		}
 		tok := m.Tokens[path]
 		entry := map[string]any{"type": tok.Type, "value": tok.Value}
 		if tok.Semantic {
@@ -464,9 +538,12 @@ func themeJSON(m *styles.Model) string {
 	payload["semantic"] = semantic
 	themes := map[string]any{}
 	for _, theme := range m.ThemesSorted() {
+		if !sel.theme(theme) {
+			continue
+		}
 		values := map[string]string{}
 		for _, path := range sortedPaths(m) {
-			if !strings.HasPrefix(path, "semantic.color.") {
+			if !strings.HasPrefix(path, "semantic.color.") || !sel.token(path) {
 				continue
 			}
 			color, err := m.Color(path, theme)
@@ -550,7 +627,7 @@ func stylesMD(m *styles.Model) string {
 		b.WriteString("---|")
 	}
 	b.WriteString("\n")
-	for _, row := range contrastRows(m) {
+	for _, row := range contrastRows(m, m.ThemesSorted()) {
 		fmt.Fprintf(&b, "| `%s` | %s | %.1f |", row.Name, row.Kind, row.Min)
 		for _, ratio := range row.Ratios {
 			fmt.Fprintf(&b, " %.2f |", ratio)
@@ -660,7 +737,7 @@ type contrastRow struct {
 	Ratios []float64
 }
 
-func contrastRows(m *styles.Model) []contrastRow {
+func contrastRows(m *styles.Model, themes []string) []contrastRow {
 	a11y, _ := asMap(m.Doc.A11y)
 	list, _ := a11y["contrast"].([]any)
 	rows := make([]contrastRow, 0, len(list))
@@ -675,7 +752,7 @@ func contrastRows(m *styles.Model) []contrastRow {
 		fg, _ := styles.Ref(node["foreground"])
 		bg, _ := styles.Ref(node["background"])
 		row := contrastRow{Name: name, Kind: kind, Min: min}
-		for _, theme := range m.ThemesSorted() {
+		for _, theme := range themes {
 			ratio := 0.0
 			if fg != "" && bg != "" {
 				if fgColor, err := m.Color(fg, theme); err == nil {
@@ -754,12 +831,18 @@ func renderProps(node map[string]any) string {
 	return strings.Join(parts, "; ")
 }
 
-func previewHTML(m *styles.Model) string {
+func previewHTML(m *styles.Model, sel *selection) string {
+	themes := make([]string, 0)
+	for _, theme := range m.ThemesSorted() {
+		if sel.theme(theme) {
+			themes = append(themes, theme)
+		}
+	}
 	var b strings.Builder
 	b.WriteString("<!doctype html>\n<html lang=\"zh-CN\" data-theme=\"" + htmlEscape(m.DefaultTheme) + "\">\n<head>\n")
 	b.WriteString("<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 	b.WriteString("<title>样式契约预览 · " + htmlEscape(m.Doc.Summary) + "</title>\n<style>\n")
-	b.WriteString(previewCSS(m))
+	b.WriteString(previewCSS(m, sel))
 	b.WriteString("</style>\n</head>\n<body>\n")
 	b.WriteString("<header class=\"preview-bar\"><div><strong>样式契约预览</strong><span class=\"ui-text-caption\"> 由 _meta/_styles.yaml 生成</span></div>")
 	b.WriteString("<button class=\"ui-button ui-button--secondary ui-button--sm\" id=\"theme-toggle\" type=\"button\">主题：" + htmlEscape(m.DefaultTheme) + "</button></header>\n")
@@ -904,11 +987,11 @@ func previewHTML(m *styles.Model) string {
 
 	// Contrast.
 	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">无障碍对比度</h2><table class=\"ui-table ui-table--compact\"><thead><tr><th>名称</th><th>类型</th><th>最低要求</th>")
-	for _, theme := range m.ThemesSorted() {
+	for _, theme := range themes {
 		b.WriteString("<th>" + htmlEscape(theme) + "</th>")
 	}
 	b.WriteString("</tr></thead><tbody>")
-	for _, row := range contrastRows(m) {
+	for _, row := range contrastRows(m, themes) {
 		fmt.Fprintf(&b, "<tr><td><code>%s</code></td><td>%s</td><td>%.1f</td>", htmlEscape(row.Name), htmlEscape(row.Kind), row.Min)
 		for _, ratio := range row.Ratios {
 			fmt.Fprintf(&b, "<td>%.2f</td>", ratio)
@@ -918,7 +1001,7 @@ func previewHTML(m *styles.Model) string {
 	b.WriteString("</tbody></table></section>\n")
 
 	b.WriteString("</main>\n<script>\nvar themes = [")
-	for i, theme := range m.ThemesSorted() {
+	for i, theme := range themes {
 		if i > 0 {
 			b.WriteString(", ")
 		}
@@ -928,11 +1011,14 @@ func previewHTML(m *styles.Model) string {
 	return b.String()
 }
 
-func previewCSS(m *styles.Model) string {
+func previewCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
 	b.WriteString("/* 预览内联样式：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成。 */\n")
 	b.WriteString(":root {\n")
 	for _, path := range sortedPaths(m) {
+		if !sel.token(path) {
+			continue
+		}
 		tok := m.Tokens[path]
 		value := tok.Value
 		if tok.Semantic {
@@ -946,12 +1032,15 @@ func previewCSS(m *styles.Model) string {
 	}
 	b.WriteString("}\n\n")
 	for _, theme := range m.ThemesSorted() {
-		if theme == m.DefaultTheme {
+		if theme == m.DefaultTheme || !sel.theme(theme) {
 			continue
 		}
 		fmt.Fprintf(&b, "[data-theme=%q] {\n", theme)
 		paths := make([]string, 0, len(m.Overrides[theme]))
 		for path := range m.Overrides[theme] {
+			if !sel.token(path) {
+				continue
+			}
 			paths = append(paths, path)
 		}
 		sort.Strings(paths)
@@ -965,7 +1054,7 @@ func previewCSS(m *styles.Model) string {
 		b.WriteString("}\n\n")
 	}
 	b.WriteString(baseCSS())
-	b.WriteString(componentCSS(m))
+	b.WriteString(componentCSS(m, sel))
 	b.WriteString(`
 .preview-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-4); padding: var(--spacing-3) var(--spacing-page-x); border-bottom: var(--border-width-1) solid var(--color-border-default); background: var(--color-surface-default); position: sticky; top: 0; z-index: var(--z-sticky); }
 .preview-main { max-width: var(--size-container-page); margin: 0 auto; padding: var(--spacing-page-y) var(--spacing-page-x); }

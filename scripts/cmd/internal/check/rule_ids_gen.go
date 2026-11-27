@@ -287,6 +287,7 @@ var knownRuleIDs = map[string]bool{
 	"style-select-baseline":       true,
 	"style-select-exists":         true,
 	"style-select-source":         true,
+	"style-select-unused":         true,
 	"style-theme":                 true,
 	"style-token":                 true,
 	"table-entities":              true,

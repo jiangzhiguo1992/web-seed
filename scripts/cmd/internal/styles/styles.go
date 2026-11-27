@@ -196,7 +196,7 @@ func Build(doc *Doc) (*Model, []Issue) {
 		add("style-theme", "themes.default", "missing default theme")
 	}
 	for name, raw := range doc.Themes {
-		if name == "default" {
+		if name == "default" || strings.HasPrefix(name, "$") {
 			continue
 		}
 		if !pathSegmentRe.MatchString(name) {
@@ -225,6 +225,9 @@ func Build(doc *Doc) (*Model, []Issue) {
 		}
 		model.Overrides[name] = map[string]string{}
 		for path, rawValue := range ov {
+			if strings.HasPrefix(path, "$") {
+				continue
+			}
 			s, ok := rawValue.(string)
 			if !ok {
 				add("style-theme", "themes."+name+".overrides."+path, "override must be an alias string")

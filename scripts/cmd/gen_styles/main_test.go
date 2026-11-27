@@ -26,8 +26,21 @@ func loadRealModel(t *testing.T) *styles.Model {
 	return model
 }
 
+func loadRealSelection(t *testing.T) *selection {
+	t.Helper()
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sel, err := loadSelection(filepath.Join(root, "contracts/features/styles.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sel
+}
+
 func TestThemeCSSRendersCompositeParts(t *testing.T) {
-	css := themeCSS(loadRealModel(t))
+	css := themeCSS(loadRealModel(t), loadRealSelection(t))
 	for _, want := range []string{
 		`.ui-table tbody tr:hover`,
 		`.ui-table tbody tr[aria-selected="true"]`,
@@ -44,7 +57,7 @@ func TestThemeCSSRendersCompositeParts(t *testing.T) {
 }
 
 func TestPreviewShowsSelectedPaginationAndDialogParts(t *testing.T) {
-	html := previewHTML(loadRealModel(t))
+	html := previewHTML(loadRealModel(t), loadRealSelection(t))
 	for _, want := range []string{
 		`class="ui-pagination ui-pagination--default"`,
 		`aria-selected="true"`,
@@ -56,23 +69,25 @@ func TestPreviewShowsSelectedPaginationAndDialogParts(t *testing.T) {
 	}
 }
 
-func TestThemeCSSIncludesHighContrast(t *testing.T) {
-	css := themeCSS(loadRealModel(t))
+func TestThemeCSSHonorsSelection(t *testing.T) {
+	css := themeCSS(loadRealModel(t), loadRealSelection(t))
 	for _, want := range []string{
-		`[data-theme="high-contrast"]`,
-		`--color-surface-canvas: #ffffff`,
-		`--color-action-primary-bg: #1e40af`,
+		`[data-theme="dark"]`,
+		`--color-surface-canvas: #020617`,
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("generated CSS is missing %q", want)
 		}
 	}
+	if strings.Contains(css, `[data-theme="high-contrast"]`) {
+		t.Errorf("generated CSS should not include unselected high-contrast theme")
+	}
 }
 
 func TestPreviewCyclesThemesAndShowsPrototypes(t *testing.T) {
-	html := previewHTML(loadRealModel(t))
+	html := previewHTML(loadRealModel(t), loadRealSelection(t))
 	for _, want := range []string{
-		`var themes = ["dark", "high-contrast", "high-contrast-dark", "light"]`,
+		`var themes = ["dark", "light"]`,
 		`登录 / 详情 / 设置`,
 		`账号详情`,
 		`通知设置`,

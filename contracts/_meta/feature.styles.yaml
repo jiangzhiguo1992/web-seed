@@ -111,3 +111,4 @@ rules:
   - { id: style-select-source, text: "id 必须为 feature.styles；source 必须是 contracts/_meta/_styles.yaml；themes 必须包含 _styles.yaml 的默认主题且每个主题存在", implemented_by: [style-select-source] }
   - { id: style-select-exists, text: "tokens/widgets/controls/field_renders/text_styles 的每一项必须存在于 _meta/_styles.yaml 或 _meta/_widgets.yaml", implemented_by: [style-select-exists] }
   - { id: style-select-baseline, text: "生成器硬编码消费的 token（body/selection/focus/scrim 等）必须在 tokens 中声明", implemented_by: [style-select-baseline] }
+  - { id: style-select-unused, text: "tokens 中未被已选 recipe/control/render/text_style/a11y/baseline 引用的颜色 token 必须删除", implemented_by: [style-select-unused] }

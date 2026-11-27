@@ -22,7 +22,7 @@ func scanFixture(t *testing.T, body string) []Issue {
 	t.Helper()
 	root := t.TempDir()
 	writeWebFile(t, root, "admin/src/App.vue", body)
-	issues, err := scanRoot(root)
+	issues, err := scanRoot(root, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestScanIgnoresCommentsAndGenerated(t *testing.T) {
 	root := t.TempDir()
 	writeWebFile(t, root, "admin/src/App.vue", `<template><!-- #fff rgb(0 0 0) --><div>ok</div></template>`)
 	writeWebFile(t, root, "packages/design-tokens/theme.css", `:root { --x: #ffffff; }`)
-	if issues, err := scanRoot(root); err != nil || len(issues) != 0 {
+	if issues, err := scanRoot(root, nil); err != nil || len(issues) != 0 {
 		t.Fatalf("issues = %+v, err = %v", issues, err)
 	}
 }
@@ -132,11 +132,24 @@ func TestScanRejectsContainerVariant(t *testing.T) {
 func TestScanRejectsTSArbitraryClass(t *testing.T) {
 	root := t.TempDir()
 	writeWebFile(t, root, "packages/ui-kit/src/x.ts", "const x = cva('ui-button w-[13px]', { variants: {} })")
-	issues, err := scanRoot(root)
+	issues, err := scanRoot(root, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(issues) != 1 || !strings.Contains(issues[0].Message, "arbitrary") {
 		t.Fatalf("issues = %+v", issues)
 	}
+}
+
+func TestScanFileRejectsUndeclaredVar(t *testing.T) {
+	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--color-chart-1)' }"></div>`, map[string]bool{"--color-text-default": true})
+	if len(issues) == 0 {
+		t.Fatal("undeclared var not reported")
+	}
+	for _, issue := range issues {
+		if strings.Contains(issue.Message, "not declared") {
+			return
+		}
+	}
+	t.Fatalf("unexpected issues: %+v", issues)
 }

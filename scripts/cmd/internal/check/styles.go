@@ -678,6 +678,27 @@ func (c *Checker) checkStyleThemes(model *styles.Model) {
 			}
 		}
 	}
+	// 主题必须完整覆盖 semantic.color.*，避免暗色主题漏项时静默回退到亮色值。
+	semanticColors := make([]string, 0)
+	for path, tok := range model.Tokens {
+		if tok.Semantic && strings.HasPrefix(path, "semantic.color.") {
+			semanticColors = append(semanticColors, path)
+		}
+	}
+	sort.Strings(semanticColors)
+	for _, theme := range model.ThemesSorted() {
+		if theme == "default" {
+			continue
+		}
+		if _, ok := model.Doc.Themes[theme]; !ok {
+			continue
+		}
+		for _, path := range semanticColors {
+			if _, ok := model.Overrides[theme][path]; !ok {
+				c.rulef("style-theme", "themes.%s.overrides: missing %s", theme, path)
+			}
+		}
+	}
 }
 
 func (c *Checker) checkStyleA11y(model *styles.Model) {
@@ -741,7 +762,7 @@ func (c *Checker) checkStyleFocus(model *styles.Model, raw any) {
 	}
 	for key := range node {
 		switch key {
-		case "visible", "ring", "width", "offset":
+		case "$description", "visible", "ring", "width", "offset":
 		default:
 			c.rulef("style-a11y", "a11y.focus: unknown key %q", key)
 		}
@@ -775,7 +796,7 @@ func (c *Checker) checkStyleMotion(model *styles.Model, raw any) {
 	}
 	for key := range node {
 		switch key {
-		case "respect_reduced_motion", "reduced_duration":
+		case "$description", "respect_reduced_motion", "reduced_duration":
 		default:
 			c.rulef("style-a11y", "a11y.motion: unknown key %q", key)
 		}
@@ -1225,6 +1246,76 @@ func (c *Checker) checkStyleSelection() {
 	for _, tokenPath := range baseline {
 		if !primitives[tokenPath] && !semantic[tokenPath] {
 			c.rulef("style-select-baseline", "contracts/features/styles.yaml: %q is required by generated base CSS and must be declared", tokenPath)
+		}
+	}
+
+	// 采用闭包：已选 recipe/control/render/text_style/a11y/baseline 实际引用到的 token。
+	closure := map[string]bool{}
+	var collect func(any)
+	collect = func(v any) {
+		switch x := v.(type) {
+		case string:
+			target, ok := styles.Ref(x)
+			if !ok || closure[target] {
+				return
+			}
+			closure[target] = true
+			if tok, ok := model.Tokens[target]; ok {
+				collect(tok.Value)
+			}
+		case map[string]any:
+			for _, child := range x {
+				collect(child)
+			}
+		case []any:
+			for _, child := range x {
+				collect(child)
+			}
+		}
+	}
+	for widget := range stringSet(asList(doc["widgets"])) {
+		collect(stylesDoc.Recipes[widget])
+	}
+	for control := range stringSet(asList(doc["controls"])) {
+		collect(stylesDoc.Controls[control])
+	}
+	for render := range stringSet(asList(doc["field_renders"])) {
+		collect(stylesDoc.FieldRenders[render])
+	}
+	for style := range stringSet(asList(doc["text_styles"])) {
+		collect(stylesDoc.TextStyles[style])
+	}
+	collect(stylesDoc.A11y)
+	// 主题覆盖只对已采用的 semantic 键生效；其值引用也是 primitive 的消费方。
+	for theme := range themes {
+		node, ok := asMap(stylesDoc.Themes[theme])
+		if !ok {
+			continue
+		}
+		overrides, ok := asMap(node["overrides"])
+		if !ok {
+			continue
+		}
+		for key, value := range overrides {
+			if semantic[key] {
+				collect(value)
+			}
+		}
+	}
+	for _, tokenPath := range baseline {
+		closure[tokenPath] = true
+		if tok, ok := model.Tokens[tokenPath]; ok {
+			collect(tok.Value)
+		}
+	}
+	for tokenPath := range semantic {
+		if !closure[tokenPath] {
+			c.rulef("style-select-unused", "contracts/features/styles.yaml: semantic token %q is not consumed by any selected recipe/control/render/text_style/a11y/baseline", tokenPath)
+		}
+	}
+	for tokenPath := range primitives {
+		if strings.HasPrefix(tokenPath, "color.") && !closure[tokenPath] {
+			c.rulef("style-select-unused", "contracts/features/styles.yaml: primitive color token %q is not consumed by any selected semantic token", tokenPath)
 		}
 	}
 }

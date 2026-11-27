@@ -102,8 +102,8 @@ func TestCheckStylesThemeRejectsUnknownToken(t *testing.T) {
 func TestCheckStylesContrastGate(t *testing.T) {
 	root, body := styleTestRoot(t)
 	mutateStyles(t, root, body,
-		"    text:\n      default: { $value: \"{color.neutral.900}\" }",
-		"    text:\n      default: { $value: \"{color.neutral.300}\" }")
+		`      semantic.color.text.default: "{color.neutral.900}"`,
+		`      semantic.color.text.default: "{color.neutral.300}"`)
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-contrast]") || !strings.Contains(errs, "below") {
 		t.Fatalf("contrast failure not reported:\n%s", errs)
@@ -239,5 +239,31 @@ tokens:
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "[style-select-baseline]") {
 		t.Fatalf("baseline violation not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStyleSelectionUnused(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	copyMeta(t, root, "feature.styles")
+	writeCapFile(t, root, "contracts/features/styles.yaml", `id: feature.styles
+summary: "fixture"
+schema_version: 1
+stability: draft
+do_not: ["fixture"]
+source: contracts/_meta/_styles.yaml
+themes: [light]
+widgets: [page]
+controls: [input]
+field_renders: [text]
+text_styles: [body]
+tokens:
+  primitives: [color.amber.100]
+  semantic: [semantic.color.surface.canvas]
+`)
+	c := &Checker{root: root}
+	c.checkStyleSelection()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[style-select-unused]") {
+		t.Fatalf("unused violation not reported:\n%s", errs)
 	}
 }

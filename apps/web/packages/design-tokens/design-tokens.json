@@ -1,10 +1,11 @@
 {
   "$meta": {
+    "base": "contracts/_meta/_styles.yaml",
     "default_theme": "light",
     "generated_by": "make gen-styles",
     "id": "meta.styles",
     "schema_version": 1,
-    "source": "contracts/_meta/_styles.yaml"
+    "source": "contracts/features/styles.yaml"
   },
   "field_controls": [
     {
@@ -131,10 +132,6 @@
       "type": "dimension",
       "value": "1280px"
     },
-    "color.amber.100": {
-      "type": "color",
-      "value": "#fef3c7"
-    },
     "color.amber.200": {
       "type": "color",
       "value": "#fde68a"
@@ -143,21 +140,9 @@
       "type": "color",
       "value": "#fcd34d"
     },
-    "color.amber.400": {
-      "type": "color",
-      "value": "#fbbf24"
-    },
     "color.amber.50": {
       "type": "color",
       "value": "#fffbeb"
-    },
-    "color.amber.500": {
-      "type": "color",
-      "value": "#f59e0b"
-    },
-    "color.amber.600": {
-      "type": "color",
-      "value": "#d97706"
     },
     "color.amber.700": {
       "type": "color",
@@ -166,10 +151,6 @@
     "color.amber.800": {
       "type": "color",
       "value": "#92400e"
-    },
-    "color.amber.900": {
-      "type": "color",
-      "value": "#78350f"
     },
     "color.amber.950": {
       "type": "color",
@@ -195,10 +176,6 @@
       "type": "color",
       "value": "#eff6ff"
     },
-    "color.brand.500": {
-      "type": "color",
-      "value": "#3b82f6"
-    },
     "color.brand.600": {
       "type": "color",
       "value": "#2563eb"
@@ -219,26 +196,6 @@
       "type": "color",
       "value": "#172554"
     },
-    "color.cyan.400": {
-      "type": "color",
-      "value": "#22d3ee"
-    },
-    "color.cyan.600": {
-      "type": "color",
-      "value": "#0891b2"
-    },
-    "color.gray.400": {
-      "type": "color",
-      "value": "#9ca3af"
-    },
-    "color.gray.600": {
-      "type": "color",
-      "value": "#4b5563"
-    },
-    "color.green.100": {
-      "type": "color",
-      "value": "#dcfce7"
-    },
     "color.green.200": {
       "type": "color",
       "value": "#bbf7d0"
@@ -247,21 +204,9 @@
       "type": "color",
       "value": "#86efac"
     },
-    "color.green.400": {
-      "type": "color",
-      "value": "#4ade80"
-    },
     "color.green.50": {
       "type": "color",
       "value": "#f0fdf4"
-    },
-    "color.green.500": {
-      "type": "color",
-      "value": "#22c55e"
-    },
-    "color.green.600": {
-      "type": "color",
-      "value": "#16a34a"
     },
     "color.green.700": {
       "type": "color",
@@ -270,10 +215,6 @@
     "color.green.800": {
       "type": "color",
       "value": "#166534"
-    },
-    "color.green.900": {
-      "type": "color",
-      "value": "#14532d"
     },
     "color.green.950": {
       "type": "color",
@@ -327,18 +268,6 @@
       "type": "color",
       "value": "#020617"
     },
-    "color.pink.400": {
-      "type": "color",
-      "value": "#f472b6"
-    },
-    "color.pink.600": {
-      "type": "color",
-      "value": "#db2777"
-    },
-    "color.red.100": {
-      "type": "color",
-      "value": "#fee2e2"
-    },
     "color.red.200": {
       "type": "color",
       "value": "#fecaca"
@@ -355,10 +284,6 @@
       "type": "color",
       "value": "#fef2f2"
     },
-    "color.red.500": {
-      "type": "color",
-      "value": "#ef4444"
-    },
     "color.red.600": {
       "type": "color",
       "value": "#dc2626"
@@ -371,10 +296,6 @@
       "type": "color",
       "value": "#991b1b"
     },
-    "color.red.900": {
-      "type": "color",
-      "value": "#7f1d1d"
-    },
     "color.red.950": {
       "type": "color",
       "value": "#450a0a"
@@ -382,10 +303,6 @@
     "color.scrim": {
       "type": "color",
       "value": "#000000cc"
-    },
-    "color.sky.100": {
-      "type": "color",
-      "value": "#e0f2fe"
     },
     "color.sky.200": {
       "type": "color",
@@ -395,21 +312,9 @@
       "type": "color",
       "value": "#7dd3fc"
     },
-    "color.sky.400": {
-      "type": "color",
-      "value": "#38bdf8"
-    },
     "color.sky.50": {
       "type": "color",
       "value": "#f0f9ff"
-    },
-    "color.sky.500": {
-      "type": "color",
-      "value": "#0ea5e9"
-    },
-    "color.sky.600": {
-      "type": "color",
-      "value": "#0284c7"
     },
     "color.sky.700": {
       "type": "color",
@@ -419,10 +324,6 @@
       "type": "color",
       "value": "#075985"
     },
-    "color.sky.900": {
-      "type": "color",
-      "value": "#0c4a6e"
-    },
     "color.sky.950": {
       "type": "color",
       "value": "#082f49"
@@ -430,14 +331,6 @@
     "color.transparent": {
       "type": "color",
       "value": "#00000000"
-    },
-    "color.violet.400": {
-      "type": "color",
-      "value": "#a78bfa"
-    },
-    "color.violet.600": {
-      "type": "color",
-      "value": "#7c3aed"
     },
     "focus.offset": {
       "type": "dimension",
@@ -953,42 +846,6 @@
       "type": "color",
       "value": "{color.neutral.100}"
     },
-    "semantic.color.border.success": {
-      "type": "color",
-      "value": "{color.green.600}"
-    },
-    "semantic.color.chart.1": {
-      "type": "color",
-      "value": "{color.brand.600}"
-    },
-    "semantic.color.chart.2": {
-      "type": "color",
-      "value": "{color.green.600}"
-    },
-    "semantic.color.chart.3": {
-      "type": "color",
-      "value": "{color.amber.600}"
-    },
-    "semantic.color.chart.4": {
-      "type": "color",
-      "value": "{color.red.600}"
-    },
-    "semantic.color.chart.5": {
-      "type": "color",
-      "value": "{color.violet.600}"
-    },
-    "semantic.color.chart.6": {
-      "type": "color",
-      "value": "{color.cyan.600}"
-    },
-    "semantic.color.chart.7": {
-      "type": "color",
-      "value": "{color.pink.600}"
-    },
-    "semantic.color.chart.8": {
-      "type": "color",
-      "value": "{color.gray.600}"
-    },
     "semantic.color.feedback.danger.bg": {
       "type": "color",
       "value": "{color.red.50}"
@@ -1041,10 +898,6 @@
       "type": "color",
       "value": "{color.brand.600}"
     },
-    "semantic.color.focus.ring-offset": {
-      "type": "color",
-      "value": "{color.neutral.0}"
-    },
     "semantic.color.overlay.scrim": {
       "type": "color",
       "value": "{color.scrim}"
@@ -1060,10 +913,6 @@
     "semantic.color.skeleton.base": {
       "type": "color",
       "value": "{color.neutral.200}"
-    },
-    "semantic.color.skeleton.highlight": {
-      "type": "color",
-      "value": "{color.neutral.100}"
     },
     "semantic.color.surface.canvas": {
       "type": "color",
@@ -1085,10 +934,6 @@
       "type": "color",
       "value": "{color.neutral.0}"
     },
-    "semantic.color.surface.raised": {
-      "type": "color",
-      "value": "{color.neutral.0}"
-    },
     "semantic.color.surface.selected": {
       "type": "color",
       "value": "{color.brand.50}"
@@ -1101,10 +946,6 @@
       "type": "color",
       "value": "{color.transparent}"
     },
-    "semantic.color.text.danger": {
-      "type": "color",
-      "value": "{color.red.700}"
-    },
     "semantic.color.text.default": {
       "type": "color",
       "value": "{color.neutral.900}"
@@ -1112,10 +953,6 @@
     "semantic.color.text.disabled": {
       "type": "color",
       "value": "{color.neutral.400}"
-    },
-    "semantic.color.text.info": {
-      "type": "color",
-      "value": "{color.sky.700}"
     },
     "semantic.color.text.inverse": {
       "type": "color",
@@ -1136,14 +973,6 @@
     "semantic.color.text.subtle": {
       "type": "color",
       "value": "{color.neutral.500}"
-    },
-    "semantic.color.text.success": {
-      "type": "color",
-      "value": "{color.green.700}"
-    },
-    "semantic.color.text.warning": {
-      "type": "color",
-      "value": "{color.amber.700}"
     }
   },
   "text_styles": {
@@ -1249,15 +1078,6 @@
       "semantic.color.border.focus": "#60a5fa",
       "semantic.color.border.strong": "#64748b",
       "semantic.color.border.subtle": "#1e293b",
-      "semantic.color.border.success": "#4ade80",
-      "semantic.color.chart.1": "#60a5fa",
-      "semantic.color.chart.2": "#4ade80",
-      "semantic.color.chart.3": "#fbbf24",
-      "semantic.color.chart.4": "#f87171",
-      "semantic.color.chart.5": "#a78bfa",
-      "semantic.color.chart.6": "#22d3ee",
-      "semantic.color.chart.7": "#f472b6",
-      "semantic.color.chart.8": "#9ca3af",
       "semantic.color.feedback.danger.bg": "#450a0a",
       "semantic.color.feedback.danger.border": "#991b1b",
       "semantic.color.feedback.danger.fg": "#fca5a5",
@@ -1271,184 +1091,25 @@
       "semantic.color.feedback.warning.border": "#92400e",
       "semantic.color.feedback.warning.fg": "#fcd34d",
       "semantic.color.focus.ring": "#60a5fa",
-      "semantic.color.focus.ring-offset": "#020617",
       "semantic.color.overlay.scrim": "#000000cc",
       "semantic.color.selection.bg": "#1e3a8a",
       "semantic.color.selection.fg": "#dbeafe",
       "semantic.color.skeleton.base": "#1e293b",
-      "semantic.color.skeleton.highlight": "#334155",
       "semantic.color.surface.canvas": "#020617",
       "semantic.color.surface.default": "#0f172a",
       "semantic.color.surface.disabled": "#1e293b",
       "semantic.color.surface.inverse": "#f1f5f9",
       "semantic.color.surface.overlay": "#1e293b",
-      "semantic.color.surface.raised": "#1e293b",
       "semantic.color.surface.selected": "#172554",
       "semantic.color.surface.subtle": "#1e293b",
       "semantic.color.surface.transparent": "#00000000",
-      "semantic.color.text.danger": "#f87171",
       "semantic.color.text.default": "#f1f5f9",
       "semantic.color.text.disabled": "#475569",
-      "semantic.color.text.info": "#38bdf8",
       "semantic.color.text.inverse": "#020617",
       "semantic.color.text.link": "#60a5fa",
       "semantic.color.text.muted": "#94a3b8",
       "semantic.color.text.on-action": "#020617",
-      "semantic.color.text.subtle": "#94a3b8",
-      "semantic.color.text.success": "#4ade80",
-      "semantic.color.text.warning": "#fbbf24"
-    },
-    "high-contrast": {
-      "semantic.color.action.danger.bg": "#7f1d1d",
-      "semantic.color.action.danger.bg-active": "#450a0a",
-      "semantic.color.action.danger.bg-hover": "#450a0a",
-      "semantic.color.action.danger.border": "#7f1d1d",
-      "semantic.color.action.danger.fg": "#ffffff",
-      "semantic.color.action.disabled.bg": "#e2e8f0",
-      "semantic.color.action.disabled.border": "#64748b",
-      "semantic.color.action.disabled.fg": "#475569",
-      "semantic.color.action.ghost.bg": "#00000000",
-      "semantic.color.action.ghost.border": "#00000000",
-      "semantic.color.action.ghost.fg": "#1e40af",
-      "semantic.color.action.primary.bg": "#1e40af",
-      "semantic.color.action.primary.bg-active": "#172554",
-      "semantic.color.action.primary.bg-hover": "#1e3a8a",
-      "semantic.color.action.primary.border": "#1e40af",
-      "semantic.color.action.primary.fg": "#ffffff",
-      "semantic.color.action.secondary.bg": "#e2e8f0",
-      "semantic.color.action.secondary.bg-active": "#94a3b8",
-      "semantic.color.action.secondary.bg-hover": "#cbd5e1",
-      "semantic.color.action.secondary.border": "#020617",
-      "semantic.color.action.secondary.fg": "#020617",
-      "semantic.color.border.danger": "#7f1d1d",
-      "semantic.color.border.default": "#020617",
-      "semantic.color.border.focus": "#1e40af",
-      "semantic.color.border.strong": "#020617",
-      "semantic.color.border.subtle": "#64748b",
-      "semantic.color.border.success": "#14532d",
-      "semantic.color.chart.1": "#1e40af",
-      "semantic.color.chart.2": "#14532d",
-      "semantic.color.chart.3": "#78350f",
-      "semantic.color.chart.4": "#7f1d1d",
-      "semantic.color.chart.5": "#7c3aed",
-      "semantic.color.chart.6": "#0891b2",
-      "semantic.color.chart.7": "#db2777",
-      "semantic.color.chart.8": "#4b5563",
-      "semantic.color.feedback.danger.bg": "#fef2f2",
-      "semantic.color.feedback.danger.border": "#b91c1c",
-      "semantic.color.feedback.danger.fg": "#7f1d1d",
-      "semantic.color.feedback.info.bg": "#f0f9ff",
-      "semantic.color.feedback.info.border": "#0369a1",
-      "semantic.color.feedback.info.fg": "#0c4a6e",
-      "semantic.color.feedback.success.bg": "#f0fdf4",
-      "semantic.color.feedback.success.border": "#15803d",
-      "semantic.color.feedback.success.fg": "#14532d",
-      "semantic.color.feedback.warning.bg": "#fffbeb",
-      "semantic.color.feedback.warning.border": "#b45309",
-      "semantic.color.feedback.warning.fg": "#78350f",
-      "semantic.color.focus.ring": "#1e40af",
-      "semantic.color.focus.ring-offset": "#ffffff",
-      "semantic.color.overlay.scrim": "#000000cc",
-      "semantic.color.selection.bg": "#bfdbfe",
-      "semantic.color.selection.fg": "#172554",
-      "semantic.color.skeleton.base": "#cbd5e1",
-      "semantic.color.skeleton.highlight": "#e2e8f0",
-      "semantic.color.surface.canvas": "#ffffff",
-      "semantic.color.surface.default": "#ffffff",
-      "semantic.color.surface.disabled": "#e2e8f0",
-      "semantic.color.surface.inverse": "#020617",
-      "semantic.color.surface.overlay": "#ffffff",
-      "semantic.color.surface.raised": "#ffffff",
-      "semantic.color.surface.selected": "#dbeafe",
-      "semantic.color.surface.subtle": "#f1f5f9",
-      "semantic.color.surface.transparent": "#00000000",
-      "semantic.color.text.danger": "#7f1d1d",
-      "semantic.color.text.default": "#020617",
-      "semantic.color.text.disabled": "#475569",
-      "semantic.color.text.info": "#0c4a6e",
-      "semantic.color.text.inverse": "#ffffff",
-      "semantic.color.text.link": "#1e40af",
-      "semantic.color.text.muted": "#1e293b",
-      "semantic.color.text.on-action": "#ffffff",
-      "semantic.color.text.subtle": "#334155",
-      "semantic.color.text.success": "#14532d",
-      "semantic.color.text.warning": "#78350f"
-    },
-    "high-contrast-dark": {
-      "semantic.color.action.danger.bg": "#991b1b",
-      "semantic.color.action.danger.bg-active": "#dc2626",
-      "semantic.color.action.danger.bg-hover": "#b91c1c",
-      "semantic.color.action.danger.border": "#991b1b",
-      "semantic.color.action.danger.fg": "#ffffff",
-      "semantic.color.action.disabled.bg": "#1e293b",
-      "semantic.color.action.disabled.border": "#475569",
-      "semantic.color.action.disabled.fg": "#64748b",
-      "semantic.color.action.ghost.bg": "#00000000",
-      "semantic.color.action.ghost.border": "#00000000",
-      "semantic.color.action.ghost.fg": "#93c5fd",
-      "semantic.color.action.primary.bg": "#93c5fd",
-      "semantic.color.action.primary.bg-active": "#dbeafe",
-      "semantic.color.action.primary.bg-hover": "#bfdbfe",
-      "semantic.color.action.primary.border": "#93c5fd",
-      "semantic.color.action.primary.fg": "#020617",
-      "semantic.color.action.secondary.bg": "#1e293b",
-      "semantic.color.action.secondary.bg-active": "#475569",
-      "semantic.color.action.secondary.bg-hover": "#334155",
-      "semantic.color.action.secondary.border": "#ffffff",
-      "semantic.color.action.secondary.fg": "#ffffff",
-      "semantic.color.border.danger": "#fca5a5",
-      "semantic.color.border.default": "#cbd5e1",
-      "semantic.color.border.focus": "#93c5fd",
-      "semantic.color.border.strong": "#ffffff",
-      "semantic.color.border.subtle": "#334155",
-      "semantic.color.border.success": "#86efac",
-      "semantic.color.chart.1": "#93c5fd",
-      "semantic.color.chart.2": "#86efac",
-      "semantic.color.chart.3": "#fcd34d",
-      "semantic.color.chart.4": "#fca5a5",
-      "semantic.color.chart.5": "#a78bfa",
-      "semantic.color.chart.6": "#22d3ee",
-      "semantic.color.chart.7": "#f472b6",
-      "semantic.color.chart.8": "#9ca3af",
-      "semantic.color.feedback.danger.bg": "#450a0a",
-      "semantic.color.feedback.danger.border": "#b91c1c",
-      "semantic.color.feedback.danger.fg": "#fca5a5",
-      "semantic.color.feedback.info.bg": "#082f49",
-      "semantic.color.feedback.info.border": "#0369a1",
-      "semantic.color.feedback.info.fg": "#7dd3fc",
-      "semantic.color.feedback.success.bg": "#052e16",
-      "semantic.color.feedback.success.border": "#15803d",
-      "semantic.color.feedback.success.fg": "#86efac",
-      "semantic.color.feedback.warning.bg": "#451a03",
-      "semantic.color.feedback.warning.border": "#b45309",
-      "semantic.color.feedback.warning.fg": "#fcd34d",
-      "semantic.color.focus.ring": "#93c5fd",
-      "semantic.color.focus.ring-offset": "#020617",
-      "semantic.color.overlay.scrim": "#000000cc",
-      "semantic.color.selection.bg": "#1e3a8a",
-      "semantic.color.selection.fg": "#dbeafe",
-      "semantic.color.skeleton.base": "#1e293b",
-      "semantic.color.skeleton.highlight": "#334155",
-      "semantic.color.surface.canvas": "#020617",
-      "semantic.color.surface.default": "#020617",
-      "semantic.color.surface.disabled": "#1e293b",
-      "semantic.color.surface.inverse": "#ffffff",
-      "semantic.color.surface.overlay": "#0f172a",
-      "semantic.color.surface.raised": "#0f172a",
-      "semantic.color.surface.selected": "#172554",
-      "semantic.color.surface.subtle": "#0f172a",
-      "semantic.color.surface.transparent": "#00000000",
-      "semantic.color.text.danger": "#fca5a5",
-      "semantic.color.text.default": "#ffffff",
-      "semantic.color.text.disabled": "#64748b",
-      "semantic.color.text.info": "#7dd3fc",
-      "semantic.color.text.inverse": "#020617",
-      "semantic.color.text.link": "#93c5fd",
-      "semantic.color.text.muted": "#cbd5e1",
-      "semantic.color.text.on-action": "#020617",
-      "semantic.color.text.subtle": "#e2e8f0",
-      "semantic.color.text.success": "#86efac",
-      "semantic.color.text.warning": "#fcd34d"
+      "semantic.color.text.subtle": "#94a3b8"
     },
     "light": {
       "semantic.color.action.danger.bg": "#dc2626",
@@ -1477,15 +1138,6 @@
       "semantic.color.border.focus": "#2563eb",
       "semantic.color.border.strong": "#64748b",
       "semantic.color.border.subtle": "#f1f5f9",
-      "semantic.color.border.success": "#16a34a",
-      "semantic.color.chart.1": "#2563eb",
-      "semantic.color.chart.2": "#16a34a",
-      "semantic.color.chart.3": "#d97706",
-      "semantic.color.chart.4": "#dc2626",
-      "semantic.color.chart.5": "#7c3aed",
-      "semantic.color.chart.6": "#0891b2",
-      "semantic.color.chart.7": "#db2777",
-      "semantic.color.chart.8": "#4b5563",
       "semantic.color.feedback.danger.bg": "#fef2f2",
       "semantic.color.feedback.danger.border": "#fecaca",
       "semantic.color.feedback.danger.fg": "#b91c1c",
@@ -1499,32 +1151,25 @@
       "semantic.color.feedback.warning.border": "#fde68a",
       "semantic.color.feedback.warning.fg": "#b45309",
       "semantic.color.focus.ring": "#2563eb",
-      "semantic.color.focus.ring-offset": "#ffffff",
       "semantic.color.overlay.scrim": "#000000cc",
       "semantic.color.selection.bg": "#dbeafe",
       "semantic.color.selection.fg": "#1e3a8a",
       "semantic.color.skeleton.base": "#e2e8f0",
-      "semantic.color.skeleton.highlight": "#f1f5f9",
       "semantic.color.surface.canvas": "#f8fafc",
       "semantic.color.surface.default": "#ffffff",
       "semantic.color.surface.disabled": "#f1f5f9",
       "semantic.color.surface.inverse": "#0f172a",
       "semantic.color.surface.overlay": "#ffffff",
-      "semantic.color.surface.raised": "#ffffff",
       "semantic.color.surface.selected": "#eff6ff",
       "semantic.color.surface.subtle": "#f1f5f9",
       "semantic.color.surface.transparent": "#00000000",
-      "semantic.color.text.danger": "#b91c1c",
       "semantic.color.text.default": "#0f172a",
       "semantic.color.text.disabled": "#94a3b8",
-      "semantic.color.text.info": "#0369a1",
       "semantic.color.text.inverse": "#ffffff",
       "semantic.color.text.link": "#1d4ed8",
       "semantic.color.text.muted": "#475569",
       "semantic.color.text.on-action": "#ffffff",
-      "semantic.color.text.subtle": "#64748b",
-      "semantic.color.text.success": "#15803d",
-      "semantic.color.text.warning": "#b45309"
+      "semantic.color.text.subtle": "#64748b"
     }
   }
 }
