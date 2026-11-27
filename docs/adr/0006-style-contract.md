@@ -25,6 +25,8 @@
 - 样式是跨页面的全局词汇，按页面拆文件会产生大量重复和漂移。
 - `_meta` 已经承载“所有页面共享的词汇”，不需要再引入一层 `platform.design.styles` 实例。
 
+> 后续修订（2026-11-27）：引入 `contracts/features/styles.yaml` 作为**采用清单**，只引用 `_meta/_styles.yaml`、不定义值；它解决“全量词表 vs 项目实际采用”的闸门问题，不构成第二真相源。字段规范见 `contracts/_meta/feature.styles.yaml`，流程见 `docs/playbooks/design-styles.md`。
+
 ## 决策 2：三层令牌，单向依赖
 
 ```

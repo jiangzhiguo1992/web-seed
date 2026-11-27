@@ -24,7 +24,7 @@ targets: [opencode, claude, cursor]
 2. **三层单向依赖**：`primitive`（原始值）→ `semantic`（主题角色）→ `recipe`（组件映射）。禁止跨层引用。
 3. **任何颜色、尺寸、动效值都必须先成为 token**；recipe / control 里禁止字面量。
 4. **生成物禁止手改**：`apps/web/packages/design-tokens/{theme.css,design-tokens.json}`、`docs/contracts/generated/styles.md`、`docs/contracts/generated/style-preview.html`。
-5. **样式表是唯一真相源**：`contracts/_meta/_styles.yaml`。
+5. **样式表是唯一值源**：`contracts/_meta/_styles.yaml`；项目采用哪些项由 `contracts/features/styles.yaml` 声明，未采用项不进入生成物，也不得被实现引用。
 
 ---
 
@@ -33,6 +33,8 @@ targets: [opencode, claude, cursor]
 - `contracts/_meta/README.md`
 - `contracts/_meta/_styles.yaml`（字段、层级、规则）
 - `contracts/_meta/_widgets.yaml`（widget 与 variant 的唯一注册表）
+- `contracts/_meta/feature.styles.yaml`（采用清单字段规范与规则）
+- `contracts/features/styles.yaml`（项目采用清单；未列出的项不得被实现引用）
 - `contracts/_meta/feature.pages.yaml`（`ui.fields[].widget` 的输入控件枚举）
 - `docs/adr/0006-style-contract.md`（决策与否决方案）
 
@@ -42,6 +44,7 @@ targets: [opencode, claude, cursor]
 
 | 要改什么 | 改哪里 |
 |---|---|
+| 项目采用哪些 token / widget / control / render / text_style | `contracts/features/styles.yaml`；只引用不定义值 |
 | 原始色板 / 字号 / 间距 / 圆角 / 阴影 / 动效 | `primitives.<type>.*` |
 | 主题角色（surface / text / border / action / feedback） | `semantic.color.*`，值必须是引用 |
 | 亮色 / 暗色 / 高对比度 / 高对比度暗色覆盖 | `themes.*.overrides` |
@@ -96,6 +99,7 @@ make check-docs           # 文档链接
 | 在 Vue 里写 `bg-[#fff]` / `w-[13px]` | 实现层扫描失败 | 用语义类或 token 工具类 |
 | 内联 `style="width: 240px"` / `:style="{ width: '13px' }"` | 实现层扫描失败 | 用 token 间距/尺寸类或 CSS 变量 |
 | 只改 `theme.css` | 下次生成被覆盖 | 改 `_styles.yaml` 后重新生成 |
+| 使用清单外的 token/类 | `make lint-web-styles` 失败；生成物不含该变量 | 先加入 `features/styles.yaml`，并补 checker 闭包 |
 | 新增 variant 只改 recipe | checker 报未注册 variant | 先改 `_widgets.yaml` |
 | 为了让对比度通过而调低 `min` | 无障碍闸门失效 | 调整颜色，不降低阈值 |
 | 把像素坐标写进 recipe | 制造不可验证的假精度 | 坐标属于页面布局实现，不进契约 |

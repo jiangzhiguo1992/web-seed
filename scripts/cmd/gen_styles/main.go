@@ -109,7 +109,7 @@ func main() {
 	}{
 		{filepath.Join(abs, "apps/web/packages/design-tokens/theme.css"), themeCSS(model, sel)},
 		{filepath.Join(abs, "apps/web/packages/design-tokens/design-tokens.json"), themeJSON(model, sel)},
-		{filepath.Join(abs, "docs/contracts/generated/styles.md"), stylesMD(model)},
+		{filepath.Join(abs, "docs/contracts/generated/styles.md"), stylesMD(model, sel)},
 		{filepath.Join(abs, "docs/contracts/generated/style-preview.html"), previewHTML(model, sel)},
 	}
 	for _, out := range outputs {
@@ -241,6 +241,32 @@ func baseCSS() string {
   a:focus-visible {
     outline: var(--focus-width) solid var(--color-focus-ring);
     outline-offset: var(--focus-offset);
+  }
+  @keyframes ui-spin {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes ui-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes ui-slide-in-left {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes ui-slide-in-right {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes ui-slide-in-bottom {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0ms !important;
+    }
   }
 }
 
@@ -419,7 +445,7 @@ func renderRule(b *strings.Builder, selector string, m *styles.Model, props map[
 		if cssProp == "" {
 			continue
 		}
-		fmt.Fprintf(b, "    %s: %s;\n", cssProp, cssValue(m, raw))
+		fmt.Fprintf(b, "    %s: %s;\n", cssProp, cssValue(m, key, raw))
 		switch key {
 		case "border-top-width", "border-right-width", "border-bottom-width", "border-left-width":
 			fmt.Fprintf(b, "    border-%s-style: solid;\n", strings.TrimSuffix(strings.TrimPrefix(key, "border-"), "-width"))
@@ -452,9 +478,41 @@ func cssProperty(key string) string {
 	return key
 }
 
-func cssValue(m *styles.Model, raw string) string {
+func cssValue(m *styles.Model, prop, raw string) string {
 	if path, ok := styles.Ref(raw); ok {
 		return "var(" + styles.CSSVar(path) + ")"
+	}
+	switch prop {
+	case "transform":
+		switch raw {
+		case "translate-x-full":
+			return "translateX(100%)"
+		case "-translate-x-full":
+			return "translateX(-100%)"
+		case "translate-x-0":
+			return "translateX(0)"
+		case "translate-y-full":
+			return "translateY(100%)"
+		case "translate-y-0":
+			return "translateY(0)"
+		case "scale-95":
+			return "scale(.95)"
+		case "scale-100":
+			return "scale(1)"
+		}
+	case "animation":
+		switch raw {
+		case "spin":
+			return "ui-spin 1s linear infinite"
+		case "fade-in":
+			return "ui-fade-in 150ms ease-out"
+		case "slide-in-left":
+			return "ui-slide-in-left 200ms ease-out"
+		case "slide-in-right":
+			return "ui-slide-in-right 200ms ease-out"
+		case "slide-in-bottom":
+			return "ui-slide-in-bottom 200ms ease-out"
+		}
 	}
 	return raw
 }
@@ -496,7 +554,7 @@ func stateSelector(base, state string) string {
 	case "disabled":
 		return base + ":disabled, " + base + `[aria-disabled="true"]`
 	case "selected":
-		return base + `[aria-selected="true"]`
+		return base + `[aria-selected="true"], ` + base + `[data-selected]`
 	case "invalid":
 		return base + `[aria-invalid="true"]`
 	case "loading":
@@ -576,15 +634,29 @@ func themeJSON(m *styles.Model, sel *selection) string {
 	return string(b) + "\n"
 }
 
-func stylesMD(m *styles.Model) string {
+func selectedThemes(m *styles.Model, sel *selection) []string {
+	out := make([]string, 0)
+	for _, theme := range m.ThemesSorted() {
+		if sel.theme(theme) {
+			out = append(out, theme)
+		}
+	}
+	return out
+}
+
+func stylesMD(m *styles.Model, sel *selection) string {
+	themes := selectedThemes(m, sel)
 	var b strings.Builder
 	b.WriteString("# 样式契约\n\n")
-	b.WriteString("> 本文件由 `contracts/_meta/_styles.yaml` 生成，禁止手改。生成命令：`make gen-styles`。\n\n")
+	b.WriteString("> 本文件由 `contracts/_meta/_styles.yaml` 生成，只展示 `contracts/features/styles.yaml` 采用的项；禁止手改。生成命令：`make gen-styles`。\n\n")
 	b.WriteString("**ID**: `meta.styles` · **默认主题**: `" + m.DefaultTheme + "`\n\n")
 	b.WriteString(m.Doc.Summary + "\n\n")
 	b.WriteString("## 1. 原始值（primitives）\n\n")
 	b.WriteString("| 路径 | 类型 | 值 |\n|---|---|---|\n")
 	for _, path := range sortedPaths(m) {
+		if !sel.token(path) {
+			continue
+		}
 		tok := m.Tokens[path]
 		if tok.Semantic {
 			continue
@@ -593,21 +665,24 @@ func stylesMD(m *styles.Model) string {
 	}
 	b.WriteString("\n## 2. 语义角色（按主题）\n\n")
 	b.WriteString("| 路径 | 类型 |")
-	for _, theme := range m.ThemesSorted() {
+	for _, theme := range themes {
 		b.WriteString(" " + theme + " |")
 	}
 	b.WriteString("\n|---|---|")
-	for range m.ThemesSorted() {
+	for range themes {
 		b.WriteString("---|")
 	}
 	b.WriteString("\n")
 	for _, path := range sortedPaths(m) {
+		if !sel.token(path) {
+			continue
+		}
 		tok := m.Tokens[path]
 		if !tok.Semantic {
 			continue
 		}
 		fmt.Fprintf(&b, "| `%s` | `%s` |", path, tok.Type)
-		for _, theme := range m.ThemesSorted() {
+		for _, theme := range themes {
 			resolved, err := m.Resolve(path, theme)
 			if err != nil {
 				b.WriteString(" — |")
@@ -619,15 +694,15 @@ func stylesMD(m *styles.Model) string {
 	}
 	b.WriteString("\n## 3. 对比度实测\n\n")
 	b.WriteString("| 名称 | 类型 | 最低要求 |")
-	for _, theme := range m.ThemesSorted() {
+	for _, theme := range themes {
 		b.WriteString(" " + theme + " |")
 	}
 	b.WriteString("\n|---|---|---|")
-	for range m.ThemesSorted() {
+	for range themes {
 		b.WriteString("---|")
 	}
 	b.WriteString("\n")
-	for _, row := range contrastRows(m, m.ThemesSorted()) {
+	for _, row := range contrastRows(m, themes) {
 		fmt.Fprintf(&b, "| `%s` | %s | %.1f |", row.Name, row.Kind, row.Min)
 		for _, ratio := range row.Ratios {
 			fmt.Fprintf(&b, " %.2f |", ratio)
@@ -637,7 +712,7 @@ func stylesMD(m *styles.Model) string {
 	b.WriteString("\n## 4. 组件配方\n\n")
 	b.WriteString("| widget | 交互 | variants | sizes | required states | parts |\n|---|---|---|---|---|---|\n")
 	for _, name := range sortedKeys(m.Doc.Recipes) {
-		if strings.HasPrefix(name, "$") {
+		if strings.HasPrefix(name, "$") || !sel.widget(name) {
 			continue
 		}
 		node, ok := asMap(m.Doc.Recipes[name])
@@ -654,7 +729,7 @@ func stylesMD(m *styles.Model) string {
 	b.WriteString("\n### 4.1 组件内部部件\n\n")
 	b.WriteString("| widget | part | selector |\n|---|---|---|\n")
 	for _, name := range sortedKeys(m.Doc.Recipes) {
-		if strings.HasPrefix(name, "$") {
+		if strings.HasPrefix(name, "$") || !sel.widget(name) {
 			continue
 		}
 		node, ok := asMap(m.Doc.Recipes[name])
@@ -677,12 +752,15 @@ func stylesMD(m *styles.Model) string {
 	b.WriteString("\n## 5. 输入控件映射\n\n")
 	b.WriteString("| `ui.fields[].widget` | control |\n|---|---|\n")
 	for _, item := range m.Doc.FieldControls {
+		if item.Control != "none" && !sel.control(item.Control) {
+			continue
+		}
 		fmt.Fprintf(&b, "| `%s` | `%s` |\n", item.Widget, item.Control)
 	}
 	b.WriteString("\n## 6. 字段渲染\n\n")
 	b.WriteString("| `ui.fields[].render` | 属性 |\n|---|---|\n")
 	for _, name := range sortedKeys(m.Doc.FieldRenders) {
-		if strings.HasPrefix(name, "$") {
+		if strings.HasPrefix(name, "$") || !sel.render(name) {
 			continue
 		}
 		node, ok := asMap(m.Doc.FieldRenders[name])
@@ -695,7 +773,7 @@ func stylesMD(m *styles.Model) string {
 	b.WriteString("\n## 7. 文本样式\n\n")
 	b.WriteString("| 名称 | 属性 |\n|---|---|\n")
 	for _, name := range sortedKeys(m.Doc.TextStyles) {
-		if strings.HasPrefix(name, "$") {
+		if strings.HasPrefix(name, "$") || !sel.textStyle(name) {
 			continue
 		}
 		node, ok := asMap(m.Doc.TextStyles[name])

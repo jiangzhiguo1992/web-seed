@@ -200,3 +200,172 @@ widgets:
     copy: false
     events: [ ]
     variants: [ default, not_found ]
+
+  - name: tabs
+    category: navigation
+    description: "标签页；tabs 声明标签，panels 通过插槽提供内容，change 事件绑定页面动作"
+    slots: [ tabs, panels ]
+    accepts: [ "*" ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ change ]
+    variants: [ default, pills ]
+
+  - name: tooltip
+    category: feedback
+    description: "工具提示；鼠标悬停或聚焦时展示一段短说明"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: true
+    events: [ ]
+    variants: [ default ]
+
+  - name: popover
+    category: feedback
+    description: "浮层；点击触发器后在锚点附近展示可交互内容"
+    slots: [ content ]
+    accepts: [ "*" ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ open, close ]
+    variants: [ default ]
+
+  - name: drawer
+    category: layout
+    description: "抽屉；从屏幕边缘滑入的侧面板，常用于详情、筛选与设置"
+    slots: [ header, body, footer ]
+    accepts: [ "*" ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ close ]
+    variants: [ default, left, right, bottom ]
+
+  - name: switch
+    category: input
+    description: "开关；在两种互斥状态间切换，change 事件绑定页面动作"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ change ]
+    variants: [ default ]
+
+  - name: progress
+    category: feedback
+    description: "进度条；展示任务完成比例，variant 表达成功与失败语义"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ ]
+    variants: [ default, success, danger ]
+
+  - name: spinner
+    category: feedback
+    description: "加载指示器；尺寸由 size 选择，颜色继承当前语义"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ ]
+    variants: [ default ]
+
+  - name: avatar
+    category: display
+    description: "头像；图片或首字母占位"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ ]
+    variants: [ default ]
+
+  - name: badge
+    category: display
+    description: "状态徽标；独立展示组件"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ ]
+    variants: [ default, success, warning, danger, info ]
+
+  - name: breadcrumb
+    category: navigation
+    description: "面包屑；层级导航"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ ]
+    variants: [ default ]
+
+  - name: dropdown_menu
+    category: navigation
+    description: "下拉菜单；动作列表，select 事件绑定页面动作"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ select ]
+    variants: [ default ]
+
+  - name: date_picker
+    category: input
+    description: "日期选择器；单日期输入，change 事件绑定页面动作"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ change ]
+    variants: [ default ]
+
+  - name: command_palette
+    category: navigation
+    description: "命令面板；搜索并执行命令，select 事件绑定页面动作"
+    slots: [ ]
+    accepts: [ ]
+    fields: none
+    data: false
+    source: false
+    row_actions: false
+    copy: false
+    events: [ select ]
+    variants: [ default ]

@@ -214,12 +214,14 @@
 | feature.pages | page-action-lifecycle | page-action-lifecycle | 1 | 0 |
 | feature.pages | page-field-refs | page-field-refs | 2 | 0 |
 | feature.pages | page-field-sensitivity | page-field-sensitivity | 1 | 0 |
+| feature.pages | page-commands | page-commands | 1 | 1 |
 | feature.routes | route-structure | route-structure | 2 | 0 |
 | feature.routes | route-redirect | route-redirect | 1 | 0 |
 | feature.styles | style-select-source | style-select-source | 1 | 0 |
 | feature.styles | style-select-exists | style-select-exists | 1 | 0 |
 | feature.styles | style-select-baseline | style-select-baseline | 1 | 0 |
 | feature.styles | style-select-unused | style-select-unused | 1 | 0 |
+| feature.styles | style-select-closure | style-select-closure | 1 | 0 |
 | platform.analytics.events | analytics-pii | analytics-pii | 1 | 0 |
 | platform.analytics.events | analytics-types | analytics-types | 2 | 0 |
 | platform.analytics.events | analytics-refs | analytics-refs, analytics-types | 1 | 0 |

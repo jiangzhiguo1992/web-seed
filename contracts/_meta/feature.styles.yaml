@@ -112,3 +112,4 @@ rules:
   - { id: style-select-exists, text: "tokens/widgets/controls/field_renders/text_styles 的每一项必须存在于 _meta/_styles.yaml 或 _meta/_widgets.yaml", implemented_by: [style-select-exists] }
   - { id: style-select-baseline, text: "生成器硬编码消费的 token（body/selection/focus/scrim 等）必须在 tokens 中声明", implemented_by: [style-select-baseline] }
   - { id: style-select-unused, text: "tokens 中未被已选 recipe/control/render/text_style/a11y/baseline 引用的颜色 token 必须删除", implemented_by: [style-select-unused] }
+  - { id: style-select-closure, text: "feature.pages 实际使用的 widget/control/render 必须被 feature.styles 覆盖", implemented_by: [style-select-closure] }

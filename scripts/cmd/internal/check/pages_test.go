@@ -248,3 +248,20 @@ func TestPageProtocolRules(t *testing.T) {
 	c.checkPageProtocol("pages/x.yaml", pi)
 	mustContainRule(t, c.errs, "page-protocol")
 }
+
+func TestCheckPageCommands(t *testing.T) {
+	c := &Checker{}
+	c.checkPageCommands("contracts/features/pages/x.yaml", map[string]any{
+		"actions": map[string]any{"refresh": map[string]any{}},
+		"ui": map[string]any{"widgets": []any{
+			map[string]any{"widget": "command_palette", "commands": []any{
+				map[string]any{"value": "refresh"},
+				map[string]any{"value": "missing"},
+			}},
+		}},
+	})
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-commands]") || !strings.Contains(errs, "missing") {
+		t.Fatalf("missing command not reported:\n%s", errs)
+	}
+}

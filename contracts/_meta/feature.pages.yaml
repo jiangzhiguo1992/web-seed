@@ -110,6 +110,25 @@ fields:
             key_patterns: [ '^[a-z][a-z0-9_]*$' ]
             description: "交互事件 → 页面动作；事件必须由 widget 注册表声明，动作必须在本页 actions 中"
           - { name: states, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "该 widget 承载的 view_state key；每个状态必须至少被一个 widget 承载" }
+          - name: tabs
+            type: _types.structures.list<_types.structures.object>
+            required: false
+            min_items: 1
+            description: "tabs widget 的标签项；value 唯一，label 为展示文本"
+            item_fields:
+              - { name: value, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_-]*$', description: "标签值" }
+              - { name: label, type: _types.basics.string, required: true, description: "标签文本" }
+          - name: commands
+            type: _types.structures.list<_types.structures.object>
+            required: false
+            min_items: 1
+            description: "command_palette 的命令项；value 必须是本页动作名"
+            item_fields:
+              - { name: value, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "命令值；必须对应本页 actions" }
+              - { name: label, type: _types.basics.string, required: true, description: "命令文本" }
+              - { name: keywords, type: _types.basics.string, required: false, description: "可选搜索关键词" }
+          - { name: min, type: _types.basics.string, required: false, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', description: "date_picker 的最早日期" }
+          - { name: max, type: _types.basics.string, required: false, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', description: "date_picker 的最晚日期" }
 
       - name: fields
         type: _types.structures.list<_types.structures.object>
@@ -286,3 +305,4 @@ rules:
   - { id: page-action-lifecycle, text: "actions.on_error.error 必须是存在的 platform.errors.*；available_when.rules 必须是动作 flow kind 的规则，且该规则 layers 含 frontend", implemented_by: [ page-action-lifecycle ] }
   - { id: page-field-refs, text: "ui.fields[].name 与 ui.filters[].name 必须能在本页 data 引用的 service 返回字段或 action/data 参数中找到；不能凭空声明页面字段；form.* 参数引用的字段必须在本页 ui.fields 中声明", implemented_by: [ page-field-refs ] }
   - { id: page-field-sensitivity, text: "解析到 data.entities.* 的 secret 字段时，页面字段必须声明 secret: true（仅允许作为输入）；展示型 secret 字段直接报错", implemented_by: [ page-field-sensitivity ] }
+  - { id: page-commands, text: "command_palette 的 commands[].value 必须是本页 actions 中声明的动作名", implemented_by: [ page-commands ] }

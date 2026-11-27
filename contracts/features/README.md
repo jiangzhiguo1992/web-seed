@@ -10,6 +10,7 @@
 | 文件 | 内容 | 产物 |
 |---|---|---|
 | `routes.yaml` | 路由、菜单、布局、页面级权限 | Vue Router 配置、菜单数据 |
+| `styles.yaml` | 项目采用的 token/widget/control/render/text_style；上游引用 `_meta/_styles.yaml`，下游约束 `apps/web` | 裁剪后的 `theme.css` / `design-tokens.json` |
 | `pages/<page>.yaml` | `ui`（widget 树、字段、状态）、`actions`（交互与协议）、`layout`（排版变体） | 页面骨架、query 类型、表单校验、testid |
 | `flows/<flow>.yaml` | 多条 `journeys`、业务 `kinds`、kind 的 `input/output/steps`、内嵌规则 | 动作编排、规则校验、调用闭包 |
 | `scenarios/tables/<file>.yaml` | 从 `data.queries.*` 出发：入参 → 返回 → 表数据变化 | `contracts/generated/scenarios/tables.yaml` |

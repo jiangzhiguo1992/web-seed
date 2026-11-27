@@ -154,6 +154,7 @@ func (c *Checker) checkFeaturePages() {
 		c.checkPageActionLifecycle(rel, doc)
 		c.checkPageFieldRefs(rel, doc)
 		c.checkPageWidgets(rel, doc, pi)
+		c.checkPageCommands(rel, doc)
 		c.checkPageActionEffects(rel, doc, pi, routeIDs)
 		c.checkPageLayout(rel, doc, pi)
 		c.checkPageProtocol(rel, pi)
@@ -1570,6 +1571,37 @@ func (c *Checker) checkPageRouteBindings() {
 	for route, page := range routePages {
 		if target, ok := pages[page]; ok && target != route {
 			c.rulef("route-structure", "contracts/features/routes.yaml: route %s points to page %s whose route is %q", route, page, target)
+		}
+	}
+}
+
+// checkPageCommands 校验 command_palette 的 commands[].value 必须属于本页 actions。
+func (c *Checker) checkPageCommands(rel string, doc map[string]any) {
+	ui, ok := asMap(doc["ui"])
+	if !ok {
+		return
+	}
+	actions, _ := asMap(doc["actions"])
+	for _, raw := range asList(ui["widgets"]) {
+		widget, ok := asMap(raw)
+		if !ok {
+			continue
+		}
+		if name, _ := widget["widget"].(string); name != "command_palette" {
+			continue
+		}
+		for _, rawCommand := range asList(widget["commands"]) {
+			command, ok := asMap(rawCommand)
+			if !ok {
+				continue
+			}
+			value, _ := command["value"].(string)
+			if value == "" {
+				continue
+			}
+			if _, exists := actions[value]; !exists {
+				c.rulef("page-commands", "%s: command %q is not declared in page actions", rel, value)
+			}
 		}
 	}
 }

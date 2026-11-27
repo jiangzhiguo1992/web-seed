@@ -139,7 +139,7 @@ func TestCheckStylesFieldControlCoverage(t *testing.T) {
 
 func TestCheckStylesFieldRenderCoverage(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, "\n  badge:\n", "\n  badgex:\n")
+	mutateStyles(t, root, body, "\n  badge:\n    $description: \"状态徽标。\"", "\n  badgex:\n    $description: \"状态徽标。\"")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, `"badge"`) {
 		t.Fatalf("missing field render not reported:\n%s", errs)
@@ -265,5 +265,43 @@ tokens:
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "[style-select-unused]") {
 		t.Fatalf("unused violation not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStyleSelectionClosure(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	copyMeta(t, root, "feature.styles")
+	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
+summary: "fixture"
+schema_version: 1
+stability: draft
+do_not: ["fixture"]
+page: x
+route: null
+ui:
+  widgets:
+    - { id: root, widget: page }
+    - { id: btn, widget: button, variant: primary }
+`)
+	writeCapFile(t, root, "contracts/features/styles.yaml", `id: feature.styles
+summary: "fixture"
+schema_version: 1
+stability: draft
+do_not: ["fixture"]
+source: contracts/_meta/_styles.yaml
+themes: [light]
+widgets: [page]
+controls: [input]
+field_renders: [text]
+text_styles: [body]
+tokens:
+  primitives: [font.family.sans]
+  semantic: [semantic.color.surface.canvas]
+`)
+	c := &Checker{root: root}
+	c.checkStyleSelection()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[style-select-closure]") {
+		t.Fatalf("closure violation not reported:\n%s", errs)
 	}
 }

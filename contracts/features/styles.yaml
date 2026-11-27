@@ -29,6 +29,19 @@ widgets:
   - alert
   - skeleton
   - empty_state
+  - tabs
+  - tooltip
+  - popover
+  - drawer
+  - switch
+  - progress
+  - spinner
+  - avatar
+  - badge
+  - breadcrumb
+  - dropdown_menu
+  - date_picker
+  - command_palette
 
 controls: [ input, textarea, select, checkbox ]
 field_renders: [ text, badge, code, heading, relative_time ]
@@ -194,6 +207,26 @@ tokens:
     - z.sticky
     - z.toast
     - z.tooltip
+    - size.control.xl
+    - size.container.page
+    - size.container.wide
+    - size.topbar
+    - size.icon.sm
+    - size.icon.md
+    - size.icon.lg
+    - size.avatar.sm
+    - size.avatar.md
+    - size.avatar.lg
+    - size.row.sm
+    - size.row.md
+    - size.row.lg
+    - opacity.muted
+    - opacity.overlay
+    - opacity.ghost
+    - opacity.loading
+    - motion.duration.slower
+    - motion.easing.emphasized
+    - space.stack-md
   semantic:
     - semantic.color.action.danger.bg
     - semantic.color.action.danger.bg-active

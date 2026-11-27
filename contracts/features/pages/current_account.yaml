@@ -27,6 +27,24 @@ ui:
     - { id: refresh_btn, widget: button, variant: secondary, events: { click: refresh } }
     - { id: logout_btn, widget: button, variant: danger, events: { click: logout } }
     - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - id: account_tabs
+      widget: tabs
+      variant: default
+      tabs:
+        - { value: overview, label: "概览" }
+        - { value: security, label: "安全" }
+    - id: account_commands
+      widget: command_palette
+      commands:
+        - { value: refresh, label: "刷新 JWT", keywords: "token" }
+        - { value: logout, label: "退出登录", keywords: "auth" }
+    - id: account_since
+      widget: date_picker
+      min: "2020-01-01"
+      max: "2030-12-31"
+    - { id: loading_spinner, widget: spinner, states: [ loading ] }
+    - { id: notify_switch, widget: switch }
+    - { id: profile_progress, widget: progress, variant: default }
     - { id: account_error, widget: alert, variant: error, states: [ error ] }
     - { id: account_forbidden, widget: alert, variant: forbidden, events: { retry: back_to_login }, states: [ forbidden ] }
   fields:
@@ -83,7 +101,13 @@ layout:
     regions:
       body:
         - { widget: account_info }
+        - { widget: account_tabs }
+        - { widget: account_commands }
+        - { widget: account_since }
         - { widget: loading_skeleton }
+        - { widget: loading_spinner }
+        - { widget: notify_switch }
+        - { widget: profile_progress }
         - { widget: account_error }
         - { widget: account_forbidden }
       footer:

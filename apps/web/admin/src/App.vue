@@ -1,12 +1,57 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Button, DataGrid, Dialog, Select, Table, Tabs, Toast, toast } from '@webseed/ui-kit'
+import { onMounted, onUnmounted, ref } from 'vue'
+import {
+  Avatar,
+  Badge,
+  Breadcrumb,
+  Button,
+  CommandPalette,
+  DataGrid,
+  DatePicker,
+  Dialog,
+  Drawer,
+  DropdownMenu,
+  Popover,
+  Progress,
+  Select,
+  Spinner,
+  Switch,
+  Table,
+  Tabs,
+  Toast,
+  Tooltip,
+  toast,
+} from '@webseed/ui-kit'
 import type { SelectOption, TabItem, TableColumn, TableRow } from '@webseed/ui-kit'
 
 const open = ref(false)
 const role = ref('admin')
 const tab = ref('overview')
 const selected = ref<string[]>([])
+const notify = ref(true)
+const popoverOpen = ref(false)
+const drawerOpen = ref(false)
+const menuItems = [
+  { label: '编辑', value: 'edit' },
+  { label: '删除', value: 'delete' },
+]
+const onMenuSelect = (value: string) => toast(`已选择 ${value}`)
+const commandOpen = ref(false)
+const dateValue = ref('2026-11-27')
+const commands = [
+  { label: '刷新 JWT', value: 'refresh', keywords: 'token' },
+  { label: '退出登录', value: 'logout', keywords: 'auth' },
+]
+const onCommand = (value: string) => toast(`命令 ${value}`)
+
+function onKeydown(event: KeyboardEvent) {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    commandOpen.value = true
+  }
+}
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
 const roles: SelectOption[] = [
   { value: 'admin', label: '管理员' },
@@ -116,6 +161,33 @@ const rows: TableRow[] = [
           <p class="ui-text-body-sm text-text-muted">当前视图：settings</p>
         </template>
       </Tabs>
+      <div class="mt-4 flex flex-wrap items-center gap-4">
+        <Tooltip content="工具提示内容">
+          <Button intent="secondary">悬停提示</Button>
+        </Tooltip>
+        <Popover v-model:open="popoverOpen">
+          <template #trigger>
+            <Button intent="secondary">打开浮层</Button>
+          </template>
+          <p class="ui-text-body-sm">浮层内容由 Reka UI 管理焦点。</p>
+        </Popover>
+        <Drawer v-model:open="drawerOpen" title="抽屉" description="从右侧滑入" side="right">
+          <template #trigger>
+            <Button intent="secondary">打开抽屉</Button>
+          </template>
+          <p class="ui-text-body-sm">抽屉内容。</p>
+        </Drawer>
+        <Switch v-model="notify" label="通知" />
+        <Progress :value="64" />
+        <Spinner />
+        <Avatar alt="管理员" size="md" />
+        <Badge variant="success">启用</Badge>
+        <Breadcrumb :items="[{ label: '首页', href: '#' }, { label: '账号' }]" />
+        <DropdownMenu :items="menuItems" @select="onMenuSelect" />
+        <DatePicker v-model="dateValue" label="日期" />
+        <Button intent="secondary" @click="commandOpen = true">命令面板</Button>
+        <CommandPalette v-model:open="commandOpen" :items="commands" @select="onCommand" />
+      </div>
     </section>
 
     <Toast />

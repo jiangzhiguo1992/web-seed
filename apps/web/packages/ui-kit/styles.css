@@ -116,40 +116,6 @@
   }
 
   /* Tabs：触发条与面板是组合组件，不进入页面 widget 注册表。 */
-  .ui-tabs-list {
-    display: flex;
-    gap: var(--spacing-1);
-    border-bottom: var(--border-width-1) solid var(--color-border-default);
-  }
-
-  .ui-tabs-trigger {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--spacing-2) var(--spacing-3);
-    border: 0;
-    border-bottom: var(--border-width-2) solid transparent;
-    background: transparent;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    font-weight: var(--font-weight-medium);
-    cursor: pointer;
-  }
-
-  .ui-tabs-trigger:hover {
-    color: var(--color-text-default);
-  }
-
-  .ui-tabs-trigger[data-state="active"] {
-    border-bottom-color: var(--color-action-primary-bg);
-    color: var(--color-text-default);
-  }
-
-  .ui-tabs-trigger:focus-visible {
-    outline: var(--focus-width) solid var(--color-focus-ring);
-    outline-offset: var(--focus-offset);
-  }
-
   .ui-tabs-panel {
     padding-top: var(--spacing-4);
   }
@@ -198,5 +164,66 @@
   .ui-toast-close:focus-visible {
     outline: var(--focus-width) solid var(--color-focus-ring);
     outline-offset: var(--focus-offset);
+  }
+
+  /* CommandPalette：居中面板；视觉来自 recipes.command_palette。 */
+  .ui-command_palette {
+    position: fixed;
+    top: 20vh;
+    left: 50%;
+    transform: translateX(-50%);
+    max-height: 60vh;
+    overflow: auto;
+  }
+
+  /* Avatar：图片铺满圆形容器。 */
+  .ui-avatar-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Switch：滑块。 */
+  .ui-switch-thumb {
+    display: block;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-default);
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .ui-switch[data-state="checked"] .ui-switch-thumb {
+    transform: translateX(12px);
+  }
+
+  /* Progress：填充条。 */
+  .ui-progress-bar {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: currentColor;
+    transition: width var(--duration-fast) var(--ease-standard);
+  }
+
+  /* Drawer：贴边定位；视觉来自 recipes.drawer。 */
+  .ui-drawer--left {
+    top: 0;
+    left: 0;
+    bottom: 0;
+  }
+
+  .ui-drawer--right {
+    top: 0;
+    right: 0;
+    bottom: 0;
+  }
+
+  .ui-drawer--bottom {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 80vh;
   }
 }

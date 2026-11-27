@@ -29,7 +29,9 @@ var styleProperties = map[string]bool{
 	"max-width": true, "width": true, "height": true,
 	"outline-color": true, "outline-width": true, "outline-offset": true,
 	"transition-duration": true, "transition-timing-function": true,
-	"z-index": true,
+	"z-index":  true,
+	"position": true, "inset": true, "overflow": true, "flex-wrap": true,
+	"max-height": true, "transform": true, "animation": true,
 }
 
 var styleKeywords = map[string]map[string]bool{
@@ -41,6 +43,11 @@ var styleKeywords = map[string]map[string]bool{
 	"border-collapse": {"collapse": true, "separate": true},
 	"cursor":          {"auto": true, "default": true, "pointer": true, "not-allowed": true, "text": true},
 	"text-decoration": {"none": true, "underline": true, "line-through": true},
+	"position":        {"static": true, "relative": true, "absolute": true, "fixed": true, "sticky": true},
+	"overflow":        {"visible": true, "hidden": true, "auto": true, "scroll": true},
+	"flex-wrap":       {"nowrap": true, "wrap": true, "wrap-reverse": true},
+	"transform":       {"none": true, "translate-x-full": true, "-translate-x-full": true, "translate-x-0": true, "translate-y-full": true, "translate-y-0": true, "scale-95": true, "scale-100": true},
+	"animation":       {"none": true, "spin": true, "fade-in": true, "slide-in-left": true, "slide-in-right": true, "slide-in-bottom": true},
 }
 
 var styleColorProps = map[string]bool{
@@ -65,7 +72,7 @@ var styleTextProps = map[string]bool{
 var styleNameRe = `^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$`
 
 // stylePartSelectorRe 限制 part 选择器为简单后代选择器，禁止逃逸到嵌套规则或样式注入。
-var stylePartSelectorRe = regexp.MustCompile(`^[a-z0-9*][a-z0-9* >+~.,:="#'\[\]\-_]*$`)
+var stylePartSelectorRe = regexp.MustCompile(`^[a-z0-9*\[](?:[a-z0-9* >+~.,:="#'\[\]\-_])*$`)
 
 func (c *Checker) checkStyles() {
 	path := filepath.Join(c.root, "contracts/_meta/_styles.yaml")
@@ -1316,6 +1323,57 @@ func (c *Checker) checkStyleSelection() {
 	for tokenPath := range primitives {
 		if strings.HasPrefix(tokenPath, "color.") && !closure[tokenPath] {
 			c.rulef("style-select-unused", "contracts/features/styles.yaml: primitive color token %q is not consumed by any selected semantic token", tokenPath)
+		}
+	}
+	c.checkStyleClosure(doc, stylesDoc)
+}
+
+// checkStyleClosure 校验页面实际使用的 widget/control/render 已被采用清单覆盖。
+func (c *Checker) checkStyleClosure(doc map[string]any, stylesDoc *styles.Doc) {
+	pages, _ := filepath.Glob(filepath.Join(c.root, "contracts/features/pages/*.yaml"))
+	if len(pages) == 0 {
+		return
+	}
+	selectedWidgets := stringSet(asList(doc["widgets"]))
+	selectedControls := stringSet(asList(doc["controls"]))
+	selectedRenders := stringSet(asList(doc["field_renders"]))
+	controlFor := map[string]string{}
+	for _, mapping := range stylesDoc.FieldControls {
+		controlFor[mapping.Widget] = mapping.Control
+	}
+	for _, pagePath := range pages {
+		page, err := loadYAML(pagePath)
+		if err != nil {
+			continue
+		}
+		rel, err := filepath.Rel(c.root, pagePath)
+		if err != nil {
+			rel = pagePath
+		}
+		ui, _ := asMap(page["ui"])
+		if ui == nil {
+			continue
+		}
+		for _, raw := range asList(ui["widgets"]) {
+			widget, _ := asMap(raw)
+			name, _ := widget["widget"].(string)
+			if name != "" && !selectedWidgets[name] {
+				c.rulef("style-select-closure", "%s: widget %q is used by page but not declared in feature.styles.widgets", rel, name)
+			}
+		}
+		for _, raw := range asList(ui["fields"]) {
+			field, _ := asMap(raw)
+			if widgetName, _ := field["widget"].(string); widgetName != "" {
+				control, ok := controlFor[widgetName]
+				if !ok {
+					c.rulef("style-select-closure", "%s: field widget %q has no field_controls mapping", rel, widgetName)
+				} else if control != "none" && !selectedControls[control] {
+					c.rulef("style-select-closure", "%s: control %q is used by field %q but not declared in feature.styles.controls", rel, control, widgetName)
+				}
+			}
+			if render, _ := field["render"].(string); render != "" && !selectedRenders[render] {
+				c.rulef("style-select-closure", "%s: render %q is used by page but not declared in feature.styles.field_renders", rel, render)
+			}
 		}
 	}
 }

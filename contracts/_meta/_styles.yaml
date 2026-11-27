@@ -35,22 +35,26 @@
 #     tracking       字距；tight/normal/wide。
 #   space            间距尺度；padding、gap、margin、堆叠间隔。
 #   size             控件、容器与骨架尺寸。
-#     control        控件高度档位；xs/sm/md/lg，按钮与输入框共用。
+#     control        控件高度档位；xs/sm/md/lg/xl，按钮与输入框共用。
 #     target         最小点击目标；a11y.target_size 引用 min。
-#     container      容器宽度；表单、对话框、toast。
+#     container      容器宽度；表单、对话框、toast、page、wide。
 #     textarea       多行输入最小高度。
 #     skeleton       骨架屏高度；按钮、行、块。
+#     icon           图标尺寸；sm/md/lg，行内图标与工具栏图标。
+#     avatar         头像尺寸；sm/md/lg，列表、详情与评论。
+#     row            表格行高；sm/md/lg，紧凑、默认与宽松表格。
+#     topbar         顶部栏高度。
 #   radius           圆角尺度与语义圆角；input/card/dialog/badge 直接对应组件。
 #   border           边框宽度与线型。
 #     width          边框宽度档位；0/1/2/4。
 #     style          线型；solid/dashed/dotted。
 #   shadow           高度层级；卡片、弹层、对话框。
 #   motion           动效时长与缓动；必须支持 reduced-motion 降级。
-#     duration       时长；instant/fast/base/moderate/slow。
-#     easing         缓动曲线；standard/decelerate/accelerate/linear。
+#     duration       时长；instant/fast/base/moderate/slow/slower。
+#     easing         缓动曲线；standard/emphasized/decelerate/accelerate/linear。
 #   breakpoint       响应式断点；sm/md/lg/xl/2xl，对应 Tailwind 前缀。
 #   z                层级；base/dropdown/sticky/overlay/modal/popover/toast/tooltip。
-#   opacity          透明度；disabled 等。
+#   opacity          透明度；disabled/muted/overlay/ghost/loading。
 #   focus            焦点环尺寸；width 与 offset，与 semantic.color.focus.ring 配套。
 #
 # semantic —— 主题角色层；值只能引用上游 token，主题覆盖只发生在这里。
@@ -130,6 +134,19 @@
 #   alert            内联提示；info/error/forbidden 变体。
 #   skeleton         骨架屏；table/detail/button 变体。
 #   empty_state      空态；not_found 变体。
+#   tabs             标签页；default/pills 变体。
+#   tooltip          工具提示；短说明浮层。
+#   popover          浮层；可交互内容锚点弹层。
+#   drawer           抽屉；left/right/bottom 变体。
+#   switch           开关。
+#   progress         进度条；default/success/danger 变体。
+#   spinner          加载指示器；sm/md/lg 尺寸。
+#   avatar           头像；sm/md/lg 尺寸。
+#   badge            状态徽标；default/success/warning/danger/info 变体。
+#   breadcrumb       面包屑；li 层级项。
+#   dropdown_menu    下拉菜单；[role=menuitem] 菜单项。
+#   date_picker      日期选择器。
+#   command_palette  命令面板；input 搜索框、button 命令项。
 #
 # 配方内部结构（每个 recipes.<widget> 下）：
 #   base             所有变体共享的基础属性。
@@ -327,6 +344,7 @@ primitives:
     field-gap: { $value: "6px" }
     inline: { $value: "8px" }
     stack-sm: { $value: "8px" }
+    stack-md: { $value: "16px" }
 
   size:
     $type: dimension
@@ -338,6 +356,7 @@ primitives:
       sm: { $value: "28px" }
       md: { $value: "32px" }
       lg: { $value: "40px" }
+      xl: { $value: "48px" }
     target:
       $description: "最小点击目标；a11y.target_size 引用 min。"
       min: { $value: "24px" }
@@ -346,7 +365,25 @@ primitives:
       form: { $value: "480px" }
       toast: { $value: "360px" }
       dialog: { $value: "560px" }
+      page: { $value: "1200px" }
+      wide: { $value: "1440px" }
     sidebar: { $value: "240px" }
+    topbar: { $value: "56px" }
+    icon:
+      $description: "图标尺寸；sm/md/lg，用于行内图标与工具栏图标。"
+      sm: { $value: "16px" }
+      md: { $value: "20px" }
+      lg: { $value: "24px" }
+    avatar:
+      $description: "头像尺寸；sm/md/lg，用于列表、详情与评论。"
+      sm: { $value: "24px" }
+      md: { $value: "32px" }
+      lg: { $value: "40px" }
+    row:
+      $description: "表格行高；sm/md/lg，用于紧凑、默认与宽松表格。"
+      sm: { $value: "32px" }
+      md: { $value: "40px" }
+      lg: { $value: "48px" }
     textarea:
       $description: "多行输入最小高度。"
       min: { $value: "96px" }
@@ -407,10 +444,12 @@ primitives:
       base: { $value: "150ms" }
       moderate: { $value: "200ms" }
       slow: { $value: "300ms" }
+      slower: { $value: "400ms" }
     easing:
       $description: "缓动曲线。"
       $type: cubicBezier
       standard: { $value: [0.2, 0, 0, 1] }
+      emphasized: { $value: [0.05, 0.7, 0.1, 1] }
       decelerate: { $value: [0, 0, 0.2, 1] }
       accelerate: { $value: [0.4, 0, 1, 1] }
       linear: { $value: [0, 0, 1, 1] }
@@ -440,6 +479,10 @@ primitives:
     $type: number
     $description: "透明度语义值。"
     disabled: { $value: 0.5 }
+    muted: { $value: 0.6 }
+    overlay: { $value: 0.5 }
+    ghost: { $value: 0.4 }
+    loading: { $value: 0.6 }
 
   focus:
     $type: dimension
@@ -1871,6 +1914,505 @@ recipes:
         properties: { }
       not_found:
         $description: "未找到。"
+        properties: { }
+
+  tabs:
+    $description: "标签页；default 为底线指示，pills 为胶囊指示。"
+    widget: tabs
+    interactive: true
+    base:
+      display: flex
+      align-items: center
+      gap: "{space.1}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      padding-x: "{space.1}"
+      padding-y: "{space.1}"
+      radius: "{radius.control}"
+    focus:
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    disabled:
+      foreground: "{semantic.color.text.disabled}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    parts:
+      trigger:
+        $description: "标签触发器；role=tab，由 TabsTrigger 渲染。"
+        selector: "[role=tab]"
+        base:
+          display: inline-flex
+          align-items: center
+          justify-content: center
+          padding-x: "{space.3}"
+          padding-y: "{space.1}"
+          font-family: "{font.family.sans}"
+          font-size: "{font.size.sm}"
+          font-weight: "{font.weight.medium}"
+          line-height: "{font.leading.snug}"
+          transition-duration: "{motion.duration.fast}"
+          transition-timing-function: "{motion.easing.standard}"
+          cursor: pointer
+          radius: "{radius.control}"
+        states:
+          focus-visible:
+            outline-color: "{semantic.color.focus.ring}"
+            outline-width: "{focus.width}"
+            outline-offset: "{focus.offset}"
+          disabled:
+            opacity: "{opacity.disabled}"
+            cursor: not-allowed
+    variants:
+      default:
+        $description: "底线指示。"
+        properties:
+          background: "{semantic.color.surface.transparent}"
+          foreground: "{semantic.color.text.muted}"
+        states:
+          hover:
+            foreground: "{semantic.color.text.default}"
+          active:
+            foreground: "{semantic.color.text.default}"
+          selected:
+            foreground: "{semantic.color.text.default}"
+            border-color: "{semantic.color.action.primary.bg}"
+      pills:
+        $description: "胶囊指示。"
+        properties:
+          background: "{semantic.color.surface.transparent}"
+          foreground: "{semantic.color.text.muted}"
+          radius: "{radius.full}"
+        states:
+          hover:
+            background: "{semantic.color.surface.subtle}"
+            foreground: "{semantic.color.text.default}"
+          active:
+            background: "{semantic.color.surface.selected}"
+            foreground: "{semantic.color.text.default}"
+          selected:
+            background: "{semantic.color.action.primary.bg}"
+            foreground: "{semantic.color.action.primary.fg}"
+
+  tooltip:
+    $description: "工具提示；短说明浮层。"
+    widget: tooltip
+    interactive: false
+    base:
+      background: "{semantic.color.surface.inverse}"
+      foreground: "{semantic.color.text.inverse}"
+      radius: "{radius.md}"
+      padding-x: "{space.2}"
+      padding-y: "{space.1}"
+      font-size: "{font.size.xs}"
+      line-height: "{font.leading.snug}"
+      animation: fade-in
+      shadow: "{shadow.md}"
+      max-width: "{size.container.form}"
+      z-index: "{z.tooltip}"
+    variants:
+      default:
+        $description: "默认工具提示。"
+        properties: { }
+
+  popover:
+    $description: "浮层；可交互内容的锚点弹层。"
+    widget: popover
+    interactive: false
+    base:
+      background: "{semantic.color.surface.overlay}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.card}"
+      padding-x: "{space.4}"
+      padding-y: "{space.3}"
+      animation: fade-in
+      shadow: "{shadow.lg}"
+      max-width: "{size.container.form}"
+      z-index: "{z.popover}"
+    variants:
+      default:
+        $description: "默认浮层。"
+        properties: { }
+
+  drawer:
+    $description: "抽屉；从屏幕边缘滑入的侧面板。"
+    widget: drawer
+    interactive: false
+    base:
+      background: "{semantic.color.surface.overlay}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      padding-x: "{space.6}"
+      padding-y: "{space.6}"
+      position: fixed
+      shadow: "{shadow.xl}"
+      width: "{size.container.form}"
+      z-index: "{z.modal}"
+    variants:
+      default:
+        $description: "默认抽屉。"
+        properties:
+          radius: "{radius.none}"
+      left:
+        $description: "左侧抽屉。"
+        properties:
+          radius: "{radius.none}"
+          transform: -translate-x-full
+        states:
+          open:
+            transform: translate-x-0
+      right:
+        $description: "右侧抽屉。"
+        properties:
+          radius: "{radius.none}"
+          transform: translate-x-full
+        states:
+          open:
+            transform: translate-x-0
+      bottom:
+        $description: "底部抽屉。"
+        properties:
+          width: "{size.full}"
+          max-width: "{size.container.page}"
+          transform: translate-y-full
+        states:
+          open:
+            transform: translate-y-0
+
+  switch:
+    $description: "开关；两种互斥状态的切换控件。"
+    widget: switch
+    interactive: true
+    base:
+      display: inline-flex
+      align-items: center
+      justify-content: flex-start
+      background: "{semantic.color.surface.disabled}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.full}"
+      width: "{size.control.lg}"
+      height: "{size.control.sm}"
+      transition-duration: "{motion.duration.fast}"
+      transition-timing-function: "{motion.easing.standard}"
+      cursor: pointer
+    focus:
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    disabled:
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    variants:
+      default:
+        $description: "默认开关。"
+        properties:
+          background: "{semantic.color.surface.disabled}"
+          foreground: "{semantic.color.text.on-action}"
+        states:
+          hover:
+            background: "{semantic.color.surface.subtle}"
+          active:
+            background: "{semantic.color.surface.selected}"
+          checked:
+            background: "{semantic.color.action.primary.bg}"
+            foreground: "{semantic.color.action.primary.fg}"
+
+  progress:
+    $description: "进度条；轨道与填充条。"
+    widget: progress
+    interactive: false
+    base:
+      background: "{semantic.color.surface.subtle}"
+      radius: "{radius.full}"
+      height: "{space.2}"
+      width: "{size.full}"
+    variants:
+      default:
+        $description: "默认进度。"
+        properties:
+          foreground: "{semantic.color.action.primary.bg}"
+      success:
+        $description: "成功进度。"
+        properties:
+          foreground: "{semantic.color.feedback.success.fg}"
+      danger:
+        $description: "失败进度。"
+        properties:
+          foreground: "{semantic.color.feedback.danger.fg}"
+
+  spinner:
+    $description: "加载指示器；尺寸由 sizes 选择。"
+    widget: spinner
+    interactive: false
+    base:
+      display: inline-block
+      animation: spin
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.2}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.full}"
+      width: "{size.icon.md}"
+      height: "{size.icon.md}"
+    sizes:
+      sm:
+        $description: "小号。"
+        width: "{size.icon.sm}"
+        height: "{size.icon.sm}"
+        border-width: "{border.width.1}"
+      md:
+        $description: "中号。"
+        width: "{size.icon.md}"
+        height: "{size.icon.md}"
+      lg:
+        $description: "大号。"
+        width: "{size.icon.lg}"
+        height: "{size.icon.lg}"
+        border-width: "{border.width.4}"
+    variants:
+      default:
+        $description: "默认加载指示器。"
+        properties:
+          foreground: "{semantic.color.action.primary.bg}"
+
+  avatar:
+    $description: "头像；图片或首字母占位。"
+    widget: avatar
+    interactive: false
+    base:
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      background: "{semantic.color.surface.subtle}"
+      foreground: "{semantic.color.text.muted}"
+      radius: "{radius.full}"
+      font-size: "{font.size.sm}"
+      font-weight: "{font.weight.medium}"
+      overflow: hidden
+    sizes:
+      sm:
+        $description: "小号。"
+        width: "{size.avatar.sm}"
+        height: "{size.avatar.sm}"
+      md:
+        $description: "中号。"
+        width: "{size.avatar.md}"
+        height: "{size.avatar.md}"
+      lg:
+        $description: "大号。"
+        width: "{size.avatar.lg}"
+        height: "{size.avatar.lg}"
+    variants:
+      default:
+        $description: "默认头像。"
+        properties: { }
+
+  badge:
+    $description: "状态徽标；独立展示组件。"
+    widget: badge
+    interactive: false
+    base:
+      display: inline-flex
+      align-items: center
+      padding-x: "{space.2}"
+      padding-y: "{space.1}"
+      radius: "{radius.badge}"
+      background: "{semantic.color.surface.subtle}"
+      foreground: "{semantic.color.text.default}"
+      font-size: "{font.size.xs}"
+      font-weight: "{font.weight.medium}"
+    variants:
+      default:
+        $description: "中性徽标。"
+        properties: { }
+      success:
+        $description: "成功徽标。"
+        properties:
+          background: "{semantic.color.feedback.success.bg}"
+          foreground: "{semantic.color.feedback.success.fg}"
+      warning:
+        $description: "警告徽标。"
+        properties:
+          background: "{semantic.color.feedback.warning.bg}"
+          foreground: "{semantic.color.feedback.warning.fg}"
+      danger:
+        $description: "危险徽标。"
+        properties:
+          background: "{semantic.color.feedback.danger.bg}"
+          foreground: "{semantic.color.feedback.danger.fg}"
+      info:
+        $description: "信息徽标。"
+        properties:
+          background: "{semantic.color.feedback.info.bg}"
+          foreground: "{semantic.color.feedback.info.fg}"
+
+  breadcrumb:
+    $description: "面包屑；层级导航。"
+    widget: breadcrumb
+    interactive: false
+    base:
+      display: flex
+      align-items: center
+      gap: "{space.1}"
+      foreground: "{semantic.color.text.muted}"
+      font-size: "{font.size.sm}"
+    parts:
+      item:
+        $description: "层级项。"
+        selector: "li"
+        base:
+          display: inline-flex
+          align-items: center
+          gap: "{space.1}"
+    variants:
+      default:
+        $description: "默认面包屑。"
+        properties: { }
+
+  dropdown_menu:
+    $description: "下拉菜单；动作列表。"
+    widget: dropdown_menu
+    interactive: false
+    base:
+      background: "{semantic.color.surface.overlay}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.card}"
+      padding-x: "{space.1}"
+      padding-y: "{space.1}"
+      shadow: "{shadow.lg}"
+      min-width: "{size.container.toast}"
+      z-index: "{z.popover}"
+    parts:
+      item:
+        $description: "菜单项。"
+        selector: "[role=menuitem]"
+        base:
+          display: flex
+          align-items: center
+          padding-x: "{space.3}"
+          padding-y: "{space.2}"
+          radius: "{radius.sm}"
+          cursor: pointer
+          font-size: "{font.size.sm}"
+        states:
+          focus-visible:
+            background: "{semantic.color.surface.subtle}"
+          disabled:
+            foreground: "{semantic.color.text.disabled}"
+            opacity: "{opacity.disabled}"
+            cursor: not-allowed
+    variants:
+      default:
+        $description: "默认下拉菜单。"
+        properties: { }
+
+  date_picker:
+    $description: "日期选择器；按钮触发器 + 日历弹层。"
+    widget: date_picker
+    interactive: false
+    base:
+      background: "{semantic.color.surface.overlay}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.card}"
+      padding-x: "{space.3}"
+      padding-y: "{space.3}"
+      shadow: "{shadow.lg}"
+      z-index: "{z.popover}"
+    parts:
+      day:
+        $description: "日期单元格。"
+        selector: "[role=gridcell] button"
+        base:
+          display: inline-flex
+          align-items: center
+          justify-content: center
+          width: "{size.control.sm}"
+          height: "{size.control.sm}"
+          radius: "{radius.sm}"
+          background: "{semantic.color.surface.transparent}"
+          foreground: "{semantic.color.text.default}"
+          font-size: "{font.size.sm}"
+          cursor: pointer
+        states:
+          hover:
+            background: "{semantic.color.surface.subtle}"
+          selected:
+            background: "{semantic.color.action.primary.bg}"
+            foreground: "{semantic.color.action.primary.fg}"
+          disabled:
+            foreground: "{semantic.color.text.disabled}"
+            opacity: "{opacity.disabled}"
+            cursor: not-allowed
+    variants:
+      default:
+        $description: "默认日期选择器。"
+        properties: { }
+  command_palette:
+    $description: "命令面板；搜索并执行命令。"
+    widget: command_palette
+    interactive: false
+    base:
+      background: "{semantic.color.surface.overlay}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.card}"
+      padding-x: "{space.2}"
+      padding-y: "{space.2}"
+      shadow: "{shadow.xl}"
+      width: "{size.container.form}"
+      z-index: "{z.modal}"
+    parts:
+      input:
+        $description: "搜索输入框。"
+        selector: "input"
+        base:
+          width: "{size.full}"
+          background: "{semantic.color.surface.default}"
+          foreground: "{semantic.color.text.default}"
+          border-color: "{semantic.color.border.default}"
+          border-width: "{border.width.1}"
+          border-style: "{border.style.solid}"
+          radius: "{radius.input}"
+          padding-x: "{space.3}"
+          padding-y: "{space.2}"
+          font-size: "{font.size.sm}"
+      item:
+        $description: "命令项。"
+        selector: "button"
+        base:
+          display: flex
+          width: "{size.full}"
+          align-items: center
+          padding-x: "{space.3}"
+          padding-y: "{space.2}"
+          radius: "{radius.sm}"
+          background: "{semantic.color.surface.transparent}"
+          foreground: "{semantic.color.text.default}"
+          font-size: "{font.size.sm}"
+          cursor: pointer
+        states:
+          hover:
+            background: "{semantic.color.surface.subtle}"
+          focus-visible:
+            background: "{semantic.color.surface.selected}"
+    variants:
+      default:
+        $description: "默认命令面板。"
         properties: { }
 
 a11y:

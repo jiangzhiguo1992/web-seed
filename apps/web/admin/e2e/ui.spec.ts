@@ -84,3 +84,65 @@ test('ui-kit toast pauses while hovered', async ({ page }) => {
   await page.mouse.move(0, 0)
   await expect(status).toBeHidden({ timeout: 7000 })
 })
+
+// 基础样式组件：Tooltip / Popover / Drawer / Switch / Progress / Spinner。
+test('ui-kit tooltip, popover, drawer, switch, progress, spinner', async ({ page }) => {
+  await page.goto('/')
+
+  await page.getByRole('button', { name: '悬停提示' }).hover()
+  await expect(page.getByRole('tooltip')).toContainText('工具提示内容')
+
+  await page.getByRole('button', { name: '打开浮层' }).click()
+  await expect(page.getByText('浮层内容由 Reka UI 管理焦点。')).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: '打开抽屉' }).click()
+  const drawer = page.getByRole('dialog', { name: '抽屉' })
+  await expect(drawer).toBeVisible()
+  await expect(drawer.getByText('抽屉内容。')).toBeVisible()
+  await drawer.getByRole('button', { name: '关闭' }).click()
+  await expect(drawer).toBeHidden()
+
+  const toggle = page.getByRole('switch', { name: '通知' })
+  await expect(toggle).toHaveAttribute('aria-checked', 'true')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
+
+  await expect(page.getByRole('progressbar', { name: '进度' })).toHaveAttribute(
+    'aria-valuenow',
+    '64',
+  )
+  await expect(page.getByRole('status', { name: '加载中' })).toBeVisible()
+})
+
+// 基础展示组件：Avatar / Badge / Breadcrumb / DropdownMenu。
+test('ui-kit avatar, badge, breadcrumb and dropdown menu', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.getByRole('navigation', { name: '面包屑' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: '面包屑' }).getByText('账号')).toBeVisible()
+
+  await page.getByRole('button', { name: '菜单' }).click()
+  await page.getByRole('menuitem', { name: '编辑' }).click()
+  await expect(page.getByRole('status').filter({ hasText: '已选择 edit' })).toBeVisible()
+})
+
+// 日期选择器与命令面板。
+test('ui-kit date picker and command palette', async ({ page }) => {
+  await page.goto('/')
+
+  const dateTrigger = page.getByRole('button', { name: '日期' })
+  await expect(dateTrigger).toContainText('2026-11-27')
+  await dateTrigger.click()
+  const calendar = page.getByRole('dialog')
+  await expect(calendar).toBeVisible()
+  await calendar.getByText('15', { exact: true }).click()
+  await expect(dateTrigger).toContainText('2026-11-15')
+
+  await page.keyboard.press('Control+k')
+  const dialog = page.getByRole('dialog', { name: '命令面板' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByLabel('搜索命令').fill('刷新')
+  await dialog.getByRole('button', { name: '刷新 JWT' }).click()
+  await expect(page.getByRole('status').filter({ hasText: '命令 refresh' })).toBeVisible()
+})
