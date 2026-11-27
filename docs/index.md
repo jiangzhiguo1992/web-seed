@@ -31,7 +31,9 @@
 | 改存储引擎 | `contract-change` | `data/storage.yaml` |
 | 新增页面 | `contract-change` + `add-feature` | `features/README.md`、`features/pages/*.yaml`、`features/routes.yaml`、`features/flows/*.yaml` |
 | 改平台约定（错误码 / 权限 / 配置） | `contract-change` | `platform/README.md`、对应文件 |
-| 补 HTTP 验收场景 | `contract-change` | `_meta/scenario.http.yaml`、`features/scenarios/http/*.yaml` |
+| 补 HTTP / 页面验收场景 | `contract-change` | `_meta/scenario.{http,pages}.yaml`、`features/scenarios/{http,pages}/*.yaml` |
+| 跑 HTTP 验收 | `acceptance-http` | `contracts/generated/scenarios/http.yaml`、`apps/api/schema.sql` |
+| 跑页面验收 | `acceptance-pages` | `contracts/generated/scenarios/pages.yaml`、`apps/web/admin/e2e/*` |
 | 新增 API / Web 应用 | `contract-change` + `add-app`（P7） | `project.yaml`（apps 段） |
 | 派生新项目 | `rename-project`（P7） | `project.yaml` |
 

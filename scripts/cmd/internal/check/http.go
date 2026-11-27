@@ -102,8 +102,11 @@ func (c *Checker) pageServices() map[string]map[string]bool {
 		actions, _ := asMap(doc["actions"])
 		for _, raw := range actions {
 			item, _ := asMap(raw)
-			service, _ := item["capability"].(string)
-			add(service)
+			for _, rawCall := range asList(item["calls"]) {
+				call, _ := asMap(rawCall)
+				service, _ := call["capability"].(string)
+				add(service)
+			}
 		}
 	}
 	return out
@@ -533,11 +536,6 @@ func (c *Checker) checkComponentRefs(rel, where string, v any, names map[string]
 			c.checkComponentRefs(rel, fmt.Sprintf("%s[%d]", where, i), child, names)
 		}
 	}
-}
-
-func asMapValue(v any) map[string]any {
-	m, _ := asMap(v)
-	return m
 }
 
 func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]serviceMeta, typeNames map[string]bool, jobServices map[string]bool) {

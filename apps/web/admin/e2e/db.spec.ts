@@ -1,0 +1,71 @@
+import { expect, test } from '@playwright/test'
+
+import { PageDB } from './db'
+
+const databaseURL = process.env.ACCEPTANCE_DATABASE_URL ?? ''
+
+test('page db reset/seed/snapshot/diff against real PostgreSQL', async () => {
+  test.skip(!databaseURL, '需要 ACCEPTANCE_DATABASE_URL（一次性验收库）')
+  const db = new PageDB(databaseURL)
+  await db.connect()
+  try {
+    await db.reset()
+    await db.seed({
+      'data.tables.account': [
+        {
+          id: 1001,
+          status: 1,
+          number: 'DB-001',
+          nickname: 'Alice',
+          user_id: null,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+          deleted_at: null,
+        },
+      ],
+    })
+    const before = await db.snapshot(db.allTables())
+    expect(before['data.tables.account']).toHaveLength(1)
+    expect(before['data.tables.account'][0].number).toBe('DB-001')
+
+    await db.seed({
+      'data.tables.account': [
+        {
+          id: 1002,
+          status: 0,
+          number: 'DB-002',
+          nickname: 'Bob',
+          user_id: null,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+          deleted_at: null,
+        },
+      ],
+    })
+    const after = await db.snapshot(db.allTables())
+    const diff = await db.diff(before, after)
+    expect(diff.added['data.tables.account']).toHaveLength(1)
+    expect(diff.added['data.tables.account'][0].number).toBe('DB-002')
+    expect(db.assertDB(diff, {
+      added: {
+        'data.tables.account': [
+          {
+            id: 1002,
+            status: 0,
+            number: 'DB-002',
+            nickname: 'Bob',
+            user_id: null,
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-01T00:00:00Z',
+            deleted_at: null,
+          },
+        ],
+      },
+      changed: {},
+      removed: {},
+      unchanged: 'strict',
+    })).toEqual([])
+  } finally {
+    await db.close()
+  }
+})

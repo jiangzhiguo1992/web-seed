@@ -1,0 +1,203 @@
+package acceptance
+
+import (
+	"context"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+type fakeStore struct {
+	rows      []map[string][]map[string]any
+	call      int
+	seeded    map[string][]map[string]any
+	resetCall int
+}
+
+func (f *fakeStore) Reset(context.Context) error { f.resetCall++; return nil }
+func (f *fakeStore) Seed(_ context.Context, rows map[string][]map[string]any) error {
+	f.seeded = rows
+	return nil
+}
+func (f *fakeStore) Snapshot(context.Context, []string) (map[string][]map[string]any, error) {
+	if f.call >= len(f.rows) {
+		return f.rows[len(f.rows)-1], nil
+	}
+	rows := f.rows[f.call]
+	f.call++
+	return rows, nil
+}
+
+type fakeDoer struct {
+	status int
+	body   string
+	req    *http.Request
+}
+
+func (f *fakeDoer) Do(req *http.Request) (*http.Response, error) {
+	f.req = req
+	return &http.Response{
+		StatusCode: f.status,
+		Body:       io.NopCloser(strings.NewReader(f.body)),
+		Header:     http.Header{},
+	}, nil
+}
+
+func TestRunScenarioPasses(t *testing.T) {
+	store := &fakeStore{rows: []map[string][]map[string]any{
+		{"data.tables.account": {}},
+		{"data.tables.account": {{"id": int64(1001), "status": int64(0), "number": "A-001"}}},
+	}}
+	doer := &fakeDoer{status: 201, body: `{"code":0,"msg":"ok","data":{"id":1001,"status":0,"number":"A-001"}}`}
+	runner := &Runner{BaseURL: "http://api.test", Client: doer, Store: store}
+	scenario := Scenario{
+		ID:    "scenario.http.x.create",
+		Flow:  "feature.flows.x",
+		Actor: Actor{Anonymous: false, Permissions: []string{"platform.security.permissions.account_write"}},
+		Given: Given{Clock: "2026-01-01T00:00:00Z", IDSeq: []int64{1001}, DB: map[string][]map[string]any{"data.tables.account": {}}},
+		Steps: []Step{{
+			ID:        "create",
+			Kind:      "create",
+			Operation: "cap.protocols.http.x.create",
+			HTTP:      HTTPInfo{Method: "post", Path: "/account/admin"},
+			When:      When{Body: map[string]any{"number": "A-001"}},
+			Then: Then{
+				Response: Response{Status: 201, Body: map[string]any{"code": 0, "msg": "ok", "data": map[string]any{"id": 1001, "status": 0, "number": "A-001"}}},
+				DB: DBExpect{
+					Added:     map[string][]map[string]any{"data.tables.account": {{"id": int64(1001), "status": int64(0), "number": "A-001"}}},
+					Changed:   map[string][]map[string]any{},
+					Removed:   map[string][]map[string]any{},
+					Unchanged: "strict",
+				},
+			},
+		}},
+	}
+	report := runner.RunScenario(context.Background(), scenario)
+	if report.Err != nil {
+		t.Fatal(report.Err)
+	}
+	if len(report.Steps) != 1 || len(report.Steps[0].Errors) != 0 {
+		t.Fatalf("step errors: %+v", report.Steps)
+	}
+	if doer.req == nil || doer.req.Header.Get("X-Acceptance-Clock") != "2026-01-01T00:00:00Z" {
+		t.Fatalf("missing acceptance clock header: %+v", doer.req)
+	}
+	if got := doer.req.Header.Get("X-Acceptance-Permissions"); got != "platform.security.permissions.account_write" {
+		t.Fatalf("permissions header = %q", got)
+	}
+}
+
+func TestRunScenarioDetectsMismatch(t *testing.T) {
+	store := &fakeStore{rows: []map[string][]map[string]any{
+		{"data.tables.account": {}},
+		{"data.tables.account": {{"id": int64(1001), "number": "A-002"}}},
+	}}
+	doer := &fakeDoer{status: 500, body: `{"code":500}`}
+	runner := &Runner{BaseURL: "http://api.test", Client: doer, Store: store}
+	scenario := Scenario{
+		Given: Given{Clock: "2026-01-01T00:00:00Z", DB: map[string][]map[string]any{"data.tables.account": {}}},
+		Steps: []Step{{
+			ID:   "create",
+			HTTP: HTTPInfo{Method: "post", Path: "/x"},
+			Then: Then{
+				Response: Response{Status: 201, Body: map[string]any{"code": 0}},
+				DB: DBExpect{
+					Added:     map[string][]map[string]any{},
+					Changed:   map[string][]map[string]any{},
+					Removed:   map[string][]map[string]any{},
+					Unchanged: "strict",
+				},
+			},
+		}},
+	}
+	report := runner.RunScenario(context.Background(), scenario)
+	if len(report.Steps[0].Errors) == 0 {
+		t.Fatalf("expected errors, got %+v", report.Steps[0])
+	}
+}
+
+func TestDiffSnapshots(t *testing.T) {
+	before := map[string][]map[string]any{
+		"t": {
+			{"id": 1, "name": "a"},
+			{"id": 2, "name": "b"},
+		},
+	}
+	after := map[string][]map[string]any{
+		"t": {
+			{"id": 1, "name": "a2"},
+			{"id": 3, "name": "c"},
+		},
+	}
+	diff := DiffSnapshots(before, after)
+	if len(diff.Added["t"]) != 1 || diff.Added["t"][0]["name"] != "c" {
+		t.Fatalf("added = %+v", diff.Added)
+	}
+	if len(diff.Changed["t"]) != 1 || diff.Changed["t"][0].Set["name"] != "a2" {
+		t.Fatalf("changed = %+v", diff.Changed)
+	}
+	if len(diff.Removed["t"]) != 1 || diff.Removed["t"][0]["name"] != "b" {
+		t.Fatalf("removed = %+v", diff.Removed)
+	}
+}
+
+func TestParseManifest(t *testing.T) {
+	data := []byte(`scenarios:
+  - id: scenario.http.x.create
+    flow: feature.flows.x
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.x
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.x: [ ]
+    steps:
+      - id: create
+        kind: create
+        operation: cap.protocols.http.x.create
+        rules: [ feature.flows.x.r1 ]
+        http:
+          method: post
+          path: /x
+          service: cap.services.x.create
+        scenario:
+          when:
+            body: { name: "a" }
+          then:
+            response:
+              status: 201
+              body: { code: 0 }
+            db:
+              added:
+                data.tables.x:
+                  - { id: 1001, name: "a" }
+              changed: { }
+              removed: { }
+              unchanged: strict
+`)
+	manifest, err := ParseManifest(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(manifest.Scenarios) != 1 {
+		t.Fatalf("scenarios = %d", len(manifest.Scenarios))
+	}
+	sc := manifest.Scenarios[0]
+	if sc.Given.Clock != "2026-01-01T00:00:00Z" || len(sc.Given.IDSeq) != 1 {
+		t.Fatalf("given = %+v", sc.Given)
+	}
+	if len(sc.Steps) != 1 || sc.Steps[0].Then.Response.Status != 201 || sc.Steps[0].Then.DB.Unchanged != "strict" {
+		t.Fatalf("step = %+v", sc.Steps)
+	}
+}
+
+func TestSplitStatementsSkipsComments(t *testing.T) {
+	got := splitStatements("-- Code generated; DO NOT EDIT.\nCREATE TABLE \"t\" (\"id\" BIGINT);\n-- tail\n")
+	if len(got) != 1 || got[0] != "CREATE TABLE \"t\" (\"id\" BIGINT)" {
+		t.Fatalf("statements = %#v", got)
+	}
+}

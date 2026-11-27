@@ -12,15 +12,6 @@ do_not:
 page: login
 route: feature.routes.login
 
-data:
-  submit:
-    capability: cap.services.auth.login
-    params:
-      auth_type: { from: form.auth_type, type: _types.basics.string, enum: [ pwd, phone, email ], default: pwd }
-      identifier: { from: form.identifier, type: _types.basics.string, required: true }
-      password: { from: form.password, type: _types.basics.string, required: true, secret: true }
-      device_id: { from: device.id, type: _types.basics.string }
-
 view_states:
   idle:
     when: "true"
@@ -39,40 +30,73 @@ view_states:
 
 actions:
   submit:
-    capability: cap.services.auth.login
+    calls:
+      - capability: cap.services.auth.login
+        operation: cap.protocols.http.auth.login
+        params:
+          auth_type: { from: form.auth_type, type: _types.basics.string, required: true }
+          identifier: { from: form.identifier, type: _types.basics.string, required: true }
+          password: { from: form.password, type: _types.basics.string, required: true, secret: true }
+          device_id: { from: device.id, type: _types.basics.string }
     ui: "primary-button"
     label: "登录"
     on_success: "close_and_redirect(feature.routes.account_list)"
+    on_error:
+      - { error: "platform.errors.AUTH_INVALID_CREDENTIALS", ui: "inline" }
+      - { error: "platform.errors.ACCOUNT_SUSPENDED", ui: "inline" }
+      - { error: "platform.errors.AUTH_LOCKED", ui: "inline" }
+      - { error: "platform.errors.AUTH_TOKEN_INVALID", ui: "inline" }
+    pending: disable
   send_code:
-    capability: cap.services.verification.send
-    params:
-      auth_type: { from: form.auth_type, type: _types.basics.string, required: true }
-      target: { from: form.identifier, type: _types.basics.string, required: true }
-      purpose: { from: form.purpose, type: _types.basics.string, required: true }
-      account_id: { from: form.account_id, type: _types.basics.id, optional: true }
+    calls:
+      - capability: cap.services.verification.send
+        operation: cap.protocols.http.auth.verification_send
+        params:
+          auth_type: { from: form.auth_type, type: _types.basics.string, required: true }
+          target: { from: form.identifier, type: _types.basics.string, required: true }
+          purpose: { from: form.purpose, type: _types.basics.string, required: true }
+          account_id: { from: form.account_id, type: _types.basics.id, optional: true }
     ui: "secondary-button"
     label: "发送验证码"
+    on_error:
+      - { error: "platform.errors.AUTH_EMAIL_INVALID", ui: "field" }
+      - { error: "platform.errors.AUTH_PHONE_INVALID", ui: "field" }
+      - { error: "platform.errors.AUTH_VERIFICATION_INVALID", ui: "inline" }
+      - { error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID", ui: "field" }
   verify_code:
-    capability: cap.services.verification.verify
-    params:
-      auth_type: { from: form.auth_type, type: _types.basics.string, required: true }
-      target: { from: form.identifier, type: _types.basics.string, required: true }
-      purpose: { from: form.purpose, type: _types.basics.string, required: true }
-      code: { from: form.code, type: _types.basics.string, required: true, secret: true }
-      account_id: { from: form.account_id, type: _types.basics.id, optional: true }
+    calls:
+      - capability: cap.services.verification.verify
+        operation: cap.protocols.http.auth.verification_verify
+        params:
+          auth_type: { from: form.auth_type, type: _types.basics.string, required: true }
+          target: { from: form.identifier, type: _types.basics.string, required: true }
+          purpose: { from: form.purpose, type: _types.basics.string, required: true }
+          code: { from: form.code, type: _types.basics.string, required: true, secret: true }
+          account_id: { from: form.account_id, type: _types.basics.id, optional: true }
     ui: "primary-button"
     label: "校验验证码"
+    on_error:
+      - { error: "platform.errors.AUTH_VERIFICATION_EXPIRED", ui: "inline" }
+      - { error: "platform.errors.AUTH_VERIFICATION_INVALID", ui: "inline" }
+      - { error: "platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED", ui: "inline" }
 
 fields:
+  - name: auth_type
+    widget: select
+    required: true
+    label: "认证方式"
+    enum: data.enums.auth_type
   - name: identifier
     widget: string
     required: true
     maxLength: 254
+    label: "账号标识"
     autocomplete: username
   - name: password
-    widget: string
+    widget: password
     required: true
     minLength: 12
+    label: "密码"
     autocomplete: current-password
     secret: true
   - name: code
@@ -81,6 +105,7 @@ fields:
     maxLength: 6
     label: "验证码"
     autocomplete: one-time-code
+    secret: true
   - name: purpose
     widget: select
     optional: true
@@ -90,6 +115,10 @@ fields:
     widget: integer
     optional: true
     label: "账号 ID"
+
+layout:
+  - { id: password_form, region: body, kind: form, fields: [ auth_type, identifier, password ], action: submit }
+  - { id: code_form, region: body, kind: form, fields: [ auth_type, identifier, purpose, account_id, code ], action: verify_code, actions: [ send_code ] }
 
 analytics:
   page_view: page.login_viewed

@@ -45,6 +45,7 @@ e2e:
   tool: playwright
   required_scenarios:
     - scenario.http.account.create_success
+    - scenario.pages.account.create_success
   base_url_source: platform.environments
 
 forbidden:
@@ -57,4 +58,5 @@ gates:
   - { name: go-race, command: make test-race, blocking: true }
   - { name: api-coverage, command: make coverage-api, blocking: true }
   - { name: web-test, command: make test-web, blocking: false, note: "P7 接入 Vitest 后改为 true" }
-  - { name: e2e, command: make test-e2e, blocking: false, note: "P4 接入 Playwright 后改为 true" }
+  - { name: e2e, command: make test-e2e, blocking: false, note: "Playwright runner 已接入；前端页面实现并设置 E2E_PAGES_READY=1 后改为 true" }
+  - { name: http-acceptance, command: make test-acceptance, blocking: false, note: "需 ACCEPTANCE_BASE_URL + ACCEPTANCE_DATABASE_URL；API 实现 X-Acceptance-* 注入头后启用" }

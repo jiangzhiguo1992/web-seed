@@ -126,7 +126,7 @@ contracts/
 │
 └── generated/                # 机器产物（见 4.7；禁止手改）
     ├── openapi/*.yaml        #   各 app 的合并 OpenAPI spec
-    └── scenarios/manifest.yaml # HTTP 验收场景清单（runner 输入）
+    └── scenarios/{http,pages}.yaml # HTTP/页面验收场景清单（runner 输入）
 ```
 
 人读视图（`lineage.md` / `data.md` / `errors.md` / `permissions.md`）在 `docs/contracts/generated/`。
@@ -347,9 +347,10 @@ table:
 | `capabilities/events/*` | 一模块一文件 | 120 |
 | `capabilities/protocols/http/*` | 一模块一文件；>15 接口按子域再拆 | 200 |
 | `capabilities/lifecycles/*` | 一个状态机一文件 | 150 |
-| `features/flows/*` | 一功能流程一文件（步骤 + 规则） | 250 |
+| `features/flows/*` | 一业务主体一 flow（journey + kinds + 规则） | 250 |
 | `features/pages/*` | 一页面一文件 | 150 |
-| `features/scenarios/http/*` | 一 HTTP 文件一文件 | 200 |
+| `features/scenarios/http/*` | 一 HTTP 场景文件 | 200 |
+| `features/scenarios/pages/*` | 一页面场景文件 | 200 |
 | `platform/**` | 一关注点一文件 | 150 |
 | `index.yaml` | 只放摘要 | 400 |
 | 各组 `README.md` | 规范正文（含图示与对照表） | 450 |
@@ -430,7 +431,9 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 | 产物 | 来源 | 用途 |
 |---|---|---|
 | `openapi/admin.yaml` | `capabilities/protocols/http/*.yaml` + `platform/http_conventions.yaml` 合并 | oapi-codegen / Swagger / `gen-client` 的输入 |
-| `scenarios/manifest.yaml` | `features/scenarios/http/*.yaml` 投影 | 实现侧验收 runner 的输入 |
+| `scenarios/http.yaml` | `features/scenarios/http/*.yaml` 投影 | HTTP 验收 runner 的输入 |
+| `scenarios/pages.yaml` | `features/scenarios/pages/*.yaml` 投影 | Playwright runner 的输入 |
+| `features/flow-closure.yaml` | `features/flows/*.yaml` + pages/http/services/queries 展开 | AI 查看 kind 的完整调用闭包 |
 | `async/manifest.yaml` | `capabilities/events/*.yaml` 投影 | worker 重试、并发与调度策略的输入 |
 
 `db` 产物（`schema.sql`、`migrations/*.sql`）输出到 `apps/api/`，不在本目录。
@@ -464,7 +467,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 | db | DDL / migrations / sqlc 输入 | ✅ `schema.sql` + `0001_baseline.sql`；增量 diff ⬜ P5 |
 | openapi | 合并 spec 并展开 service schemas | ✅ |
 | model | `data.entities` / `data.enums` → Go/TS 模型 | ✅ |
-| scenarios | `features/scenarios/http/*.yaml` → 验收场景清单 | ✅ |
+| scenarios | `features/scenarios/{http,pages}/*.yaml` → 验收场景清单 | ✅ |
 | async | `cap.events` → worker 异步清单 | ✅ |
 | web | `features/routes.yaml` + `features/pages/*.yaml` → 前端代码 | ⬜ P2（暂不生成 apps 代码） |
 | features | 流程/规则到校验函数、类型 | ⬜ P2 |

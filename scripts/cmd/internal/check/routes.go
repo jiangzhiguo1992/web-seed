@@ -33,6 +33,8 @@ func (c *Checker) checkFeatureRoutes() {
 		layouts[key] = true
 	}
 	ids := map[string]bool{}
+	c.routeIDSet = map[string]bool{}
+	c.routePaths = map[string]string{}
 	paths := map[string]bool{}
 	names := map[string]bool{}
 	for i, raw := range asList(doc["routes"]) {
@@ -45,6 +47,8 @@ func (c *Checker) checkFeatureRoutes() {
 			c.rulef("route-structure", "%s: duplicate route id %s", where, id)
 		}
 		ids[id] = true
+		c.routeIDSet[id] = true
+		c.routePaths[id] = path
 		if paths[path] {
 			c.rulef("route-structure", "%s: duplicate route path %s", where, path)
 		}

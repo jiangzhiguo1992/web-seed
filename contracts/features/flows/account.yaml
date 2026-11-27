@@ -1,4 +1,4 @@
-# 账号功能流程。
+# 账号功能流程：账号的查看、创建、资料更新、状态转换与软删。
 
 id: feature.flows.account
 summary: "账号功能流程"
@@ -10,68 +10,61 @@ do_not:
   - "不要在 handler/service 里手写编号格式或归属校验"
   - "不要在本文件写密码强度规则（见 platform/security/auth_policy）"
 
-scope: ui
-entry: feature.routes.account_list
-steps:
+journey: [ browse, create, view, update, activate, suspend, delete ]
+kinds:
+  - id: browse
+    summary: "查看账号列表"
+    api: [ cap.protocols.http.account.list ]
   - id: create
-    page: feature.pages.account_create
-    action: submit
+    summary: "创建账号"
+    ui:
+      - { page: feature.pages.account_create, action: submit }
+    api: [ cap.protocols.http.account.create ]
     rules:
       - feature.flows.account.number_format
       - feature.flows.account.number_unique
       - feature.flows.account.nickname_length
-    next: detail
-    on_success: feature.routes.account_detail
-  - id: detail
-    page: feature.pages.account_detail
-    action: edit
+  - id: view
+    summary: "查看账号详情"
+    api: [ cap.protocols.http.account.get ]
+    rules:
+      - feature.flows.account.self_only
+  - id: update
+    summary: "更新账号资料"
+    ui:
+      - { page: feature.pages.account_detail, action: edit }
+    api: [ cap.protocols.http.account.update ]
     rules:
       - feature.flows.account.nickname_length
       - feature.flows.account.self_only
       - feature.flows.account.deleted_cannot_modify
-    next: done
   - id: activate
-    page: feature.pages.account_detail
-    action: activate
+    summary: "激活或解封账号"
+    ui:
+      - { page: feature.pages.account_detail, action: activate }
+      - { page: feature.pages.account_list, action: activate }
+    api: [ cap.protocols.http.account.activate ]
     rules:
       - feature.flows.account.activate_requires_pending_or_suspended
-    next: done
   - id: suspend
-    page: feature.pages.account_detail
-    action: suspend
+    summary: "封禁账号"
+    ui:
+      - { page: feature.pages.account_detail, action: suspend }
+      - { page: feature.pages.account_list, action: suspend }
+    api: [ cap.protocols.http.account.suspend ]
     rules:
       - feature.flows.account.suspend_requires_active
-    next: done
   - id: delete
-    page: feature.pages.account_detail
-    action: delete
+    summary: "软删账号"
+    ui:
+      - { page: feature.pages.account_detail, action: delete }
+      - { page: feature.pages.account_list, action: delete }
+    api: [ cap.protocols.http.account.delete ]
     rules:
       - feature.flows.account.deleted_cannot_modify
       - feature.flows.account.delete_revokes_auth
       - feature.flows.account.deleted_status_consistent
-    next: done
-    on_success: feature.routes.account_list
-  - id: activate_from_list
-    page: feature.pages.account_list
-    action: activate
-    rules:
-      - feature.flows.account.activate_requires_pending_or_suspended
-    next: done
-  - id: suspend_from_list
-    page: feature.pages.account_list
-    action: suspend
-    rules:
-      - feature.flows.account.suspend_requires_active
-    next: done
-  - id: delete_from_list
-    page: feature.pages.account_list
-    action: delete
-    rules:
-      - feature.flows.account.deleted_cannot_modify
-      - feature.flows.account.delete_revokes_auth
-      - feature.flows.account.deleted_status_consistent
-    next: done
-    on_success: feature.routes.account_list
+
 rules:
   - id: feature.flows.account.number_format
     kind: constraint

@@ -14,6 +14,7 @@ route: feature.routes.account_security
 data:
   account:
     capability: cap.services.account.get
+    operation: cap.protocols.http.account.get
     params:
       id: { from: route.params.id, type: _types.basics.id, required: true }
 
@@ -34,66 +35,101 @@ view_states:
 
 actions:
   bind_password:
-    capability: cap.services.auth.bind_password
-    params:
-      account_id: { from: route.params.id, type: _types.basics.id, required: true }
-      action: { from: form.action, type: _types.basics.string, required: true }
-      username: { from: form.username, type: _types.basics.string, optional: true }
-      password: { from: form.password, type: _types.basics.string, optional: true, secret: true }
+    calls:
+      - capability: cap.services.auth.bind_password
+        operation: cap.protocols.http.auth.bind_password
+        params:
+          account_id: { from: route.params.id, type: _types.basics.id, required: true }
+          action: { from: form.action, type: _types.basics.string, required: true }
+          username: { from: form.username, type: _types.basics.string, optional: true }
+          password: { from: form.password, type: _types.basics.string, optional: true, secret: true }
     permission: platform.security.permissions.account_write
     ui: "primary-button"
     label: "设置密码"
+    on_error:
+      - { error: "platform.errors.ACCOUNT_SUSPENDED", ui: "panel" }
+      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
+      - { error: "platform.errors.AUTH_WEAK_PASSWORD", ui: "field" }
+      - { error: "platform.errors.AUTH_USERNAME_TAKEN", ui: "field" }
   bind_phone:
-    capability: cap.services.auth.bind_phone
-    params:
-      account_id: { from: route.params.id, type: _types.basics.id, required: true }
-      action: { from: form.action, type: _types.basics.string, required: true }
-      code: { from: form.code, type: _types.basics.string, optional: true }
-      number: { from: form.phone, type: _types.basics.string, optional: true }
+    calls:
+      - capability: cap.services.auth.bind_phone
+        operation: cap.protocols.http.auth.bind_phone
+        params:
+          account_id: { from: route.params.id, type: _types.basics.id, required: true }
+          action: { from: form.action, type: _types.basics.string, required: true }
+          code: { from: form.code, type: _types.basics.string, optional: true }
+          number: { from: form.phone, type: _types.basics.string, optional: true }
     permission: platform.security.permissions.account_write
     ui: "primary-button"
     label: "绑定手机号"
+    on_error:
+      - { error: "platform.errors.ACCOUNT_SUSPENDED", ui: "panel" }
+      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
+      - { error: "platform.errors.AUTH_PHONE_TAKEN", ui: "field" }
+      - { error: "platform.errors.AUTH_PHONE_INVALID", ui: "field" }
   bind_email:
-    capability: cap.services.auth.bind_email
-    params:
-      account_id: { from: route.params.id, type: _types.basics.id, required: true }
-      action: { from: form.action, type: _types.basics.string, required: true }
-      username: { from: form.username, type: _types.basics.string, optional: true }
-      domain: { from: form.email, type: _types.basics.string, optional: true }
+    calls:
+      - capability: cap.services.auth.bind_email
+        operation: cap.protocols.http.auth.bind_email
+        params:
+          account_id: { from: route.params.id, type: _types.basics.id, required: true }
+          action: { from: form.action, type: _types.basics.string, required: true }
+          username: { from: form.username, type: _types.basics.string, optional: true }
+          domain: { from: form.email, type: _types.basics.string, optional: true }
     permission: platform.security.permissions.account_write
     ui: "primary-button"
     label: "绑定邮箱"
+    on_error:
+      - { error: "platform.errors.ACCOUNT_SUSPENDED", ui: "panel" }
+      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
+      - { error: "platform.errors.AUTH_EMAIL_TAKEN", ui: "field" }
+      - { error: "platform.errors.AUTH_EMAIL_INVALID", ui: "field" }
 
 fields:
-  - name: phone
-    widget: tel
-    optional: true
-    label: "手机号"
-  - name: email
-    widget: email
-    optional: true
-    label: "邮箱"
-  - name: password
+  - name: number
+    render: code
+  - name: status
+    enum: cap.lifecycles.account.states.values
+    render: badge
+  - name: action
+    widget: hidden
+    required: true
+  - name: username
     widget: string
+    optional: true
+    label: "用户名"
+  - name: password
+    widget: password
     optional: true
     minLength: 12
     label: "密码"
     autocomplete: new-password
     secret: true
+  - name: phone
+    widget: tel
+    optional: true
+    label: "手机号"
   - name: code
     widget: string
     optional: true
     maxLength: 6
     label: "验证码"
     autocomplete: one-time-code
-  - name: username
-    widget: string
+  - name: email
+    widget: email
     optional: true
-    label: "用户名"
-  - name: domain
-    widget: string
-    optional: true
-    label: "邮箱域名"
+    label: "邮箱"
+
+layout:
+  - id: account_info
+    region: header
+    kind: detail
+    fields: [ number, status ]
+    data: account
+  - { id: password_form, region: body, kind: form, fields: [ action, username, password ], action: bind_password }
+  - { id: phone_form, region: body, kind: form, fields: [ action, code, phone ], action: bind_phone }
+  - { id: email_form, region: body, kind: form, fields: [ action, username, email ], action: bind_email }
 
 analytics:
   page_view: page.account_security_viewed

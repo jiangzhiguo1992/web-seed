@@ -1,0 +1,146 @@
+package flowclosure
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestBuildExpandsKindClosure(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, body string) {
+		t.Helper()
+		path := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("contracts/features/flows/x.yaml", `id: feature.flows.x
+summary: "x"
+journey: [ create ]
+kinds:
+  - id: create
+    summary: "create"
+    ui:
+      - { page: feature.pages.x, action: submit }
+    api: [ cap.protocols.http.x.create ]
+    rules: [ feature.flows.x.r1 ]
+rules:
+  - id: feature.flows.x.r1
+    kind: policy
+    summary: "r1"
+    errors: [ platform.errors.X ]
+    implemented_by: [ cap.services.x.create ]
+`)
+	write("contracts/features/pages/x.yaml", `id: feature.pages.x
+actions:
+  submit:
+    calls:
+      - capability: cap.services.x.create
+        operation: cap.protocols.http.x.create
+        params:
+          name: { from: form.name, type: _types.basics.string, required: true }
+    on_success: "navigate(feature.routes.x)"
+    on_error:
+      - { error: "platform.errors.X", ui: "toast" }
+`)
+	write("contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
+mount:
+  path: /api
+paths:
+  /x:
+    post:
+      id: cap.protocols.http.x.create
+      service: cap.services.x.create
+`)
+	write("contracts/capabilities/services/x.yaml", `id: cap.services.x
+services:
+  - name: create
+    steps:
+      - id: validate
+        kind: logic
+        rules:
+          - { rule: feature.flows.x.r1 }
+        errors: [ platform.errors.X ]
+        goto: write
+      - id: write
+        kind: query
+        query: data.queries.x.create_thing
+        lifecycles: [ cap.lifecycles.x.create ]
+        goto: emit
+      - id: emit
+        kind: events
+        events:
+          - ref: cap.events.x.created
+        goto: done
+      - id: sub
+        kind: service
+        service: cap.services.y.do
+        goto: done
+      - id: done
+        kind: logic
+        goto: $end
+`)
+	write("contracts/capabilities/services/y.yaml", `id: cap.services.y
+services:
+  - name: do
+    steps:
+      - id: q
+        kind: query
+        query: data.queries.y.touch
+`)
+	write("contracts/data/queries/x.yaml", `id: data.queries.x
+queries:
+  - name: CreateThing
+    tables:
+      - { table: data.tables.x, write: true }
+`)
+	write("contracts/data/queries/y.yaml", `id: data.queries.y
+queries:
+  - name: Touch
+    tables:
+      - { table: data.tables.y, write: true }
+`)
+	doc, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Flows) != 1 || len(doc.Flows[0].Kinds) != 1 {
+		t.Fatalf("unexpected doc: %+v", doc)
+	}
+	kind := doc.Flows[0].Kinds[0]
+	if kind.Position != 1 {
+		t.Fatalf("position = %d", kind.Position)
+	}
+	if len(kind.Triggers) != 1 || len(kind.Triggers[0].Calls) != 1 {
+		t.Fatalf("triggers = %+v", kind.Triggers)
+	}
+	if kind.Triggers[0].Effects.OnSuccess != "navigate(feature.routes.x)" {
+		t.Fatalf("on_success = %q", kind.Triggers[0].Effects.OnSuccess)
+	}
+	if len(kind.APIs) != 1 || kind.APIs[0].Method != "POST" {
+		t.Fatalf("apis = %+v", kind.APIs)
+	}
+	if kind.APIs[0].Path != "/api/x" {
+		t.Fatalf("api path = %q", kind.APIs[0].Path)
+	}
+	if len(kind.Services) != 2 {
+		t.Fatalf("services = %+v", kind.Services)
+	}
+	create := kind.Services[0]
+	if create.ID != "cap.services.x.create" {
+		t.Fatalf("first service = %s", create.ID)
+	}
+	if len(create.Queries) != 1 || len(create.Queries[0].Writes) != 1 {
+		t.Fatalf("queries = %+v", create.Queries)
+	}
+	if len(create.Rules) != 1 || create.Rules[0] != "feature.flows.x.r1" {
+		t.Fatalf("rules = %+v", create.Rules)
+	}
+	if len(create.Events) != 1 || len(create.Lifecycles) != 1 || len(create.Errors) != 1 {
+		t.Fatalf("events/lifecycles/errors = %+v", create)
+	}
+}

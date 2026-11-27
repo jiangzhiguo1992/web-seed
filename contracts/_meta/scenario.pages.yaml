@@ -1,0 +1,119 @@
+# 页面验收场景：用 Playwright 驱动页面动作，断言页面状态与持久数据。
+
+id: meta.scenario.pages
+contract: scenario.pages
+title: "页面验收场景"
+targets:
+  dir: "contracts/features/scenarios/pages"
+  glob: "*.yaml"
+  id: "scenario.pages.<file>"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    pattern: '^scenario\.pages\.[a-z][a-z0-9_]*$'
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ stable, draft, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: scenarios
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    description: "场景列表；每个场景是一条有序的页面验收流程"
+    item_fields:
+      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "场景名；项 ID 为 scenario.pages.<file>.<name>" }
+      - { name: summary, type: _types.basics.string, required: true, description: "场景说明" }
+      - { name: flow, type: _types.basics.string, required: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*$', description: "被测流程；必须存在" }
+      - name: actor
+        type: _types.structures.object
+        required: true
+        description: "调用者"
+        fields:
+          - { name: anonymous, type: _types.basics.boolean, required: true, description: "是否匿名" }
+          - { name: role, type: _types.basics.string, required: false, pattern: '^platform\.security\.roles\.[a-z][a-z0-9_]*$', description: "角色" }
+          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.security\.permissions\.[a-z][a-z0-9_]*$', description: "额外权限" }
+      - name: given
+        type: _types.structures.object
+        required: true
+        description: "场景初始状态"
+        fields:
+          - { name: clock, type: _types.basics.string, required: true, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$', description: "注入时钟 RFC3339 UTC" }
+          - { name: id_seq, type: _types.structures.list<_types.basics.integer.32>, required: true, unique: true, min_items: 1, description: "注入 ID 序列" }
+          - { name: db, type: _types.basics.any, soft: true, required: true, description: "表 ID → 行列表；必须覆盖流程链上所有读表" }
+      - name: steps
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        min_items: 1
+        description: "按顺序执行的页面步骤；每个步骤对应 flow 的一个 kind 与一次页面动作"
+        item_fields:
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "步骤 ID；本场景内唯一" }
+          - { name: kind, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "被测 flow kind；必须属于 flow" }
+          - { name: page, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "执行动作的页面；必须是该 kind 的 ui 入口" }
+          - { name: action, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "页面动作；必须是该 kind 的 ui 入口且在本页声明" }
+          - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤显式覆盖的规则；必须属于该 kind" }
+          - name: input
+            type: _types.structures.map<_types.basics.any>
+            required: false
+            key_patterns: [ '^[a-z][a-zA-Z0-9_]*$' ]
+            description: "表单字段 → 输入值；key 必须是本页字段"
+          - name: path_params
+            type: _types.structures.map<_types.basics.any>
+            required: false
+            key_patterns: [ '^[a-z][a-zA-Z0-9_]*$' ]
+            description: "页面路由参数 → 值；key 必须与 route.path 的 :param 完全一致"
+          - name: row
+            type: _types.structures.object
+            required: false
+            description: "行动作/行表单定位；只有读取 row.* 的动作才允许"
+            fields:
+              - { name: table, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "表格布局元素 ID" }
+              - { name: key, type: _types.structures.map<_types.basics.any>, required: true, key_patterns: [ '^[a-z][a-zA-Z0-9_]*$' ], description: "行主键/定位列 → 值" }
+          - name: then
+            type: _types.structures.object
+            required: true
+            description: "期望"
+            fields:
+              - { name: route, type: _types.basics.string, required: false, pattern: '^feature\.routes\.[a-z][a-z0-9_]*$', description: "动作成功后应到达的路由" }
+              - { name: state, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "期望的 view_state key；必须在本页 view_states 中" }
+              - { name: visible, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "期望可见的布局元素 ID" }
+              - { name: hidden, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "期望隐藏的布局元素 ID" }
+              - name: db
+                type: _types.structures.object
+                required: true
+                description: "本步骤造成的持久数据差异"
+                fields:
+                  - { name: added, type: _types.basics.any, soft: true, required: true, description: "表 ID → 新增行" }
+                  - { name: changed, type: _types.basics.any, soft: true, required: true, description: "表 ID → {key,set} 变更" }
+                  - { name: removed, type: _types.basics.any, soft: true, required: true, description: "表 ID → 删除行 key" }
+                  - { name: unchanged, type: _types.basics.string, required: true, enum: [ strict ], description: "全库未声明变化必须为零" }
+              - { name: events, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤期望发出的领域事件" }
+
+rules:
+  - { id: page-scenario-structure, text: "id 必须由 targets 派生；场景 name 在文件内唯一；steps 非空且 step id 唯一；每个 step 必须有 kind/page/action/then 且 then.db.unchanged: strict", implemented_by: [ page-scenario-structure ] }
+  - { id: page-scenario-refs, text: "flow 必须存在；kind 必须属于该 flow；page/action 必须是该 kind 的 ui 入口且在本页声明；rules 必须属于该 kind；then.route 必须存在；then.state 必须是本页 view_states 的 key；visible/hidden 必须是本页布局元素 ID；input 的 key 必须是本页 field；path_params 必须与页面路由参数一致；row.table 必须是本页 table 元素，row.key 必须是该表数据源的返回列，且只有读取 row.* 的动作才允许声明 row；role/permissions/events 必须存在", implemented_by: [ page-scenario-refs ] }
+  - { id: page-scenario-db, text: "given.db 与 then.db 的表 ID 必须存在且属于全部 step 动作 service 链的并集；每个 step 的 then.db 只允许该 step 动作 service 的写表；并集内每张表都必须被 given 或某个 then 覆盖；只有 features/scenarios/** 允许引用 data.*", implemented_by: [ page-scenario-db ] }

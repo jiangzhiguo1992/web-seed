@@ -56,6 +56,7 @@ route: feature.routes.x
 data:
   detail:
     capability: cap.services.x.create
+    operation: cap.protocols.http.x.get
     params:
       status: { from: query.status, enum: cap.lifecycles.x.states.values }
 view_states:
@@ -65,7 +66,9 @@ view_states:
   forbidden: { when: "false" }
 actions:
   delete:
-    capability: cap.services.x.delete
+    calls:
+      - capability: cap.services.x.delete
+        operation: cap.protocols.http.x.delete
     permission: platform.security.permissions.account_read
     available_when: { transition: cap.lifecycles.x.destroy, state_not: [deleted] }
 fields:
@@ -78,13 +81,23 @@ pagination:
   param: "offset"
   limit_default: 20
   limit_max: 100
-transition_ui:
-  source: cap.lifecycles.x.transitions
-  rule: "rule"
+layout:
+  - { id: detail_fields, region: body, kind: detail, fields: [ status ], data: detail }
+  - { id: delete_btn, region: footer, kind: button, action: delete }
+  - { id: pager, region: footer, kind: pagination, data: detail }
 `
 	check := func(body string) string {
 		writeCapFile(t, root, "contracts/features/pages/x.yaml", body)
-		c := &Checker{root: root}
+		c := &Checker{root: root, httpOps: map[string]httpOpInfo{
+			"cap.protocols.http.x.get": {
+				Path: "/x", Method: "get", Service: "cap.services.x.create",
+				Statuses: map[int]bool{200: true}, UsedBy: []string{"feature.pages.x"},
+			},
+			"cap.protocols.http.x.delete": {
+				Path: "/x", Method: "delete", Service: "cap.services.x.delete",
+				Statuses: map[int]bool{204: true}, UsedBy: []string{"feature.pages.x"},
+			},
+		}}
 		c.checkFeaturePages()
 		return strings.Join(c.errs, "\n")
 	}
@@ -98,7 +111,6 @@ transition_ui:
 		rule string
 	}{
 		{"unknown transition", strings.Replace(valid, "cap.lifecycles.x.destroy", "cap.lifecycles.x.missing", 1), "unknown lifecycle action", "page-refs"},
-		{"unknown transition source", strings.Replace(valid, "source: cap.lifecycles.x.transitions", "source: cap.lifecycles.missing.transitions", 1), "unknown lifecycle", "page-refs"},
 		{"unknown state", strings.Replace(valid, "state_not: [deleted]", "state_not: [missing]", 1), "unknown state missing", "page-refs"},
 		{"unknown capability", strings.Replace(valid, "capability: cap.services.x.create", "capability: cap.services.x.missing", 1), "unknown capability", "page-refs"},
 		{"unknown permission", strings.Replace(valid, "platform.security.permissions.account_read", "platform.security.permissions.missing", 1), "unknown permission", "page-refs"},
@@ -109,6 +121,8 @@ transition_ui:
 		{"id mismatch", strings.Replace(valid, "id: feature.pages.x", "id: feature.pages.y", 1), `id "feature.pages.y" must be "feature.pages.x"`, "page-structure"},
 		{"top-level order", strings.Replace(valid, "id: feature.pages.x\nsummary: \"x\"", "summary: \"x\"\nid: feature.pages.x", 1), "must come before", "schema.field-order"},
 		{"limits", strings.Replace(strings.Replace(valid, "limit_default: 20", "limit_default: 200", 1), "minLength: 1", "minLength: 20", 1), "must be <=", "page-limits"},
+		{"unbound action", strings.Replace(valid, "  - { id: delete_btn, region: footer, kind: button, action: delete }\n", "", 1), "action delete must be bound", "page-layout"},
+		{"unplaced field", strings.Replace(valid, "fields: [ status ]", "fields: [ ]", 1), "field status is not placed", "page-layout"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -184,4 +198,16 @@ func TestPageTypeCompatibleIntegerWidth(t *testing.T) {
 	if c.pageTypeCompatible("_types.basics.page_limit", "_types.basics.id") {
 		t.Fatal("page_limit (integer.32) must not bind to id (integer.64)")
 	}
+}
+
+func TestPageProtocolRules(t *testing.T) {
+	c := &Checker{httpOps: map[string]httpOpInfo{
+		"cap.protocols.http.x.get": {
+			Path: "/x", Method: "get", Service: "cap.services.x.get",
+			Statuses: map[int]bool{200: true}, UsedBy: []string{"feature.pages.x"},
+		},
+	}}
+	pi := &pageInfo{ID: "feature.pages.x", Data: map[string]pageDataInfo{}, Actions: map[string]pageActionInfo{}}
+	c.checkPageProtocol("pages/x.yaml", pi)
+	mustContainRule(t, c.errs, "page-protocol")
 }

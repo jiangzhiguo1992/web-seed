@@ -1,4 +1,4 @@
-# 认证功能流程：验证体一次性消费、过期、尝试上限、重发、归属与动作日志。
+# 认证功能流程：验证体一次性消费、过期、尝试上限、重发、绑定与令牌。
 
 id: feature.flows.auth
 summary: "认证功能流程"
@@ -11,12 +11,13 @@ do_not:
   - "账号状态规则与 lifecycle requires 必须由 service step 真正执行，不能只声明"
   - "密码强度只由 password_strength 规则约束，不在 handler 手写"
 
-scope: ui
-entry: feature.routes.login
-steps:
+journey: [ send_code, verify_code, login, profile, refresh, bind_password, bind_phone, bind_email, logout ]
+kinds:
   - id: send_code
-    page: feature.pages.login
-    action: send_code
+    summary: "发送验证码"
+    ui:
+      - { page: feature.pages.login, action: send_code }
+    api: [ cap.protocols.http.auth.verification_send ]
     rules:
       - feature.flows.auth.verification_target_normalization
       - feature.flows.auth.verification_no_enumeration
@@ -25,10 +26,11 @@ steps:
       - feature.flows.auth.verification_purpose_status
       - feature.flows.auth.verification_resend
       - feature.flows.auth.verification_account_active
-    next: verify_code
   - id: verify_code
-    page: feature.pages.login
-    action: verify_code
+    summary: "校验验证码"
+    ui:
+      - { page: feature.pages.login, action: verify_code }
+    api: [ cap.protocols.http.auth.verification_verify ]
     rules:
       - feature.flows.auth.verification_one_time
       - feature.flows.auth.verification_expiry
@@ -42,49 +44,63 @@ steps:
       - feature.flows.auth.verification_action_recorded
       - feature.flows.auth.verification_action_append_only
       - feature.flows.auth.verification_consumed_consistent
-    next: login
   - id: login
-    page: feature.pages.login
-    action: submit
+    summary: "登录"
+    ui:
+      - { page: feature.pages.login, action: submit }
+    api: [ cap.protocols.http.auth.login ]
     rules:
       - feature.flows.auth.auth_login_requires_verified
       - feature.flows.auth.auth_login_rejects_pending_account
       - feature.flows.auth.auth_login_rejects_suspended_account
       - feature.flows.auth.auth_login_rejects_deleted_account
       - feature.flows.auth.login_lockout
-    next: done
-    on_success: feature.routes.account_list
+      - feature.flows.auth.auth_token_requires_active_account
+  - id: profile
+    summary: "读取当前账号"
+    api: [ cap.protocols.http.auth.me ]
+    rules:
+      - feature.flows.auth.auth_token_requires_active_account
+  - id: refresh
+    summary: "刷新 JWT"
+    ui:
+      - { page: feature.pages.current_account, action: refresh }
+    api: [ cap.protocols.http.auth.refresh ]
+    rules:
+      - feature.flows.auth.auth_token_requires_active_account
+      - feature.flows.auth.refresh_reuse_detection
   - id: bind_password
-    page: feature.pages.account_security
-    action: bind_password
+    summary: "绑定或修改密码"
+    ui:
+      - { page: feature.pages.account_security, action: bind_password }
+    api: [ cap.protocols.http.auth.bind_password ]
     rules:
       - feature.flows.auth.password_strength
       - feature.flows.auth.auth_binding_rejects_suspended_account
       - feature.flows.auth.auth_binding_rejects_deleted_account
-    next: done
   - id: bind_phone
-    page: feature.pages.account_security
-    action: bind_phone
+    summary: "绑定或换绑手机号"
+    ui:
+      - { page: feature.pages.account_security, action: bind_phone }
+    api: [ cap.protocols.http.auth.bind_phone ]
     rules:
       - feature.flows.auth.auth_binding_rejects_suspended_account
       - feature.flows.auth.auth_binding_rejects_deleted_account
       - feature.flows.auth.verification_auth_change
-    next: done
   - id: bind_email
-    page: feature.pages.account_security
-    action: bind_email
+    summary: "绑定或换绑邮箱"
+    ui:
+      - { page: feature.pages.account_security, action: bind_email }
+    api: [ cap.protocols.http.auth.bind_email ]
     rules:
       - feature.flows.auth.auth_binding_rejects_suspended_account
       - feature.flows.auth.auth_binding_rejects_deleted_account
       - feature.flows.auth.verification_auth_change
-    next: done
-  - id: refresh
-    page: feature.pages.current_account
-    action: refresh
-    rules:
-      - feature.flows.auth.auth_token_requires_active_account
-      - feature.flows.auth.refresh_reuse_detection
-    next: done
+  - id: logout
+    summary: "退出登录"
+    ui:
+      - { page: feature.pages.current_account, action: logout }
+    api: [ cap.protocols.http.auth.logout ]
 
 policy_targets:
   - id: auth.status

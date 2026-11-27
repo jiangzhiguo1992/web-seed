@@ -406,6 +406,12 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
+journey: [ example ]
+kinds:
+  - id: example
+    summary: "x"
+    api: [ cap.protocols.http.x.get ]
+    rules: [ feature.flows.x.r1 ]
 rules:
   - id: feature.flows.x.r1
     kind: policy
@@ -434,6 +440,12 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
+journey: [ example ]
+kinds:
+  - id: example
+    summary: "x"
+    api: [ cap.protocols.http.x.get ]
+    rules: [ feature.flows.x.r2 ]
 rules:
   - id: feature.flows.x.r2
     kind: constraint

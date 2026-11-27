@@ -140,17 +140,19 @@ func makeCommandTarget(command string) string {
 
 func (c *Checker) scenarioIDs() map[string]bool {
 	out := map[string]bool{}
-	files, _ := filepath.Glob(filepath.Join(c.root, "contracts/features/scenarios/http/*.yaml"))
-	for _, file := range files {
-		doc, err := loadYAML(file)
-		if err != nil {
-			continue
-		}
-		fileID, _ := doc["id"].(string)
-		for _, raw := range asList(doc["scenarios"]) {
-			item, _ := asMap(raw)
-			if name, _ := item["name"].(string); fileID != "" && name != "" {
-				out[fileID+"."+name] = true
+	for _, dir := range []string{"contracts/features/scenarios/http/*.yaml", "contracts/features/scenarios/pages/*.yaml"} {
+		files, _ := filepath.Glob(filepath.Join(c.root, dir))
+		for _, file := range files {
+			doc, err := loadYAML(file)
+			if err != nil {
+				continue
+			}
+			fileID, _ := doc["id"].(string)
+			for _, raw := range asList(doc["scenarios"]) {
+				item, _ := asMap(raw)
+				if name, _ := item["name"].(string); fileID != "" && name != "" {
+					out[fileID+"."+name] = true
+				}
 			}
 		}
 	}

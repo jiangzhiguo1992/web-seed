@@ -15,6 +15,7 @@ route: feature.routes.current_account
 data:
   current:
     capability: cap.services.token.verify
+    operation: cap.protocols.http.auth.me
 
 view_states:
   loading:
@@ -33,18 +34,28 @@ view_states:
 
 actions:
   refresh:
-    capability: cap.services.token.refresh
-    params:
-      input: { from: auth.refresh_token, type: cap.services.token.schemas.RefreshInput, required: true }
+    calls:
+      - capability: cap.services.token.refresh
+        operation: cap.protocols.http.auth.refresh
+        params:
+          input: { from: auth.refresh_token, type: cap.services.token.schemas.RefreshInput, required: true }
     ui: "secondary-button"
     label: "刷新 JWT"
+    on_error:
+      - { error: "platform.errors.AUTH_TOKEN_EXPIRED", ui: "toast" }
+      - { error: "platform.errors.AUTH_TOKEN_INVALID", ui: "toast" }
   logout:
-    capability: cap.services.token.logout
-    params:
-      input: { from: auth.refresh_token, type: cap.services.token.schemas.RefreshInput, required: true }
+    calls:
+      - capability: cap.services.token.logout
+        operation: cap.protocols.http.auth.logout
+        params:
+          input: { from: auth.refresh_token, type: cap.services.token.schemas.RefreshInput, required: true }
     ui: "danger-button"
     label: "退出登录"
     confirm: true
+    on_success: "navigate(feature.routes.login)"
+    on_error:
+      - { error: "platform.errors.AUTH_TOKEN_INVALID", ui: "toast" }
 
 fields:
   - name: number
@@ -52,6 +63,15 @@ fields:
   - name: status
     enum: cap.lifecycles.account.states.values
     render: badge
+
+layout:
+  - id: account_info
+    region: body
+    kind: detail
+    fields: [ number, status ]
+    data: current
+  - { id: refresh_btn, region: footer, kind: button, action: refresh }
+  - { id: logout_btn, region: footer, kind: button, action: logout }
 
 analytics:
   page_view: page.current_account_viewed

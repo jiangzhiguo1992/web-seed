@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestFlowStructureStepAndUsageRules(t *testing.T) {
+func TestFlowKindStructureAndUsageRules(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "scripts/cmd/.keep", "")
 	copyMeta(t, root, "feature.flows")
@@ -27,14 +27,16 @@ stability: draft
 do_not: []
 page: x
 route: feature.routes.x
-data: { }
 view_states:
   loading: { when: "true" }
   empty: { when: "false" }
   error: { when: "false" }
   forbidden: { when: "false" }
 actions:
-  submit: { }
+  submit:
+    calls:
+      - capability: cap.services.x.create
+        operation: cap.protocols.http.x.create
 `)
 	valid := `id: feature.flows.x
 summary: "x"
@@ -42,21 +44,36 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-scope: ui
-entry: feature.routes.x
-steps:
-  - id: s1
-    page: feature.pages.x
-    action: submit
+journey: [ create ]
+kinds:
+  - id: create
+    summary: "x"
+    ui:
+      - { page: feature.pages.x, action: submit }
+    api: [ cap.protocols.http.x.create ]
     rules: [ feature.flows.x.r1 ]
 rules:
   - id: feature.flows.x.r1
     kind: constraint
     summary: "x"
+    errors: [ platform.errors.X ]
+    entity: data.entities.x
+    field: name
+    op: pattern
+    value: "^x$"
     implemented_by: [ cap.services.x.create ]
 `
 	writeCapFile(t, root, "contracts/features/flows/x.yaml", valid)
-	c := &Checker{root: root}
+	c := &Checker{
+		root: root,
+		httpOps: map[string]httpOpInfo{
+			"cap.protocols.http.x.create": {
+				Path: "/x", Method: "post", Service: "cap.services.x.create",
+				Statuses: map[int]bool{201: true},
+				UsedBy:   []string{"feature.pages.x"},
+			},
+		},
+	}
 	c.checkFeatureFlows()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid flow reported: %v", c.errs)
@@ -68,17 +85,45 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-scope: ui
-steps: [ ]
+journey: [ other ]
+kinds:
+  - id: create
+    summary: "x"
+    ui:
+      - { page: feature.pages.x, action: submit }
+    api: [ cap.protocols.http.x.create ]
+    rules: [ feature.flows.x.r1 ]
 rules:
   - id: feature.flows.x.r1
-    kind: policy
+    kind: constraint
     summary: "x"
     implemented_by: [ cap.services.x.create ]
 `)
 	c.errs = nil
 	c.checkFeatureFlows()
 	mustContainRule(t, c.errs, "flow-structure")
+
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
+summary: "x"
+owner_module: x
+schema_version: 1
+stability: draft
+do_not: []
+journey: [ create ]
+kinds:
+  - id: create
+    summary: "x"
+    ui:
+      - { page: feature.pages.x, action: submit }
+    api: [ cap.protocols.http.x.create ]
+rules:
+  - id: feature.flows.x.r1
+    kind: constraint
+    summary: "x"
+    implemented_by: [ cap.services.x.create ]
+`)
+	c.errs = nil
+	c.checkFeatureFlows()
 	mustContainRule(t, c.errs, "flow-rule-usage")
 
 	writeCapFile(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
@@ -87,22 +132,21 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-scope: ui
-entry: feature.routes.x
-steps:
-  - id: s1
-    page: feature.pages.x
-    action: missing
+journey: [ create ]
+kinds:
+  - id: create
+    summary: "x"
+    api: [ cap.protocols.http.x.create ]
     rules: [ feature.flows.x.r1 ]
 rules:
   - id: feature.flows.x.r1
-    kind: policy
+    kind: constraint
     summary: "x"
     implemented_by: [ cap.services.x.create ]
 `)
 	c.errs = nil
 	c.checkFeatureFlows()
-	mustContainRule(t, c.errs, "flow-step")
+	mustContainRule(t, c.errs, "flow-kind")
 
 	writeCapFile(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
 summary: "x"
@@ -110,22 +154,23 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-scope: ui
-entry: feature.routes.missing
-steps:
-  - id: s1
-    page: feature.pages.x
-    action: submit
+journey: [ create ]
+kinds:
+  - id: create
+    summary: "x"
+    ui:
+      - { page: feature.pages.x, action: submit }
+    api: [ cap.protocols.http.x.other ]
     rules: [ feature.flows.x.r1 ]
 rules:
   - id: feature.flows.x.r1
-    kind: policy
+    kind: constraint
     summary: "x"
     implemented_by: [ cap.services.x.create ]
 `)
 	c.errs = nil
 	c.checkFeatureFlows()
-	mustContainRule(t, c.errs, "flow-refs")
+	mustContainRule(t, c.errs, "flow-kind")
 
 	writeCapFile(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
 summary: "x"
@@ -133,63 +178,26 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-scope: ui
-entry: feature.routes.x
-steps:
-  - id: s1
-    page: feature.pages.x
-    action: submit
-    rules: [ feature.flows.x.p1 ]
+journey: [ create ]
+kinds:
+  - id: create
+    summary: "x"
+    ui:
+      - { page: feature.pages.x, action: submit }
+    api: [ cap.protocols.http.x.create ]
+    rules: [ feature.flows.x.r1 ]
 rules:
-  - id: feature.flows.x.p1
-    kind: policy
-    summary: "p"
-    implemented_by: [ cap.services.x.create ]
+  - id: feature.flows.x.r1
+    kind: constraint
+    summary: "x"
+    implemented_by: [ cap.services.x.other ]
 `)
 	c.errs = nil
 	c.checkFeatureFlows()
-	mustContainRule(t, c.errs, "flow-rule-verified")
-
-	writeCapFile(t, root, "scripts/cmd/internal/check/fake_test.go", `package check
-
-import "testing"
-
-func TestFake(t *testing.T) {
-	mustContainRule(t, []string{"[feature.flows.x.p1]"}, "feature.flows.x.p1")
-}
-`)
-	writeCapFile(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
-summary: "x"
-owner_module: x
-schema_version: 1
-stability: draft
-do_not: []
-scope: ui
-entry: feature.routes.x
-steps:
-  - id: s1
-    page: feature.pages.x
-    action: submit
-    rules: [ feature.flows.x.p1 ]
-rules:
-  - id: feature.flows.x.p1
-    kind: policy
-    summary: "p"
-    implemented_by: [ cap.services.x.create ]
-    verified_by: [ scripts/cmd/internal/check/fake_test.go ]
-`)
-	c.errs = nil
-	c.checkFeatureFlows()
-	if got := strings.Join(c.errs, "\n"); strings.Contains(got, "flow-rule-verified") {
-		t.Fatalf("verified policy still reported: %s", got)
+	mustContainRule(t, c.errs, "flow-kind")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "not implemented by any service") {
+		t.Fatalf("rule implementation outside kind chain not reported: %v", c.errs)
 	}
-
-	writeCapFile(t, root, "scripts/cmd/internal/check/fake_test.go", `package check
-// feature.flows.x.p1
-`)
-	c.errs = nil
-	c.checkFeatureFlows()
-	mustContainRule(t, c.errs, "flow-rule-verified")
 }
 
 func TestFlowDataBoundary(t *testing.T) {
@@ -265,8 +273,12 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-scope: api
-steps: [ ]
+journey: [ example ]
+kinds:
+  - id: example
+    summary: "x"
+    api: [ cap.protocols.http.x.get ]
+    rules: [ feature.flows.x.i1 ]
 rules:
   - id: feature.flows.x.i1
     kind: invariant

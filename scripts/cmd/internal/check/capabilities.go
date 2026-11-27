@@ -364,6 +364,14 @@ func (c *Checker) checkCapabilities() {
 
 	c.serviceWrites = computeServiceWriteClosure(directWrites, serviceEdges)
 	c.serviceQueryClosure = computeServiceQueryClosure(c.serviceQueries, serviceEdges)
+	c.serviceCalls = map[string]map[string]bool{}
+	for caller, callees := range serviceEdges {
+		set := map[string]bool{}
+		for _, callee := range callees {
+			set[callee] = true
+		}
+		c.serviceCalls[caller] = set
+	}
 	c.checkAccess(serviceItemIDs)
 
 	// query 返回类型：供 step 输出路径解析；err 不参与结果形状。

@@ -1,0 +1,369 @@
+# 账号页面验收场景：用 Playwright 驱动新建账号页并断言跳转与持久数据。
+
+id: scenario.pages.account
+summary: "账号页面验收场景"
+schema_version: 1
+stability: draft
+do_not:
+  - "页面断言只引用布局元素 ID，不写 CSS 选择器"
+  - "given.db 与 then.db 的表 ID 必须来自 data.tables.*"
+
+scenarios:
+  - name: create_success
+    summary: "在新建账号页提交后跳转详情并落库"
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1001 ]
+      db:
+        data.tables.account: [ ]
+    steps:
+      - id: create
+        kind: create
+        page: feature.pages.account_create
+        action: submit
+        rules:
+          - feature.flows.account.number_format
+          - feature.flows.account.number_unique
+          - feature.flows.account.nickname_length
+        input:
+          number: "A-101"
+          nickname: "Carol"
+          user_id: null
+        then:
+          route: feature.routes.account_detail
+          db:
+            added:
+              data.tables.account:
+                - id: 1001
+                  status: 0
+                  number: "A-101"
+                  nickname: "Carol"
+                  user_id: null
+                  created_at: "2026-01-01T00:00:00Z"
+                  updated_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+            changed: { }
+            removed: { }
+            unchanged: strict
+          events:
+            - cap.events.account.created
+
+  - name: update_success
+    summary: "详情页保存昵称"
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "P-001"
+            nickname: "Old"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: edit
+        kind: update
+        page: feature.pages.account_detail
+        action: edit
+        rules:
+          - feature.flows.account.nickname_length
+          - feature.flows.account.deleted_cannot_modify
+        input: { nickname: "New" }
+        path_params: { id: 1001 }
+        then:
+          db:
+            added: { }
+            changed:
+              data.tables.account:
+                - key: { id: 1001 }
+                  set:
+                    nickname: "New"
+                    updated_at: "2026-01-01T00:00:00Z"
+            removed: { }
+            unchanged: strict
+
+  - name: activate_success
+    summary: "详情页激活 pending 账号"
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 0
+            number: "P-002"
+            nickname: "Alice"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: activate
+        kind: activate
+        page: feature.pages.account_detail
+        action: activate
+        rules:
+          - feature.flows.account.activate_requires_pending_or_suspended
+        path_params: { id: 1001 }
+        then:
+          db:
+            added: { }
+            changed:
+              data.tables.account:
+                - key: { id: 1001 }
+                  set:
+                    status: 1
+                    updated_at: "2026-01-01T00:00:00Z"
+            removed: { }
+            unchanged: strict
+          events:
+            - cap.events.account.activated
+
+  - name: suspend_success
+    summary: "详情页封禁 active 账号"
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "P-003"
+            nickname: "Bob"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: suspend
+        kind: suspend
+        page: feature.pages.account_detail
+        action: suspend
+        rules:
+          - feature.flows.account.suspend_requires_active
+        input: { reason: "spam" }
+        path_params: { id: 1001 }
+        then:
+          db:
+            added: { }
+            changed:
+              data.tables.account:
+                - key: { id: 1001 }
+                  set:
+                    status: 2
+                    updated_at: "2026-01-01T00:00:00Z"
+            removed: { }
+            unchanged: strict
+          events:
+            - cap.events.account.suspended
+
+  - name: delete_success
+    summary: "详情页软删账号"
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "P-004"
+            nickname: "Carol"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_pwd: [ ]
+        data.tables.auth_phone: [ ]
+        data.tables.auth_email: [ ]
+        data.tables.token: [ ]
+        data.tables.verification_body: [ ]
+    steps:
+      - id: delete
+        kind: delete
+        page: feature.pages.account_detail
+        action: delete
+        rules:
+          - feature.flows.account.deleted_cannot_modify
+          - feature.flows.account.delete_revokes_auth
+          - feature.flows.account.deleted_status_consistent
+        path_params: { id: 1001 }
+        then:
+          route: feature.routes.account_list
+          db:
+            added: { }
+            changed:
+              data.tables.account:
+                - key: { id: 1001 }
+                  set:
+                    status: 3
+                    deleted_at: "2026-01-01T00:00:00Z"
+                    updated_at: "2026-01-01T00:00:00Z"
+            removed: { }
+            unchanged: strict
+          events:
+            - cap.events.account.deleted
+            - cap.events.account.notify_deleted
+
+  - name: list_activate_success
+    summary: "列表行动作激活账号"
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 0
+            number: "P-005"
+            nickname: "Dave"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: activate
+        kind: activate
+        page: feature.pages.account_list
+        action: activate
+        rules:
+          - feature.flows.account.activate_requires_pending_or_suspended
+        row: { table: account_table, key: { id: 1001 } }
+        then:
+          db:
+            added: { }
+            changed:
+              data.tables.account:
+                - key: { id: 1001 }
+                  set:
+                    status: 1
+                    updated_at: "2026-01-01T00:00:00Z"
+            removed: { }
+            unchanged: strict
+          events:
+            - cap.events.account.activated
+
+  - name: list_suspend_success
+    summary: "列表行动作封禁账号"
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "P-006"
+            nickname: "Eve"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+    steps:
+      - id: suspend
+        kind: suspend
+        page: feature.pages.account_list
+        action: suspend
+        rules:
+          - feature.flows.account.suspend_requires_active
+        input: { reason: "spam" }
+        row: { table: account_table, key: { id: 1001 } }
+        then:
+          db:
+            added: { }
+            changed:
+              data.tables.account:
+                - key: { id: 1001 }
+                  set:
+                    status: 2
+                    updated_at: "2026-01-01T00:00:00Z"
+            removed: { }
+            unchanged: strict
+          events:
+            - cap.events.account.suspended
+
+  - name: list_delete_success
+    summary: "列表行动作软删账号"
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.tables.account:
+          - id: 1001
+            status: 1
+            number: "P-007"
+            nickname: "Frank"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.tables.auth_pwd: [ ]
+        data.tables.auth_phone: [ ]
+        data.tables.auth_email: [ ]
+        data.tables.token: [ ]
+        data.tables.verification_body: [ ]
+    steps:
+      - id: delete
+        kind: delete
+        page: feature.pages.account_list
+        action: delete
+        rules:
+          - feature.flows.account.deleted_cannot_modify
+          - feature.flows.account.delete_revokes_auth
+          - feature.flows.account.deleted_status_consistent
+        row: { table: account_table, key: { id: 1001 } }
+        then:
+          db:
+            added: { }
+            changed:
+              data.tables.account:
+                - key: { id: 1001 }
+                  set:
+                    status: 3
+                    deleted_at: "2026-01-01T00:00:00Z"
+                    updated_at: "2026-01-01T00:00:00Z"
+            removed: { }
+            unchanged: strict
+          events:
+            - cap.events.account.deleted
+            - cap.events.account.notify_deleted

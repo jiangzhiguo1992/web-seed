@@ -1,4 +1,4 @@
-# HTTP 验收场景：绑定 features 的流程与页面，确定性请求 → 响应 → 持久数据。
+# HTTP 验收场景：绑定 flow 的 kind，按顺序执行请求 → 响应 → 持久数据。
 
 id: meta.scenario.http
 contract: scenario.http
@@ -44,14 +44,11 @@ fields:
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
-    description: "场景列表"
+    description: "场景列表；每个场景是一条有序的 HTTP 验收流程"
     item_fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "场景名；项 ID 为 scenario.http.<file>.<name>" }
       - { name: summary, type: _types.basics.string, required: true, description: "场景说明" }
       - { name: flow, type: _types.basics.string, required: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*$', description: "被测流程；必须存在" }
-      - { name: pages, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "场景覆盖的页面；必须属于该流程且是 operation 的 used_by" }
-      - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "场景显式覆盖的流程规则；必须属于该流程" }
-      - { name: operation, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "被测 HTTP operation" }
       - name: actor
         type: _types.structures.object
         required: true
@@ -63,45 +60,55 @@ fields:
       - name: given
         type: _types.structures.object
         required: true
-        description: "前置状态"
+        description: "场景初始状态"
         fields:
           - { name: clock, type: _types.basics.string, required: true, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$', description: "注入时钟 RFC3339 UTC" }
           - { name: id_seq, type: _types.structures.list<_types.basics.integer.32>, required: true, unique: true, min_items: 1, description: "注入 ID 序列" }
-          - { name: db, type: _types.basics.any, soft: true, required: true, description: "表 ID → 行列表；必须覆盖链上所有读表" }
-      - name: when
-        type: _types.structures.object
+          - { name: db, type: _types.basics.any, soft: true, required: true, description: "表 ID → 行列表；必须覆盖流程链上所有读表" }
+      - name: steps
+        type: _types.structures.list<_types.structures.object>
         required: true
-        description: "请求"
-        fields:
-          - { name: path, type: _types.structures.map<_types.basics.any>, required: false, description: "path 参数" }
-          - { name: query, type: _types.structures.map<_types.basics.any>, required: false, description: "query 参数" }
-          - { name: headers, type: _types.structures.map<_types.basics.any>, required: false, description: "请求头" }
-          - { name: body, type: _types.basics.any, soft: true, required: false, description: "请求体" }
-      - name: then
-        type: _types.structures.object
-        required: true
-        description: "期望"
-        fields:
-          - name: response
+        min_items: 1
+        description: "按顺序执行的 HTTP 步骤；每个步骤对应 flow 的一个 kind"
+        item_fields:
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "步骤 ID；本场景内唯一" }
+          - { name: kind, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "被测 flow kind；必须属于 flow" }
+          - { name: operation, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "被测 HTTP operation；必须是该 kind 的 api 之一" }
+          - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤显式覆盖的规则；必须属于该 kind" }
+          - name: when
             type: _types.structures.object
             required: true
-            description: "响应断言"
+            description: "请求"
             fields:
-              - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态码" }
-              - { name: headers, type: _types.structures.map<_types.basics.any>, required: false, description: "响应头断言" }
-              - { name: body, type: _types.basics.any, soft: true, required: false, description: "响应体精确断言" }
-          - name: db
+              - { name: path, type: _types.structures.map<_types.basics.any>, required: false, description: "path 参数" }
+              - { name: query, type: _types.structures.map<_types.basics.any>, required: false, description: "query 参数" }
+              - { name: headers, type: _types.structures.map<_types.basics.any>, required: false, description: "请求头" }
+              - { name: body, type: _types.basics.any, soft: true, required: false, description: "请求体" }
+          - name: then
             type: _types.structures.object
             required: true
-            description: "持久数据差异"
+            description: "期望"
             fields:
-              - { name: added, type: _types.basics.any, soft: true, required: true, description: "表 ID → 新增行" }
-              - { name: changed, type: _types.basics.any, soft: true, required: true, description: "表 ID → {key,set} 变更" }
-              - { name: removed, type: _types.basics.any, soft: true, required: true, description: "表 ID → 删除行 key" }
-              - { name: unchanged, type: _types.basics.string, required: true, enum: [ strict ], description: "全库未声明变化必须为零" }
-          - { name: events, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "期望发出的领域事件" }
+              - name: response
+                type: _types.structures.object
+                required: true
+                description: "响应断言"
+                fields:
+                  - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态码" }
+                  - { name: headers, type: _types.structures.map<_types.basics.any>, required: false, description: "响应头断言" }
+                  - { name: body, type: _types.basics.any, soft: true, required: false, description: "响应体精确断言" }
+              - name: db
+                type: _types.structures.object
+                required: true
+                description: "本步骤造成的持久数据差异"
+                fields:
+                  - { name: added, type: _types.basics.any, soft: true, required: true, description: "表 ID → 新增行" }
+                  - { name: changed, type: _types.basics.any, soft: true, required: true, description: "表 ID → {key,set} 变更" }
+                  - { name: removed, type: _types.basics.any, soft: true, required: true, description: "表 ID → 删除行 key" }
+                  - { name: unchanged, type: _types.basics.string, required: true, enum: [ strict ], description: "全库未声明变化必须为零" }
+              - { name: events, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤期望发出的领域事件" }
 
 rules:
-  - { id: scenario-structure, text: "id 必须由 targets 派生；场景 name 在文件内唯一；每个场景必须有 flow/pages/operation 与 then.unchanged: strict", implemented_by: [ scenario-structure ] }
-  - { id: scenario-refs, text: "flow 必须是已存在的 feature.flows.*；pages 必须存在且属于该 flow 的步骤页面；每个 page 必须是该 operation 的 used_by；rules 必须属于该 flow；operation 必须是已存在的 cap.protocols.http.*；then.response.status 必须在该 operation 的有效 responses 中；role/permissions/events 必须存在", implemented_by: [ scenario-refs ] }
-  - { id: scenario-db, text: "given.db 与 then.db 的表 ID 必须存在且属于该 operation 的 service 链；每个场景必须覆盖链上表；then.db 只允许链上写表；只有 features/scenarios/** 允许引用 data.*", implemented_by: [ scenario-db ] }
+  - { id: scenario-structure, text: "id 必须由 targets 派生；场景 name 在文件内唯一；steps 非空且 step id 唯一；每个 step 必须有 kind/operation/when/then 且 then.db.unchanged: strict", implemented_by: [ scenario-structure ] }
+  - { id: scenario-refs, text: "flow 必须是已存在的 feature.flows.*；kind 必须属于该 flow；operation 必须是该 kind 的 api 之一；rules 必须属于该 kind；when.path 必须与 operation path 的 {param} 完全一致；then.response.status 必须在该 operation 的有效 responses 中；role/permissions/events 必须存在", implemented_by: [ scenario-refs ] }
+  - { id: scenario-db, text: "given.db 与 then.db 的表 ID 必须存在且属于全部 step 的 service 链并集；每个 step 的 then.db 只允许该 step operation 的写表；并集内每张表都必须被 given 或某个 then 覆盖；只有 features/scenarios/** 允许引用 data.*", implemented_by: [ scenario-db ] }

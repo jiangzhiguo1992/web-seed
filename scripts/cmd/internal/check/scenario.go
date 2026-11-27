@@ -1,4 +1,4 @@
-// scenario.go 校验 scenario.http 验收场景：引用、响应状态、表覆盖与行形状。
+// scenario.go 校验 scenario.http / scenario.pages：kind 绑定、响应、持久数据与页面断言。
 package check
 
 import (
@@ -7,6 +7,11 @@ import (
 )
 
 func (c *Checker) checkScenarioContracts() {
+	c.checkHTTPScenarios()
+	c.checkPageScenarios()
+}
+
+func (c *Checker) checkHTTPScenarios() {
 	schema, err := c.loadSchemaByType("scenario.http")
 	if err != nil {
 		c.rulef("schema.load", "load scenario.http schema: %v", err)
@@ -38,47 +43,18 @@ func (c *Checker) checkScenarioContracts() {
 				c.rulef("scenario-structure", "%s: duplicate scenario name %s", where, name)
 			}
 			names[name] = true
-			c.checkScenarioItem(where, sc, roles)
+			c.checkHTTPScenarioItem(where, sc, roles)
 		}
 	}
 }
 
-// checkScenarioItem 校验单个场景的 operation、响应状态、actor 与表覆盖。
-func (c *Checker) checkScenarioItem(where string, sc map[string]any, roles map[string]bool) {
-	opID, _ := sc["operation"].(string)
-	op, ok := c.httpOps[opID]
-	if !ok {
-		c.rulef("scenario-refs", "%s: unknown operation %s", where, opID)
-		return
-	}
+// checkHTTPScenarioItem 校验单条 HTTP 场景的 kind、operation、响应与表覆盖。
+func (c *Checker) checkHTTPScenarioItem(where string, sc map[string]any, roles map[string]bool) {
 	flowID, _ := sc["flow"].(string)
 	if flowID == "" {
 		c.rulef("scenario-refs", "%s: flow is required", where)
 	} else if !c.flowIDs[flowID] {
 		c.rulef("scenario-refs", "%s: unknown flow %s", where, flowID)
-	} else {
-		pages := asList(sc["pages"])
-		if len(pages) == 0 {
-			c.rulef("scenario-refs", "%s: pages must not be empty", where)
-		}
-		for _, rawPage := range pages {
-			page, _ := rawPage.(string)
-			if page == "" {
-				continue
-			}
-			if !c.flowPages[flowID][page] {
-				c.rulef("scenario-refs", "%s: page %s is not a step page of flow %s", where, page, flowID)
-			}
-			if !containsString(op.UsedBy, page) {
-				c.rulef("scenario-refs", "%s: page %s is not a used_by consumer of %s", where, page, opID)
-			}
-		}
-		for _, rawRule := range asList(sc["rules"]) {
-			ruleID, _ := rawRule.(string)
-			if ruleID != "" && !c.flowRules[flowID][ruleID] {
-				c.rulef("scenario-refs", "%s: rule %s is not declared in flow %s", where, ruleID, flowID)
-			}
-		}
 	}
 	actor, _ := asMap(sc["actor"])
 	if role, _ := actor["role"].(string); role != "" && !roles[role] {
@@ -90,51 +66,352 @@ func (c *Checker) checkScenarioItem(where string, sc map[string]any, roles map[s
 			c.rulef("scenario-refs", "%s: unknown permission %s", where, permission)
 		}
 	}
-	then, _ := asMap(sc["then"])
-	response, _ := asMap(then["response"])
-	status, ok := toInt(response["status"])
-	if !ok {
-		c.rulef("scenario-refs", "%s: then.response.status required", where)
-	} else if !op.Statuses[status] {
-		c.rulef("scenario-refs", "%s: status %d is not an effective response of %s", where, status, opID)
+	steps := asList(sc["steps"])
+	if len(steps) == 0 {
+		c.rulef("scenario-structure", "%s: steps must not be empty", where)
+		return
 	}
-	for _, raw := range asList(then["events"]) {
-		event, _ := raw.(string)
-		if event != "" {
-			if _, ok := c.eventPayloads[event]; !ok {
-				c.rulef("scenario-refs", "%s: unknown event %s", where, event)
-			}
+	stepIDs := map[string]bool{}
+	allTargets := map[string]bool{}
+	allWrites := map[string]bool{}
+	for _, raw := range steps {
+		step, _ := asMap(raw)
+		opID, _ := step["operation"].(string)
+		op, ok := c.httpOps[opID]
+		if !ok {
+			continue
+		}
+		targets, writes := c.scenarioTables(c.serviceQueryClosure[op.Service])
+		for table := range targets {
+			allTargets[table] = true
+		}
+		for table := range writes {
+			allWrites[table] = true
 		}
 	}
-	db, _ := asMap(then["db"])
-	if unchanged, _ := db["unchanged"].(string); unchanged != "strict" {
-		c.rulef("scenario-structure", "%s: then.db.unchanged must be strict", where)
-	}
-	queries := c.serviceQueryClosure[op.Service]
-	targets, writes := c.scenarioTables(queries)
 	given, _ := asMap(sc["given"])
 	givenDB, _ := asMap(given["db"])
 	covered := map[string]bool{}
 	for table, rawRows := range givenDB {
 		covered[table] = true
-		if !targets[table] {
-			c.rulef("scenario-db", "%s: given.db table %s is not in the service chain of %s", where, table, op.Service)
+		if !allTargets[table] {
+			c.rulef("scenario-db", "%s: given.db table %s is not in the service chain of %s", where, table, flowID)
 		}
-		c.checkScenarioRows(where, "given.db."+table, table, rawRows, false)
+		for _, msg := range c.scenarioRowErrors(where, "given.db."+table, table, rawRows, false) {
+			c.rulef("scenario-db", "%s", msg)
+		}
 	}
-	for _, key := range []string{"added", "changed", "removed"} {
-		rowsByTable, _ := asMap(db[key])
-		for table, rawRows := range rowsByTable {
-			covered[table] = true
-			if !writes[table] {
-				c.rulef("scenario-db", "%s: then.db.%s table %s is not written by %s", where, key, table, op.Service)
+	for _, raw := range steps {
+		step, _ := asMap(raw)
+		sid, _ := step["id"].(string)
+		whereStep := where + ".steps." + sid
+		if sid == "" {
+			c.rulef("scenario-structure", "%s: step id is required", where)
+		} else if stepIDs[sid] {
+			c.rulef("scenario-structure", "%s: duplicate step id %s", where, sid)
+		}
+		stepIDs[sid] = true
+		kind, _ := step["kind"].(string)
+		opID, _ := step["operation"].(string)
+		op, ok := c.httpOps[opID]
+		if flowID != "" && !c.flowKinds[flowID][kind] {
+			c.rulef("scenario-refs", "%s: kind %s is not declared in flow %s", whereStep, kind, flowID)
+		}
+		if !ok {
+			c.rulef("scenario-refs", "%s: unknown operation %s", whereStep, opID)
+			continue
+		}
+		if flowID != "" && c.flowKinds[flowID][kind] && !c.flowKindAPIs[flowID][kind][opID] {
+			c.rulef("scenario-refs", "%s: operation %s is not in kind %s", whereStep, opID, kind)
+		}
+		for _, rawRule := range asList(step["rules"]) {
+			ruleID, _ := rawRule.(string)
+			if ruleID != "" && flowID != "" && !c.flowKindRules[flowID][kind][ruleID] {
+				c.rulef("scenario-refs", "%s: rule %s is not declared in kind %s", whereStep, ruleID, kind)
 			}
-			c.checkScenarioRows(where, "then.db."+key+"."+table, table, rawRows, key == "changed")
+		}
+		when, _ := asMap(step["when"])
+		routeParams := pathTemplateParams(op.Path)
+		pathValues, _ := asMap(when["path"])
+		for key := range routeParams {
+			if _, ok := pathValues[key]; !ok {
+				c.rulef("scenario-refs", "%s: when.path missing route parameter %s", whereStep, key)
+			}
+		}
+		for key := range pathValues {
+			if !routeParams[key] {
+				c.rulef("scenario-refs", "%s: when.path.%s is not a route parameter of %s", whereStep, key, opID)
+			}
+		}
+		then, _ := asMap(step["then"])
+		response, _ := asMap(then["response"])
+		status, ok := toInt(response["status"])
+		if !ok {
+			c.rulef("scenario-refs", "%s: then.response.status required", whereStep)
+		} else if !op.Statuses[status] {
+			c.rulef("scenario-refs", "%s: status %d is not an effective response of %s", whereStep, status, opID)
+		}
+		for _, rawEvent := range asList(then["events"]) {
+			event, _ := rawEvent.(string)
+			if event != "" {
+				if _, ok := c.eventPayloads[event]; !ok {
+					c.rulef("scenario-refs", "%s: unknown event %s", whereStep, event)
+				}
+			}
+		}
+		db, _ := asMap(then["db"])
+		if unchanged, _ := db["unchanged"].(string); unchanged != "strict" {
+			c.rulef("scenario-structure", "%s: then.db.unchanged must be strict", whereStep)
+		}
+		_, writes := c.scenarioTables(c.serviceQueryClosure[op.Service])
+		for _, key := range []string{"added", "changed", "removed"} {
+			rowsByTable, _ := asMap(db[key])
+			for table, rawRows := range rowsByTable {
+				covered[table] = true
+				if !writes[table] {
+					c.rulef("scenario-db", "%s: then.db.%s table %s is not written by %s", whereStep, key, table, opID)
+				}
+				for _, msg := range c.scenarioRowErrors(whereStep, "then.db."+key+"."+table, table, rawRows, key == "changed") {
+					c.rulef("scenario-db", "%s", msg)
+				}
+			}
 		}
 	}
-	for table := range targets {
+	for table := range allTargets {
 		if !covered[table] {
-			c.rulef("scenario-db", "%s: table %s is in the service chain but not covered by given/then", where, table)
+			c.rulef("scenario-db", "%s: table %s is in the flow service chain but not covered by given/then", where, table)
+		}
+	}
+}
+
+func (c *Checker) checkPageScenarios() {
+	schema, err := c.loadSchemaByType("scenario.pages")
+	if err != nil {
+		c.rulef("schema.load", "load scenario.pages schema: %v", err)
+		return
+	}
+	c.checkTargets(schema)
+	c.checkRules(schema)
+	roles := c.roleIDs()
+	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+		doc, err := loadYAML(file)
+		if err != nil {
+			c.rulef("schema.load", "%s: %v", relPath(c.root, file), err)
+			continue
+		}
+		rel := relPath(c.root, file)
+		c.validateDoc(doc, schema.Fields, rel)
+		c.checkFieldOrder(rel, schema.Fields, orderRules{})
+		c.checkTargetFileName(schema, filepath.Base(file), rel)
+		c.checkStability(doc, rel)
+		if want := schema.Targets.FileID(filepath.Base(file)); doc["id"] != want {
+			c.rulef("page-scenario-structure", "%s: id %q must be %q", rel, doc["id"], want)
+		}
+		names := map[string]bool{}
+		for i, raw := range asList(doc["scenarios"]) {
+			sc, _ := asMap(raw)
+			name, _ := sc["name"].(string)
+			where := fmt.Sprintf("%s.scenarios[%d]", rel, i)
+			if name != "" && names[name] {
+				c.rulef("page-scenario-structure", "%s: duplicate scenario name %s", where, name)
+			}
+			names[name] = true
+			c.checkPageScenarioItem(where, sc, roles)
+		}
+	}
+}
+
+// checkPageScenarioItem 校验单条页面场景的 kind/action、页面断言与表覆盖。
+func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles map[string]bool) {
+	flowID, _ := sc["flow"].(string)
+	if flowID == "" {
+		c.rulef("page-scenario-refs", "%s: flow is required", where)
+	} else if !c.flowIDs[flowID] {
+		c.rulef("page-scenario-refs", "%s: unknown flow %s", where, flowID)
+	}
+	actor, _ := asMap(sc["actor"])
+	if role, _ := actor["role"].(string); role != "" && !roles[role] {
+		c.rulef("page-scenario-refs", "%s: unknown role %s", where, role)
+	}
+	for _, raw := range asList(actor["permissions"]) {
+		permission, _ := raw.(string)
+		if permission != "" && !c.permissionExists(permission) {
+			c.rulef("page-scenario-refs", "%s: unknown permission %s", where, permission)
+		}
+	}
+	steps := asList(sc["steps"])
+	if len(steps) == 0 {
+		c.rulef("page-scenario-structure", "%s: steps must not be empty", where)
+		return
+	}
+	stepIDs := map[string]bool{}
+	allTargets := map[string]bool{}
+	for _, raw := range steps {
+		step, _ := asMap(raw)
+		pageID, _ := step["page"].(string)
+		page := c.pages[pageID]
+		if page == nil {
+			continue
+		}
+		action, _ := step["action"].(string)
+		info, ok := page.Actions[action]
+		if !ok {
+			continue
+		}
+		for _, call := range info.Calls {
+			targets, _ := c.scenarioTables(c.serviceQueryClosure[call.Capability])
+			for table := range targets {
+				allTargets[table] = true
+			}
+		}
+	}
+	given, _ := asMap(sc["given"])
+	givenDB, _ := asMap(given["db"])
+	covered := map[string]bool{}
+	for table, rawRows := range givenDB {
+		covered[table] = true
+		if !allTargets[table] {
+			c.rulef("page-scenario-db", "%s: given.db table %s is not in the action service chain of %s", where, table, flowID)
+		}
+		for _, msg := range c.scenarioRowErrors(where, "given.db."+table, table, rawRows, false) {
+			c.rulef("page-scenario-db", "%s", msg)
+		}
+	}
+	for _, raw := range steps {
+		step, _ := asMap(raw)
+		sid, _ := step["id"].(string)
+		whereStep := where + ".steps." + sid
+		if sid == "" {
+			c.rulef("page-scenario-structure", "%s: step id is required", where)
+		} else if stepIDs[sid] {
+			c.rulef("page-scenario-structure", "%s: duplicate step id %s", where, sid)
+		}
+		stepIDs[sid] = true
+		kind, _ := step["kind"].(string)
+		pageID, _ := step["page"].(string)
+		action, _ := step["action"].(string)
+		page := c.pages[pageID]
+		if flowID != "" && !c.flowKinds[flowID][kind] {
+			c.rulef("page-scenario-refs", "%s: kind %s is not declared in flow %s", whereStep, kind, flowID)
+		}
+		if page == nil {
+			c.rulef("page-scenario-refs", "%s: unknown page %s", whereStep, pageID)
+			continue
+		}
+		if _, ok := page.Actions[action]; !ok {
+			c.rulef("page-scenario-refs", "%s: action %s is not declared on page %s", whereStep, action, pageID)
+		}
+		if flowID != "" && c.flowKinds[flowID][kind] && !c.flowKindActions[flowID][pageID][action] {
+			c.rulef("page-scenario-refs", "%s: page action %s.%s is not a ui trigger of kind %s", whereStep, pageID, action, kind)
+		}
+		owner := c.pageActionOwners[pageID+"."+action]
+		if owner != "" && owner != flowID+"."+kind {
+			c.rulef("page-scenario-refs", "%s: page action %s.%s belongs to %s, not %s.%s", whereStep, pageID, action, owner, flowID, kind)
+		}
+		for _, rawRule := range asList(step["rules"]) {
+			ruleID, _ := rawRule.(string)
+			if ruleID != "" && flowID != "" && !c.flowKindRules[flowID][kind][ruleID] {
+				c.rulef("page-scenario-refs", "%s: rule %s is not declared in kind %s", whereStep, ruleID, kind)
+			}
+		}
+		for key := range asMapValue(step["input"]) {
+			if !page.Fields[key] {
+				c.rulef("page-scenario-refs", "%s: input %s is not a field of page %s", whereStep, key, pageID)
+			}
+		}
+		actionInfo := page.Actions[action]
+		routeParams := pathParams(page.Route, c.routePaths)
+		pathParamsDecl := asMapValue(step["path_params"])
+		for key := range routeParams {
+			if _, ok := pathParamsDecl[key]; !ok {
+				c.rulef("page-scenario-refs", "%s: path_params missing route parameter %s", whereStep, key)
+			}
+		}
+		for key := range pathParamsDecl {
+			if !routeParams[key] {
+				c.rulef("page-scenario-refs", "%s: path_params.%s is not a route parameter of %s", whereStep, key, page.Route)
+			}
+		}
+		row, hasRow := asMap(step["row"])
+		rowParams := sourceLeafSet(actionInfo, "row")
+		if len(rowParams) > 0 && !hasRow {
+			c.rulef("page-scenario-refs", "%s: action %s reads row.* but step.row is missing", whereStep, action)
+		}
+		if hasRow {
+			if len(rowParams) == 0 {
+				c.rulef("page-scenario-refs", "%s: step.row is only allowed for actions reading row.*", whereStep)
+			}
+			tableID := stringValue(row["table"])
+			el, ok := page.Elements[tableID]
+			if !ok || el.Kind != "table" {
+				c.rulef("page-scenario-refs", "%s: row.table %s is not a table element of %s", whereStep, tableID, pageID)
+			} else if data, ok := page.Data[el.Data]; ok {
+				allowed := c.serviceResponseFields(data.Capability)
+				for key := range asMapValue(row["key"]) {
+					if len(allowed) > 0 {
+						if _, ok := allowed[key]; !ok {
+							c.rulef("page-scenario-refs", "%s: row.key %s is not returned by %s", whereStep, key, data.Capability)
+						}
+					}
+				}
+			}
+		}
+		then, _ := asMap(step["then"])
+		if route, _ := then["route"].(string); route != "" && !c.routeExists(route) {
+			c.rulef("page-scenario-refs", "%s: unknown route %s", whereStep, route)
+		}
+		if state, _ := then["state"].(string); state != "" && !page.ViewStates[state] {
+			c.rulef("page-scenario-refs", "%s: state %s is not a view_state of %s", whereStep, state, pageID)
+		}
+		for _, rawVisible := range asList(then["visible"]) {
+			id, _ := rawVisible.(string)
+			if id != "" && page.Elements[id].ID == "" {
+				c.rulef("page-scenario-refs", "%s: visible element %s is not in page %s layout", whereStep, id, pageID)
+			}
+		}
+		for _, rawHidden := range asList(then["hidden"]) {
+			id, _ := rawHidden.(string)
+			if id != "" && page.Elements[id].ID == "" {
+				c.rulef("page-scenario-refs", "%s: hidden element %s is not in page %s layout", whereStep, id, pageID)
+			}
+		}
+		for _, rawEvent := range asList(then["events"]) {
+			event, _ := rawEvent.(string)
+			if event != "" {
+				if _, ok := c.eventPayloads[event]; !ok {
+					c.rulef("page-scenario-refs", "%s: unknown event %s", whereStep, event)
+				}
+			}
+		}
+		db, _ := asMap(then["db"])
+		if unchanged, _ := db["unchanged"].(string); unchanged != "strict" {
+			c.rulef("page-scenario-structure", "%s: then.db.unchanged must be strict", whereStep)
+		}
+		stepWrites := map[string]bool{}
+		if info, ok := page.Actions[action]; ok {
+			for _, call := range info.Calls {
+				_, writes := c.scenarioTables(c.serviceQueryClosure[call.Capability])
+				for table := range writes {
+					stepWrites[table] = true
+				}
+			}
+		}
+		for _, key := range []string{"added", "changed", "removed"} {
+			rowsByTable, _ := asMap(db[key])
+			for table, rawRows := range rowsByTable {
+				covered[table] = true
+				if !stepWrites[table] {
+					c.rulef("page-scenario-db", "%s: then.db.%s table %s is not written by action %s.%s", whereStep, key, table, pageID, action)
+				}
+				for _, msg := range c.scenarioRowErrors(whereStep, "then.db."+key+"."+table, table, rawRows, key == "changed") {
+					c.rulef("page-scenario-db", "%s", msg)
+				}
+			}
+		}
+	}
+	for table := range allTargets {
+		if !covered[table] {
+			c.rulef("page-scenario-db", "%s: table %s is in the action service chain but not covered by given/then", where, table)
 		}
 	}
 }
@@ -158,44 +435,47 @@ func (c *Checker) scenarioTables(queries map[string]bool) (targets, writes map[s
 	return targets, writes
 }
 
-// checkScenarioRows 校验行对象只使用表列；changed 行必须含 key/set。
-func (c *Checker) checkScenarioRows(where, path, table string, rawRows any, changed bool) {
+// scenarioRowErrors 校验行对象只使用表列；changed 行必须含 key/set。
+func (c *Checker) scenarioRowErrors(where, path, table string, rawRows any, changed bool) []string {
+	var errs []string
 	rows, ok := rawRows.([]any)
 	if !ok {
-		c.rulef("scenario-db", "%s: %s must be a list", where, path)
-		return
+		return append(errs, fmt.Sprintf("%s: %s must be a list", where, path))
 	}
 	columns := c.tableColumns[table]
 	for i, rawRow := range rows {
 		row, ok := asMap(rawRow)
 		if !ok {
-			c.rulef("scenario-db", "%s: %s[%d] must be an object", where, path, i)
+			errs = append(errs, fmt.Sprintf("%s: %s[%d] must be an object", where, path, i))
 			continue
 		}
 		if changed {
 			key, _ := asMap(row["key"])
 			set, _ := asMap(row["set"])
 			if len(key) == 0 || len(set) == 0 {
-				c.rulef("scenario-db", "%s: %s[%d] requires non-empty key and set", where, path, i)
+				errs = append(errs, fmt.Sprintf("%s: %s[%d] requires non-empty key and set", where, path, i))
 				continue
 			}
-			c.checkScenarioColumns(where, path, table, key, columns, i)
-			c.checkScenarioColumns(where, path, table, set, columns, i)
+			errs = append(errs, c.scenarioColumnErrors(where, path, table, key, columns, i)...)
+			errs = append(errs, c.scenarioColumnErrors(where, path, table, set, columns, i)...)
 			continue
 		}
-		c.checkScenarioColumns(where, path, table, row, columns, i)
+		errs = append(errs, c.scenarioColumnErrors(where, path, table, row, columns, i)...)
 	}
+	return errs
 }
 
-func (c *Checker) checkScenarioColumns(where, path, table string, row map[string]any, columns map[string]columnMeta, index int) {
+func (c *Checker) scenarioColumnErrors(where, path, table string, row map[string]any, columns map[string]columnMeta, index int) []string {
 	if columns == nil {
-		return
+		return nil
 	}
+	var errs []string
 	for name := range row {
 		if _, ok := columns[name]; !ok {
-			c.rulef("scenario-db", "%s: %s[%d] uses unknown column %s.%s", where, path, index, table, name)
+			errs = append(errs, fmt.Sprintf("%s: %s[%d] uses unknown column %s.%s", where, path, index, table, name))
 		}
 	}
+	return errs
 }
 
 // roleIDs 读取 platform.security.roles 的 code 集合。
@@ -212,4 +492,14 @@ func (c *Checker) roleIDs() map[string]bool {
 		}
 	}
 	return out
+}
+
+// routeExists 判断 feature.routes.* 是否存在。
+func (c *Checker) routeExists(routeID string) bool {
+	return c.routeIDSet[routeID]
+}
+
+// pathParams 返回 route path 中的 :param 集合。
+func pathParams(routeID string, paths map[string]string) map[string]bool {
+	return pathTemplateParams(paths[routeID])
 }

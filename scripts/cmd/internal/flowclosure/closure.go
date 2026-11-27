@@ -1,0 +1,517 @@
+// Package flowclosure 把 feature.flows 的 kind 展开为完整调用闭包。
+//
+// 只生成、不反写：源仍是 flows / pages / HTTP / services / queries。
+package flowclosure
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"gopkg.in/yaml.v3"
+)
+
+type Doc struct {
+	SchemaVersion int    `yaml:"schema_version"`
+	GeneratedFrom string `yaml:"generated_from"`
+	Flows         []Flow `yaml:"flows"`
+}
+
+type Flow struct {
+	ID      string   `yaml:"id"`
+	Summary string   `yaml:"summary"`
+	Journey []string `yaml:"journey"`
+	Kinds   []Kind   `yaml:"kinds"`
+}
+
+type Kind struct {
+	ID       string    `yaml:"id"`
+	Summary  string    `yaml:"summary"`
+	Position int       `yaml:"position"`
+	Triggers []Trigger `yaml:"triggers,omitempty"`
+	APIs     []API     `yaml:"apis"`
+	Services []Service `yaml:"services"`
+	Rules    []Rule    `yaml:"rules,omitempty"`
+}
+
+type Trigger struct {
+	Page    string  `yaml:"page"`
+	Action  string  `yaml:"action"`
+	Calls   []Call  `yaml:"calls"`
+	Effects Effects `yaml:"effects,omitempty"`
+}
+
+type Call struct {
+	Capability string  `yaml:"capability"`
+	Operation  string  `yaml:"operation"`
+	Params     []Param `yaml:"params,omitempty"`
+}
+
+type Param struct {
+	Name     string `yaml:"name"`
+	From     string `yaml:"from"`
+	Required bool   `yaml:"required,omitempty"`
+	Optional bool   `yaml:"optional,omitempty"`
+	Type     string `yaml:"type,omitempty"`
+}
+
+type Effects struct {
+	OnSuccess   string    `yaml:"on_success,omitempty"`
+	SuccessUI   string    `yaml:"success_ui,omitempty"`
+	Invalidates []string  `yaml:"invalidates,omitempty"`
+	OnError     []ErrorUI `yaml:"on_error,omitempty"`
+}
+
+type ErrorUI struct {
+	Error string `yaml:"error"`
+	UI    string `yaml:"ui"`
+}
+
+type API struct {
+	ID      string `yaml:"id"`
+	Method  string `yaml:"method"`
+	Path    string `yaml:"path"`
+	Service string `yaml:"service"`
+}
+
+type Service struct {
+	ID         string   `yaml:"id"`
+	Calls      []string `yaml:"calls,omitempty"`
+	Rules      []string `yaml:"rules,omitempty"`
+	Queries    []Query  `yaml:"queries,omitempty"`
+	Events     []string `yaml:"events,omitempty"`
+	Lifecycles []string `yaml:"lifecycles,omitempty"`
+	Errors     []string `yaml:"errors,omitempty"`
+}
+
+type Query struct {
+	ID     string   `yaml:"id"`
+	Tables []string `yaml:"tables,omitempty"`
+	Writes []string `yaml:"writes,omitempty"`
+}
+
+type Rule struct {
+	ID            string   `yaml:"id"`
+	Kind          string   `yaml:"kind"`
+	Summary       string   `yaml:"summary"`
+	Errors        []string `yaml:"errors,omitempty"`
+	ImplementedBy []string `yaml:"implemented_by"`
+}
+
+type index struct {
+	pages    map[string]map[string]any
+	httpOps  map[string]API
+	services map[string]map[string]any
+	queries  map[string]Query
+}
+
+func Build(root string) (*Doc, error) {
+	idx, err := loadIndex(root)
+	if err != nil {
+		return nil, err
+	}
+	files, err := filepath.Glob(filepath.Join(root, "contracts/features/flows/*.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(files)
+	doc := &Doc{SchemaVersion: 1, GeneratedFrom: "contracts/features/flows"}
+	for _, file := range files {
+		flowDoc, err := loadYAML(file)
+		if err != nil {
+			return nil, err
+		}
+		flowID := stringValue(flowDoc["id"])
+		if flowID == "" {
+			continue
+		}
+		flow := Flow{ID: flowID, Summary: stringValue(flowDoc["summary"]), Journey: stringList(flowDoc["journey"])}
+		rules := map[string]map[string]any{}
+		for _, raw := range asList(flowDoc["rules"]) {
+			item := asMap(raw)
+			if id := stringValue(item["id"]); id != "" {
+				rules[id] = item
+			}
+		}
+		position := map[string]int{}
+		for i, id := range flow.Journey {
+			position[id] = i + 1
+		}
+		for _, raw := range asList(flowDoc["kinds"]) {
+			kindDoc := asMap(raw)
+			kind := Kind{
+				ID:       stringValue(kindDoc["id"]),
+				Summary:  stringValue(kindDoc["summary"]),
+				Position: position[stringValue(kindDoc["id"])],
+			}
+			if kind.ID == "" {
+				continue
+			}
+			for _, rawUI := range asList(kindDoc["ui"]) {
+				ui := asMap(rawUI)
+				pageID := stringValue(ui["page"])
+				actionName := stringValue(ui["action"])
+				trigger := Trigger{Page: pageID, Action: actionName}
+				action := actionDoc(idx, pageID, actionName)
+				for _, rawCall := range asList(action["calls"]) {
+					callDoc := asMap(rawCall)
+					trigger.Calls = append(trigger.Calls, Call{
+						Capability: stringValue(callDoc["capability"]),
+						Operation:  stringValue(callDoc["operation"]),
+						Params:     paramList(callDoc["params"]),
+					})
+				}
+				trigger.Effects = Effects{
+					OnSuccess:   stringValue(action["on_success"]),
+					SuccessUI:   stringValue(action["success_ui"]),
+					Invalidates: stringList(action["invalidates"]),
+				}
+				for _, rawErr := range asList(action["on_error"]) {
+					e := asMap(rawErr)
+					trigger.Effects.OnError = append(trigger.Effects.OnError, ErrorUI{
+						Error: stringValue(e["error"]),
+						UI:    stringValue(e["ui"]),
+					})
+				}
+				kind.Triggers = append(kind.Triggers, trigger)
+			}
+			for _, opID := range stringList(kindDoc["api"]) {
+				if op, ok := idx.httpOps[opID]; ok {
+					kind.APIs = append(kind.APIs, op)
+				}
+			}
+			kind.Services = serviceClosure(idx, kind.APIs)
+			for _, ruleID := range stringList(kindDoc["rules"]) {
+				ruleDoc := rules[ruleID]
+				if ruleDoc == nil {
+					continue
+				}
+				kind.Rules = append(kind.Rules, Rule{
+					ID:            ruleID,
+					Kind:          stringValue(ruleDoc["kind"]),
+					Summary:       stringValue(ruleDoc["summary"]),
+					Errors:        stringList(ruleDoc["errors"]),
+					ImplementedBy: stringList(ruleDoc["implemented_by"]),
+				})
+			}
+			flow.Kinds = append(flow.Kinds, kind)
+		}
+		sort.SliceStable(flow.Kinds, func(i, j int) bool { return flow.Kinds[i].Position < flow.Kinds[j].Position })
+		doc.Flows = append(doc.Flows, flow)
+	}
+	return doc, nil
+}
+
+func loadIndex(root string) (*index, error) {
+	idx := &index{
+		pages:    map[string]map[string]any{},
+		httpOps:  map[string]API{},
+		services: map[string]map[string]any{},
+		queries:  map[string]Query{},
+	}
+	for _, file := range glob(root, "contracts/features/pages/*.yaml") {
+		doc, err := loadYAML(file)
+		if err != nil {
+			return nil, err
+		}
+		if id := stringValue(doc["id"]); id != "" {
+			idx.pages[id] = doc
+		}
+	}
+	for _, file := range glob(root, "contracts/capabilities/protocols/http/*.yaml") {
+		doc, err := loadYAML(file)
+		if err != nil {
+			return nil, err
+		}
+		mountPath := stringValue(asMap(doc["mount"])["path"])
+		for path, rawItem := range asMap(doc["paths"]) {
+			for method, rawOp := range asMap(rawItem) {
+				op := asMap(rawOp)
+				id := stringValue(op["id"])
+				if id == "" {
+					continue
+				}
+				idx.httpOps[id] = API{
+					ID:      id,
+					Method:  strings.ToUpper(method),
+					Path:    joinPath(mountPath, path),
+					Service: stringValue(op["service"]),
+				}
+			}
+		}
+	}
+	for _, file := range glob(root, "contracts/capabilities/services/*.yaml") {
+		doc, err := loadYAML(file)
+		if err != nil {
+			return nil, err
+		}
+		fileID := stringValue(doc["id"])
+		for _, raw := range asList(doc["services"]) {
+			item := asMap(raw)
+			name := stringValue(item["name"])
+			if fileID != "" && name != "" {
+				idx.services[fileID+"."+name] = item
+			}
+		}
+	}
+	for _, file := range glob(root, "contracts/data/queries/*.yaml") {
+		doc, err := loadYAML(file)
+		if err != nil {
+			return nil, err
+		}
+		fileID := stringValue(doc["id"])
+		for _, raw := range asList(doc["queries"]) {
+			item := asMap(raw)
+			name := stringValue(item["name"])
+			if fileID == "" || name == "" {
+				continue
+			}
+			q := Query{ID: fileID + "." + contractspec.SnakeCase(name)}
+			for _, rawTable := range asList(item["tables"]) {
+				table := asMap(rawTable)
+				id := stringValue(table["table"])
+				if id == "" {
+					continue
+				}
+				q.Tables = append(q.Tables, id)
+				if write, _ := table["write"].(bool); write {
+					q.Writes = append(q.Writes, id)
+				}
+			}
+			idx.queries[q.ID] = q
+		}
+	}
+	return idx, nil
+}
+
+func actionDoc(idx *index, pageID, action string) map[string]any {
+	page := idx.pages[pageID]
+	if page == nil {
+		return nil
+	}
+	return asMap(asMap(page["actions"])[action])
+}
+
+func serviceClosure(idx *index, apis []API) []Service {
+	roots := map[string]bool{}
+	for _, api := range apis {
+		if api.Service != "" {
+			roots[api.Service] = true
+		}
+	}
+	seen := map[string]bool{}
+	var visit func(string)
+	visit = func(serviceID string) {
+		if serviceID == "" || seen[serviceID] {
+			return
+		}
+		seen[serviceID] = true
+		item := idx.services[serviceID]
+		for _, ref := range stringList(item["services"]) {
+			visit(ref)
+		}
+		for _, raw := range asList(item["steps"]) {
+			step := asMap(raw)
+			if ref := stringValue(step["service"]); ref != "" {
+				visit(ref)
+			}
+			for _, ref := range stringList(step["services"]) {
+				visit(ref)
+			}
+		}
+	}
+	for id := range roots {
+		visit(id)
+	}
+	ids := make([]string, 0, len(seen))
+	for id := range seen {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	out := make([]Service, 0, len(ids))
+	for _, id := range ids {
+		item := idx.services[id]
+		svc := Service{ID: id}
+		querySeen := map[string]bool{}
+		eventSeen := map[string]bool{}
+		lifecycleSeen := map[string]bool{}
+		errorSeen := map[string]bool{}
+		ruleSeen := map[string]bool{}
+		for _, raw := range asList(item["steps"]) {
+			step := asMap(raw)
+			kind := stringValue(step["kind"])
+			switch kind {
+			case "logic", "when":
+				for _, rawRule := range asList(step["rules"]) {
+					rule := asMap(rawRule)
+					if id := stringValue(rule["rule"]); id != "" {
+						ruleSeen[id] = true
+					}
+				}
+			case "query":
+				if qid := stringValue(step["query"]); qid != "" {
+					querySeen[qid] = true
+				}
+				for _, rawQ := range asList(step["queries"]) {
+					q := asMap(rawQ)
+					if qid := stringValue(q["ref"]); qid != "" {
+						querySeen[qid] = true
+					}
+				}
+			case "service":
+				if ref := stringValue(step["service"]); ref != "" {
+					svc.Calls = append(svc.Calls, ref)
+				}
+			}
+			for _, ref := range stringList(step["services"]) {
+				svc.Calls = append(svc.Calls, ref)
+			}
+			for _, rawEvent := range asList(step["events"]) {
+				e := asMap(rawEvent)
+				if id := stringValue(e["ref"]); id != "" {
+					eventSeen[id] = true
+				}
+			}
+			for _, rawLifecycle := range asList(step["lifecycles"]) {
+				if id := stringValue(rawLifecycle); id != "" {
+					lifecycleSeen[id] = true
+				}
+			}
+			for _, rawErr := range asList(step["errors"]) {
+				if code := stringValue(rawErr); code != "" {
+					errorSeen[code] = true
+				}
+			}
+		}
+		for qid := range querySeen {
+			if q, ok := idx.queries[qid]; ok {
+				svc.Queries = append(svc.Queries, q)
+			}
+		}
+		sort.Slice(svc.Queries, func(i, j int) bool { return svc.Queries[i].ID < svc.Queries[j].ID })
+		svc.Rules = sortedKeys(ruleSeen)
+		svc.Events = sortedKeys(eventSeen)
+		svc.Lifecycles = sortedKeys(lifecycleSeen)
+		svc.Errors = sortedKeys(errorSeen)
+		svc.Calls = uniqueSorted(svc.Calls)
+		out = append(out, svc)
+	}
+	return out
+}
+
+func paramList(raw any) []Param {
+	var out []Param
+	for name, rawParam := range asMap(raw) {
+		param := asMap(rawParam)
+		out = append(out, Param{
+			Name:     name,
+			From:     stringValue(param["from"]),
+			Required: boolValue(param["required"]),
+			Optional: boolValue(param["optional"]),
+			Type:     stringValue(param["type"]),
+		})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
+func loadYAML(path string) (map[string]any, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var raw any
+	if err := yaml.Unmarshal(b, &raw); err != nil {
+		return nil, err
+	}
+	m, ok := normalizeKeys(raw).(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("%s: top-level map required", path)
+	}
+	return m, nil
+}
+
+func normalizeKeys(v any) any {
+	switch value := v.(type) {
+	case map[string]any:
+		for k, child := range value {
+			value[k] = normalizeKeys(child)
+		}
+		return value
+	case map[any]any:
+		out := map[string]any{}
+		for k, child := range value {
+			out[fmt.Sprint(k)] = normalizeKeys(child)
+		}
+		return out
+	case []any:
+		for i, child := range value {
+			value[i] = normalizeKeys(child)
+		}
+		return value
+	}
+	return v
+}
+
+func asMap(v any) map[string]any {
+	m, _ := v.(map[string]any)
+	return m
+}
+
+func asList(v any) []any {
+	l, _ := v.([]any)
+	return l
+}
+
+func stringValue(v any) string {
+	s, _ := v.(string)
+	return s
+}
+
+func boolValue(v any) bool {
+	b, _ := v.(bool)
+	return b
+}
+
+func stringList(v any) []string {
+	out := []string{}
+	for _, raw := range asList(v) {
+		if s, ok := raw.(string); ok && s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func sortedKeys(set map[string]bool) []string {
+	out := make([]string, 0, len(set))
+	for key := range set {
+		out = append(out, key)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func uniqueSorted(values []string) []string {
+	set := map[string]bool{}
+	for _, value := range values {
+		set[value] = true
+	}
+	return sortedKeys(set)
+}
+
+func joinPath(prefix, path string) string {
+	if prefix == "" || prefix == "/" {
+		return path
+	}
+	return strings.TrimRight(prefix, "/") + "/" + strings.TrimLeft(path, "/")
+}
+
+func glob(root, pattern string) []string {
+	files, _ := filepath.Glob(filepath.Join(root, pattern))
+	sort.Strings(files)
+	return files
+}

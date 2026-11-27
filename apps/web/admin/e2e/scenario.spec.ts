@@ -1,0 +1,153 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+import {
+  loadPageManifest,
+  loadPageRoutes,
+  loadRoutes,
+  pageName,
+  routePath,
+  stepInput,
+  stepPathParams,
+  stepRow,
+  stepThen,
+  type DBExpect,
+} from './manifest'
+import { PageDB, type Diff } from './db'
+import { actionTestId, elementTestId, fieldTestId, rowKeyValue, rowTestId, stateTestId } from '../src/shared/testing/testid'
+
+const manifest = loadPageManifest()
+const routes = loadRoutes()
+const pageRoutes = loadPageRoutes()
+const enabled = process.env.E2E_PAGES_READY === '1'
+const databaseURL = process.env.ACCEPTANCE_DATABASE_URL ?? ''
+const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:5173'
+
+test.describe.configure({ mode: 'serial' })
+
+if (!enabled || !databaseURL) {
+  test('page scenarios skipped', () => {
+    test.skip(true, '前端页面未实现或缺少 ACCEPTANCE_DATABASE_URL；设置 E2E_PAGES_READY=1 后启用')
+  })
+} else {
+  for (const scenario of manifest.scenarios) {
+    test(scenario.id, async ({ page }) => {
+    const db = new PageDB(databaseURL)
+    await db.connect()
+    try {
+      await page.context().setExtraHTTPHeaders(acceptanceHeaders(scenario))
+      await db.reset()
+      await db.seed(scenario.given.db)
+      const tables = db.allTables()
+      let before = await db.snapshot(tables)
+      for (const step of scenario.steps) {
+        const name = pageName(step.page)
+        const routeID = pageRoutes[step.page]
+        if (!routeID) {
+          throw new Error(`page ${step.page} has no route`)
+        }
+        await page.goto(routePath(routeID, stepPathParams(step), routes))
+        const then = stepThen(step)
+        const row = stepRow(step)
+        let scope: Page | Locator = page
+        if (row) {
+          const rowLocator = page.getByTestId(rowTestId(name, row.table, rowKeyValue(row.key)))
+          await expect(rowLocator).toBeVisible()
+          scope = rowLocator
+        }
+        for (const [field, value] of Object.entries(stepInput(step))) {
+          const locator = scope.getByTestId(fieldTestId(name, field))
+          await fill(locator, value)
+        }
+        await scope.getByTestId(actionTestId(name, step.action)).click()
+        await page.waitForLoadState('networkidle')
+
+        if (then.route) {
+          await expect(page).toHaveURL(routeRegex(then.route))
+        }
+        if (then.state) {
+          await expect(page.getByTestId(stateTestId(name, then.state))).toBeVisible()
+        }
+        for (const id of then.visible ?? []) {
+          await expect(page.getByTestId(elementTestId(name, id))).toBeVisible()
+        }
+        for (const id of then.hidden ?? []) {
+          await expect(page.getByTestId(elementTestId(name, id))).toBeHidden()
+        }
+        if (then.events?.length) {
+          test.info().annotations.push({ type: 'events-unverified', description: then.events.join(', ') })
+        }
+        before = await waitForDB(db, before, tables, then.db)
+        }
+      } finally {
+        await db.close()
+      }
+    })
+  }
+}
+
+function acceptanceHeaders(scenario: (typeof manifest.scenarios)[number]): Record<string, string> {
+  const headers: Record<string, string> = {
+    'X-Acceptance-Clock': scenario.given.clock,
+    'X-Acceptance-Id-Seq': (scenario.given.id_seq ?? []).join(','),
+    'X-Acceptance-Anonymous': String(scenario.actor.anonymous),
+  }
+  if (scenario.actor.role) {
+    headers['X-Acceptance-Role'] = scenario.actor.role
+  }
+  if (scenario.actor.permissions?.length) {
+    headers['X-Acceptance-Permissions'] = scenario.actor.permissions.join(',')
+  }
+  return headers
+}
+
+async function fill(locator: Locator, value: unknown) {
+  const tag = await locator.evaluate((el: Element) => el.tagName.toLowerCase())
+  if (tag === 'select') {
+    await locator.selectOption(String(value))
+    return
+  }
+  const type = await locator.getAttribute('type')
+  if (tag === 'input' && type === 'checkbox') {
+    if (value) await locator.check()
+    else await locator.uncheck()
+    return
+  }
+  try {
+    await locator.fill(String(value ?? ''))
+  } catch {
+    await locator.evaluate((el: HTMLInputElement, v: string) => {
+      el.value = v
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    }, String(value ?? ''))
+  }
+}
+
+function routeRegex(routeID: string): RegExp {
+  const path = routes[routeID]
+  if (!path) throw new Error(`unknown route ${routeID}`)
+  const escaped = path
+    .split('/')
+    .map(segment => (segment.startsWith(':') ? '[^/]+' : escapeRegExp(segment)))
+    .join('/')
+  return new RegExp(`^${escapeRegExp(new URL(baseURL).origin)}${escaped}$`)
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+async function waitForDB(
+  db: PageDB,
+  before: Record<string, Array<Record<string, unknown>>>,
+  tables: string[],
+  want: DBExpect,
+): Promise<Record<string, Array<Record<string, unknown>>>> {
+  await expect
+    .poll(async () => {
+      const after = await db.snapshot(tables)
+      const diff: Diff = await db.diff(before, after)
+      return db.assertDB(diff, want).join('; ')
+    }, { timeout: 15_000 })
+    .toBe('')
+  return db.snapshot(tables)
+}

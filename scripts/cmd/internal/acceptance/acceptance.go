@@ -1,0 +1,635 @@
+// Package acceptance 是 scenario.http 的验收执行器。
+//
+// 依赖注入：HTTP 客户端与数据库快照/种子由调用方提供，便于单测；
+// CLI 用 pgx 接真实 PG。执行器只做：构造请求、记录响应、比较持久数据差异。
+package acceptance
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"reflect"
+	"sort"
+	"strings"
+	"time"
+
+	"gopkg.in/yaml.v3"
+)
+
+type Manifest struct {
+	Scenarios []Scenario `yaml:"scenarios"`
+}
+
+type Scenario struct {
+	ID    string `yaml:"id"`
+	Flow  string `yaml:"flow"`
+	Actor Actor  `yaml:"actor"`
+	Given Given  `yaml:"given"`
+	Steps []Step `yaml:"steps"`
+}
+
+type Actor struct {
+	Anonymous   bool     `yaml:"anonymous"`
+	Role        string   `yaml:"role"`
+	Permissions []string `yaml:"permissions"`
+}
+
+type Given struct {
+	Clock string                      `yaml:"clock"`
+	IDSeq []int64                     `yaml:"id_seq"`
+	DB    map[string][]map[string]any `yaml:"db"`
+}
+
+type Step struct {
+	ID        string
+	Kind      string
+	Operation string
+	Rules     []string
+	HTTP      HTTPInfo
+	When      When
+	Then      Then
+}
+
+type HTTPInfo struct {
+	Method  string `yaml:"method"`
+	Path    string `yaml:"path"`
+	Service string `yaml:"service"`
+}
+
+type When struct {
+	Path    map[string]any
+	Query   map[string]any
+	Headers map[string]any
+	Body    any
+}
+
+type Then struct {
+	Response Response
+	DB       DBExpect
+	Events   []string
+}
+
+type Response struct {
+	Status  int
+	Headers map[string]any
+	Body    any
+}
+
+type DBExpect struct {
+	Added     map[string][]map[string]any `yaml:"added"`
+	Changed   map[string][]map[string]any `yaml:"changed"`
+	Removed   map[string][]map[string]any `yaml:"removed"`
+	Unchanged string                      `yaml:"unchanged"`
+}
+
+type ChangedRow struct {
+	Table string
+	Key   map[string]any
+	Set   map[string]any
+}
+
+type Diff struct {
+	Added   map[string][]map[string]any
+	Changed map[string][]ChangedRow
+	Removed map[string][]map[string]any
+}
+
+type Doer interface {
+	Do(*http.Request) (*http.Response, error)
+}
+
+type Store interface {
+	Reset(ctx context.Context) error
+	Seed(ctx context.Context, rows map[string][]map[string]any) error
+	Snapshot(ctx context.Context, tables []string) (map[string][]map[string]any, error)
+}
+
+type Runner struct {
+	BaseURL string
+	Client  Doer
+	Store   Store
+	// Tables 为空时只快照场景涉及的表；CLI 传 AllTables() 做整库 diff。
+	Tables []string
+}
+
+type Report struct {
+	Scenarios []ScenarioReport
+}
+
+type ScenarioReport struct {
+	ID    string
+	Flow  string
+	Steps []StepReport
+	Err   error
+}
+
+type StepReport struct {
+	StepID     string
+	Kind       string
+	Operation  string
+	Status     int
+	WantStatus int
+	Errors     []string
+	Warnings   []string
+	Diff       Diff
+}
+
+func (r Report) OK() bool {
+	for _, sc := range r.Scenarios {
+		if sc.Err != nil {
+			return false
+		}
+		for _, step := range sc.Steps {
+			if len(step.Errors) > 0 {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// RunAll 为每个场景重置数据库、灌入 given、逐步执行并断言。
+func (r *Runner) RunAll(ctx context.Context, manifest Manifest) (Report, error) {
+	report := Report{}
+	for _, scenario := range manifest.Scenarios {
+		scReport := r.RunScenario(ctx, scenario)
+		report.Scenarios = append(report.Scenarios, scReport)
+		if scReport.Err != nil {
+			return report, scReport.Err
+		}
+	}
+	return report, nil
+}
+
+func (r *Runner) RunScenario(ctx context.Context, scenario Scenario) ScenarioReport {
+	report := ScenarioReport{ID: scenario.ID, Flow: scenario.Flow}
+	if r.Client == nil || r.Store == nil {
+		report.Err = fmt.Errorf("runner requires HTTP client and store")
+		return report
+	}
+	if err := r.Store.Reset(ctx); err != nil {
+		report.Err = fmt.Errorf("reset: %w", err)
+		return report
+	}
+	if err := r.Store.Seed(ctx, scenario.Given.DB); err != nil {
+		report.Err = fmt.Errorf("seed: %w", err)
+		return report
+	}
+	tables := r.Tables
+	if len(tables) == 0 {
+		tables = scenarioTables(scenario)
+	}
+	before, err := r.Store.Snapshot(ctx, tables)
+	if err != nil {
+		report.Err = fmt.Errorf("snapshot: %w", err)
+		return report
+	}
+	for _, step := range scenario.Steps {
+		stepReport := StepReport{
+			StepID:     step.ID,
+			Kind:       step.Kind,
+			Operation:  step.Operation,
+			WantStatus: step.Then.Response.Status,
+		}
+		req, err := r.BuildRequest(ctx, scenario, step)
+		if err != nil {
+			stepReport.Errors = append(stepReport.Errors, err.Error())
+			report.Steps = append(report.Steps, stepReport)
+			continue
+		}
+		resp, err := r.Client.Do(req)
+		if err != nil {
+			stepReport.Errors = append(stepReport.Errors, "request: "+err.Error())
+			report.Steps = append(report.Steps, stepReport)
+			continue
+		}
+		body, readErr := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if readErr != nil {
+			stepReport.Errors = append(stepReport.Errors, "read body: "+readErr.Error())
+		}
+		stepReport.Status = resp.StatusCode
+		if resp.StatusCode != step.Then.Response.Status {
+			stepReport.Errors = append(stepReport.Errors, fmt.Sprintf("status = %d, want %d", resp.StatusCode, step.Then.Response.Status))
+		}
+		for name, want := range step.Then.Response.Headers {
+			if got := resp.Header.Get(name); fmt.Sprint(want) != got {
+				stepReport.Errors = append(stepReport.Errors, fmt.Sprintf("header %s = %q, want %v", name, got, want))
+			}
+		}
+		if hasValue(step.Then.Response.Body) {
+			var actual any
+			if len(body) == 0 {
+				stepReport.Errors = append(stepReport.Errors, "response body is empty")
+			} else if err := json.Unmarshal(body, &actual); err != nil {
+				stepReport.Errors = append(stepReport.Errors, "response body is not JSON: "+err.Error())
+			} else if !equalJSON(actual, step.Then.Response.Body) {
+				stepReport.Errors = append(stepReport.Errors, fmt.Sprintf("response body mismatch: got %s", string(body)))
+			}
+		}
+		after, err := r.Store.Snapshot(ctx, tables)
+		if err != nil {
+			stepReport.Errors = append(stepReport.Errors, "snapshot: "+err.Error())
+			report.Steps = append(report.Steps, stepReport)
+			continue
+		}
+		diff := DiffSnapshots(before, after)
+		stepReport.Diff = diff
+		stepReport.Errors = append(stepReport.Errors, assertDB(diff, step.Then.DB)...)
+		if len(step.Then.Events) > 0 {
+			stepReport.Warnings = append(stepReport.Warnings, fmt.Sprintf("events %v are not observable by this runner", step.Then.Events))
+		}
+		before = after
+		report.Steps = append(report.Steps, stepReport)
+	}
+	return report
+}
+
+func (r *Runner) BuildRequest(ctx context.Context, scenario Scenario, step Step) (*http.Request, error) {
+	path := step.HTTP.Path
+	for name, value := range step.When.Path {
+		path = strings.ReplaceAll(path, "{"+name+"}", url.PathEscape(fmt.Sprint(value)))
+	}
+	u, err := url.Parse(strings.TrimRight(r.BaseURL, "/") + path)
+	if err != nil {
+		return nil, fmt.Errorf("url: %w", err)
+	}
+	q := u.Query()
+	for name, value := range step.When.Query {
+		q.Set(name, fmt.Sprint(value))
+	}
+	u.RawQuery = q.Encode()
+	var body io.Reader
+	if step.When.Body != nil {
+		b, err := json.Marshal(step.When.Body)
+		if err != nil {
+			return nil, fmt.Errorf("body: %w", err)
+		}
+		body = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(ctx, strings.ToUpper(step.HTTP.Method), u.String(), body)
+	if err != nil {
+		return nil, err
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	for name, value := range step.When.Headers {
+		req.Header.Set(name, fmt.Sprint(value))
+	}
+	req.Header.Set("X-Acceptance-Clock", scenario.Given.Clock)
+	req.Header.Set("X-Acceptance-Id-Seq", joinInts(scenario.Given.IDSeq))
+	req.Header.Set("X-Acceptance-Anonymous", fmt.Sprint(scenario.Actor.Anonymous))
+	if scenario.Actor.Role != "" {
+		req.Header.Set("X-Acceptance-Role", scenario.Actor.Role)
+	}
+	if len(scenario.Actor.Permissions) > 0 {
+		req.Header.Set("X-Acceptance-Permissions", strings.Join(scenario.Actor.Permissions, ","))
+	}
+	return req, nil
+}
+
+// DiffSnapshots 按主键 id 计算三张表的增删改。
+func DiffSnapshots(before, after map[string][]map[string]any) Diff {
+	out := Diff{Added: map[string][]map[string]any{}, Changed: map[string][]ChangedRow{}, Removed: map[string][]map[string]any{}}
+	seen := map[string]bool{}
+	for table := range before {
+		seen[table] = true
+	}
+	for table := range after {
+		seen[table] = true
+	}
+	for table := range seen {
+		b := rowsByKey(before[table])
+		a := rowsByKey(after[table])
+		for key, row := range a {
+			old, ok := b[key]
+			if !ok {
+				out.Added[table] = append(out.Added[table], row)
+				continue
+			}
+			if set := changedSet(old, row); len(set) > 0 {
+				out.Changed[table] = append(out.Changed[table], ChangedRow{Table: table, Key: parseKey(key), Set: set})
+			}
+		}
+		for key, row := range b {
+			if _, ok := a[key]; !ok {
+				out.Removed[table] = append(out.Removed[table], row)
+			}
+		}
+		sortRows(out.Added[table])
+		sortRows(out.Removed[table])
+		sortChanged(out.Changed[table])
+	}
+	return out
+}
+
+func assertDB(diff Diff, want DBExpect) []string {
+	var errs []string
+	if want.Unchanged != "strict" {
+		errs = append(errs, "then.db.unchanged must be strict")
+	}
+	if got := canonicalRows(diff.Added); !reflect.DeepEqual(got, canonicalRows(want.Added)) {
+		errs = append(errs, fmt.Sprintf("db.added mismatch: got %v, want %v", diff.Added, want.Added))
+	}
+	if got := removedKeys(diff.Removed); !reflect.DeepEqual(got, removedKeys(want.Removed)) {
+		errs = append(errs, fmt.Sprintf("db.removed mismatch: got %v, want %v", diff.Removed, want.Removed))
+	}
+	if got := canonicalChanged(diff.Changed); !reflect.DeepEqual(got, canonicalChanged(expectChanged(want.Changed))) {
+		errs = append(errs, fmt.Sprintf("db.changed mismatch: got %v, want %v", diff.Changed, want.Changed))
+	}
+	return errs
+}
+
+func expectChanged(rows map[string][]map[string]any) map[string][]ChangedRow {
+	out := map[string][]ChangedRow{}
+	for table, items := range rows {
+		for _, item := range items {
+			key, _ := item["key"].(map[string]any)
+			set, _ := item["set"].(map[string]any)
+			out[table] = append(out[table], ChangedRow{Table: table, Key: key, Set: set})
+		}
+	}
+	return out
+}
+
+func rowsByKey(rows []map[string]any) map[string]map[string]any {
+	out := map[string]map[string]any{}
+	for _, row := range rows {
+		out[keyString(row)] = row
+	}
+	return out
+}
+
+func keyString(row map[string]any) string {
+	key := parseKey(row["id"])
+	return canonicalString(key)
+}
+
+func parseKey(v any) map[string]any {
+	if m, ok := v.(map[string]any); ok {
+		return m
+	}
+	return map[string]any{"id": v}
+}
+
+func changedSet(before, after map[string]any) map[string]any {
+	set := map[string]any{}
+	for key, value := range after {
+		if key == "id" {
+			continue
+		}
+		if !equalJSON(value, before[key]) {
+			set[key] = value
+		}
+	}
+	return set
+}
+
+func canonicalRows(rows map[string][]map[string]any) map[string][]string {
+	out := map[string][]string{}
+	for table, items := range rows {
+		for _, row := range items {
+			out[table] = append(out[table], canonicalString(row))
+		}
+		sort.Strings(out[table])
+	}
+	return out
+}
+
+func removedKeys(rows map[string][]map[string]any) map[string][]string {
+	out := map[string][]string{}
+	for table, items := range rows {
+		for _, row := range items {
+			key := row
+			if k, ok := row["key"].(map[string]any); ok {
+				key = k
+			}
+			out[table] = append(out[table], canonicalString(key))
+		}
+		sort.Strings(out[table])
+	}
+	return out
+}
+
+func canonicalChanged(rows map[string][]ChangedRow) map[string][]string {
+	out := map[string][]string{}
+	for table, items := range rows {
+		for _, item := range items {
+			out[table] = append(out[table], canonicalString(map[string]any{"key": item.Key, "set": item.Set}))
+		}
+		sort.Strings(out[table])
+	}
+	return out
+}
+
+func sortRows(rows []map[string]any) {
+	sort.Slice(rows, func(i, j int) bool { return keyString(rows[i]) < keyString(rows[j]) })
+}
+
+func sortChanged(rows []ChangedRow) {
+	sort.Slice(rows, func(i, j int) bool { return canonicalString(rows[i].Key) < canonicalString(rows[j].Key) })
+}
+
+func equalJSON(a, b any) bool {
+	return canonicalString(a) == canonicalString(b)
+}
+
+func canonicalString(v any) string {
+	b, err := json.Marshal(normalize(v))
+	if err != nil {
+		return fmt.Sprintf("%#v", v)
+	}
+	return string(b)
+}
+
+func normalize(v any) any {
+	switch value := v.(type) {
+	case time.Time:
+		return value.UTC().Format(time.RFC3339Nano)
+	case []byte:
+		return string(value)
+	case map[string]any:
+		out := map[string]any{}
+		for k, child := range value {
+			out[k] = normalize(child)
+		}
+		return out
+	case map[any]any:
+		out := map[string]any{}
+		for k, child := range value {
+			out[fmt.Sprint(k)] = normalize(child)
+		}
+		return out
+	case []any:
+		out := make([]any, len(value))
+		for i, child := range value {
+			out[i] = normalize(child)
+		}
+		return out
+	}
+	return v
+}
+
+func scenarioTables(scenario Scenario) []string {
+	set := map[string]bool{}
+	for table := range scenario.Given.DB {
+		set[table] = true
+	}
+	for _, step := range scenario.Steps {
+		for table := range step.Then.DB.Added {
+			set[table] = true
+		}
+		for table := range step.Then.DB.Changed {
+			set[table] = true
+		}
+		for table := range step.Then.DB.Removed {
+			set[table] = true
+		}
+	}
+	out := make([]string, 0, len(set))
+	for table := range set {
+		out = append(out, table)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func joinInts(values []int64) string {
+	parts := make([]string, len(values))
+	for i, value := range values {
+		parts[i] = fmt.Sprint(value)
+	}
+	return strings.Join(parts, ",")
+}
+
+// ParseManifest 解析 gen-scenarios 生成的 http.yaml。
+func ParseManifest(data []byte) (Manifest, error) {
+	var raw rawManifest
+	if err := yaml.Unmarshal(data, &raw); err != nil {
+		return Manifest{}, err
+	}
+	out := Manifest{}
+	for _, item := range raw.Scenarios {
+		sc := Scenario{ID: item.ID, Flow: item.Flow, Actor: item.Actor, Given: item.Given}
+		for _, rawStep := range item.Steps {
+			when := asMap(rawStep.Scenario["when"])
+			then := asMap(rawStep.Scenario["then"])
+			sc.Steps = append(sc.Steps, Step{
+				ID:        rawStep.ID,
+				Kind:      rawStep.Kind,
+				Operation: rawStep.Operation,
+				Rules:     rawStep.Rules,
+				HTTP:      rawStep.HTTP,
+				When: When{
+					Path:    asMap(when["path"]),
+					Query:   asMap(when["query"]),
+					Headers: asMap(when["headers"]),
+					Body:    when["body"],
+				},
+				Then: parseThen(then),
+			})
+		}
+		out.Scenarios = append(out.Scenarios, sc)
+	}
+	return out, nil
+}
+
+type rawManifest struct {
+	Scenarios []rawScenario `yaml:"scenarios"`
+}
+
+type rawScenario struct {
+	ID    string    `yaml:"id"`
+	Flow  string    `yaml:"flow"`
+	Actor Actor     `yaml:"actor"`
+	Given Given     `yaml:"given"`
+	Steps []rawStep `yaml:"steps"`
+}
+
+type rawStep struct {
+	ID        string         `yaml:"id"`
+	Kind      string         `yaml:"kind"`
+	Operation string         `yaml:"operation"`
+	Rules     []string       `yaml:"rules"`
+	HTTP      HTTPInfo       `yaml:"http"`
+	Scenario  map[string]any `yaml:"scenario"`
+}
+
+func parseThen(m map[string]any) Then {
+	response := asMap(m["response"])
+	db := asMap(m["db"])
+	return Then{
+		Response: Response{
+			Status:  intValue(response["status"]),
+			Headers: asMap(response["headers"]),
+			Body:    response["body"],
+		},
+		DB: DBExpect{
+			Added:     asRows(db["added"]),
+			Changed:   asRows(db["changed"]),
+			Removed:   asRows(db["removed"]),
+			Unchanged: stringValue(db["unchanged"]),
+		},
+		Events: stringList(m["events"]),
+	}
+}
+
+func asMap(v any) map[string]any {
+	m, _ := v.(map[string]any)
+	return m
+}
+
+func asRows(v any) map[string][]map[string]any {
+	out := map[string][]map[string]any{}
+	for table, raw := range asMap(v) {
+		rows := []map[string]any{}
+		for _, item := range asList(raw) {
+			if row, ok := item.(map[string]any); ok {
+				rows = append(rows, row)
+			}
+		}
+		out[table] = rows
+	}
+	return out
+}
+
+func asList(v any) []any {
+	l, _ := v.([]any)
+	return l
+}
+
+func stringValue(v any) string {
+	s, _ := v.(string)
+	return s
+}
+
+func intValue(v any) int {
+	switch n := v.(type) {
+	case int:
+		return n
+	case int64:
+		return int(n)
+	case float64:
+		return int(n)
+	}
+	return 0
+}
+
+func stringList(v any) []string {
+	out := []string{}
+	for _, raw := range asList(v) {
+		if s, ok := raw.(string); ok && s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func hasValue(v any) bool {
+	return v != nil
+}

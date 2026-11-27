@@ -130,7 +130,7 @@
 - [ ] `internal/composition/adminapi/handlers`（实现 StrictServerInterface）
 - [ ] `routes_test.go`：路由集合 == 契约集合 + 响应 schema 校验
 - [ ] 由 `features/**` 生成路由与页面骨架，补齐四态
-- [ ] Playwright 跑通 `scenario.http.account.create_success`
+- [ ] Playwright 跑通 `scenario.pages.account.create_success`（runner 已接入，待页面实现）
 
 #### P5 一致性闸门（详见附录 A）
 
@@ -142,6 +142,7 @@
 - [ ] 闸门 5：前端 client 方法覆盖断言
 - [ ] 闸门 6：禁止手改 `generated/`（文件头 + lint）
 - [ ] 闸门 7：禁止绕过 client 直连（`no-restricted-imports`）
+- [x] 验收执行器：`acceptance_http`（真实 PG + DB diff）与 Playwright（testid + DB diff）；真实执行待 API/页面
 
 #### P6 可选模块（默认非自动生成）
 
@@ -235,7 +236,11 @@ data/queries/*.yaml ──> (P2) queries/*.sql ──> sqlc
 capabilities/{lifecycles,events}/** + features/flows/** ──> (P2) 生命周期 / 流程 / 常量 / 测试骨架；invariant.assert 与 policy.decision.when 已由 rulesdsl 执行
 features/routes.yaml + features/pages/*.yaml ──> (P2) 前端路由/页面骨架（暂不生成 apps 代码）
 features/flows/*.yaml invariant.assert 与 policy.decision.when ──> rulesdsl（checker 解析 + 测试执行）
-features/** ──> (P2) 流程步骤 / 类型 / 校验函数
+features/scenarios/{http,pages}/*.yaml ──> gen-scenarios ──> generated/scenarios/{http,pages}.yaml（验收 runner 输入）
+features/flows/*.yaml ──> gen-flow-closure ──> generated/features/flow-closure.yaml（kind → 页面动作 → operation → service → rules/queries/tables）
+generated/scenarios/http.yaml ──> acceptance_http（真实 PG + HTTP）
+generated/scenarios/pages.yaml ──> Playwright runner（testid + 真实 PG）
+features/** ──> (P2) 业务 kind / 页面元素 / 类型 / 校验函数
 platform/** ──> (P2) 配置校验 / 常量 / CSS 变量
 
 结构化依赖 ──> 按需 graph + docs/contracts/generated/lineage.md

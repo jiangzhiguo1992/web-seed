@@ -821,19 +821,22 @@ type ruleFileScaffold struct {
 	SchemaVersion int                `yaml:"schema_version"`
 	Stability     string             `yaml:"stability"`
 	DoNot         []string           `yaml:"do_not"`
-	Scope         string             `yaml:"scope"`
-	Entry         string             `yaml:"entry,omitempty"`
-	Steps         []flowStepScaffold `yaml:"steps"`
+	Journey       []string           `yaml:"journey"`
+	Kinds         []flowKindScaffold `yaml:"kinds"`
 	Rules         []ruleScaffold     `yaml:"rules"`
 }
 
-type flowStepScaffold struct {
-	ID        string   `yaml:"id"`
-	Page      string   `yaml:"page"`
-	Action    string   `yaml:"action"`
-	Rules     []string `yaml:"rules"`
-	Next      string   `yaml:"next,omitempty"`
-	OnSuccess string   `yaml:"on_success,omitempty"`
+type flowKindScaffold struct {
+	ID      string           `yaml:"id"`
+	Summary string           `yaml:"summary"`
+	UI      []flowUIScaffold `yaml:"ui,omitempty"`
+	API     []string         `yaml:"api"`
+	Rules   []string         `yaml:"rules,omitempty"`
+}
+
+type flowUIScaffold struct {
+	Page   string `yaml:"page"`
+	Action string `yaml:"action"`
 }
 
 type ruleScaffold struct {
@@ -1069,12 +1072,17 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 	if !validName(name) || !validName(module) {
 		return nil, fmt.Errorf("RenderRule: invalid name/module")
 	}
-	if err := requireSupported(s.Fields, map[string]bool{"id": true, "summary": true, "owner_module": true, "schema_version": true, "stability": true, "do_not": true, "scope": true, "entry": true, "steps": true, "rules": true}, "feature.flows"); err != nil {
+	if err := requireSupported(s.Fields, map[string]bool{"id": true, "summary": true, "owner_module": true, "schema_version": true, "stability": true, "do_not": true, "journey": true, "kinds": true, "rules": true}, "feature.flows"); err != nil {
 		return nil, err
 	}
-	if f, ok := FindField(s.Fields, "steps"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "page": true, "action": true, "rules": true, "next": true, "on_success": true}, "feature.flows.steps"); err != nil {
+	if f, ok := FindField(s.Fields, "kinds"); ok {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "ui": true, "api": true, "rules": true}, "feature.flows.kinds"); err != nil {
 			return nil, err
+		}
+		if ui, ok := FindField(f.ItemFields, "ui"); ok {
+			if err := requireSupported(ui.ItemFields, map[string]bool{"page": true, "action": true}, "feature.flows.kinds.ui"); err != nil {
+				return nil, err
+			}
 		}
 	}
 	if f, ok := FindField(s.Fields, "rules"); ok {
@@ -1090,8 +1098,13 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		OwnerModule:   module,
-		Scope:         "api",
-		Steps:         []flowStepScaffold{},
+		Journey:       []string{"example"},
+		Kinds: []flowKindScaffold{{
+			ID:      "example",
+			Summary: "TODO: 业务操作",
+			API:     []string{"cap.protocols.http." + name + ".create"},
+			Rules:   []string{fileID + ".example"},
+		}},
 		Rules: []ruleScaffold{{
 			ID:      fileID + ".example",
 			Kind:    "policy",
@@ -1299,6 +1312,25 @@ type pageFileScaffold struct {
 	Page          string                 `yaml:"page"`
 	Route         any                    `yaml:"route"`
 	ViewStates    pageViewStatesScaffold `yaml:"view_states"`
+	Layout        []pageElementScaffold  `yaml:"layout"`
+	Copy          pageCopyScaffold       `yaml:"copy"`
+}
+
+type pageElementScaffold struct {
+	ID      string   `yaml:"id"`
+	Region  string   `yaml:"region"`
+	Kind    string   `yaml:"kind"`
+	Field   string   `yaml:"field,omitempty"`
+	Fields  []string `yaml:"fields,omitempty"`
+	Action  string   `yaml:"action,omitempty"`
+	Data    string   `yaml:"data,omitempty"`
+	Actions []string `yaml:"actions,omitempty"`
+	Source  string   `yaml:"source,omitempty"`
+}
+
+type pageCopyScaffold struct {
+	Title       string `yaml:"title"`
+	Description string `yaml:"description"`
 }
 
 type pageViewStatesScaffold struct {
@@ -1327,7 +1359,9 @@ func RenderPage(s *Schema, name, summary string) ([]byte, error) {
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "schema_version": true, "stability": true,
 		"do_not": true, "page": true, "route": true, "data": true,
-		"view_states": true, "actions": true,
+		"view_states": true, "actions": true, "fields": true, "filters": true,
+		"pagination": true, "layout": true, "empty_copy": true, "analytics": true,
+		"security": true, "copy": true,
 	}, "feature.pages"); err != nil {
 		return nil, err
 	}
@@ -1356,6 +1390,11 @@ func RenderPage(s *Schema, name, summary string) ([]byte, error) {
 			Error:     pageStateScaffold{When: "error != null"},
 			Forbidden: pageStateScaffold{When: "forbidden"},
 		},
+		Layout: []pageElementScaffold{
+			{ID: "title_copy", Region: "body", Kind: "copy", Field: "title"},
+			{ID: "description_copy", Region: "body", Kind: "copy", Field: "description"},
+		},
+		Copy: pageCopyScaffold{Title: "TODO: 页面标题", Description: "TODO: 页面说明"},
 	}
 	b, err := marshal2(doc)
 	if err != nil {

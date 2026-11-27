@@ -14,6 +14,7 @@ route: feature.routes.account_detail
 data:
   detail:
     capability: cap.services.account.get
+    operation: cap.protocols.http.account.get
     params:
       id: { from: route.params.id, type: _types.basics.id, required: true }
     cache:
@@ -36,40 +37,74 @@ view_states:
 
 actions:
   edit:
-    capability: cap.services.account.update
-    params:
-      id: { from: route.params.id, type: _types.basics.id, required: true }
-      nickname: { from: form.nickname, type: _types.basics.string, required: true }
+    calls:
+      - capability: cap.services.account.update
+        operation: cap.protocols.http.account.update
+        params:
+          id: { from: route.params.id, type: _types.basics.id, required: true }
+          nickname: { from: form.nickname, type: _types.basics.string, required: true }
     permission: platform.security.permissions.account_write
     available_when: { state_not: [ deleted ], rules: [ feature.flows.account.self_only ] }
     ui: "primary-button"
+    label: "保存"
+    on_error:
+      - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "panel" }
+      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
+      - { error: "platform.errors.ACCOUNT_NICKNAME_INVALID", ui: "field" }
+    pending: disable
   activate:
-    capability: cap.services.account.activate
-    params:
-      id: { from: route.params.id, type: _types.basics.id, required: true }
+    calls:
+      - capability: cap.services.account.activate
+        operation: cap.protocols.http.account.activate
+        params:
+          id: { from: route.params.id, type: _types.basics.id, required: true }
     permission: platform.security.permissions.account_write
     available_when: { transitions: [ cap.lifecycles.account.transitions.activate, cap.lifecycles.account.transitions.reactivate ] }
+    ui: "secondary-button"
+    label: "激活"
+    on_error:
+      - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "panel" }
+      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
+      - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
   suspend:
-    capability: cap.services.account.suspend
-    params:
-      id: { from: route.params.id, type: _types.basics.id, required: true }
-      reason: { from: form.reason, type: _types.basics.string, required: true }
+    calls:
+      - capability: cap.services.account.suspend
+        operation: cap.protocols.http.account.suspend
+        params:
+          id: { from: route.params.id, type: _types.basics.id, required: true }
+          reason: { from: form.reason, type: _types.basics.string, required: true }
     permission: platform.security.permissions.account_write
     available_when: { transition: cap.lifecycles.account.transitions.suspend }
+    ui: "secondary-button"
+    label: "封禁"
     confirm: true
+    on_error:
+      - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "panel" }
+      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
+      - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
   delete:
-    capability: cap.services.account.delete
-    params:
-      id: { from: route.params.id, type: _types.basics.id, required: true }
+    calls:
+      - capability: cap.services.account.delete
+        operation: cap.protocols.http.account.delete
+        params:
+          id: { from: route.params.id, type: _types.basics.id, required: true }
     permission: platform.security.permissions.account_delete
     available_when: { transition: cap.lifecycles.account.destroy }
+    ui: "danger-button"
+    label: "删除"
     confirm: true
     danger: true
+    on_success: "navigate(feature.routes.account_list)"
+    on_error:
+      - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "panel" }
+      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
+      - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
 
 fields:
   - name: number
     render: heading
   - name: nickname
+    widget: string
     render: text
   - name: user_id
     render: code
@@ -80,7 +115,21 @@ fields:
     render: relative_time
   - name: updated_at
     render: relative_time
+  - name: reason
+    widget: textarea
+    required: true
+    maxLength: 200
+    label: "封禁原因"
 
-transition_ui:
-  source: cap.lifecycles.account.transitions
-  rule: "只渲染 from 包含当前状态的按钮（含 destroy）；点击前调用 canTransition()"
+layout:
+  - { id: number_title, region: header, kind: field, field: number }
+  - { id: status_badge, region: header, kind: field, field: status }
+  - id: detail_fields
+    region: body
+    kind: detail
+    fields: [ nickname, user_id, created_at, updated_at ]
+    data: detail
+  - { id: edit_form, region: body, kind: form, fields: [ nickname ], action: edit, source: page }
+  - { id: suspend_form, region: body, kind: form, fields: [ reason ], action: suspend, source: page }
+  - { id: activate_btn, region: footer, kind: button, action: activate }
+  - { id: delete_btn, region: footer, kind: button, action: delete }

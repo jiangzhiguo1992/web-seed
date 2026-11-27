@@ -1,4 +1,4 @@
-# 页面契约；结构性引用由 checker 校验，UI/文案是软区。
+# 页面契约；数据源、元素布局、页面动作与协议绑定都是硬约束，文案与视觉是软区。
 
 id: meta.feature.pages
 contract: feature.pages
@@ -56,9 +56,10 @@ fields:
     type: _types.structures.map<_types.structures.object>
     required: false
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-    description: "数据源映射"
+    description: "查询数据源映射；每个 key 必须被布局元素消费"
     item_fields:
       - { name: capability, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "数据源 service ID" }
+      - { name: operation, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "读取该数据源的 HTTP operation；service 必须一致且本页必须在 used_by 中" }
       - name: params
         type: _types.structures.map<_types.structures.object>
         required: false
@@ -90,22 +91,29 @@ fields:
       - { name: ui, type: _types.basics.string, required: false, enum: &ui_variant [ skeleton-table, skeleton-detail, empty-state, error-panel, forbidden-panel, login-redirect, not_found_illustration, form, button_spinner, inline_alert, primary-button, secondary-button, danger-button, row-action, toast ], description: "UI 变体；必须在注册表内" }
       - { name: show, type: _types.basics.string, required: false, description: "展示字段" }
       - { name: note, type: _types.basics.string, required: false, description: "状态说明" }
-      - { name: action, type: _types.basics.string, required: false, description: "状态动作名" }
+      - { name: action, type: _types.basics.string, required: false, description: "状态动作名；必须在本页 actions 中声明" }
       - { name: retry, type: _types.basics.boolean, required: false, description: "是否可重试" }
 
   - name: actions
     type: _types.structures.map<_types.structures.object>
     required: false
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-    description: "动作映射"
+    description: "页面动作映射；每个动作必须被一个布局元素绑定"
     item_fields:
-      - { name: capability, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "调用的 service ID" }
-      - name: params
-        type: _types.structures.map<_types.structures.object>
+      - name: calls
+        type: _types.structures.list<_types.structures.object>
         required: false
-        key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-        description: "参数映射；key 必须是 service 参数或对象字段"
-        item_fields: *page_param
+        min_items: 1
+        description: "按顺序调用的 service/HTTP 对；省略表示纯前端导航动作"
+        item_fields:
+          - { name: capability, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "调用的 service ID" }
+          - { name: operation, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "该 service 对应的 HTTP operation；service 必须一致且本页必须在 used_by 中" }
+          - name: params
+            type: _types.structures.map<_types.structures.object>
+            required: false
+            key_patterns: [ '^[a-z][a-z0-9_]*$' ]
+            description: "参数映射；key 必须是 service 参数或对象字段"
+            item_fields: *page_param
       - { name: permission, type: _types.basics.string, required: false, pattern: '^platform\.security\.permissions\.[a-z][a-z0-9_]*$', description: "权限 ID" }
       - name: available_when
         type: _types.structures.object
@@ -115,7 +123,7 @@ fields:
           - { name: transition, type: _types.basics.string, required: false, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)$', description: "单个 lifecycle 动作引用" }
           - { name: transitions, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)$', description: "多个 lifecycle 动作引用" }
           - { name: state_not, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "排除的状态" }
-          - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "动作可用性依赖的流程规则；必须存在" }
+          - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "动作可用性依赖的流程规则；必须绑定到包含本页该动作的 kind" }
       - { name: ui, type: _types.basics.string, required: false, enum: *ui_variant, description: "UI 变体；必须在注册表内" }
       - { name: label, type: _types.basics.string, required: false, description: "按钮文案" }
       - { name: confirm, type: _types.basics.boolean, required: false, description: "是否二次确认" }
@@ -125,7 +133,7 @@ fields:
         type: _types.structures.list<_types.structures.object>
         required: false
         unique_key: error
-        description: "错误码到 UI 呈现的映射"
+        description: "错误码到 UI 呈现的映射；错误码必须属于某次 call 的 operation"
         item_fields:
           - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "错误码" }
           - { name: ui, type: _types.basics.string, required: true, enum: [ inline, toast, field, panel ], description: "错误呈现方式" }
@@ -136,10 +144,10 @@ fields:
   - name: fields
     type: _types.structures.list<_types.structures.object>
     required: false
-    description: "表单或展示字段"
+    description: "表单或展示字段清单；每个字段必须被布局元素放置"
     item_fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "字段名" }
-      - { name: widget, type: _types.basics.string, required: false, enum: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search, textarea, select, checkbox, radio, hidden ], description: "输入/展示控件类型" }
+      - { name: widget, type: _types.basics.string, required: false, enum: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search, textarea, select, checkbox, radio, hidden ], description: "输入控件类型" }
       - { name: required, type: _types.basics.boolean, required: false, description: "是否必填" }
       - { name: optional, type: _types.basics.boolean, required: false, description: "是否可选" }
       - { name: minLength, type: _types.basics.integer.32, required: false, min: 0, description: "最小长度" }
@@ -170,6 +178,22 @@ fields:
       - { name: limit_default, type: _types.basics.integer.32, required: false, min: 1, description: "默认页大小" }
       - { name: limit_max, type: _types.basics.integer.32, required: false, min: 1, description: "最大页大小" }
 
+  - name: layout
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    description: "页面元素布局；列表顺序即渲染顺序，region 表达位置，不表达像素"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "元素 ID；本页唯一，供页面场景定位" }
+      - { name: region, type: _types.basics.string, required: true, enum: [ header, toolbar, body, aside, footer ], description: "布局区域；区域顺序固定为 header/toolbar/body/aside/footer" }
+      - { name: kind, type: _types.basics.string, required: true, enum: [ field, form, table, detail, button, filters, pagination, copy ], description: "元素种类；决定必需/禁止字段" }
+      - { name: field, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "单字段元素引用的字段名；copy 元素取 title/description" }
+      - { name: fields, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "form/table/detail 的字段列表" }
+      - { name: action, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "form/button 绑定的动作名" }
+      - { name: data, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "table/detail/pagination 消费的 data key；source=row 的 form 用它绑定所属表格" }
+      - { name: actions, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "table 的直连行动作" }
+      - { name: source, type: _types.basics.string, required: false, enum: [ page, row ], description: "form 触发上下文；row 表示每行打开的表单，此时 data 必填并指向表格数据源" }
+
   - name: empty_copy
     type: _types.structures.object
     required: false
@@ -185,7 +209,7 @@ fields:
     description: "埋点"
     fields:
       - { name: page_view, type: _types.basics.string, required: true, description: "页面浏览事件" }
-      - { name: actions, type: _types.structures.map<_types.basics.string>, required: false, description: "动作事件映射" }
+      - { name: actions, type: _types.structures.map<_types.basics.string>, required: false, description: "动作事件映射；key 必须是本页动作" }
 
   - name: security
     type: _types.structures.object
@@ -194,14 +218,6 @@ fields:
     fields:
       - { name: rate_limit_hint, type: _types.basics.string, required: false, description: "限流提示" }
       - { name: error_copy_uniform, type: _types.basics.string, required: false, description: "统一错误提示" }
-
-  - name: transition_ui
-    type: _types.structures.object
-    required: false
-    description: "状态按钮渲染"
-    fields:
-      - { name: source, type: _types.basics.string, required: true, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*\.transitions$', description: "lifecycle transitions 引用" }
-      - { name: rule, type: _types.basics.string, required: true, description: "渲染规则" }
 
   - name: copy
     type: _types.structures.object
@@ -212,11 +228,13 @@ fields:
       - { name: description, type: _types.basics.string, required: true, description: "描述" }
 
 rules:
-  - { id: page-structure, text: "id 必须由 targets 派生；page 必须等于文件 stem；view_states 必须包含 loading、error、forbidden，以及 empty 或 idle 之一", implemented_by: [ page-structure ] }
-  - { id: page-params, text: "data/actions.params 的 key 必须是 capability 的 service 参数或对象字段；声明了 type 时必须与 service 字段类型一致；enum 必须是引用字符串或非空字符串列表；required 与 optional 不得同时声明", implemented_by: [ page-params ] }
+  - { id: page-structure, text: "id 必须由 targets 派生；page 必须等于文件 stem；view_states 必须包含 loading、error、forbidden，以及 empty 或 idle 之一；layout 非空且元素 id 唯一", implemented_by: [ page-structure ] }
+  - { id: page-layout, text: "每个 field 必须被至少一个布局元素引用；每个 action 必须被恰好一个 form/button/table 元素绑定（form 可用 actions 绑定同表单的辅助动作）；每个 data key 必须被至少一个 table/detail/pagination 元素消费；filters 非空时必须有且仅有一个 filters 元素；pagination 存在时必须有 pagination 元素；元素按 kind 校验必需/禁止字段；form 字段必须存在且声明 widget；table/detail 字段和 field 元素必须存在于本页 fields；table/detail 字段必须由该 data 的 service 返回；form.* 参数必须由绑定 form 的 fields 覆盖；row.* 参数必须来自 table 或 row form，row form 的 data 必须指向同页 table 的数据源；copy 元素只能引用本页 copy.title/description", implemented_by: [ page-layout ] }
+  - { id: page-params, text: "data/actions.calls.params 的 key 必须是 capability 的 service 参数或对象字段；声明了 type 时必须与 service 字段类型一致；enum 必须是引用字符串或非空字符串列表；required 与 optional 不得同时声明", implemented_by: [ page-params ] }
   - { id: page-action-target, text: "actions.on_success 必须是 navigate(feature.routes.*) 或 close_and_redirect(feature.routes.*)，目标 route 必须存在", implemented_by: [ page-action-target ] }
+  - { id: page-protocol, text: "data.operation 与 actions.calls.operation 必须是存在的 cap.protocols.http.*，service 必须与 capability 一致且本页必须在 operation.used_by 中；本页在 used_by 中的每个 GET operation 必须被某个 data.operation 绑定，每个非 GET operation 必须被某个 action call 绑定；actions.on_error.error 必须是该动作某次 call 的 operation 的业务错误码", implemented_by: [ page-protocol ] }
   - { id: page-limits, text: "pagination.limit_default <= limit_max；fields.minLength <= maxLength", implemented_by: [ page-limits ] }
-  - { id: page-refs, text: "route/capability/permission/enum 与 available_when 内的 transition/transitions/state_not 引用必须存在；page.route 指向的路由必须回指本页面；transition_ui.source 必须是已存在的 cap.lifecycles.*.transitions；analytics.page_view/actions 必须是已存在的埋点事件", implemented_by: [ page-refs ] }
-  - { id: page-action-lifecycle, text: "actions.on_error.error 必须是存在的 platform.errors.*；actions.invalidates 的每个 key 必须是本页 data 的 key；available_when.rules 必须是存在的 feature.flows.*.*，且该规则所在流程的步骤包含本页的该动作", implemented_by: [ page-action-lifecycle ] }
-  - { id: page-field-refs, text: "fields[].name 与 filters[].name 必须能在本页 data 引用的 service 返回字段或 action/data 参数中找到；不能凭空声明页面字段", implemented_by: [ page-field-refs ] }
+  - { id: page-refs, text: "route/capability/permission/enum 与 available_when 内的 transition/transitions/state_not 引用必须存在；page.route 指向的路由必须回指本页面；analytics.page_view/actions 必须是已存在的埋点事件且 actions key 是本页动作；view_states.*.action 必须是本页动作", implemented_by: [ page-refs ] }
+  - { id: page-action-lifecycle, text: "actions.on_error.error 必须是存在的 platform.errors.*；actions.invalidates 的每个 key 必须是本页 data 的 key；available_when.rules 必须是存在的 feature.flows.*.*，且该规则所在 kind 包含本页的该动作", implemented_by: [ page-action-lifecycle ] }
+  - { id: page-field-refs, text: "fields[].name 与 filters[].name 必须能在本页 data 引用的 service 返回字段或 action/data 参数中找到；不能凭空声明页面字段；form.* 参数引用的字段必须在本页 fields 中声明", implemented_by: [ page-field-refs ] }
   - { id: page-field-sensitivity, text: "解析到 data.entities.* 的 secret 字段时，页面字段必须声明 secret: true（仅允许作为输入）；展示型 secret 字段直接报错", implemented_by: [ page-field-sensitivity ] }

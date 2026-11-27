@@ -1,7 +1,8 @@
-// gen_scenarios 把 contracts/features/scenarios/http/*.yaml 投影为验收清单。
+// gen_scenarios 把 contracts/features/scenarios/{http,pages} 投影为验收清单。
 //
 // 用法（在 scripts/cmd 下）：
 //
+//	go run ./gen_scenarios -root ../..
 //	go run ./gen_scenarios -root ../..
 //	go run ./gen_scenarios -root ../.. -check
 package main
@@ -34,51 +35,109 @@ type httpInfo struct {
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	check := flag.Bool("check", false, "only verify manifest is up to date")
-	strict := flag.Bool("strict", false, "fail when an operation/status/code has no scenario")
+	check := flag.Bool("check", false, "only verify manifests are up to date")
+	strict := flag.Bool("strict", false, "fail when an HTTP operation/status/code has no scenario")
 	flag.Parse()
 	abs, err := filepath.Abs(*root)
 	if err != nil {
 		fail(err)
 	}
-	manifest, coverage, err := build(abs)
+	httpDoc, httpCoverage, err := buildHTTP(abs)
+	if err != nil {
+		fail(err)
+	}
+	pageDoc, err := buildPages(abs)
 	if err != nil {
 		fail(err)
 	}
 	if *strict {
-		if gaps := coverageGaps(coverage); len(gaps) > 0 {
-			fail(fmt.Errorf("scenario coverage gaps:\n%s", strings.Join(gaps, "\n")))
+		if gaps := coverageGaps(httpCoverage); len(gaps) > 0 {
+			fail(fmt.Errorf("HTTP scenario coverage gaps:\n%s", strings.Join(gaps, "\n")))
 		}
 	}
-	target := filepath.Join(abs, "contracts/generated/scenarios/manifest.yaml")
+	targets := []struct {
+		path string
+		body []byte
+	}{
+		{filepath.Join(abs, "contracts/generated/scenarios/http.yaml"), httpDoc},
+		{filepath.Join(abs, "contracts/generated/scenarios/pages.yaml"), pageDoc},
+	}
 	if *check {
-		got, err := os.ReadFile(target)
-		if err != nil {
-			fail(fmt.Errorf("%s: %w (run make gen-scenarios)", target, err))
-		}
-		if !bytes.Equal(got, manifest) {
-			fail(fmt.Errorf("%s is not up to date; run make gen-scenarios", target))
+		for _, target := range targets {
+			got, err := os.ReadFile(target.path)
+			if err != nil {
+				fail(fmt.Errorf("%s: %w (run make gen-scenarios)", target.path, err))
+			}
+			if !bytes.Equal(got, target.body) {
+				fail(fmt.Errorf("%s is not up to date; run make gen-scenarios", target.path))
+			}
 		}
 		fmt.Println("scenarios: OK")
 		return
 	}
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		fail(err)
+	for _, target := range targets {
+		if err := os.MkdirAll(filepath.Dir(target.path), 0o755); err != nil {
+			fail(err)
+		}
+		if err := os.WriteFile(target.path, target.body, 0o644); err != nil {
+			fail(err)
+		}
+		fmt.Println("generated", target.path)
 	}
-	if err := os.WriteFile(target, manifest, 0o644); err != nil {
-		fail(err)
+	// 旧版单文件清单已拆分；删除以免误导。
+	legacy := filepath.Join(abs, "contracts/generated/scenarios/manifest.yaml")
+	if _, err := os.Stat(legacy); err == nil {
+		if err := os.Remove(legacy); err != nil {
+			fail(err)
+		}
+		fmt.Println("removed", legacy)
 	}
-	fmt.Println("generated", target)
 }
 
-type scenarioEntry struct {
+type httpStepEntry struct {
 	ID        string         `yaml:"id"`
+	Kind      string         `yaml:"kind"`
 	Operation string         `yaml:"operation"`
+	Rules     []string       `yaml:"rules,omitempty"`
 	HTTP      httpManifest   `yaml:"http"`
 	Scenario  map[string]any `yaml:"scenario"`
 }
 
-func build(root string) ([]byte, []coverageEntry, error) {
+type httpScenarioEntry struct {
+	ID    string          `yaml:"id"`
+	Flow  string          `yaml:"flow"`
+	Actor map[string]any  `yaml:"actor"`
+	Given map[string]any  `yaml:"given"`
+	Steps []httpStepEntry `yaml:"steps"`
+}
+
+type pageStepEntry struct {
+	ID       string         `yaml:"id"`
+	Kind     string         `yaml:"kind"`
+	Page     string         `yaml:"page"`
+	Action   string         `yaml:"action"`
+	Rules    []string       `yaml:"rules,omitempty"`
+	Services []string       `yaml:"services,omitempty"`
+	Scenario map[string]any `yaml:"scenario"`
+}
+
+type pageScenarioEntry struct {
+	ID    string          `yaml:"id"`
+	Flow  string          `yaml:"flow"`
+	Actor map[string]any  `yaml:"actor"`
+	Given map[string]any  `yaml:"given"`
+	Pages []string        `yaml:"pages"`
+	Steps []pageStepEntry `yaml:"steps"`
+}
+
+type pageCoverageEntry struct {
+	Kind      string `yaml:"kind"`
+	Page      string `yaml:"page"`
+	Action    string `yaml:"action"`
+	Scenarios int    `yaml:"scenarios"`
+}
+
+func buildHTTP(root string) ([]byte, []coverageEntry, error) {
 	policy, err := loadPolicy(root)
 	if err != nil {
 		return nil, nil, err
@@ -106,7 +165,7 @@ func build(root string) ([]byte, []coverageEntry, error) {
 		return nil, nil, err
 	}
 	sort.Strings(files)
-	out := []scenarioEntry{}
+	out := []httpScenarioEntry{}
 	for _, file := range files {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -115,24 +174,32 @@ func build(root string) ([]byte, []coverageEntry, error) {
 		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["scenarios"]) {
 			scenario := asMap(raw)
-			opID, _ := scenario["operation"].(string)
-			info, ok := ops[opID]
-			if !ok {
-				return nil, nil, fmt.Errorf("%s: unknown operation %s", file, opID)
-			}
 			name, _ := scenario["name"].(string)
-			out = append(out, scenarioEntry{
-				ID:        fileID + "." + name,
-				Operation: opID,
-				HTTP: httpManifest{
-					Method:   info.Method,
-					Path:     info.Path,
-					Service:  info.Service,
-					Statuses: effectiveStatuses(info, policy),
-					Codes:    info.Codes,
-				},
-				Scenario: scenario,
-			})
+			flow, _ := scenario["flow"].(string)
+			entry := httpScenarioEntry{ID: fileID + "." + name, Flow: flow, Actor: asMap(scenario["actor"]), Given: asMap(scenario["given"])}
+			for _, rawStep := range asList(scenario["steps"]) {
+				step := asMap(rawStep)
+				opID, _ := step["operation"].(string)
+				info, ok := ops[opID]
+				if !ok {
+					return nil, nil, fmt.Errorf("%s: unknown operation %s", file, opID)
+				}
+				entry.Steps = append(entry.Steps, httpStepEntry{
+					ID:        stringValue(step["id"]),
+					Kind:      stringValue(step["kind"]),
+					Operation: opID,
+					Rules:     stringValues(step["rules"]),
+					HTTP: httpManifest{
+						Method:   info.Method,
+						Path:     info.Path,
+						Service:  info.Service,
+						Statuses: effectiveStatuses(info, policy),
+						Codes:    info.Codes,
+					},
+					Scenario: step,
+				})
+			}
+			out = append(out, entry)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
@@ -145,6 +212,59 @@ func build(root string) ([]byte, []coverageEntry, error) {
 	}
 	b, err := marshal(manifest)
 	return b, coverage, err
+}
+
+func buildPages(root string) ([]byte, error) {
+	calls := loadPageActionCalls(root)
+	files, err := filepath.Glob(filepath.Join(root, "contracts/features/scenarios/pages/*.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(files)
+	out := []pageScenarioEntry{}
+	for _, file := range files {
+		doc, err := loadYAML(file)
+		if err != nil {
+			return nil, err
+		}
+		fileID, _ := doc["id"].(string)
+		for _, raw := range asList(doc["scenarios"]) {
+			scenario := asMap(raw)
+			name, _ := scenario["name"].(string)
+			flow, _ := scenario["flow"].(string)
+			entry := pageScenarioEntry{ID: fileID + "." + name, Flow: flow, Actor: asMap(scenario["actor"]), Given: asMap(scenario["given"])}
+			pages := map[string]bool{}
+			for _, rawStep := range asList(scenario["steps"]) {
+				step := asMap(rawStep)
+				page, _ := step["page"].(string)
+				pages[page] = true
+				action := stringValue(step["action"])
+				entry.Steps = append(entry.Steps, pageStepEntry{
+					ID:       stringValue(step["id"]),
+					Kind:     stringValue(step["kind"]),
+					Page:     page,
+					Action:   action,
+					Rules:    stringValues(step["rules"]),
+					Services: calls[page+"."+action],
+					Scenario: step,
+				})
+			}
+			for page := range pages {
+				entry.Pages = append(entry.Pages, page)
+			}
+			sort.Strings(entry.Pages)
+			out = append(out, entry)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	coverage := buildPageCoverage(root, out)
+	manifest := map[string]any{
+		"schema_version": 1,
+		"generated_from": "contracts/features/scenarios/pages",
+		"scenarios":      out,
+		"coverage":       coverage,
+	}
+	return marshal(manifest)
 }
 
 func coverageGaps(coverage []coverageEntry) []string {
@@ -184,28 +304,30 @@ type coverageEntry struct {
 	Codes           []codeCoverage `yaml:"codes"`
 }
 
-func buildCoverage(ops map[string]httpInfo, scenarios []scenarioEntry) []coverageEntry {
+func buildCoverage(ops map[string]httpInfo, scenarios []httpScenarioEntry) []coverageEntry {
 	type opCoverage struct {
-		count    int
+		ids      map[string]bool
 		statuses map[int]bool
 		bizCodes map[int]bool
 	}
 	byOp := map[string]*opCoverage{}
 	for _, sc := range scenarios {
-		cov := byOp[sc.Operation]
-		if cov == nil {
-			cov = &opCoverage{statuses: map[int]bool{}, bizCodes: map[int]bool{}}
-			byOp[sc.Operation] = cov
-		}
-		cov.count++
-		then := asMap(sc.Scenario["then"])
-		response := asMap(then["response"])
-		if status, ok := intValue(response["status"]); ok {
-			cov.statuses[status] = true
-		}
-		if body := asMap(response["body"]); body != nil {
-			if code, ok := intValue(body["code"]); ok {
-				cov.bizCodes[code] = true
+		for _, step := range sc.Steps {
+			cov := byOp[step.Operation]
+			if cov == nil {
+				cov = &opCoverage{ids: map[string]bool{}, statuses: map[int]bool{}, bizCodes: map[int]bool{}}
+				byOp[step.Operation] = cov
+			}
+			cov.ids[sc.ID] = true
+			then := asMap(step.Scenario["then"])
+			response := asMap(then["response"])
+			if status, ok := intValue(response["status"]); ok {
+				cov.statuses[status] = true
+			}
+			if body := asMap(response["body"]); body != nil {
+				if code, ok := intValue(body["code"]); ok {
+					cov.bizCodes[code] = true
+				}
 			}
 		}
 	}
@@ -220,7 +342,7 @@ func buildCoverage(ops map[string]httpInfo, scenarios []scenarioEntry) []coverag
 		cov := byOp[id]
 		entry := coverageEntry{Operation: id, Method: info.Method, Path: info.Path, Service: info.Service}
 		if cov != nil {
-			entry.Scenarios = cov.count
+			entry.Scenarios = len(cov.ids)
 		}
 		for _, status := range info.Statuses {
 			if status >= 200 && status < 300 {
@@ -241,6 +363,54 @@ func buildCoverage(ops map[string]httpInfo, scenarios []scenarioEntry) []coverag
 		}
 		out = append(out, entry)
 	}
+	return out
+}
+
+// buildPageCoverage 列出所有带 UI 的 kind 入口及其场景覆盖数。
+func buildPageCoverage(root string, scenarios []pageScenarioEntry) []pageCoverageEntry {
+	counts := map[string]int{}
+	for _, sc := range scenarios {
+		seen := map[string]bool{}
+		for _, step := range sc.Steps {
+			key := step.Kind + "|" + step.Page + "|" + step.Action
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			counts[key]++
+		}
+	}
+	files, _ := filepath.Glob(filepath.Join(root, "contracts/features/flows/*.yaml"))
+	out := []pageCoverageEntry{}
+	for _, file := range files {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		flow, _ := doc["id"].(string)
+		for _, rawKind := range asList(doc["kinds"]) {
+			kind := asMap(rawKind)
+			kindID, _ := kind["id"].(string)
+			for _, rawUI := range asList(kind["ui"]) {
+				ui := asMap(rawUI)
+				page, _ := ui["page"].(string)
+				action, _ := ui["action"].(string)
+				key := kindID + "|" + page + "|" + action
+				out = append(out, pageCoverageEntry{
+					Kind:      flow + "." + kindID,
+					Page:      page,
+					Action:    action,
+					Scenarios: counts[key],
+				})
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Kind != out[j].Kind {
+			return out[i].Kind < out[j].Kind
+		}
+		return out[i].Page < out[j].Page
+	})
 	return out
 }
 
@@ -297,6 +467,45 @@ func containsString(values []string, target string) bool {
 		}
 	}
 	return false
+}
+
+func stringValue(v any) string {
+	s, _ := v.(string)
+	return s
+}
+
+func stringValues(v any) []string {
+	out := []string{}
+	for _, raw := range asList(v) {
+		if s, ok := raw.(string); ok && s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// loadPageActionCalls 返回 page.action → 直接调用的 service 列表。
+func loadPageActionCalls(root string) map[string][]string {
+	out := map[string][]string{}
+	files, _ := filepath.Glob(filepath.Join(root, "contracts/features/pages/*.yaml"))
+	for _, file := range files {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		page, _ := doc["id"].(string)
+		for action, raw := range asMap(doc["actions"]) {
+			item := asMap(raw)
+			for _, rawCall := range asList(item["calls"]) {
+				call := asMap(rawCall)
+				service, _ := call["capability"].(string)
+				if page != "" && action != "" && service != "" {
+					out[page+"."+action] = append(out[page+"."+action], service)
+				}
+			}
+		}
+	}
+	return out
 }
 
 type scenarioPolicy = openapispec.HTTPPolicy

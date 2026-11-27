@@ -63,6 +63,16 @@ func asList(v any) []any {
 	return l
 }
 
+func stringValue(v any) string {
+	s, _ := v.(string)
+	return s
+}
+
+func asMapValue(v any) map[string]any {
+	m, _ := asMap(v)
+	return m
+}
+
 func asList2(v any) ([]any, bool) {
 	l, ok := v.([]any)
 	return l, ok
@@ -307,4 +317,40 @@ func normalizeYAMLKeys(v any) any {
 		return value
 	}
 	return v
+}
+
+// sourceLeafSet 返回页面动作 calls 中来自 prefix.* 的叶子参数名。
+// 页面契约与场景契约共用，放在共享文件避免领域文件互相调用。
+func sourceLeafSet(action pageActionInfo, prefix string) map[string]bool {
+	out := map[string]bool{}
+	for _, call := range action.Calls {
+		for _, raw := range call.Params {
+			param, _ := asMap(raw)
+			from := stringValue(param["from"])
+			if strings.HasPrefix(from, prefix+".") {
+				rest := strings.TrimPrefix(from, prefix+".")
+				if idx := strings.LastIndex(rest, "."); idx >= 0 {
+					rest = rest[idx+1:]
+				}
+				if rest != "" {
+					out[rest] = true
+				}
+			}
+		}
+	}
+	return out
+}
+
+// pathTemplateParams 返回 /x/{id} 或 /x/:id 中的参数名集合。
+func pathTemplateParams(path string) map[string]bool {
+	out := map[string]bool{}
+	for _, segment := range strings.Split(path, "/") {
+		if strings.HasPrefix(segment, "{") && strings.HasSuffix(segment, "}") && len(segment) > 2 {
+			out[segment[1:len(segment)-1]] = true
+		}
+		if strings.HasPrefix(segment, ":") && len(segment) > 1 {
+			out[segment[1:]] = true
+		}
+	}
+	return out
 }

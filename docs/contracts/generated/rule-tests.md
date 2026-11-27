@@ -179,10 +179,10 @@
 | data.tables | physical-primary-key | physical-primary-key | 1 | 0 |
 | data.tables | do-not-specific | do-not-specific | 1 | 0 |
 | feature.flows | flow-structure | flow-structure | 1 | 0 |
-| feature.flows | flow-step | flow-step | 1 | 0 |
+| feature.flows | flow-kind | flow-kind | 3 | 0 |
 | feature.flows | flow-rule-usage | flow-rule-usage | 1 | 0 |
-| feature.flows | flow-rule-verified | flow-rule-verified | 4 | 0 |
-| feature.flows | flow-refs | flow-refs | 2 | 1 |
+| feature.flows | flow-rule-verified | flow-rule-verified | 2 | 0 |
+| feature.flows | flow-refs | flow-refs | 1 | 1 |
 | feature.flows | flow-rule-structure | flow-rule-structure | 1 | 1 |
 | feature.flows | flow-rule-value | flow-rule-value | 1 | 0 |
 | feature.flows | flow-rule-dsl | flow-rule-dsl | 1 | 1 |
@@ -190,8 +190,10 @@
 | feature.flows | policy-target | policy-target | 1 | 1 |
 | feature.flows | flow-data-boundary | flow-data-boundary | 1 | 0 |
 | feature.pages | page-structure | page-structure | 0 | 1 |
+| feature.pages | page-layout | page-layout | 0 | 1 |
 | feature.pages | page-params | page-params | 2 | 0 |
 | feature.pages | page-action-target | page-action-target | 1 | 0 |
+| feature.pages | page-protocol | page-protocol | 1 | 1 |
 | feature.pages | page-limits | page-limits | 0 | 1 |
 | feature.pages | page-refs | page-refs | 2 | 1 |
 | feature.pages | page-action-lifecycle | page-action-lifecycle | 1 | 0 |
@@ -226,3 +228,6 @@
 | scenario.http | scenario-structure | scenario-structure | 1 | 0 |
 | scenario.http | scenario-refs | scenario-refs | 1 | 0 |
 | scenario.http | scenario-db | scenario-db | 1 | 0 |
+| scenario.pages | page-scenario-structure | page-scenario-structure | 1 | 0 |
+| scenario.pages | page-scenario-refs | page-scenario-refs | 1 | 0 |
+| scenario.pages | page-scenario-db | page-scenario-db | 1 | 0 |

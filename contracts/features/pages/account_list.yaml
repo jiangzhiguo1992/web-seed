@@ -1,4 +1,4 @@
-# 账号列表页。四态必须齐全，数据源必须引用 capability。
+# 账号列表页。表格、筛选、分页与行级状态动作都由布局与动作绑定。
 
 id: feature.pages.account_list
 summary: "账号列表页"
@@ -14,6 +14,7 @@ route: feature.routes.account_list
 data:
   list:
     capability: cap.services.account.list
+    operation: cap.protocols.http.account.list
     params:
       status: { from: query.status, enum: cap.lifecycles.account.states.values, optional: true }
       offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
@@ -45,37 +46,52 @@ actions:
     ui: "primary-button"
     label: "新建账号"
     on_success: "navigate(feature.routes.account_create)"
-    success_ui: toast
-    invalidates: [ list ]
-    pending: disable
   activate:
-    capability: cap.services.account.activate
-    params:
-      id: { from: row.id, type: _types.basics.id, required: true }
+    calls:
+      - capability: cap.services.account.activate
+        operation: cap.protocols.http.account.activate
+        params:
+          id: { from: row.id, type: _types.basics.id, required: true }
     permission: platform.security.permissions.account_write
     available_when: { transitions: [ cap.lifecycles.account.transitions.activate, cap.lifecycles.account.transitions.reactivate ] }
     ui: "row-action"
     label: "激活"
+    on_error:
+      - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "toast" }
+      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
+      - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
   suspend:
-    capability: cap.services.account.suspend
-    params:
-      id: { from: row.id, type: _types.basics.id, required: true }
-      reason: { from: form.reason, type: _types.basics.string, required: true }
+    calls:
+      - capability: cap.services.account.suspend
+        operation: cap.protocols.http.account.suspend
+        params:
+          id: { from: row.id, type: _types.basics.id, required: true }
+          reason: { from: form.reason, type: _types.basics.string, required: true }
     permission: platform.security.permissions.account_write
     available_when: { transition: cap.lifecycles.account.transitions.suspend }
     ui: "row-action"
     label: "封禁"
     confirm: true
+    on_error:
+      - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "toast" }
+      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
+      - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
   delete:
-    capability: cap.services.account.delete
-    params:
-      id: { from: row.id, type: _types.basics.id, required: true }
+    calls:
+      - capability: cap.services.account.delete
+        operation: cap.protocols.http.account.delete
+        params:
+          id: { from: row.id, type: _types.basics.id, required: true }
     permission: platform.security.permissions.account_delete
     available_when: { transition: cap.lifecycles.account.destroy }
     ui: "row-action"
     label: "删除"
     confirm: true
     danger: true
+    on_error:
+      - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "toast" }
+      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
+      - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
 
 fields:
   - name: number
@@ -87,6 +103,11 @@ fields:
     render: badge
   - name: created_at
     render: relative_time
+  - name: reason
+    widget: textarea
+    required: true
+    maxLength: 200
+    label: "封禁原因"
 
 filters:
   - { name: status, enum: cap.lifecycles.account.states.values, multiple: false, label: "状态" }
@@ -96,6 +117,18 @@ pagination:
   param: offset
   limit_default: 20
   limit_max: 100
+
+layout:
+  - { id: filters, region: toolbar, kind: filters }
+  - { id: create_btn, region: toolbar, kind: button, action: create }
+  - id: account_table
+    region: body
+    kind: table
+    fields: [ number, nickname, status, created_at ]
+    data: list
+    actions: [ activate, delete ]
+  - { id: suspend_form, region: body, kind: form, fields: [ reason ], action: suspend, data: list, source: row }
+  - { id: pager, region: footer, kind: pagination, data: list }
 
 empty_copy:
   title: "还没有账号"

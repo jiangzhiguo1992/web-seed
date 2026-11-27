@@ -1,0 +1,537 @@
+coverage:
+  - kind: feature.flows.account.activate
+    page: feature.pages.account_detail
+    action: activate
+    scenarios: 1
+  - kind: feature.flows.account.activate
+    page: feature.pages.account_list
+    action: activate
+    scenarios: 1
+  - kind: feature.flows.account.create
+    page: feature.pages.account_create
+    action: submit
+    scenarios: 1
+  - kind: feature.flows.account.delete
+    page: feature.pages.account_detail
+    action: delete
+    scenarios: 1
+  - kind: feature.flows.account.delete
+    page: feature.pages.account_list
+    action: delete
+    scenarios: 1
+  - kind: feature.flows.account.suspend
+    page: feature.pages.account_detail
+    action: suspend
+    scenarios: 1
+  - kind: feature.flows.account.suspend
+    page: feature.pages.account_list
+    action: suspend
+    scenarios: 1
+  - kind: feature.flows.account.update
+    page: feature.pages.account_detail
+    action: edit
+    scenarios: 1
+  - kind: feature.flows.auth.bind_email
+    page: feature.pages.account_security
+    action: bind_email
+    scenarios: 0
+  - kind: feature.flows.auth.bind_password
+    page: feature.pages.account_security
+    action: bind_password
+    scenarios: 0
+  - kind: feature.flows.auth.bind_phone
+    page: feature.pages.account_security
+    action: bind_phone
+    scenarios: 0
+  - kind: feature.flows.auth.login
+    page: feature.pages.login
+    action: submit
+    scenarios: 0
+  - kind: feature.flows.auth.logout
+    page: feature.pages.current_account
+    action: logout
+    scenarios: 0
+  - kind: feature.flows.auth.refresh
+    page: feature.pages.current_account
+    action: refresh
+    scenarios: 0
+  - kind: feature.flows.auth.send_code
+    page: feature.pages.login
+    action: send_code
+    scenarios: 0
+  - kind: feature.flows.auth.verify_code
+    page: feature.pages.login
+    action: verify_code
+    scenarios: 0
+generated_from: contracts/features/scenarios/pages
+scenarios:
+  - id: scenario.pages.account.activate_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Alice
+            number: P-002
+            status: 0
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+      id_seq:
+        - 1
+    pages:
+      - feature.pages.account_detail
+    steps:
+      - id: activate
+        kind: activate
+        page: feature.pages.account_detail
+        action: activate
+        rules:
+          - feature.flows.account.activate_requires_pending_or_suspended
+        services:
+          - cap.services.account.activate
+        scenario:
+          action: activate
+          id: activate
+          kind: activate
+          page: feature.pages.account_detail
+          path_params:
+            id: 1001
+          rules:
+            - feature.flows.account.activate_requires_pending_or_suspended
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.account:
+                  - key:
+                      id: 1001
+                    set:
+                      status: 1
+                      updated_at: "2026-01-01T00:00:00Z"
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.account.activated
+  - id: scenario.pages.account.create_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account: []
+      id_seq:
+        - 1001
+    pages:
+      - feature.pages.account_create
+    steps:
+      - id: create
+        kind: create
+        page: feature.pages.account_create
+        action: submit
+        rules:
+          - feature.flows.account.number_format
+          - feature.flows.account.number_unique
+          - feature.flows.account.nickname_length
+        services:
+          - cap.services.account.create
+        scenario:
+          action: submit
+          id: create
+          input:
+            nickname: Carol
+            number: A-101
+            user_id: null
+          kind: create
+          page: feature.pages.account_create
+          rules:
+            - feature.flows.account.number_format
+            - feature.flows.account.number_unique
+            - feature.flows.account.nickname_length
+          then:
+            db:
+              added:
+                data.tables.account:
+                  - created_at: "2026-01-01T00:00:00Z"
+                    deleted_at: null
+                    id: 1001
+                    nickname: Carol
+                    number: A-101
+                    status: 0
+                    updated_at: "2026-01-01T00:00:00Z"
+                    user_id: null
+              changed: {}
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.account.created
+            route: feature.routes.account_detail
+  - id: scenario.pages.account.delete_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Carol
+            number: P-004
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+        data.tables.auth_email: []
+        data.tables.auth_phone: []
+        data.tables.auth_pwd: []
+        data.tables.token: []
+        data.tables.verification_body: []
+      id_seq:
+        - 1
+    pages:
+      - feature.pages.account_detail
+    steps:
+      - id: delete
+        kind: delete
+        page: feature.pages.account_detail
+        action: delete
+        rules:
+          - feature.flows.account.deleted_cannot_modify
+          - feature.flows.account.delete_revokes_auth
+          - feature.flows.account.deleted_status_consistent
+        services:
+          - cap.services.account.delete
+        scenario:
+          action: delete
+          id: delete
+          kind: delete
+          page: feature.pages.account_detail
+          path_params:
+            id: 1001
+          rules:
+            - feature.flows.account.deleted_cannot_modify
+            - feature.flows.account.delete_revokes_auth
+            - feature.flows.account.deleted_status_consistent
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.account:
+                  - key:
+                      id: 1001
+                    set:
+                      deleted_at: "2026-01-01T00:00:00Z"
+                      status: 3
+                      updated_at: "2026-01-01T00:00:00Z"
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.account.deleted
+              - cap.events.account.notify_deleted
+            route: feature.routes.account_list
+  - id: scenario.pages.account.list_activate_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Dave
+            number: P-005
+            status: 0
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+      id_seq:
+        - 1
+    pages:
+      - feature.pages.account_list
+    steps:
+      - id: activate
+        kind: activate
+        page: feature.pages.account_list
+        action: activate
+        rules:
+          - feature.flows.account.activate_requires_pending_or_suspended
+        services:
+          - cap.services.account.activate
+        scenario:
+          action: activate
+          id: activate
+          kind: activate
+          page: feature.pages.account_list
+          row:
+            key:
+              id: 1001
+            table: account_table
+          rules:
+            - feature.flows.account.activate_requires_pending_or_suspended
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.account:
+                  - key:
+                      id: 1001
+                    set:
+                      status: 1
+                      updated_at: "2026-01-01T00:00:00Z"
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.account.activated
+  - id: scenario.pages.account.list_delete_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Frank
+            number: P-007
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+        data.tables.auth_email: []
+        data.tables.auth_phone: []
+        data.tables.auth_pwd: []
+        data.tables.token: []
+        data.tables.verification_body: []
+      id_seq:
+        - 1
+    pages:
+      - feature.pages.account_list
+    steps:
+      - id: delete
+        kind: delete
+        page: feature.pages.account_list
+        action: delete
+        rules:
+          - feature.flows.account.deleted_cannot_modify
+          - feature.flows.account.delete_revokes_auth
+          - feature.flows.account.deleted_status_consistent
+        services:
+          - cap.services.account.delete
+        scenario:
+          action: delete
+          id: delete
+          kind: delete
+          page: feature.pages.account_list
+          row:
+            key:
+              id: 1001
+            table: account_table
+          rules:
+            - feature.flows.account.deleted_cannot_modify
+            - feature.flows.account.delete_revokes_auth
+            - feature.flows.account.deleted_status_consistent
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.account:
+                  - key:
+                      id: 1001
+                    set:
+                      deleted_at: "2026-01-01T00:00:00Z"
+                      status: 3
+                      updated_at: "2026-01-01T00:00:00Z"
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.account.deleted
+              - cap.events.account.notify_deleted
+  - id: scenario.pages.account.list_suspend_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Eve
+            number: P-006
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+      id_seq:
+        - 1
+    pages:
+      - feature.pages.account_list
+    steps:
+      - id: suspend
+        kind: suspend
+        page: feature.pages.account_list
+        action: suspend
+        rules:
+          - feature.flows.account.suspend_requires_active
+        services:
+          - cap.services.account.suspend
+        scenario:
+          action: suspend
+          id: suspend
+          input:
+            reason: spam
+          kind: suspend
+          page: feature.pages.account_list
+          row:
+            key:
+              id: 1001
+            table: account_table
+          rules:
+            - feature.flows.account.suspend_requires_active
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.account:
+                  - key:
+                      id: 1001
+                    set:
+                      status: 2
+                      updated_at: "2026-01-01T00:00:00Z"
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.account.suspended
+  - id: scenario.pages.account.suspend_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Bob
+            number: P-003
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+      id_seq:
+        - 1
+    pages:
+      - feature.pages.account_detail
+    steps:
+      - id: suspend
+        kind: suspend
+        page: feature.pages.account_detail
+        action: suspend
+        rules:
+          - feature.flows.account.suspend_requires_active
+        services:
+          - cap.services.account.suspend
+        scenario:
+          action: suspend
+          id: suspend
+          input:
+            reason: spam
+          kind: suspend
+          page: feature.pages.account_detail
+          path_params:
+            id: 1001
+          rules:
+            - feature.flows.account.suspend_requires_active
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.account:
+                  - key:
+                      id: 1001
+                    set:
+                      status: 2
+                      updated_at: "2026-01-01T00:00:00Z"
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.account.suspended
+  - id: scenario.pages.account.update_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Old
+            number: P-001
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+      id_seq:
+        - 1
+    pages:
+      - feature.pages.account_detail
+    steps:
+      - id: edit
+        kind: update
+        page: feature.pages.account_detail
+        action: edit
+        rules:
+          - feature.flows.account.nickname_length
+          - feature.flows.account.deleted_cannot_modify
+        services:
+          - cap.services.account.update
+        scenario:
+          action: edit
+          id: edit
+          input:
+            nickname: New
+          kind: update
+          page: feature.pages.account_detail
+          path_params:
+            id: 1001
+          rules:
+            - feature.flows.account.nickname_length
+            - feature.flows.account.deleted_cannot_modify
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.account:
+                  - key:
+                      id: 1001
+                    set:
+                      nickname: New
+                      updated_at: "2026-01-01T00:00:00Z"
+              removed: {}
+              unchanged: strict
+schema_version: 1

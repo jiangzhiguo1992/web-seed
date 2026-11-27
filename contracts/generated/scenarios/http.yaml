@@ -1,0 +1,1244 @@
+coverage:
+  - operation: cap.protocols.http.account.activate
+    method: post
+    path: /account/admin/{id}/activate
+    service: cap.services.account.activate
+    scenarios: 1
+    success_statuses:
+      - 200
+    covered_statuses:
+      - 200
+    missing_statuses: []
+    codes:
+      - code: ACCOUNT_ALREADY_DELETED
+        status: 409
+        covered: false
+      - code: ACCOUNT_ILLEGAL_TRANSITION
+        status: 409
+        covered: false
+      - code: ACCOUNT_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.account.create
+    method: post
+    path: /account/admin
+    service: cap.services.account.create
+    scenarios: 2
+    success_statuses:
+      - 201
+    covered_statuses:
+      - 201
+    missing_statuses: []
+    codes:
+      - code: ACCOUNT_NICKNAME_INVALID
+        status: 422
+        covered: false
+      - code: ACCOUNT_NUMBER_INVALID
+        status: 422
+        covered: false
+      - code: ACCOUNT_NUMBER_TAKEN
+        status: 409
+        covered: false
+  - operation: cap.protocols.http.account.delete
+    method: delete
+    path: /account/admin/{id}
+    service: cap.services.account.delete
+    scenarios: 1
+    success_statuses:
+      - 204
+    covered_statuses:
+      - 204
+    missing_statuses: []
+    codes:
+      - code: ACCOUNT_ALREADY_DELETED
+        status: 409
+        covered: false
+      - code: ACCOUNT_ILLEGAL_TRANSITION
+        status: 409
+        covered: false
+      - code: ACCOUNT_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.account.get
+    method: get
+    path: /account/admin/{id}
+    service: cap.services.account.get
+    scenarios: 1
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: ACCOUNT_NOT_FOUND
+        status: 404
+        covered: true
+  - operation: cap.protocols.http.account.list
+    method: get
+    path: /account/admin
+    service: cap.services.account.list
+    scenarios: 1
+    success_statuses:
+      - 200
+    covered_statuses:
+      - 200
+    missing_statuses: []
+    codes: []
+  - operation: cap.protocols.http.account.suspend
+    method: post
+    path: /account/admin/{id}/suspend
+    service: cap.services.account.suspend
+    scenarios: 2
+    success_statuses:
+      - 200
+    covered_statuses:
+      - 200
+    missing_statuses: []
+    codes:
+      - code: ACCOUNT_ALREADY_DELETED
+        status: 409
+        covered: false
+      - code: ACCOUNT_ILLEGAL_TRANSITION
+        status: 409
+        covered: false
+      - code: ACCOUNT_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.account.update
+    method: patch
+    path: /account/admin/{id}
+    service: cap.services.account.update
+    scenarios: 1
+    success_statuses:
+      - 200
+    covered_statuses:
+      - 200
+    missing_statuses: []
+    codes:
+      - code: ACCOUNT_ALREADY_DELETED
+        status: 409
+        covered: false
+      - code: ACCOUNT_NICKNAME_INVALID
+        status: 422
+        covered: false
+      - code: ACCOUNT_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.attachment.complete
+    method: post
+    path: /attachment/admin/{id}/complete
+    service: cap.services.attachment.complete_upload
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: ATTACHMENT_ILLEGAL_TRANSITION
+        status: 409
+        covered: false
+      - code: ATTACHMENT_INVALID
+        status: 422
+        covered: false
+      - code: ATTACHMENT_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.attachment.create_upload
+    method: post
+    path: /attachment/admin
+    service: cap.services.attachment.create_upload
+    scenarios: 0
+    success_statuses:
+      - 201
+    covered_statuses: []
+    missing_statuses:
+      - 201
+    codes:
+      - code: ATTACHMENT_INVALID
+        status: 422
+        covered: false
+      - code: ATTACHMENT_OBJECT_KEY_TAKEN
+        status: 409
+        covered: false
+      - code: ATTACHMENT_OWNER_INVALID
+        status: 422
+        covered: false
+  - operation: cap.protocols.http.attachment.delete
+    method: delete
+    path: /attachment/admin/{id}
+    service: cap.services.attachment.delete
+    scenarios: 0
+    success_statuses:
+      - 204
+    covered_statuses: []
+    missing_statuses:
+      - 204
+    codes:
+      - code: ATTACHMENT_ILLEGAL_TRANSITION
+        status: 409
+        covered: false
+      - code: ATTACHMENT_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.attachment.download
+    method: get
+    path: /attachment/admin/{id}/download
+    service: cap.services.attachment.get_download_url
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: ATTACHMENT_ILLEGAL_TRANSITION
+        status: 409
+        covered: false
+      - code: ATTACHMENT_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.attachment.fail
+    method: post
+    path: /attachment/admin/{id}/fail
+    service: cap.services.attachment.fail_upload
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: ATTACHMENT_ILLEGAL_TRANSITION
+        status: 409
+        covered: false
+      - code: ATTACHMENT_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.attachment.get
+    method: get
+    path: /attachment/admin/{id}
+    service: cap.services.attachment.get
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: ATTACHMENT_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.attachment.list
+    method: get
+    path: /attachment/admin
+    service: cap.services.attachment.list
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes: []
+  - operation: cap.protocols.http.auth.bind_email
+    method: post
+    path: /auth/bind/email
+    service: cap.services.auth.bind_email
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: ACCOUNT_ALREADY_DELETED
+        status: 409
+        covered: false
+      - code: ACCOUNT_SUSPENDED
+        status: 403
+        covered: false
+      - code: AUTH_EMAIL_INVALID
+        status: 422
+        covered: false
+      - code: AUTH_EMAIL_TAKEN
+        status: 409
+        covered: false
+      - code: AUTH_VERIFICATION_TARGET_INVALID
+        status: 422
+        covered: false
+  - operation: cap.protocols.http.auth.bind_password
+    method: post
+    path: /auth/bind/password
+    service: cap.services.auth.bind_password
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: ACCOUNT_ALREADY_DELETED
+        status: 409
+        covered: false
+      - code: ACCOUNT_SUSPENDED
+        status: 403
+        covered: false
+      - code: AUTH_INVALID_CREDENTIALS
+        status: 401
+        covered: false
+      - code: AUTH_USERNAME_TAKEN
+        status: 409
+        covered: false
+      - code: AUTH_VERIFICATION_TARGET_INVALID
+        status: 422
+        covered: false
+      - code: AUTH_WEAK_PASSWORD
+        status: 422
+        covered: false
+  - operation: cap.protocols.http.auth.bind_phone
+    method: post
+    path: /auth/bind/phone
+    service: cap.services.auth.bind_phone
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: ACCOUNT_ALREADY_DELETED
+        status: 409
+        covered: false
+      - code: ACCOUNT_SUSPENDED
+        status: 403
+        covered: false
+      - code: AUTH_PHONE_INVALID
+        status: 422
+        covered: false
+      - code: AUTH_PHONE_TAKEN
+        status: 409
+        covered: false
+      - code: AUTH_VERIFICATION_TARGET_INVALID
+        status: 422
+        covered: false
+  - operation: cap.protocols.http.auth.login
+    method: post
+    path: /auth/login
+    service: cap.services.auth.login
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: ACCOUNT_SUSPENDED
+        status: 403
+        covered: false
+      - code: AUTH_INVALID_CREDENTIALS
+        status: 401
+        covered: false
+      - code: AUTH_LOCKED
+        status: 423
+        covered: false
+      - code: AUTH_TOKEN_INVALID
+        status: 401
+        covered: false
+  - operation: cap.protocols.http.auth.logout
+    method: post
+    path: /auth/logout
+    service: cap.services.token.logout
+    scenarios: 0
+    success_statuses:
+      - 204
+    covered_statuses: []
+    missing_statuses:
+      - 204
+    codes:
+      - code: AUTH_TOKEN_INVALID
+        status: 401
+        covered: false
+  - operation: cap.protocols.http.auth.me
+    method: get
+    path: /auth/me
+    service: cap.services.token.verify
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: AUTH_TOKEN_EXPIRED
+        status: 401
+        covered: false
+      - code: AUTH_TOKEN_INVALID
+        status: 401
+        covered: false
+  - operation: cap.protocols.http.auth.refresh
+    method: post
+    path: /auth/refresh
+    service: cap.services.token.refresh
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: AUTH_TOKEN_EXPIRED
+        status: 401
+        covered: false
+      - code: AUTH_TOKEN_INVALID
+        status: 401
+        covered: false
+  - operation: cap.protocols.http.auth.verification_send
+    method: post
+    path: /auth/verification/send
+    service: cap.services.verification.send
+    scenarios: 0
+    success_statuses:
+      - 202
+    covered_statuses: []
+    missing_statuses:
+      - 202
+    codes:
+      - code: AUTH_EMAIL_INVALID
+        status: 422
+        covered: false
+      - code: AUTH_PHONE_INVALID
+        status: 422
+        covered: false
+      - code: AUTH_VERIFICATION_INVALID
+        status: 422
+        covered: false
+      - code: AUTH_VERIFICATION_TARGET_INVALID
+        status: 422
+        covered: false
+  - operation: cap.protocols.http.auth.verification_verify
+    method: post
+    path: /auth/verification/verify
+    service: cap.services.verification.verify
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+        status: 423
+        covered: false
+      - code: AUTH_VERIFICATION_EXPIRED
+        status: 422
+        covered: false
+      - code: AUTH_VERIFICATION_INVALID
+        status: 422
+        covered: false
+  - operation: cap.protocols.http.dictionary.children
+    method: get
+    path: /dictionary/admin/{id}/children
+    service: cap.services.dictionary.list_children
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes: []
+  - operation: cap.protocols.http.dictionary.create
+    method: post
+    path: /dictionary/admin
+    service: cap.services.dictionary.create
+    scenarios: 0
+    success_statuses:
+      - 201
+    covered_statuses: []
+    missing_statuses:
+      - 201
+    codes:
+      - code: DICTIONARY_CODE_TAKEN
+        status: 409
+        covered: false
+      - code: DICTIONARY_INVALID
+        status: 422
+        covered: false
+      - code: DICTIONARY_PARENT_INVALID
+        status: 422
+        covered: false
+  - operation: cap.protocols.http.dictionary.delete
+    method: delete
+    path: /dictionary/admin/{id}
+    service: cap.services.dictionary.delete
+    scenarios: 0
+    success_statuses:
+      - 204
+    covered_statuses: []
+    missing_statuses:
+      - 204
+    codes:
+      - code: DICTIONARY_HAS_CHILDREN
+        status: 409
+        covered: false
+      - code: DICTIONARY_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.dictionary.get
+    method: get
+    path: /dictionary/admin/{id}
+    service: cap.services.dictionary.get_by_id
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: DICTIONARY_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.dictionary.get_by_code
+    method: get
+    path: /dictionary/admin/code/{code}
+    service: cap.services.dictionary.get
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: DICTIONARY_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.dictionary.import
+    method: post
+    path: /dictionary/admin/import
+    service: cap.services.dictionary.import
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: DICTIONARY_CODE_TAKEN
+        status: 409
+        covered: false
+      - code: DICTIONARY_INVALID
+        status: 422
+        covered: false
+      - code: DICTIONARY_PARENT_INVALID
+        status: 422
+        covered: false
+  - operation: cap.protocols.http.dictionary.list
+    method: get
+    path: /dictionary/admin
+    service: cap.services.dictionary.list_roots
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes: []
+  - operation: cap.protocols.http.dictionary.move
+    method: post
+    path: /dictionary/admin/{id}/move
+    service: cap.services.dictionary.move
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: DICTIONARY_NOT_FOUND
+        status: 404
+        covered: false
+      - code: DICTIONARY_PARENT_INVALID
+        status: 422
+        covered: false
+  - operation: cap.protocols.http.dictionary.set_status
+    method: post
+    path: /dictionary/admin/{id}/status
+    service: cap.services.dictionary.set_status
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: DICTIONARY_ILLEGAL_TRANSITION
+        status: 409
+        covered: false
+      - code: DICTIONARY_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.dictionary.update
+    method: patch
+    path: /dictionary/admin/{id}
+    service: cap.services.dictionary.update
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: DICTIONARY_INVALID
+        status: 422
+        covered: false
+      - code: DICTIONARY_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.unit.get
+    method: get
+    path: /unit/admin/{code}
+    service: cap.services.unit.get
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes:
+      - code: UNIT_NOT_FOUND
+        status: 404
+        covered: false
+  - operation: cap.protocols.http.unit.list
+    method: get
+    path: /unit/admin
+    service: cap.services.unit.list
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes: []
+  - operation: cap.protocols.http.unit.list_children
+    method: get
+    path: /unit/admin/{id}/children
+    service: cap.services.unit.list_children
+    scenarios: 0
+    success_statuses:
+      - 200
+    covered_statuses: []
+    missing_statuses:
+      - 200
+    codes: []
+generated_from: contracts/features/scenarios/http
+scenarios:
+  - id: scenario.http.account.create_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account: []
+      id_seq:
+        - 1001
+    steps:
+      - id: create
+        kind: create
+        operation: cap.protocols.http.account.create
+        rules:
+          - feature.flows.account.number_format
+          - feature.flows.account.number_unique
+          - feature.flows.account.nickname_length
+        http:
+          method: post
+          path: /account/admin
+          service: cap.services.account.create
+          statuses:
+            - 201
+            - 400
+            - 401
+            - 403
+            - 405
+            - 409
+            - 413
+            - 415
+            - 422
+            - 429
+            - 500
+            - 503
+          codes:
+            - ACCOUNT_NICKNAME_INVALID
+            - ACCOUNT_NUMBER_INVALID
+            - ACCOUNT_NUMBER_TAKEN
+        scenario:
+          id: create
+          kind: create
+          operation: cap.protocols.http.account.create
+          rules:
+            - feature.flows.account.number_format
+            - feature.flows.account.number_unique
+            - feature.flows.account.nickname_length
+          then:
+            db:
+              added:
+                data.tables.account:
+                  - created_at: "2026-01-01T00:00:00Z"
+                    deleted_at: null
+                    id: 1001
+                    nickname: Alice
+                    number: A-001
+                    status: 0
+                    updated_at: "2026-01-01T00:00:00Z"
+                    user_id: null
+              changed: {}
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.account.created
+            response:
+              body:
+                code: 0
+                data:
+                  created_at: "2026-01-01T00:00:00Z"
+                  deleted_at: null
+                  id: 1001
+                  nickname: Alice
+                  number: A-001
+                  status: pending
+                  updated_at: "2026-01-01T00:00:00Z"
+                  user_id: null
+                msg: ok
+              status: 201
+          when:
+            body:
+              nickname: Alice
+              number: A-001
+              user_id: null
+  - id: scenario.http.account.create_then_activate
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account: []
+      id_seq:
+        - 1001
+    steps:
+      - id: create
+        kind: create
+        operation: cap.protocols.http.account.create
+        rules:
+          - feature.flows.account.number_format
+          - feature.flows.account.nickname_length
+        http:
+          method: post
+          path: /account/admin
+          service: cap.services.account.create
+          statuses:
+            - 201
+            - 400
+            - 401
+            - 403
+            - 405
+            - 409
+            - 413
+            - 415
+            - 422
+            - 429
+            - 500
+            - 503
+          codes:
+            - ACCOUNT_NICKNAME_INVALID
+            - ACCOUNT_NUMBER_INVALID
+            - ACCOUNT_NUMBER_TAKEN
+        scenario:
+          id: create
+          kind: create
+          operation: cap.protocols.http.account.create
+          rules:
+            - feature.flows.account.number_format
+            - feature.flows.account.nickname_length
+          then:
+            db:
+              added:
+                data.tables.account:
+                  - created_at: "2026-01-01T00:00:00Z"
+                    deleted_at: null
+                    id: 1001
+                    nickname: Bob
+                    number: A-002
+                    status: 0
+                    updated_at: "2026-01-01T00:00:00Z"
+                    user_id: null
+              changed: {}
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.account.created
+            response:
+              status: 201
+          when:
+            body:
+              nickname: Bob
+              number: A-002
+              user_id: null
+      - id: activate
+        kind: activate
+        operation: cap.protocols.http.account.activate
+        rules:
+          - feature.flows.account.activate_requires_pending_or_suspended
+        http:
+          method: post
+          path: /account/admin/{id}/activate
+          service: cap.services.account.activate
+          statuses:
+            - 200
+            - 400
+            - 401
+            - 403
+            - 404
+            - 405
+            - 409
+            - 429
+            - 500
+            - 503
+          codes:
+            - ACCOUNT_ALREADY_DELETED
+            - ACCOUNT_ILLEGAL_TRANSITION
+            - ACCOUNT_NOT_FOUND
+        scenario:
+          id: activate
+          kind: activate
+          operation: cap.protocols.http.account.activate
+          rules:
+            - feature.flows.account.activate_requires_pending_or_suspended
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.account:
+                  - key:
+                      id: 1001
+                    set:
+                      status: 1
+                      updated_at: "2026-01-01T00:00:00Z"
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.account.activated
+            response:
+              status: 200
+          when:
+            path:
+              id: 1001
+  - id: scenario.http.account.delete_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Carol
+            number: A-006
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+        data.tables.auth_email: []
+        data.tables.auth_phone: []
+        data.tables.auth_pwd: []
+        data.tables.token: []
+        data.tables.verification_body: []
+      id_seq:
+        - 1
+    steps:
+      - id: delete
+        kind: delete
+        operation: cap.protocols.http.account.delete
+        rules:
+          - feature.flows.account.deleted_cannot_modify
+          - feature.flows.account.delete_revokes_auth
+          - feature.flows.account.deleted_status_consistent
+        http:
+          method: delete
+          path: /account/admin/{id}
+          service: cap.services.account.delete
+          statuses:
+            - 204
+            - 400
+            - 401
+            - 403
+            - 404
+            - 405
+            - 409
+            - 429
+            - 500
+            - 503
+          codes:
+            - ACCOUNT_ALREADY_DELETED
+            - ACCOUNT_ILLEGAL_TRANSITION
+            - ACCOUNT_NOT_FOUND
+        scenario:
+          id: delete
+          kind: delete
+          operation: cap.protocols.http.account.delete
+          rules:
+            - feature.flows.account.deleted_cannot_modify
+            - feature.flows.account.delete_revokes_auth
+            - feature.flows.account.deleted_status_consistent
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.account:
+                  - key:
+                      id: 1001
+                    set:
+                      deleted_at: "2026-01-01T00:00:00Z"
+                      status: 3
+                      updated_at: "2026-01-01T00:00:00Z"
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.account.deleted
+              - cap.events.account.notify_deleted
+            response:
+              status: 204
+          when:
+            path:
+              id: 1001
+  - id: scenario.http.account.get_not_found
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account: []
+      id_seq:
+        - 1
+    steps:
+      - id: get
+        kind: view
+        operation: cap.protocols.http.account.get
+        rules:
+          - feature.flows.account.self_only
+        http:
+          method: get
+          path: /account/admin/{id}
+          service: cap.services.account.get
+          statuses:
+            - 200
+            - 400
+            - 401
+            - 403
+            - 404
+            - 405
+            - 429
+            - 500
+            - 503
+          codes:
+            - ACCOUNT_NOT_FOUND
+        scenario:
+          id: get
+          kind: view
+          operation: cap.protocols.http.account.get
+          rules:
+            - feature.flows.account.self_only
+          then:
+            db:
+              added: {}
+              changed: {}
+              removed: {}
+              unchanged: strict
+            response:
+              body:
+                code: 2001
+                data: null
+                msg: 账号不存在
+              status: 404
+          when:
+            path:
+              id: 999
+  - id: scenario.http.account.list_empty
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_read
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account: []
+      id_seq:
+        - 1
+    steps:
+      - id: list
+        kind: browse
+        operation: cap.protocols.http.account.list
+        http:
+          method: get
+          path: /account/admin
+          service: cap.services.account.list
+          statuses:
+            - 200
+            - 400
+            - 401
+            - 403
+            - 405
+            - 429
+            - 500
+            - 503
+          codes: []
+        scenario:
+          id: list
+          kind: browse
+          operation: cap.protocols.http.account.list
+          then:
+            db:
+              added: {}
+              changed: {}
+              removed: {}
+              unchanged: strict
+            response:
+              body:
+                code: 0
+                data:
+                  has_more: false
+                  items: []
+                  limit: 20
+                  offset: 0
+                msg: ok
+              status: 200
+          when:
+            query:
+              limit: 20
+              offset: 0
+  - id: scenario.http.account.suspend_pending_conflict
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Bob
+            number: A-005
+            status: 0
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+      id_seq:
+        - 1
+    steps:
+      - id: suspend
+        kind: suspend
+        operation: cap.protocols.http.account.suspend
+        rules:
+          - feature.flows.account.suspend_requires_active
+        http:
+          method: post
+          path: /account/admin/{id}/suspend
+          service: cap.services.account.suspend
+          statuses:
+            - 200
+            - 400
+            - 401
+            - 403
+            - 404
+            - 405
+            - 409
+            - 413
+            - 415
+            - 429
+            - 500
+            - 503
+          codes:
+            - ACCOUNT_ALREADY_DELETED
+            - ACCOUNT_ILLEGAL_TRANSITION
+            - ACCOUNT_NOT_FOUND
+        scenario:
+          id: suspend
+          kind: suspend
+          operation: cap.protocols.http.account.suspend
+          rules:
+            - feature.flows.account.suspend_requires_active
+          then:
+            db:
+              added: {}
+              changed: {}
+              removed: {}
+              unchanged: strict
+            response:
+              status: 409
+          when:
+            body:
+              reason: spam
+            path:
+              id: 1001
+  - id: scenario.http.account.suspend_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Alice
+            number: A-004
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+      id_seq:
+        - 1
+    steps:
+      - id: suspend
+        kind: suspend
+        operation: cap.protocols.http.account.suspend
+        rules:
+          - feature.flows.account.suspend_requires_active
+        http:
+          method: post
+          path: /account/admin/{id}/suspend
+          service: cap.services.account.suspend
+          statuses:
+            - 200
+            - 400
+            - 401
+            - 403
+            - 404
+            - 405
+            - 409
+            - 413
+            - 415
+            - 429
+            - 500
+            - 503
+          codes:
+            - ACCOUNT_ALREADY_DELETED
+            - ACCOUNT_ILLEGAL_TRANSITION
+            - ACCOUNT_NOT_FOUND
+        scenario:
+          id: suspend
+          kind: suspend
+          operation: cap.protocols.http.account.suspend
+          rules:
+            - feature.flows.account.suspend_requires_active
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.account:
+                  - key:
+                      id: 1001
+                    set:
+                      status: 2
+                      updated_at: "2026-01-01T00:00:00Z"
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.account.suspended
+            response:
+              status: 200
+          when:
+            body:
+              reason: spam
+            path:
+              id: 1001
+  - id: scenario.http.account.update_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Old
+            number: A-003
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+      id_seq:
+        - 1
+    steps:
+      - id: update
+        kind: update
+        operation: cap.protocols.http.account.update
+        rules:
+          - feature.flows.account.nickname_length
+          - feature.flows.account.deleted_cannot_modify
+        http:
+          method: patch
+          path: /account/admin/{id}
+          service: cap.services.account.update
+          statuses:
+            - 200
+            - 400
+            - 401
+            - 403
+            - 404
+            - 405
+            - 409
+            - 413
+            - 415
+            - 422
+            - 429
+            - 500
+            - 503
+          codes:
+            - ACCOUNT_ALREADY_DELETED
+            - ACCOUNT_NICKNAME_INVALID
+            - ACCOUNT_NOT_FOUND
+        scenario:
+          id: update
+          kind: update
+          operation: cap.protocols.http.account.update
+          rules:
+            - feature.flows.account.nickname_length
+            - feature.flows.account.deleted_cannot_modify
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.account:
+                  - key:
+                      id: 1001
+                    set:
+                      nickname: New
+                      updated_at: "2026-01-01T00:00:00Z"
+              removed: {}
+              unchanged: strict
+            response:
+              status: 200
+          when:
+            body:
+              nickname: New
+            path:
+              id: 1001
+schema_version: 1

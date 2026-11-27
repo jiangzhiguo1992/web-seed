@@ -5,8 +5,16 @@ import (
 	"testing"
 )
 
-func TestScenarioRules(t *testing.T) {
+func TestHTTPScenarioRules(t *testing.T) {
 	c := &Checker{
+		flowIDs:   map[string]bool{"feature.flows.x": true},
+		flowKinds: map[string]map[string]bool{"feature.flows.x": {"get": true}},
+		flowKindRules: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"get": {"feature.flows.x.r1": true}},
+		},
+		flowKindAPIs: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"get": {"cap.protocols.http.x.get": true}},
+		},
 		httpOps: map[string]httpOpInfo{
 			"cap.protocols.http.x.get": {
 				Path: "/x", Method: "get", Service: "cap.services.x.get",
@@ -26,8 +34,8 @@ func TestScenarioRules(t *testing.T) {
 		permissionSet: map[string]bool{"platform.security.permissions.x": true},
 		eventPayloads: map[string]map[string]eventField{"cap.events.x.created": {}},
 	}
-	c.checkScenarioItem("where", map[string]any{
-		"operation": "cap.protocols.http.x.get",
+	c.checkHTTPScenarioItem("where", map[string]any{
+		"flow": "feature.flows.x",
 		"actor": map[string]any{
 			"anonymous":   false,
 			"permissions": []any{"platform.security.permissions.missing"},
@@ -37,15 +45,24 @@ func TestScenarioRules(t *testing.T) {
 				"data.tables.other": []any{},
 			},
 		},
-		"then": map[string]any{
-			"response": map[string]any{"status": 500},
-			"db": map[string]any{
-				"added":     map[string]any{},
-				"changed":   map[string]any{},
-				"removed":   map[string]any{"data.tables.other": []any{}},
-				"unchanged": "loose",
+		"steps": []any{
+			map[string]any{
+				"id":        "get",
+				"kind":      "get",
+				"operation": "cap.protocols.http.x.get",
+				"rules":     []any{"feature.flows.x.other"},
+				"when":      map[string]any{},
+				"then": map[string]any{
+					"response": map[string]any{"status": 500},
+					"db": map[string]any{
+						"added":     map[string]any{},
+						"changed":   map[string]any{},
+						"removed":   map[string]any{"data.tables.other": []any{}},
+						"unchanged": "loose",
+					},
+					"events": []any{"cap.events.x.missing"},
+				},
 			},
-			"events": []any{"cap.events.x.missing"},
 		},
 	}, map[string]bool{"platform.security.roles.admin": true})
 	got := strings.Join(c.errs, "\n")
@@ -53,10 +70,11 @@ func TestScenarioRules(t *testing.T) {
 		"unknown permission",
 		"unknown event",
 		"status 500 is not an effective response",
+		"rule feature.flows.x.other is not declared in kind get",
 		"given.db table data.tables.other is not in the service chain",
 		"then.db.removed table data.tables.other is not written",
 		"then.db.unchanged must be strict",
-		"table data.tables.x is in the service chain but not covered",
+		"table data.tables.x is in the flow service chain but not covered",
 		"[scenario-refs]",
 		"[scenario-db]",
 		"[scenario-structure]",
@@ -67,15 +85,291 @@ func TestScenarioRules(t *testing.T) {
 	}
 }
 
-func TestScenarioUnknownOperation(t *testing.T) {
-	c := &Checker{httpOps: map[string]httpOpInfo{}}
-	c.checkScenarioItem("where", map[string]any{
-		"operation": "cap.protocols.http.x.missing",
-		"actor":     map[string]any{"anonymous": true},
-		"given":     map[string]any{"db": map[string]any{}},
-		"then":      map[string]any{"response": map[string]any{"status": 200}, "db": map[string]any{"added": map[string]any{}, "changed": map[string]any{}, "removed": map[string]any{}, "unchanged": "strict"}},
+func TestHTTPScenarioUnknownOperation(t *testing.T) {
+	c := &Checker{
+		flowIDs:   map[string]bool{"feature.flows.x": true},
+		flowKinds: map[string]map[string]bool{"feature.flows.x": {"get": true}},
+		flowKindRules: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"get": {}},
+		},
+		flowKindAPIs: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"get": {}},
+		},
+		httpOps:       map[string]httpOpInfo{},
+		permissionSet: map[string]bool{},
+	}
+	c.checkHTTPScenarioItem("where", map[string]any{
+		"flow":  "feature.flows.x",
+		"actor": map[string]any{"anonymous": true},
+		"given": map[string]any{"db": map[string]any{}},
+		"steps": []any{
+			map[string]any{
+				"id":        "get",
+				"kind":      "get",
+				"operation": "cap.protocols.http.x.missing",
+				"when":      map[string]any{},
+				"then": map[string]any{
+					"response": map[string]any{"status": 200},
+					"db":       map[string]any{"added": map[string]any{}, "changed": map[string]any{}, "removed": map[string]any{}, "unchanged": "strict"},
+				},
+			},
+		},
 	}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown operation") {
 		t.Fatalf("unknown operation not reported: %v", c.errs)
+	}
+}
+
+func TestPageScenarioRules(t *testing.T) {
+	page := &pageInfo{
+		ID:         "feature.pages.x",
+		Fields:     map[string]bool{"name": true, "id": true},
+		ViewStates: map[string]bool{"idle": true, "error": true},
+		Elements: map[string]pageElementInfo{
+			"form": {ID: "form", Kind: "form", Action: "submit"},
+		},
+		Actions: map[string]pageActionInfo{
+			"submit": {Calls: []pageCallInfo{{Capability: "cap.services.x.create", Operation: "cap.protocols.http.x.create"}}},
+		},
+	}
+	c := &Checker{
+		flowIDs:   map[string]bool{"feature.flows.x": true},
+		flowKinds: map[string]map[string]bool{"feature.flows.x": {"create": true}},
+		flowKindActions: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"feature.pages.x": {"submit": true}},
+		},
+		flowKindRules: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"create": {"feature.flows.x.r1": true}},
+		},
+		pageActionOwners: map[string]string{"feature.pages.x.submit": "feature.flows.x.create"},
+		pages:            map[string]*pageInfo{"feature.pages.x": page},
+		serviceQueryClosure: map[string]map[string]bool{
+			"cap.services.x.create": {"data.queries.x.create": true},
+		},
+		queries: map[string]*queryInfo{
+			"data.queries.x.create": {Targets: []string{"data.tables.x"}, Writes: []string{"data.tables.x"}},
+		},
+		tableColumns: map[string]map[string]columnMeta{
+			"data.tables.x": {"id": {}, "name": {}},
+		},
+		permissionSet: map[string]bool{"platform.security.permissions.x": true},
+		eventPayloads: map[string]map[string]eventField{"cap.events.x.created": {}},
+	}
+	c.checkPageScenarioItem("where", map[string]any{
+		"flow": "feature.flows.x",
+		"actor": map[string]any{
+			"anonymous":   false,
+			"permissions": []any{"platform.security.permissions.missing"},
+		},
+		"given": map[string]any{
+			"db": map[string]any{"data.tables.x": []any{}},
+		},
+		"steps": []any{
+			map[string]any{
+				"id":     "create",
+				"kind":   "create",
+				"page":   "feature.pages.x",
+				"action": "submit",
+				"rules":  []any{"feature.flows.x.other"},
+				"input":  map[string]any{"missing": "v"},
+				"then": map[string]any{
+					"route":   "feature.routes.missing",
+					"state":   "missing",
+					"visible": []any{"missing"},
+					"hidden":  []any{"missing"},
+					"db": map[string]any{
+						"added":     map[string]any{"data.tables.x": []any{map[string]any{"id": 1, "name": "x"}}},
+						"changed":   map[string]any{},
+						"removed":   map[string]any{},
+						"unchanged": "strict",
+					},
+					"events": []any{"cap.events.x.missing"},
+				},
+			},
+		},
+	}, map[string]bool{"platform.security.roles.admin": true})
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{
+		"[page-scenario-refs]",
+		"unknown permission",
+		"rule feature.flows.x.other is not declared in kind create",
+		"input missing is not a field of page feature.pages.x",
+		"unknown route feature.routes.missing",
+		"state missing is not a view_state of feature.pages.x",
+		"visible element missing is not in page feature.pages.x layout",
+		"hidden element missing is not in page feature.pages.x layout",
+		"unknown event cap.events.x.missing",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+}
+
+func TestPageScenarioStructureAndDBRules(t *testing.T) {
+	c := &Checker{}
+	c.checkPageScenarioItem("where", map[string]any{
+		"flow":  "feature.flows.x",
+		"actor": map[string]any{"anonymous": true},
+		"given": map[string]any{"db": map[string]any{}},
+		"steps": []any{},
+	}, map[string]bool{})
+	mustContainRule(t, c.errs, "page-scenario-structure")
+
+	page := &pageInfo{
+		ID:     "feature.pages.x",
+		Fields: map[string]bool{"name": true},
+		Actions: map[string]pageActionInfo{
+			"submit": {Calls: []pageCallInfo{{Capability: "cap.services.x.create"}}},
+		},
+	}
+	c = &Checker{
+		flowIDs:   map[string]bool{"feature.flows.x": true},
+		flowKinds: map[string]map[string]bool{"feature.flows.x": {"create": true}},
+		flowKindActions: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"feature.pages.x": {"submit": true}},
+		},
+		flowKindRules:    map[string]map[string]map[string]bool{"feature.flows.x": {"create": {}}},
+		pageActionOwners: map[string]string{"feature.pages.x.submit": "feature.flows.x.create"},
+		pages:            map[string]*pageInfo{"feature.pages.x": page},
+		serviceQueryClosure: map[string]map[string]bool{
+			"cap.services.x.create": {"data.queries.x.create": true},
+		},
+		queries: map[string]*queryInfo{
+			"data.queries.x.create": {Targets: []string{"data.tables.x"}, Writes: []string{"data.tables.x"}},
+		},
+		tableColumns: map[string]map[string]columnMeta{
+			"data.tables.x": {"id": {}},
+		},
+		permissionSet: map[string]bool{},
+		eventPayloads: map[string]map[string]eventField{},
+	}
+	c.checkPageScenarioItem("where", map[string]any{
+		"flow":  "feature.flows.x",
+		"actor": map[string]any{"anonymous": true},
+		"given": map[string]any{"db": map[string]any{"data.tables.x": []any{}}},
+		"steps": []any{
+			map[string]any{
+				"id": "create", "kind": "create", "page": "feature.pages.x", "action": "submit",
+				"then": map[string]any{
+					"db": map[string]any{
+						"added":     map[string]any{"data.tables.other": []any{}},
+						"changed":   map[string]any{},
+						"removed":   map[string]any{},
+						"unchanged": "strict",
+					},
+				},
+			},
+		},
+	}, map[string]bool{})
+	mustContainRule(t, c.errs, "page-scenario-db")
+}
+
+func TestPageScenarioPathParamsAndRow(t *testing.T) {
+	page := &pageInfo{
+		ID:     "feature.pages.x",
+		Route:  "feature.routes.x",
+		Fields: map[string]bool{"name": true},
+		Data: map[string]pageDataInfo{
+			"list": {Capability: "cap.services.x.list", Operation: "cap.protocols.http.x.list"},
+		},
+		Elements: map[string]pageElementInfo{
+			"account_table": {ID: "account_table", Kind: "table", Data: "list"},
+		},
+		Actions: map[string]pageActionInfo{
+			"submit": {Calls: []pageCallInfo{{Capability: "cap.services.x.create", Params: map[string]any{"id": map[string]any{"from": "row.id"}}}}},
+			"edit":   {Calls: []pageCallInfo{{Capability: "cap.services.x.update", Params: map[string]any{"name": map[string]any{"from": "form.name"}}}}},
+		},
+	}
+	c := &Checker{
+		flowIDs:   map[string]bool{"feature.flows.x": true},
+		flowKinds: map[string]map[string]bool{"feature.flows.x": {"create": true, "update": true}},
+		flowKindActions: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"feature.pages.x": {"submit": true, "edit": true}},
+		},
+		flowKindRules: map[string]map[string]map[string]bool{"feature.flows.x": {"create": {}, "update": {}}},
+		pageActionOwners: map[string]string{
+			"feature.pages.x.submit": "feature.flows.x.create",
+			"feature.pages.x.edit":   "feature.flows.x.update",
+		},
+		pages:         map[string]*pageInfo{"feature.pages.x": page},
+		routePaths:    map[string]string{"feature.routes.x": "/x/:id"},
+		permissionSet: map[string]bool{},
+		eventPayloads: map[string]map[string]eventField{},
+	}
+	c.checkPageScenarioItem("where", map[string]any{
+		"flow":  "feature.flows.x",
+		"actor": map[string]any{"anonymous": true},
+		"given": map[string]any{"db": map[string]any{}},
+		"steps": []any{
+			map[string]any{
+				"id": "submit", "kind": "create", "page": "feature.pages.x", "action": "submit",
+				"path_params": map[string]any{"other": 1},
+				"then":        map[string]any{"db": map[string]any{"added": map[string]any{}, "changed": map[string]any{}, "removed": map[string]any{}, "unchanged": "strict"}},
+			},
+			map[string]any{
+				"id": "edit", "kind": "update", "page": "feature.pages.x", "action": "edit",
+				"path_params": map[string]any{"id": 1},
+				"row":         map[string]any{"table": "account_table", "key": map[string]any{"id": 1}},
+				"then":        map[string]any{"db": map[string]any{"added": map[string]any{}, "changed": map[string]any{}, "removed": map[string]any{}, "unchanged": "strict"}},
+			},
+		},
+	}, map[string]bool{})
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{
+		"path_params missing route parameter id",
+		"path_params.other is not a route parameter",
+		"reads row.* but step.row is missing",
+		"step.row is only allowed for actions reading row.*",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+}
+
+func TestHTTPScenarioPathParams(t *testing.T) {
+	c := &Checker{
+		flowIDs:   map[string]bool{"feature.flows.x": true},
+		flowKinds: map[string]map[string]bool{"feature.flows.x": {"get": true}},
+		flowKindRules: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"get": {}},
+		},
+		flowKindAPIs: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"get": {"cap.protocols.http.x.get": true}},
+		},
+		httpOps: map[string]httpOpInfo{
+			"cap.protocols.http.x.get": {
+				Path: "/x/{id}", Method: "get", Service: "cap.services.x.get",
+				Statuses: map[int]bool{200: true},
+				Codes:    map[string]bool{},
+			},
+		},
+		permissionSet: map[string]bool{},
+		eventPayloads: map[string]map[string]eventField{},
+	}
+	c.checkHTTPScenarioItem("where", map[string]any{
+		"flow":  "feature.flows.x",
+		"actor": map[string]any{"anonymous": true},
+		"given": map[string]any{"db": map[string]any{}},
+		"steps": []any{
+			map[string]any{
+				"id": "get", "kind": "get", "operation": "cap.protocols.http.x.get",
+				"when": map[string]any{"path": map[string]any{"other": 1}},
+				"then": map[string]any{
+					"response": map[string]any{"status": 200},
+					"db":       map[string]any{"added": map[string]any{}, "changed": map[string]any{}, "removed": map[string]any{}, "unchanged": "strict"},
+				},
+			},
+		},
+	}, map[string]bool{})
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{
+		"when.path missing route parameter id",
+		"when.path.other is not a route parameter",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
 	}
 }

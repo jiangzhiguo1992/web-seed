@@ -22,10 +22,11 @@
 | `cap.events.yaml` | 异步 topic（publish/subscribe）与 crons/dispatches |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
-| `scenario.http.yaml` | HTTP 验收场景（请求/响应/持久数据差异） |
+| `scenario.http.yaml` | 多步骤 HTTP 验收场景（请求/响应/持久数据差异） |
+| `scenario.pages.yaml` | 多步骤页面验收场景（页面动作/状态/持久数据差异） |
 | `feature.pages.yaml` | 页面契约；data/actions.params 对齐 service 输入 |
 | `feature.routes.yaml` | 路由与菜单；route/page/permission/layout 引用 |
-| `feature.flows.yaml` | 用户功能流程：跨页步骤 + 步骤绑定的规则 + 内嵌规则；所有规则都是 error，违反即阻止提交 |
+| `feature.flows.yaml` | 用户功能流程：业务 kind 闭环（journey）+ UI/HTTP 绑定 + 内嵌规则；所有规则都是 error，违反即阻止提交 |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |
 | `platform.http_conventions.yaml` | HTTP 信封、分页、header、状态码与平台组件 |
 | `platform.errors.yaml` | 错误码文件（全局约定 + 分域错误 + 基础设施基线） |
@@ -114,9 +115,12 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make gen-check` | 校验全部生成物最新 |
 | `make gen-rule-ids` | 从 checker 的 `rulef("...")` 重新生成 `rule_ids_gen.go` |
 | `make gen-rule-tests` | 生成 `docs/contracts/generated/rule-tests.md`（规则 → `implemented_by` → 测试直接引用数） |
-| `make gen-scenarios` | 把 `contracts/features/scenarios/http/*.yaml` 投影为 `contracts/generated/scenarios/manifest.yaml` |
+| `make gen-scenarios` | 把 `contracts/features/scenarios/{http,pages}/*.yaml` 投影为 `contracts/generated/scenarios/{http,pages}.yaml` |
+| `make gen-flow-closure` | 把 `contracts/features/flows/*.yaml` 的 kind 展开为 `contracts/generated/features/flow-closure.yaml` |
 | `make gen-async` | 把 `contracts/capabilities/events/*.yaml` 投影为 `contracts/generated/async/manifest.yaml`（worker 重试/并发/调度策略） |
 | `make test-rules` | 运行 `feature.flows` 的 policy 行为断言骨架（`go test -tags rules`） |
+| `make test-acceptance` | 用真实 PG + 运行中的 API 执行 `scenario.http`（需 `ACCEPTANCE_*` 环境） |
+| `make test-e2e` | 用 Playwright 执行 `scenario.pages`（需 `E2E_PAGES_READY=1`） |
 
 `contract-check` 已接入 `lefthook` pre-commit（`contracts/**/*.yaml`）与 CI；CI 额外运行 `make audit-types` 输出类型词汇报告。
 
@@ -183,7 +187,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 
 - 不要重建 `contracts/_meta/schema/` 或 `templates/`；不要在 `_meta` 之外手写第二份字段模板。
 - 不要手写生成字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `model.includes` / `model.included_by` / `model.queries` /
-  `query.used_by` / `services.used_by` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / `feature.flows.implemented_by` / 生命周期锚点与 `states.values[].steps` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`）。
+  `query.used_by` / `services.used_by` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / `feature.flows.rules[].implemented_by` / 生命周期锚点与 `states.values[].steps` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`）。
 - 不要只跑 `make gen` 而跳过 `make contract-check`。
 - 不要把硬约束只写进 `rules` 而不写 `implemented_by`。
 - 不要在 checker 里解析 `CHECK expr` 的 SQL 语义；只校验可判定的字面量。

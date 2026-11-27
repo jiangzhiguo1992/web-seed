@@ -10,8 +10,6 @@ do_not:
 page: not_found
 route: null
 
-data: { }
-
 view_states:
   empty:
     when: "true"
@@ -25,6 +23,11 @@ actions:
     ui: "secondary-button"
     label: "返回首页"
     on_success: "navigate(feature.routes.account_list)"
+
+layout:
+  - { id: title_copy, region: body, kind: copy, field: title }
+  - { id: description_copy, region: body, kind: copy, field: description }
+  - { id: back_home_btn, region: footer, kind: button, action: back_home }
 
 copy:
   title: "页面不存在"

@@ -11,14 +11,6 @@ do_not:
 page: account_create
 route: feature.routes.account_create
 
-data:
-  submit:
-    capability: cap.services.account.create
-    params:
-      number: { from: form.number, type: _types.basics.string, required: true }
-      nickname: { from: form.nickname, type: _types.basics.string, required: true }
-      user_id: { from: form.user_id, type: _types.basics.id, optional: true }
-
 view_states:
   loading:
     when: "mutation.isPending"
@@ -36,15 +28,22 @@ view_states:
 
 actions:
   submit:
-    capability: cap.services.account.create
-    params:
-      number: { from: form.number, type: _types.basics.string, required: true }
-      nickname: { from: form.nickname, type: _types.basics.string, required: true }
-      user_id: { from: form.user_id, type: _types.basics.id, optional: true }
+    calls:
+      - capability: cap.services.account.create
+        operation: cap.protocols.http.account.create
+        params:
+          number: { from: form.number, type: _types.basics.string, required: true }
+          nickname: { from: form.nickname, type: _types.basics.string, required: true }
+          user_id: { from: form.user_id, type: _types.basics.id, optional: true }
     permission: platform.security.permissions.account_write
     ui: "primary-button"
     label: "创建"
     on_success: "navigate(feature.routes.account_detail)"
+    on_error:
+      - { error: "platform.errors.ACCOUNT_NUMBER_INVALID", ui: "field" }
+      - { error: "platform.errors.ACCOUNT_NUMBER_TAKEN", ui: "field" }
+      - { error: "platform.errors.ACCOUNT_NICKNAME_INVALID", ui: "field" }
+    pending: disable
 
 fields:
   - name: number
@@ -62,3 +61,6 @@ fields:
     widget: integer
     optional: true
     label: "关联用户"
+
+layout:
+  - { id: create_form, region: body, kind: form, fields: [ number, nickname, user_id ], action: submit }
