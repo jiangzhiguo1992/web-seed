@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 // styleTestRoot 复制真实 _widgets.yaml / _styles.yaml / feature.pages meta 到临时根。
@@ -40,6 +42,53 @@ func mutateStyles(t *testing.T, root, body, old, new string) {
 		t.Fatalf("fixture fragment appears %d times, want 1: %q", count, old)
 	}
 	writeCapFile(t, root, "contracts/_meta/_styles.yaml", strings.Replace(body, old, new, 1))
+}
+
+func TestStyleRegistryCoversCommonControls(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts/_meta/_styles.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Controls      map[string]any `yaml:"controls"`
+		FieldControls []struct {
+			Widget  string `yaml:"widget"`
+			Control string `yaml:"control"`
+		} `yaml:"field_controls"`
+		FieldRenders map[string]any `yaml:"field_renders"`
+	}
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"input", "textarea", "select", "checkbox", "radio", "slider", "rate", "transfer", "upload"} {
+		if _, ok := doc.Controls[name]; !ok {
+			t.Errorf("controls.%s is missing", name)
+		}
+	}
+	mapping := map[string]string{}
+	for _, item := range doc.FieldControls {
+		mapping[item.Widget] = item.Control
+	}
+	want := map[string]string{
+		"cascader":       "select",
+		"tree-select":    "select",
+		"checkbox-group": "checkbox",
+		"radio-group":    "radio",
+		"slider":         "slider",
+		"rate":           "rate",
+		"transfer":       "transfer",
+		"upload":         "upload",
+	}
+	for widget, control := range want {
+		if mapping[widget] != control {
+			t.Errorf("field_controls[%s] = %q, want %q", widget, mapping[widget], control)
+		}
+	}
+	for _, name := range []string{"text", "badge", "code", "heading", "relative_time", "link", "date", "boolean", "image"} {
+		if _, ok := doc.FieldRenders[name]; !ok {
+			t.Errorf("field_renders.%s is missing", name)
+		}
+	}
 }
 
 func TestCheckStylesRealContract(t *testing.T) {

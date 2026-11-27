@@ -91,19 +91,44 @@ type pageInfo struct {
 	Elements map[string]pageWidgetInfo
 }
 
+// widgetNamedItem 是 slots/accepts/events/variants 的条目：名字 + 面向页面作者的说明。
+type widgetNamedItem struct {
+	Name        string `yaml:"name"`
+	Description string `yaml:"description"`
+}
+
+// widgetOptionNames 提取条目名，供比较与错误信息使用。
+func widgetOptionNames(items []widgetNamedItem) []string {
+	names := make([]string, 0, len(items))
+	for _, item := range items {
+		names = append(names, item.Name)
+	}
+	return names
+}
+
+// containsWidgetOption 判断条目名是否存在。
+func containsWidgetOption(items []widgetNamedItem, name string) bool {
+	for _, item := range items {
+		if item.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
 // widgetSpec 是 _widgets.yaml 的一个注册项；分组由所属 widgetGroupSpec 表达。
 type widgetSpec struct {
-	Name        string   `yaml:"name"`
-	Description string   `yaml:"description"`
-	Slots       []string `yaml:"slots"`
-	Accepts     []string `yaml:"accepts"`
-	Fields      string   `yaml:"fields"`
-	Data        bool     `yaml:"data"`
-	Source      bool     `yaml:"source"`
-	RowActions  bool     `yaml:"row_actions"`
-	Copy        bool     `yaml:"copy"`
-	Events      []string `yaml:"events"`
-	Variants    []string `yaml:"variants"`
+	Name        string            `yaml:"name"`
+	Description string            `yaml:"description"`
+	Slots       []widgetNamedItem `yaml:"slots"`
+	Accepts     []widgetNamedItem `yaml:"accepts"`
+	Fields      string            `yaml:"fields"`
+	Data        bool              `yaml:"data"`
+	Source      bool              `yaml:"source"`
+	RowActions  bool              `yaml:"row_actions"`
+	Copy        bool              `yaml:"copy"`
+	Events      []widgetNamedItem `yaml:"events"`
+	Variants    []widgetNamedItem `yaml:"variants"`
 }
 
 type widgetGroupSpec struct {
@@ -263,11 +288,39 @@ func (c *Checker) loadWidgetRegistry() {
 			if !fieldModes[w.Fields] {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s has invalid fields mode %q", w.Name, w.Fields)
 			}
-			if !containsStringValue(w.Variants, "default") {
+			if !containsWidgetOption(w.Variants, "default") {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s variants must contain default", w.Name)
 			}
 			if len(w.Slots) > 0 && len(w.Accepts) == 0 {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s has slots but no accepts", w.Name)
+			}
+			for _, field := range []struct {
+				name      string
+				items     []widgetNamedItem
+				allowStar bool
+			}{
+				{name: "slots", items: w.Slots},
+				{name: "accepts", items: w.Accepts, allowStar: true},
+				{name: "events", items: w.Events},
+				{name: "variants", items: w.Variants},
+			} {
+				seenItems := map[string]bool{}
+				for _, item := range field.items {
+					if strings.TrimSpace(item.Name) == "" {
+						c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s %s item name must not be empty", w.Name, field.name)
+						continue
+					}
+					if !(field.allowStar && item.Name == "*") && !widgetIdentifierRe.MatchString(item.Name) {
+						c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s %s name %q must match ^[a-z][a-z0-9_]*$", w.Name, field.name, item.Name)
+					}
+					if seenItems[item.Name] {
+						c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s duplicates %s %s", w.Name, field.name, item.Name)
+					}
+					seenItems[item.Name] = true
+					if strings.TrimSpace(item.Description) == "" {
+						c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s %s %s missing description", w.Name, field.name, item.Name)
+					}
+				}
 			}
 			c.widgetRegistry[w.Name] = w
 		}
@@ -554,8 +607,8 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 			if w.Slot != "" {
 				c.rulef("page-widget-registry", "%s: top-level widget %s must not declare slot; layout owns the region", rel, w.ID)
 			}
-			if w.Variant != "" && !containsStringValue(spec.Variants, w.Variant) {
-				c.rulef("page-widget-registry", "%s: widget %s variant %s is not declared (allowed: %s)", rel, w.ID, w.Variant, strings.Join(spec.Variants, "/"))
+			if w.Variant != "" && !containsWidgetOption(spec.Variants, w.Variant) {
+				c.rulef("page-widget-registry", "%s: widget %s variant %s is not declared (allowed: %s)", rel, w.ID, w.Variant, strings.Join(widgetOptionNames(spec.Variants), "/"))
 			}
 			continue
 		}
@@ -572,15 +625,15 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 		if !ok {
 			continue
 		}
-		if !containsStringValue(pspec.Slots, w.Slot) {
+		if !containsWidgetOption(pspec.Slots, w.Slot) {
 			c.rulef("page-widget-registry", "%s: widget %s slot %s is not declared by parent %s (%s)", rel, w.ID, w.Slot, parent.ID, parent.Widget)
 		}
 		if !widgetAccepts(pspec.Accepts, w.Widget) {
 			c.rulef("page-widget-registry", "%s: parent %s (%s) does not accept child %s (%s)", rel, parent.ID, parent.Widget, w.ID, w.Widget)
 		}
 		children[w.Parent] = append(children[w.Parent], w.ID)
-		if w.Variant != "" && !containsStringValue(spec.Variants, w.Variant) {
-			c.rulef("page-widget-registry", "%s: widget %s variant %s is not declared (allowed: %s)", rel, w.ID, w.Variant, strings.Join(spec.Variants, "/"))
+		if w.Variant != "" && !containsWidgetOption(spec.Variants, w.Variant) {
+			c.rulef("page-widget-registry", "%s: widget %s variant %s is not declared (allowed: %s)", rel, w.ID, w.Variant, strings.Join(widgetOptionNames(spec.Variants), "/"))
 		}
 	}
 	// 环检测：沿 parent 链向上，超过 widget 数量即存在环。
@@ -640,7 +693,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 			c.rulef("page-widget-shape", "%s: widget %s does not accept field", where, w.Widget)
 		}
 		for event, action := range w.Events {
-			if !containsStringValue(spec.Events, event) {
+			if !containsWidgetOption(spec.Events, event) {
 				c.rulef("page-widget-registry", "%s: widget %s does not declare event %s", where, w.Widget, event)
 			}
 			if _, ok := pi.Actions[action]; !ok {
@@ -958,9 +1011,9 @@ func (c *Checker) checkPageActionLifecycle(rel string, doc map[string]any) {
 	}
 }
 
-func widgetAccepts(accepts []string, widget string) bool {
+func widgetAccepts(accepts []widgetNamedItem, widget string) bool {
 	for _, a := range accepts {
-		if a == "*" || a == widget {
+		if a.Name == "*" || a.Name == widget {
 			return true
 		}
 	}
@@ -1025,7 +1078,7 @@ func (c *Checker) checkPageLayout(rel string, doc map[string]any, pi *pageInfo) 
 		}
 		placed := map[string]int{}
 		for region, rawList := range asMapValue(variant["regions"]) {
-			if !containsStringValue(pageSpec.Slots, region) {
+			if !containsWidgetOption(pageSpec.Slots, region) {
 				c.rulef("page-layout", "%s: region %s is not a page slot", where, region)
 			}
 			for _, rawItem := range asList(rawList) {

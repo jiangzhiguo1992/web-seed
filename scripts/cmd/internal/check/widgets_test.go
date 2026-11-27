@@ -17,29 +17,35 @@ groups:
     widgets:
       - name: page
         description: "页面根"
-        slots: [ body ]
-        accepts: [ "*" ]
+        slots:
+          - { name: body, description: "主体区域" }
+        accepts:
+          - { name: "*", description: "接受任意已注册 widget" }
         fields: none
         data: false
         source: false
         row_actions: false
         copy: false
         events: [ ]
-        variants: [ default ]
+        variants:
+          - { name: default, description: "默认样式；无额外语义修饰" }
   - name: layout
     description: "布局容器"
     widgets:
       - name: section
         description: "区块"
-        slots: [ content ]
-        accepts: [ "*" ]
+        slots:
+          - { name: content, description: "子 widget 的放置区" }
+        accepts:
+          - { name: "*", description: "接受任意已注册 widget" }
         fields: none
         data: false
         source: false
         row_actions: false
         copy: false
         events: [ ]
-        variants: [ default ]
+        variants:
+          - { name: default, description: "默认样式；无额外语义修饰" }
   - name: navigation
     description: "导航元素"
     widgets:
@@ -53,7 +59,8 @@ groups:
         row_actions: false
         copy: false
         events: [ ]
-        variants: [ default ]
+        variants:
+          - { name: default, description: "默认样式；无额外语义修饰" }
   - name: input
     description: "输入元素"
     widgets:
@@ -66,8 +73,10 @@ groups:
         source: true
         row_actions: false
         copy: false
-        events: [ submit ]
-        variants: [ default ]
+        events:
+          - { name: submit, description: "表单提交时触发；绑定页面动作" }
+        variants:
+          - { name: default, description: "默认样式；无额外语义修饰" }
   - name: display
     description: "数据展示元素"
     widgets:
@@ -81,7 +90,8 @@ groups:
         row_actions: true
         copy: false
         events: [ ]
-        variants: [ default ]
+        variants:
+          - { name: default, description: "默认样式；无额外语义修饰" }
   - name: feedback
     description: "反馈与浮层"
     widgets:
@@ -94,8 +104,11 @@ groups:
         source: false
         row_actions: false
         copy: false
-        events: [ retry, close ]
-        variants: [ default ]
+        events:
+          - { name: retry, description: "重试时触发；绑定页面动作" }
+          - { name: close, description: "关闭时触发；绑定页面动作" }
+        variants:
+          - { name: default, description: "默认样式；无额外语义修饰" }
   - name: action
     description: "操作元素"
     widgets:
@@ -108,8 +121,10 @@ groups:
         source: false
         row_actions: false
         copy: false
-        events: [ click ]
-        variants: [ default ]
+        events:
+          - { name: click, description: "点击时触发；绑定页面动作" }
+        variants:
+          - { name: default, description: "默认样式；无额外语义修饰" }
 templates:
   - name: detail
     description: "详情页"
@@ -152,6 +167,68 @@ func TestWidgetRegistryGroups(t *testing.T) {
 	}
 }
 
+func TestWidgetRegistryCoversCommonElements(t *testing.T) {
+	path := filepath.Join("..", "..", "..", "..", "contracts/_meta/_widgets.yaml")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc widgetRegistryDoc
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	groups := map[string][]string{}
+	variants := map[string][]widgetNamedItem{}
+	for _, group := range doc.Groups {
+		for _, widget := range group.Widgets {
+			groups[group.Name] = append(groups[group.Name], widget.Name)
+			variants[widget.Name] = widget.Variants
+		}
+	}
+	hasName := func(values []string, want string) bool {
+		for _, value := range values {
+			if value == want {
+				return true
+			}
+		}
+		return false
+	}
+	hasVariant := func(widget, want string) bool {
+		return containsWidgetOption(variants[widget], want)
+	}
+	for _, name := range []string{"navbar", "sidebar", "page_header", "anchor", "back_top"} {
+		if !hasName(groups["navigation"], name) {
+			t.Errorf("navigation group is missing %s", name)
+		}
+		if !hasVariant(name, "default") {
+			t.Errorf("widget %s is missing default variant", name)
+		}
+	}
+	for _, variant := range []string{"default", "card", "header", "toolbar", "aside", "footer"} {
+		if !hasVariant("section", variant) {
+			t.Errorf("section is missing original variant %s", variant)
+		}
+	}
+	for _, variant := range []string{"default", "row", "column", "col", "wrap", "between"} {
+		if !hasVariant("flex", variant) {
+			t.Errorf("flex is missing variant %s", variant)
+		}
+	}
+	for _, variant := range []string{"default", "compact", "list", "tree"} {
+		if !hasVariant("table", variant) {
+			t.Errorf("table is missing variant %s", variant)
+		}
+	}
+	for _, variant := range []string{"default", "calendar", "range"} {
+		if !hasVariant("date_picker", variant) {
+			t.Errorf("date_picker is missing variant %s", variant)
+		}
+	}
+	if !hasName(groups["navigation"], "command_palette") {
+		t.Error("navigation group is missing command_palette")
+	}
+}
+
 func TestWidgetGroupOrderMatchesRegistry(t *testing.T) {
 	path := filepath.Join("..", "..", "..", "..", "contracts/_meta/_widgets.yaml")
 	b, err := os.ReadFile(path)
@@ -172,6 +249,16 @@ func TestWidgetGroupOrderMatchesRegistry(t *testing.T) {
 	}
 	if strings.Join(got, ",") != strings.Join(widgetGroupOrder, ",") {
 		t.Fatalf("registry groups %v do not match checker order %v", got, widgetGroupOrder)
+	}
+}
+
+func TestWidgetRegistryOptionDescriptionRequired(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `- { name: body, description: "主体区域" }`, `- { name: body, description: "" }`, 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-widget-registry]") || !strings.Contains(errs, "missing description") {
+		t.Fatalf("missing slot description not reported:\n%s", errs)
 	}
 }
 
@@ -331,8 +418,10 @@ func TestWidgetRegistryEmptyGroup(t *testing.T) {
         source: false
         row_actions: false
         copy: false
-        events: [ click ]
-        variants: [ default ]
+        events:
+          - { name: click, description: "点击时触发；绑定页面动作" }
+        variants:
+          - { name: default, description: "默认样式；无额外语义修饰" }
 `, `  - name: action
     description: "操作元素"
     widgets: [ ]

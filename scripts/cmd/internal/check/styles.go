@@ -30,7 +30,8 @@ var styleProperties = map[string]bool{
 	"outline-color": true, "outline-width": true, "outline-offset": true,
 	"transition-duration": true, "transition-timing-function": true,
 	"z-index":  true,
-	"position": true, "inset": true, "overflow": true, "flex-wrap": true,
+	"position": true, "inset": true, "inset-block-end": true, "inset-inline-end": true,
+	"overflow": true, "flex-wrap": true,
 	"max-height": true, "transform": true, "animation": true,
 	"grid-columns": true,
 }
@@ -988,7 +989,7 @@ func (c *Checker) checkStyleCoverage(model *styles.Model) {
 			}
 		}
 		sort.Strings(recipeVariants)
-		widgetVariants := append([]string{}, widget.Variants...)
+		widgetVariants := widgetOptionNames(widget.Variants)
 		sort.Strings(widgetVariants)
 		if strings.Join(recipeVariants, ",") != strings.Join(widgetVariants, ",") {
 			c.rulef("style-coverage", "recipes.%s variants %v do not match _widgets.yaml %v", name, recipeVariants, widgetVariants)

@@ -64,12 +64,44 @@
       "widget": "select"
     },
     {
+      "control": "select",
+      "widget": "cascader"
+    },
+    {
+      "control": "select",
+      "widget": "tree-select"
+    },
+    {
       "control": "checkbox",
       "widget": "checkbox"
     },
     {
+      "control": "checkbox",
+      "widget": "checkbox-group"
+    },
+    {
       "control": "radio",
       "widget": "radio"
+    },
+    {
+      "control": "radio",
+      "widget": "radio-group"
+    },
+    {
+      "control": "slider",
+      "widget": "slider"
+    },
+    {
+      "control": "rate",
+      "widget": "rate"
+    },
+    {
+      "control": "transfer",
+      "widget": "transfer"
+    },
+    {
+      "control": "upload",
+      "widget": "upload"
     },
     {
       "control": "none",
@@ -82,6 +114,7 @@
     "code": "ui-render-code",
     "date": "ui-render-date",
     "heading": "ui-render-heading",
+    "image": "ui-render-image",
     "link": "ui-render-link",
     "relative_time": "ui-render-relative_time",
     "text": "ui-render-text"

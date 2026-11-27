@@ -45,9 +45,14 @@ widgets:
   - dropdown_menu
   - date_picker
   - command_palette
+  - navbar
+  - sidebar
+  - page_header
+  - anchor
+  - back_top
 
-controls: [ input, textarea, select, checkbox ]
-field_renders: [ text, badge, code, heading, relative_time ]
+controls: [ input, textarea, select, checkbox, radio, slider, rate, transfer, upload ]
+field_renders: [ text, badge, code, heading, relative_time, image ]
 text_styles: [ display, heading-1, heading-2, heading-3, body, body-sm, label, caption, code, button ]
 
 tokens:

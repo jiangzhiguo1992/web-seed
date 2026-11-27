@@ -298,33 +298,38 @@
 | widget | 交互 | variants | sizes | required states | parts |
 |---|---|---|---|---|---|
 | `alert` | false | default, error, forbidden, info, success, warning |  |  |  |
+| `anchor` | false | default, horizontal |  |  | item |
 | `avatar` | false | default | lg, md, sm |  |  |
+| `back_top` | true | circle, default |  |  |  |
 | `badge` | false | danger, default, info, success, warning |  |  |  |
 | `breadcrumb` | false | default |  |  | item |
-| `button` | true | danger, default, ghost, link, primary, secondary | lg, md, sm |  |  |
+| `button` | true | block, danger, default, ghost, icon, link, primary, secondary | lg, md, sm |  |  |
 | `chart` | false | area, bar, default, line, pie |  |  |  |
 | `command_palette` | false | default |  |  | input, item |
 | `copy` | false | default, muted |  |  |  |
-| `date_picker` | false | default |  |  | day |
+| `date_picker` | false | calendar, default, range |  |  | day |
 | `detail` | false | card, default, stat |  |  |  |
-| `dialog` | false | default, modal |  |  | footer, header |
+| `dialog` | false | alert, confirm, default, modal |  |  | footer, header |
 | `drawer` | false | bottom, default, left, right |  |  |  |
 | `dropdown_menu` | false | default |  |  | item |
-| `empty_state` | false | default, not_found |  |  |  |
+| `empty_state` | false | default, error, forbidden, not_found, success |  |  |  |
 | `field` | false | default, inline |  |  |  |
 | `filters` | false | default |  |  |  |
-| `flex` | false | between, column, default, wrap |  |  |  |
+| `flex` | false | between, center, col, column, default, end, row, start, wrap |  |  |  |
 | `form` | false | default, dialog, inline |  |  |  |
 | `grid` | false | default, four, three, two |  |  |  |
+| `navbar` | false | default |  |  |  |
 | `page` | false | default |  |  |  |
+| `page_header` | false | default |  |  |  |
 | `pagination` | true | default |  | hover, focus-visible, disabled, selected | item |
-| `popover` | false | default |  |  |  |
+| `popover` | false | confirm, default |  |  |  |
 | `progress` | false | danger, default, success |  |  |  |
 | `section` | false | aside, card, default, footer, header, toolbar |  |  |  |
+| `sidebar` | false | default |  |  |  |
 | `skeleton` | false | button, default, detail, table |  |  |  |
 | `spinner` | false | default | lg, md, sm |  |  |
 | `switch` | true | default |  |  |  |
-| `table` | true | compact, default, list |  | hover, focus-visible | cell, header, row |
+| `table` | true | compact, default, list, tree |  | hover, focus-visible | cell, header, row |
 | `tabs` | true | default, pills |  |  | trigger |
 | `toast` | false | default, error, info, success, warning |  |  |  |
 | `tooltip` | false | default |  |  |  |
@@ -333,6 +338,7 @@
 
 | widget | part | selector |
 |---|---|---|
+| `anchor` | `item` | `a` |
 | `breadcrumb` | `item` | `li` |
 | `command_palette` | `input` | `input` |
 | `command_palette` | `item` | `button` |
@@ -364,7 +370,16 @@
 | `search` | `input` |
 | `textarea` | `textarea` |
 | `select` | `select` |
+| `cascader` | `select` |
+| `tree-select` | `select` |
 | `checkbox` | `checkbox` |
+| `checkbox-group` | `checkbox` |
+| `radio` | `radio` |
+| `radio-group` | `radio` |
+| `slider` | `slider` |
+| `rate` | `rate` |
+| `transfer` | `transfer` |
+| `upload` | `upload` |
 | `hidden` | `none` |
 
 ## 6. 字段渲染
@@ -374,6 +389,7 @@
 | `badge` | align-items=center; background={semantic.color.surface.subtle}; display=inline-flex; font-size={font.size.xs}; font-weight={font.weight.medium}; foreground={semantic.color.text.default}; padding-x={space.2}; padding-y={space.1}; radius={radius.badge} |
 | `code` | background={semantic.color.surface.subtle}; display=inline-block; font-family={font.family.mono}; font-size={font.size.sm}; foreground={semantic.color.text.default}; padding-x={space.1}; padding-y={space.0}; radius={radius.xs} |
 | `heading` | font-size={font.size.xl}; font-weight={font.weight.semibold}; foreground={semantic.color.text.default}; line-height={font.leading.snug} |
+| `image` | display=inline-block; height={size.avatar.lg}; overflow=hidden; radius={radius.md}; width={size.avatar.lg} |
 | `relative_time` | font-size={font.size.xs}; foreground={semantic.color.text.muted} |
 | `text` | font-size={font.size.sm}; foreground={semantic.color.text.default} |
 
