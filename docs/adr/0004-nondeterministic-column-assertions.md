@@ -1,6 +1,6 @@
 # ADR 0004：认证场景的非确定列断言
 
-- 状态：已采纳（契约字段与两个 runner 已落地；认证场景待 API/页面实现后补）
+- 状态：已采纳（契约字段与两个 runner 已落地；已补 7 条认证 HTTP 场景）
 - 日期：2026-11-27
 - 关联：`contracts/_meta/scenario.http.yaml`、`contracts/_meta/scenario.pages.yaml`、`scripts/cmd/internal/acceptance`、`apps/web/admin/e2e/db.ts`、`docs/adr/0003-acceptance-runners.md`
 
@@ -78,9 +78,27 @@ checker 在 `scenario-db` / `page-scenario-db` 中校验：
 - Playwright：`DBExpect.ignore_columns`，`PageDB.assertDB` 同样先过滤。
 - 两个 runner 都保留 `unchanged: strict`：过滤后仍未声明的变化一律失败。
 
+## 响应侧：`then.response.ignore_fields`
+
+登录响应里的 `access_token` / `refresh_token` 是随机 JWT，不能写死。`then.response.ignore_fields` 用点路径声明：
+
+```yaml
+then:
+  response:
+    ignore_fields:
+      - data.tokens.access_token
+      - data.refresh.refresh_token
+```
+
+- 路径必须以 `data.` 开头，逐段指向响应 schema 的字段。
+- checker 只允许末端字段是 `read_only: true`；`data.account.status` 这类业务字段不允许忽略。
+- 可选 `read_only` 字段可以忽略：actual 缺失或存在都静默处理；数组内部字段（如 `data.items[].token`）当前不支持，checker 会明确拒绝，避免路径语义含糊。
+- runner 在 JSON 等值比较前从 actual 与 expected 中同时删除这些路径；`then.response.body` 仍写占位空串，便于阅读。
+- 这解决的是“响应里有不可预测的 secret 原文”，不解决业务断言；账号、状态、过期时间等仍精确比较。
+
 ## 边界
 
 - `ignore_columns` 只解决非确定 secret 值；不解决时间/ID。时间与 ID 必须由 `given.clock` / `given.id_seq` 注入并精确断言。
 - 不提供“忽略整张表”的开关；整表忽略等于放弃验收。
-- 认证场景的响应体仍按契约精确断言；token 响应字段如果必须返回原文，应在 `then.response.body` 用契约定义的确定性占位或后续增加响应侧 `ignore_fields`——当前不做，因为响应体里的 token 属于 secret，先由 API 契约约束，不在验收里猜值。
-- 当前认证场景覆盖仍为 0；机制已就绪，待 API/页面实现后补 `login`、`send_code`、`verify_code`、`bind_*` 场景。
+- 响应体里的 token 原文用 `then.response.ignore_fields` 按路径忽略；checker 要求路径指向响应 schema 的 `read_only` 字段（`access_token`/`refresh_token`），不是任意字段。认证 login 场景已使用该机制；`send_code` 只断言状态与 DB，避免猜测 `masked_target` 格式。
+- 当前认证场景覆盖：`send_code_success`、`verify_code_unknown_target`、`verify_code_success`、`login_phone_success`、`bind_password_success`、`bind_phone_success`、`bind_email_success`；`verify_code_success` 使用固定测试向量：`AUTH_VERIFICATION_SECRET=acceptance-secret`、code `123456`、HMAC-SHA256 hex `f8f0b6ad...12935`。`bind_*` 当前只覆盖 create 成功路径，replace/enable/disable 仍待补。

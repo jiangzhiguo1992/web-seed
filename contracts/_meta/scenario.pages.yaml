@@ -55,6 +55,7 @@ fields:
         description: "调用者"
         fields:
           - { name: anonymous, type: _types.basics.boolean, required: true, description: "是否匿名" }
+          - { name: account_id, type: _types.basics.integer.64, required: false, description: "验收注入的当前账号 ID；对应 X-Acceptance-Account-ID" }
           - { name: role, type: _types.basics.string, required: false, pattern: '^platform\.security\.roles\.[a-z][a-z0-9_]*$', description: "角色" }
           - { name: permissions, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.security\.permissions\.[a-z][a-z0-9_]*$', description: "额外权限" }
       - name: given
@@ -65,6 +66,15 @@ fields:
           - { name: clock, type: _types.basics.string, required: true, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$', description: "注入时钟 RFC3339 UTC" }
           - { name: id_seq, type: _types.structures.list<_types.basics.integer.32>, required: true, unique: true, min_items: 1, description: "注入 ID 序列" }
           - { name: db, type: _types.basics.any, soft: true, required: true, description: "表 ID → 行列表；必须覆盖流程链上所有读表" }
+          - name: request
+            type: _types.structures.object
+            required: false
+            description: "验收请求元数据；用于把 request_ip/device_id/location 变成确定值"
+            fields:
+              - { name: ip, type: _types.basics.string, required: false, description: "请求 IP" }
+              - { name: device_id, type: _types.basics.string, required: false, description: "设备标识" }
+              - { name: location, type: _types.basics.string, required: false, description: "请求位置" }
+              - { name: operator, type: _types.basics.string, required: false, description: "操作者标识；对应 X-Acceptance-Operator" }
       - name: steps
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -76,6 +86,7 @@ fields:
           - { name: page, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "执行动作的页面；必须是该 kind 的 ui 入口" }
           - { name: action, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "页面动作；必须是该 kind 的 ui 入口且在本页声明" }
           - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤显式覆盖的规则；必须属于该 kind" }
+          - { name: clock, type: _types.basics.string, required: false, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$', description: "本步骤注入时钟；省略时用 given.clock。用于多步骤 updated_at 断言" }
           - name: input
             type: _types.structures.map<_types.basics.any>
             required: false

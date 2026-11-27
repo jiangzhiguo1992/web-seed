@@ -9,6 +9,7 @@ import {
   stepInput,
   stepPathParams,
   stepRow,
+  stepClock,
   stepThen,
   type DBExpect,
 } from './manifest'
@@ -34,12 +35,12 @@ if (!enabled || !databaseURL) {
     const db = new PageDB(databaseURL)
     await db.connect()
     try {
-      await page.context().setExtraHTTPHeaders(acceptanceHeaders(scenario))
-      await db.reset()
+      await db.reset(scenario.given.clock)
       await db.seed(scenario.given.db)
       const tables = db.allTables()
       let before = await db.snapshot(tables)
       for (const step of scenario.steps) {
+        await page.context().setExtraHTTPHeaders(acceptanceHeaders(scenario, stepClock(step)))
         const name = pageName(step.page)
         const routeID = pageRoutes[step.page]
         if (!routeID) {
@@ -85,17 +86,32 @@ if (!enabled || !databaseURL) {
   }
 }
 
-function acceptanceHeaders(scenario: (typeof manifest.scenarios)[number]): Record<string, string> {
+function acceptanceHeaders(scenario: (typeof manifest.scenarios)[number], stepClock?: string): Record<string, string> {
   const headers: Record<string, string> = {
-    'X-Acceptance-Clock': scenario.given.clock,
+    'X-Acceptance-Clock': stepClock ?? scenario.given.clock,
     'X-Acceptance-Id-Seq': (scenario.given.id_seq ?? []).join(','),
     'X-Acceptance-Anonymous': String(scenario.actor.anonymous),
+  }
+  if (scenario.actor.account_id) {
+    headers['X-Acceptance-Account-ID'] = String(scenario.actor.account_id)
   }
   if (scenario.actor.role) {
     headers['X-Acceptance-Role'] = scenario.actor.role
   }
   if (scenario.actor.permissions?.length) {
     headers['X-Acceptance-Permissions'] = scenario.actor.permissions.join(',')
+  }
+  if (scenario.given.request?.ip) {
+    headers['X-Acceptance-Request-IP'] = scenario.given.request.ip
+  }
+  if (scenario.given.request?.device_id) {
+    headers['X-Acceptance-Device-ID'] = scenario.given.request.device_id
+  }
+  if (scenario.given.request?.location) {
+    headers['X-Acceptance-Request-Location'] = scenario.given.request.location
+  }
+  if (scenario.given.request?.operator) {
+    headers['X-Acceptance-Operator'] = scenario.given.request.operator
   }
   return headers
 }

@@ -15,7 +15,7 @@ type fakeStore struct {
 	resetCall int
 }
 
-func (f *fakeStore) Reset(context.Context) error { f.resetCall++; return nil }
+func (f *fakeStore) Reset(context.Context, string) error { f.resetCall++; return nil }
 func (f *fakeStore) Seed(_ context.Context, rows map[string][]map[string]any) error {
 	f.seeded = rows
 	return nil
@@ -55,11 +55,16 @@ func TestRunScenarioPasses(t *testing.T) {
 		ID:    "scenario.http.x.create",
 		Flow:  "feature.flows.x",
 		Actor: Actor{Anonymous: false, Permissions: []string{"platform.security.permissions.account_write"}},
-		Given: Given{Clock: "2026-01-01T00:00:00Z", IDSeq: []int64{1001}, DB: map[string][]map[string]any{"data.tables.account": {}}},
+		Given: Given{
+			Clock: "2026-01-01T00:00:00Z", IDSeq: []int64{1001},
+			DB:      map[string][]map[string]any{"data.tables.account": {}},
+			Request: RequestMeta{IP: "203.0.113.10", DeviceID: "acceptance-device", Location: "test"},
+		},
 		Steps: []Step{{
 			ID:        "create",
 			Kind:      "create",
 			Operation: "cap.protocols.http.x.create",
+			Clock:     "2026-01-01T00:01:00Z",
 			HTTP:      HTTPInfo{Method: "post", Path: "/account/admin"},
 			When:      When{Body: map[string]any{"number": "A-001"}},
 			Then: Then{
@@ -80,11 +85,20 @@ func TestRunScenarioPasses(t *testing.T) {
 	if len(report.Steps) != 1 || len(report.Steps[0].Errors) != 0 {
 		t.Fatalf("step errors: %+v", report.Steps)
 	}
-	if doer.req == nil || doer.req.Header.Get("X-Acceptance-Clock") != "2026-01-01T00:00:00Z" {
+	if doer.req == nil || doer.req.Header.Get("X-Acceptance-Clock") != "2026-01-01T00:01:00Z" {
 		t.Fatalf("missing acceptance clock header: %+v", doer.req)
 	}
 	if got := doer.req.Header.Get("X-Acceptance-Permissions"); got != "platform.security.permissions.account_write" {
 		t.Fatalf("permissions header = %q", got)
+	}
+	if got := doer.req.Header.Get("X-Acceptance-Request-IP"); got != "203.0.113.10" {
+		t.Fatalf("request ip header = %q", got)
+	}
+	if got := doer.req.Header.Get("X-Acceptance-Device-ID"); got != "acceptance-device" {
+		t.Fatalf("device header = %q", got)
+	}
+	if got := doer.req.Header.Get("X-Acceptance-Request-Location"); got != "test" {
+		t.Fatalf("location header = %q", got)
 	}
 }
 
@@ -227,5 +241,55 @@ func TestAssertDBIgnoreColumns(t *testing.T) {
 	}
 	if errs := assertDB(diff, want); len(errs) != 0 {
 		t.Fatalf("assertDB = %v", errs)
+	}
+}
+
+func TestRunScenarioIgnoresResponseFields(t *testing.T) {
+	store := &fakeStore{rows: []map[string][]map[string]any{{}, {}}}
+	doer := &fakeDoer{status: 200, body: `{"code":0,"msg":"ok","data":{"tokens":{"access_token":"actual-token","expires":1}}}`}
+	runner := &Runner{BaseURL: "http://api.test", Client: doer, Store: store}
+	scenario := Scenario{
+		Given: Given{Clock: "2026-01-01T00:00:00Z", DB: map[string][]map[string]any{}},
+		Steps: []Step{{
+			ID:   "login",
+			HTTP: HTTPInfo{Method: "post", Path: "/login"},
+			Then: Then{
+				Response: Response{
+					Status:       200,
+					Body:         map[string]any{"code": 0, "msg": "ok", "data": map[string]any{"tokens": map[string]any{"access_token": "expected", "expires": 1}}},
+					IgnoreFields: []string{"data.tokens.access_token"},
+				},
+				DB: DBExpect{Added: map[string][]map[string]any{}, Changed: map[string][]map[string]any{}, Removed: map[string][]map[string]any{}, Unchanged: "strict"},
+			},
+		}},
+	}
+	report := runner.RunScenario(context.Background(), scenario)
+	if len(report.Steps) != 1 || len(report.Steps[0].Errors) != 0 {
+		t.Fatalf("errors: %+v", report.Steps)
+	}
+}
+
+func TestRunScenarioIgnoresOptionalField(t *testing.T) {
+	store := &fakeStore{rows: []map[string][]map[string]any{{}, {}}}
+	doer := &fakeDoer{status: 200, body: `{"code":0,"msg":"ok","data":{"optional_token":"present","stable":1}}`}
+	runner := &Runner{BaseURL: "http://api.test", Client: doer, Store: store}
+	scenario := Scenario{
+		Given: Given{Clock: "2026-01-01T00:00:00Z", DB: map[string][]map[string]any{}},
+		Steps: []Step{{
+			ID:   "x",
+			HTTP: HTTPInfo{Method: "get", Path: "/x"},
+			Then: Then{
+				Response: Response{
+					Status:       200,
+					Body:         map[string]any{"code": 0, "msg": "ok", "data": map[string]any{"stable": 1}},
+					IgnoreFields: []string{"data.optional_token"},
+				},
+				DB: DBExpect{Added: map[string][]map[string]any{}, Changed: map[string][]map[string]any{}, Removed: map[string][]map[string]any{}, Unchanged: "strict"},
+			},
+		}},
+	}
+	report := runner.RunScenario(context.Background(), scenario)
+	if len(report.Steps) != 1 || len(report.Steps[0].Errors) != 0 {
+		t.Fatalf("errors: %+v", report.Steps)
 	}
 }

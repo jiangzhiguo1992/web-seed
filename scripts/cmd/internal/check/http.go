@@ -29,6 +29,7 @@ type httpOpInfo struct {
 	UsedBy        []string
 	Query         map[string]bool
 	RequiredQuery map[string]bool
+	ResponseTypes map[int]string
 }
 
 // httpPolicy 是 platform/http_conventions.yaml 中与 HTTP 绑定相关的硬约束。
@@ -620,6 +621,10 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		}
 		fileStability, _ := doc["stability"].(string)
 		rawOps := rawHTTPOps(doc, mount, policy, fileStability)
+		rawByID := map[string]rawHTTPOperation{}
+		for _, op := range rawOps {
+			rawByID[op.ID] = op
+		}
 		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes}); err != nil {
 			if strings.Contains(err.Error(), "transport-managed") {
 				c.rulef("http-headers", "%s: %v", rel, err)
@@ -638,7 +643,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				}
 			}
 			for _, op := range rawOps {
-				c.httpOps[op.ID] = httpOpInfo{Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses, Query: op.Query, RequiredQuery: op.RequiredQuery}
+				c.httpOps[op.ID] = httpOpInfo{Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses, Query: op.Query, RequiredQuery: op.RequiredQuery, ResponseTypes: op.ResponseTypes}
 				c.addServiceUsedBy(op.Service, op.ID)
 			}
 			continue
@@ -790,6 +795,10 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		fileAudience := mount.Audience
 		fileStability, _ := doc["stability"].(string)
 		rawOps := rawHTTPOps(doc, mount, policy, fileStability)
+		rawByID := map[string]rawHTTPOperation{}
+		for _, op := range rawOps {
+			rawByID[op.ID] = op
+		}
 		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes}); err != nil {
 			for _, op := range rawOps {
 				if op.Service == "" {
@@ -881,7 +890,18 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				if serviceID != "" {
 					serviceOps[serviceID] = append(serviceOps[serviceID], method+" "+path)
 				}
-				info := httpOpInfo{Path: path, Method: method, Service: serviceID, Statuses: map[int]bool{}, Codes: map[string]bool{}, UsedBy: append([]string{}, meta.UsedBy...), Query: map[string]bool{}, RequiredQuery: map[string]bool{}}
+				info := httpOpInfo{Path: path, Method: method, Service: serviceID, Statuses: map[int]bool{}, Codes: map[string]bool{}, UsedBy: append([]string{}, meta.UsedBy...), Query: map[string]bool{}, RequiredQuery: map[string]bool{}, ResponseTypes: map[int]string{}}
+				if raw, ok := rawByID[contractID]; ok {
+					if len(raw.ResponseTypes) > 0 {
+						info.ResponseTypes = raw.ResponseTypes
+					}
+					for name := range raw.Query {
+						info.Query[name] = true
+					}
+					for name := range raw.RequiredQuery {
+						info.RequiredQuery[name] = true
+					}
+				}
 				for _, rawParam := range asList(op["parameters"]) {
 					param, _ := asMap(rawParam)
 					if in, _ := param["in"].(string); in != "query" {
@@ -1039,6 +1059,7 @@ type rawHTTPOperation struct {
 	Statuses      map[int]bool
 	Query         map[string]bool
 	RequiredQuery map[string]bool
+	ResponseTypes map[int]string
 }
 
 // rawHTTPOps 从源契约读取 operation 元数据；normalizer 失败时仍可用它登记
@@ -1081,9 +1102,15 @@ func rawHTTPOps(doc map[string]any, mount openapispec.HTTPMount, policy httpPoli
 				}
 			}
 			statuses := map[int]bool{}
-			for status := range asMapValue(op["response"]) {
+			responseTypes := map[int]string{}
+			for status, rawResponse := range asMapValue(op["response"]) {
 				if n, err := strconv.Atoi(status); err == nil {
 					statuses[n] = true
+					response, _ := asMap(rawResponse)
+					body, _ := asMap(response["body"])
+					if bodyType, _ := body["type"].(string); bodyType != "" {
+						responseTypes[n] = bodyType
+					}
 				}
 			}
 			for _, n := range policy.Always {
@@ -1124,6 +1151,7 @@ func rawHTTPOps(doc map[string]any, mount openapispec.HTTPMount, policy httpPoli
 				Statuses:      statuses,
 				Query:         query,
 				RequiredQuery: requiredQuery,
+				ResponseTypes: responseTypes,
 			})
 		}
 	}

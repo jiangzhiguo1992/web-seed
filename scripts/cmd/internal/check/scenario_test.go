@@ -438,3 +438,63 @@ func TestHTTPScenarioIgnoreColumns(t *testing.T) {
 		}
 	}
 }
+
+func TestHTTPScenarioIgnoreFields(t *testing.T) {
+	c := &Checker{
+		flowIDs:   map[string]bool{"feature.flows.x": true},
+		flowKinds: map[string]map[string]bool{"feature.flows.x": {"login": true}},
+		flowKindRules: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"login": {}},
+		},
+		flowKindAPIs: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"login": {"cap.protocols.http.x.login": true}},
+		},
+		httpOps: map[string]httpOpInfo{
+			"cap.protocols.http.x.login": {
+				Path: "/x", Method: "post", Service: "cap.services.x.login",
+				Statuses:      map[int]bool{200: true},
+				Codes:         map[string]bool{},
+				ResponseTypes: map[int]string{200: "cap.services.x.schemas.Result"},
+			},
+		},
+		methodTypeDefs: map[string]map[string]any{
+			"cap.services.x.schemas.Result": {"properties": []any{
+				map[string]any{"name": "access_token", "schema": map[string]any{"type": "_types.basics.string"}, "read_only": true},
+				map[string]any{"name": "optional_token", "schema": map[string]any{"type": "_types.basics.string"}, "read_only": true},
+				map[string]any{"name": "status", "schema": map[string]any{"type": "_types.basics.string"}},
+				map[string]any{"name": "tokens", "schema": map[string]any{"type": "cap.services.x.schemas.Token"}},
+				map[string]any{"name": "items", "schema": map[string]any{"kind": "_types.schemas.array", "items": map[string]any{"type": "cap.services.x.schemas.Token"}}},
+			}},
+			"cap.services.x.schemas.Token": {"properties": []any{
+				map[string]any{"name": "access_token", "schema": map[string]any{"type": "_types.basics.string"}, "read_only": true},
+			}},
+		},
+		permissionSet: map[string]bool{},
+		eventPayloads: map[string]map[string]eventField{},
+	}
+	c.checkHTTPScenarioItem("where", map[string]any{
+		"flow":  "feature.flows.x",
+		"actor": map[string]any{"anonymous": true},
+		"given": map[string]any{"db": map[string]any{}},
+		"steps": []any{map[string]any{
+			"id": "login", "kind": "login", "operation": "cap.protocols.http.x.login",
+			"then": map[string]any{
+				"response": map[string]any{
+					"status":        200,
+					"ignore_fields": []any{"data.access_token", "data.optional_token", "data.tokens.access_token", "data.items.access_token", "data.status", "data.missing"},
+				},
+				"db": map[string]any{"added": map[string]any{}, "changed": map[string]any{}, "removed": map[string]any{}, "unchanged": "strict"},
+			},
+		}},
+	}, map[string]bool{})
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{
+		"field status must be read_only",
+		"field missing is not declared in cap.services.x.schemas.Result",
+		"field items is an array; array paths are not supported",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+}

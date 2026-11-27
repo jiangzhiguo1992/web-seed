@@ -11,7 +11,7 @@
 ## 决策 1：HTTP 验收在真实 PG + 真实 HTTP 边界执行
 
 - runner 读取 `contracts/generated/scenarios/http.yaml`，每个场景：
-  1. 重置一次性 PG schema，应用 `apps/api/schema.sql`；
+  1. 重置一次性 PG schema，应用 `apps/api/schema.sql`；应用前把 `DEFAULT (now())` 固定为 `given.clock`，让数据库默认 `created_at/updated_at` 也具备确定性；
   2. 写入 `given.db`；
   3. 逐步发 HTTP 请求；
   4. 每步前后快照**全部物理表**（整库 diff），按主键 diff；这样能抓到契约未声明表的意外写入；
@@ -19,7 +19,7 @@
 - 表 ID → 物理表名从 `contracts/data/tables/*.yaml` 读取；不在 runner 手写映射。
 - 安全：只允许库名含 `acceptance`/`test` 的库执行 `DROP SCHEMA`，否则拒绝；显式覆盖用 `ACCEPTANCE_ALLOW_DESTRUCTIVE=1`。
 - 确定性注入通过请求头：
-  - `X-Acceptance-Clock`：RFC3339 UTC，替代 `time.Now()`；
+  - `X-Acceptance-Clock`：RFC3339 UTC，替代 `time.Now()`；`steps[].clock` 可覆盖本步骤，用于多步骤 `updated_at` 断言；schema reset 仍固定为 `given.clock`；
   - `X-Acceptance-Id-Seq`：逗号分隔 ID 序列；
   - `X-Acceptance-Anonymous` / `Role` / `Permissions`：actor 与权限。
   runner 只发送头；API 不识别就会得到非确定数据，DB 断言失败——这是真实信号，不用“容忍时间差异”掩盖。
@@ -53,6 +53,7 @@
 ## 边界
 
 - runner 不启动 API/数据库容器，只消费 `ACCEPTANCE_BASE_URL` 与 `ACCEPTANCE_DATABASE_URL`。
+- schema reset 只固定 `DEFAULT (now())`；应用 SQL 里显式 `now()`（尤其是 UPDATE 的 `updated_at`）仍必须由实现使用注入时钟，否则 strict diff 会失败。这是有意的真实信号，不在 runner 侧容忍。
 - 不验证事件（暂）与 UI 视觉（永远）。
 - 不把时间/ID 注入写进生产逻辑；只在 test 模式识别注入头。
 

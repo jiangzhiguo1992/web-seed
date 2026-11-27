@@ -146,6 +146,33 @@ queries:
     used_by:
       - cap.services.auth.bind_phone
 
+  - name: ResolveVerificationTarget
+    description: "按认证类型与接收目标解析验证账号与认证绑定"
+    tables:
+      - { table: data.tables.auth_phone }
+      - { table: data.tables.auth_email }
+      - { table: data.tables.account }
+    params:
+      - { name: ctx, type: context.Context }
+      - { name: auth_type, type: data.enums.auth_type }
+      - { name: account_id, type: _types.basics.id, nullable: true }
+      - { name: target, type: _types.basics.verification_target }
+    returns:
+      - { name: auth_id, kind: scalar, type: _types.basics.id }
+      - { name: account_id, kind: scalar, type: _types.basics.id }
+      - { name: err, kind: error }
+    errors:
+      - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+      - platform.errors.AUTH_PHONE_INVALID
+      - platform.errors.AUTH_EMAIL_INVALID
+    index_ref:
+      - { index: data.tables.auth_phone.uq_auth_phone_number, columns: [ code, number ] }
+      - { index: data.tables.auth_email.uq_auth_email_username_domain, columns: [ username, domain ] }
+      - { index: data.tables.account.pk, columns: [ id ] }
+    used_by:
+      - cap.services.verification.send
+      - cap.services.verification.verify
+
   - name: GetAuthEmailByUsernameDomain
     description: "按本地部分与域名读取邮箱认证记录"
     tables:

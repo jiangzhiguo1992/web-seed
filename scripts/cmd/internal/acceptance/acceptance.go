@@ -34,14 +34,23 @@ type Scenario struct {
 
 type Actor struct {
 	Anonymous   bool     `yaml:"anonymous"`
+	AccountID   int64    `yaml:"account_id"`
 	Role        string   `yaml:"role"`
 	Permissions []string `yaml:"permissions"`
 }
 
 type Given struct {
-	Clock string                      `yaml:"clock"`
-	IDSeq []int64                     `yaml:"id_seq"`
-	DB    map[string][]map[string]any `yaml:"db"`
+	Clock   string                      `yaml:"clock"`
+	IDSeq   []int64                     `yaml:"id_seq"`
+	DB      map[string][]map[string]any `yaml:"db"`
+	Request RequestMeta                 `yaml:"request"`
+}
+
+type RequestMeta struct {
+	IP       string `yaml:"ip"`
+	DeviceID string `yaml:"device_id"`
+	Location string `yaml:"location"`
+	Operator string `yaml:"operator"`
 }
 
 type Step struct {
@@ -49,6 +58,7 @@ type Step struct {
 	Kind      string
 	Operation string
 	Rules     []string
+	Clock     string
 	HTTP      HTTPInfo
 	When      When
 	Then      Then
@@ -74,9 +84,10 @@ type Then struct {
 }
 
 type Response struct {
-	Status  int
-	Headers map[string]any
-	Body    any
+	Status       int
+	Headers      map[string]any
+	Body         any
+	IgnoreFields []string
 }
 
 type DBExpect struct {
@@ -104,7 +115,7 @@ type Doer interface {
 }
 
 type Store interface {
-	Reset(ctx context.Context) error
+	Reset(ctx context.Context, clock string) error
 	Seed(ctx context.Context, rows map[string][]map[string]any) error
 	Snapshot(ctx context.Context, tables []string) (map[string][]map[string]any, error)
 }
@@ -174,7 +185,7 @@ func (r *Runner) RunScenario(ctx context.Context, scenario Scenario) ScenarioRep
 		report.Err = fmt.Errorf("runner requires HTTP client and store")
 		return report
 	}
-	if err := r.Store.Reset(ctx); err != nil {
+	if err := r.Store.Reset(ctx, scenario.Given.Clock); err != nil {
 		report.Err = fmt.Errorf("reset: %w", err)
 		return report
 	}
@@ -230,8 +241,14 @@ func (r *Runner) RunScenario(ctx context.Context, scenario Scenario) ScenarioRep
 				stepReport.Errors = append(stepReport.Errors, "response body is empty")
 			} else if err := json.Unmarshal(body, &actual); err != nil {
 				stepReport.Errors = append(stepReport.Errors, "response body is not JSON: "+err.Error())
-			} else if !equalJSON(actual, step.Then.Response.Body) {
-				stepReport.Errors = append(stepReport.Errors, fmt.Sprintf("response body mismatch: got %s", string(body)))
+			} else {
+				for _, path := range step.Then.Response.IgnoreFields {
+					removeJSONPath(actual, path)
+					removeJSONPath(step.Then.Response.Body, path)
+				}
+				if !equalJSON(actual, step.Then.Response.Body) {
+					stepReport.Errors = append(stepReport.Errors, fmt.Sprintf("response body mismatch: got %s", string(body)))
+				}
 			}
 		}
 		after, err := r.Store.Snapshot(ctx, tables)
@@ -285,14 +302,33 @@ func (r *Runner) BuildRequest(ctx context.Context, scenario Scenario, step Step)
 	for name, value := range step.When.Headers {
 		req.Header.Set(name, fmt.Sprint(value))
 	}
-	req.Header.Set("X-Acceptance-Clock", scenario.Given.Clock)
+	clock := step.Clock
+	if clock == "" {
+		clock = scenario.Given.Clock
+	}
+	req.Header.Set("X-Acceptance-Clock", clock)
 	req.Header.Set("X-Acceptance-Id-Seq", joinInts(scenario.Given.IDSeq))
 	req.Header.Set("X-Acceptance-Anonymous", fmt.Sprint(scenario.Actor.Anonymous))
 	if scenario.Actor.Role != "" {
 		req.Header.Set("X-Acceptance-Role", scenario.Actor.Role)
 	}
+	if scenario.Actor.AccountID > 0 {
+		req.Header.Set("X-Acceptance-Account-ID", fmt.Sprint(scenario.Actor.AccountID))
+	}
 	if len(scenario.Actor.Permissions) > 0 {
 		req.Header.Set("X-Acceptance-Permissions", strings.Join(scenario.Actor.Permissions, ","))
+	}
+	if scenario.Given.Request.IP != "" {
+		req.Header.Set("X-Acceptance-Request-IP", scenario.Given.Request.IP)
+	}
+	if scenario.Given.Request.DeviceID != "" {
+		req.Header.Set("X-Acceptance-Device-ID", scenario.Given.Request.DeviceID)
+	}
+	if scenario.Given.Request.Location != "" {
+		req.Header.Set("X-Acceptance-Request-Location", scenario.Given.Request.Location)
+	}
+	if scenario.Given.Request.Operator != "" {
+		req.Header.Set("X-Acceptance-Operator", scenario.Given.Request.Operator)
 	}
 	return req, nil
 }
@@ -517,6 +553,24 @@ func sortChanged(rows []ChangedRow) {
 	sort.Slice(rows, func(i, j int) bool { return canonicalString(rows[i].Key) < canonicalString(rows[j].Key) })
 }
 
+// removeJSONPath 删除点分路径（如 data.tokens.access_token）指向的对象字段。
+// 路径不存在时静默跳过；checker 已保证路径在响应 schema 中合法。
+func removeJSONPath(value any, path string) {
+	segments := strings.Split(path, ".")
+	current := value
+	for i, segment := range segments {
+		obj, ok := current.(map[string]any)
+		if !ok {
+			return
+		}
+		if i == len(segments)-1 {
+			delete(obj, segment)
+			return
+		}
+		current = obj[segment]
+	}
+}
+
 func equalJSON(a, b any) bool {
 	return canonicalString(a) == canonicalString(b)
 }
@@ -606,6 +660,7 @@ func ParseManifest(data []byte) (Manifest, error) {
 				Kind:      rawStep.Kind,
 				Operation: rawStep.Operation,
 				Rules:     rawStep.Rules,
+				Clock:     stringValue(rawStep.Scenario["clock"]),
 				HTTP:      rawStep.HTTP,
 				When: When{
 					Path:    asMap(when["path"]),
@@ -647,9 +702,10 @@ func parseThen(m map[string]any) Then {
 	db := asMap(m["db"])
 	return Then{
 		Response: Response{
-			Status:  intValue(response["status"]),
-			Headers: asMap(response["headers"]),
-			Body:    response["body"],
+			Status:       intValue(response["status"]),
+			Headers:      asMap(response["headers"]),
+			Body:         response["body"],
+			IgnoreFields: stringList(response["ignore_fields"]),
 		},
 		DB: DBExpect{
 			Added:         asRows(db["added"]),

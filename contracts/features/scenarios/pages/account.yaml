@@ -81,6 +81,7 @@ scenarios:
         rules:
           - feature.flows.account.nickname_length
           - feature.flows.account.deleted_cannot_modify
+        clock: "2026-01-01T00:01:00Z"
         input: { nickname: "New" }
         path_params: { id: 1001 }
         then:
@@ -91,7 +92,7 @@ scenarios:
                 - key: { id: 1001 }
                   set:
                     nickname: "New"
-                    updated_at: "2026-01-01T00:00:00Z"
+                    updated_at: "2026-01-01T00:01:00Z"
             removed: { }
             unchanged: strict
 
@@ -131,7 +132,6 @@ scenarios:
                 - key: { id: 1001 }
                   set:
                     status: 1
-                    updated_at: "2026-01-01T00:00:00Z"
             removed: { }
             unchanged: strict
           events:
@@ -174,7 +174,6 @@ scenarios:
                 - key: { id: 1001 }
                   set:
                     status: 2
-                    updated_at: "2026-01-01T00:00:00Z"
             removed: { }
             unchanged: strict
           events:
@@ -225,7 +224,6 @@ scenarios:
                   set:
                     status: 3
                     deleted_at: "2026-01-01T00:00:00Z"
-                    updated_at: "2026-01-01T00:00:00Z"
             removed: { }
             unchanged: strict
           events:
@@ -268,7 +266,6 @@ scenarios:
                 - key: { id: 1001 }
                   set:
                     status: 1
-                    updated_at: "2026-01-01T00:00:00Z"
             removed: { }
             unchanged: strict
           events:
@@ -311,7 +308,6 @@ scenarios:
                 - key: { id: 1001 }
                   set:
                     status: 2
-                    updated_at: "2026-01-01T00:00:00Z"
             removed: { }
             unchanged: strict
           events:
@@ -361,7 +357,6 @@ scenarios:
                   set:
                     status: 3
                     deleted_at: "2026-01-01T00:00:00Z"
-                    updated_at: "2026-01-01T00:00:00Z"
             removed: { }
             unchanged: strict
           events:

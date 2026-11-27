@@ -373,12 +373,6 @@ func Compute(root string) (*Snapshot, error) {
 				if qid, _ := step["query"].(string); qid != "" {
 					qids = append(qids, qid)
 				}
-				for _, rawQ := range asList(step["queries"]) {
-					qo, _ := asMap(rawQ)
-					if qid, _ := qo["ref"].(string); qid != "" {
-						qids = append(qids, qid)
-					}
-				}
 				stepID, _ := step["id"].(string)
 				for _, rawV := range asList(step["validations"]) {
 					vid, _ := rawV.(string)

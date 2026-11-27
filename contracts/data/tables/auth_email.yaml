@@ -21,6 +21,7 @@ table:
     - data.queries.auth.create_auth_email
     - data.queries.auth.get_auth_email_by_id
     - data.queries.auth.get_auth_email_by_username_domain
+    - data.queries.auth.resolve_verification_target
     - data.queries.auth.set_auth_email_status
     - data.queries.auth.soft_delete_auth_email_by_account
 
@@ -89,6 +90,7 @@ indexes:
     used_by:
       - data.queries.auth.create_auth_email
       - data.queries.auth.get_auth_email_by_username_domain
+      - data.queries.auth.resolve_verification_target
 
   - name: uq_auth_email_account
     columns: [ account_id ]

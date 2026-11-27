@@ -15,7 +15,8 @@ targets: [opencode, claude, cursor]
 2. 一个运行中的 API，且实现识别以下注入头（仅 test 模式）：
    - `X-Acceptance-Clock`：RFC3339 UTC 时钟；实现必须用它替代 `time.Now()`。
    - `X-Acceptance-Id-Seq`：逗号分隔的 ID 序列；实现必须按序消费。
-   - `X-Acceptance-Anonymous` / `X-Acceptance-Role` / `X-Acceptance-Permissions`：注入 actor 与权限。
+   - `X-Acceptance-Anonymous` / `X-Acceptance-Account-ID` / `X-Acceptance-Role` / `X-Acceptance-Permissions`：注入 actor 与权限。
+   - `X-Acceptance-Request-IP` / `X-Acceptance-Device-ID` / `X-Acceptance-Request-Location` / `X-Acceptance-Operator`：由 `given.request` 注入请求元数据，供验证动作与认证绑定的审计列使用。
 3. `apps/api/schema.sql` 已由 `make gen-db` 生成。
 
 ## 1. 运行
@@ -44,15 +45,32 @@ go run ./acceptance_http -root ../.. \
 
 PostgreSQL 会话设置 `statement_timeout=60s`，避免 DDL/查询挂死。
 
+## 1.1 验证码成功场景的测试向量
+
+`verify_code_success` 使用固定测试密钥与验证码，API 测试环境必须设置：
+
+```bash
+AUTH_VERIFICATION_SECRET=acceptance-secret
+```
+
+验证码 `123456` 的 HMAC-SHA256（hex）为：
+
+```text
+f8f0b6adf240a735f5713f10449d15652af387b9d197b47cdf64e17b5bb12935
+```
+
+场景的 `given.db.verification_body.code_hash` 就是该值。若实现使用不同的哈希输入/编码，该场景会失败——这是契约不一致的真实信号，不要改场景猜值。
+
 ## 2. 执行语义
 
 每个场景：
 
-1. `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` 后应用 `apps/api/schema.sql`。
+1. `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` 后应用 `apps/api/schema.sql`；应用前把 `DEFAULT (now())` 固定为 `given.clock`，数据库默认时间也确定。
 2. 写入 `given.db`（表 ID → 行）。
 3. 快照**全部物理表**（整库 diff；`then.db` 只允许出现该步骤 service 的写表，其他表有任何写入都会失败）。
 4. 逐步执行 HTTP 请求：
    - path 参数替换 `{name}`；query/header/body 按 manifest 构造；契约侧已校验 path/query 参数名与 operation 一致，必填 query 不得缺失。
+- `steps[].clock` 存在时覆盖 `given.clock` 作为本步骤 `X-Acceptance-Clock`，用于让多步骤 `updated_at` 真正变化；schema 默认时间仍是 `given.clock`。
    - 断言状态码与 `then.response.headers`；`then.response.body` 存在时做 JSON 等值比较。
    - 再次快照，计算 added/changed/removed；与 `then.db` 比较。
    - `then.events` 当前标记为 **unverified warning**：runner 没有事件总线/outbox 可观察，不能假装通过。
@@ -80,3 +98,4 @@ then:
 - 时间/ID/actor 注入是 API 实现责任；runner 只发送头。未识别头的 API 会得到不确定时间/ID，DB 断言会失败，这是真实信号。
 - 事件断言需要未来的 outbox/事件 sink；在接入前保持 warning，不伪造覆盖。
 - `then.response.body` 是精确等值；如果实现返回额外字段，会失败。这是契约要求，不是 runner 过严。
+- 响应里的随机 token 用 `then.response.ignore_fields`（点路径，末端必须是响应 schema 的 `read_only` 字段）；runner 在比较前从 actual 与 expected 同时删除。业务字段不允许忽略。可选字段允许忽略；数组内部路径当前不支持，checker 会拒绝。

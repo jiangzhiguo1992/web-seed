@@ -31,6 +31,7 @@ table:
     - data.queries.account.set_account_status
     - data.queries.account.soft_delete_account
     - data.queries.account.update_account
+    - data.queries.auth.resolve_verification_target
 
 columns:
   - name: number

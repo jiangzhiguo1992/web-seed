@@ -45,10 +45,14 @@ export class PageDB {
     return Object.keys(this.tableName).sort()
   }
 
-  async reset(): Promise<void> {
+  async reset(clock: string): Promise<void> {
+    if (clock && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(clock)) {
+      throw new Error(`invalid acceptance clock ${clock}`)
+    }
     await this.client.query('DROP SCHEMA IF EXISTS public CASCADE')
     await this.client.query('CREATE SCHEMA public')
-    for (const stmt of splitStatements(this.schemaSQL)) {
+    const schema = clock ? this.schemaSQL.replaceAll('DEFAULT (now())', `DEFAULT ('${clock}'::timestamp)`) : this.schemaSQL
+    for (const stmt of splitStatements(schema)) {
       await this.client.query(stmt)
     }
   }

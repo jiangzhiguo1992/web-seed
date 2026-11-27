@@ -162,6 +162,7 @@ entries:
   - { id: feature.pages.account_security, path: features/pages/account_security.yaml, summary: "账号认证安全页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.current_account, path: features/pages/current_account.yaml, summary: "当前账号页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: scenario.http.account, path: features/scenarios/http/account.yaml, summary: "账号 HTTP 验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.http.auth, path: features/scenarios/http/auth.yaml, summary: "认证 HTTP 验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
   - { id: scenario.pages.account, path: features/scenarios/pages/account.yaml, summary: "账号页面验收场景", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: feature.pages.login, path: features/pages/login.yaml, summary: "登录页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.not_found, path: features/pages/not_found.yaml, summary: "404 页", consumers: [ web/admin ], enforcement: tested, stability: draft }

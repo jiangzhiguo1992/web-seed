@@ -244,12 +244,12 @@ coverage:
     method: post
     path: /auth/bind/email
     service: cap.services.auth.bind_email
-    scenarios: 0
+    scenarios: 1
     success_statuses:
       - 200
-    covered_statuses: []
-    missing_statuses:
+    covered_statuses:
       - 200
+    missing_statuses: []
     codes:
       - code: ACCOUNT_ALREADY_DELETED
         status: 409
@@ -270,12 +270,12 @@ coverage:
     method: post
     path: /auth/bind/password
     service: cap.services.auth.bind_password
-    scenarios: 0
+    scenarios: 1
     success_statuses:
       - 200
-    covered_statuses: []
-    missing_statuses:
+    covered_statuses:
       - 200
+    missing_statuses: []
     codes:
       - code: ACCOUNT_ALREADY_DELETED
         status: 409
@@ -299,12 +299,12 @@ coverage:
     method: post
     path: /auth/bind/phone
     service: cap.services.auth.bind_phone
-    scenarios: 0
+    scenarios: 1
     success_statuses:
       - 200
-    covered_statuses: []
-    missing_statuses:
+    covered_statuses:
       - 200
+    missing_statuses: []
     codes:
       - code: ACCOUNT_ALREADY_DELETED
         status: 409
@@ -325,12 +325,12 @@ coverage:
     method: post
     path: /auth/login
     service: cap.services.auth.login
-    scenarios: 0
+    scenarios: 1
     success_statuses:
       - 200
-    covered_statuses: []
-    missing_statuses:
+    covered_statuses:
       - 200
+    missing_statuses: []
     codes:
       - code: ACCOUNT_SUSPENDED
         status: 403
@@ -396,12 +396,12 @@ coverage:
     method: post
     path: /auth/verification/send
     service: cap.services.verification.send
-    scenarios: 0
+    scenarios: 1
     success_statuses:
       - 202
-    covered_statuses: []
-    missing_statuses:
+    covered_statuses:
       - 202
+    missing_statuses: []
     codes:
       - code: AUTH_EMAIL_INVALID
         status: 422
@@ -419,13 +419,19 @@ coverage:
     method: post
     path: /auth/verification/verify
     service: cap.services.verification.verify
-    scenarios: 0
+    scenarios: 2
     success_statuses:
       - 200
-    covered_statuses: []
-    missing_statuses:
+    covered_statuses:
       - 200
+    missing_statuses: []
     codes:
+      - code: AUTH_EMAIL_INVALID
+        status: 422
+        covered: false
+      - code: AUTH_PHONE_INVALID
+        status: 422
+        covered: false
       - code: AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
         status: 423
         covered: false
@@ -433,6 +439,9 @@ coverage:
         status: 422
         covered: false
       - code: AUTH_VERIFICATION_INVALID
+        status: 422
+        covered: false
+      - code: AUTH_VERIFICATION_TARGET_INVALID
         status: 422
         covered: false
   - operation: cap.protocols.http.dictionary.children
@@ -701,13 +710,13 @@ scenarios:
               body:
                 code: 0
                 data:
-                  created_at: "2026-01-01T00:00:00Z"
+                  created_at: 1767225600
                   deleted_at: null
                   id: 1001
                   nickname: Alice
                   number: A-001
                   status: pending
-                  updated_at: "2026-01-01T00:00:00Z"
+                  updated_at: 1767225600
                   user_id: null
                 msg: ok
               status: 201
@@ -826,7 +835,6 @@ scenarios:
                       id: 1001
                     set:
                       status: 1
-                      updated_at: "2026-01-01T00:00:00Z"
               removed: {}
               unchanged: strict
             events:
@@ -906,7 +914,6 @@ scenarios:
                     set:
                       deleted_at: "2026-01-01T00:00:00Z"
                       status: 3
-                      updated_at: "2026-01-01T00:00:00Z"
               removed: {}
               unchanged: strict
             events:
@@ -1154,7 +1161,6 @@ scenarios:
                       id: 1001
                     set:
                       status: 2
-                      updated_at: "2026-01-01T00:00:00Z"
               removed: {}
               unchanged: strict
             events:
@@ -1216,6 +1222,7 @@ scenarios:
             - ACCOUNT_NICKNAME_INVALID
             - ACCOUNT_NOT_FOUND
         scenario:
+          clock: "2026-01-01T00:01:00Z"
           id: update
           kind: update
           operation: cap.protocols.http.account.update
@@ -1231,7 +1238,7 @@ scenarios:
                       id: 1001
                     set:
                       nickname: New
-                      updated_at: "2026-01-01T00:00:00Z"
+                      updated_at: "2026-01-01T00:01:00Z"
               removed: {}
               unchanged: strict
             response:
@@ -1241,4 +1248,717 @@ scenarios:
               nickname: New
             path:
               id: 1001
+  - id: scenario.http.auth.bind_email_success
+    flow: feature.flows.auth
+    actor:
+      account_id: 1001
+      anonymous: false
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: BindEmail
+            number: A-104
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+        data.tables.auth_email: []
+        data.tables.token: []
+        data.tables.verification_body: []
+      id_seq:
+        - 3001
+    steps:
+      - id: bind_email
+        kind: bind_email
+        operation: cap.protocols.http.auth.bind_email
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.auth.verification_auth_change
+        http:
+          method: post
+          path: /auth/bind/email
+          service: cap.services.auth.bind_email
+          statuses:
+            - 200
+            - 400
+            - 401
+            - 403
+            - 405
+            - 409
+            - 413
+            - 415
+            - 422
+            - 429
+            - 500
+            - 503
+          codes:
+            - ACCOUNT_ALREADY_DELETED
+            - ACCOUNT_SUSPENDED
+            - AUTH_EMAIL_INVALID
+            - AUTH_EMAIL_TAKEN
+            - AUTH_VERIFICATION_TARGET_INVALID
+        scenario:
+          id: bind_email
+          kind: bind_email
+          operation: cap.protocols.http.auth.bind_email
+          rules:
+            - feature.flows.auth.auth_binding_rejects_suspended_account
+            - feature.flows.auth.auth_binding_rejects_deleted_account
+            - feature.flows.auth.verification_auth_change
+          then:
+            db:
+              added:
+                data.tables.auth_email:
+                  - account_id: 1001
+                    created_at: "2026-01-01T00:00:00Z"
+                    deleted_at: null
+                    domain: example.com
+                    entity: example
+                    id: 3001
+                    status: 0
+                    tld: com
+                    updated_at: "2026-01-01T00:00:00Z"
+                    username: acceptance
+              changed: {}
+              removed: {}
+              unchanged: strict
+            response:
+              status: 200
+          when:
+            body:
+              action: create
+              domain: example.com
+              username: acceptance
+  - id: scenario.http.auth.bind_password_success
+    flow: feature.flows.auth
+    actor:
+      account_id: 1001
+      anonymous: false
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: BindPwd
+            number: A-102
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+        data.tables.auth_pwd: []
+        data.tables.token: []
+        data.tables.verification_body: []
+      id_seq:
+        - 3001
+    steps:
+      - id: bind_password
+        kind: bind_password
+        operation: cap.protocols.http.auth.bind_password
+        rules:
+          - feature.flows.auth.password_strength
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+        http:
+          method: post
+          path: /auth/bind/password
+          service: cap.services.auth.bind_password
+          statuses:
+            - 200
+            - 400
+            - 401
+            - 403
+            - 405
+            - 409
+            - 413
+            - 415
+            - 422
+            - 429
+            - 500
+            - 503
+          codes:
+            - ACCOUNT_ALREADY_DELETED
+            - ACCOUNT_SUSPENDED
+            - AUTH_INVALID_CREDENTIALS
+            - AUTH_USERNAME_TAKEN
+            - AUTH_VERIFICATION_TARGET_INVALID
+            - AUTH_WEAK_PASSWORD
+        scenario:
+          id: bind_password
+          kind: bind_password
+          operation: cap.protocols.http.auth.bind_password
+          rules:
+            - feature.flows.auth.password_strength
+            - feature.flows.auth.auth_binding_rejects_suspended_account
+            - feature.flows.auth.auth_binding_rejects_deleted_account
+          then:
+            db:
+              added:
+                data.tables.auth_pwd:
+                  - account_id: 1001
+                    created_at: "2026-01-01T00:00:00Z"
+                    deleted_at: null
+                    failed_login_count: 0
+                    id: 3001
+                    locked_until: null
+                    status: 1
+                    updated_at: "2026-01-01T00:00:00Z"
+                    username: acceptance
+              changed: {}
+              ignore_columns:
+                data.tables.auth_pwd:
+                  - password_hash
+              removed: {}
+              unchanged: strict
+            response:
+              status: 200
+          when:
+            body:
+              action: create
+              password: Acceptance-Password-123
+              username: acceptance
+  - id: scenario.http.auth.bind_phone_success
+    flow: feature.flows.auth
+    actor:
+      account_id: 1001
+      anonymous: false
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: BindPhone
+            number: A-103
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+        data.tables.auth_phone: []
+        data.tables.token: []
+        data.tables.verification_body: []
+      id_seq:
+        - 3001
+      request:
+        operator: acceptance-operator
+    steps:
+      - id: bind_phone
+        kind: bind_phone
+        operation: cap.protocols.http.auth.bind_phone
+        rules:
+          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.auth.verification_auth_change
+        http:
+          method: post
+          path: /auth/bind/phone
+          service: cap.services.auth.bind_phone
+          statuses:
+            - 200
+            - 400
+            - 401
+            - 403
+            - 405
+            - 409
+            - 413
+            - 415
+            - 422
+            - 429
+            - 500
+            - 503
+          codes:
+            - ACCOUNT_ALREADY_DELETED
+            - ACCOUNT_SUSPENDED
+            - AUTH_PHONE_INVALID
+            - AUTH_PHONE_TAKEN
+            - AUTH_VERIFICATION_TARGET_INVALID
+        scenario:
+          id: bind_phone
+          kind: bind_phone
+          operation: cap.protocols.http.auth.bind_phone
+          rules:
+            - feature.flows.auth.auth_binding_rejects_suspended_account
+            - feature.flows.auth.auth_binding_rejects_deleted_account
+            - feature.flows.auth.verification_auth_change
+          then:
+            db:
+              added:
+                data.tables.auth_phone:
+                  - account_id: 1001
+                    code: "+86"
+                    created_at: "2026-01-01T00:00:00Z"
+                    deleted_at: null
+                    id: 3001
+                    number: "13900139000"
+                    operator: acceptance-operator
+                    status: 0
+                    updated_at: "2026-01-01T00:00:00Z"
+              changed: {}
+              removed: {}
+              unchanged: strict
+            response:
+              status: 200
+          when:
+            body:
+              action: create
+              code: "+86"
+              number: "13900139000"
+  - id: scenario.http.auth.login_phone_success
+    flow: feature.flows.auth
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Auth
+            number: A-100
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+        data.tables.auth_email: []
+        data.tables.auth_phone:
+          - account_id: 1001
+            code: "+86"
+            created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 3001
+            number: "13800138000"
+            operator: null
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+        data.tables.auth_pwd: []
+        data.tables.token: []
+      id_seq:
+        - 2001
+    steps:
+      - id: login
+        kind: login
+        operation: cap.protocols.http.auth.login
+        rules:
+          - feature.flows.auth.auth_login_requires_verified
+          - feature.flows.auth.auth_login_rejects_pending_account
+          - feature.flows.auth.auth_login_rejects_suspended_account
+          - feature.flows.auth.auth_login_rejects_deleted_account
+          - feature.flows.auth.login_lockout
+          - feature.flows.auth.auth_token_requires_active_account
+        http:
+          method: post
+          path: /auth/login
+          service: cap.services.auth.login
+          statuses:
+            - 200
+            - 400
+            - 401
+            - 403
+            - 405
+            - 413
+            - 415
+            - 423
+            - 429
+            - 500
+            - 503
+          codes:
+            - ACCOUNT_SUSPENDED
+            - AUTH_INVALID_CREDENTIALS
+            - AUTH_LOCKED
+            - AUTH_TOKEN_INVALID
+        scenario:
+          id: login
+          kind: login
+          operation: cap.protocols.http.auth.login
+          rules:
+            - feature.flows.auth.auth_login_requires_verified
+            - feature.flows.auth.auth_login_rejects_pending_account
+            - feature.flows.auth.auth_login_rejects_suspended_account
+            - feature.flows.auth.auth_login_rejects_deleted_account
+            - feature.flows.auth.login_lockout
+            - feature.flows.auth.auth_token_requires_active_account
+          then:
+            db:
+              added:
+                data.tables.token:
+                  - access_expire_at: "2026-01-01T00:15:00Z"
+                    account_id: 1001
+                    created_at: "2026-01-01T00:00:00Z"
+                    deleted_at: null
+                    device_id: null
+                    id: 2001
+                    refresh_expire_at: "2026-01-31T00:00:00Z"
+                    replaced_by_id: null
+                    revoke_reason: null
+                    revoked_at: null
+                    status: 0
+                    updated_at: "2026-01-01T00:00:00Z"
+                    user_id: null
+              changed: {}
+              ignore_columns:
+                data.tables.token:
+                  - access_token_hash
+                  - refresh_token_hash
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.token.issued
+              - cap.events.account.login_succeeded
+            response:
+              body:
+                code: 0
+                data:
+                  account:
+                    created_at: 1767225600
+                    deleted_at: null
+                    id: 1001
+                    nickname: Auth
+                    number: A-100
+                    status: active
+                    updated_at: 1767225600
+                    user_id: null
+                  attributes:
+                    auth_type: phone
+                    device_id: null
+                  refresh:
+                    refresh_expire_at: 1769817600
+                    refresh_token: ""
+                  tokens:
+                    access_expire_at: 1767226500
+                    access_token: ""
+                    token_type: Bearer
+                msg: ok
+              ignore_fields:
+                - data.tokens.access_token
+                - data.refresh.refresh_token
+              status: 200
+          when:
+            body:
+              auth_type: phone
+              code: "+86"
+              device_id: null
+              identifier: "13800138000"
+  - id: scenario.http.auth.send_code_success
+    flow: feature.flows.auth
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Auth
+            number: A-100
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+        data.tables.auth_email: []
+        data.tables.auth_phone:
+          - account_id: 1001
+            code: "+86"
+            created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 3001
+            number: "13800138000"
+            operator: null
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+        data.tables.verification_body: []
+      id_seq:
+        - 2001
+    steps:
+      - id: send
+        kind: send_code
+        operation: cap.protocols.http.auth.verification_send
+        rules:
+          - feature.flows.auth.verification_target_normalization
+          - feature.flows.auth.verification_no_enumeration
+          - feature.flows.auth.verification_resend
+          - feature.flows.auth.verification_account_active
+        http:
+          method: post
+          path: /auth/verification/send
+          service: cap.services.verification.send
+          statuses:
+            - 202
+            - 400
+            - 405
+            - 413
+            - 415
+            - 422
+            - 429
+            - 500
+            - 503
+          codes:
+            - AUTH_EMAIL_INVALID
+            - AUTH_PHONE_INVALID
+            - AUTH_VERIFICATION_INVALID
+            - AUTH_VERIFICATION_TARGET_INVALID
+        scenario:
+          id: send
+          kind: send_code
+          operation: cap.protocols.http.auth.verification_send
+          rules:
+            - feature.flows.auth.verification_target_normalization
+            - feature.flows.auth.verification_no_enumeration
+            - feature.flows.auth.verification_resend
+            - feature.flows.auth.verification_account_active
+          then:
+            db:
+              added:
+                data.tables.verification_body:
+                  - account_id: 1001
+                    attempt_count: 0
+                    auth_id: 3001
+                    auth_type: 1
+                    consumed_at: null
+                    created_at: "2026-01-01T00:00:00Z"
+                    deleted_at: null
+                    expire_at: "2026-01-01T00:10:00Z"
+                    id: 2001
+                    purpose: 1
+                    sent_at: "2026-01-01T00:00:00Z"
+                    status: 1
+                    updated_at: "2026-01-01T00:00:00Z"
+              changed: {}
+              ignore_columns:
+                data.tables.verification_body:
+                  - code_hash
+                  - content
+              removed: {}
+              unchanged: strict
+            response:
+              status: 202
+          when:
+            body:
+              auth_type: phone
+              purpose: login
+              target: "+8613800138000"
+  - id: scenario.http.auth.verify_code_success
+    flow: feature.flows.auth
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Verify
+            number: A-101
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+        data.tables.auth_email: []
+        data.tables.auth_phone:
+          - account_id: 1001
+            code: "+86"
+            created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 3001
+            number: "13800138000"
+            operator: null
+            status: 0
+            updated_at: "2026-01-01T00:00:00Z"
+        data.tables.verification_action: []
+        data.tables.verification_body:
+          - account_id: 1001
+            attempt_count: 0
+            auth_id: 3001
+            auth_type: 1
+            code_hash: f8f0b6adf240a735f5713f10449d15652af387b9d197b47cdf64e17b5bb12935
+            consumed_at: null
+            content: null
+            created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            expire_at: "2026-01-01T00:10:00Z"
+            id: 2001
+            purpose: 1
+            sent_at: "2026-01-01T00:00:00Z"
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+      id_seq:
+        - 2001
+      request:
+        device_id: acceptance-device
+        ip: 203.0.113.10
+        location: test
+    steps:
+      - id: verify
+        kind: verify_code
+        operation: cap.protocols.http.auth.verification_verify
+        rules:
+          - feature.flows.auth.verification_one_time
+          - feature.flows.auth.verification_expiry
+          - feature.flows.auth.verification_attempts
+          - feature.flows.auth.verification_auth_binding
+          - feature.flows.auth.verification_purpose_status
+          - feature.flows.auth.verification_no_enumeration
+          - feature.flows.auth.verification_register_account
+          - feature.flows.auth.verification_account_active
+          - feature.flows.auth.verification_success_sets_verified
+          - feature.flows.auth.verification_action_recorded
+          - feature.flows.auth.verification_action_append_only
+          - feature.flows.auth.verification_consumed_consistent
+        http:
+          method: post
+          path: /auth/verification/verify
+          service: cap.services.verification.verify
+          statuses:
+            - 200
+            - 400
+            - 405
+            - 413
+            - 415
+            - 422
+            - 423
+            - 429
+            - 500
+            - 503
+          codes:
+            - AUTH_EMAIL_INVALID
+            - AUTH_PHONE_INVALID
+            - AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+            - AUTH_VERIFICATION_EXPIRED
+            - AUTH_VERIFICATION_INVALID
+            - AUTH_VERIFICATION_TARGET_INVALID
+        scenario:
+          id: verify
+          kind: verify_code
+          operation: cap.protocols.http.auth.verification_verify
+          rules:
+            - feature.flows.auth.verification_one_time
+            - feature.flows.auth.verification_expiry
+            - feature.flows.auth.verification_attempts
+            - feature.flows.auth.verification_auth_binding
+            - feature.flows.auth.verification_purpose_status
+            - feature.flows.auth.verification_no_enumeration
+            - feature.flows.auth.verification_register_account
+            - feature.flows.auth.verification_account_active
+            - feature.flows.auth.verification_success_sets_verified
+            - feature.flows.auth.verification_action_recorded
+            - feature.flows.auth.verification_action_append_only
+            - feature.flows.auth.verification_consumed_consistent
+          then:
+            db:
+              added:
+                data.tables.verification_action:
+                  - account_id: 1001
+                    created_at: "2026-01-01T00:00:00Z"
+                    deleted_at: null
+                    device_id: acceptance-device
+                    id: 2001
+                    location: test
+                    request_ip: 203.0.113.10
+                    result: 1
+                    status: 0
+                    updated_at: "2026-01-01T00:00:00Z"
+                    verification_id: 2001
+              changed:
+                data.tables.auth_phone:
+                  - key:
+                      id: 3001
+                    set:
+                      status: 1
+                data.tables.verification_body:
+                  - key:
+                      id: 2001
+                    set:
+                      consumed_at: "2026-01-01T00:00:00Z"
+                      status: 2
+              ignore_columns:
+                data.tables.verification_action:
+                  - input_hash
+              removed: {}
+              unchanged: strict
+            response:
+              body:
+                code: 0
+                data:
+                  consumed_at: 1767225600
+                  verification_id: 2001
+                  verified: true
+                msg: ok
+              status: 200
+          when:
+            body:
+              auth_type: phone
+              code: "123456"
+              purpose: login
+              target: "+8613800138000"
+  - id: scenario.http.auth.verify_code_unknown_target
+    flow: feature.flows.auth
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account: []
+        data.tables.auth_email: []
+        data.tables.auth_phone: []
+        data.tables.verification_action: []
+        data.tables.verification_body: []
+      id_seq:
+        - 2001
+      request:
+        device_id: acceptance-device
+        ip: 203.0.113.10
+        location: test
+    steps:
+      - id: verify
+        kind: verify_code
+        operation: cap.protocols.http.auth.verification_verify
+        rules:
+          - feature.flows.auth.verification_no_enumeration
+          - feature.flows.auth.verification_auth_binding
+        http:
+          method: post
+          path: /auth/verification/verify
+          service: cap.services.verification.verify
+          statuses:
+            - 200
+            - 400
+            - 405
+            - 413
+            - 415
+            - 422
+            - 423
+            - 429
+            - 500
+            - 503
+          codes:
+            - AUTH_EMAIL_INVALID
+            - AUTH_PHONE_INVALID
+            - AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+            - AUTH_VERIFICATION_EXPIRED
+            - AUTH_VERIFICATION_INVALID
+            - AUTH_VERIFICATION_TARGET_INVALID
+        scenario:
+          id: verify
+          kind: verify_code
+          operation: cap.protocols.http.auth.verification_verify
+          rules:
+            - feature.flows.auth.verification_no_enumeration
+            - feature.flows.auth.verification_auth_binding
+          then:
+            db:
+              added: {}
+              changed: {}
+              removed: {}
+              unchanged: strict
+            response:
+              status: 422
+          when:
+            body:
+              auth_type: phone
+              code: "000000"
+              purpose: login
+              target: "+8613900000000"
 schema_version: 1

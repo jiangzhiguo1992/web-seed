@@ -355,12 +355,6 @@ func serviceClosure(idx *index, apis []API) []Service {
 				if qid := stringValue(step["query"]); qid != "" {
 					querySeen[qid] = true
 				}
-				for _, rawQ := range asList(step["queries"]) {
-					q := asMap(rawQ)
-					if qid := stringValue(q["ref"]); qid != "" {
-						querySeen[qid] = true
-					}
-				}
 			case "service":
 				if ref := stringValue(step["service"]); ref != "" {
 					svc.Calls = append(svc.Calls, ref)

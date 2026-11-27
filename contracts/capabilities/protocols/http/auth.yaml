@@ -112,6 +112,9 @@ paths:
           errors:
             - platform.errors.AUTH_VERIFICATION_EXPIRED
             - platform.errors.AUTH_VERIFICATION_INVALID
+            - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+            - platform.errors.AUTH_PHONE_INVALID
+            - platform.errors.AUTH_EMAIL_INVALID
         423:
           msg: "认证锁定中，可稍后重试"
           errors:

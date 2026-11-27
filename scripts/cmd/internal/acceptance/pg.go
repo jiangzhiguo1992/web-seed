@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"gopkg.in/yaml.v3"
@@ -48,14 +49,21 @@ func (s *PGStore) AllTables() []string {
 	return out
 }
 
-func (s *PGStore) Reset(ctx context.Context) error {
+func (s *PGStore) Reset(ctx context.Context, clock string) error {
 	if _, err := s.conn.Exec(ctx, "DROP SCHEMA IF EXISTS public CASCADE"); err != nil {
 		return err
 	}
 	if _, err := s.conn.Exec(ctx, "CREATE SCHEMA public"); err != nil {
 		return err
 	}
-	for i, stmt := range splitStatements(s.schemaSQL) {
+	schema := s.schemaSQL
+	if clock != "" {
+		if _, err := time.Parse(time.RFC3339, clock); err != nil {
+			return fmt.Errorf("invalid clock %q: %w", clock, err)
+		}
+		schema = strings.ReplaceAll(schema, "DEFAULT (now())", fmt.Sprintf("DEFAULT ('%s'::timestamp)", clock))
+	}
+	for i, stmt := range splitStatements(schema) {
 		if _, err := s.conn.Exec(ctx, stmt); err != nil {
 			return fmt.Errorf("apply schema statement %d (%.120s): %w", i, stmt, err)
 		}

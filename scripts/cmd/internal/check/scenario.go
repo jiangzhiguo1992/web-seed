@@ -4,6 +4,7 @@ package check
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 )
 
 func (c *Checker) checkScenarioContracts() {
@@ -161,6 +162,12 @@ func (c *Checker) checkHTTPScenarioItem(where string, sc map[string]any, roles m
 			c.rulef("scenario-refs", "%s: then.response.status required", whereStep)
 		} else if !op.Statuses[status] {
 			c.rulef("scenario-refs", "%s: status %d is not an effective response of %s", whereStep, status, opID)
+		} else {
+			for _, path := range stringList(response["ignore_fields"]) {
+				if msg := c.ignoreFieldError(op.ResponseTypes[status], path); msg != "" {
+					c.rulef("scenario-refs", "%s: ignore_fields.%s %s", whereStep, path, msg)
+				}
+			}
 		}
 		for _, rawEvent := range asList(then["events"]) {
 			event, _ := rawEvent.(string)
@@ -501,6 +508,54 @@ func (c *Checker) scenarioColumnErrors(where, path, table string, row map[string
 	return errs
 }
 
+// ignoreFieldError 校验响应忽略路径：必须从 data 开始，且末端字段在响应 schema 中 read_only。
+func (c *Checker) ignoreFieldError(bodyType, path string) string {
+	if !match(`^data(\.[a-z][a-z0-9_]*)+$`, path) {
+		return "must match data.<field>[.<field>...]"
+	}
+	if bodyType == "" {
+		return "requires a JSON response body type"
+	}
+	typ := bodyType
+	segments := strings.Split(strings.TrimPrefix(path, "data."), ".")
+	for i, segment := range segments {
+		def := c.methodTypeDefs[typ]
+		if def == nil {
+			return fmt.Sprintf("cannot resolve response schema %s", typ)
+		}
+		var property map[string]any
+		for _, rawProperty := range asList(def["properties"]) {
+			prop, _ := asMap(rawProperty)
+			if name, _ := prop["name"].(string); name == segment {
+				property = prop
+				break
+			}
+		}
+		if property == nil {
+			return fmt.Sprintf("field %s is not declared in %s", segment, typ)
+		}
+		if i == len(segments)-1 {
+			if readOnly, _ := property["read_only"].(bool); !readOnly {
+				return fmt.Sprintf("field %s must be read_only", segment)
+			}
+			return ""
+		}
+		schema, _ := asMap(property["schema"])
+		if _, ok := asMap(schema["items"]); ok || stringValue(schema["kind"]) == "_types.schemas.array" {
+			return fmt.Sprintf("field %s is an array; array paths are not supported", segment)
+		}
+		next := stringValue(schema["type"])
+		if next == "" {
+			next = stringValue(schema["ref"])
+		}
+		if next == "" {
+			return fmt.Sprintf("field %s has no nested schema type", segment)
+		}
+		typ = next
+	}
+	return ""
+}
+
 // roleIDs 读取 platform.security.roles 的 code 集合。
 func (c *Checker) roleIDs() map[string]bool {
 	out := map[string]bool{}
@@ -546,6 +601,9 @@ func (c *Checker) scenarioIgnoreErrors(where string, db map[string]any, writes m
 		if !inAdded && !inChanged {
 			errs = append(errs, fmt.Sprintf("%s: ignore_columns.%s is only allowed with added or changed rows", where, table))
 		}
+		if len(asList(added[table])) == 0 && len(asList(changed[table])) == 0 {
+			errs = append(errs, fmt.Sprintf("%s: ignore_columns.%s requires at least one added or changed row", where, table))
+		}
 		ignored := map[string]bool{}
 		for _, column := range columns {
 			meta, ok := c.tableColumns[table][column]
@@ -555,6 +613,10 @@ func (c *Checker) scenarioIgnoreErrors(where string, db map[string]any, writes m
 			}
 			if meta.sensitivity != "secret" {
 				errs = append(errs, fmt.Sprintf("%s: ignore_columns.%s.%s must be a secret column", where, table, column))
+				continue
+			}
+			if meta.primaryKey {
+				errs = append(errs, fmt.Sprintf("%s: ignore_columns.%s.%s must not be a primary key", where, table, column))
 				continue
 			}
 			ignored[column] = true
@@ -570,7 +632,11 @@ func (c *Checker) scenarioIgnoreErrors(where string, db map[string]any, writes m
 		for index, rawRow := range asList(changed[table]) {
 			row, _ := asMap(rawRow)
 			set, _ := asMap(row["set"])
+			key, _ := asMap(row["key"])
 			for column := range ignored {
+				if _, ok := key[column]; ok {
+					errs = append(errs, fmt.Sprintf("%s: then.db.changed.%s[%d].key must not use ignored column %s", where, table, index, column))
+				}
 				if _, ok := set[column]; ok {
 					errs = append(errs, fmt.Sprintf("%s: then.db.changed.%s[%d].set must omit ignored column %s", where, table, index, column))
 				}

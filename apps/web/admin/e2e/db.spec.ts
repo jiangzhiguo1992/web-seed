@@ -9,7 +9,7 @@ test('page db reset/seed/snapshot/diff against real PostgreSQL', async () => {
   const db = new PageDB(databaseURL)
   await db.connect()
   try {
-    await db.reset()
+    await db.reset('2026-01-01T00:00:00Z')
     await db.seed({
       'data.tables.account': [
         {

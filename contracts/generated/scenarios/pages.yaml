@@ -114,7 +114,6 @@ scenarios:
                       id: 1001
                     set:
                       status: 1
-                      updated_at: "2026-01-01T00:00:00Z"
               removed: {}
               unchanged: strict
             events:
@@ -234,7 +233,6 @@ scenarios:
                     set:
                       deleted_at: "2026-01-01T00:00:00Z"
                       status: 3
-                      updated_at: "2026-01-01T00:00:00Z"
               removed: {}
               unchanged: strict
             events:
@@ -292,7 +290,6 @@ scenarios:
                       id: 1001
                     set:
                       status: 1
-                      updated_at: "2026-01-01T00:00:00Z"
               removed: {}
               unchanged: strict
             events:
@@ -358,7 +355,6 @@ scenarios:
                     set:
                       deleted_at: "2026-01-01T00:00:00Z"
                       status: 3
-                      updated_at: "2026-01-01T00:00:00Z"
               removed: {}
               unchanged: strict
             events:
@@ -417,7 +413,6 @@ scenarios:
                       id: 1001
                     set:
                       status: 2
-                      updated_at: "2026-01-01T00:00:00Z"
               removed: {}
               unchanged: strict
             events:
@@ -473,7 +468,6 @@ scenarios:
                       id: 1001
                     set:
                       status: 2
-                      updated_at: "2026-01-01T00:00:00Z"
               removed: {}
               unchanged: strict
             events:
@@ -512,6 +506,7 @@ scenarios:
           - cap.services.account.update
         scenario:
           action: edit
+          clock: "2026-01-01T00:01:00Z"
           id: edit
           input:
             nickname: New
@@ -531,7 +526,7 @@ scenarios:
                       id: 1001
                     set:
                       nickname: New
-                      updated_at: "2026-01-01T00:00:00Z"
+                      updated_at: "2026-01-01T00:01:00Z"
               removed: {}
               unchanged: strict
 schema_version: 1

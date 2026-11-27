@@ -774,6 +774,11 @@ flows:
               - id: data.queries.account.get_account
                 tables:
                   - data.tables.account
+              - id: data.queries.auth.resolve_verification_target
+                tables:
+                  - data.tables.auth_phone
+                  - data.tables.auth_email
+                  - data.tables.account
               - id: data.queries.verification.create_verification
                 tables:
                   - data.tables.verification_body
@@ -800,8 +805,6 @@ flows:
               - cap.lifecycles.verification.transitions.revoke
               - cap.lifecycles.verification.transitions.send
             errors:
-              - platform.errors.AUTH_EMAIL_INVALID
-              - platform.errors.AUTH_PHONE_INVALID
               - platform.errors.AUTH_VERIFICATION_INVALID
               - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
               - platform.errors.COMMON_INTERNAL
@@ -813,6 +816,7 @@ flows:
               - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
             implemented_by:
               - cap.services.verification.send
+              - cap.services.verification.verify
           - id: feature.flows.auth.verification_no_enumeration
             kind: policy
             summary: 发送/校验失败不枚举账号或认证绑定是否存在
@@ -927,9 +931,15 @@ flows:
               - feature.flows.auth.verification_purpose_status
               - feature.flows.auth.verification_register_account
               - feature.flows.auth.verification_success_sets_verified
+              - feature.flows.auth.verification_target_normalization
             queries:
               - id: data.queries.account.get_account
                 tables:
+                  - data.tables.account
+              - id: data.queries.auth.resolve_verification_target
+                tables:
+                  - data.tables.auth_phone
+                  - data.tables.auth_email
                   - data.tables.account
               - id: data.queries.auth.set_auth_email_status
                 tables:
@@ -966,6 +976,7 @@ flows:
               - platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
               - platform.errors.AUTH_VERIFICATION_EXPIRED
               - platform.errors.AUTH_VERIFICATION_INVALID
+              - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
               - platform.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.auth.verification_one_time

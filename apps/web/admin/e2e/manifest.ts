@@ -16,6 +16,7 @@ export interface PageScenario {
 
 export interface Actor {
   anonymous: boolean
+  account_id?: number
   role?: string
   permissions?: string[]
 }
@@ -24,6 +25,7 @@ export interface Given {
   clock: string
   id_seq: number[]
   db: Record<string, Array<Record<string, unknown>>>
+  request?: { ip?: string; device_id?: string; location?: string; operator?: string }
 }
 
 export interface PageStep {
@@ -89,6 +91,10 @@ export function stepPathParams(step: PageStep): Record<string, unknown> | undefi
 
 export function stepRow(step: PageStep): { table: string; key: Record<string, unknown> } | undefined {
   return step.scenario.row as { table: string; key: Record<string, unknown> } | undefined
+}
+
+export function stepClock(step: PageStep): string | undefined {
+  return step.scenario.clock as string | undefined
 }
 
 export function stepThen(step: PageStep): Then {

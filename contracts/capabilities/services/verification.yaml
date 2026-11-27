@@ -60,22 +60,34 @@ services:
       - { name: verification, type: cap.services.verification.schemas.VerificationSent, value: step.send.verification }
       - { name: err, type: error, value: "*" }
     steps:
+      - id: resolve_target
+        kind: query
+        summary: "按认证类型与接收目标解析验证账号与认证绑定"
+        input:
+          - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { name: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
+          - { name: target, value: params.input.target, description: "验证码接收目标" }
+        output:
+          - { name: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
+          - { name: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
+        query: data.queries.auth.resolve_verification_target
+        goto: resolve_auth_id
       - id: resolve_auth_id
         kind: logic
-        summary: "归一化 target，解析认证绑定与账号，并校验发送前置条件"
+        summary: "按 auth_type 选择手机或邮箱绑定并解析账号，校验发送前置条件"
         input:
           - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { name: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
           - { name: target, value: params.input.target, description: "验证码接收目标" }
           - { name: purpose, value: params.input.purpose, description: "验证码用途" }
+          - { name: resolved_auth_id, value: step.resolve_target.auth_id, description: "解析出的认证绑定 ID" }
+          - { name: resolved_account_id, value: step.resolve_target.account_id, description: "解析出的验证目标账号 ID" }
         output:
           - { name: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
           - { name: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
         errors:
           - platform.errors.AUTH_VERIFICATION_INVALID
           - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-          - platform.errors.AUTH_PHONE_INVALID
-          - platform.errors.AUTH_EMAIL_INVALID
           - platform.errors.COMMON_INTERNAL
         rules:
           - { rule: feature.flows.auth.verification_target_normalization }
@@ -315,9 +327,9 @@ services:
       - { name: result, type: cap.services.verification.schemas.VerificationResult, value: step.record_done.result }
       - { name: err, type: error, value: "*" }
     steps:
-      - id: resolve_auth_id
-        kind: logic
-        summary: "按 auth_type 与 target 解析认证绑定与账号"
+      - id: resolve_target
+        kind: query
+        summary: "按认证类型与接收目标解析验证账号与认证绑定"
         input:
           - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { name: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
@@ -325,8 +337,24 @@ services:
         output:
           - { name: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
           - { name: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
-        errors: [ ]
-        rules: [ ]
+        query: data.queries.auth.resolve_verification_target
+        goto: resolve_auth_id
+      - id: resolve_auth_id
+        kind: logic
+        summary: "按 auth_type 选择手机或邮箱绑定并解析账号"
+        input:
+          - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { name: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
+          - { name: target, value: params.input.target, description: "验证码接收目标" }
+          - { name: resolved_auth_id, value: step.resolve_target.auth_id, description: "解析出的认证绑定 ID" }
+          - { name: resolved_account_id, value: step.resolve_target.account_id, description: "解析出的验证目标账号 ID" }
+        output:
+          - { name: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
+          - { name: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
+        errors:
+          - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+        rules:
+          - { rule: feature.flows.auth.verification_target_normalization }
         goto: load_account
       - id: load_account
         kind: query
@@ -464,10 +492,10 @@ services:
         when:
           - input: outcome
             expr: "input.outcome == 'success'"
-            goto: log_action
+            goto: new_action_id
           - input: outcome
             expr: "input.outcome == 'mismatch'"
-            goto: log_action
+            goto: new_action_id
           - input: outcome
             expr: "input.outcome == 'expired'"
             goto: record_failure
@@ -478,10 +506,20 @@ services:
             expr: "input.outcome == 'invalid'"
             goto: record_failure
         goto: record_failure
+      - id: new_action_id
+        kind: logic
+        summary: "生成验证动作 ID"
+        input: [ ]
+        output:
+          - { name: id, type: _types.basics.id, description: "新验证动作 ID" }
+        errors: [ ]
+        rules: [ ]
+        goto: log_action
       - id: log_action
         kind: query
         summary: "追加验证动作日志"
         input:
+          - { name: id, value: step.new_action_id.id, description: "验证动作 ID" }
           - { name: verification_id, value: step.load_verification.row.id, description: "本次校验的验证体 ID" }
           - { name: account_id, value: step.resolve_auth_id.account_id, description: "校验动作所属账号 ID" }
           - { name: result, value: step.check.outcome, description: "本次校验结果" }
@@ -688,10 +726,20 @@ services:
     returns:
       - { name: err, type: error, value: "*" }
     steps:
+      - id: new_id
+        kind: logic
+        summary: "生成验证动作 ID"
+        input: [ ]
+        output:
+          - { name: id, type: _types.basics.id, description: "新验证动作 ID" }
+        errors: [ ]
+        rules: [ ]
+        goto: log
       - id: log
         kind: query
         summary: "追加失败校验动作"
         input:
+          - { name: id, value: step.new_id.id, description: "验证动作 ID" }
           - { name: verification_id, value: params.verification_id, description: "验证体 ID" }
           - { name: account_id, value: params.account_id, description: "账号 ID" }
           - { name: result, value: params.result, description: "失败结果" }

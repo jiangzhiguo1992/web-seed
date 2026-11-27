@@ -282,7 +282,7 @@ rules:
       - when: "phone.is_e164 == false || email.is_lowercase == false"
         effect: normalize
         target: auth.target
-    implemented_by: [ cap.services.verification.send ]
+    implemented_by: [ cap.services.verification.send, cap.services.verification.verify ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: feature.flows.auth.verification_no_enumeration
     kind: policy

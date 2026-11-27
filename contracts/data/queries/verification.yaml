@@ -228,6 +228,7 @@ queries:
       - { table: data.tables.verification_action, write: true }
     params:
       - { name: ctx, type: context.Context }
+      - { name: id, type: _types.basics.id, column: data.tables.verification_action.col.id }
       - { name: verification_id, type: _types.basics.id, column: data.tables.verification_action.col.verification_id }
       - { name: account_id, type: _types.basics.id, column: data.tables.verification_action.col.account_id }
       - { name: result, type: data.enums.verification_result, column: data.tables.verification_action.col.result }

@@ -3754,6 +3754,15 @@ paths:
             - biz_code: 4001
               code: AUTH_VERIFICATION_INVALID
               msg: 验证码不正确
+            - biz_code: 4004
+              code: AUTH_VERIFICATION_TARGET_INVALID
+              msg: 验证目标格式不合法
+            - biz_code: 3006
+              code: AUTH_PHONE_INVALID
+              msg: 手机号格式不合法
+            - biz_code: 3007
+              code: AUTH_EMAIL_INVALID
+              msg: 邮箱格式不合法
           x-response-msg: 语义校验失败
         423:
           $ref: '#/components/responses/Locked'

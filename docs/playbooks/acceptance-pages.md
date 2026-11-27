@@ -30,7 +30,7 @@ targets: [opencode, claude, cursor]
 
 ## 0.1 注入头
 
-runner 为浏览器上下文设置与 HTTP 验收相同的注入头：`X-Acceptance-Clock`、`X-Acceptance-Id-Seq`、`X-Acceptance-Anonymous`、`X-Acceptance-Role`、`X-Acceptance-Permissions`。API 必须识别这些头（仅 test 模式），页面通过 Vite proxy 发出的请求才会带确定性时钟/ID/actor。
+runner 为浏览器上下文设置与 HTTP 验收相同的注入头：`X-Acceptance-Clock`、`X-Acceptance-Id-Seq`、`X-Acceptance-Anonymous`、`X-Acceptance-Account-ID`、`X-Acceptance-Role`、`X-Acceptance-Permissions`、`X-Acceptance-Request-IP`、`X-Acceptance-Device-ID`、`X-Acceptance-Request-Location`、`X-Acceptance-Operator`。API 必须识别这些头（仅 test 模式），页面通过 Vite proxy 发出的请求才会带确定性时钟/ID/actor/请求元数据。
 
 ## 1. 运行
 
@@ -58,7 +58,7 @@ make test-e2e
 
 每个场景：
 
-1. 重置 PG schema、写入 `given.db`、快照**全部物理表**（整库 diff）。
+1. 重置 PG schema（`DEFAULT (now())` 固定为 `given.clock`）、写入 `given.db`、快照**全部物理表**（整库 diff）。
 2. 每步：
    - 按页面 route + `path_params` 打开页面。
    - 若有 `row`，先定位行；所有字段/动作在该行范围内查找。

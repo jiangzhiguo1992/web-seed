@@ -175,8 +175,9 @@ scenarios:
 - `given.db` + 全部步骤必须覆盖流程链上的表；每一步 `then.db` 只能写该步骤 service 的写表；`then.db.unchanged: strict` 必须声明。
 - 场景名在文件内唯一；步骤 id 在场景内唯一。
 - 页面步骤可用 `path_params` 提供路由参数、`row`（`table` + `key`）定位表格行；只有读取 `row.*` 的动作才允许 `row`。
+- `steps[].clock` 可覆盖本步骤注入时钟（`given.clock` 仍是 schema 默认时间），用于多步骤 `updated_at` 断言。
 - 页面实现使用 `page.<page>.field/action/element/row/state` testid；Playwright runner 只依赖 testid，不写 CSS。执行方式见 `docs/playbooks/acceptance-pages.md`。
-- 认证等非确定 secret 列用 `then.db.ignore_columns` 按步骤忽略；expected 行不得再写这些列，规则见 `docs/adr/0004-nondeterministic-column-assertions.md`。
+- 认证等非确定 secret 列用 `then.db.ignore_columns` 按步骤忽略；expected 行不得再写这些列。响应里的随机 token 用 `then.response.ignore_fields`，末端必须是响应 schema 的 `read_only` 字段。规则见 `docs/adr/0004-nondeterministic-column-assertions.md`。
 
 ## 6. 不做的事
 
