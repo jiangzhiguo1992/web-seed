@@ -55,7 +55,8 @@ ui:
     - { id: page_root, widget: page }
     - id: password_form
       widget: form
-      fields: [ auth_type, identifier, password ]
+      props:
+        fields: [ auth_type, identifier, password ]
       events: { submit: submit }
       states: [ idle, loading ]
     - { id: login_error, widget: alert, variant: error, states: [ error ] }
@@ -95,10 +96,11 @@ layout:
 - `template` 必填，必须在 `_widgets.yaml` 的 `templates` 注册；模板只声明组合约束（requires/forbids），不引入第二套页面结构。
 - `ui.widgets` 是唯一的界面结构源；`widget` 必须来自 `contracts/_meta/_widgets.yaml` 注册表（按 `groups` 分组）。
 - 唯一根节点是 `widget: page`；没有 `parent` 的其他 widget 是顶层 widget，由 `layout` 放置；嵌套 widget 必须写 `parent` 与 `slot`。
-- `events` 的 key 必须是该 widget 在注册表中声明的事件；value 必须是本页 action。一个 action 只能被一个 widget 事件（或 table 的 `row_actions`、form 的 `aux_actions`）绑定。
+- `events` 的 key 必须是该 widget 在注册表中声明的事件；value 必须是本页 action。一个 action 只能被一个 widget 事件（或 table 的 `props.row_actions`、form 的 `props.aux_actions`）绑定。
 - `states` 声明该 widget 承载哪些 `view_state`；除 `when: "false"` 的不可达状态外，每个状态必须被至少一个 widget 承载。
-- 字段写在 `ui.fields`；form/table/detail/field widget 通过 `fields`/`field` 放置字段。每个字段必须被至少一个 widget 放置。
-- `table` 需要 `data` + `fields`；行级动作写在 `row_actions`，动作必须读取 `row.*`。`detail` 需要 `data` + `fields`；`chart` 需要 `data` + `x` + `series`；`pagination` 需要 `data`。
+- widget 特有属性统一写在 `ui.widgets[].props`；key 必须由 `_widgets.yaml` 的 `props` 声明，必填、类型、枚举与模式由 checker 校验。
+- 字段写在 `ui.fields`；form/table/detail/field widget 通过 `props.fields`/`props.field` 放置字段。每个字段必须被至少一个 widget 放置。
+- `table` 的 props 需要 `data` + `fields`；行级动作写在 `props.row_actions`，动作必须读取 `row.*`。`detail` 需要 `data` + `fields`；`chart` 需要 `data` + `x` + `series`；`pagination` 需要 `data`。
 - `filters`/`pagination` 配置在 `ui`；`filters` 非空时必须有且仅有一个 filters widget；`pagination` 存在时必须有且仅有一个 pagination widget。
 - 视觉、颜色、间距、动画只在 `_widgets.yaml` 的 `variants` 与 `_meta/_styles.yaml` 中表达；页面不得声明样式字段。
 

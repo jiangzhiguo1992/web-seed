@@ -297,6 +297,7 @@
 
 | widget | 交互 | variants | sizes | required states | parts |
 |---|---|---|---|---|---|
+| `accordion` | false | default, separated |  |  |  |
 | `alert` | false | default, error, forbidden, info, success, warning |  |  |  |
 | `anchor` | false | default, horizontal |  |  | item |
 | `avatar` | false | default | lg, md, sm |  |  |
@@ -304,12 +305,15 @@
 | `badge` | false | danger, default, info, success, warning |  |  |  |
 | `breadcrumb` | false | default |  |  | item |
 | `button` | true | block, danger, default, ghost, icon, link, primary, secondary | lg, md, sm |  |  |
+| `button_group` | false | attached, default, segmented |  |  |  |
+| `carousel` | false | default, fade |  |  |  |
 | `chart` | false | area, bar, default, line, pie |  |  |  |
 | `command_palette` | false | default |  |  | input, item |
 | `copy` | false | default, muted |  |  |  |
 | `date_picker` | false | calendar, default, range |  |  | day |
 | `detail` | false | card, default, stat |  |  |  |
 | `dialog` | false | alert, confirm, default, modal |  |  | footer, header |
+| `divider` | false | dashed, default, vertical |  |  |  |
 | `drawer` | false | bottom, default, left, right |  |  |  |
 | `dropdown_menu` | false | default |  |  | item |
 | `empty_state` | false | default, error, forbidden, not_found, success |  |  |  |
@@ -318,6 +322,7 @@
 | `flex` | false | between, center, col, column, default, end, row, start, wrap |  |  |  |
 | `form` | false | default, dialog, inline |  |  |  |
 | `grid` | false | default, four, three, two |  |  |  |
+| `hover_card` | false | default |  |  |  |
 | `navbar` | false | default |  |  |  |
 | `page` | false | default |  |  |  |
 | `page_header` | false | default |  |  |  |
@@ -328,10 +333,14 @@
 | `sidebar` | false | default |  |  |  |
 | `skeleton` | false | button, default, detail, table |  |  |  |
 | `spinner` | false | default | lg, md, sm |  |  |
+| `splitter` | false | default, vertical |  |  |  |
+| `steps` | false | default, dot, vertical |  |  | item |
 | `switch` | true | default |  |  |  |
-| `table` | true | compact, default, list, tree |  | hover, focus-visible | cell, header, row |
+| `table` | true | compact, default, list, timeline, tree |  | hover, focus-visible | cell, header, row |
 | `tabs` | true | default, pills |  |  | trigger |
 | `toast` | false | default, error, info, success, warning |  |  |  |
+| `toggle` | true | default, outline |  |  |  |
+| `toggle_group` | false | default, segmented |  |  |  |
 | `tooltip` | false | default |  |  |  |
 
 ### 4.1 组件内部部件
@@ -347,6 +356,7 @@
 | `dialog` | `header` | `header` |
 | `dropdown_menu` | `item` | `[role=menuitem]` |
 | `pagination` | `item` | `a, button` |
+| `steps` | `item` | `li` |
 | `table` | `cell` | `th, td` |
 | `table` | `header` | `thead th` |
 | `table` | `row` | `tbody tr` |

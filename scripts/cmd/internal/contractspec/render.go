@@ -1370,19 +1370,14 @@ type pageUIScaffold struct {
 }
 
 type pageWidgetScaffold struct {
-	ID         string            `yaml:"id"`
-	Widget     string            `yaml:"widget"`
-	Parent     string            `yaml:"parent,omitempty"`
-	Slot       string            `yaml:"slot,omitempty"`
-	Variant    string            `yaml:"variant,omitempty"`
-	Fields     []string          `yaml:"fields,omitempty"`
-	Field      string            `yaml:"field,omitempty"`
-	Data       string            `yaml:"data,omitempty"`
-	Source     string            `yaml:"source,omitempty"`
-	RowActions []string          `yaml:"row_actions,omitempty"`
-	AuxActions []string          `yaml:"aux_actions,omitempty"`
-	Events     map[string]string `yaml:"events,omitempty"`
-	States     []string          `yaml:"states,omitempty"`
+	ID      string            `yaml:"id"`
+	Widget  string            `yaml:"widget"`
+	Parent  string            `yaml:"parent,omitempty"`
+	Slot    string            `yaml:"slot,omitempty"`
+	Variant string            `yaml:"variant,omitempty"`
+	Props   map[string]any    `yaml:"props,omitempty"`
+	Events  map[string]string `yaml:"events,omitempty"`
+	States  []string          `yaml:"states,omitempty"`
 }
 
 type pageLayoutScaffold struct {
@@ -1441,8 +1436,7 @@ func RenderPage(s *Schema, name, summary string) ([]byte, error) {
 		if widgets, ok := FindField(f.Fields, "widgets"); ok {
 			if err := requireSupported(widgets.ItemFields, map[string]bool{
 				"id": true, "widget": true, "parent": true, "slot": true, "variant": true,
-				"fields": true, "field": true, "data": true, "source": true,
-				"row_actions": true, "aux_actions": true, "events": true, "states": true,
+				"props": true, "events": true, "states": true,
 			}, "feature.pages.ui.widgets"); err != nil {
 				return nil, err
 			}
@@ -1486,7 +1480,7 @@ func RenderPage(s *Schema, name, summary string) ([]byte, error) {
 		UI: pageUIScaffold{
 			Widgets: []pageWidgetScaffold{
 				{ID: "page_root", Widget: "page"},
-				{ID: "title_copy", Widget: "copy", Field: "title"},
+				{ID: "title_copy", Widget: "copy", Props: map[string]any{"field": "title"}},
 				{ID: "empty_state", Widget: "empty_state", States: []string{"empty"}},
 			},
 			ViewStates: pageViewStatesScaffold{

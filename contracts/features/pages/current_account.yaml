@@ -23,26 +23,30 @@ ui:
     - { id: page_root, widget: page }
     - id: account_info
       widget: detail
-      fields: [ number, status ]
-      data: current
+      props:
+        fields: [ number, status ]
+        data: current
     - { id: refresh_btn, widget: button, variant: secondary, events: { click: refresh } }
     - { id: logout_btn, widget: button, variant: danger, events: { click: logout } }
     - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
     - id: account_tabs
       widget: tabs
       variant: default
-      tabs:
-        - { value: overview, label: "概览" }
-        - { value: security, label: "安全" }
+      props:
+        tabs:
+          - { value: overview, label: "概览" }
+          - { value: security, label: "安全" }
     - id: account_commands
       widget: command_palette
-      commands:
-        - { value: refresh, label: "刷新 JWT", keywords: "token" }
-        - { value: logout, label: "退出登录", keywords: "auth" }
+      props:
+        commands:
+          - { value: refresh, label: "刷新 JWT", keywords: "token" }
+          - { value: logout, label: "退出登录", keywords: "auth" }
     - id: account_since
       widget: date_picker
-      min: "2020-01-01"
-      max: "2030-12-31"
+      props:
+        min: "2020-01-01"
+        max: "2030-12-31"
     - { id: loading_spinner, widget: spinner, states: [ loading ] }
     - { id: notify_switch, widget: switch }
     - { id: profile_progress, widget: progress, variant: default }

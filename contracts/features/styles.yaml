@@ -50,6 +50,15 @@ widgets:
   - page_header
   - anchor
   - back_top
+  - divider
+  - splitter
+  - steps
+  - accordion
+  - carousel
+  - hover_card
+  - button_group
+  - toggle
+  - toggle_group
 
 controls: [ input, textarea, select, checkbox, radio, slider, rate, transfer, upload ]
 field_renders: [ text, badge, code, heading, relative_time, image ]

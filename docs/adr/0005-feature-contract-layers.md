@@ -18,7 +18,7 @@
 
 - 新增 `contracts/_meta/_widgets.yaml`：widget 类型、事件、变体、槽位、字段/数据能力的唯一注册表。`pages.ui.widgets[].widget` 只能引用注册项。
 - `pages.ui`：`widgets`（唯一 `page` 根，顶层 widget 无 parent，嵌套 widget 写 `parent`/`slot`）、`fields`、`filters`、`pagination`、`view_states`、`copy`、`empty_copy`。
-- `pages.actions`：`flow`、`calls`、`rules`、`permission`、`available_when`、`effects`、`on_error`。动作绑定只由 widget 的 `events`、table 的 `row_actions`、form 的 `aux_actions` 产生。
+- `pages.actions`：`flow`、`calls`、`rules`、`permission`、`available_when`、`effects`、`on_error`。动作绑定只由 widget 的 `events`、table 的 `props.row_actions`、form 的 `props.aux_actions` 产生。
 - `pages.layout`：排版变体列表，只放置顶层 widget 到区域并声明 `span`；非 default 变体必须有 `on`（state 或 action）。
 - 视觉、颜色、间距、动画只在 `_widgets.yaml` 的 variants 与 `_meta/_styles.yaml`（ADR 0006）；页面不得声明样式。
 

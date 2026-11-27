@@ -31,10 +31,11 @@ ui:
     - { id: create_btn, widget: button, variant: primary, events: { click: create } }
     - id: account_table
       widget: table
-      fields: [ number, nickname, status, created_at ]
-      data: list
-      row_actions: [ activate, delete ]
-    - { id: pager, widget: pagination, data: list }
+      props:
+        fields: [ number, nickname, status, created_at ]
+        data: list
+        row_actions: [ activate, delete ]
+    - { id: pager, widget: pagination, props: { data: list } }
     - { id: loading_skeleton, widget: skeleton, variant: table, states: [ loading ] }
     - { id: empty_state, widget: empty_state, states: [ empty ] }
     - { id: error_panel, widget: alert, variant: error, states: [ error ] }

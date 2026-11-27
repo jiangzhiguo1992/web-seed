@@ -19,13 +19,15 @@ ui:
     - { id: page_root, widget: page }
     - id: password_form
       widget: form
-      fields: [ auth_type, identifier, password ]
+      props:
+        fields: [ auth_type, identifier, password ]
       events: { submit: submit }
       states: [ idle, loading ]
     - id: code_form
       widget: form
-      fields: [ auth_type, identifier, purpose, account_id, code ]
-      aux_actions: [ send_code ]
+      props:
+        fields: [ auth_type, identifier, purpose, account_id, code ]
+        aux_actions: [ send_code ]
       events: { submit: verify_code }
     - { id: login_error, widget: alert, variant: error, states: [ error ] }
     - { id: login_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }

@@ -80,10 +80,10 @@ data:
 ui:
   widgets:
     - { id: page_root, widget: page }
-    - { id: detail_fields, widget: detail, fields: [ status ], data: detail }
-    - { id: status_chart, widget: chart, data: detail, x: bucket, series: [ count ] }
+    - { id: detail_fields, widget: detail, props: { fields: [ status ], data: detail } }
+    - { id: status_chart, widget: chart, props: { data: detail, x: bucket, series: [ count ] } }
     - { id: delete_btn, widget: button, variant: danger, events: { click: delete } }
-    - { id: pager, widget: pagination, data: detail }
+    - { id: pager, widget: pagination, props: { data: detail } }
     - { id: loading_skeleton, widget: skeleton, states: [ loading ] }
     - { id: empty_state, widget: empty_state, states: [ empty ] }
     - { id: error_panel, widget: alert, variant: error, states: [ error ] }
@@ -165,8 +165,11 @@ layout:
 		{"top-level order", strings.Replace(valid, "id: feature.pages.x\nsummary: \"x\"", "summary: \"x\"\nid: feature.pages.x", 1), "must come before", "schema.field-order"},
 		{"limits", strings.Replace(strings.Replace(valid, "limit_default: 20", "limit_default: 200", 1), "minLength: 1", "minLength: 20", 1), "must be <=", "page-limits"},
 		{"unbound action", strings.Replace(valid, "    - { id: delete_btn, widget: button, variant: danger, events: { click: delete } }\n", "", 1), "action delete must be bound", "page-widget-binding"},
+		{"unknown prop", strings.Replace(valid, "widget: button, variant: danger", "widget: button, variant: danger, props: { fields: [ status ] }", 1), "does not accept prop fields", "page-widget-shape"},
+		{"missing required prop", strings.Replace(valid, "props: { fields: [ status ], data: detail }", "props: { fields: [ status ] }", 1), "requires prop data", "page-widget-shape"},
+		{"prop type mismatch", strings.Replace(valid, "props: { fields: [ status ], data: detail }", "props: { fields: [ status ], data: [ detail ] }", 1), "must be a string", "page-widget-shape"},
 		{"unplaced field", strings.Replace(valid, "fields: [ status ]", "fields: [ ]", 1), "field status is not placed", "page-widget-shape"},
-		{"chart missing series", strings.Replace(valid, ", x: bucket, series: [ count ]", "", 1), "chart requires data, x and series", "page-widget-shape"},
+		{"chart missing series", strings.Replace(valid, ", x: bucket, series: [ count ]", "", 1), "requires prop series", "page-widget-shape"},
 		{"chart x reused as series", strings.Replace(valid, "x: bucket, series: [ count ]", "x: bucket, series: [ bucket ]", 1), "must not also be a series", "page-widget-shape"},
 		{"unknown widget", strings.Replace(valid, "widget: detail", "widget: missing", 1), "is not registered", "page-widget-registry"},
 		{"unbound state", strings.Replace(valid, "states: [ loading ]", "states: [ ]", 1), "view_state loading is not bound", "page-widget-binding"},
@@ -257,6 +260,45 @@ func TestPageTypeCompatibleIntegerWidth(t *testing.T) {
 	}
 }
 
+func TestWidgetPropValueErrors(t *testing.T) {
+	stringSpec := widgetPropSpec{Name: "value", Type: "_types.basics.string", Enum: []string{"a", "b"}, Pattern: "^[ab]$"}
+	if errs := widgetPropValueErrors("x", stringSpec, nil); len(errs) != 1 || !strings.Contains(errs[0], "must be a string") {
+		t.Fatalf("null string errors = %v", errs)
+	}
+	if errs := widgetPropValueErrors("x", stringSpec, "c"); len(errs) != 2 {
+		t.Fatalf("enum+pattern errors = %v, want 2", errs)
+	}
+	listSpec := widgetPropSpec{Name: "items", Type: "_types.structures.list<_types.basics.string>", MinItems: 1, MaxItems: 2}
+	if errs := widgetPropValueErrors("x", listSpec, []any{}); len(errs) != 1 || !strings.Contains(errs[0], "at least 1") {
+		t.Fatalf("empty list errors = %v", errs)
+	}
+	if errs := widgetPropValueErrors("x", listSpec, []any{"a", "b", "c"}); len(errs) != 1 || !strings.Contains(errs[0], "at most 2") {
+		t.Fatalf("oversized list errors = %v", errs)
+	}
+	if errs := widgetPropValueErrors("x", listSpec, []any{"a", 1}); len(errs) != 1 || !strings.Contains(errs[0], "must be a string") {
+		t.Fatalf("non-string item errors = %v", errs)
+	}
+	objectSpec := widgetPropSpec{
+		Name: "rows", Type: "_types.structures.list<_types.structures.object>", MinItems: 1,
+		ItemFields: []widgetPropSpec{
+			{Name: "value", Type: "_types.basics.string", Required: true},
+			{Name: "label", Type: "_types.basics.string", Required: true},
+		},
+	}
+	errs := widgetPropValueErrors("x", objectSpec, []any{map[string]any{"value": "v"}})
+	if len(errs) != 1 || !strings.Contains(errs[0], "requires field label") {
+		t.Fatalf("missing item field errors = %v", errs)
+	}
+	errs = widgetPropValueErrors("x", objectSpec, []any{map[string]any{"value": "v", "label": "l", "extra": true}})
+	if len(errs) != 1 || !strings.Contains(errs[0], "unknown field extra") {
+		t.Fatalf("unknown item field errors = %v", errs)
+	}
+	errs = widgetPropValueErrors("x", objectSpec, []any{map[string]any{"value": "v", "label": 1}})
+	if len(errs) != 1 || !strings.Contains(errs[0], "must be a string") {
+		t.Fatalf("wrong item type errors = %v", errs)
+	}
+}
+
 func TestPageProtocolRules(t *testing.T) {
 	c := &Checker{httpOps: map[string]httpOpInfo{
 		"cap.protocols.http.x.get": {
@@ -269,17 +311,27 @@ func TestPageProtocolRules(t *testing.T) {
 	mustContainRule(t, c.errs, "page-protocol")
 }
 
+func pageWithTabs(tabs ...pageTabInfo) *pageInfo {
+	return &pageInfo{
+		Widgets:     map[string]pageWidgetInfo{"tabs": {ID: "tabs", Widget: "tabs", Tabs: tabs}},
+		WidgetOrder: []string{"tabs"},
+	}
+}
+
+func pageWithCommands(commands ...pageCommandInfo) *pageInfo {
+	return &pageInfo{
+		Widgets:     map[string]pageWidgetInfo{"commands": {ID: "commands", Widget: "command_palette", Commands: commands}},
+		WidgetOrder: []string{"commands"},
+		Actions:     map[string]pageActionInfo{"refresh": {}},
+	}
+}
+
 func TestCheckPageCommands(t *testing.T) {
 	c := &Checker{}
-	c.checkPageCommands("contracts/features/pages/x.yaml", map[string]any{
-		"actions": map[string]any{"refresh": map[string]any{}},
-		"ui": map[string]any{"widgets": []any{
-			map[string]any{"widget": "command_palette", "commands": []any{
-				map[string]any{"value": "refresh"},
-				map[string]any{"value": "missing"},
-			}},
-		}},
-	})
+	c.checkPageCommands("contracts/features/pages/x.yaml", pageWithCommands(
+		pageCommandInfo{Value: "refresh"},
+		pageCommandInfo{Value: "missing"},
+	))
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "[page-commands]") || !strings.Contains(errs, "missing") {
 		t.Fatalf("missing command not reported:\n%s", errs)
@@ -288,14 +340,10 @@ func TestCheckPageCommands(t *testing.T) {
 
 func TestCheckPageTabs(t *testing.T) {
 	c := &Checker{}
-	c.checkPageTabs("contracts/features/pages/x.yaml", map[string]any{
-		"ui": map[string]any{"widgets": []any{
-			map[string]any{"widget": "tabs", "tabs": []any{
-				map[string]any{"value": "overview"},
-				map[string]any{"value": "overview"},
-			}},
-		}},
-	})
+	c.checkPageTabs("contracts/features/pages/x.yaml", pageWithTabs(
+		pageTabInfo{Value: "overview"},
+		pageTabInfo{Value: "overview"},
+	))
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "[page-tabs]") || !strings.Contains(errs, "overview") {
 		t.Fatalf("duplicate tab not reported:\n%s", errs)
@@ -304,15 +352,10 @@ func TestCheckPageTabs(t *testing.T) {
 
 func TestCheckPageCommandsDuplicate(t *testing.T) {
 	c := &Checker{}
-	c.checkPageCommands("contracts/features/pages/x.yaml", map[string]any{
-		"actions": map[string]any{"refresh": map[string]any{}},
-		"ui": map[string]any{"widgets": []any{
-			map[string]any{"widget": "command_palette", "commands": []any{
-				map[string]any{"value": "refresh"},
-				map[string]any{"value": "refresh"},
-			}},
-		}},
-	})
+	c.checkPageCommands("contracts/features/pages/x.yaml", pageWithCommands(
+		pageCommandInfo{Value: "refresh"},
+		pageCommandInfo{Value: "refresh"},
+	))
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "[page-commands]") || !strings.Contains(errs, "duplicate") {
 		t.Fatalf("duplicate command not reported:\n%s", errs)
@@ -321,14 +364,10 @@ func TestCheckPageCommandsDuplicate(t *testing.T) {
 
 func TestCheckPageTabsLabel(t *testing.T) {
 	c := &Checker{}
-	c.checkPageTabs("contracts/features/pages/x.yaml", map[string]any{
-		"ui": map[string]any{"widgets": []any{
-			map[string]any{"widget": "tabs", "tabs": []any{
-				map[string]any{"value": "overview", "label": "概览"},
-				map[string]any{"value": "security", "label": ""},
-			}},
-		}},
-	})
+	c.checkPageTabs("contracts/features/pages/x.yaml", pageWithTabs(
+		pageTabInfo{Value: "overview", Label: "概览"},
+		pageTabInfo{Value: "security"},
+	))
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "[page-tabs]") || !strings.Contains(errs, "label") {
 		t.Fatalf("empty tab label not reported:\n%s", errs)
@@ -337,14 +376,9 @@ func TestCheckPageTabsLabel(t *testing.T) {
 
 func TestCheckPageCommandsLabel(t *testing.T) {
 	c := &Checker{}
-	c.checkPageCommands("contracts/features/pages/x.yaml", map[string]any{
-		"actions": map[string]any{"refresh": map[string]any{}},
-		"ui": map[string]any{"widgets": []any{
-			map[string]any{"widget": "command_palette", "commands": []any{
-				map[string]any{"value": "refresh", "label": ""},
-			}},
-		}},
-	})
+	c.checkPageCommands("contracts/features/pages/x.yaml", pageWithCommands(
+		pageCommandInfo{Value: "refresh"},
+	))
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "[page-commands]") || !strings.Contains(errs, "label") {
 		t.Fatalf("empty command label not reported:\n%s", errs)
@@ -353,14 +387,10 @@ func TestCheckPageCommandsLabel(t *testing.T) {
 
 func TestCheckPageTabsDuplicateLabel(t *testing.T) {
 	c := &Checker{}
-	c.checkPageTabs("contracts/features/pages/x.yaml", map[string]any{
-		"ui": map[string]any{"widgets": []any{
-			map[string]any{"widget": "tabs", "tabs": []any{
-				map[string]any{"value": "overview", "label": "概览"},
-				map[string]any{"value": "security", "label": "概览"},
-			}},
-		}},
-	})
+	c.checkPageTabs("contracts/features/pages/x.yaml", pageWithTabs(
+		pageTabInfo{Value: "overview", Label: "概览"},
+		pageTabInfo{Value: "security", Label: "概览"},
+	))
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "[page-tabs]") || !strings.Contains(errs, "duplicate tab label") {
 		t.Fatalf("duplicate tab label not reported:\n%s", errs)

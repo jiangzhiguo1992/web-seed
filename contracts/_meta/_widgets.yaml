@@ -38,11 +38,19 @@
 #   accepts     允许放入本 widget 槽位的类型；空 [ ] 表示不接收子 widget。
 #     name        被接受的 widget 类型名；"*" 表示任意已注册 widget。
 #     description 接受范围说明。
-#   fields      字段能力：none（不放字段）/ one（单字段）/ many（字段列表）。
-#   data        是否消费页面 data 数据源。
-#   source      是否作为表单提交来源；仅 form 为 true。
-#   row_actions 是否声明行级动作；仅 table 为 true。
-#   copy        是否引用 ui.copy 静态文案；copy/tooltip 为 true。
+#   props       widget 特有属性；空 [ ] 表示无特有 props。页面用 ui.widgets[].props 传入。
+#     name        属性名；页面 props 的 key，必须唯一。
+#     type        值类型：_types.basics.string / _types.structures.list<_types.basics.string> /
+#                 _types.structures.list<_types.structures.object>。
+#     required    是否必填；页面缺少该 key 时报错。
+#     enum        可选；string 的枚举值。
+#     pattern     可选；string 的正则模式。
+#     min_items   可选；列表最少项数，省略或 0 表示不限制。
+#     max_items   可选；列表最多项数，省略或 0 表示不限制。
+#     default     可选；省略时的语义默认值，必须匹配 type（checker 不自动填充页面）。
+#     item_fields 可选；object 列表的字段声明，每项同样有 name/type/required/description。
+#     description 属性含义、来源与校验要求。
+#   页面实例中 events/states 是通用交互绑定，不放进 props；props 只放该 widget 特有的数据。
 #   events      可绑定页面动作的事件；空 [ ] 表示无业务事件。
 #     name        事件名；页面 ui.widgets[].events 的 key。
 #     description 触发时机与绑定要求。
@@ -51,8 +59,8 @@
 #     description 变体含义与使用场景。
 # templates     页面级组合约束；由 feature.pages.template 引用。
 #   name/description 模板名与用途。
-#   requires    必须至少出现一次的 widget 类型；不得写 page。
-#   forbids     不得出现的 widget 类型；不得写 page。
+#   requires    必须至少出现一次的 widget 类型；每项 {name, description}；不得写 page。
+#   forbids     不得出现的 widget 类型；每项 {name, description}；不得写 page。
 
 id: meta.widgets
 styles: contracts/_meta/_styles.yaml
@@ -72,17 +80,13 @@ groups:
           - { name: overlay, description: "浮层区域" }
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
 
   - name: layout
-    description: "布局容器：区块、网格与一维排列；只组织子 widget，不承载业务字段"
+    description: "布局容器：区块、网格、一维排列、分隔线与分栏；只组织子 widget，不承载业务字段"
     widgets:
       - name: section
         description: "通用区块容器；用于把一组 widget 组织成一个可被布局放置的顶层单元"
@@ -90,11 +94,7 @@ groups:
           - { name: content, description: "子 widget 的放置区" }
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -110,11 +110,7 @@ groups:
           - { name: content, description: "子 widget 的放置区" }
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -128,11 +124,7 @@ groups:
           - { name: content, description: "子 widget 的放置区" }
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -145,18 +137,38 @@ groups:
           - { name: start, description: "起始对齐" }
           - { name: end, description: "末尾对齐" }
 
+      - name: divider
+        description: "分隔线；在水平或垂直方向分隔内容"
+        slots: [ ]
+        accepts: [ ]
+        props: [ ]
+        events: [ ]
+        variants:
+          - { name: default, description: "水平分隔线" }
+          - { name: vertical, description: "垂直分隔线" }
+          - { name: dashed, description: "虚线分隔线" }
+
+      - name: splitter
+        description: "分栏布局；start/end 两个槽位可承载不同区域"
+        slots:
+          - { name: start, description: "起始区域" }
+          - { name: end, description: "结束区域" }
+        accepts:
+          - { name: "*", description: "接受任意已注册 widget" }
+        props: [ ]
+        events: [ ]
+        variants:
+          - { name: default, description: "水平分栏" }
+          - { name: vertical, description: "垂直分栏" }
+
   - name: navigation
-    description: "导航元素：层级、页签、菜单与分页"
+    description: "导航元素：层级、页签、菜单、步骤与分页"
     widgets:
       - name: breadcrumb
         description: "面包屑；层级导航"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -169,11 +181,7 @@ groups:
           - { name: actions, description: "页面级动作区" }
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -186,11 +194,7 @@ groups:
           - { name: footer, description: "底部区域" }
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -204,11 +208,7 @@ groups:
           - { name: actions, description: "页面级动作区" }
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -220,11 +220,15 @@ groups:
           - { name: panels, description: "标签内容区" }
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props:
+          - name: tabs
+            type: _types.structures.list<_types.structures.object>
+            required: true
+            min_items: 1
+            description: "标签项；value 唯一，label 为展示文本"
+            item_fields:
+              - { name: value, type: _types.basics.string, required: true, description: "标签值" }
+              - { name: label, type: _types.basics.string, required: true, description: "标签文本" }
         events:
           - { name: change, description: "标签切换时触发；绑定页面动作" }
         variants:
@@ -235,11 +239,7 @@ groups:
         description: "下拉菜单；动作列表，select 事件绑定页面动作"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events:
           - { name: select, description: "选中菜单项或命令时触发；绑定页面动作" }
         variants:
@@ -249,11 +249,16 @@ groups:
         description: "命令面板（⌘K）；搜索并执行命令，select 事件绑定页面动作；对应 shadcn Command，不是冗余项"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props:
+          - name: commands
+            type: _types.structures.list<_types.structures.object>
+            required: true
+            min_items: 1
+            description: "命令项；value 必须是本页动作名"
+            item_fields:
+              - { name: value, type: _types.basics.string, required: true, description: "命令值；必须对应本页 actions" }
+              - { name: label, type: _types.basics.string, required: true, description: "命令文本" }
+              - { name: keywords, type: _types.basics.string, required: false, description: "可选搜索关键词" }
         events:
           - { name: select, description: "选中菜单项或命令时触发；绑定页面动作" }
         variants:
@@ -263,25 +268,39 @@ groups:
         description: "分页器；data 指向页面数据源，change 事件绑定页面动作"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: true
-        source: false
-        row_actions: false
-        copy: false
+        props:
+          - { name: data, type: _types.basics.string, required: true, description: "页面 data key；必须与 ui.pagination 配合" }
         events:
           - { name: change, description: "页码变化时触发；绑定页面动作" }
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
 
+      - name: steps
+        description: "步骤条；展示流程进度，select 事件绑定页面动作"
+        slots: [ ]
+        accepts: [ ]
+        props:
+          - name: steps
+            type: _types.structures.list<_types.structures.object>
+            required: true
+            min_items: 1
+            description: "步骤项；value 唯一，label 为展示文本"
+            item_fields:
+              - { name: value, type: _types.basics.string, required: true, description: "步骤值" }
+              - { name: label, type: _types.basics.string, required: true, description: "步骤文本" }
+          - { name: current, type: _types.basics.string, required: false, description: "当前步骤值；省略时由页面状态决定" }
+        events:
+          - { name: select, description: "选中步骤时触发；绑定页面动作" }
+        variants:
+          - { name: default, description: "水平步骤条" }
+          - { name: vertical, description: "垂直步骤条" }
+          - { name: dot, description: "点状步骤条" }
+
       - name: anchor
         description: "锚点导航；跳转到当前页面的区块，select 事件绑定页面动作"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events:
           - { name: select, description: "选中锚点时触发；绑定页面动作" }
         variants:
@@ -292,11 +311,7 @@ groups:
         description: "返回顶部；滚动到页面顶部，纯 UI 行为，不绑定业务动作"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -309,11 +324,11 @@ groups:
         description: "表单容器；字段通过 fields 声明，提交通过 submit 事件绑定动作"
         slots: [ ]
         accepts: [ ]
-        fields: many
-        data: true
-        source: true
-        row_actions: false
-        copy: false
+        props:
+          - { name: fields, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "表单字段；必须来自 ui.fields，且每个字段声明 widget" }
+          - { name: source, type: _types.basics.string, required: false, enum: [ page, row ], default: page, description: "表单上下文；省略时按 page，row 表示每行打开的表单" }
+          - { name: data, type: _types.basics.string, required: false, description: "row 表单绑定的 page data key；source=row 时必填" }
+          - { name: aux_actions, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, description: "表单内辅助动作；共享表单字段" }
         events:
           - { name: submit, description: "表单提交时触发；绑定页面动作" }
         variants:
@@ -325,11 +340,8 @@ groups:
         description: "单字段展示或输入；field 指向 ui.fields 中的字段名"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props:
+          - { name: field, type: _types.basics.string, required: true, description: "ui.fields 中的字段名" }
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -339,11 +351,7 @@ groups:
         description: "筛选项容器；筛选项来自 ui.filters，变更后刷新页面数据源"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events:
           - { name: change, description: "筛选值变化时触发；绑定页面动作" }
         variants:
@@ -353,11 +361,7 @@ groups:
         description: "开关；在两种互斥状态间切换，change 事件绑定页面动作"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events:
           - { name: change, description: "开关状态变化时触发；绑定页面动作" }
         variants:
@@ -367,11 +371,9 @@ groups:
         description: "日期选择器；calendar 为内联日历展示，range 为日期区间，change 事件绑定页面动作"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props:
+          - { name: min, type: _types.basics.string, required: false, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', description: "最早日期" }
+          - { name: max, type: _types.basics.string, required: false, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', description: "最晚日期" }
         events:
           - { name: change, description: "日期变化时触发；绑定页面动作" }
         variants:
@@ -380,33 +382,31 @@ groups:
           - { name: range, description: "日期区间选择" }
 
   - name: display
-    description: "数据展示元素：表格（list/tree 变体即列表/树形表格）、详情（Descriptions 与 stat=Statistic）、静态文案、头像、状态徽标（Tag）；Card 由 section.card/detail.card 表达，Calendar 由 date_picker.calendar 表达，Image 由 ui.fields[].render=image 表达"
+    description: "数据展示元素：表格（list/tree/timeline 变体即列表/树形表格/时间线）、详情（Descriptions 与 stat=Statistic）、折叠面板、轮播、静态文案、头像、状态徽标（Tag）；Card 由 section.card/detail.card 表达，Calendar 由 date_picker.calendar 表达，Image 由 ui.fields[].render=image 表达"
     widgets:
       - name: table
-        description: "表格；data 指向页面数据源，fields 声明列，row_actions 声明行级动作；list=列表，tree=树形表格"
+        description: "表格；data 指向页面数据源，fields 声明列，row_actions 声明行级动作；list=列表，tree=树形表格，timeline=时间线"
         slots: [ ]
         accepts: [ ]
-        fields: many
-        data: true
-        source: false
-        row_actions: true
-        copy: false
+        props:
+          - { name: fields, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "表格列字段；必须来自 ui.fields" }
+          - { name: data, type: _types.basics.string, required: true, description: "页面 data key；必须被 table 消费" }
+          - { name: row_actions, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, description: "行级动作；动作参数必须读取 row.*" }
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
           - { name: compact, description: "紧凑密度" }
           - { name: list, description: "列表视图" }
           - { name: tree, description: "树形层级视图" }
+          - { name: timeline, description: "时间线视图" }
 
       - name: detail
         description: "详情字段组（Descriptions）；data 指向页面数据源，fields 声明展示字段，stat 变体用于统计数值（Statistic）"
         slots: [ ]
         accepts: [ ]
-        fields: many
-        data: true
-        source: false
-        row_actions: false
-        copy: false
+        props:
+          - { name: fields, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "详情展示字段；必须来自 ui.fields" }
+          - { name: data, type: _types.basics.string, required: true, description: "页面 data key" }
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -417,11 +417,10 @@ groups:
         description: "图表；data 指向页面数据源，x 声明分类字段，series 声明数值系列字段"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: true
-        source: false
-        row_actions: false
-        copy: false
+        props:
+          - { name: data, type: _types.basics.string, required: true, description: "页面 data key" }
+          - { name: x, type: _types.basics.string, required: true, description: "x 轴/分类字段；必须由 data 返回" }
+          - { name: series, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "数值系列字段；必须由 data 返回且不得与 x 重复" }
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -430,15 +429,38 @@ groups:
           - { name: area, description: "面积图" }
           - { name: pie, description: "饼图" }
 
+      - name: accordion
+        description: "折叠面板；content 槽位承载面板内容，change 事件绑定页面动作"
+        slots:
+          - { name: content, description: "面板内容区" }
+        accepts:
+          - { name: "*", description: "接受任意已注册 widget" }
+        props: [ ]
+        events:
+          - { name: change, description: "展开/收起时触发；绑定页面动作" }
+        variants:
+          - { name: default, description: "连续面板" }
+          - { name: separated, description: "分离卡片面板" }
+
+      - name: carousel
+        description: "轮播；content 槽位承载轮播内容，change 事件绑定页面动作"
+        slots:
+          - { name: content, description: "轮播内容区" }
+        accepts:
+          - { name: "*", description: "接受任意已注册 widget" }
+        props: [ ]
+        events:
+          - { name: change, description: "切换到下一项时触发；绑定页面动作" }
+        variants:
+          - { name: default, description: "水平滑动" }
+          - { name: fade, description: "淡入淡出" }
+
       - name: copy
         description: "静态文案；field 只能是 title 或 description，内容来自 ui.copy"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: true
+        props:
+          - { name: field, type: _types.basics.string, required: true, enum: [ title, description ], description: "ui.copy 中的文案字段" }
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -448,11 +470,7 @@ groups:
         description: "头像；图片或首字母占位"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -461,11 +479,7 @@ groups:
         description: "状态徽标（Tag）；独立展示组件"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -475,17 +489,13 @@ groups:
           - { name: info, description: "信息语义" }
 
   - name: feedback
-    description: "反馈与浮层：提示、加载态、进度以及对话框、抽屉、浮层"
+    description: "反馈与浮层：提示、加载态、进度、对话框、抽屉、浮层与悬停卡片"
     widgets:
       - name: alert
         description: "内联提示；用于信息、成功、警告、错误与权限状态，retry 事件绑定重试动作"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events:
           - { name: retry, description: "重试时触发；绑定页面动作" }
           - { name: close, description: "关闭时触发；绑定页面动作" }
@@ -501,11 +511,7 @@ groups:
         description: "轻提示；展示由页面动作 effects 触发，不放业务字段"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -518,11 +524,7 @@ groups:
         description: "进度条；展示任务完成比例，variant 表达成功与失败语义"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -533,11 +535,7 @@ groups:
         description: "加载指示器；尺寸由 size 选择，颜色继承当前语义"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -546,11 +544,7 @@ groups:
         description: "骨架屏；只用于 loading 状态"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -562,11 +556,7 @@ groups:
         description: "空态/结果页；default 空数据，not_found 未找到，success/error/forbidden 为结果状态"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -579,11 +569,7 @@ groups:
         description: "工具提示；鼠标悬停或聚焦时展示一段短说明"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: true
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -594,17 +580,24 @@ groups:
           - { name: content, description: "子 widget 的放置区" }
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events:
           - { name: open, description: "打开时触发；绑定页面动作" }
           - { name: close, description: "关闭时触发；绑定页面动作" }
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
           - { name: confirm, description: "确认对话框或确认气泡" }
+
+      - name: hover_card
+        description: "悬停卡片；鼠标悬停时在锚点附近展示补充信息"
+        slots:
+          - { name: content, description: "卡片内容区" }
+        accepts:
+          - { name: "*", description: "接受任意已注册 widget" }
+        props: [ ]
+        events: [ ]
+        variants:
+          - { name: default, description: "默认悬停卡片" }
 
       - name: dialog
         description: "对话框容器；modal 为模态，alert/confirm 为告警与确认对话框；open/close 由页面动作 effects 控制"
@@ -613,11 +606,7 @@ groups:
           - { name: footer, description: "底部区域" }
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events:
           - { name: close, description: "关闭时触发；绑定页面动作" }
         variants:
@@ -634,11 +623,7 @@ groups:
           - { name: footer, description: "底部区域" }
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events:
           - { name: close, description: "关闭时触发；绑定页面动作" }
         variants:
@@ -648,17 +633,13 @@ groups:
           - { name: bottom, description: "底部抽屉" }
 
   - name: action
-    description: "操作元素：按钮及其视觉层级"
+    description: "操作元素：按钮、按钮组与切换按钮"
     widgets:
       - name: button
         description: "动作按钮；click 事件绑定页面动作，variant 决定视觉层级，icon 为图标按钮，block 为通栏按钮"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events:
           - { name: click, description: "点击时触发；绑定页面动作" }
         variants:
@@ -671,30 +652,97 @@ groups:
           - { name: icon, description: "图标按钮外观" }
           - { name: block, description: "通栏按钮外观" }
 
+      - name: button_group
+        description: "按钮组；content 槽位放多个 button，统一间距与分组外观"
+        slots:
+          - { name: content, description: "按钮放置区" }
+        accepts:
+          - { name: "*", description: "接受任意已注册 widget" }
+        props: [ ]
+        events: [ ]
+        variants:
+          - { name: default, description: "带间距的按钮组" }
+          - { name: attached, description: "无间距的拼接按钮组" }
+          - { name: segmented, description: "分段控件外观" }
+
+      - name: toggle
+        description: "切换按钮；在按下与未按下之间切换，change 事件绑定页面动作"
+        slots: [ ]
+        accepts: [ ]
+        props: [ ]
+        events:
+          - { name: change, description: "按下状态变化时触发；绑定页面动作" }
+        variants:
+          - { name: default, description: "默认切换按钮" }
+          - { name: outline, description: "描边切换按钮" }
+
+      - name: toggle_group
+        description: "切换按钮组；items 声明可选项，change 事件绑定页面动作"
+        slots: [ ]
+        accepts: [ ]
+        props:
+          - name: items
+            type: _types.structures.list<_types.structures.object>
+            required: true
+            min_items: 1
+            description: "选项；value 唯一，label 为展示文本"
+            item_fields:
+              - { name: value, type: _types.basics.string, required: true, description: "选项值" }
+              - { name: label, type: _types.basics.string, required: true, description: "选项文本" }
+        events:
+          - { name: change, description: "选中项变化时触发；绑定页面动作" }
+        variants:
+          - { name: default, description: "带间距的切换按钮组" }
+          - { name: segmented, description: "分段控件外观" }
+
 # 页面模板：页面级组合约束，由 feature.pages.template 引用。
 # requires 中的 widget 类型必须至少出现一次；forbids 中不得出现；page 根不参与约束。
+# requires/forbids 的每项写 { name, description }，与 slots/accepts/events/variants 一致。
 templates:
   - name: list
     description: "列表页：至少一个 table 承载数据源；filters/pagination/四态按页面需要组合"
-    requires: [ table ]
+    requires:
+      - { name: table, description: "必须有表格承载数据源" }
     forbids: [ ]
   - name: detail
     description: "详情页：至少一个 detail 展示单条数据；动作与表单按页面需要组合"
-    requires: [ detail ]
+    requires:
+      - { name: detail, description: "必须有详情字段组" }
     forbids: [ ]
   - name: form
     description: "表单页：至少一个 form 承载提交；可叠加 detail/table 作为上下文"
-    requires: [ form ]
+    requires:
+      - { name: form, description: "必须有表单" }
     forbids: [ ]
   - name: dashboard
     description: "数据概览页：至少一个 chart；指标卡由 detail 的 stat 变体组合"
-    requires: [ chart ]
+    requires:
+      - { name: chart, description: "必须有图表" }
     forbids: [ ]
   - name: auth
     description: "认证页：至少一个 form；禁止数据列表、详情、图表、分页与独立输入控件"
-    requires: [ form ]
-    forbids: [ table, detail, chart, pagination, filters, field, switch, date_picker ]
+    requires:
+      - { name: form, description: "必须有表单" }
+    forbids:
+      - { name: table, description: "禁止数据表格" }
+      - { name: detail, description: "禁止详情字段组" }
+      - { name: chart, description: "禁止图表" }
+      - { name: pagination, description: "禁止分页器" }
+      - { name: filters, description: "禁止筛选项" }
+      - { name: field, description: "禁止独立字段控件" }
+      - { name: switch, description: "禁止开关" }
+      - { name: date_picker, description: "禁止日期选择器" }
   - name: empty
     description: "空态/错误页：至少一个 empty_state；禁止数据列表、详情、图表、表单、分页与独立输入控件"
-    requires: [ empty_state ]
-    forbids: [ table, detail, chart, form, pagination, filters, field, switch, date_picker ]
+    requires:
+      - { name: empty_state, description: "必须有空态/结果页" }
+    forbids:
+      - { name: table, description: "禁止数据表格" }
+      - { name: detail, description: "禁止详情字段组" }
+      - { name: chart, description: "禁止图表" }
+      - { name: form, description: "禁止表单" }
+      - { name: pagination, description: "禁止分页器" }
+      - { name: filters, description: "禁止筛选项" }
+      - { name: field, description: "禁止独立字段控件" }
+      - { name: switch, description: "禁止开关" }
+      - { name: date_picker, description: "禁止日期选择器" }

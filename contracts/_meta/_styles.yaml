@@ -131,14 +131,22 @@
 #   page_header      页头；breadcrumb/title/description/actions 分区。
 #   grid             网格容器；default/two/three/four 列数变体。
 #   flex             一维排列容器；default/row/column/col/wrap/between/center/start/end 变体。
+#   divider          分隔线；default/vertical/dashed 变体。
+#   splitter         分栏布局；default/vertical 变体。
 #   form             表单容器；inline/dialog 变体。
 #   field            单字段展示/输入容器；inline 变体。
 #   table            只读表格；compact/list/tree 变体，parts 描述表头/行/单元格。
 #   detail           详情字段列表（Descriptions）；card/stat 变体。
 #   chart            图表；default/line/bar/area/pie 变体。
+#   accordion        折叠面板；default/separated 变体。
+#   carousel         轮播；default/fade 变体。
 #   button           动作按钮；default/primary/secondary/danger/ghost/link/icon/block 与 sm/md/lg。
+#   button_group     按钮组；default/attached/segmented 变体。
+#   toggle           切换按钮；default/outline 变体。
+#   toggle_group     切换按钮组；default/segmented 变体。
 #   filters          筛选条。
 #   pagination       分页；parts 描述页码项。
+#   steps            步骤条；default/vertical/dot 变体，parts 描述步骤项。
 #   copy             文案块；muted 变体。
 #   dialog           对话框；modal/alert/confirm 变体，parts 描述头尾。
 #   toast            轻提示；default/info/success/warning/error 变体。
@@ -148,6 +156,7 @@
 #   tabs             标签页；default/pills 变体。
 #   tooltip          工具提示；短说明浮层。
 #   popover          浮层；confirm 变体用于确认气泡。
+#   hover_card       悬停卡片；default 变体。
 #   drawer           抽屉；left/right/bottom 变体。
 #   switch           开关。
 #   progress         进度条；default/success/danger 变体。
@@ -1677,6 +1686,52 @@ recipes:
           $description: "end 变体的默认属性。"
           justify-content: flex-end
           align-items: flex-end
+  divider:
+    $description: "分隔线。"
+    widget: divider
+    interactive: false
+    base:
+      $description: "divider 配方的基础属性；所有变体共享。"
+      display: block
+      border-top-width: "{border.width.1}"
+      border-top-color: "{semantic.color.border.default}"
+      border-style: "{border.style.solid}"
+    variants:
+      default:
+        $description: "水平分隔线。"
+        properties: { }
+      vertical:
+        $description: "垂直分隔线。"
+        properties:
+          $description: "vertical 变体的默认属性。"
+          display: inline-block
+          height: "{size.control.lg}"
+          border-top-width: "{border.width.0}"
+          border-left-width: "{border.width.1}"
+          border-left-color: "{semantic.color.border.default}"
+      dashed:
+        $description: "虚线分隔线。"
+        properties:
+          $description: "dashed 变体的默认属性。"
+          border-style: "{border.style.dashed}"
+  splitter:
+    $description: "分栏布局。"
+    widget: splitter
+    interactive: false
+    base:
+      $description: "splitter 配方的基础属性；所有变体共享。"
+      display: flex
+      gap: "{space.2}"
+      width: "{size.full}"
+    variants:
+      default:
+        $description: "水平分栏。"
+        properties: { }
+      vertical:
+        $description: "垂直分栏。"
+        properties:
+          $description: "vertical 变体的默认属性。"
+          flex-direction: column
   form:
     $description: "表单容器；字段由共享 controls 渲染。"
     widget: form
@@ -1769,6 +1824,13 @@ recipes:
         $description: "树形表格；用左侧边线表达层级。"
         properties:
           $description: "tree 变体的默认属性。"
+          border-left-width: "{border.width.2}"
+          border-left-color: "{semantic.color.border.default}"
+      timeline:
+        $description: "时间线视图；按时间顺序堆叠。"
+        properties:
+          $description: "timeline 变体的默认属性。"
+          display: block
           border-left-width: "{border.width.2}"
           border-left-color: "{semantic.color.border.default}"
     parts:
@@ -1869,6 +1931,54 @@ recipes:
       pie:
         $description: "饼图。"
         properties: { }
+  accordion:
+    $description: "折叠面板。"
+    widget: accordion
+    interactive: false
+    base:
+      $description: "accordion 配方的基础属性；所有变体共享。"
+      display: block
+      border-bottom-width: "{border.width.1}"
+      border-bottom-color: "{semantic.color.border.default}"
+    variants:
+      default:
+        $description: "连续面板。"
+        properties: { }
+      separated:
+        $description: "分离卡片面板。"
+        properties:
+          $description: "separated 变体的默认属性。"
+          background: "{semantic.color.surface.default}"
+          border-color: "{semantic.color.border.default}"
+          border-width: "{border.width.1}"
+          border-style: "{border.style.solid}"
+          radius: "{radius.card}"
+          padding-x: "{space.card}"
+          padding-y: "{space.card}"
+          margin-y: "{space.1}"
+  carousel:
+    $description: "轮播。"
+    widget: carousel
+    interactive: false
+    base:
+      $description: "carousel 配方的基础属性；所有变体共享。"
+      display: block
+      overflow: hidden
+      position: relative
+      background: "{semantic.color.surface.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.card}"
+    variants:
+      default:
+        $description: "水平滑动。"
+        properties: { }
+      fade:
+        $description: "淡入淡出。"
+        properties:
+          $description: "fade 变体的默认属性。"
+          animation: fade-in
   button:
     $description: "动作按钮；variant 决定语义层级，size 决定密度。"
     widget: button
@@ -2048,6 +2158,113 @@ recipes:
           active:
             $description: "block 变体的 active 态。"
             background: "{semantic.color.action.primary.bg-active}"
+  button_group:
+    $description: "按钮组。"
+    widget: button_group
+    interactive: false
+    base:
+      $description: "button_group 配方的基础属性；所有变体共享。"
+      display: inline-flex
+      align-items: center
+      gap: "{space.1}"
+    variants:
+      default:
+        $description: "带间距的按钮组。"
+        properties: { }
+      attached:
+        $description: "无间距的拼接按钮组。"
+        properties:
+          $description: "attached 变体的默认属性。"
+          gap: "{space.0}"
+      segmented:
+        $description: "分段控件外观。"
+        properties:
+          $description: "segmented 变体的默认属性。"
+          background: "{semantic.color.surface.subtle}"
+          padding-x: "{space.1}"
+          padding-y: "{space.1}"
+          radius: "{radius.control}"
+  toggle:
+    $description: "切换按钮。"
+    widget: toggle
+    interactive: true
+    base:
+      $description: "toggle 配方的基础属性；所有变体共享。"
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      padding-x: "{space.3}"
+      padding-y: "{space.1}"
+      min-height: "{size.control.sm}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.control}"
+      font-size: "{font.size.sm}"
+      cursor: pointer
+    focus:
+      $description: "toggle 配方的焦点态。"
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    disabled:
+      $description: "toggle 配方的禁用态。"
+      background: "{semantic.color.action.disabled.bg}"
+      foreground: "{semantic.color.action.disabled.fg}"
+      border-color: "{semantic.color.action.disabled.border}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    variants:
+      default:
+        $description: "默认切换按钮。"
+        properties:
+          $description: "default 变体的默认属性。"
+          background: "{semantic.color.surface.default}"
+          foreground: "{semantic.color.text.default}"
+          border-color: "{semantic.color.border.default}"
+        states:
+          $description: "default 变体的状态覆盖。"
+          hover:
+            $description: "default 变体的 hover 态。"
+            background: "{semantic.color.surface.subtle}"
+          active:
+            $description: "default 变体的 active 态。"
+            background: "{semantic.color.surface.selected}"
+      outline:
+        $description: "描边切换按钮。"
+        properties:
+          $description: "outline 变体的默认属性。"
+          background: "{semantic.color.surface.transparent}"
+          foreground: "{semantic.color.text.default}"
+          border-color: "{semantic.color.border.strong}"
+        states:
+          $description: "outline 变体的状态覆盖。"
+          hover:
+            $description: "outline 变体的 hover 态。"
+            background: "{semantic.color.surface.subtle}"
+          active:
+            $description: "outline 变体的 active 态。"
+            background: "{semantic.color.surface.selected}"
+  toggle_group:
+    $description: "切换按钮组。"
+    widget: toggle_group
+    interactive: false
+    base:
+      $description: "toggle_group 配方的基础属性；所有变体共享。"
+      display: inline-flex
+      align-items: center
+      gap: "{space.1}"
+    variants:
+      default:
+        $description: "带间距的切换按钮组。"
+        properties: { }
+      segmented:
+        $description: "分段控件外观。"
+        properties:
+          $description: "segmented 变体的默认属性。"
+          background: "{semantic.color.surface.subtle}"
+          padding-x: "{space.1}"
+          padding-y: "{space.1}"
+          radius: "{radius.control}"
   filters:
     $description: "筛选条。"
     widget: filters
@@ -2123,6 +2340,47 @@ recipes:
             background: "{semantic.color.surface.selected}"
             foreground: "{semantic.color.text.default}"
             font-weight: "{font.weight.medium}"
+  steps:
+    $description: "步骤条。"
+    widget: steps
+    interactive: false
+    base:
+      $description: "steps 配方的基础属性；所有变体共享。"
+      display: flex
+      align-items: center
+      gap: "{space.2}"
+      font-size: "{font.size.sm}"
+    parts:
+      $description: "steps 配方的内部结构。"
+      item:
+        $description: "步骤项；selected 对应当前步骤。"
+        selector: "li"
+        base:
+          $description: "item 部件的基础样式。"
+          display: inline-flex
+          align-items: center
+          gap: "{space.1}"
+          foreground: "{semantic.color.text.muted}"
+        states:
+          $description: "item 部件的状态。"
+          selected:
+            $description: "item 部件的 selected 态。"
+            foreground: "{semantic.color.text.default}"
+    variants:
+      default:
+        $description: "水平步骤条。"
+        properties: { }
+      vertical:
+        $description: "垂直步骤条。"
+        properties:
+          $description: "vertical 变体的默认属性。"
+          flex-direction: column
+          align-items: stretch
+      dot:
+        $description: "点状步骤条。"
+        properties:
+          $description: "dot 变体的默认属性。"
+          gap: "{space.1}"
   copy:
     $description: "静态文案。"
     widget: copy
@@ -2501,6 +2759,28 @@ recipes:
         properties:
           $description: "confirm 变体的默认属性。"
           max-width: "{size.container.toast}"
+
+  hover_card:
+    $description: "悬停卡片。"
+    widget: hover_card
+    interactive: false
+    base:
+      background: "{semantic.color.surface.overlay}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.card}"
+      padding-x: "{space.4}"
+      padding-y: "{space.3}"
+      animation: fade-in
+      shadow: "{shadow.lg}"
+      max-width: "{size.container.form}"
+      z-index: "{z.popover}"
+    variants:
+      default:
+        $description: "默认悬停卡片。"
+        properties: { }
 
   drawer:
     $description: "抽屉；从屏幕边缘滑入的侧面板。"

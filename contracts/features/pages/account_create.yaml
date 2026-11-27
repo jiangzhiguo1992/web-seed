@@ -17,7 +17,8 @@ ui:
     - { id: page_root, widget: page }
     - id: create_form
       widget: form
-      fields: [ number, nickname, user_id ]
+      props:
+        fields: [ number, nickname, user_id ]
       events: { submit: submit }
       states: [ loading ]
     - { id: form_error, widget: alert, variant: error, states: [ error ] }

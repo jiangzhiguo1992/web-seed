@@ -103,45 +103,17 @@ fields:
           - { name: parent, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "父 widget 实例 ID；page 根与顶层 widget 省略" }
           - { name: slot, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "嵌套 child 在父 widget 中的槽位；顶层 widget 省略" }
           - { name: variant, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "视觉变体；必须由 widget 注册表声明" }
-          - { name: fields, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "form/table/detail 的字段列表" }
-          - { name: field, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "field/copy 引用的字段名；copy 只能是 title/description" }
-          - { name: data, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "table/detail/pagination/chart 消费的 data key；row form 用它绑定所属表格" }
-          - { name: x, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "chart 的 x 轴/分类字段；必须由 data 返回" }
-          - name: series
-            type: _types.structures.list<_types.basics.string>
+          - name: props
+            type: _types.structures.map<_types.basics.any>
             required: false
-            unique: true
-            min_items: 1
-            pattern: '^[a-z][a-zA-Z0-9_]*$'
-            description: "chart 的数值系列字段；必须由 data 返回"
-          - { name: source, type: _types.basics.string, required: false, enum: [ page, row ], description: "form 触发上下文；row 表示每行打开的表单" }
-          - { name: row_actions, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "table 的行级动作；每个动作必须读取 row.*" }
-          - { name: aux_actions, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "form 的辅助动作；按钮位于表单内，共享表单字段" }
+            key_patterns: [ '^[a-z][a-z0-9_]*$' ]
+            description: "widget 特有属性；key 必须由 _widgets.yaml 的 props 声明，checker 按声明校验必填、类型、枚举与模式"
           - name: events
             type: _types.structures.map<_types.basics.string>
             required: false
             key_patterns: [ '^[a-z][a-z0-9_]*$' ]
             description: "交互事件 → 页面动作；事件必须由 widget 注册表声明，动作必须在本页 actions 中"
           - { name: states, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "该 widget 承载的 view_state key；每个状态必须至少被一个 widget 承载" }
-          - name: tabs
-            type: _types.structures.list<_types.structures.object>
-            required: false
-            min_items: 1
-            description: "tabs widget 的标签项；value 唯一，label 为展示文本"
-            item_fields:
-              - { name: value, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_-]*$', description: "标签值" }
-              - { name: label, type: _types.basics.string, required: true, description: "标签文本" }
-          - name: commands
-            type: _types.structures.list<_types.structures.object>
-            required: false
-            min_items: 1
-            description: "command_palette 的命令项；value 必须是本页动作名"
-            item_fields:
-              - { name: value, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "命令值；必须对应本页 actions" }
-              - { name: label, type: _types.basics.string, required: true, description: "命令文本" }
-              - { name: keywords, type: _types.basics.string, required: false, description: "可选搜索关键词" }
-          - { name: min, type: _types.basics.string, required: false, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', description: "date_picker 的最早日期" }
-          - { name: max, type: _types.basics.string, required: false, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', description: "date_picker 的最晚日期" }
 
       - name: fields
         type: _types.structures.list<_types.structures.object>
@@ -305,9 +277,9 @@ fields:
 
 rules:
   - { id: page-structure, text: "id 必须由 targets 派生；page 必须等于文件 stem；ui.view_states 必须包含 loading、error、forbidden，以及 empty 或 idle 之一；ui.widgets 必须恰好一个 page 根节点且 id 唯一", implemented_by: [ page-structure ] }
-  - { id: page-template, text: "template 必须在 _widgets.yaml 的 templates 注册；requires 中的 widget 类型必须至少出现一次，forbids 中的 widget 类型不得出现", implemented_by: [ page-template ] }
-  - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定 group（以 groups 为准）中恰好注册一次，page 必须属于 page 组；slots/accepts/events/variants 的每项必须声明 name 与非空 description，名称不得重复；parent 必须存在且无环；slot 必须是父 widget 声明的槽位；子 widget 必须被父 widget 的 accepts 接受；variant 必须由注册表声明；events 的 key 必须是注册表声明的事件", implemented_by: [ page-widget-registry ] }
-  - { id: page-widget-shape, text: "按 widget 类型校验必需/禁止属性：form 需要 fields 与 submit 事件且 source 只能是 page/row；table 需要 data 与 fields；detail 需要 data 与 fields；chart 需要 data、x 与 series；pagination 需要 data；field/copy 需要 field；button 至少绑定一个事件；filters 需要页面 filters；每个 data key 必须被 table/detail/pagination/chart 消费；每个 field 必须被至少一个 widget 放置", implemented_by: [ page-widget-shape ] }
+  - { id: page-template, text: "template 必须在 _widgets.yaml 的 templates 注册；requires 中的 widget 类型必须至少出现一次，forbids 中的 widget 类型不得出现；requires/forbids 的每项必须声明 name 与非空 description", implemented_by: [ page-template ] }
+  - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定 group（以 groups 为准）中恰好注册一次，page 必须属于 page 组；slots/accepts/events/variants 的每项必须声明 name 与非空 description，名称不得重复；props 每项必须声明 name/type/required/description，类型必须在支持集合内，枚举与模式必须可解析；parent 必须存在且无环；slot 必须是父 widget 声明的槽位；子 widget 必须被父 widget 的 accepts 接受；variant 必须由注册表声明；events 的 key 必须是注册表声明的事件", implemented_by: [ page-widget-registry ] }
+  - { id: page-widget-shape, text: "widget 的 props key 必须由 _widgets.yaml 的 props 声明，必填 props 必须存在，类型/枚举/模式必须匹配；form 需要 fields 与 submit 事件且 source 只能是 page/row；table 需要 data 与 fields；detail 需要 data 与 fields；chart 需要 data、x 与 series；pagination 需要 data；field/copy 需要 field；button 至少绑定一个事件；filters 需要页面 filters；每个 data key 必须被 table/detail/pagination/chart 消费；每个 field 必须被至少一个 widget 放置", implemented_by: [ page-widget-shape ] }
   - { id: page-widget-binding, text: "每个 action 必须被恰好一个 widget 的 events 或 table.row_actions 绑定；events 的值必须存在于 actions；每个 view_state key 必须被至少一个 widget 的 states 承载；form.* 参数必须由绑定 form 的 fields 覆盖；row.* 参数必须来自 table 行动作或 source=row 的 form", implemented_by: [ page-widget-binding ] }
   - { id: page-action-flow, text: "有 calls 的动作必须声明 flow，且 flow kind 存在；动作的 calls.operation 集合必须等于该 kind 的 protocols 集合；动作 rules 必须属于该 kind 且 layers 含 frontend；同一页面动作只能绑定一个 kind", implemented_by: [ page-action-flow ] }
   - { id: page-action-effects, text: "effects 的 route 必须存在；widget 必须存在；data 必须是本页 data key；effect=navigate/close_and_redirect 必须有 route；open_dialog/close_dialog/show/hide 必须有 widget；refresh 必须有 data", implemented_by: [ page-action-effects ] }

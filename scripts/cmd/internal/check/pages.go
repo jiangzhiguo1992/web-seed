@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
@@ -54,13 +55,28 @@ type pageDataInfo struct {
 	Params     map[string]any
 }
 
-// pageWidgetInfo 是 ui.widgets 的一个实例。
+// pageTabInfo 是 tabs widget 的标签项。
+type pageTabInfo struct {
+	Value string
+	Label string
+}
+
+// pageCommandInfo 是 command_palette widget 的命令项。
+type pageCommandInfo struct {
+	Value    string
+	Label    string
+	Keywords string
+}
+
+// pageWidgetInfo 是 ui.widgets 的一个实例；props 解包成常用字段，原 map 供通用校验。
 type pageWidgetInfo struct {
 	ID         string
 	Widget     string
 	Parent     string
 	Slot       string
 	Variant    string
+	Props      map[string]any
+	PropKeys   map[string]bool
 	Fields     []string
 	Field      string
 	Data       string
@@ -69,6 +85,10 @@ type pageWidgetInfo struct {
 	Source     string
 	RowActions []string
 	AuxActions []string
+	Tabs       []pageTabInfo
+	Commands   []pageCommandInfo
+	Min        string
+	Max        string
 	Events     map[string]string
 	States     []string
 }
@@ -116,17 +136,27 @@ func containsWidgetOption(items []widgetNamedItem, name string) bool {
 	return false
 }
 
+// widgetPropSpec 是 widget 特有属性的声明；页面 props 的 key/必填/类型由它校验。
+type widgetPropSpec struct {
+	Name        string           `yaml:"name"`
+	Type        string           `yaml:"type"`
+	Required    bool             `yaml:"required"`
+	Enum        []string         `yaml:"enum"`
+	Pattern     string           `yaml:"pattern"`
+	MinItems    int              `yaml:"min_items"`
+	MaxItems    int              `yaml:"max_items"`
+	Default     any              `yaml:"default"`
+	ItemFields  []widgetPropSpec `yaml:"item_fields"`
+	Description string           `yaml:"description"`
+}
+
 // widgetSpec 是 _widgets.yaml 的一个注册项；分组由所属 widgetGroupSpec 表达。
 type widgetSpec struct {
 	Name        string            `yaml:"name"`
 	Description string            `yaml:"description"`
 	Slots       []widgetNamedItem `yaml:"slots"`
 	Accepts     []widgetNamedItem `yaml:"accepts"`
-	Fields      string            `yaml:"fields"`
-	Data        bool              `yaml:"data"`
-	Source      bool              `yaml:"source"`
-	RowActions  bool              `yaml:"row_actions"`
-	Copy        bool              `yaml:"copy"`
+	Props       []widgetPropSpec  `yaml:"props"`
 	Events      []widgetNamedItem `yaml:"events"`
 	Variants    []widgetNamedItem `yaml:"variants"`
 }
@@ -139,10 +169,10 @@ type widgetGroupSpec struct {
 
 // widgetTemplateSpec 是页面模板：requires 的 widget 类型必须出现，forbids 的不得出现。
 type widgetTemplateSpec struct {
-	Name        string   `yaml:"name"`
-	Description string   `yaml:"description"`
-	Requires    []string `yaml:"requires"`
-	Forbids     []string `yaml:"forbids"`
+	Name        string            `yaml:"name"`
+	Description string            `yaml:"description"`
+	Requires    []widgetNamedItem `yaml:"requires"`
+	Forbids     []widgetNamedItem `yaml:"forbids"`
 }
 
 type widgetRegistryDoc struct {
@@ -205,12 +235,178 @@ func (c *Checker) checkFeaturePages() {
 		c.checkPageFieldRefs(rel, doc)
 		c.checkPageWidgets(rel, doc, pi)
 		c.checkPageTemplate(rel, doc, pi)
-		c.checkPageCommands(rel, doc)
-		c.checkPageTabs(rel, doc)
+		c.checkPageCommands(rel, pi)
+		c.checkPageTabs(rel, pi)
 		c.checkPageActionEffects(rel, doc, pi, routeIDs)
 		c.checkPageLayout(rel, doc, pi)
 		c.checkPageProtocol(rel, pi)
 		c.checkPageNode(rel, doc, lifecycleID, lifecycleIDs, lifecycleActions, lifecycleStates, serviceIDs, routeIDs)
+	}
+}
+
+// checkWidgetPropSpecs 校验 widget 的 props 声明本身是否可解析、可执行。
+func (c *Checker) checkWidgetPropSpecs(widget string, props []widgetPropSpec) {
+	supported := map[string]bool{
+		"_types.basics.string":                             true,
+		"_types.structures.list<_types.basics.string>":     true,
+		"_types.structures.list<_types.structures.object>": true,
+	}
+	seen := map[string]bool{}
+	for _, prop := range props {
+		where := "contracts/_meta/_widgets.yaml: widget " + widget + " props"
+		if strings.TrimSpace(prop.Name) == "" {
+			c.rulef("page-widget-registry", "%s item name must not be empty", where)
+			continue
+		}
+		if !widgetIdentifierRe.MatchString(prop.Name) {
+			c.rulef("page-widget-registry", "%s name %q must match ^[a-z][a-z0-9_]*$", where, prop.Name)
+		}
+		if seen[prop.Name] {
+			c.rulef("page-widget-registry", "%s duplicates %s", where, prop.Name)
+		}
+		seen[prop.Name] = true
+		if strings.TrimSpace(prop.Description) == "" {
+			c.rulef("page-widget-registry", "%s %s missing description", where, prop.Name)
+		}
+		if !supported[prop.Type] {
+			c.rulef("page-widget-registry", "%s %s has unsupported type %q", where, prop.Name, prop.Type)
+			continue
+		}
+		if len(prop.Enum) > 0 && prop.Type != "_types.basics.string" {
+			c.rulef("page-widget-registry", "%s %s enum is only supported for _types.basics.string", where, prop.Name)
+		}
+		if prop.Pattern != "" {
+			if prop.Type != "_types.basics.string" {
+				c.rulef("page-widget-registry", "%s %s pattern is only supported for _types.basics.string", where, prop.Name)
+			} else if _, err := regexp.Compile(prop.Pattern); err != nil {
+				c.rulef("page-widget-registry", "%s %s pattern: %v", where, prop.Name, err)
+			}
+		}
+		isList := prop.Type == "_types.structures.list<_types.basics.string>" ||
+			prop.Type == "_types.structures.list<_types.structures.object>"
+		if (prop.MinItems != 0 || prop.MaxItems != 0) && !isList {
+			c.rulef("page-widget-registry", "%s %s min_items/max_items are only supported for lists", where, prop.Name)
+		}
+		if prop.MinItems < 0 || prop.MaxItems < 0 {
+			c.rulef("page-widget-registry", "%s %s min_items/max_items must be >= 0", where, prop.Name)
+		}
+		if prop.MaxItems > 0 && prop.MinItems > prop.MaxItems {
+			c.rulef("page-widget-registry", "%s %s min_items must be <= max_items", where, prop.Name)
+		}
+		if prop.Default != nil {
+			for _, msg := range widgetPropValueErrors(where+"."+prop.Name+".default", prop, prop.Default) {
+				c.rulef("page-widget-registry", "%s", msg)
+			}
+		}
+		if prop.Type == "_types.structures.list<_types.structures.object>" {
+			if len(prop.ItemFields) == 0 {
+				c.rulef("page-widget-registry", "%s %s requires item_fields", where, prop.Name)
+			}
+			for _, item := range prop.ItemFields {
+				if strings.TrimSpace(item.Name) == "" {
+					c.rulef("page-widget-registry", "%s %s item name must not be empty", where, prop.Name)
+					continue
+				}
+				if item.Type != "_types.basics.string" {
+					c.rulef("page-widget-registry", "%s %s item %s only supports _types.basics.string", where, prop.Name, item.Name)
+				}
+				if strings.TrimSpace(item.Description) == "" {
+					c.rulef("page-widget-registry", "%s %s item %s missing description", where, prop.Name, item.Name)
+				}
+			}
+		} else if len(prop.ItemFields) > 0 {
+			c.rulef("page-widget-registry", "%s %s item_fields is only supported for object lists", where, prop.Name)
+		}
+	}
+}
+
+// checkWidgetPropValue 按 widget prop 声明校验页面传入的值。
+func widgetPropValueErrors(where string, spec widgetPropSpec, value any) []string {
+	var errs []string
+	switch spec.Type {
+	case "_types.basics.string":
+		s, ok := value.(string)
+		if !ok {
+			return []string{fmt.Sprintf("%s: must be a string", where)}
+		}
+		if spec.Pattern != "" {
+			re, err := regexp.Compile(spec.Pattern)
+			if err != nil {
+				return []string{fmt.Sprintf("%s: invalid pattern in _widgets.yaml: %v", where, err)}
+			}
+			if !re.MatchString(s) {
+				errs = append(errs, fmt.Sprintf("%s: %q does not match %s", where, s, spec.Pattern))
+			}
+		}
+		if len(spec.Enum) > 0 && !containsStringValue(spec.Enum, s) {
+			errs = append(errs, fmt.Sprintf("%s: %q must be one of %s", where, s, strings.Join(spec.Enum, "/")))
+		}
+	case "_types.structures.list<_types.basics.string>":
+		list, ok := asList2(value)
+		if !ok {
+			return []string{fmt.Sprintf("%s: must be a list of strings", where)}
+		}
+		errs = append(errs, widgetPropListErrors(where, spec, len(list))...)
+		for i, item := range list {
+			if _, ok := item.(string); !ok {
+				errs = append(errs, fmt.Sprintf("%s[%d]: must be a string", where, i))
+			}
+		}
+	case "_types.structures.list<_types.structures.object>":
+		list, ok := asList2(value)
+		if !ok {
+			return []string{fmt.Sprintf("%s: must be a list of objects", where)}
+		}
+		errs = append(errs, widgetPropListErrors(where, spec, len(list))...)
+		itemSpecs := map[string]widgetPropSpec{}
+		for _, item := range spec.ItemFields {
+			itemSpecs[item.Name] = item
+		}
+		for i, raw := range list {
+			item, ok := asMap(raw)
+			if !ok {
+				errs = append(errs, fmt.Sprintf("%s[%d]: must be an object", where, i))
+				continue
+			}
+			var unknown []string
+			for key := range item {
+				if _, ok := itemSpecs[key]; !ok {
+					unknown = append(unknown, key)
+				}
+			}
+			sort.Strings(unknown)
+			for _, key := range unknown {
+				errs = append(errs, fmt.Sprintf("%s[%d]: unknown field %s", where, i, key))
+			}
+			for _, itemSpec := range spec.ItemFields {
+				value, exists := item[itemSpec.Name]
+				if itemSpec.Required && !exists {
+					errs = append(errs, fmt.Sprintf("%s[%d]: requires field %s", where, i, itemSpec.Name))
+					continue
+				}
+				if exists {
+					errs = append(errs, widgetPropValueErrors(fmt.Sprintf("%s[%d].%s", where, i, itemSpec.Name), itemSpec, value)...)
+				}
+			}
+		}
+	}
+	return errs
+}
+
+func widgetPropListErrors(where string, spec widgetPropSpec, count int) []string {
+	var errs []string
+	if spec.MinItems > 0 && count < spec.MinItems {
+		errs = append(errs, fmt.Sprintf("%s: requires at least %d item(s), got %d", where, spec.MinItems, count))
+	}
+	if spec.MaxItems > 0 && count > spec.MaxItems {
+		errs = append(errs, fmt.Sprintf("%s: allows at most %d item(s), got %d", where, spec.MaxItems, count))
+	}
+	return errs
+}
+
+func (c *Checker) checkWidgetPropValue(where string, spec widgetPropSpec, value any) {
+	for _, msg := range widgetPropValueErrors(where, spec, value) {
+		c.rulef("page-widget-shape", "%s", msg)
 	}
 }
 
@@ -249,7 +445,6 @@ func (c *Checker) loadWidgetRegistry() {
 	for _, name := range widgetGroupOrder {
 		groupNames[name] = true
 	}
-	fieldModes := map[string]bool{"none": true, "one": true, "many": true}
 	seenGroups := map[string]bool{}
 	seenWidgets := map[string]bool{}
 	widgetGroup := map[string]string{}
@@ -285,9 +480,7 @@ func (c *Checker) loadWidgetRegistry() {
 			if strings.TrimSpace(w.Description) == "" {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s missing description", w.Name)
 			}
-			if !fieldModes[w.Fields] {
-				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s has invalid fields mode %q", w.Name, w.Fields)
-			}
+			c.checkWidgetPropSpecs(w.Name, w.Props)
 			if !containsWidgetOption(w.Variants, "default") {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s variants must contain default", w.Name)
 			}
@@ -357,7 +550,12 @@ func (c *Checker) loadWidgetRegistry() {
 			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s missing description", template.Name)
 		}
 		required := map[string]bool{}
-		for _, name := range template.Requires {
+		for _, item := range template.Requires {
+			name := item.Name
+			if strings.TrimSpace(name) == "" {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s requires item name must not be empty", template.Name)
+				continue
+			}
 			if name == "page" {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s must not require page root", template.Name)
 			}
@@ -368,9 +566,17 @@ func (c *Checker) loadWidgetRegistry() {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s repeats required widget %s", template.Name, name)
 			}
 			required[name] = true
+			if strings.TrimSpace(item.Description) == "" {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s requires widget %s missing description", template.Name, name)
+			}
 		}
 		forbidden := map[string]bool{}
-		for _, name := range template.Forbids {
+		for _, item := range template.Forbids {
+			name := item.Name
+			if strings.TrimSpace(name) == "" {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s forbids item name must not be empty", template.Name)
+				continue
+			}
 			if name == "page" {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s must not forbid page root", template.Name)
 			}
@@ -384,6 +590,9 @@ func (c *Checker) loadWidgetRegistry() {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s repeats forbidden widget %s", template.Name, name)
 			}
 			forbidden[name] = true
+			if strings.TrimSpace(item.Description) == "" {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: template %s forbids widget %s missing description", template.Name, name)
+			}
 		}
 		c.widgetTemplates[template.Name] = template
 	}
@@ -405,13 +614,13 @@ func (c *Checker) checkPageTemplate(rel string, doc map[string]any, pi *pageInfo
 		counts[widget.Widget]++
 	}
 	for _, required := range template.Requires {
-		if counts[required] == 0 {
-			c.rulef("page-template", "%s: template %s requires widget %s", rel, name, required)
+		if counts[required.Name] == 0 {
+			c.rulef("page-template", "%s: template %s requires widget %s", rel, name, required.Name)
 		}
 	}
 	for _, forbidden := range template.Forbids {
-		if counts[forbidden] > 0 {
-			c.rulef("page-template", "%s: template %s forbids widget %s", rel, name, forbidden)
+		if counts[forbidden.Name] > 0 {
+			c.rulef("page-template", "%s: template %s forbids widget %s", rel, name, forbidden.Name)
 		}
 	}
 }
@@ -508,22 +717,49 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 		if item == nil {
 			continue
 		}
+		props := asMapValue(item["props"])
+		propKeys := map[string]bool{}
+		for key := range props {
+			propKeys[key] = true
+		}
 		w := pageWidgetInfo{
 			ID:         stringValue(item["id"]),
 			Widget:     stringValue(item["widget"]),
 			Parent:     stringValue(item["parent"]),
 			Slot:       stringValue(item["slot"]),
 			Variant:    stringValue(item["variant"]),
-			Field:      stringValue(item["field"]),
-			Data:       stringValue(item["data"]),
-			X:          stringValue(item["x"]),
-			Series:     stringList(item["series"]),
-			Source:     stringValue(item["source"]),
-			Fields:     stringList(item["fields"]),
-			RowActions: stringList(item["row_actions"]),
-			AuxActions: stringList(item["aux_actions"]),
+			Props:      props,
+			PropKeys:   propKeys,
+			Field:      stringValue(props["field"]),
+			Data:       stringValue(props["data"]),
+			X:          stringValue(props["x"]),
+			Series:     stringList(props["series"]),
+			Source:     stringValue(props["source"]),
+			Fields:     stringList(props["fields"]),
+			RowActions: stringList(props["row_actions"]),
+			AuxActions: stringList(props["aux_actions"]),
+			Min:        stringValue(props["min"]),
+			Max:        stringValue(props["max"]),
 			Events:     map[string]string{},
 			States:     stringList(item["states"]),
+		}
+		for _, rawTab := range asList(props["tabs"]) {
+			tab, _ := asMap(rawTab)
+			if tab == nil {
+				continue
+			}
+			w.Tabs = append(w.Tabs, pageTabInfo{Value: stringValue(tab["value"]), Label: stringValue(tab["label"])})
+		}
+		for _, rawCommand := range asList(props["commands"]) {
+			command, _ := asMap(rawCommand)
+			if command == nil {
+				continue
+			}
+			w.Commands = append(w.Commands, pageCommandInfo{
+				Value:    stringValue(command["value"]),
+				Label:    stringValue(command["label"]),
+				Keywords: stringValue(command["keywords"]),
+			})
 		}
 		for event, rawAction := range asMapValue(item["events"]) {
 			if action, _ := rawAction.(string); action != "" {
@@ -674,23 +910,27 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 		if !ok {
 			continue
 		}
-		if spec.Fields == "none" && len(w.Fields) > 0 {
-			c.rulef("page-widget-shape", "%s: widget %s does not accept fields", where, w.Widget)
+		propSpecs := map[string]widgetPropSpec{}
+		for _, prop := range spec.Props {
+			propSpecs[prop.Name] = prop
 		}
-		if !spec.Data && w.Data != "" {
-			c.rulef("page-widget-shape", "%s: widget %s does not accept data", where, w.Widget)
+		propNames := make([]string, 0, len(w.PropKeys))
+		for name := range w.PropKeys {
+			propNames = append(propNames, name)
 		}
-		if !spec.Source && w.Source != "" {
-			c.rulef("page-widget-shape", "%s: widget %s does not accept source", where, w.Widget)
+		sort.Strings(propNames)
+		for _, name := range propNames {
+			prop, ok := propSpecs[name]
+			if !ok {
+				c.rulef("page-widget-shape", "%s: widget %s does not accept prop %s", where, w.Widget, name)
+				continue
+			}
+			c.checkWidgetPropValue(where+"."+name, prop, w.Props[name])
 		}
-		if !spec.RowActions && len(w.RowActions) > 0 {
-			c.rulef("page-widget-shape", "%s: widget %s does not accept row_actions", where, w.Widget)
-		}
-		if w.Widget != "form" && len(w.AuxActions) > 0 {
-			c.rulef("page-widget-shape", "%s: only form accepts aux_actions", where)
-		}
-		if !spec.Copy && w.Field != "" && w.Widget != "field" {
-			c.rulef("page-widget-shape", "%s: widget %s does not accept field", where, w.Widget)
+		for _, prop := range spec.Props {
+			if prop.Required && !w.PropKeys[prop.Name] {
+				c.rulef("page-widget-shape", "%s: widget %s requires prop %s", where, w.Widget, prop.Name)
+			}
 		}
 		for event, action := range w.Events {
 			if !containsWidgetOption(spec.Events, event) {
@@ -733,9 +973,6 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 
 		switch w.Widget {
 		case "form":
-			if len(w.Fields) == 0 {
-				c.rulef("page-widget-shape", "%s: form requires fields", where)
-			}
 			if w.Source != "" && w.Source != "page" && w.Source != "row" {
 				c.rulef("page-widget-shape", "%s: form source must be page or row", where)
 			}
@@ -761,8 +998,8 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 				fieldPlaced[field] = true
 			}
 		case "table":
-			if w.Data == "" || len(w.Fields) == 0 {
-				c.rulef("page-widget-shape", "%s: table requires data and fields", where)
+			if w.Data == "" {
+				c.rulef("page-widget-shape", "%s: table requires data", where)
 			}
 			c.checkDataColumns(where, pi, w.Data, w.Fields, fieldPlaced)
 			dataUsed[w.Data] = true
@@ -773,14 +1010,14 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 				}
 			}
 		case "detail":
-			if w.Data == "" || len(w.Fields) == 0 {
-				c.rulef("page-widget-shape", "%s: detail requires data and fields", where)
+			if w.Data == "" {
+				c.rulef("page-widget-shape", "%s: detail requires data", where)
 			}
 			c.checkDataColumns(where, pi, w.Data, w.Fields, fieldPlaced)
 			dataUsed[w.Data] = true
 		case "chart":
-			if w.Data == "" || w.X == "" || len(w.Series) == 0 {
-				c.rulef("page-widget-shape", "%s: chart requires data, x and series", where)
+			if w.Data == "" || w.X == "" {
+				c.rulef("page-widget-shape", "%s: chart requires data and x", where)
 			}
 			for _, series := range w.Series {
 				if series == w.X {
@@ -1786,83 +2023,57 @@ func (c *Checker) checkPageRouteBindings() {
 }
 
 // checkPageCommands 校验 command_palette 的 commands[].value 必须属于本页 actions。
-func (c *Checker) checkPageCommands(rel string, doc map[string]any) {
-	ui, ok := asMap(doc["ui"])
-	if !ok {
-		return
-	}
-	actions, _ := asMap(doc["actions"])
-	for _, raw := range asList(ui["widgets"]) {
-		widget, ok := asMap(raw)
-		if !ok {
-			continue
-		}
-		if name, _ := widget["widget"].(string); name != "command_palette" {
+func (c *Checker) checkPageCommands(rel string, pi *pageInfo) {
+	for _, id := range pi.WidgetOrder {
+		w := pi.Widgets[id]
+		if w.Widget != "command_palette" {
 			continue
 		}
 		seen := map[string]bool{}
-		for _, rawCommand := range asList(widget["commands"]) {
-			command, ok := asMap(rawCommand)
-			if !ok {
+		for _, command := range w.Commands {
+			if command.Value == "" {
 				continue
 			}
-			value, _ := command["value"].(string)
-			if value == "" {
-				continue
+			if seen[command.Value] {
+				c.rulef("page-commands", "%s: duplicate command value %q", rel, command.Value)
 			}
-			if seen[value] {
-				c.rulef("page-commands", "%s: duplicate command value %q", rel, value)
+			seen[command.Value] = true
+			if strings.TrimSpace(command.Label) == "" {
+				c.rulef("page-commands", "%s: command %q must have a non-empty label", rel, command.Value)
 			}
-			seen[value] = true
-			if label, _ := command["label"].(string); strings.TrimSpace(label) == "" {
-				c.rulef("page-commands", "%s: command %q must have a non-empty label", rel, value)
-			}
-			if _, exists := actions[value]; !exists {
-				c.rulef("page-commands", "%s: command %q is not declared in page actions", rel, value)
+			if _, exists := pi.Actions[command.Value]; !exists {
+				c.rulef("page-commands", "%s: command %q is not declared in page actions", rel, command.Value)
 			}
 		}
 	}
 }
 
 // checkPageTabs 校验 tabs widget 的 tabs[].value 在本页内唯一。
-func (c *Checker) checkPageTabs(rel string, doc map[string]any) {
-	ui, ok := asMap(doc["ui"])
-	if !ok {
-		return
-	}
-	for _, raw := range asList(ui["widgets"]) {
-		widget, ok := asMap(raw)
-		if !ok {
-			continue
-		}
-		if name, _ := widget["widget"].(string); name != "tabs" {
+func (c *Checker) checkPageTabs(rel string, pi *pageInfo) {
+	for _, id := range pi.WidgetOrder {
+		w := pi.Widgets[id]
+		if w.Widget != "tabs" {
 			continue
 		}
 		seen := map[string]bool{}
 		labels := map[string]bool{}
-		for _, rawTab := range asList(widget["tabs"]) {
-			tab, ok := asMap(rawTab)
-			if !ok {
+		for _, tab := range w.Tabs {
+			if tab.Value == "" {
 				continue
 			}
-			value, _ := tab["value"].(string)
-			if value == "" {
-				continue
-			}
-			label, _ := tab["label"].(string)
-			label = strings.TrimSpace(label)
+			label := strings.TrimSpace(tab.Label)
 			if label == "" {
-				c.rulef("page-tabs", "%s: tab %q must have a non-empty label", rel, value)
+				c.rulef("page-tabs", "%s: tab %q must have a non-empty label", rel, tab.Value)
 			} else {
 				if labels[label] {
 					c.rulef("page-tabs", "%s: duplicate tab label %q", rel, label)
 				}
 				labels[label] = true
 			}
-			if seen[value] {
-				c.rulef("page-tabs", "%s: duplicate tab value %q", rel, value)
+			if seen[tab.Value] {
+				c.rulef("page-tabs", "%s: duplicate tab value %q", rel, tab.Value)
 			}
-			seen[value] = true
+			seen[tab.Value] = true
 		}
 	}
 }

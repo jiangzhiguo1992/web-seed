@@ -21,11 +21,7 @@ groups:
           - { name: body, description: "主体区域" }
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -38,11 +34,7 @@ groups:
           - { name: content, description: "子 widget 的放置区" }
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -53,11 +45,7 @@ groups:
         description: "面包屑"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -68,11 +56,7 @@ groups:
         description: "表单"
         slots: [ ]
         accepts: [ ]
-        fields: many
-        data: true
-        source: true
-        row_actions: false
-        copy: false
+        props: [ ]
         events:
           - { name: submit, description: "表单提交时触发；绑定页面动作" }
         variants:
@@ -84,11 +68,7 @@ groups:
         description: "表格"
         slots: [ ]
         accepts: [ ]
-        fields: many
-        data: true
-        source: false
-        row_actions: true
-        copy: false
+        props: [ ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -99,11 +79,7 @@ groups:
         description: "内联提示"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events:
           - { name: retry, description: "重试时触发；绑定页面动作" }
           - { name: close, description: "关闭时触发；绑定页面动作" }
@@ -116,11 +92,7 @@ groups:
         description: "按钮"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events:
           - { name: click, description: "点击时触发；绑定页面动作" }
         variants:
@@ -128,16 +100,20 @@ groups:
 templates:
   - name: detail
     description: "详情页"
-    requires: [ section ]
+    requires:
+      - { name: section, description: "必须有区块" }
     forbids: [ ]
   - name: empty
     description: "空态页"
     requires: [ ]
-    forbids: [ section ]
+    forbids:
+      - { name: section, description: "禁止区块" }
   - name: auth
     description: "认证页"
-    requires: [ form ]
-    forbids: [ section ]
+    requires:
+      - { name: form, description: "必须有表单" }
+    forbids:
+      - { name: section, description: "禁止区块" }
 `
 
 func widgetTestRoot(t *testing.T, body string) *Checker {
@@ -179,10 +155,38 @@ func TestWidgetRegistryCoversCommonElements(t *testing.T) {
 	}
 	groups := map[string][]string{}
 	variants := map[string][]widgetNamedItem{}
+	props := map[string][]widgetPropSpec{}
 	for _, group := range doc.Groups {
 		for _, widget := range group.Widgets {
 			groups[group.Name] = append(groups[group.Name], widget.Name)
 			variants[widget.Name] = widget.Variants
+			props[widget.Name] = widget.Props
+		}
+	}
+	hasProp := func(widget, name string) bool {
+		for _, prop := range props[widget] {
+			if prop.Name == name {
+				return true
+			}
+		}
+		return false
+	}
+	for widget, names := range map[string][]string{
+		"form":            {"fields", "source", "data", "aux_actions"},
+		"table":           {"fields", "data", "row_actions"},
+		"detail":          {"fields", "data"},
+		"chart":           {"data", "x", "series"},
+		"pagination":      {"data"},
+		"field":           {"field"},
+		"copy":            {"field"},
+		"tabs":            {"tabs"},
+		"command_palette": {"commands"},
+		"date_picker":     {"min", "max"},
+	} {
+		for _, name := range names {
+			if !hasProp(widget, name) {
+				t.Errorf("widget %s is missing prop %s", widget, name)
+			}
 		}
 	}
 	hasName := func(values []string, want string) bool {
@@ -252,6 +256,21 @@ func TestWidgetGroupOrderMatchesRegistry(t *testing.T) {
 	}
 }
 
+func TestWidgetPropSpecValidation(t *testing.T) {
+	c := &Checker{}
+	c.checkWidgetPropSpecs("x", []widgetPropSpec{
+		{Name: "source", Type: "_types.basics.string", Enum: []string{"page", "row"}, Default: "bogus", Description: "source"},
+		{Name: "fields", Type: "_types.basics.string", MinItems: 1, Description: "fields"},
+	})
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "must be one of page/row") {
+		t.Fatalf("invalid default not reported:\n%s", errs)
+	}
+	if !strings.Contains(errs, "min_items/max_items are only supported for lists") {
+		t.Fatalf("string min_items not reported:\n%s", errs)
+	}
+}
+
 func TestWidgetRegistryOptionDescriptionRequired(t *testing.T) {
 	body := strings.Replace(widgetRegistryFixture, `- { name: body, description: "主体区域" }`, `- { name: body, description: "" }`, 1)
 	c := widgetTestRoot(t, body)
@@ -315,7 +334,7 @@ func TestPageTemplateRequires(t *testing.T) {
 }
 
 func TestWidgetTemplateUnknownWidget(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, "requires: [ section ]", "requires: [ missing ]", 1)
+	body := strings.Replace(widgetRegistryFixture, `      - { name: section, description: "必须有区块" }`, `      - { name: missing, description: "未知" }`, 1)
 	c := widgetTestRoot(t, body)
 	c.loadWidgetRegistry()
 	errs := strings.Join(c.errs, "\n")
@@ -345,7 +364,10 @@ func TestWidgetTemplateDuplicate(t *testing.T) {
 }
 
 func TestWidgetTemplateRequiresAndForbids(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, "    requires: [ section ]\n    forbids: [ ]", "    requires: [ section ]\n    forbids: [ section ]", 1)
+	body := strings.Replace(widgetRegistryFixture, `    forbids: [ ]
+  - name: empty`, `    forbids:
+      - { name: section, description: "禁止区块" }
+  - name: empty`, 1)
 	c := widgetTestRoot(t, body)
 	c.loadWidgetRegistry()
 	errs := strings.Join(c.errs, "\n")
@@ -413,11 +435,7 @@ func TestWidgetRegistryEmptyGroup(t *testing.T) {
         description: "按钮"
         slots: [ ]
         accepts: [ ]
-        fields: none
-        data: false
-        source: false
-        row_actions: false
-        copy: false
+        props: [ ]
         events:
           - { name: click, description: "点击时触发；绑定页面动作" }
         variants:

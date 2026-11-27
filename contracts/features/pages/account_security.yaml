@@ -24,19 +24,23 @@ ui:
     - { id: page_root, widget: page }
     - id: account_info
       widget: detail
-      fields: [ number, status ]
-      data: account
+      props:
+        fields: [ number, status ]
+        data: account
     - id: password_form
       widget: form
-      fields: [ action, username, password ]
+      props:
+        fields: [ action, username, password ]
       events: { submit: bind_password }
     - id: phone_form
       widget: form
-      fields: [ action, code, phone ]
+      props:
+        fields: [ action, code, phone ]
       events: { submit: bind_phone }
     - id: email_form
       widget: form
-      fields: [ action, username, email ]
+      props:
+        fields: [ action, username, email ]
       events: { submit: bind_email }
     - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
     - { id: security_error, widget: alert, variant: error, states: [ error ] }
