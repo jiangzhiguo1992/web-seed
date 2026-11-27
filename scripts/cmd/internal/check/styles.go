@@ -85,8 +85,8 @@ func (c *Checker) checkStyles() {
 	if len(doc.Sources) == 0 {
 		c.rulef("style-registry", "contracts/_meta/_styles.yaml: sources must not be empty")
 	}
-	if len(doc.Tokens) == 0 || len(doc.Semantic) == 0 {
-		c.rulef("style-registry", "contracts/_meta/_styles.yaml: tokens and semantic must not be empty")
+	if len(doc.Primitives) == 0 || len(doc.Semantic) == 0 {
+		c.rulef("style-registry", "contracts/_meta/_styles.yaml: primitives and semantic must not be empty")
 	}
 	if len(doc.TextStyles) == 0 || len(doc.Controls) == 0 || len(doc.FieldRenders) == 0 || len(doc.Recipes) == 0 {
 		c.rulef("style-registry", "contracts/_meta/_styles.yaml: text_styles, controls, field_renders and recipes must not be empty")
@@ -415,13 +415,13 @@ func (c *Checker) checkStyleRecipes(model *styles.Model) {
 			}
 			for key := range vnode {
 				switch key {
-				case "$description", "tokens", "states":
+				case "$description", "properties", "states":
 				default:
 					c.rulef("style-recipe", "%s: unknown key %q", vwhere, key)
 				}
 			}
-			tokens, _ := asMap(vnode["tokens"])
-			c.checkStyleProps(model, vwhere+".tokens", tokens)
+			properties, _ := asMap(vnode["properties"])
+			c.checkStyleProps(model, vwhere+".properties", properties)
 			states, _ := asMap(vnode["states"])
 			c.checkStyleStates(model, vwhere+".states", states)
 		}

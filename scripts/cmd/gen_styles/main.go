@@ -44,7 +44,7 @@ func main() {
 		data string
 	}{
 		{filepath.Join(abs, "apps/web/packages/design-tokens/theme.css"), themeCSS(model)},
-		{filepath.Join(abs, "apps/web/packages/design-tokens/tokens.json"), themeJSON(model)},
+		{filepath.Join(abs, "apps/web/packages/design-tokens/design-tokens.json"), themeJSON(model)},
 		{filepath.Join(abs, "docs/contracts/generated/styles.md"), stylesMD(model)},
 		{filepath.Join(abs, "docs/contracts/generated/style-preview.html"), previewHTML(model)},
 	}
@@ -268,7 +268,7 @@ func componentCSS(m *styles.Model) string {
 				continue
 			}
 			vbase := base + "--" + variant
-			if props, ok := asMap(vnode["tokens"]); ok {
+			if props, ok := asMap(vnode["properties"]); ok {
 				renderRule(&b, vbase, m, props)
 			}
 			if props, ok := asMap(node["focus"]); ok {
@@ -449,12 +449,19 @@ func themeJSON(m *styles.Model) string {
 			"source":         "contracts/_meta/_styles.yaml",
 		},
 	}
-	tokens := map[string]any{}
+	primitives := map[string]any{}
+	semantic := map[string]any{}
 	for _, path := range sortedPaths(m) {
 		tok := m.Tokens[path]
-		tokens[path] = map[string]any{"type": tok.Type, "value": tok.Value}
+		entry := map[string]any{"type": tok.Type, "value": tok.Value}
+		if tok.Semantic {
+			semantic[path] = entry
+			continue
+		}
+		primitives[path] = entry
 	}
-	payload["tokens"] = tokens
+	payload["primitives"] = primitives
+	payload["semantic"] = semantic
 	themes := map[string]any{}
 	for _, theme := range m.ThemesSorted() {
 		values := map[string]string{}
@@ -498,7 +505,7 @@ func stylesMD(m *styles.Model) string {
 	b.WriteString("> 本文件由 `contracts/_meta/_styles.yaml` 生成，禁止手改。生成命令：`make gen-styles`。\n\n")
 	b.WriteString("**ID**: `meta.styles` · **默认主题**: `" + m.DefaultTheme + "`\n\n")
 	b.WriteString(m.Doc.Summary + "\n\n")
-	b.WriteString("## 1. 原始令牌\n\n")
+	b.WriteString("## 1. 原始值（primitives）\n\n")
 	b.WriteString("| 路径 | 类型 | 值 |\n|---|---|---|\n")
 	for _, path := range sortedPaths(m) {
 		tok := m.Tokens[path]
@@ -749,13 +756,13 @@ func renderProps(node map[string]any) string {
 
 func previewHTML(m *styles.Model) string {
 	var b strings.Builder
-	b.WriteString("<!doctype html>\n<html lang=\"zh-CN\" data-theme=\"light\">\n<head>\n")
+	b.WriteString("<!doctype html>\n<html lang=\"zh-CN\" data-theme=\"" + htmlEscape(m.DefaultTheme) + "\">\n<head>\n")
 	b.WriteString("<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 	b.WriteString("<title>样式契约预览 · " + htmlEscape(m.Doc.Summary) + "</title>\n<style>\n")
 	b.WriteString(previewCSS(m))
 	b.WriteString("</style>\n</head>\n<body>\n")
 	b.WriteString("<header class=\"preview-bar\"><div><strong>样式契约预览</strong><span class=\"ui-text-caption\"> 由 _meta/_styles.yaml 生成</span></div>")
-	b.WriteString("<button class=\"ui-button ui-button--secondary ui-button--sm\" id=\"theme-toggle\" type=\"button\">切换主题</button></header>\n")
+	b.WriteString("<button class=\"ui-button ui-button--secondary ui-button--sm\" id=\"theme-toggle\" type=\"button\">主题：" + htmlEscape(m.DefaultTheme) + "</button></header>\n")
 	b.WriteString("<main class=\"ui-page preview-main\">\n")
 	b.WriteString("<section class=\"preview-section\"><h1 class=\"ui-text-display\">Design styles</h1>")
 	b.WriteString("<p class=\"ui-text-body-sm\" style=\"color: var(--color-text-muted); max-width: 60ch;\">这一页由样式契约生成：颜色、排版、按钮、输入、表格、反馈、动效与无障碍要求都来自同一份令牌与配方。页面本身不写样式。</p></section>\n")
@@ -872,6 +879,29 @@ func previewHTML(m *styles.Model) string {
 	b.WriteString("<div class=\"ui-section ui-section--footer\" style=\"padding-inline: var(--spacing-page-x);\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">共 32 条 · 第 1 页</span></div>\n")
 	b.WriteString("</div></div></section>\n")
 
+	// Additional page prototypes: login / detail / settings.
+	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">登录 / 详情 / 设置</h2>")
+	b.WriteString("<div class=\"row\" style=\"align-items: stretch;\">")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 280px;\"><h3 class=\"ui-text-heading-3\">登录</h3><form class=\"ui-form ui-form--default\" style=\"margin-top: var(--spacing-4);\"><label class=\"ui-field ui-field--default\"><span class=\"ui-text-label\">邮箱</span><input class=\"ui-input\" type=\"email\" placeholder=\"you@example.com\"></label><label class=\"ui-field ui-field--default\"><span class=\"ui-text-label\">密码</span><input class=\"ui-input\" type=\"password\" placeholder=\"••••••••\"></label><label class=\"ui-field ui-field--inline\"><input class=\"ui-checkbox\" type=\"checkbox\"><span class=\"ui-text-label\">记住我</span></label><button class=\"ui-button ui-button--primary ui-button--md\" type=\"button\">登录</button></form><p class=\"ui-copy ui-copy--muted\" style=\"margin-top: var(--spacing-3);\">忘记密码？</p></div>\n")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 280px;\"><h3 class=\"ui-text-heading-3\">账号详情</h3><div class=\"ui-detail ui-detail--default\" style=\"margin-top: var(--spacing-4);\"><div><span class=\"ui-text-label\">邮箱</span><div class=\"ui-text-body-sm\">admin@example.com</div></div><div><span class=\"ui-text-label\">角色</span><span class=\"ui-render-badge\">管理员</span></div><div><span class=\"ui-text-label\">最近登录</span><span class=\"ui-render-relative_time\">3 分钟前</span></div><div><span class=\"ui-text-label\">状态</span><span class=\"ui-render-badge\">启用</span></div></div><div class=\"row\" style=\"margin-top: var(--spacing-4);\"><button class=\"ui-button ui-button--primary ui-button--md\" type=\"button\">保存</button><button class=\"ui-button ui-button--secondary ui-button--md\" type=\"button\">取消</button></div></div>\n")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 280px;\"><h3 class=\"ui-text-heading-3\">通知设置</h3><form class=\"ui-form ui-form--default\" style=\"margin-top: var(--spacing-4);\"><label class=\"ui-field ui-field--inline\"><input class=\"ui-checkbox\" type=\"checkbox\" checked><span class=\"ui-text-label\">邮件通知</span></label><label class=\"ui-field ui-field--inline\"><input class=\"ui-checkbox\" type=\"checkbox\"><span class=\"ui-text-label\">桌面通知</span></label><label class=\"ui-field ui-field--default\"><span class=\"ui-text-label\">语言</span><select class=\"ui-select\"><option>简体中文</option><option>English</option></select></label><button class=\"ui-button ui-button--primary ui-button--md\" type=\"button\">保存设置</button></form></div>\n")
+	b.WriteString("</div></section>\n")
+
+	// Dashboard prototype: metric cards using semantic colors and text styles.
+	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">数据概览</h2><div class=\"row\" style=\"align-items: stretch;\">")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">本月新增</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--spacing-2);\">1,284</strong><span class=\"ui-render-badge\" style=\"margin-top: var(--spacing-2);\">+12%</span></div>\n")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">活跃账号</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--spacing-2);\">8,921</strong><span class=\"ui-render-badge\" style=\"margin-top: var(--spacing-2);\">+4.6%</span></div>\n")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">待处理</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--spacing-2);\">36</strong><span class=\"ui-render-badge\" style=\"margin-top: var(--spacing-2);\">需关注</span></div>\n")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">本月停用</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--spacing-2);\">12</strong><span class=\"ui-render-badge\" style=\"margin-top: var(--spacing-2);\">-2.1%</span></div>\n")
+	b.WriteString("</div></section>\n")
+
+	// State prototypes: validation / permission / empty.
+	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">状态原型</h2><div class=\"row\" style=\"align-items: stretch;\">")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 280px;\"><h3 class=\"ui-text-heading-3\">表单校验</h3><form class=\"ui-form ui-form--default\" style=\"margin-top: var(--spacing-4);\"><label class=\"ui-field ui-field--default\"><span class=\"ui-text-label\">邮箱</span><input class=\"ui-input\" aria-invalid=\"true\" value=\"not-an-email\"></label><div class=\"ui-alert ui-alert--error\">请输入有效的邮箱地址。</div><button class=\"ui-button ui-button--primary ui-button--md\" type=\"button\">保存</button></form></div>\n")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 280px;\"><h3 class=\"ui-text-heading-3\">权限不足</h3><div class=\"ui-alert ui-alert--forbidden\" style=\"margin-top: var(--spacing-4);\">你没有查看该资源的权限，请联系管理员。</div><button class=\"ui-button ui-button--ghost ui-button--md\" type=\"button\" style=\"margin-top: var(--spacing-3);\">返回列表</button></div>\n")
+	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 280px;\"><h3 class=\"ui-text-heading-3\">空态</h3><div class=\"ui-empty_state ui-empty_state--not_found\" style=\"margin-top: var(--spacing-4);\"><strong class=\"ui-text-heading-3\">未找到记录</strong><span class=\"ui-text-body-sm\">调整筛选条件后重试。</span><button class=\"ui-button ui-button--secondary ui-button--md\" type=\"button\">清除筛选</button></div></div>\n")
+	b.WriteString("</div></section>\n")
+
 	// Contrast.
 	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">无障碍对比度</h2><table class=\"ui-table ui-table--compact\"><thead><tr><th>名称</th><th>类型</th><th>最低要求</th>")
 	for _, theme := range m.ThemesSorted() {
@@ -887,7 +917,14 @@ func previewHTML(m *styles.Model) string {
 	}
 	b.WriteString("</tbody></table></section>\n")
 
-	b.WriteString("</main>\n<script>\ndocument.getElementById('theme-toggle').addEventListener('click', function () {\n  var root = document.documentElement;\n  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';\n});\n</script>\n</body>\n</html>\n")
+	b.WriteString("</main>\n<script>\nvar themes = [")
+	for i, theme := range m.ThemesSorted() {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		fmt.Fprintf(&b, "%q", theme)
+	}
+	b.WriteString("];\nvar toggle = document.getElementById('theme-toggle');\nvar index = themes.indexOf(document.documentElement.dataset.theme);\nif (index < 0) index = 0;\ntoggle.addEventListener('click', function () {\n  index = (index + 1) % themes.length;\n  var theme = themes[index];\n  document.documentElement.dataset.theme = theme;\n  toggle.textContent = '主题：' + theme;\n});\n</script>\n</body>\n</html>\n")
 	return b.String()
 }
 

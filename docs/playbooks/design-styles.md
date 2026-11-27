@@ -9,6 +9,13 @@ targets: [opencode, claude, cursor]
 > 适用：颜色、字体、间距、尺寸、圆角、边框、阴影、动效、断点、层级、主题、组件配方、对比度。
 > 不适用：页面结构（改 `feature.pages`）、业务文案（改 `pages.copy`）、像素级布局（不属于契约）。
 
+## 术语
+
+- **design token（设计令牌）**：设计系统里“具名的设计决策”（颜色、间距、圆角等），与 auth token（登录令牌）无关；W3C DTCG、Salesforce、Material、Primer、Ant Design、PrimeVue 都用这个术语。
+- 契约顶层 `primitives` 是 **primitive tokens**（原始值）；`semantic` 是 **semantic tokens**（主题角色）；`recipes` 是组件 token 映射。
+- 包名 `design-tokens` 与 `design-tokens.json` 保留行业名称；契约内部不再用泛化的 `tokens` 键，避免和登录令牌混淆。
+
+
 ---
 
 ## 0. 硬前提
@@ -16,7 +23,7 @@ targets: [opencode, claude, cursor]
 1. **页面契约不声明样式**。页面只选择 widget 与 variant；视觉由 `_meta/_styles.yaml` 的 recipe 决定。
 2. **三层单向依赖**：`primitive`（原始值）→ `semantic`（主题角色）→ `recipe`（组件映射）。禁止跨层引用。
 3. **任何颜色、尺寸、动效值都必须先成为 token**；recipe / control 里禁止字面量。
-4. **生成物禁止手改**：`apps/web/packages/design-tokens/{theme.css,tokens.json}`、`docs/contracts/generated/styles.md`、`docs/contracts/generated/style-preview.html`。
+4. **生成物禁止手改**：`apps/web/packages/design-tokens/{theme.css,design-tokens.json}`、`docs/contracts/generated/styles.md`、`docs/contracts/generated/style-preview.html`。
 5. **样式表是唯一真相源**：`contracts/_meta/_styles.yaml`。
 
 ---
@@ -35,9 +42,9 @@ targets: [opencode, claude, cursor]
 
 | 要改什么 | 改哪里 |
 |---|---|
-| 原始色板 / 字号 / 间距 / 圆角 / 阴影 / 动效 | `tokens.<type>.*` |
+| 原始色板 / 字号 / 间距 / 圆角 / 阴影 / 动效 | `primitives.<type>.*` |
 | 主题角色（surface / text / border / action / feedback） | `semantic.color.*`，值必须是引用 |
-| 亮色 / 暗色覆盖 | `themes.*.overrides` |
+| 亮色 / 暗色 / 高对比度 / 高对比度暗色覆盖 | `themes.*.overrides` |
 | 组件视觉 | `recipes.<widget>`，variant 必须与 `_widgets.yaml` 完全一致 |
 | 组件内部结构（表头 / 行 / 页码 / 对话框头尾） | `recipes.<widget>.parts`，selector 只允许简单后代选择器 |
 | 输入控件 | `controls.*` + `field_controls`（列表项 `{ widget, control }`） |
@@ -53,7 +60,8 @@ targets: [opencode, claude, cursor]
 
 ```bash
 make contract-check       # token / 引用 / 主题 / 配方 / 覆盖率 / 对比度 / a11y
-make gen-styles           # 生成 tokens.json / theme.css / styles.md / style-preview.html
+make lint-web-styles      # 实现层：禁止裸色值与任意 Tailwind 值
+make gen-styles           # 生成 design-tokens.json / theme.css / styles.md / style-preview.html
 make gen-styles-check     # 生成物是否最新
 make gen-rule-tests       # 规则 → 测试映射（改 rules 后）
 make gen-rule-tests-check # 映射是否最新
@@ -66,6 +74,7 @@ make check-docs           # 文档链接
 ## 4. 验收
 
 - [ ] 所有 token 引用可解析，无环，无跨层引用
+- [ ] `make lint-web-styles` 通过（Vue/TS/CSS 无裸色值、无任意 Tailwind 值）
 - [ ] 每个 `_widgets.yaml` widget 有 recipe，variant 集合完全一致
 - [ ] 每个 part 有 `selector`，且 selector 不逃逸成全局选择器
 - [ ] 每个 `ui.fields[].widget` 在 `field_controls` 中有 control 或 `none`
@@ -83,7 +92,9 @@ make check-docs           # 文档链接
 |---|---|---|
 | 在 recipe 里写 `#2563eb` | 暗色主题失效，无法审计 | 先建 token，再引用 |
 | recipe 直接引用 primitive 颜色 | 暗色主题不生效 | 引用 `semantic.color.*` |
-| 页面里加 `class="mt-3 text-red-500"` | 契约无法约束，风格漂移 | 用 widget variant；缺口回到 recipe |
+| 页面里加 `class="mt-3 text-red-500"` | `make lint-web-styles` 报错；风格漂移 | 用 widget variant；缺口回到 recipe |
+| 在 Vue 里写 `bg-[#fff]` / `w-[13px]` | 实现层扫描失败 | 用语义类或 token 工具类 |
+| 内联 `style="width: 240px"` / `:style="{ width: '13px' }"` | 实现层扫描失败 | 用 token 间距/尺寸类或 CSS 变量 |
 | 只改 `theme.css` | 下次生成被覆盖 | 改 `_styles.yaml` 后重新生成 |
 | 新增 variant 只改 recipe | checker 报未注册 variant | 先改 `_widgets.yaml` |
 | 为了让对比度通过而调低 `min` | 无障碍闸门失效 | 调整颜色，不降低阈值 |

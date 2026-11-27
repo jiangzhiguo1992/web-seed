@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>样式契约预览 · 前端设计样式契约：原始令牌、语义角色、主题、组件配方、输入控件与无障碍约束。</title>
+<title>样式契约预览 · 前端设计样式契约：原始值（primitive tokens）、语义角色、主题、组件配方、输入控件与无障碍约束。</title>
 <style>
 /* 预览内联样式：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成。 */
 :root {
@@ -126,17 +126,11 @@
   --duration-instant: 0ms;
   --duration-moderate: 200ms;
   --duration-slow: 300ms;
-  --duration-slower: 500ms;
   --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
   --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
-  --ease-emphasized: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-linear: cubic-bezier(0, 0, 1, 1);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --opacity-disabled: 0.5;
-  --opacity-ghost: 0.08;
-  --opacity-loading: 0.6;
-  --opacity-muted: 0.7;
-  --opacity-overlay: 0.4;
   --radius-2xl: 16px;
   --radius-badge: 9999px;
   --radius-card: 12px;
@@ -229,35 +223,20 @@
   --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10);
   --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.10), 0 8px 10px -6px rgb(0 0 0 / 0.10);
   --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --size-avatar-lg: 40px;
-  --size-avatar-md: 32px;
-  --size-avatar-sm: 24px;
   --size-container-dialog: 560px;
   --size-container-form: 480px;
-  --size-container-page: 1440px;
   --size-container-toast: 360px;
-  --size-container-wide: 1200px;
   --size-control-lg: 40px;
   --size-control-md: 32px;
   --size-control-sm: 28px;
-  --size-control-xl: 48px;
   --size-control-xs: 24px;
   --size-full: 100%;
-  --size-icon-lg: 24px;
-  --size-icon-md: 20px;
-  --size-icon-sm: 16px;
-  --size-icon-xl: 32px;
-  --size-icon-xs: 12px;
-  --size-row-lg: 56px;
-  --size-row-md: 48px;
-  --size-row-sm: 40px;
   --size-sidebar: 240px;
   --size-skeleton-block: 96px;
   --size-skeleton-button: 96px;
   --size-skeleton-row: 40px;
   --size-target-min: 24px;
   --size-textarea-min: 96px;
-  --size-topbar: 56px;
   --spacing-0: 0px;
   --spacing-1: 4px;
   --spacing-10: 40px;
@@ -278,7 +257,6 @@
   --spacing-page-x: 24px;
   --spacing-page-y: 24px;
   --spacing-section: 32px;
-  --spacing-stack-md: 16px;
   --spacing-stack-sm: 8px;
   --z-base: 0;
   --z-dropdown: 1000;
@@ -361,6 +339,152 @@
   --color-text-subtle: #94a3b8;
   --color-text-success: #4ade80;
   --color-text-warning: #fbbf24;
+}
+
+[data-theme="high-contrast"] {
+  --color-action-danger-bg: #7f1d1d;
+  --color-action-danger-bg-active: #450a0a;
+  --color-action-danger-bg-hover: #450a0a;
+  --color-action-danger-border: #7f1d1d;
+  --color-action-danger-fg: #ffffff;
+  --color-action-disabled-bg: #e2e8f0;
+  --color-action-disabled-border: #64748b;
+  --color-action-disabled-fg: #475569;
+  --color-action-ghost-fg: #1e40af;
+  --color-action-primary-bg: #1e40af;
+  --color-action-primary-bg-active: #172554;
+  --color-action-primary-bg-hover: #1e3a8a;
+  --color-action-primary-border: #1e40af;
+  --color-action-primary-fg: #ffffff;
+  --color-action-secondary-bg: #e2e8f0;
+  --color-action-secondary-bg-active: #94a3b8;
+  --color-action-secondary-bg-hover: #cbd5e1;
+  --color-action-secondary-border: #020617;
+  --color-action-secondary-fg: #020617;
+  --color-border-danger: #7f1d1d;
+  --color-border-default: #020617;
+  --color-border-focus: #1e40af;
+  --color-border-strong: #020617;
+  --color-border-subtle: #64748b;
+  --color-border-success: #14532d;
+  --color-chart-1: #1e40af;
+  --color-chart-2: #14532d;
+  --color-chart-3: #78350f;
+  --color-chart-4: #7f1d1d;
+  --color-chart-5: #7c3aed;
+  --color-chart-6: #0891b2;
+  --color-chart-7: #db2777;
+  --color-chart-8: #4b5563;
+  --color-feedback-danger-bg: #fef2f2;
+  --color-feedback-danger-border: #b91c1c;
+  --color-feedback-danger-fg: #7f1d1d;
+  --color-feedback-info-bg: #f0f9ff;
+  --color-feedback-info-border: #0369a1;
+  --color-feedback-info-fg: #0c4a6e;
+  --color-feedback-success-bg: #f0fdf4;
+  --color-feedback-success-border: #15803d;
+  --color-feedback-success-fg: #14532d;
+  --color-feedback-warning-bg: #fffbeb;
+  --color-feedback-warning-border: #b45309;
+  --color-feedback-warning-fg: #78350f;
+  --color-focus-ring: #1e40af;
+  --color-focus-ring-offset: #ffffff;
+  --color-selection-bg: #bfdbfe;
+  --color-selection-fg: #172554;
+  --color-skeleton-base: #cbd5e1;
+  --color-skeleton-highlight: #e2e8f0;
+  --color-surface-canvas: #ffffff;
+  --color-surface-default: #ffffff;
+  --color-surface-disabled: #e2e8f0;
+  --color-surface-inverse: #020617;
+  --color-surface-overlay: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-selected: #dbeafe;
+  --color-surface-subtle: #f1f5f9;
+  --color-text-danger: #7f1d1d;
+  --color-text-default: #020617;
+  --color-text-disabled: #475569;
+  --color-text-info: #0c4a6e;
+  --color-text-inverse: #ffffff;
+  --color-text-link: #1e40af;
+  --color-text-muted: #1e293b;
+  --color-text-on-action: #ffffff;
+  --color-text-subtle: #334155;
+  --color-text-success: #14532d;
+  --color-text-warning: #78350f;
+}
+
+[data-theme="high-contrast-dark"] {
+  --color-action-danger-bg: #991b1b;
+  --color-action-danger-bg-active: #dc2626;
+  --color-action-danger-bg-hover: #b91c1c;
+  --color-action-danger-border: #991b1b;
+  --color-action-danger-fg: #ffffff;
+  --color-action-disabled-bg: #1e293b;
+  --color-action-disabled-border: #475569;
+  --color-action-disabled-fg: #64748b;
+  --color-action-ghost-fg: #93c5fd;
+  --color-action-primary-bg: #93c5fd;
+  --color-action-primary-bg-active: #dbeafe;
+  --color-action-primary-bg-hover: #bfdbfe;
+  --color-action-primary-border: #93c5fd;
+  --color-action-primary-fg: #020617;
+  --color-action-secondary-bg: #1e293b;
+  --color-action-secondary-bg-active: #475569;
+  --color-action-secondary-bg-hover: #334155;
+  --color-action-secondary-border: #ffffff;
+  --color-action-secondary-fg: #ffffff;
+  --color-border-danger: #fca5a5;
+  --color-border-default: #cbd5e1;
+  --color-border-focus: #93c5fd;
+  --color-border-strong: #ffffff;
+  --color-border-subtle: #334155;
+  --color-border-success: #86efac;
+  --color-chart-1: #93c5fd;
+  --color-chart-2: #86efac;
+  --color-chart-3: #fcd34d;
+  --color-chart-4: #fca5a5;
+  --color-chart-5: #a78bfa;
+  --color-chart-6: #22d3ee;
+  --color-chart-7: #f472b6;
+  --color-chart-8: #9ca3af;
+  --color-feedback-danger-bg: #450a0a;
+  --color-feedback-danger-border: #b91c1c;
+  --color-feedback-danger-fg: #fca5a5;
+  --color-feedback-info-bg: #082f49;
+  --color-feedback-info-border: #0369a1;
+  --color-feedback-info-fg: #7dd3fc;
+  --color-feedback-success-bg: #052e16;
+  --color-feedback-success-border: #15803d;
+  --color-feedback-success-fg: #86efac;
+  --color-feedback-warning-bg: #451a03;
+  --color-feedback-warning-border: #b45309;
+  --color-feedback-warning-fg: #fcd34d;
+  --color-focus-ring: #93c5fd;
+  --color-focus-ring-offset: #020617;
+  --color-selection-bg: #1e3a8a;
+  --color-selection-fg: #dbeafe;
+  --color-skeleton-base: #1e293b;
+  --color-skeleton-highlight: #334155;
+  --color-surface-canvas: #020617;
+  --color-surface-default: #020617;
+  --color-surface-disabled: #1e293b;
+  --color-surface-inverse: #ffffff;
+  --color-surface-overlay: #0f172a;
+  --color-surface-raised: #0f172a;
+  --color-surface-selected: #172554;
+  --color-surface-subtle: #0f172a;
+  --color-text-danger: #fca5a5;
+  --color-text-default: #ffffff;
+  --color-text-disabled: #64748b;
+  --color-text-info: #7dd3fc;
+  --color-text-inverse: #020617;
+  --color-text-link: #93c5fd;
+  --color-text-muted: #cbd5e1;
+  --color-text-on-action: #020617;
+  --color-text-subtle: #e2e8f0;
+  --color-text-success: #86efac;
+  --color-text-warning: #fcd34d;
 }
 
 @layer base {
@@ -1176,7 +1300,7 @@
 </style>
 </head>
 <body>
-<header class="preview-bar"><div><strong>样式契约预览</strong><span class="ui-text-caption"> 由 _meta/_styles.yaml 生成</span></div><button class="ui-button ui-button--secondary ui-button--sm" id="theme-toggle" type="button">切换主题</button></header>
+<header class="preview-bar"><div><strong>样式契约预览</strong><span class="ui-text-caption"> 由 _meta/_styles.yaml 生成</span></div><button class="ui-button ui-button--secondary ui-button--sm" id="theme-toggle" type="button">主题：light</button></header>
 <main class="ui-page preview-main">
 <section class="preview-section"><h1 class="ui-text-display">Design styles</h1><p class="ui-text-body-sm" style="color: var(--color-text-muted); max-width: 60ch;">这一页由样式契约生成：颜色、排版、按钮、输入、表格、反馈、动效与无障碍要求都来自同一份令牌与配方。页面本身不写样式。</p></section>
 <section class="preview-section"><h2 class="ui-text-heading-2">语义颜色</h2><div class="swatch-grid">
@@ -1329,12 +1453,31 @@
 <div class="ui-pagination ui-pagination--default"><a href="#" aria-selected="true">1</a><a href="#">2</a></div>
 <div class="ui-section ui-section--footer" style="padding-inline: var(--spacing-page-x);"><span class="ui-text-caption" style="color: var(--color-text-muted);">共 32 条 · 第 1 页</span></div>
 </div></div></section>
-<section class="preview-section"><h2 class="ui-text-heading-2">无障碍对比度</h2><table class="ui-table ui-table--compact"><thead><tr><th>名称</th><th>类型</th><th>最低要求</th><th>dark</th><th>light</th></tr></thead><tbody><tr><td><code>body-on-canvas</code></td><td>text</td><td>4.5</td><td>18.41</td><td>17.06</td></tr><tr><td><code>body-on-surface</code></td><td>text</td><td>4.5</td><td>16.30</td><td>17.85</td></tr><tr><td><code>muted-on-surface</code></td><td>text</td><td>4.5</td><td>6.96</td><td>7.58</td></tr><tr><td><code>body-on-subtle</code></td><td>text</td><td>4.5</td><td>13.35</td><td>16.30</td></tr><tr><td><code>body-on-selected</code></td><td>text</td><td>4.5</td><td>13.41</td><td>16.40</td></tr><tr><td><code>subtle-on-surface</code></td><td>text</td><td>4.5</td><td>6.96</td><td>4.76</td></tr><tr><td><code>inverse-on-inverse</code></td><td>text</td><td>4.5</td><td>18.41</td><td>17.85</td></tr><tr><td><code>link-on-surface</code></td><td>text</td><td>4.5</td><td>7.02</td><td>6.70</td></tr><tr><td><code>primary-action</code></td><td>text</td><td>4.5</td><td>7.93</td><td>5.17</td></tr><tr><td><code>primary-action-hover</code></td><td>text</td><td>4.5</td><td>11.19</td><td>6.70</td></tr><tr><td><code>primary-action-active</code></td><td>text</td><td>4.5</td><td>14.20</td><td>8.72</td></tr><tr><td><code>secondary-action</code></td><td>text</td><td>4.5</td><td>13.35</td><td>16.30</td></tr><tr><td><code>secondary-action-hover</code></td><td>text</td><td>4.5</td><td>9.45</td><td>14.48</td></tr><tr><td><code>secondary-action-active</code></td><td>text</td><td>4.5</td><td>6.92</td><td>12.02</td></tr><tr><td><code>danger-action</code></td><td>text</td><td>4.5</td><td>4.83</td><td>4.83</td></tr><tr><td><code>danger-action-hover</code></td><td>text</td><td>4.5</td><td>6.47</td><td>6.47</td></tr><tr><td><code>danger-action-active</code></td><td>text</td><td>4.5</td><td>8.31</td><td>8.31</td></tr><tr><td><code>ghost-action</code></td><td>text</td><td>4.5</td><td>7.02</td><td>6.70</td></tr><tr><td><code>ghost-action-hover</code></td><td>text</td><td>4.5</td><td>5.75</td><td>6.12</td></tr><tr><td><code>success-alert</code></td><td>text</td><td>4.5</td><td>10.62</td><td>4.79</td></tr><tr><td><code>warning-alert</code></td><td>text</td><td>4.5</td><td>10.39</td><td>4.84</td></tr><tr><td><code>danger-alert</code></td><td>text</td><td>4.5</td><td>8.51</td><td>5.91</td></tr><tr><td><code>info-alert</code></td><td>text</td><td>4.5</td><td>8.32</td><td>5.57</td></tr><tr><td><code>border-strong</code></td><td>ui</td><td>3.0</td><td>3.75</td><td>4.76</td></tr><tr><td><code>focus-on-canvas</code></td><td>ui</td><td>3.0</td><td>7.93</td><td>4.94</td></tr><tr><td><code>focus-on-surface</code></td><td>ui</td><td>3.0</td><td>7.02</td><td>5.17</td></tr></tbody></table></section>
+<section class="preview-section"><h2 class="ui-text-heading-2">登录 / 详情 / 设置</h2><div class="row" style="align-items: stretch;"><div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">登录</h3><form class="ui-form ui-form--default" style="margin-top: var(--spacing-4);"><label class="ui-field ui-field--default"><span class="ui-text-label">邮箱</span><input class="ui-input" type="email" placeholder="you@example.com"></label><label class="ui-field ui-field--default"><span class="ui-text-label">密码</span><input class="ui-input" type="password" placeholder="••••••••"></label><label class="ui-field ui-field--inline"><input class="ui-checkbox" type="checkbox"><span class="ui-text-label">记住我</span></label><button class="ui-button ui-button--primary ui-button--md" type="button">登录</button></form><p class="ui-copy ui-copy--muted" style="margin-top: var(--spacing-3);">忘记密码？</p></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">账号详情</h3><div class="ui-detail ui-detail--default" style="margin-top: var(--spacing-4);"><div><span class="ui-text-label">邮箱</span><div class="ui-text-body-sm">admin@example.com</div></div><div><span class="ui-text-label">角色</span><span class="ui-render-badge">管理员</span></div><div><span class="ui-text-label">最近登录</span><span class="ui-render-relative_time">3 分钟前</span></div><div><span class="ui-text-label">状态</span><span class="ui-render-badge">启用</span></div></div><div class="row" style="margin-top: var(--spacing-4);"><button class="ui-button ui-button--primary ui-button--md" type="button">保存</button><button class="ui-button ui-button--secondary ui-button--md" type="button">取消</button></div></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">通知设置</h3><form class="ui-form ui-form--default" style="margin-top: var(--spacing-4);"><label class="ui-field ui-field--inline"><input class="ui-checkbox" type="checkbox" checked><span class="ui-text-label">邮件通知</span></label><label class="ui-field ui-field--inline"><input class="ui-checkbox" type="checkbox"><span class="ui-text-label">桌面通知</span></label><label class="ui-field ui-field--default"><span class="ui-text-label">语言</span><select class="ui-select"><option>简体中文</option><option>English</option></select></label><button class="ui-button ui-button--primary ui-button--md" type="button">保存设置</button></form></div>
+</div></section>
+<section class="preview-section"><h2 class="ui-text-heading-2">数据概览</h2><div class="row" style="align-items: stretch;"><div class="ui-section ui-section--card" style="flex: 1; min-width: 220px;"><span class="ui-text-caption" style="color: var(--color-text-muted);">本月新增</span><strong class="ui-text-display" style="display: block; margin-top: var(--spacing-2);">1,284</strong><span class="ui-render-badge" style="margin-top: var(--spacing-2);">+12%</span></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 220px;"><span class="ui-text-caption" style="color: var(--color-text-muted);">活跃账号</span><strong class="ui-text-display" style="display: block; margin-top: var(--spacing-2);">8,921</strong><span class="ui-render-badge" style="margin-top: var(--spacing-2);">+4.6%</span></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 220px;"><span class="ui-text-caption" style="color: var(--color-text-muted);">待处理</span><strong class="ui-text-display" style="display: block; margin-top: var(--spacing-2);">36</strong><span class="ui-render-badge" style="margin-top: var(--spacing-2);">需关注</span></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 220px;"><span class="ui-text-caption" style="color: var(--color-text-muted);">本月停用</span><strong class="ui-text-display" style="display: block; margin-top: var(--spacing-2);">12</strong><span class="ui-render-badge" style="margin-top: var(--spacing-2);">-2.1%</span></div>
+</div></section>
+<section class="preview-section"><h2 class="ui-text-heading-2">状态原型</h2><div class="row" style="align-items: stretch;"><div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">表单校验</h3><form class="ui-form ui-form--default" style="margin-top: var(--spacing-4);"><label class="ui-field ui-field--default"><span class="ui-text-label">邮箱</span><input class="ui-input" aria-invalid="true" value="not-an-email"></label><div class="ui-alert ui-alert--error">请输入有效的邮箱地址。</div><button class="ui-button ui-button--primary ui-button--md" type="button">保存</button></form></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">权限不足</h3><div class="ui-alert ui-alert--forbidden" style="margin-top: var(--spacing-4);">你没有查看该资源的权限，请联系管理员。</div><button class="ui-button ui-button--ghost ui-button--md" type="button" style="margin-top: var(--spacing-3);">返回列表</button></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">空态</h3><div class="ui-empty_state ui-empty_state--not_found" style="margin-top: var(--spacing-4);"><strong class="ui-text-heading-3">未找到记录</strong><span class="ui-text-body-sm">调整筛选条件后重试。</span><button class="ui-button ui-button--secondary ui-button--md" type="button">清除筛选</button></div></div>
+</div></section>
+<section class="preview-section"><h2 class="ui-text-heading-2">无障碍对比度</h2><table class="ui-table ui-table--compact"><thead><tr><th>名称</th><th>类型</th><th>最低要求</th><th>dark</th><th>high-contrast</th><th>high-contrast-dark</th><th>light</th></tr></thead><tbody><tr><td><code>body-on-canvas</code></td><td>text</td><td>4.5</td><td>18.41</td><td>20.17</td><td>20.17</td><td>17.06</td></tr><tr><td><code>body-on-surface</code></td><td>text</td><td>4.5</td><td>16.30</td><td>20.17</td><td>20.17</td><td>17.85</td></tr><tr><td><code>muted-on-surface</code></td><td>text</td><td>4.5</td><td>6.96</td><td>14.63</td><td>13.59</td><td>7.58</td></tr><tr><td><code>body-on-subtle</code></td><td>text</td><td>4.5</td><td>13.35</td><td>18.41</td><td>17.85</td><td>16.30</td></tr><tr><td><code>body-on-selected</code></td><td>text</td><td>4.5</td><td>13.41</td><td>16.53</td><td>14.69</td><td>16.40</td></tr><tr><td><code>subtle-on-surface</code></td><td>text</td><td>4.5</td><td>6.96</td><td>10.35</td><td>16.36</td><td>4.76</td></tr><tr><td><code>inverse-on-inverse</code></td><td>text</td><td>4.5</td><td>18.41</td><td>20.17</td><td>20.17</td><td>17.85</td></tr><tr><td><code>link-on-surface</code></td><td>text</td><td>4.5</td><td>7.02</td><td>8.72</td><td>11.19</td><td>6.70</td></tr><tr><td><code>primary-action</code></td><td>text</td><td>4.5</td><td>7.93</td><td>8.72</td><td>11.19</td><td>5.17</td></tr><tr><td><code>primary-action-hover</code></td><td>text</td><td>4.5</td><td>11.19</td><td>10.36</td><td>14.20</td><td>6.70</td></tr><tr><td><code>primary-action-active</code></td><td>text</td><td>4.5</td><td>14.20</td><td>14.69</td><td>16.53</td><td>8.72</td></tr><tr><td><code>secondary-action</code></td><td>text</td><td>4.5</td><td>13.35</td><td>16.36</td><td>14.63</td><td>16.30</td></tr><tr><td><code>secondary-action-hover</code></td><td>text</td><td>4.5</td><td>9.45</td><td>13.59</td><td>10.35</td><td>14.48</td></tr><tr><td><code>secondary-action-active</code></td><td>text</td><td>4.5</td><td>6.92</td><td>7.87</td><td>7.58</td><td>12.02</td></tr><tr><td><code>danger-action</code></td><td>text</td><td>4.5</td><td>4.83</td><td>10.02</td><td>8.31</td><td>4.83</td></tr><tr><td><code>danger-action-hover</code></td><td>text</td><td>4.5</td><td>6.47</td><td>16.14</td><td>6.47</td><td>6.47</td></tr><tr><td><code>danger-action-active</code></td><td>text</td><td>4.5</td><td>8.31</td><td>16.14</td><td>4.83</td><td>8.31</td></tr><tr><td><code>ghost-action</code></td><td>text</td><td>4.5</td><td>7.02</td><td>8.72</td><td>11.19</td><td>6.70</td></tr><tr><td><code>ghost-action-hover</code></td><td>text</td><td>4.5</td><td>5.75</td><td>7.96</td><td>9.90</td><td>6.12</td></tr><tr><td><code>success-alert</code></td><td>text</td><td>4.5</td><td>10.62</td><td>8.70</td><td>10.62</td><td>4.79</td></tr><tr><td><code>warning-alert</code></td><td>text</td><td>4.5</td><td>10.39</td><td>8.75</td><td>10.39</td><td>4.84</td></tr><tr><td><code>danger-alert</code></td><td>text</td><td>4.5</td><td>8.51</td><td>9.16</td><td>8.51</td><td>5.91</td></tr><tr><td><code>info-alert</code></td><td>text</td><td>4.5</td><td>8.32</td><td>8.87</td><td>8.32</td><td>5.57</td></tr><tr><td><code>border-strong</code></td><td>ui</td><td>3.0</td><td>3.75</td><td>20.17</td><td>20.17</td><td>4.76</td></tr><tr><td><code>focus-on-canvas</code></td><td>ui</td><td>3.0</td><td>7.93</td><td>8.72</td><td>11.19</td><td>4.94</td></tr><tr><td><code>focus-on-surface</code></td><td>ui</td><td>3.0</td><td>7.02</td><td>8.72</td><td>11.19</td><td>5.17</td></tr></tbody></table></section>
 </main>
 <script>
-document.getElementById('theme-toggle').addEventListener('click', function () {
-  var root = document.documentElement;
-  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+var themes = ["dark", "high-contrast", "high-contrast-dark", "light"];
+var toggle = document.getElementById('theme-toggle');
+var index = themes.indexOf(document.documentElement.dataset.theme);
+if (index < 0) index = 0;
+toggle.addEventListener('click', function () {
+  index = (index + 1) % themes.length;
+  var theme = themes[index];
+  document.documentElement.dataset.theme = theme;
+  toggle.textContent = '主题：' + theme;
 });
 </script>
 </body>

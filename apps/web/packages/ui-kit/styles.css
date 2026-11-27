@@ -1,2 +1,202 @@
 /* Tailwind v4 不会自动扫描 workspace 共享包；由包自己声明源码位置。 */
 @source "./src";
+
+/*
+ * 共享组件的行为层样式：只使用 _meta/_styles.yaml 生成的 CSS 变量。
+ * 视觉主体在 theme.css 的 ui-* recipe 中；这里仅处理 portal/定位等结构。
+ */
+@layer components {
+  .ui-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    background-color: var(--color-overlay-scrim);
+    animation: ui-dialog-fade-in var(--duration-base) var(--ease-standard);
+  }
+
+  .ui-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: var(--z-modal);
+    max-height: 85vh;
+    overflow-y: auto;
+    transform: translate(-50%, -50%);
+  }
+
+  .ui-dialog-close {
+    position: absolute;
+    top: var(--spacing-3);
+    right: var(--spacing-3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--size-control-sm);
+    min-height: var(--size-control-sm);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    font-size: var(--text-xl);
+    line-height: 1;
+  }
+
+  .ui-dialog-close:hover {
+    background-color: var(--color-surface-subtle);
+    color: var(--color-text-default);
+  }
+
+  .ui-dialog-close:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  @keyframes ui-dialog-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-dialog-overlay {
+      animation: none;
+    }
+  }
+
+  /* Select：trigger 复用 controls.select，弹出层是组件结构，仍只使用 token 变量。 */
+  .ui-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-2);
+  }
+
+  .ui-select-icon {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    line-height: 1;
+  }
+
+  .ui-select-content {
+    z-index: var(--z-popover);
+    min-width: 8rem;
+    max-height: 16rem;
+    overflow: auto;
+    padding: var(--spacing-1);
+    border: var(--border-width-1) solid var(--color-border-default);
+    border-radius: var(--radius-input);
+    background: var(--color-surface-overlay);
+    color: var(--color-text-default);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .ui-select-item {
+    display: flex;
+    align-items: center;
+    padding: var(--spacing-2) var(--spacing-3);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    outline: none;
+    user-select: none;
+  }
+
+  .ui-select-item[data-highlighted] {
+    background: var(--color-surface-selected);
+    color: var(--color-text-default);
+  }
+
+  .ui-select-item[data-disabled] {
+    color: var(--color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  /* Tabs：触发条与面板是组合组件，不进入页面 widget 注册表。 */
+  .ui-tabs-list {
+    display: flex;
+    gap: var(--spacing-1);
+    border-bottom: var(--border-width-1) solid var(--color-border-default);
+  }
+
+  .ui-tabs-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--spacing-2) var(--spacing-3);
+    border: 0;
+    border-bottom: var(--border-width-2) solid transparent;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+  }
+
+  .ui-tabs-trigger:hover {
+    color: var(--color-text-default);
+  }
+
+  .ui-tabs-trigger[data-state="active"] {
+    border-bottom-color: var(--color-action-primary-bg);
+    color: var(--color-text-default);
+  }
+
+  .ui-tabs-trigger:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  .ui-tabs-panel {
+    padding-top: var(--spacing-4);
+  }
+
+  .ui-table tbody tr[data-active="true"] {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: -2px;
+  }
+
+  /* Toast：轻提示视口与关闭按钮；主体 recipe 来自 recipes.toast。 */
+  .ui-toast-viewport {
+    position: fixed;
+    right: var(--spacing-4);
+    bottom: var(--spacing-4);
+    z-index: var(--z-toast);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2);
+    max-width: var(--size-container-toast);
+  }
+
+  .ui-toast {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-3);
+  }
+
+  .ui-toast-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    font-size: var(--text-lg);
+    line-height: 1;
+  }
+
+  .ui-toast-close:hover {
+    color: var(--color-text-default);
+  }
+
+  .ui-toast-close:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+}

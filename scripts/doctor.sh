@@ -34,7 +34,7 @@ make audit-types
 ./scripts/contract/validate.sh
 
 echo "== design styles =="
-if [[ ! -f apps/web/packages/design-tokens/theme.css || ! -f apps/web/packages/design-tokens/tokens.json ]]; then
+if [[ ! -f apps/web/packages/design-tokens/theme.css || ! -f apps/web/packages/design-tokens/design-tokens.json ]]; then
   echo "design style artifacts missing; run: make gen-styles"
   exit 1
 fi

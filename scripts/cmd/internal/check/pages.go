@@ -101,7 +101,7 @@ type widgetSpec struct {
 type widgetRegistryDoc struct {
 	ID            string       `yaml:"id"`
 	SchemaVersion int          `yaml:"schema_version"`
-	Tokens        string       `yaml:"tokens"`
+	Styles        string       `yaml:"styles"`
 	Widgets       []widgetSpec `yaml:"widgets"`
 }
 
@@ -183,10 +183,10 @@ func (c *Checker) loadWidgetRegistry() {
 	if doc.SchemaVersion != 1 {
 		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: schema_version must be 1")
 	}
-	if strings.TrimSpace(doc.Tokens) == "" {
-		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: tokens must not be empty")
-	} else if _, err := os.Stat(filepath.Join(c.root, doc.Tokens)); err != nil {
-		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: tokens %s does not exist", doc.Tokens)
+	if strings.TrimSpace(doc.Styles) == "" {
+		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: styles must not be empty")
+	} else if _, err := os.Stat(filepath.Join(c.root, doc.Styles)); err != nil {
+		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: styles %s does not exist", doc.Styles)
 	}
 	seen := map[string]bool{}
 	categories := map[string]bool{"layout": true, "input": true, "display": true, "action": true, "feedback": true, "navigation": true}

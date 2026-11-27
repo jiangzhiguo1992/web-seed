@@ -26,14 +26,19 @@ const props = withDefaults(
   defineProps<{
     intent?: 'default' | 'primary' | 'secondary' | 'danger' | 'ghost'
     size?: 'sm' | 'md' | 'lg'
+    type?: 'button' | 'submit' | 'reset'
     disabled?: boolean
   }>(),
-  { intent: 'primary', size: 'md', disabled: false },
+  { intent: 'primary', size: 'md', type: 'button', disabled: false },
 )
 </script>
 
 <template>
-  <button :class="button({ intent: props.intent, size: props.size })" :disabled="props.disabled">
+  <button
+    :class="button({ intent: props.intent, size: props.size })"
+    :type="props.type"
+    :disabled="props.disabled"
+  >
     <slot />
   </button>
 </template>

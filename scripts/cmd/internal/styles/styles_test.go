@@ -84,7 +84,7 @@ func TestBuildResolvesThemesAndRejectsPrimitiveAlias(t *testing.T) {
 	doc := &Doc{
 		ID:            "meta.styles",
 		SchemaVersion: 1,
-		Tokens: map[string]any{
+		Primitives: map[string]any{
 			"color": map[string]any{
 				"$type": "color",
 				"neutral": map[string]any{

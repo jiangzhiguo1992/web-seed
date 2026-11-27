@@ -25,7 +25,7 @@ type Doc struct {
 	SchemaVersion int                 `yaml:"schema_version"`
 	Summary       string              `yaml:"summary"`
 	Sources       []string            `yaml:"sources"`
-	Tokens        map[string]any      `yaml:"tokens"`
+	Primitives    map[string]any      `yaml:"primitives"`
 	Semantic      map[string]any      `yaml:"semantic"`
 	TextStyles    map[string]any      `yaml:"text_styles"`
 	Themes        map[string]any      `yaml:"themes"`
@@ -174,7 +174,7 @@ func Build(doc *Doc) (*Model, []Issue) {
 			flatten(node, path, semantic, typ)
 		}
 	}
-	flatten(doc.Tokens, "", false, "")
+	flatten(doc.Primitives, "", false, "")
 	flatten(doc.Semantic, "semantic", true, "")
 
 	// 引用解析：别名与环在 flatten 之后统一解析。

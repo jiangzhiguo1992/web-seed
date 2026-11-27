@@ -76,10 +76,10 @@
 | A1 | ~~oapi-codegen 跨文件 `$ref`~~ | 已规避：生成前先合并平台 `components` + 模块文件为单 spec | 已验证策略 |
 | A2 | 合并后的 spec 能被 oapi-codegen 与 openapi-typescript 同时消费 | 任一工具不兼容则需调整合并粒度 | P2 |
 | A3 | Tailwind `@source` 在被 `@import` 的包内 CSS 中仍生效 | 不生效则退回 app 内写相对路径 | P1 前端骨架 |
-| A4 | pnpm `-r build` 严格按拓扑先构建 tokens/ui | 否则 app 构建拿不到 theme.css | P1 |
+| A4 | `theme.css` 在 app 构建前已由 `make gen-styles` 生成 | 否则 app 构建拿不到 token 变量 | P1 |
 | A5 | `golang:1.27-alpine` / `node:26-alpine` 镜像 tag 可用 | 镜像构建失败 | P3 真实 Docker |
 
-> A3 / A4 已于 P1 实测通过：`apps/web/packages/ui-kit/styles.css` 的 `@source "./src"` 生效，`pnpm -r build` 先构建 tokens。
+> A3 / A4 已于 P1 实测通过：`apps/web/packages/ui-kit/styles.css` 的 `@source "./src"` 生效；`theme.css` 由 `make gen-styles` 生成后再构建 app。
 
 #### P1 仓库骨架
 
@@ -105,7 +105,7 @@
 - [ ] `data/enums/<module>.yaml` → Go 常量 + TS union + entity 整数映射
 - [ ] `platform/errors/*.yaml` + `platform/security/permissions.yaml` → 两端常量
 - [ ] `platform/config/env.json` → `.env.example`（`gen-env.sh`）
-- [x] `_meta/_styles.yaml` → CSS variables / tokens / 样式指南 / 预览（`make gen-styles`）
+- [x] `_meta/_styles.yaml` → CSS variables / design-tokens.json / 样式指南 / 预览（`make gen-styles`）
 - [ ] `capabilities/{lifecycles,events}/**` + `features/flows/**` → 生命周期常量 / 状态常量 + 断言 + 测试骨架
 - [ ] `features/**` → 路由表 + 页面骨架 + 类型
 - [ ] 结构化依赖 → 按需生成 graph；`lineage.md` → `docs/contracts/generated/lineage.md`
@@ -688,7 +688,7 @@ description: 新增 API 端点的完整流程
 | env schema | Go/TS 各写一个测试：代码注册的 key 集合 == schema key 集合 |
 | 错误码 | 生成常量 + lint 禁止裸字符串错误码 |
 | 权限点 | 生成常量 + lint 禁止裸字符串 |
-| design styles | `_meta/_styles.yaml` 生成 CSS 变量与组件类；checker 校验 token/引用/主题/配方/覆盖率/对比度；stylelint 禁止裸色值（P7） |
+| design styles | `_meta/_styles.yaml` 生成 CSS 变量与组件类；checker 校验 token/引用/主题/配方/覆盖率/对比度；`make lint-web-styles` 禁止实现层裸色值与任意 Tailwind 值 |
 | 埋点事件 | 生成 TS 类型，未登记事件编译失败 |
 | 页面契约 | widget 必须来自注册表；动作/字段/数据/状态绑定与 layout 穷尽放置；四态缺一即校验失败 |
 | 架构分层 | linter 本身 |

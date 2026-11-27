@@ -64,6 +64,7 @@ jobs:
           go vet ./...
           test -z "$(gofmt -l .)"
           go test ./...
+      - run: make lint-web-styles
 
   acceptance-seed:
     runs-on: ubuntu-latest

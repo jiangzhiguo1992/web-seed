@@ -1,18 +1,123 @@
 <script setup lang="ts">
-import { Button } from '@webseed/ui-kit'
+import { ref } from 'vue'
+import { Button, DataGrid, Dialog, Select, Table, Tabs, Toast, toast } from '@webseed/ui-kit'
+import type { SelectOption, TabItem, TableColumn, TableRow } from '@webseed/ui-kit'
+
+const open = ref(false)
+const role = ref('admin')
+const tab = ref('overview')
+const selected = ref<string[]>([])
+
+const roles: SelectOption[] = [
+  { value: 'admin', label: '管理员' },
+  { value: 'auditor', label: '审计员' },
+  { value: 'viewer', label: '只读' },
+]
+
+const tabs: TabItem[] = [
+  { value: 'overview', label: '概览' },
+  { value: 'members', label: '成员' },
+  { value: 'settings', label: '设置' },
+]
+
+const columns: TableColumn[] = [
+  { key: 'account', label: '账号' },
+  { key: 'role', label: '角色' },
+  { key: 'status', label: '状态' },
+  { key: 'updated', label: '更新时间', align: 'right' },
+]
+
+const rows: TableRow[] = [
+  { id: '1', account: 'admin', role: '管理员', status: '启用', updated: '2026-11-27' },
+  { id: '2', account: 'auditor', role: '审计员', status: '停用', updated: '2026-11-26' },
+]
 </script>
 
 <template>
   <main class="ui-page p-8">
-    <h1 class="ui-text-heading-1">web-seed admin</h1>
-    <p class="ui-text-body-sm text-text-muted mt-2">
-      管理端骨架：路由、布局、共享 UI 与设计样式契约已就位。
-    </p>
-    <div class="mt-4 flex flex-wrap gap-2">
-      <Button intent="primary">Primary</Button>
-      <Button intent="secondary">Secondary</Button>
-      <Button intent="ghost">Ghost</Button>
-      <Button intent="danger" disabled>Disabled</Button>
-    </div>
+    <header class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="ui-text-heading-1">web-seed admin</h1>
+        <p class="ui-text-body-sm text-text-muted mt-2">
+          管理端骨架：组件行为来自 Reka UI，视觉来自样式契约。
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <Button intent="primary">Primary</Button>
+        <Button intent="secondary">Secondary</Button>
+        <Button intent="ghost">Ghost</Button>
+        <Button intent="danger" disabled>Disabled</Button>
+      </div>
+    </header>
+
+    <section class="ui-section ui-section--card mt-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="ui-text-heading-2">账号列表</h2>
+        <Dialog v-model:open="open" title="确认操作" description="此操作会立即生效，请确认。">
+          <template #trigger>
+            <Button intent="primary">打开对话框</Button>
+          </template>
+          <p class="ui-text-body-sm">对话框内容由 Reka UI 管理焦点与关闭行为。</p>
+          <template #footer>
+            <Button intent="secondary" @click="open = false">取消</Button>
+            <Button intent="danger" @click="open = false">确认</Button>
+          </template>
+        </Dialog>
+      </div>
+      <Table
+        class="mt-4"
+        :columns="columns"
+        :rows="rows"
+        row-key="id"
+        caption="账号列表"
+      >
+        <template #cell-status="{ value }">
+          <span class="ui-render-badge">{{ value }}</span>
+        </template>
+      </Table>
+    </section>
+
+    <section class="ui-section ui-section--card mt-6">
+      <h2 class="ui-text-heading-2">数据选择</h2>
+      <p class="ui-text-body-sm text-text-muted mt-2">DataGrid 使用 grid 语义和 aria-selected；Table 保持只读。</p>
+      <DataGrid
+        v-model:selectedKeys="selected"
+        class="mt-4"
+        :columns="columns"
+        :rows="rows"
+        row-key="id"
+        label="可选账号"
+        caption="可选账号"
+      >
+        <template #cell-status="{ value }">
+          <span class="ui-render-badge">{{ value }}</span>
+        </template>
+      </DataGrid>
+      <p class="ui-text-body-sm text-text-muted mt-2">已选择 {{ selected.length }} 项</p>
+    </section>
+
+    <section class="ui-section ui-section--card mt-6">
+      <h2 class="ui-text-heading-2">交互组件</h2>
+      <div class="mt-4 flex flex-wrap items-end gap-4">
+        <div class="min-w-48">
+          <span class="ui-text-label">角色</span>
+          <Select v-model="role" :options="roles" label="角色" class="mt-2" />
+        </div>
+        <Button intent="secondary" @click="toast('已保存', 'success')">显示提示</Button>
+      </div>
+      <Tabs v-model="tab" :tabs="tabs" label="账号视图" class="mt-6">
+        <template #panel-overview>
+          <p class="ui-text-body-sm text-text-muted">当前视图：overview</p>
+        </template>
+        <template #panel-members>
+          <p class="ui-text-body-sm text-text-muted">当前视图：members</p>
+        </template>
+        <template #panel-settings>
+          <p class="ui-text-body-sm text-text-muted">当前视图：settings</p>
+        </template>
+      </Tabs>
+    </section>
+
+    <Toast />
   </main>
 </template>

@@ -87,7 +87,7 @@ web-seed/
 │       └── packages/            [C] 前端共享包
 │           ├── api-client/      [C] 契约生成的客户端（P2 填充）
 │           ├── ui-kit/          [C] primitives（Button、cn、styles）
-│           ├── design-tokens/   [C] _meta/_styles.yaml → theme.css / tokens.json（make gen-styles）
+│           ├── design-tokens/   [C] _meta/_styles.yaml → theme.css / design-tokens.json（make gen-styles）
 │           ├── tsconfig/        [C] 共享 TS 配置
 │           └── eslint-config/   [P] ESLint flat config（P7 接入）
 │
@@ -138,7 +138,7 @@ web-seed/
 
 ```bash
 pnpm install          # 安装前端 workspace 依赖
-make build            # 构建 Go + 前端（先构建 tokens，再构建 app）
+make build            # 构建 Go + 前端（design tokens 由 make gen-styles 生成）
 make lint             # go vet + gofmt + vue-tsc
 make doctor           # 仓库健康检查
 ```
@@ -173,11 +173,13 @@ make build-web        # apps/web/admin/dist
 |---|---|
 | `make help` | 列出全部目标 |
 | `make build` | 构建 Go + 前端 |
-| `make lint` | 静态检查 |
-| `make test` | 运行测试（P1 仅 Go） |
+| `make lint` | 静态检查（Go + 前端类型 + 样式扫描） |
+| `make test` | 运行测试（Go + 契约工具） |
+| `make test-web` | Playwright 组件验收（Table / Dialog；默认需 chromium，或设 `PLAYWRIGHT_CHANNEL=chrome`） |
+| `make lint-web-styles` | 禁止 Vue/TS/CSS 中的裸色值与任意 Tailwind 值 |
 | `make gen` | 重新生成全部契约产物 |
 | `make gen-openapi` / `gen-db` / `gen-graph` / `gen-client` | 分项生成（P2） |
-| `make gen-styles` / `gen-styles-check` | 样式契约 → `theme.css` / `tokens.json` / 样式指南 / 预览；校验生成物 |
+| `make gen-styles` / `gen-styles-check` | 样式契约 → `theme.css` / `design-tokens.json` / 样式指南 / 预览；校验生成物 |
 | `make contract-new type=data.tables name=note` | 从 `_meta` 生成契约骨架 |
 | `make contract-check` | 校验契约结构、ID、约束/索引、`used_by`、`owner_module` 写归属、`persistence.queries`（data.tables / data.enums 试点） |
 | `make check-index` | 校验 `index.yaml` 全类型登记及 renderer/targets ID 一致 |

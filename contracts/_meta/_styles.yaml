@@ -1,16 +1,17 @@
-# 样式契约：三层令牌 + 组件配方 + 可计算的无障碍闸门。
+# 样式契约：primitive tokens + semantic 角色 + 组件配方 + 可计算的无障碍闸门。
 #
 # 层级（单向）：primitive -> semantic -> recipe -> page(widget+variant)。
-# - 色值只允许出现在 tokens.color.*；semantic 与 recipe 的颜色必须引用 semantic.color.*。
+# - 色值只允许出现在 primitives.color.*；semantic 与 recipe 的颜色必须引用 semantic.color.*。
 # - 页面契约不写样式；页面只选 _widgets.yaml 的 widget 与 variant。
 # - 组件内部结构用 recipes.*.parts 表达；字段展示模式用 field_renders 表达。
-# - 生成物：apps/web/packages/design-tokens/{theme.css,tokens.json}、
+# - 生成物：apps/web/packages/design-tokens/{theme.css,design-tokens.json}、
 #   docs/contracts/generated/{styles.md,style-preview.html}。
-# - 令牌语法与 DTCG（W3C Design Tokens）兼容：$type / $value / $description。
+# - 语法与 DTCG（W3C Design Tokens）兼容：$type / $value / $description。
+# - 术语：design token（设计令牌）是设计系统术语，与 auth token（登录令牌）无关。
 
 id: meta.styles
 schema_version: 1
-summary: "前端设计样式契约：原始令牌、语义角色、主题、组件配方、输入控件与无障碍约束。"
+summary: "前端设计样式契约：原始值（primitive tokens）、语义角色、主题、组件配方、输入控件与无障碍约束。"
 
 sources:
   - "W3C Design Tokens Community Group: $type / $value / alias 语法"
@@ -20,7 +21,7 @@ sources:
   - "Ant Design: seed / map / alias token 分层与组件 token"
   - "shadcn/ui + Tailwind CSS v4: CSS 变量驱动的组件配方"
 
-tokens:
+primitives:
   color:
     $type: color
     $description: "原始色板；唯一允许出现十六进制色值的地方。"
@@ -190,42 +191,23 @@ tokens:
     field-gap: { $value: "6px" }
     inline: { $value: "8px" }
     stack-sm: { $value: "8px" }
-    stack-md: { $value: "16px" }
 
   size:
     $type: dimension
-    $description: "控件、图标、容器与骨架尺寸。"
+    $description: "控件、容器与骨架尺寸。"
     full: { $value: "100%" }
     control:
       xs: { $value: "24px" }
       sm: { $value: "28px" }
       md: { $value: "32px" }
       lg: { $value: "40px" }
-      xl: { $value: "48px" }
     target:
       min: { $value: "24px" }
-    icon:
-      xs: { $value: "12px" }
-      sm: { $value: "16px" }
-      md: { $value: "20px" }
-      lg: { $value: "24px" }
-      xl: { $value: "32px" }
-    avatar:
-      sm: { $value: "24px" }
-      md: { $value: "32px" }
-      lg: { $value: "40px" }
-    row:
-      sm: { $value: "40px" }
-      md: { $value: "48px" }
-      lg: { $value: "56px" }
     container:
       form: { $value: "480px" }
       toast: { $value: "360px" }
       dialog: { $value: "560px" }
-      wide: { $value: "1200px" }
-      page: { $value: "1440px" }
     sidebar: { $value: "240px" }
-    topbar: { $value: "56px" }
     textarea:
       min: { $value: "96px" }
     skeleton:
@@ -282,13 +264,11 @@ tokens:
       base: { $value: "150ms" }
       moderate: { $value: "200ms" }
       slow: { $value: "300ms" }
-      slower: { $value: "500ms" }
     easing:
       $type: cubicBezier
       standard: { $value: [0.2, 0, 0, 1] }
       decelerate: { $value: [0, 0, 0.2, 1] }
       accelerate: { $value: [0.4, 0, 1, 1] }
-      emphasized: { $value: [0.34, 1.56, 0.64, 1] }
       linear: { $value: [0, 0, 1, 1] }
 
   breakpoint:
@@ -316,10 +296,6 @@ tokens:
     $type: number
     $description: "透明度语义值。"
     disabled: { $value: 0.5 }
-    muted: { $value: 0.7 }
-    overlay: { $value: 0.4 }
-    ghost: { $value: 0.08 }
-    loading: { $value: 0.6 }
 
   focus:
     $type: dimension
@@ -564,6 +540,152 @@ themes:
       semantic.color.chart.2: "{color.green.400}"
       semantic.color.chart.3: "{color.amber.400}"
       semantic.color.chart.4: "{color.red.400}"
+      semantic.color.chart.5: "{color.violet.400}"
+      semantic.color.chart.6: "{color.cyan.400}"
+      semantic.color.chart.7: "{color.pink.400}"
+      semantic.color.chart.8: "{color.gray.400}"
+  high-contrast:
+    $description: "高对比度亮色主题；正文、焦点与边框使用更深色阶，适合低视力与强光环境。"
+    overrides:
+      semantic.color.surface.canvas: "{color.neutral.0}"
+      semantic.color.surface.default: "{color.neutral.0}"
+      semantic.color.surface.subtle: "{color.neutral.100}"
+      semantic.color.surface.raised: "{color.neutral.0}"
+      semantic.color.surface.overlay: "{color.neutral.0}"
+      semantic.color.surface.inverse: "{color.neutral.950}"
+      semantic.color.surface.selected: "{color.brand.100}"
+      semantic.color.surface.disabled: "{color.neutral.200}"
+      semantic.color.text.default: "{color.neutral.950}"
+      semantic.color.text.muted: "{color.neutral.800}"
+      semantic.color.text.subtle: "{color.neutral.700}"
+      semantic.color.text.inverse: "{color.neutral.0}"
+      semantic.color.text.link: "{color.brand.800}"
+      semantic.color.text.disabled: "{color.neutral.600}"
+      semantic.color.text.on-action: "{color.neutral.0}"
+      semantic.color.text.success: "{color.green.900}"
+      semantic.color.text.warning: "{color.amber.900}"
+      semantic.color.text.danger: "{color.red.900}"
+      semantic.color.text.info: "{color.sky.900}"
+      semantic.color.border.default: "{color.neutral.950}"
+      semantic.color.border.strong: "{color.neutral.950}"
+      semantic.color.border.subtle: "{color.neutral.500}"
+      semantic.color.border.focus: "{color.brand.800}"
+      semantic.color.border.danger: "{color.red.900}"
+      semantic.color.border.success: "{color.green.900}"
+      semantic.color.action.primary.bg: "{color.brand.800}"
+      semantic.color.action.primary.bg-hover: "{color.brand.900}"
+      semantic.color.action.primary.bg-active: "{color.brand.950}"
+      semantic.color.action.primary.fg: "{color.neutral.0}"
+      semantic.color.action.primary.border: "{color.brand.800}"
+      semantic.color.action.secondary.bg: "{color.neutral.200}"
+      semantic.color.action.secondary.bg-hover: "{color.neutral.300}"
+      semantic.color.action.secondary.bg-active: "{color.neutral.400}"
+      semantic.color.action.secondary.fg: "{color.neutral.950}"
+      semantic.color.action.secondary.border: "{color.neutral.950}"
+      semantic.color.action.danger.bg: "{color.red.900}"
+      semantic.color.action.danger.bg-hover: "{color.red.950}"
+      semantic.color.action.danger.bg-active: "{color.red.950}"
+      semantic.color.action.danger.fg: "{color.neutral.0}"
+      semantic.color.action.danger.border: "{color.red.900}"
+      semantic.color.action.ghost.fg: "{color.brand.800}"
+      semantic.color.action.disabled.bg: "{color.neutral.200}"
+      semantic.color.action.disabled.fg: "{color.neutral.600}"
+      semantic.color.action.disabled.border: "{color.neutral.500}"
+      semantic.color.feedback.success.bg: "{color.green.50}"
+      semantic.color.feedback.success.fg: "{color.green.900}"
+      semantic.color.feedback.success.border: "{color.green.700}"
+      semantic.color.feedback.warning.bg: "{color.amber.50}"
+      semantic.color.feedback.warning.fg: "{color.amber.900}"
+      semantic.color.feedback.warning.border: "{color.amber.700}"
+      semantic.color.feedback.danger.bg: "{color.red.50}"
+      semantic.color.feedback.danger.fg: "{color.red.900}"
+      semantic.color.feedback.danger.border: "{color.red.700}"
+      semantic.color.feedback.info.bg: "{color.sky.50}"
+      semantic.color.feedback.info.fg: "{color.sky.900}"
+      semantic.color.feedback.info.border: "{color.sky.700}"
+      semantic.color.focus.ring: "{color.brand.800}"
+      semantic.color.focus.ring-offset: "{color.neutral.0}"
+      semantic.color.skeleton.base: "{color.neutral.300}"
+      semantic.color.skeleton.highlight: "{color.neutral.200}"
+      semantic.color.selection.bg: "{color.brand.200}"
+      semantic.color.selection.fg: "{color.brand.950}"
+      semantic.color.chart.1: "{color.brand.800}"
+      semantic.color.chart.2: "{color.green.900}"
+      semantic.color.chart.3: "{color.amber.900}"
+      semantic.color.chart.4: "{color.red.900}"
+      semantic.color.chart.5: "{color.violet.600}"
+      semantic.color.chart.6: "{color.cyan.600}"
+      semantic.color.chart.7: "{color.pink.600}"
+      semantic.color.chart.8: "{color.gray.600}"
+  high-contrast-dark:
+    $description: "高对比度暗色主题；黑底、高亮文字与白色边框，适合低视力与暗光环境。"
+    overrides:
+      semantic.color.surface.canvas: "{color.neutral.950}"
+      semantic.color.surface.default: "{color.neutral.950}"
+      semantic.color.surface.subtle: "{color.neutral.900}"
+      semantic.color.surface.raised: "{color.neutral.900}"
+      semantic.color.surface.overlay: "{color.neutral.900}"
+      semantic.color.surface.inverse: "{color.neutral.0}"
+      semantic.color.surface.selected: "{color.brand.950}"
+      semantic.color.surface.disabled: "{color.neutral.800}"
+      semantic.color.text.default: "{color.neutral.0}"
+      semantic.color.text.muted: "{color.neutral.300}"
+      semantic.color.text.subtle: "{color.neutral.200}"
+      semantic.color.text.inverse: "{color.neutral.950}"
+      semantic.color.text.link: "{color.brand.300}"
+      semantic.color.text.disabled: "{color.neutral.500}"
+      semantic.color.text.on-action: "{color.neutral.950}"
+      semantic.color.text.success: "{color.green.300}"
+      semantic.color.text.warning: "{color.amber.300}"
+      semantic.color.text.danger: "{color.red.300}"
+      semantic.color.text.info: "{color.sky.300}"
+      semantic.color.border.default: "{color.neutral.300}"
+      semantic.color.border.strong: "{color.neutral.0}"
+      semantic.color.border.subtle: "{color.neutral.700}"
+      semantic.color.border.focus: "{color.brand.300}"
+      semantic.color.border.danger: "{color.red.300}"
+      semantic.color.border.success: "{color.green.300}"
+      semantic.color.action.primary.bg: "{color.brand.300}"
+      semantic.color.action.primary.bg-hover: "{color.brand.200}"
+      semantic.color.action.primary.bg-active: "{color.brand.100}"
+      semantic.color.action.primary.fg: "{color.neutral.950}"
+      semantic.color.action.primary.border: "{color.brand.300}"
+      semantic.color.action.secondary.bg: "{color.neutral.800}"
+      semantic.color.action.secondary.bg-hover: "{color.neutral.700}"
+      semantic.color.action.secondary.bg-active: "{color.neutral.600}"
+      semantic.color.action.secondary.fg: "{color.neutral.0}"
+      semantic.color.action.secondary.border: "{color.neutral.0}"
+      semantic.color.action.danger.bg: "{color.red.800}"
+      semantic.color.action.danger.bg-hover: "{color.red.700}"
+      semantic.color.action.danger.bg-active: "{color.red.600}"
+      semantic.color.action.danger.fg: "{color.neutral.0}"
+      semantic.color.action.danger.border: "{color.red.800}"
+      semantic.color.action.ghost.fg: "{color.brand.300}"
+      semantic.color.action.disabled.bg: "{color.neutral.800}"
+      semantic.color.action.disabled.fg: "{color.neutral.500}"
+      semantic.color.action.disabled.border: "{color.neutral.600}"
+      semantic.color.feedback.success.bg: "{color.green.950}"
+      semantic.color.feedback.success.fg: "{color.green.300}"
+      semantic.color.feedback.success.border: "{color.green.700}"
+      semantic.color.feedback.warning.bg: "{color.amber.950}"
+      semantic.color.feedback.warning.fg: "{color.amber.300}"
+      semantic.color.feedback.warning.border: "{color.amber.700}"
+      semantic.color.feedback.danger.bg: "{color.red.950}"
+      semantic.color.feedback.danger.fg: "{color.red.300}"
+      semantic.color.feedback.danger.border: "{color.red.700}"
+      semantic.color.feedback.info.bg: "{color.sky.950}"
+      semantic.color.feedback.info.fg: "{color.sky.300}"
+      semantic.color.feedback.info.border: "{color.sky.700}"
+      semantic.color.focus.ring: "{color.brand.300}"
+      semantic.color.focus.ring-offset: "{color.neutral.950}"
+      semantic.color.skeleton.base: "{color.neutral.800}"
+      semantic.color.skeleton.highlight: "{color.neutral.700}"
+      semantic.color.selection.bg: "{color.brand.900}"
+      semantic.color.selection.fg: "{color.brand.100}"
+      semantic.color.chart.1: "{color.brand.300}"
+      semantic.color.chart.2: "{color.green.300}"
+      semantic.color.chart.3: "{color.amber.300}"
+      semantic.color.chart.4: "{color.red.300}"
       semantic.color.chart.5: "{color.violet.400}"
       semantic.color.chart.6: "{color.cyan.400}"
       semantic.color.chart.7: "{color.pink.400}"
@@ -851,7 +973,7 @@ recipes:
     variants:
       default:
         $description: "默认页面。"
-        tokens: { }
+        properties: { }
   section:
     $description: "区块容器；card/header/toolbar/aside/footer 是页面骨架的语义变体。"
     widget: section
@@ -863,10 +985,10 @@ recipes:
     variants:
       default:
         $description: "无装饰区块。"
-        tokens: { }
+        properties: { }
       card:
         $description: "卡片区块。"
-        tokens:
+        properties:
           background: "{semantic.color.surface.default}"
           border-color: "{semantic.color.border.default}"
           border-width: "{border.width.1}"
@@ -877,14 +999,14 @@ recipes:
           shadow: "{shadow.sm}"
       header:
         $description: "页面头部。"
-        tokens:
+        properties:
           background: "{semantic.color.surface.default}"
           padding-y: "{space.3}"
           border-bottom-width: "{border.width.1}"
           border-bottom-color: "{semantic.color.border.default}"
       toolbar:
         $description: "工具条。"
-        tokens:
+        properties:
           display: flex
           align-items: center
           gap: "{space.2}"
@@ -892,7 +1014,7 @@ recipes:
           background: "{semantic.color.surface.default}"
       aside:
         $description: "侧边栏。"
-        tokens:
+        properties:
           background: "{semantic.color.surface.default}"
           border-right-width: "{border.width.1}"
           border-right-color: "{semantic.color.border.default}"
@@ -900,7 +1022,7 @@ recipes:
           width: "{size.sidebar}"
       footer:
         $description: "页脚。"
-        tokens:
+        properties:
           padding-y: "{space.3}"
           border-top-width: "{border.width.1}"
           border-top-color: "{semantic.color.border.default}"
@@ -915,17 +1037,17 @@ recipes:
     variants:
       default:
         $description: "页面内表单。"
-        tokens: { }
+        properties: { }
       inline:
         $description: "行内表单。"
-        tokens:
+        properties:
           display: flex
           align-items: flex-end
           gap: "{space.2}"
           max-width: "{size.full}"
       dialog:
         $description: "对话框内表单。"
-        tokens:
+        properties:
           gap: "{space.2}"
           max-width: "{size.full}"
   field:
@@ -939,10 +1061,10 @@ recipes:
     variants:
       default:
         $description: "堆叠字段。"
-        tokens: { }
+        properties: { }
       inline:
         $description: "标签与控件同行。"
-        tokens:
+        properties:
           display: flex
           align-items: center
           gap: "{space.inline}"
@@ -970,10 +1092,10 @@ recipes:
     variants:
       default:
         $description: "标准表格。"
-        tokens: { }
+        properties: { }
       compact:
         $description: "紧凑表格。"
-        tokens:
+        properties:
           font-size: "{font.size.xs}"
     parts:
       header:
@@ -992,7 +1114,7 @@ recipes:
           border-bottom-width: "{border.width.1}"
           border-bottom-color: "{semantic.color.border.default}"
       row:
-        $description: "数据行；hover 与选中是行级状态，不是整表状态。"
+        $description: "数据行；hover 与 selected 是行级状态，selected 仅用于 DataGrid 的 grid 选择模型。"
         selector: "tbody tr"
         states:
           hover:
@@ -1011,10 +1133,10 @@ recipes:
     variants:
       default:
         $description: "无装饰详情。"
-        tokens: { }
+        properties: { }
       card:
         $description: "卡片详情。"
-        tokens:
+        properties:
           background: "{semantic.color.surface.default}"
           border-color: "{semantic.color.border.default}"
           border-width: "{border.width.1}"
@@ -1077,7 +1199,7 @@ recipes:
     variants:
       default:
         $description: "中性按钮。"
-        tokens:
+        properties:
           background: "{semantic.color.surface.default}"
           foreground: "{semantic.color.text.default}"
           border-color: "{semantic.color.border.default}"
@@ -1088,7 +1210,7 @@ recipes:
             background: "{semantic.color.surface.selected}"
       primary:
         $description: "主操作按钮。"
-        tokens:
+        properties:
           background: "{semantic.color.action.primary.bg}"
           foreground: "{semantic.color.action.primary.fg}"
           border-color: "{semantic.color.action.primary.border}"
@@ -1099,7 +1221,7 @@ recipes:
             background: "{semantic.color.action.primary.bg-active}"
       secondary:
         $description: "次操作按钮。"
-        tokens:
+        properties:
           background: "{semantic.color.action.secondary.bg}"
           foreground: "{semantic.color.action.secondary.fg}"
           border-color: "{semantic.color.action.secondary.border}"
@@ -1110,7 +1232,7 @@ recipes:
             background: "{semantic.color.action.secondary.bg-active}"
       danger:
         $description: "危险操作按钮。"
-        tokens:
+        properties:
           background: "{semantic.color.action.danger.bg}"
           foreground: "{semantic.color.action.danger.fg}"
           border-color: "{semantic.color.action.danger.border}"
@@ -1121,7 +1243,7 @@ recipes:
             background: "{semantic.color.action.danger.bg-active}"
       ghost:
         $description: "无背景按钮。"
-        tokens:
+        properties:
           background: "{semantic.color.action.ghost.bg}"
           foreground: "{semantic.color.action.ghost.fg}"
           border-color: "{semantic.color.action.ghost.border}"
@@ -1142,7 +1264,7 @@ recipes:
     variants:
       default:
         $description: "默认筛选条。"
-        tokens: { }
+        properties: { }
   pagination:
     $description: "分页器。"
     widget: pagination
@@ -1165,7 +1287,7 @@ recipes:
     variants:
       default:
         $description: "默认分页器。"
-        tokens: { }
+        properties: { }
     parts:
       item:
         $description: "页码项；selected 对应当前页。"
@@ -1204,11 +1326,11 @@ recipes:
     variants:
       default:
         $description: "正文文案。"
-        tokens:
+        properties:
           foreground: "{semantic.color.text.default}"
       muted:
         $description: "弱化文案。"
-        tokens:
+        properties:
           foreground: "{semantic.color.text.muted}"
   dialog:
     $description: "对话框容器。"
@@ -1229,10 +1351,10 @@ recipes:
     variants:
       default:
         $description: "标准对话框。"
-        tokens: { }
+        properties: { }
       modal:
         $description: "模态对话框。"
-        tokens:
+        properties:
           shadow: "{shadow.xl}"
     parts:
       header:
@@ -1267,16 +1389,16 @@ recipes:
     variants:
       default:
         $description: "普通提示。"
-        tokens: { }
+        properties: { }
       success:
         $description: "成功提示。"
-        tokens:
+        properties:
           background: "{semantic.color.feedback.success.bg}"
           foreground: "{semantic.color.feedback.success.fg}"
           border-color: "{semantic.color.feedback.success.border}"
       error:
         $description: "错误提示。"
-        tokens:
+        properties:
           background: "{semantic.color.feedback.danger.bg}"
           foreground: "{semantic.color.feedback.danger.fg}"
           border-color: "{semantic.color.feedback.danger.border}"
@@ -1298,22 +1420,22 @@ recipes:
     variants:
       default:
         $description: "普通提示。"
-        tokens: { }
+        properties: { }
       info:
         $description: "信息提示。"
-        tokens:
+        properties:
           background: "{semantic.color.feedback.info.bg}"
           foreground: "{semantic.color.feedback.info.fg}"
           border-color: "{semantic.color.feedback.info.border}"
       error:
         $description: "错误提示。"
-        tokens:
+        properties:
           background: "{semantic.color.feedback.danger.bg}"
           foreground: "{semantic.color.feedback.danger.fg}"
           border-color: "{semantic.color.feedback.danger.border}"
       forbidden:
         $description: "权限不足提示。"
-        tokens:
+        properties:
           background: "{semantic.color.feedback.warning.bg}"
           foreground: "{semantic.color.feedback.warning.fg}"
           border-color: "{semantic.color.feedback.warning.border}"
@@ -1327,21 +1449,21 @@ recipes:
     variants:
       default:
         $description: "单行骨架。"
-        tokens:
+        properties:
           height: "{size.control.md}"
       table:
         $description: "表格骨架。"
-        tokens:
+        properties:
           height: "{size.skeleton.row}"
           radius: "{radius.sm}"
       detail:
         $description: "详情骨架。"
-        tokens:
+        properties:
           height: "{size.skeleton.block}"
           radius: "{radius.sm}"
       button:
         $description: "按钮骨架。"
-        tokens:
+        properties:
           height: "{size.control.md}"
           width: "{size.skeleton.button}"
   empty_state:
@@ -1360,10 +1482,10 @@ recipes:
     variants:
       default:
         $description: "空数据。"
-        tokens: { }
+        properties: { }
       not_found:
         $description: "未找到。"
-        tokens: { }
+        properties: { }
 
 a11y:
   $description: "可计算的无障碍闸门；checker 会按每个主题重算，不信任手写结论。"
@@ -1510,7 +1632,7 @@ a11y:
 
 rules:
   - id: style-registry
-    text: "id 必须是 meta.styles，schema_version 必须是 1；tokens/semantic/text_styles/themes/controls/field_renders/recipes/a11y/rules/sources 必须存在；token、recipe、control、theme 名称不得重复"
+    text: "id 必须是 meta.styles，schema_version 必须是 1；primitives/semantic/text_styles/themes/controls/field_renders/recipes/a11y/rules/sources 必须存在；token、recipe、control、theme 名称不得重复"
     implemented_by: [style-registry]
   - id: style-token
     text: "token 路径必须是点分隔的小写名称；叶子必须有 $type（可继承）且 $value 必须符合该类型的值域；只允许 $type/$value/$description"
@@ -1522,7 +1644,7 @@ rules:
     text: "themes.default 必须存在且指向已声明主题；每个主题必须有 overrides；覆盖键必须是已存在的 semantic.color token；覆盖值必须是引用"
     implemented_by: [style-theme]
   - id: style-recipe
-    text: "recipe 必须有 widget/$description/variants；variant 必须有 tokens；属性键必须在属性词汇表内；interactive recipe 必须覆盖 required_states；size/state 名称不得重复"
+    text: "recipe 必须有 widget/$description/variants；variant 必须有 properties；属性键必须在属性词汇表内；interactive recipe 必须覆盖 required_states；size/state 名称不得重复"
     implemented_by: [style-recipe]
   - id: style-part
     text: "recipe parts 必须有 $description/selector，可选 base/states；selector 必须是无 {}、;、@ 的简单后代选择器；part 名称不得重复"

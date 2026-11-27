@@ -56,6 +56,37 @@ func TestPreviewShowsSelectedPaginationAndDialogParts(t *testing.T) {
 	}
 }
 
+func TestThemeCSSIncludesHighContrast(t *testing.T) {
+	css := themeCSS(loadRealModel(t))
+	for _, want := range []string{
+		`[data-theme="high-contrast"]`,
+		`--color-surface-canvas: #ffffff`,
+		`--color-action-primary-bg: #1e40af`,
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("generated CSS is missing %q", want)
+		}
+	}
+}
+
+func TestPreviewCyclesThemesAndShowsPrototypes(t *testing.T) {
+	html := previewHTML(loadRealModel(t))
+	for _, want := range []string{
+		`var themes = ["dark", "high-contrast", "high-contrast-dark", "light"]`,
+		`登录 / 详情 / 设置`,
+		`账号详情`,
+		`通知设置`,
+		`状态原型`,
+		`数据概览`,
+		`表单校验`,
+		`权限不足`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("preview is missing %q", want)
+		}
+	}
+}
+
 func TestGeneratedFilesExist(t *testing.T) {
 	root, err := filepath.Abs("../../..")
 	if err != nil {
@@ -63,7 +94,7 @@ func TestGeneratedFilesExist(t *testing.T) {
 	}
 	for _, rel := range []string{
 		"apps/web/packages/design-tokens/theme.css",
-		"apps/web/packages/design-tokens/tokens.json",
+		"apps/web/packages/design-tokens/design-tokens.json",
 		"docs/contracts/generated/styles.md",
 		"docs/contracts/generated/style-preview.html",
 	} {

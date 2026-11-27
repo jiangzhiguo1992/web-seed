@@ -121,7 +121,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make gen-scenarios` | 把 `contracts/features/scenarios/{tables,protocols/http,pages}/*.yaml` 投影为 `contracts/generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}` |
 | `make gen-flow-closure` | 把 `contracts/features/flows/*.yaml` 的 kind 展开为 `contracts/generated/features/flow-closure.yaml` |
 | `make gen-async` | 把 `contracts/capabilities/events/*.yaml` 投影为 `contracts/generated/async/manifest.yaml`（worker 重试/并发/调度策略） |
-| `make gen-styles` | `contracts/_meta/_styles.yaml` → `theme.css` / `tokens.json` / 样式指南 / 单文件预览 |
+| `make gen-styles` | `contracts/_meta/_styles.yaml` → `theme.css` / `design-tokens.json` / 样式指南 / 单文件预览 |
 | `make gen-styles-check` | 校验样式生成物是否最新（CI `gen-check` 的一环） |
 | `make test-rules` | 运行 `feature.flows` 的 policy 行为断言骨架（`go test -tags rules`） |
 | `make test-acceptance` | 用真实 PG + 运行中的 API 执行 `scenario.protocols.http`（需 `ACCEPTANCE_*` 环境） |

@@ -3,7 +3,7 @@
 
 id: meta.widgets
 schema_version: 1
-tokens: contracts/_meta/_styles.yaml
+styles: contracts/_meta/_styles.yaml
 
 widgets:
   - name: page

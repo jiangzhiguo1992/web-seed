@@ -3,7 +3,7 @@ SHELL := /bin/bash
 
 APP_API := apps/api
 
-.PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools typecheck \
+.PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles typecheck \
         gen gen-openapi gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-check gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-async gen-async-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
         gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check test-rules coverage-api audit-types dev api-dev web-dev compose-up compose-down doctor derive check-docs check-index
 
@@ -36,16 +36,19 @@ coverage-api: ## API 覆盖率门槛（读取 platform.quality）
 	cd $(APP_API) && go test -coverprofile=coverage.out ./internal/modules/... ./internal/platform/...
 	cd scripts/cmd && go run ./coverage_check -root ../.. -profile ../../$(APP_API)/coverage.out -kind api
 
-test-web: ## 前端测试（P1 未接入）
-	@echo "web tests: 尚未配置（P7 接入 Vitest）"
+test-web: ## 前端组件验收（Playwright，无 DB）
+	pnpm -C apps/web/admin test:ui
 
-lint: lint-api lint-tools typecheck ## 静态检查
+lint: lint-api lint-tools lint-web-styles typecheck ## 静态检查
 
 lint-api: ## Go vet + 格式检查
 	cd $(APP_API) && go vet ./... && test -z "$$(gofmt -l .)"
 
 lint-tools: ## 契约工具 vet + 格式检查
 	cd scripts/cmd && go vet ./... && test -z "$$(gofmt -l .)"
+
+lint-web-styles: ## 禁止 Vue/TS/CSS 中的裸色值与任意 Tailwind 值
+	cd scripts/cmd && go run ./lint_web_styles -root "$(CURDIR)"
 
 typecheck: ## 前端类型检查
 	pnpm -C apps/web -r --if-present typecheck

@@ -152,7 +152,7 @@ make contract-check          # 结构 / ID / 约束 / 索引 / used_by
 make contract-compat        # enum append-only（默认对比 HEAD^1）
 make gen && git diff --exit-code   # 生成物是否同步
 make test-api                # 路由集合比对 + 响应 schema 校验
-make test-web                # 前端测试（P1 未接入）
+make test-web                # Playwright 组件验收（Table / Dialog）；无 chromium 时加 PLAYWRIGHT_CHANNEL=chrome
 ```
 
 任一失败都不允许提交。

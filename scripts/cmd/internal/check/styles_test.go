@@ -91,8 +91,8 @@ func TestCheckStylesDimensionRequiresUnit(t *testing.T) {
 func TestCheckStylesThemeRejectsUnknownToken(t *testing.T) {
 	root, body := styleTestRoot(t)
 	mutateStyles(t, root, body,
-		`      semantic.color.surface.canvas: "{color.neutral.950}"`,
-		`      semantic.color.surface.nope: "{color.neutral.950}"`)
+		`      semantic.color.surface.raised: "{color.neutral.800}"`,
+		`      semantic.color.surface.raisedx: "{color.neutral.800}"`)
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-theme]") || !strings.Contains(errs, "unknown token") {
 		t.Fatalf("unknown theme override not reported:\n%s", errs)
@@ -112,7 +112,7 @@ func TestCheckStylesContrastGate(t *testing.T) {
 
 func TestCheckStylesTargetSizeGate(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `target_size: "{size.target.min}"`, `target_size: "{size.icon.sm}"`)
+	mutateStyles(t, root, body, `target_size: "{size.target.min}"`, `target_size: "{space.2}"`)
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-a11y]") || !strings.Contains(errs, "24px") {
 		t.Fatalf("target size failure not reported:\n%s", errs)

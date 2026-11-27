@@ -5,6 +5,6 @@
   "type": "module",
   "exports": {
     "./theme.css": "./theme.css",
-    "./tokens.json": "./tokens.json"
+    "./design-tokens.json": "./design-tokens.json"
   }
 }

@@ -34,7 +34,7 @@
 2. **日志字段名必须登记**，未登记键由 `_meta` 校验报错；标 `pii: true` 的字段禁止进入日志。
 3. **权限点只增不改**；删除权限点必须走弃用流程。
 4. **架构规则是契约**，`go-arch-lint` / `dependency-cruiser` 违反即 CI 失败。
-5. **设计样式只来自 `_meta/_styles.yaml`**；页面契约不声明样式，recipe/control 禁止裸值（`contract-check`）。实现侧禁止裸色值的 stylelint 规则在 P7 接入。
+5. **设计样式只来自 `_meta/_styles.yaml`**；页面契约不声明样式，recipe/control 禁止裸值（`contract-check`）。实现侧由 `make lint-web-styles` 禁止裸色值与任意 Tailwind 值。
 6. **环境差异必须显式声明**，禁止代码里写 `if env == "prod"`。
 
 ### 2.1 类型级负向约束

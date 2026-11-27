@@ -72,7 +72,7 @@ layout:
       body: [ { widget: <top-level widget> } ]
 ```
 
-- `ui.widgets[].widget` 必须来自 `_meta/_widgets.yaml`；颜色、间距、动画只在注册表 variants 与 tokens。
+- `ui.widgets[].widget` 必须来自 `_meta/_widgets.yaml`；颜色、间距、动画只在 `_meta/_styles.yaml` 的 recipes 与 variants 中表达，页面不得声明样式。
 - 唯一根节点是 `widget: page`；没有 `parent` 的其他 widget 是顶层 widget；嵌套 widget 必须写 `parent` + `slot`。
 - `events` 的 key 必须是注册表事件；value 必须是本页 action；每个 action 只能被一个事件（或 `row_actions`/`aux_actions`）绑定。
 - 每个字段必须被至少一个 widget 放置；每个 data key 必须被至少一个 table/detail/pagination 消费。

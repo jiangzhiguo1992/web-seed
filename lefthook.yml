@@ -27,6 +27,9 @@ pre-commit:
     rule-ids:
       glob: "scripts/cmd/**/*.go"
       run: make check-rule-ids && make lint-tools && make test-tools
+    web-styles:
+      glob: "apps/web/**/*"
+      run: make lint-web-styles
     docs:
       glob: "docs/**/*.md"
       run: ./scripts/check-docs.sh
