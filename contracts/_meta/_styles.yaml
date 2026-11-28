@@ -2910,151 +2910,6 @@ texts:
     font-weight: "{font.weight.medium}"
     letter-spacing: "{font.tracking.normal}"
 
-a11y:
-  $description: "可计算的无障碍闸门；checker 会按每个主题重算，不信任手写结论。"
-  target_size: "{size.target.min}"
-  focus:
-    $description: "焦点可见性；visible/ring/width/offset。"
-    visible: true
-    ring: "{semantic.color.focus.ring}"
-    width: "{focus.width}"
-    offset: "{focus.offset}"
-  motion:
-    $description: "动效降级；respect_reduced_motion/reduced_duration。"
-    respect_reduced_motion: true
-    reduced_duration: "{motion.duration.instant}"
-  contrast:
-    - name: body-on-canvas
-      foreground: "{semantic.color.text.default}"
-      background: "{semantic.color.surface.canvas}"
-      min: 4.5
-      kind: text
-    - name: body-on-surface
-      foreground: "{semantic.color.text.default}"
-      background: "{semantic.color.surface.default}"
-      min: 4.5
-      kind: text
-    - name: muted-on-surface
-      foreground: "{semantic.color.text.muted}"
-      background: "{semantic.color.surface.default}"
-      min: 4.5
-      kind: text
-    - name: body-on-subtle
-      foreground: "{semantic.color.text.default}"
-      background: "{semantic.color.surface.subtle}"
-      min: 4.5
-      kind: text
-    - name: body-on-selected
-      foreground: "{semantic.color.text.default}"
-      background: "{semantic.color.surface.selected}"
-      min: 4.5
-      kind: text
-    - name: subtle-on-surface
-      foreground: "{semantic.color.text.subtle}"
-      background: "{semantic.color.surface.default}"
-      min: 4.5
-      kind: text
-    - name: inverse-on-inverse
-      foreground: "{semantic.color.text.inverse}"
-      background: "{semantic.color.surface.inverse}"
-      min: 4.5
-      kind: text
-    - name: link-on-surface
-      foreground: "{semantic.color.text.link}"
-      background: "{semantic.color.surface.default}"
-      min: 4.5
-      kind: text
-    - name: primary-action
-      foreground: "{semantic.color.action.primary.fg}"
-      background: "{semantic.color.action.primary.bg}"
-      min: 4.5
-      kind: text
-    - name: primary-action-hover
-      foreground: "{semantic.color.action.primary.fg}"
-      background: "{semantic.color.action.primary.bg-hover}"
-      min: 4.5
-      kind: text
-    - name: primary-action-active
-      foreground: "{semantic.color.action.primary.fg}"
-      background: "{semantic.color.action.primary.bg-active}"
-      min: 4.5
-      kind: text
-    - name: secondary-action
-      foreground: "{semantic.color.action.secondary.fg}"
-      background: "{semantic.color.action.secondary.bg}"
-      min: 4.5
-      kind: text
-    - name: secondary-action-hover
-      foreground: "{semantic.color.action.secondary.fg}"
-      background: "{semantic.color.action.secondary.bg-hover}"
-      min: 4.5
-      kind: text
-    - name: secondary-action-active
-      foreground: "{semantic.color.action.secondary.fg}"
-      background: "{semantic.color.action.secondary.bg-active}"
-      min: 4.5
-      kind: text
-    - name: danger-action
-      foreground: "{semantic.color.action.danger.fg}"
-      background: "{semantic.color.action.danger.bg}"
-      min: 4.5
-      kind: text
-    - name: danger-action-hover
-      foreground: "{semantic.color.action.danger.fg}"
-      background: "{semantic.color.action.danger.bg-hover}"
-      min: 4.5
-      kind: text
-    - name: danger-action-active
-      foreground: "{semantic.color.action.danger.fg}"
-      background: "{semantic.color.action.danger.bg-active}"
-      min: 4.5
-      kind: text
-    - name: ghost-action
-      foreground: "{semantic.color.action.ghost.fg}"
-      background: "{semantic.color.surface.default}"
-      min: 4.5
-      kind: text
-    - name: ghost-action-hover
-      foreground: "{semantic.color.action.ghost.fg}"
-      background: "{semantic.color.surface.subtle}"
-      min: 4.5
-      kind: text
-    - name: success-alert
-      foreground: "{semantic.color.feedback.success.fg}"
-      background: "{semantic.color.feedback.success.bg}"
-      min: 4.5
-      kind: text
-    - name: warning-alert
-      foreground: "{semantic.color.feedback.warning.fg}"
-      background: "{semantic.color.feedback.warning.bg}"
-      min: 4.5
-      kind: text
-    - name: danger-alert
-      foreground: "{semantic.color.feedback.danger.fg}"
-      background: "{semantic.color.feedback.danger.bg}"
-      min: 4.5
-      kind: text
-    - name: info-alert
-      foreground: "{semantic.color.feedback.info.fg}"
-      background: "{semantic.color.feedback.info.bg}"
-      min: 4.5
-      kind: text
-    - name: border-strong
-      foreground: "{semantic.color.border.strong}"
-      background: "{semantic.color.surface.default}"
-      min: 3.0
-      kind: ui
-    - name: focus-on-canvas
-      foreground: "{semantic.color.focus.ring}"
-      background: "{semantic.color.surface.canvas}"
-      min: 3.0
-      kind: ui
-    - name: focus-on-surface
-      foreground: "{semantic.color.focus.ring}"
-      background: "{semantic.color.surface.default}"
-      min: 3.0
-      kind: ui
-
 controls:
   $description: "通用输入控件配方；applies_to 把 ui.fields[].widget 映射到该控件。"
   input:
@@ -3476,6 +3331,151 @@ renders:
       height: "{size.avatar.lg}"
       radius: "{radius.md}"
       overflow: hidden
+
+a11y:
+  $description: "可计算的无障碍闸门；checker 会按每个主题重算，不信任手写结论。"
+  target_size: "{size.target.min}"
+  focus:
+    $description: "焦点可见性；visible/ring/width/offset。"
+    visible: true
+    ring: "{semantic.color.focus.ring}"
+    width: "{focus.width}"
+    offset: "{focus.offset}"
+  motion:
+    $description: "动效降级；respect_reduced_motion/reduced_duration。"
+    respect_reduced_motion: true
+    reduced_duration: "{motion.duration.instant}"
+  contrast:
+    - name: body-on-canvas
+      foreground: "{semantic.color.text.default}"
+      background: "{semantic.color.surface.canvas}"
+      min: 4.5
+      kind: text
+    - name: body-on-surface
+      foreground: "{semantic.color.text.default}"
+      background: "{semantic.color.surface.default}"
+      min: 4.5
+      kind: text
+    - name: muted-on-surface
+      foreground: "{semantic.color.text.muted}"
+      background: "{semantic.color.surface.default}"
+      min: 4.5
+      kind: text
+    - name: body-on-subtle
+      foreground: "{semantic.color.text.default}"
+      background: "{semantic.color.surface.subtle}"
+      min: 4.5
+      kind: text
+    - name: body-on-selected
+      foreground: "{semantic.color.text.default}"
+      background: "{semantic.color.surface.selected}"
+      min: 4.5
+      kind: text
+    - name: subtle-on-surface
+      foreground: "{semantic.color.text.subtle}"
+      background: "{semantic.color.surface.default}"
+      min: 4.5
+      kind: text
+    - name: inverse-on-inverse
+      foreground: "{semantic.color.text.inverse}"
+      background: "{semantic.color.surface.inverse}"
+      min: 4.5
+      kind: text
+    - name: link-on-surface
+      foreground: "{semantic.color.text.link}"
+      background: "{semantic.color.surface.default}"
+      min: 4.5
+      kind: text
+    - name: primary-action
+      foreground: "{semantic.color.action.primary.fg}"
+      background: "{semantic.color.action.primary.bg}"
+      min: 4.5
+      kind: text
+    - name: primary-action-hover
+      foreground: "{semantic.color.action.primary.fg}"
+      background: "{semantic.color.action.primary.bg-hover}"
+      min: 4.5
+      kind: text
+    - name: primary-action-active
+      foreground: "{semantic.color.action.primary.fg}"
+      background: "{semantic.color.action.primary.bg-active}"
+      min: 4.5
+      kind: text
+    - name: secondary-action
+      foreground: "{semantic.color.action.secondary.fg}"
+      background: "{semantic.color.action.secondary.bg}"
+      min: 4.5
+      kind: text
+    - name: secondary-action-hover
+      foreground: "{semantic.color.action.secondary.fg}"
+      background: "{semantic.color.action.secondary.bg-hover}"
+      min: 4.5
+      kind: text
+    - name: secondary-action-active
+      foreground: "{semantic.color.action.secondary.fg}"
+      background: "{semantic.color.action.secondary.bg-active}"
+      min: 4.5
+      kind: text
+    - name: danger-action
+      foreground: "{semantic.color.action.danger.fg}"
+      background: "{semantic.color.action.danger.bg}"
+      min: 4.5
+      kind: text
+    - name: danger-action-hover
+      foreground: "{semantic.color.action.danger.fg}"
+      background: "{semantic.color.action.danger.bg-hover}"
+      min: 4.5
+      kind: text
+    - name: danger-action-active
+      foreground: "{semantic.color.action.danger.fg}"
+      background: "{semantic.color.action.danger.bg-active}"
+      min: 4.5
+      kind: text
+    - name: ghost-action
+      foreground: "{semantic.color.action.ghost.fg}"
+      background: "{semantic.color.surface.default}"
+      min: 4.5
+      kind: text
+    - name: ghost-action-hover
+      foreground: "{semantic.color.action.ghost.fg}"
+      background: "{semantic.color.surface.subtle}"
+      min: 4.5
+      kind: text
+    - name: success-alert
+      foreground: "{semantic.color.feedback.success.fg}"
+      background: "{semantic.color.feedback.success.bg}"
+      min: 4.5
+      kind: text
+    - name: warning-alert
+      foreground: "{semantic.color.feedback.warning.fg}"
+      background: "{semantic.color.feedback.warning.bg}"
+      min: 4.5
+      kind: text
+    - name: danger-alert
+      foreground: "{semantic.color.feedback.danger.fg}"
+      background: "{semantic.color.feedback.danger.bg}"
+      min: 4.5
+      kind: text
+    - name: info-alert
+      foreground: "{semantic.color.feedback.info.fg}"
+      background: "{semantic.color.feedback.info.bg}"
+      min: 4.5
+      kind: text
+    - name: border-strong
+      foreground: "{semantic.color.border.strong}"
+      background: "{semantic.color.surface.default}"
+      min: 3.0
+      kind: ui
+    - name: focus-on-canvas
+      foreground: "{semantic.color.focus.ring}"
+      background: "{semantic.color.surface.canvas}"
+      min: 3.0
+      kind: ui
+    - name: focus-on-surface
+      foreground: "{semantic.color.focus.ring}"
+      background: "{semantic.color.surface.default}"
+      min: 3.0
+      kind: ui
 
 rules:
   - id: style-registry
