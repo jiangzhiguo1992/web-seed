@@ -19,27 +19,87 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Doc 是 _styles.yaml 的严格解析结果。
-type Doc struct {
-	ID            string              `yaml:"id"`
-	Summary       string              `yaml:"summary"`
-	Sources       []string            `yaml:"sources"`
-	Primitives    map[string]any      `yaml:"primitives"`
-	Semantic      map[string]any      `yaml:"semantic"`
-	TextStyles    map[string]any      `yaml:"text_styles"`
-	Themes        map[string]any      `yaml:"themes"`
-	Controls      map[string]any      `yaml:"controls"`
-	FieldControls []FieldControl      `yaml:"field_controls"`
-	FieldRenders  map[string]any      `yaml:"field_renders"`
-	Recipes       map[string]any      `yaml:"recipes"`
-	A11y          map[string]any      `yaml:"a11y"`
-	Rules         []contractspec.Rule `yaml:"rules"`
+// 样式区域；引用格式统一为 <section>.<name>。
+const (
+	SectionWidgets  = "widgets"
+	SectionTexts    = "texts"
+	SectionControls = "controls"
+	SectionRenders  = "renders"
+)
+
+// Sections 返回所有可引用的样式区域。
+func Sections() []string {
+	return []string{SectionWidgets, SectionTexts, SectionControls, SectionRenders}
 }
 
-// FieldControl 把 feature.pages.ui.fields[].widget 映射到 controls.*；none 表示无需视觉配方。
-type FieldControl struct {
-	Widget  string `yaml:"widget"`
-	Control string `yaml:"control"`
+// RecipeID 拼接样式引用。
+func RecipeID(section, name string) string { return section + "." + name }
+
+// SplitRecipeID 把样式引用拆成区域与局部名；未知区域返回 ok=false。
+func SplitRecipeID(id string) (section, name string, ok bool) {
+	for _, candidate := range Sections() {
+		prefix := candidate + "."
+		if strings.HasPrefix(id, prefix) && len(id) > len(prefix) {
+			return candidate, strings.TrimPrefix(id, prefix), true
+		}
+	}
+	return "", "", false
+}
+
+// Doc 是 _styles.yaml 的严格解析结果。
+type Doc struct {
+	ID         string         `yaml:"id"`
+	Summary    string         `yaml:"summary"`
+	Sources    []string       `yaml:"sources"`
+	Primitives map[string]any `yaml:"primitives"`
+	Semantic   map[string]any `yaml:"semantic"`
+	Themes     map[string]any `yaml:"themes"`
+	Widgets    map[string]any `yaml:"widgets"`
+	Texts      map[string]any `yaml:"texts"`
+	Controls   map[string]any `yaml:"controls"`
+	Renders    map[string]any `yaml:"renders"`
+	A11y       map[string]any `yaml:"a11y"`
+	// 以下顺序字段保留 YAML 书写顺序；map 本身不保留顺序。
+	WidgetGroupOrder []string            `yaml:"-"`
+	WidgetOrder      map[string][]string `yaml:"-"`
+	TextOrder        []string            `yaml:"-"`
+	ControlOrder     []string            `yaml:"-"`
+	RenderOrder      []string            `yaml:"-"`
+	Rules            []contractspec.Rule `yaml:"rules"`
+}
+
+// WidgetGroups 返回按 group 分组的 widget 配方；$description 等元键被过滤。
+func (d *Doc) WidgetGroups() map[string]map[string]any {
+	out := map[string]map[string]any{}
+	for group, raw := range d.Widgets {
+		if strings.HasPrefix(group, "$") {
+			continue
+		}
+		node, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		items := map[string]any{}
+		for name, recipe := range node {
+			if strings.HasPrefix(name, "$") {
+				continue
+			}
+			items[name] = recipe
+		}
+		out[group] = items
+	}
+	return out
+}
+
+// WidgetRecipes 返回所有 widget 配方，键为 widget 名。
+func (d *Doc) WidgetRecipes() map[string]any {
+	out := map[string]any{}
+	for _, items := range d.WidgetGroups() {
+		for name, recipe := range items {
+			out[name] = recipe
+		}
+	}
+	return out
 }
 
 // Token 是一个扁平化后的令牌。
@@ -79,7 +139,63 @@ func Load(path string) (*Doc, error) {
 	if err := dec.Decode(&doc); err != nil {
 		return nil, err
 	}
+	var root yaml.Node
+	if err := yaml.Unmarshal(b, &root); err == nil {
+		doc.WidgetGroupOrder = sectionOrderFromNode(&root, "widgets")
+		doc.WidgetOrder = widgetOrderFromNode(&root)
+		doc.TextOrder = sectionOrderFromNode(&root, "texts")
+		doc.ControlOrder = sectionOrderFromNode(&root, "controls")
+		doc.RenderOrder = sectionOrderFromNode(&root, "renders")
+	}
 	return &doc, nil
+}
+
+func sectionNode(root *yaml.Node, key string) *yaml.Node {
+	if len(root.Content) == 0 {
+		return nil
+	}
+	doc := root.Content[0]
+	for i := 0; i+1 < len(doc.Content); i += 2 {
+		if doc.Content[i].Value == key {
+			return doc.Content[i+1]
+		}
+	}
+	return nil
+}
+
+func mappingKeys(node *yaml.Node) []string {
+	if node == nil || node.Kind != yaml.MappingNode {
+		return nil
+	}
+	keys := make([]string, 0, len(node.Content)/2)
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		name := node.Content[i].Value
+		if strings.HasPrefix(name, "$") {
+			continue
+		}
+		keys = append(keys, name)
+	}
+	return keys
+}
+
+func sectionOrderFromNode(root *yaml.Node, section string) []string {
+	return mappingKeys(sectionNode(root, section))
+}
+
+func widgetOrderFromNode(root *yaml.Node) map[string][]string {
+	widgets := sectionNode(root, "widgets")
+	if widgets == nil || widgets.Kind != yaml.MappingNode {
+		return nil
+	}
+	order := map[string][]string{}
+	for i := 0; i+1 < len(widgets.Content); i += 2 {
+		group := widgets.Content[i].Value
+		if strings.HasPrefix(group, "$") {
+			continue
+		}
+		order[group] = mappingKeys(widgets.Content[i+1])
+	}
+	return order
 }
 
 var pathSegmentRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)

@@ -125,7 +125,7 @@
     outline-offset: -2px;
   }
 
-  /* Toast：轻提示视口与关闭按钮；主体 recipe 来自 recipes.toast。 */
+  /* Toast：轻提示视口与关闭按钮；主体 recipe 来自 widgets.feedback.toast。 */
   .ui-toast-viewport {
     position: fixed;
     right: var(--spacing-4);
@@ -166,7 +166,7 @@
     outline-offset: var(--focus-offset);
   }
 
-  /* CommandPalette：居中面板；视觉来自 recipes.command_palette。 */
+  /* CommandPalette：居中面板；视觉来自 widgets.navigation.command_palette。 */
   .ui-command_palette {
     position: fixed;
     top: 20vh;
@@ -207,7 +207,7 @@
     transition: width var(--duration-fast) var(--ease-standard);
   }
 
-  /* Drawer：贴边定位；视觉来自 recipes.drawer。 */
+  /* Drawer：贴边定位；视觉来自 widgets.feedback.drawer。 */
   .ui-drawer--left {
     top: 0;
     left: 0;

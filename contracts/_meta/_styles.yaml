@@ -1,15 +1,16 @@
 # 样式契约：primitive tokens + semantic 角色 + 组件配方 + 可计算的无障碍闸门。
 #
-# 层级（单向）：primitive -> semantic -> recipe -> page(widget+variant)。
-# - 色值只允许出现在 primitives.color.*；semantic 与 recipe 的颜色必须引用 semantic.color.*。
+# 层级（单向）：primitive -> semantic -> widgets/texts/controls/renders -> page(widget+variant)。
+# - 色值只允许出现在 primitives.color.*；semantic 与配方颜色必须引用 semantic.color.*。
 # - 页面契约不写样式；页面只选 _widgets.yaml 的 widget 与 variant。
-# - 组件内部结构用 recipes.*.parts 表达；字段展示模式用 field_renders 表达。
+# - widgets 的分组与成员必须与 _widgets.yaml 的 groups 一一对应，任何一方不得悬空。
+# - 组件内部结构用 widgets.<group>.<name>.parts 表达。
 # - 生成物：apps/web/packages/design-tokens/{theme.css,design-tokens.json}、
 #   docs/contracts/generated/{styles.md,style-preview.html}。
 # - 语法与 DTCG（W3C Design Tokens）兼容：$type / $value / $description。
 # - 术语：design token（设计令牌）是设计系统术语，与 auth token（登录令牌）无关。
-# - 本文件是全量词汇表；项目实际采用哪些 token/widget/control/render 由
-#   contracts/features/styles.yaml 决定，未采用项不会进入生成物。
+# - 本文件是全量词汇表，也是唯一样式值源；生成物全量输出，不再维护采用清单。
+# - 每个 widget 通过 _widgets.yaml 的 styles 字段引用 widgets/texts/controls/renders 的完整 ID。
 #
 # ── 字段导航 ─────────────────────────────────────────────────────────────
 #
@@ -79,18 +80,6 @@
 #     selection      文本选中；bg 与 fg。
 #     chart          图表系列色；1-8，仅数据可视化页面采用。
 #
-# text_styles —— 文本排版配方；字号/行高/字重/字距组合，生成 ui-text-* 类。
-#   display          页面主标题。
-#   heading-1        一级标题。
-#   heading-2        二级标题。
-#   heading-3        三级标题。
-#   body             正文。
-#   body-sm          小号正文。
-#   label            表单标签。
-#   caption          辅助说明。
-#   code             行内代码。
-#   button           按钮文本。
-#
 # themes —— 主题；只覆盖 semantic，不复制配方。
 #   default          默认主题指针；指向 light。
 #   light            亮色主题；semantic 默认值即亮色，无覆盖。
@@ -98,79 +87,17 @@
 #   high-contrast    高对比度亮色；低视力与强光环境。
 #   high-contrast-dark 高对比度暗色。
 #
-# controls —— 输入控件视觉配方；由 field_controls 映射字段控件。
-#   input            单行文本/数字/邮箱/密码/电话/日期等。
-#   textarea         多行文本。
-#   select           下拉选择；cascader/tree-select 复用其触发器视觉。
-#   checkbox         复选框；checkbox-group 与 DataGrid 行选择也复用它。
-#   radio            单选框；radio-group 复用它。
-#   slider           滑块。
-#   rate             评分。
-#   transfer         穿梭框。
-#   upload           文件上传。
+# widgets —— widget 配方；group 名与成员必须和 _widgets.yaml 的 groups 完全一致。
+#   page/layout/navigation/input/display/feedback/action 七个分组；每个 widget 一个配方。
+#   variant 必须与 _widgets.yaml 的 variants 一一对应。
 #
-# field_controls —— 映射表：feature.pages.ui.fields[].widget -> controls.*。
-#   每项 { widget, control }；control=none 表示无需视觉配方（如 hidden）。
+# texts —— 通用文本排版；字重/字号/行高/字距组合，生成 ui-text-* 类。
 #
-# field_renders —— 字段展示模式配方；由 feature.pages.ui.fields[].render 映射。
-#   text             默认文本。
-#   badge            状态徽标（Tag）。
-#   code             行内代码。
-#   heading          字段作为小标题。
-#   relative_time    相对时间。
-#   link             链接。
-#   date             日期。
-#   boolean          布尔值。
-#   image            图片缩略图。
+# controls —— 通用输入控件；applies_to 把 ui.fields[].widget 映射到该控件，hidden 不需要视觉控件。
 #
-# recipes —— 组件配方；每个 widget 的 variant 必须与 _widgets.yaml 一致。
-#   page             页面根；放置 header/toolbar/body/aside/footer/overlay。
-#   section          区块容器；card/header/toolbar/aside/footer 变体。
-#   navbar           顶部导航栏；brand/nav/actions 分区。
-#   sidebar          侧边菜单栏；header/nav/footer 分区。
-#   page_header      页头；breadcrumb/title/description/actions 分区。
-#   grid             网格容器；default/two/three/four 列数变体。
-#   flex             一维排列容器；default/row/column/col/wrap/between/center/start/end 变体。
-#   divider          分隔线；default/vertical/dashed 变体。
-#   splitter         分栏布局；default/vertical 变体。
-#   form             表单容器；inline/dialog 变体。
-#   field            单字段展示/输入容器；inline 变体。
-#   table            只读表格；compact/list/tree 变体，parts 描述表头/行/单元格。
-#   detail           详情字段列表（Descriptions）；card/stat 变体。
-#   chart            图表；default/line/bar/area/pie 变体。
-#   accordion        折叠面板；default/separated 变体。
-#   carousel         轮播；default/fade 变体。
-#   button           动作按钮；default/primary/secondary/danger/ghost/link/icon/block 与 sm/md/lg。
-#   button_group     按钮组；default/attached/segmented 变体。
-#   toggle           切换按钮；default/outline 变体。
-#   toggle_group     切换按钮组；default/segmented 变体。
-#   filters          筛选条。
-#   pagination       分页；parts 描述页码项。
-#   steps            步骤条；default/vertical/dot 变体，parts 描述步骤项。
-#   copy             文案块；muted 变体。
-#   dialog           对话框；modal/alert/confirm 变体，parts 描述头尾。
-#   toast            轻提示；default/info/success/warning/error 变体。
-#   alert            内联提示；default/info/success/warning/error/forbidden 变体。
-#   skeleton         骨架屏；table/detail/button 变体。
-#   empty_state      空态/结果页；not_found/success/error/forbidden 变体。
-#   tabs             标签页；default/pills 变体。
-#   tooltip          工具提示；短说明浮层。
-#   popover          浮层；confirm 变体用于确认气泡。
-#   hover_card       悬停卡片；default 变体。
-#   drawer           抽屉；left/right/bottom 变体。
-#   switch           开关。
-#   progress         进度条；default/success/danger 变体。
-#   spinner          加载指示器；sm/md/lg 尺寸。
-#   avatar           头像；sm/md/lg 尺寸。
-#   badge            状态徽标（Tag）；default/success/warning/danger/info 变体。
-#   breadcrumb       面包屑；li 层级项。
-#   dropdown_menu    下拉菜单；[role=menuitem] 菜单项。
-#   date_picker      日期选择器；calendar/range 变体。
-#   command_palette  命令面板；input 搜索框、button 命令项。
-#   anchor           锚点导航；parts 描述锚点项。
-#   back_top         返回顶部；固定定位按钮。
+# renders —— 通用字段展示配方；由 ui.fields[].render 引用。
 #
-# 配方内部结构（每个 recipes.<widget> 下）：
+# 配方内部结构（每个 widgets.<group>.<name> 下）：
 #   base             所有变体共享的基础属性。
 #   variants         变体差异；properties 与 states（hover/active/focus-visible/disabled）。
 #   sizes            尺寸档位；仅 button 等有尺寸维度的组件使用。
@@ -372,7 +299,7 @@ primitives:
     $description: "控件、容器与骨架尺寸。"
     full: { $value: "100%" }
     control:
-      $description: "控件高度档位；xs/sm/md/lg，按钮与输入框共用。"
+      $description: "控件高度档位；xs/sm/md/lg/xl，按钮与输入框共用。"
       xs: { $value: "24px" }
       sm: { $value: "28px" }
       md: { $value: "32px" }
@@ -406,7 +333,7 @@ primitives:
       md: { $value: "32px" }
       lg: { $value: "40px" }
     row:
-      $description: "表格行高；sm/md/lg，用于紧凑、默认与宽松表格。"
+      $description: "表格行高；sm/md/lg，供表格密度变体或实现层消费。"
       sm: { $value: "32px" }
       md: { $value: "40px" }
       lg: { $value: "48px" }
@@ -633,71 +560,6 @@ semantic:
       "6": { $value: "{color.cyan.600}" }
       "7": { $value: "{color.pink.600}" }
       "8": { $value: "{color.gray.600}" }
-
-text_styles:
-  $description: "文本样式配方；由字号、行高、字重、字距组合而成。"
-  display:
-    $description: "页面主标题。"
-    font-size: "{font.size.4xl}"
-    line-height: "{font.leading.tight}"
-    font-weight: "{font.weight.bold}"
-    letter-spacing: "{font.tracking.tight}"
-  heading-1:
-    $description: "一级标题。"
-    font-size: "{font.size.3xl}"
-    line-height: "{font.leading.tight}"
-    font-weight: "{font.weight.semibold}"
-    letter-spacing: "{font.tracking.tight}"
-  heading-2:
-    $description: "二级标题。"
-    font-size: "{font.size.2xl}"
-    line-height: "{font.leading.snug}"
-    font-weight: "{font.weight.semibold}"
-    letter-spacing: "{font.tracking.normal}"
-  heading-3:
-    $description: "三级标题。"
-    font-size: "{font.size.xl}"
-    line-height: "{font.leading.snug}"
-    font-weight: "{font.weight.semibold}"
-    letter-spacing: "{font.tracking.normal}"
-  body:
-    $description: "正文。"
-    font-family: "{font.family.sans}"
-    font-size: "{font.size.base}"
-    line-height: "{font.leading.normal}"
-    font-weight: "{font.weight.regular}"
-    letter-spacing: "{font.tracking.normal}"
-  body-sm:
-    $description: "次要正文。"
-    font-size: "{font.size.sm}"
-    line-height: "{font.leading.normal}"
-    font-weight: "{font.weight.regular}"
-    letter-spacing: "{font.tracking.normal}"
-  label:
-    $description: "表单标签。"
-    font-size: "{font.size.sm}"
-    line-height: "{font.leading.snug}"
-    font-weight: "{font.weight.medium}"
-    letter-spacing: "{font.tracking.normal}"
-  caption:
-    $description: "辅助说明。"
-    font-size: "{font.size.xs}"
-    line-height: "{font.leading.normal}"
-    font-weight: "{font.weight.regular}"
-    letter-spacing: "{font.tracking.wide}"
-  code:
-    $description: "行内代码与等宽文本。"
-    font-family: "{font.family.mono}"
-    font-size: "{font.size.sm}"
-    line-height: "{font.leading.normal}"
-    font-weight: "{font.weight.regular}"
-    letter-spacing: "{font.tracking.normal}"
-  button:
-    $description: "按钮文字。"
-    font-size: "{font.size.sm}"
-    line-height: "{font.leading.snug}"
-    font-weight: "{font.weight.medium}"
-    letter-spacing: "{font.tracking.normal}"
 
 themes:
   $description: "主题集合；只覆盖 semantic，不复制配方。"
@@ -1015,2265 +877,2038 @@ themes:
       semantic.color.action.ghost.border: "{color.transparent}"
       semantic.color.overlay.scrim: "{color.scrim}"
 
-controls:
-  $description: "输入控件配方；由 feature.pages.ui.fields[].widget 映射到这里。"
-  input:
-    $description: "单行文本输入。"
-    base:
-      $description: "input 控件的基础属性；focus/disabled/states 在其上覆盖。"
-      display: block
-      width: "{size.full}"
-      background: "{semantic.color.surface.default}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.input}"
-      padding-x: "{space.3}"
-      padding-y: "{space.2}"
-      font-family: "{font.family.sans}"
-      font-size: "{font.size.sm}"
-      line-height: "{font.leading.normal}"
-      min-height: "{size.control.md}"
-      transition-duration: "{motion.duration.fast}"
-      transition-timing-function: "{motion.easing.standard}"
-      cursor: text
-    focus:
-      $description: "input 控件的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-      border-color: "{semantic.color.border.focus}"
-    disabled:
-      $description: "input 控件的禁用态。"
-      background: "{semantic.color.surface.disabled}"
-      foreground: "{semantic.color.text.disabled}"
-      border-color: "{semantic.color.border.subtle}"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    required_states: [hover, focus-visible, disabled, invalid]
-    states:
-      $description: "input 控件的交互状态。"
-      hover:
-        $description: "input 控件的 hover 态。"
-        border-color: "{semantic.color.border.strong}"
-      invalid:
-        $description: "input 控件的 invalid 态。"
-        border-color: "{semantic.color.border.danger}"
-        outline-color: "{semantic.color.border.danger}"
-  textarea:
-    $description: "多行文本输入。"
-    base:
-      $description: "textarea 控件的基础属性；focus/disabled/states 在其上覆盖。"
-      display: block
-      width: "{size.full}"
-      background: "{semantic.color.surface.default}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.input}"
-      padding-x: "{space.3}"
-      padding-y: "{space.2}"
-      font-family: "{font.family.sans}"
-      font-size: "{font.size.sm}"
-      line-height: "{font.leading.normal}"
-      min-height: "{size.textarea.min}"
-      transition-duration: "{motion.duration.fast}"
-      transition-timing-function: "{motion.easing.standard}"
-      cursor: text
-    focus:
-      $description: "textarea 控件的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-      border-color: "{semantic.color.border.focus}"
-    disabled:
-      $description: "textarea 控件的禁用态。"
-      background: "{semantic.color.surface.disabled}"
-      foreground: "{semantic.color.text.disabled}"
-      border-color: "{semantic.color.border.subtle}"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    required_states: [hover, focus-visible, disabled, invalid]
-    states:
-      $description: "textarea 控件的交互状态。"
-      hover:
-        $description: "textarea 控件的 hover 态。"
-        border-color: "{semantic.color.border.strong}"
-      invalid:
-        $description: "textarea 控件的 invalid 态。"
-        border-color: "{semantic.color.border.danger}"
-        outline-color: "{semantic.color.border.danger}"
-  select:
-    $description: "下拉选择。"
-    base:
-      $description: "select 控件的基础属性；focus/disabled/states 在其上覆盖。"
-      display: block
-      width: "{size.full}"
-      background: "{semantic.color.surface.default}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.input}"
-      padding-x: "{space.3}"
-      padding-y: "{space.2}"
-      font-family: "{font.family.sans}"
-      font-size: "{font.size.sm}"
-      line-height: "{font.leading.normal}"
-      min-height: "{size.control.md}"
-      transition-duration: "{motion.duration.fast}"
-      transition-timing-function: "{motion.easing.standard}"
-      cursor: pointer
-    focus:
-      $description: "select 控件的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-      border-color: "{semantic.color.border.focus}"
-    disabled:
-      $description: "select 控件的禁用态。"
-      background: "{semantic.color.surface.disabled}"
-      foreground: "{semantic.color.text.disabled}"
-      border-color: "{semantic.color.border.subtle}"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    required_states: [hover, focus-visible, disabled, invalid]
-    states:
-      $description: "select 控件的交互状态。"
-      hover:
-        $description: "select 控件的 hover 态。"
-        border-color: "{semantic.color.border.strong}"
-      invalid:
-        $description: "select 控件的 invalid 态。"
-        border-color: "{semantic.color.border.danger}"
-        outline-color: "{semantic.color.border.danger}"
-  checkbox:
-    $description: "复选框。"
-    base:
-      $description: "checkbox 控件的基础属性；focus/disabled/states 在其上覆盖。"
-      display: inline-block
-      width: "{size.control.xs}"
-      height: "{size.control.xs}"
-      background: "{semantic.color.surface.default}"
-      foreground: "{semantic.color.text.on-action}"
-      accent-color: "{semantic.color.action.primary.bg}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.xs}"
-      transition-duration: "{motion.duration.fast}"
-      transition-timing-function: "{motion.easing.standard}"
-      cursor: pointer
-    focus:
-      $description: "checkbox 控件的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-    disabled:
-      $description: "checkbox 控件的禁用态。"
-      background: "{semantic.color.surface.disabled}"
-      border-color: "{semantic.color.border.subtle}"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    required_states: [hover, focus-visible, disabled, checked]
-    states:
-      $description: "checkbox 控件的交互状态。"
-      hover:
-        $description: "checkbox 控件的 hover 态。"
-        border-color: "{semantic.color.border.strong}"
-      checked:
-        $description: "checkbox 控件的 checked 态。"
-        background: "{semantic.color.action.primary.bg}"
-        foreground: "{semantic.color.action.primary.fg}"
-        border-color: "{semantic.color.action.primary.border}"
-  radio:
-    $description: "单选框。"
-    base:
-      $description: "radio 控件的基础属性；focus/disabled/states 在其上覆盖。"
-      display: inline-block
-      width: "{size.control.xs}"
-      height: "{size.control.xs}"
-      background: "{semantic.color.surface.default}"
-      foreground: "{semantic.color.text.on-action}"
-      accent-color: "{semantic.color.action.primary.bg}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.full}"
-      transition-duration: "{motion.duration.fast}"
-      transition-timing-function: "{motion.easing.standard}"
-      cursor: pointer
-    focus:
-      $description: "radio 控件的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-    disabled:
-      $description: "radio 控件的禁用态。"
-      background: "{semantic.color.surface.disabled}"
-      border-color: "{semantic.color.border.subtle}"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    required_states: [hover, focus-visible, disabled, checked]
-    states:
-      $description: "radio 控件的交互状态。"
-      hover:
-        $description: "radio 控件的 hover 态。"
-        border-color: "{semantic.color.border.strong}"
-      checked:
-        $description: "radio 控件的 checked 态。"
-        background: "{semantic.color.action.primary.bg}"
-        foreground: "{semantic.color.action.primary.fg}"
-        border-color: "{semantic.color.action.primary.border}"
-  slider:
-    $description: "滑块。"
-    base:
-      $description: "slider 控件的基础属性；focus/disabled/states 在其上覆盖。"
-      display: block
-      width: "{size.full}"
-      height: "{size.control.xs}"
-      accent-color: "{semantic.color.action.primary.bg}"
-      cursor: pointer
-    focus:
-      $description: "slider 控件的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-    disabled:
-      $description: "slider 控件的禁用态。"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    required_states: [hover, focus-visible, disabled, invalid]
-    states:
-      $description: "slider 控件的交互状态。"
-      hover:
-        $description: "slider 控件的 hover 态。"
-        accent-color: "{semantic.color.action.primary.bg-hover}"
-      invalid:
-        $description: "slider 控件的 invalid 态。"
-        accent-color: "{semantic.color.border.danger}"
-  rate:
-    $description: "评分。"
-    base:
-      $description: "rate 控件的基础属性；focus/disabled/states 在其上覆盖。"
-      display: inline-flex
-      align-items: center
-      gap: "{space.1}"
-      foreground: "{semantic.color.text.muted}"
-      font-size: "{font.size.xl}"
-      cursor: pointer
-    focus:
-      $description: "rate 控件的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-    disabled:
-      $description: "rate 控件的禁用态。"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    required_states: [hover, focus-visible, disabled, selected]
-    states:
-      $description: "rate 控件的交互状态。"
-      hover:
-        $description: "rate 控件的 hover 态。"
-        foreground: "{semantic.color.feedback.warning.fg}"
-      selected:
-        $description: "rate 控件的选中态。"
-        foreground: "{semantic.color.feedback.warning.fg}"
-  transfer:
-    $description: "穿梭框。"
-    base:
-      $description: "transfer 控件的基础属性；focus/disabled/states 在其上覆盖。"
-      display: grid
-      grid-columns: "2"
-      gap: "{space.2}"
-      background: "{semantic.color.surface.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.control}"
-      padding-x: "{space.2}"
-      padding-y: "{space.2}"
-    focus:
-      $description: "transfer 控件的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-    disabled:
-      $description: "transfer 控件的禁用态。"
-      background: "{semantic.color.surface.disabled}"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    required_states: [hover, focus-visible, disabled]
-    states:
-      $description: "transfer 控件的交互状态。"
-      hover:
-        $description: "transfer 控件的 hover 态。"
-        border-color: "{semantic.color.border.strong}"
-  upload:
-    $description: "文件上传。"
-    base:
-      $description: "upload 控件的基础属性；focus/disabled/states 在其上覆盖。"
-      display: block
-      width: "{size.full}"
-      background: "{semantic.color.surface.default}"
-      foreground: "{semantic.color.text.muted}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.dashed}"
-      radius: "{radius.control}"
-      padding-x: "{space.4}"
-      padding-y: "{space.4}"
-      text-align: center
-      cursor: pointer
-    focus:
-      $description: "upload 控件的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-    disabled:
-      $description: "upload 控件的禁用态。"
-      background: "{semantic.color.surface.disabled}"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    required_states: [hover, focus-visible, disabled, invalid]
-    states:
-      $description: "upload 控件的交互状态。"
-      hover:
-        $description: "upload 控件的 hover 态。"
-        border-color: "{semantic.color.border.strong}"
-      invalid:
-        $description: "upload 控件的 invalid 态。"
-        border-color: "{semantic.color.border.danger}"
-
-field_controls:
-  - { widget: text, control: input }
-  - { widget: string, control: input }
-  - { widget: integer, control: input }
-  - { widget: email, control: input }
-  - { widget: password, control: input }
-  - { widget: number, control: input }
-  - { widget: tel, control: input }
-  - { widget: url, control: input }
-  - { widget: date, control: input }
-  - { widget: datetime-local, control: input }
-  - { widget: time, control: input }
-  - { widget: search, control: input }
-  - { widget: textarea, control: textarea }
-  - { widget: select, control: select }
-  - { widget: cascader, control: select }
-  - { widget: tree-select, control: select }
-  - { widget: checkbox, control: checkbox }
-  - { widget: checkbox-group, control: checkbox }
-  - { widget: radio, control: radio }
-  - { widget: radio-group, control: radio }
-  - { widget: slider, control: slider }
-  - { widget: rate, control: rate }
-  - { widget: transfer, control: transfer }
-  - { widget: upload, control: upload }
-  - { widget: hidden, control: none }
-
-field_renders:
-  $description: "字段展示渲染模式；由 feature.pages.ui.fields[].render 映射到这里。"
-  text:
-    $description: "默认文本。"
-    base:
-      $description: "text 展示模式的基础属性。"
-      foreground: "{semantic.color.text.default}"
-      font-size: "{font.size.sm}"
-  badge:
-    $description: "状态徽标。"
-    base:
-      $description: "badge 展示模式的基础属性。"
-      display: inline-flex
-      align-items: center
-      padding-x: "{space.2}"
-      padding-y: "{space.1}"
-      radius: "{radius.badge}"
-      background: "{semantic.color.surface.subtle}"
-      foreground: "{semantic.color.text.default}"
-      font-size: "{font.size.xs}"
-      font-weight: "{font.weight.medium}"
-  code:
-    $description: "行内代码。"
-    base:
-      $description: "code 展示模式的基础属性。"
-      display: inline-block
-      padding-x: "{space.1}"
-      padding-y: "{space.0}"
-      radius: "{radius.xs}"
-      background: "{semantic.color.surface.subtle}"
-      foreground: "{semantic.color.text.default}"
-      font-family: "{font.family.mono}"
-      font-size: "{font.size.sm}"
-  heading:
-    $description: "字段作为小标题。"
-    base:
-      $description: "heading 展示模式的基础属性。"
-      foreground: "{semantic.color.text.default}"
-      font-size: "{font.size.xl}"
-      line-height: "{font.leading.snug}"
-      font-weight: "{font.weight.semibold}"
-  relative_time:
-    $description: "相对时间。"
-    base:
-      $description: "relative_time 展示模式的基础属性。"
-      foreground: "{semantic.color.text.muted}"
-      font-size: "{font.size.xs}"
-  link:
-    $description: "链接。"
-    base:
-      $description: "link 展示模式的基础属性。"
-      foreground: "{semantic.color.text.link}"
-      font-size: "{font.size.sm}"
-      text-decoration: underline
-      cursor: pointer
-  date:
-    $description: "日期。"
-    base:
-      $description: "date 展示模式的基础属性。"
-      foreground: "{semantic.color.text.muted}"
-      font-size: "{font.size.xs}"
-  boolean:
-    $description: "布尔值。"
-    base:
-      $description: "boolean 展示模式的基础属性。"
-      display: inline-flex
-      align-items: center
-      gap: "{space.1}"
-      foreground: "{semantic.color.text.default}"
-      font-size: "{font.size.sm}"
-  image:
-    $description: "图片缩略图。"
-    base:
-      $description: "image 展示模式的基础属性。"
-      display: inline-block
-      width: "{size.avatar.lg}"
-      height: "{size.avatar.lg}"
-      radius: "{radius.md}"
-      overflow: hidden
-
-recipes:
-  $description: "组件配方；每个 widget 的 variant 必须与 _widgets.yaml 完全一致。"
+widgets:
+  $description: "widget 配方；分组与顺序必须与 _widgets.yaml 的 groups 完全一致。"
   page:
-    $description: "页面根容器：默认背景、正文颜色与字体。"
-    widget: page
-    interactive: false
-    base:
-      $description: "page 配方的基础属性；所有变体共享。"
-      display: block
-      min-height: "{size.full}"
-      background: "{semantic.color.surface.canvas}"
-      foreground: "{semantic.color.text.default}"
-      font-family: "{font.family.sans}"
-      font-size: "{font.size.base}"
-      line-height: "{font.leading.normal}"
-    variants:
-      $description: "page 配方的变体集合。"
-      default:
-        $description: "默认页面。"
-        properties: { }
-  section:
-    $description: "区块容器；card/header/toolbar/aside/footer 是页面骨架的语义变体。"
-    widget: section
-    interactive: false
-    base:
-      $description: "section 配方的基础属性；所有变体共享。"
-      display: block
-      background: "{semantic.color.surface.transparent}"
-      foreground: "{semantic.color.text.default}"
-    variants:
-      $description: "section 配方的变体集合。"
-      default:
-        $description: "无装饰区块。"
-        properties: { }
-      card:
-        $description: "卡片区块。"
-        properties:
-          $description: "card 变体的默认属性。"
-          background: "{semantic.color.surface.default}"
-          border-color: "{semantic.color.border.default}"
-          border-width: "{border.width.1}"
-          border-style: "{border.style.solid}"
-          radius: "{radius.card}"
-          padding-x: "{space.card}"
-          padding-y: "{space.card}"
-          shadow: "{shadow.sm}"
-      header:
-        $description: "页面头部。"
-        properties:
-          $description: "header 变体的默认属性。"
-          background: "{semantic.color.surface.default}"
-          padding-y: "{space.3}"
-          border-bottom-width: "{border.width.1}"
-          border-bottom-color: "{semantic.color.border.default}"
-      toolbar:
-        $description: "工具条。"
-        properties:
-          $description: "toolbar 变体的默认属性。"
-          display: flex
-          align-items: center
-          gap: "{space.2}"
-          padding-y: "{space.2}"
-          background: "{semantic.color.surface.default}"
-      aside:
-        $description: "侧边栏。"
-        properties:
-          $description: "aside 变体的默认属性。"
-          background: "{semantic.color.surface.default}"
-          border-right-width: "{border.width.1}"
-          border-right-color: "{semantic.color.border.default}"
-          padding-x: "{space.4}"
-          width: "{size.sidebar}"
-      footer:
-        $description: "页脚。"
-        properties:
-          $description: "footer 变体的默认属性。"
-          padding-y: "{space.3}"
-          border-top-width: "{border.width.1}"
-          border-top-color: "{semantic.color.border.default}"
-  navbar:
-    $description: "顶部导航栏；品牌、主导航与用户动作分区。"
-    widget: navbar
-    interactive: false
-    base:
-      $description: "navbar 配方的基础属性；所有变体共享。"
-      display: flex
-      align-items: center
-      justify-content: space-between
-      gap: "{space.3}"
-      min-height: "{size.topbar}"
-      padding-x: "{space.4}"
-      padding-y: "{space.2}"
-      background: "{semantic.color.surface.default}"
-      border-bottom-width: "{border.width.1}"
-      border-bottom-color: "{semantic.color.border.default}"
-    variants:
-      default:
-        $description: "默认顶部导航栏。"
-        properties: { }
-  sidebar:
-    $description: "侧边菜单栏；头部、导航与底部动作分区。"
-    widget: sidebar
-    interactive: false
-    base:
-      $description: "sidebar 配方的基础属性；所有变体共享。"
-      display: flex
-      flex-direction: column
-      gap: "{space.2}"
-      width: "{size.sidebar}"
-      min-height: "{size.full}"
-      padding-x: "{space.4}"
-      padding-y: "{space.4}"
-      background: "{semantic.color.surface.default}"
-      border-right-width: "{border.width.1}"
-      border-right-color: "{semantic.color.border.default}"
-    variants:
-      default:
-        $description: "默认侧边菜单栏。"
-        properties: { }
-  page_header:
-    $description: "页头；面包屑、标题、说明与页面级动作分区。"
-    widget: page_header
-    interactive: false
-    base:
-      $description: "page_header 配方的基础属性；所有变体共享。"
-      display: flex
-      flex-direction: column
-      gap: "{space.2}"
-      padding-y: "{space.4}"
-      background: "{semantic.color.surface.default}"
-      border-bottom-width: "{border.width.1}"
-      border-bottom-color: "{semantic.color.border.default}"
-    variants:
-      default:
-        $description: "默认页头。"
-        properties: { }
-  grid:
-    $description: "网格容器；default 按容器宽度自适应列数，two/three/four 固定列数。"
-    widget: grid
-    interactive: false
-    base:
-      $description: "grid 配方的基础属性；所有变体共享。"
-      display: grid
-      align-items: flex-start
-      gap: "{space.4}"
-      grid-columns: auto
-    variants:
-      $description: "grid 配方的变体集合。"
-      default:
-        $description: "按容器宽度自适应列数。"
-        properties: { }
-      two:
-        $description: "两列。"
-        properties:
-          $description: "two 变体的默认属性。"
-          grid-columns: "2"
-      three:
-        $description: "三列。"
-        properties:
-          $description: "three 变体的默认属性。"
-          grid-columns: "3"
-      four:
-        $description: "四列。"
-        properties:
-          $description: "four 变体的默认属性。"
-          grid-columns: "4"
-  flex:
-    $description: "一维排列容器；row/column 对应横向与纵向，col 是 column 的别名。"
-    widget: flex
-    interactive: false
-    base:
-      $description: "flex 配方的基础属性；所有变体共享。"
-      display: flex
-      align-items: center
-      gap: "{space.2}"
-    variants:
-      $description: "flex 配方的变体集合。"
-      default:
-        $description: "水平排列。"
-        properties: { }
-      row:
-        $description: "水平排列（row 别名）。"
-        properties:
-          $description: "row 变体的默认属性。"
-          flex-direction: row
-          align-items: center
-      column:
-        $description: "垂直堆叠。"
-        properties:
-          $description: "column 变体的默认属性。"
-          flex-direction: column
-          align-items: stretch
-          gap: "{space.3}"
-      col:
-        $description: "垂直堆叠（col 别名）。"
-        properties:
-          $description: "col 变体的默认属性。"
-          flex-direction: column
-          align-items: stretch
-          gap: "{space.3}"
-      wrap:
-        $description: "水平换行。"
-        properties:
-          $description: "wrap 变体的默认属性。"
-          flex-wrap: wrap
-          align-items: flex-start
-          gap: "{space.2}"
-      between:
-        $description: "两端对齐。"
-        properties:
-          $description: "between 变体的默认属性。"
-          justify-content: space-between
-          align-items: center
-      center:
-        $description: "水平垂直居中。"
-        properties:
-          $description: "center 变体的默认属性。"
-          justify-content: center
-          align-items: center
-      start:
-        $description: "起始对齐。"
-        properties:
-          $description: "start 变体的默认属性。"
-          justify-content: flex-start
-          align-items: flex-start
-      end:
-        $description: "末尾对齐。"
-        properties:
-          $description: "end 变体的默认属性。"
-          justify-content: flex-end
-          align-items: flex-end
-  divider:
-    $description: "分隔线。"
-    widget: divider
-    interactive: false
-    base:
-      $description: "divider 配方的基础属性；所有变体共享。"
-      display: block
-      border-top-width: "{border.width.1}"
-      border-top-color: "{semantic.color.border.default}"
-      border-style: "{border.style.solid}"
-    variants:
-      default:
-        $description: "水平分隔线。"
-        properties: { }
-      vertical:
-        $description: "垂直分隔线。"
-        properties:
-          $description: "vertical 变体的默认属性。"
-          display: inline-block
-          height: "{size.control.lg}"
-          border-top-width: "{border.width.0}"
-          border-left-width: "{border.width.1}"
-          border-left-color: "{semantic.color.border.default}"
-      dashed:
-        $description: "虚线分隔线。"
-        properties:
-          $description: "dashed 变体的默认属性。"
-          border-style: "{border.style.dashed}"
-  splitter:
-    $description: "分栏布局。"
-    widget: splitter
-    interactive: false
-    base:
-      $description: "splitter 配方的基础属性；所有变体共享。"
-      display: flex
-      gap: "{space.2}"
-      width: "{size.full}"
-    variants:
-      default:
-        $description: "水平分栏。"
-        properties: { }
-      vertical:
-        $description: "垂直分栏。"
-        properties:
-          $description: "vertical 变体的默认属性。"
-          flex-direction: column
-  form:
-    $description: "表单容器；字段由共享 controls 渲染。"
-    widget: form
-    interactive: false
-    base:
-      $description: "form 配方的基础属性；所有变体共享。"
-      display: grid
-      gap: "{space.form-gap}"
-      max-width: "{size.container.form}"
-    variants:
-      $description: "form 配方的变体集合。"
-      default:
-        $description: "页面内表单。"
-        properties: { }
-      inline:
-        $description: "行内表单。"
-        properties:
-          $description: "inline 变体的默认属性。"
-          display: flex
-          align-items: flex-end
-          gap: "{space.2}"
-          max-width: "{size.full}"
-      dialog:
-        $description: "对话框内表单。"
-        properties:
-          $description: "dialog 变体的默认属性。"
-          gap: "{space.2}"
-          max-width: "{size.full}"
-  field:
-    $description: "字段容器；标签、输入、提示与错误的排版。"
-    widget: field
-    interactive: false
-    base:
-      $description: "field 配方的基础属性；所有变体共享。"
-      display: grid
-      gap: "{space.field-gap}"
-      font-size: "{font.size.sm}"
-    variants:
-      $description: "field 配方的变体集合。"
-      default:
-        $description: "堆叠字段。"
-        properties: { }
-      inline:
-        $description: "标签与控件同行。"
-        properties:
-          $description: "inline 变体的默认属性。"
-          display: flex
-          align-items: center
-          gap: "{space.inline}"
-  table:
-    $description: "数据表格。"
-    widget: table
-    interactive: true
-    required_states: [hover, focus-visible]
-    base:
-      $description: "table 配方的基础属性；所有变体共享。"
-      display: table
-      width: "{size.full}"
-      border-collapse: collapse
-      background: "{semantic.color.surface.default}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.card}"
-      font-size: "{font.size.sm}"
-      line-height: "{font.leading.snug}"
-    focus:
-      $description: "table 配方的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-    variants:
-      $description: "table 配方的变体集合。"
-      default:
-        $description: "标准表格。"
-        properties: { }
-      compact:
-        $description: "紧凑表格。"
-        properties:
-          $description: "compact 变体的默认属性。"
-          font-size: "{font.size.xs}"
-      list:
-        $description: "记录列表；隐藏表头，按行堆叠成卡片。"
-        properties:
-          $description: "list 变体的默认属性。"
-          display: block
-          border-width: "{border.width.0}"
-      tree:
-        $description: "树形表格；用左侧边线表达层级。"
-        properties:
-          $description: "tree 变体的默认属性。"
-          border-left-width: "{border.width.2}"
-          border-left-color: "{semantic.color.border.default}"
-      timeline:
-        $description: "时间线视图；按时间顺序堆叠。"
-        properties:
-          $description: "timeline 变体的默认属性。"
-          display: block
-          border-left-width: "{border.width.2}"
-          border-left-color: "{semantic.color.border.default}"
-    parts:
-      $description: "table 配方的内部结构。"
-      header:
-        $description: "表头单元格。"
-        selector: "thead th"
-        base:
-          $description: "header 部件的基础样式。"
-          background: "{semantic.color.surface.subtle}"
-          foreground: "{semantic.color.text.muted}"
-          font-weight: "{font.weight.medium}"
-      cell:
-        $description: "数据单元格。"
-        selector: "th, td"
-        base:
-          $description: "cell 部件的基础样式。"
-          padding-x: "{space.3}"
-          padding-y: "{space.2}"
-          border-bottom-width: "{border.width.1}"
-          border-bottom-color: "{semantic.color.border.default}"
-      row:
-        $description: "数据行；hover 与 selected 是行级状态，selected 仅用于 DataGrid 的 grid 选择模型。"
-        selector: "tbody tr"
-        states:
-          $description: "row 部件的状态。"
-          hover:
-            $description: "row 部件的 hover 态。"
-            background: "{semantic.color.surface.subtle}"
-          selected:
-            $description: "row 部件的 selected 态。"
-            background: "{semantic.color.surface.selected}"
-  detail:
-    $description: "详情字段组。"
-    widget: detail
-    interactive: false
-    base:
-      $description: "detail 配方的基础属性；所有变体共享。"
-      display: grid
-      gap: "{space.stack-sm}"
-      foreground: "{semantic.color.text.default}"
-      font-size: "{font.size.sm}"
-    variants:
-      $description: "detail 配方的变体集合。"
-      default:
-        $description: "无装饰详情。"
-        properties: { }
-      card:
-        $description: "卡片详情。"
-        properties:
-          $description: "card 变体的默认属性。"
-          background: "{semantic.color.surface.default}"
-          border-color: "{semantic.color.border.default}"
-          border-width: "{border.width.1}"
-          border-style: "{border.style.solid}"
-          radius: "{radius.card}"
-          padding-x: "{space.card}"
-          padding-y: "{space.card}"
-          shadow: "{shadow.sm}"
-      stat:
-        $description: "指标卡；单字段详情的强调布局。"
-        properties:
-          $description: "stat 变体的默认属性。"
-          background: "{semantic.color.surface.default}"
-          border-color: "{semantic.color.border.default}"
-          border-width: "{border.width.1}"
-          border-style: "{border.style.solid}"
-          radius: "{radius.card}"
-          padding-x: "{space.card}"
-          padding-y: "{space.card}"
-          shadow: "{shadow.sm}"
-          gap: "{space.2}"
-  chart:
-    $description: "图表；variant 选择折线、柱状、面积或饼图。"
-    widget: chart
-    interactive: false
-    base:
-      $description: "chart 配方的基础属性；所有变体共享。"
-      display: flex
-      flex-direction: column
-      gap: "{space.2}"
-      width: "{size.full}"
-      height: "{size.chart.height}"
-    variants:
-      $description: "chart 配方的变体集合。"
-      default:
-        $description: "折线图。"
-        properties: { }
-      line:
-        $description: "折线图。"
-        properties: { }
-      bar:
-        $description: "柱状图。"
-        properties: { }
-      area:
-        $description: "面积图。"
-        properties: { }
-      pie:
-        $description: "饼图。"
-        properties: { }
-  accordion:
-    $description: "折叠面板。"
-    widget: accordion
-    interactive: false
-    base:
-      $description: "accordion 配方的基础属性；所有变体共享。"
-      display: block
-      border-bottom-width: "{border.width.1}"
-      border-bottom-color: "{semantic.color.border.default}"
-    variants:
-      default:
-        $description: "连续面板。"
-        properties: { }
-      separated:
-        $description: "分离卡片面板。"
-        properties:
-          $description: "separated 变体的默认属性。"
-          background: "{semantic.color.surface.default}"
-          border-color: "{semantic.color.border.default}"
-          border-width: "{border.width.1}"
-          border-style: "{border.style.solid}"
-          radius: "{radius.card}"
-          padding-x: "{space.card}"
-          padding-y: "{space.card}"
-          margin-y: "{space.1}"
-  carousel:
-    $description: "轮播。"
-    widget: carousel
-    interactive: false
-    base:
-      $description: "carousel 配方的基础属性；所有变体共享。"
-      display: block
-      overflow: hidden
-      position: relative
-      background: "{semantic.color.surface.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.card}"
-    variants:
-      default:
-        $description: "水平滑动。"
-        properties: { }
-      fade:
-        $description: "淡入淡出。"
-        properties:
-          $description: "fade 变体的默认属性。"
-          animation: fade-in
-  button:
-    $description: "动作按钮；variant 决定语义层级，size 决定密度。"
-    widget: button
-    interactive: true
-    base:
-      $description: "button 配方的基础属性；所有变体共享。"
-      display: inline-flex
-      align-items: center
-      justify-content: center
-      gap: "{space.2}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.control}"
-      font-family: "{font.family.sans}"
-      font-size: "{font.size.sm}"
-      font-weight: "{font.weight.medium}"
-      line-height: "{font.leading.snug}"
-      padding-x: "{space.4}"
-      padding-y: "{space.2}"
-      min-height: "{size.control.md}"
-      transition-duration: "{motion.duration.fast}"
-      transition-timing-function: "{motion.easing.standard}"
-      cursor: pointer
-    focus:
-      $description: "button 配方的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-    disabled:
-      $description: "button 配方的禁用态。"
-      background: "{semantic.color.action.disabled.bg}"
-      foreground: "{semantic.color.action.disabled.fg}"
-      border-color: "{semantic.color.action.disabled.border}"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    sizes:
-      $description: "button 配方的尺寸档位。"
-      sm:
-        $description: "紧凑按钮。"
-        padding-x: "{space.3}"
+    $description: "页面模板：唯一 page 根节点；列表/详情/表单/认证/空态/概览模板由 page、layout 区域与组合 widget 表达，模板约束登记在 templates"
+    page:
+      $description: "页面根容器：默认背景、正文颜色与字体。"
+      widget: page
+      interactive: false
+      base:
+        $description: "page 配方的基础属性；所有变体共享。"
+        display: block
+        min-height: "{size.full}"
+        background: "{semantic.color.surface.canvas}"
+        foreground: "{semantic.color.text.default}"
+        font-family: "{font.family.sans}"
+        font-size: "{font.size.base}"
+        line-height: "{font.leading.normal}"
+      variants:
+        $description: "page 配方的变体集合。"
+        default:
+          $description: "默认页面。"
+          properties: { }
+  layout:
+    $description: "布局容器：区块、网格、一维排列、分隔线与分栏；只组织子 widget，不承载业务字段"
+    section:
+      $description: "区块容器；card/header/toolbar/aside/footer 是页面骨架的语义变体。"
+      widget: section
+      interactive: false
+      base:
+        $description: "section 配方的基础属性；所有变体共享。"
+        display: block
+        background: "{semantic.color.surface.transparent}"
+        foreground: "{semantic.color.text.default}"
+      variants:
+        $description: "section 配方的变体集合。"
+        default:
+          $description: "无装饰区块。"
+          properties: { }
+        card:
+          $description: "卡片区块。"
+          properties:
+            $description: "card 变体的默认属性。"
+            background: "{semantic.color.surface.default}"
+            border-color: "{semantic.color.border.default}"
+            border-width: "{border.width.1}"
+            border-style: "{border.style.solid}"
+            radius: "{radius.card}"
+            padding-x: "{space.card}"
+            padding-y: "{space.card}"
+            shadow: "{shadow.sm}"
+        header:
+          $description: "页面头部。"
+          properties:
+            $description: "header 变体的默认属性。"
+            background: "{semantic.color.surface.default}"
+            padding-y: "{space.3}"
+            border-bottom-width: "{border.width.1}"
+            border-bottom-color: "{semantic.color.border.default}"
+        toolbar:
+          $description: "工具条。"
+          properties:
+            $description: "toolbar 变体的默认属性。"
+            display: flex
+            align-items: center
+            gap: "{space.2}"
+            padding-y: "{space.2}"
+            background: "{semantic.color.surface.default}"
+        aside:
+          $description: "侧边栏。"
+          properties:
+            $description: "aside 变体的默认属性。"
+            background: "{semantic.color.surface.default}"
+            border-right-width: "{border.width.1}"
+            border-right-color: "{semantic.color.border.default}"
+            padding-x: "{space.4}"
+            width: "{size.sidebar}"
+        footer:
+          $description: "页脚。"
+          properties:
+            $description: "footer 变体的默认属性。"
+            padding-y: "{space.3}"
+            border-top-width: "{border.width.1}"
+            border-top-color: "{semantic.color.border.default}"
+    grid:
+      $description: "网格容器；default 按容器宽度自适应列数，two/three/four 固定列数。"
+      widget: grid
+      interactive: false
+      base:
+        $description: "grid 配方的基础属性；所有变体共享。"
+        display: grid
+        align-items: flex-start
+        gap: "{space.4}"
+        grid-columns: auto
+      variants:
+        $description: "grid 配方的变体集合。"
+        default:
+          $description: "按容器宽度自适应列数。"
+          properties: { }
+        two:
+          $description: "两列。"
+          properties:
+            $description: "two 变体的默认属性。"
+            grid-columns: "2"
+        three:
+          $description: "三列。"
+          properties:
+            $description: "three 变体的默认属性。"
+            grid-columns: "3"
+        four:
+          $description: "四列。"
+          properties:
+            $description: "four 变体的默认属性。"
+            grid-columns: "4"
+    flex:
+      $description: "一维排列容器；row/column 对应横向与纵向，col 是 column 的别名。"
+      widget: flex
+      interactive: false
+      base:
+        $description: "flex 配方的基础属性；所有变体共享。"
+        display: flex
+        align-items: center
+        gap: "{space.2}"
+      variants:
+        $description: "flex 配方的变体集合。"
+        default:
+          $description: "水平排列。"
+          properties: { }
+        row:
+          $description: "水平排列（row 别名）。"
+          properties:
+            $description: "row 变体的默认属性。"
+            flex-direction: row
+            align-items: center
+        column:
+          $description: "垂直堆叠。"
+          properties:
+            $description: "column 变体的默认属性。"
+            flex-direction: column
+            align-items: stretch
+            gap: "{space.3}"
+        col:
+          $description: "垂直堆叠（col 别名）。"
+          properties:
+            $description: "col 变体的默认属性。"
+            flex-direction: column
+            align-items: stretch
+            gap: "{space.3}"
+        wrap:
+          $description: "水平换行。"
+          properties:
+            $description: "wrap 变体的默认属性。"
+            flex-wrap: wrap
+            align-items: flex-start
+            gap: "{space.2}"
+        between:
+          $description: "两端对齐。"
+          properties:
+            $description: "between 变体的默认属性。"
+            justify-content: space-between
+            align-items: center
+        center:
+          $description: "水平垂直居中。"
+          properties:
+            $description: "center 变体的默认属性。"
+            justify-content: center
+            align-items: center
+        start:
+          $description: "起始对齐。"
+          properties:
+            $description: "start 变体的默认属性。"
+            justify-content: flex-start
+            align-items: flex-start
+        end:
+          $description: "末尾对齐。"
+          properties:
+            $description: "end 变体的默认属性。"
+            justify-content: flex-end
+            align-items: flex-end
+    divider:
+      $description: "分隔线。"
+      widget: divider
+      interactive: false
+      base:
+        $description: "divider 配方的基础属性；所有变体共享。"
+        display: block
+        border-top-width: "{border.width.1}"
+        border-top-color: "{semantic.color.border.default}"
+        border-style: "{border.style.solid}"
+      variants:
+        default:
+          $description: "水平分隔线。"
+          properties: { }
+        vertical:
+          $description: "垂直分隔线。"
+          properties:
+            $description: "vertical 变体的默认属性。"
+            display: inline-block
+            height: "{size.control.lg}"
+            border-top-width: "{border.width.0}"
+            border-left-width: "{border.width.1}"
+            border-left-color: "{semantic.color.border.default}"
+        dashed:
+          $description: "虚线分隔线。"
+          properties:
+            $description: "dashed 变体的默认属性。"
+            border-style: "{border.style.dashed}"
+    splitter:
+      $description: "分栏布局。"
+      widget: splitter
+      interactive: false
+      base:
+        $description: "splitter 配方的基础属性；所有变体共享。"
+        display: flex
+        gap: "{space.2}"
+        width: "{size.full}"
+      variants:
+        default:
+          $description: "水平分栏。"
+          properties: { }
+        vertical:
+          $description: "垂直分栏。"
+          properties:
+            $description: "vertical 变体的默认属性。"
+            flex-direction: column
+  navigation:
+    $description: "导航元素：层级、页签、菜单、步骤与分页"
+    breadcrumb:
+      $description: "面包屑；层级导航。"
+      widget: breadcrumb
+      interactive: false
+      base:
+        $description: "breadcrumb 配方的基础属性；所有变体共享。"
+        display: flex
+        align-items: center
+        gap: "{space.1}"
+        foreground: "{semantic.color.text.muted}"
+        font-size: "{font.size.sm}"
+      parts:
+        item:
+          $description: "层级项。"
+          selector: "li"
+          base:
+            display: inline-flex
+            align-items: center
+            gap: "{space.1}"
+      variants:
+        default:
+          $description: "默认面包屑。"
+          properties: { }
+    navbar:
+      $description: "顶部导航栏；品牌、主导航与用户动作分区。"
+      widget: navbar
+      interactive: false
+      base:
+        $description: "navbar 配方的基础属性；所有变体共享。"
+        display: flex
+        align-items: center
+        justify-content: space-between
+        gap: "{space.3}"
+        min-height: "{size.topbar}"
+        padding-x: "{space.4}"
+        padding-y: "{space.2}"
+        background: "{semantic.color.surface.default}"
+        border-bottom-width: "{border.width.1}"
+        border-bottom-color: "{semantic.color.border.default}"
+      variants:
+        default:
+          $description: "默认顶部导航栏。"
+          properties: { }
+    sidebar:
+      $description: "侧边菜单栏；头部、导航与底部动作分区。"
+      widget: sidebar
+      interactive: false
+      base:
+        $description: "sidebar 配方的基础属性；所有变体共享。"
+        display: flex
+        flex-direction: column
+        gap: "{space.2}"
+        width: "{size.sidebar}"
+        min-height: "{size.full}"
+        padding-x: "{space.4}"
+        padding-y: "{space.4}"
+        background: "{semantic.color.surface.default}"
+        border-right-width: "{border.width.1}"
+        border-right-color: "{semantic.color.border.default}"
+      variants:
+        default:
+          $description: "默认侧边菜单栏。"
+          properties: { }
+    page_header:
+      $description: "页头；面包屑、标题、说明与页面级动作分区。"
+      widget: page_header
+      interactive: false
+      base:
+        $description: "page_header 配方的基础属性；所有变体共享。"
+        display: flex
+        flex-direction: column
+        gap: "{space.2}"
+        padding-y: "{space.4}"
+        background: "{semantic.color.surface.default}"
+        border-bottom-width: "{border.width.1}"
+        border-bottom-color: "{semantic.color.border.default}"
+      variants:
+        default:
+          $description: "默认页头。"
+          properties: { }
+    tabs:
+      $description: "标签页；default 为底线指示，pills 为胶囊指示。"
+      widget: tabs
+      interactive: true
+      base:
+        $description: "tabs 配方的基础属性；所有变体共享。"
+        display: flex
+        align-items: center
+        gap: "{space.1}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        padding-x: "{space.1}"
         padding-y: "{space.1}"
-        min-height: "{size.control.sm}"
+        radius: "{radius.control}"
+      focus:
+        outline-color: "{semantic.color.focus.ring}"
+        outline-width: "{focus.width}"
+        outline-offset: "{focus.offset}"
+      disabled:
+        foreground: "{semantic.color.text.disabled}"
+        opacity: "{opacity.disabled}"
+        cursor: not-allowed
+      parts:
+        trigger:
+          $description: "标签触发器；role=tab，由 TabsTrigger 渲染。"
+          selector: "[role=tab]"
+          base:
+            display: inline-flex
+            align-items: center
+            justify-content: center
+            padding-x: "{space.3}"
+            padding-y: "{space.1}"
+            font-family: "{font.family.sans}"
+            font-size: "{font.size.sm}"
+            font-weight: "{font.weight.medium}"
+            line-height: "{font.leading.snug}"
+            transition-duration: "{motion.duration.fast}"
+            transition-timing-function: "{motion.easing.standard}"
+            cursor: pointer
+            radius: "{radius.control}"
+          states:
+            focus-visible:
+              outline-color: "{semantic.color.focus.ring}"
+              outline-width: "{focus.width}"
+              outline-offset: "{focus.offset}"
+            disabled:
+              opacity: "{opacity.disabled}"
+              cursor: not-allowed
+      variants:
+        default:
+          $description: "底线指示。"
+          properties:
+            background: "{semantic.color.surface.transparent}"
+            foreground: "{semantic.color.text.muted}"
+          states:
+            hover:
+              foreground: "{semantic.color.text.default}"
+            active:
+              foreground: "{semantic.color.text.default}"
+            selected:
+              foreground: "{semantic.color.text.default}"
+              border-color: "{semantic.color.action.primary.bg}"
+        pills:
+          $description: "胶囊指示。"
+          properties:
+            background: "{semantic.color.surface.transparent}"
+            foreground: "{semantic.color.text.muted}"
+            radius: "{radius.full}"
+          states:
+            hover:
+              background: "{semantic.color.surface.subtle}"
+              foreground: "{semantic.color.text.default}"
+            active:
+              background: "{semantic.color.surface.selected}"
+              foreground: "{semantic.color.text.default}"
+            selected:
+              background: "{semantic.color.action.primary.bg}"
+              foreground: "{semantic.color.action.primary.fg}"
+    dropdown_menu:
+      $description: "下拉菜单；动作列表。"
+      widget: dropdown_menu
+      interactive: false
+      base:
+        $description: "dropdown_menu 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.surface.overlay}"
+        foreground: "{semantic.color.text.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.card}"
+        padding-x: "{space.1}"
+        padding-y: "{space.1}"
+        shadow: "{shadow.lg}"
+        min-width: "{size.container.toast}"
+        z-index: "{z.popover}"
+      parts:
+        item:
+          $description: "菜单项。"
+          selector: "[role=menuitem]"
+          base:
+            display: flex
+            align-items: center
+            padding-x: "{space.3}"
+            padding-y: "{space.2}"
+            radius: "{radius.sm}"
+            cursor: pointer
+            font-size: "{font.size.sm}"
+          states:
+            focus-visible:
+              background: "{semantic.color.surface.subtle}"
+            disabled:
+              foreground: "{semantic.color.text.disabled}"
+              opacity: "{opacity.disabled}"
+              cursor: not-allowed
+      variants:
+        default:
+          $description: "默认下拉菜单。"
+          properties: { }
+    command_palette:
+      $description: "命令面板；搜索并执行命令。"
+      widget: command_palette
+      interactive: false
+      base:
+        $description: "command_palette 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.surface.overlay}"
+        foreground: "{semantic.color.text.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.card}"
+        padding-x: "{space.2}"
+        padding-y: "{space.2}"
+        shadow: "{shadow.xl}"
+        width: "{size.container.form}"
+        z-index: "{z.modal}"
+      parts:
+        input:
+          $description: "搜索输入框。"
+          selector: "input"
+          base:
+            width: "{size.full}"
+            background: "{semantic.color.surface.default}"
+            foreground: "{semantic.color.text.default}"
+            border-color: "{semantic.color.border.default}"
+            border-width: "{border.width.1}"
+            border-style: "{border.style.solid}"
+            radius: "{radius.input}"
+            padding-x: "{space.3}"
+            padding-y: "{space.2}"
+            font-size: "{font.size.sm}"
+        item:
+          $description: "命令项。"
+          selector: "button"
+          base:
+            display: flex
+            width: "{size.full}"
+            align-items: center
+            padding-x: "{space.3}"
+            padding-y: "{space.2}"
+            radius: "{radius.sm}"
+            background: "{semantic.color.surface.transparent}"
+            foreground: "{semantic.color.text.default}"
+            font-size: "{font.size.sm}"
+            cursor: pointer
+          states:
+            hover:
+              background: "{semantic.color.surface.subtle}"
+            focus-visible:
+              background: "{semantic.color.surface.selected}"
+      variants:
+        default:
+          $description: "默认命令面板。"
+          properties: { }
+    pagination:
+      $description: "分页器。"
+      widget: pagination
+      interactive: true
+      required_states: [hover, focus-visible, disabled, selected]
+      base:
+        $description: "pagination 配方的基础属性；所有变体共享。"
+        display: flex
+        align-items: center
+        gap: "{space.1}"
+        font-size: "{font.size.sm}"
+        foreground: "{semantic.color.text.muted}"
+      focus:
+        $description: "pagination 配方的焦点态。"
+        outline-color: "{semantic.color.focus.ring}"
+        outline-width: "{focus.width}"
+        outline-offset: "{focus.offset}"
+      disabled:
+        $description: "pagination 配方的禁用态。"
+        foreground: "{semantic.color.text.disabled}"
+        opacity: "{opacity.disabled}"
+        cursor: not-allowed
+      variants:
+        $description: "pagination 配方的变体集合。"
+        default:
+          $description: "默认分页器。"
+          properties: { }
+      parts:
+        $description: "pagination 配方的内部结构。"
+        item:
+          $description: "页码项；selected 对应当前页。"
+          selector: "a, button"
+          base:
+            $description: "item 部件的基础样式。"
+            display: inline-flex
+            align-items: center
+            justify-content: center
+            min-width: "{size.control.sm}"
+            min-height: "{size.control.sm}"
+            padding-x: "{space.2}"
+            padding-y: "{space.1}"
+            radius: "{radius.sm}"
+            foreground: "{semantic.color.text.muted}"
+            text-decoration: none
+          states:
+            $description: "item 部件的状态。"
+            hover:
+              $description: "item 部件的 hover 态。"
+              background: "{semantic.color.surface.subtle}"
+              foreground: "{semantic.color.text.default}"
+            focus-visible:
+              $description: "item 部件的 focus-visible 态。"
+              outline-color: "{semantic.color.focus.ring}"
+              outline-width: "{focus.width}"
+              outline-offset: "{focus.offset}"
+            selected:
+              $description: "item 部件的 selected 态。"
+              background: "{semantic.color.surface.selected}"
+              foreground: "{semantic.color.text.default}"
+              font-weight: "{font.weight.medium}"
+    steps:
+      $description: "步骤条。"
+      widget: steps
+      interactive: false
+      base:
+        $description: "steps 配方的基础属性；所有变体共享。"
+        display: flex
+        align-items: center
+        gap: "{space.2}"
+        font-size: "{font.size.sm}"
+      parts:
+        $description: "steps 配方的内部结构。"
+        item:
+          $description: "步骤项；selected 对应当前步骤。"
+          selector: "li"
+          base:
+            $description: "item 部件的基础样式。"
+            display: inline-flex
+            align-items: center
+            gap: "{space.1}"
+            foreground: "{semantic.color.text.muted}"
+          states:
+            $description: "item 部件的状态。"
+            selected:
+              $description: "item 部件的 selected 态。"
+              foreground: "{semantic.color.text.default}"
+      variants:
+        default:
+          $description: "水平步骤条。"
+          properties: { }
+        vertical:
+          $description: "垂直步骤条。"
+          properties:
+            $description: "vertical 变体的默认属性。"
+            flex-direction: column
+            align-items: stretch
+        dot:
+          $description: "点状步骤条。"
+          properties:
+            $description: "dot 变体的默认属性。"
+            gap: "{space.1}"
+    anchor:
+      $description: "锚点导航；跳转到当前页面的区块。"
+      widget: anchor
+      interactive: false
+      base:
+        $description: "anchor 配方的基础属性；所有变体共享。"
+        display: flex
+        flex-direction: column
+        gap: "{space.1}"
+        padding-x: "{space.2}"
+        border-left-width: "{border.width.1}"
+        border-left-color: "{semantic.color.border.default}"
+        font-size: "{font.size.sm}"
+      parts:
+        item:
+          $description: "锚点项。"
+          selector: "a"
+          base:
+            $description: "锚点项的基础样式。"
+            foreground: "{semantic.color.text.muted}"
+            text-decoration: none
+          states:
+            hover:
+              $description: "锚点项的 hover 态。"
+              foreground: "{semantic.color.text.link}"
+            selected:
+              $description: "锚点项的选中态。"
+              foreground: "{semantic.color.text.link}"
+      variants:
+        default:
+          $description: "垂直锚点导航。"
+          properties: { }
+        horizontal:
+          $description: "水平锚点导航。"
+          properties:
+            $description: "horizontal 变体的默认属性。"
+            flex-direction: row
+            align-items: center
+            border-left-width: "{border.width.0}"
+            border-bottom-width: "{border.width.1}"
+            border-bottom-color: "{semantic.color.border.default}"
+            padding-y: "{space.1}"
+    back_top:
+      $description: "返回顶部；固定在右下角的滚动按钮。"
+      widget: back_top
+      interactive: true
+      base:
+        $description: "back_top 配方的基础属性；所有变体共享。"
+        display: inline-flex
+        align-items: center
+        justify-content: center
+        width: "{size.control.lg}"
+        height: "{size.control.lg}"
+        background: "{semantic.color.surface.overlay}"
+        foreground: "{semantic.color.text.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        shadow: "{shadow.lg}"
+        cursor: pointer
+        position: fixed
+        inset-block-end: "{space.6}"
+        inset-inline-end: "{space.6}"
+        z-index: "{z.sticky}"
+      focus:
+        $description: "back_top 的焦点态。"
+        outline-color: "{semantic.color.focus.ring}"
+        outline-width: "{focus.width}"
+        outline-offset: "{focus.offset}"
+      disabled:
+        $description: "back_top 的禁用态。"
+        background: "{semantic.color.surface.disabled}"
+        foreground: "{semantic.color.text.disabled}"
+        opacity: "{opacity.disabled}"
+        cursor: not-allowed
+      variants:
+        default:
+          $description: "方形返回顶部按钮。"
+          properties:
+            $description: "default 变体的默认属性。"
+            radius: "{radius.control}"
+          states:
+            $description: "default 变体的状态覆盖。"
+            hover:
+              $description: "default 变体的 hover 态。"
+              background: "{semantic.color.surface.subtle}"
+            active:
+              $description: "default 变体的 active 态。"
+              background: "{semantic.color.surface.selected}"
+        circle:
+          $description: "圆形返回顶部按钮。"
+          properties:
+            $description: "circle 变体的默认属性。"
+            radius: "{radius.full}"
+          states:
+            $description: "circle 变体的状态覆盖。"
+            hover:
+              $description: "circle 变体的 hover 态。"
+              background: "{semantic.color.surface.subtle}"
+            active:
+              $description: "circle 变体的 active 态。"
+              background: "{semantic.color.surface.selected}"
+  input:
+    $description: "输入元素：表单、字段容器、筛选与日期选择；radio/checkbox/select/slider/rate/cascader/tree-select/transfer/upload 等字段控件由 ui.fields[].widget 枚举表达，不在本组重复注册"
+    form:
+      $description: "表单容器；字段由共享 controls 渲染。"
+      widget: form
+      interactive: false
+      base:
+        $description: "form 配方的基础属性；所有变体共享。"
+        display: grid
+        gap: "{space.form-gap}"
+        max-width: "{size.container.form}"
+      variants:
+        $description: "form 配方的变体集合。"
+        default:
+          $description: "页面内表单。"
+          properties: { }
+        inline:
+          $description: "行内表单。"
+          properties:
+            $description: "inline 变体的默认属性。"
+            display: flex
+            align-items: flex-end
+            gap: "{space.2}"
+            max-width: "{size.full}"
+        dialog:
+          $description: "对话框内表单。"
+          properties:
+            $description: "dialog 变体的默认属性。"
+            gap: "{space.2}"
+            max-width: "{size.full}"
+    field:
+      $description: "字段容器；标签、输入、提示与错误的排版。"
+      widget: field
+      interactive: false
+      base:
+        $description: "field 配方的基础属性；所有变体共享。"
+        display: grid
+        gap: "{space.field-gap}"
+        font-size: "{font.size.sm}"
+      variants:
+        $description: "field 配方的变体集合。"
+        default:
+          $description: "堆叠字段。"
+          properties: { }
+        inline:
+          $description: "标签与控件同行。"
+          properties:
+            $description: "inline 变体的默认属性。"
+            display: flex
+            align-items: center
+            gap: "{space.inline}"
+    filters:
+      $description: "筛选条。"
+      widget: filters
+      interactive: false
+      base:
+        $description: "filters 配方的基础属性；所有变体共享。"
+        display: flex
+        align-items: flex-end
+        gap: "{space.inline}"
+        padding-y: "{space.3}"
+      variants:
+        $description: "filters 配方的变体集合。"
+        default:
+          $description: "默认筛选条。"
+          properties: { }
+    switch:
+      $description: "开关；两种互斥状态的切换控件。"
+      widget: switch
+      interactive: true
+      base:
+        $description: "switch 配方的基础属性；所有变体共享。"
+        display: inline-flex
+        align-items: center
+        justify-content: flex-start
+        background: "{semantic.color.surface.disabled}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.full}"
+        width: "{size.control.lg}"
+        height: "{size.control.sm}"
+        transition-duration: "{motion.duration.fast}"
+        transition-timing-function: "{motion.easing.standard}"
+        cursor: pointer
+      focus:
+        outline-color: "{semantic.color.focus.ring}"
+        outline-width: "{focus.width}"
+        outline-offset: "{focus.offset}"
+      disabled:
+        opacity: "{opacity.disabled}"
+        cursor: not-allowed
+      variants:
+        default:
+          $description: "默认开关。"
+          properties:
+            background: "{semantic.color.surface.disabled}"
+            foreground: "{semantic.color.text.on-action}"
+          states:
+            hover:
+              background: "{semantic.color.surface.subtle}"
+            active:
+              background: "{semantic.color.surface.selected}"
+            checked:
+              background: "{semantic.color.action.primary.bg}"
+              foreground: "{semantic.color.action.primary.fg}"
+    date_picker:
+      $description: "日期选择器；按钮触发器 + 日历弹层。"
+      widget: date_picker
+      interactive: false
+      base:
+        $description: "date_picker 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.surface.overlay}"
+        foreground: "{semantic.color.text.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.card}"
+        padding-x: "{space.3}"
+        padding-y: "{space.3}"
+        shadow: "{shadow.lg}"
+        z-index: "{z.popover}"
+      parts:
+        day:
+          $description: "日期单元格。"
+          selector: "[role=gridcell] button"
+          base:
+            display: inline-flex
+            align-items: center
+            justify-content: center
+            width: "{size.control.sm}"
+            height: "{size.control.sm}"
+            radius: "{radius.sm}"
+            background: "{semantic.color.surface.transparent}"
+            foreground: "{semantic.color.text.default}"
+            font-size: "{font.size.sm}"
+            cursor: pointer
+          states:
+            hover:
+              background: "{semantic.color.surface.subtle}"
+            selected:
+              background: "{semantic.color.action.primary.bg}"
+              foreground: "{semantic.color.action.primary.fg}"
+            disabled:
+              foreground: "{semantic.color.text.disabled}"
+              opacity: "{opacity.disabled}"
+              cursor: not-allowed
+      variants:
+        default:
+          $description: "默认日期选择器。"
+          properties: { }
+        calendar:
+          $description: "内联日历；直接展示月视图。"
+          properties:
+            $description: "calendar 变体的默认属性。"
+            width: "{size.container.form}"
+            padding-x: "{space.4}"
+            padding-y: "{space.4}"
+        range:
+          $description: "日期区间选择器。"
+          properties:
+            $description: "range 变体的默认属性。"
+            width: "{size.container.form}"
+  display:
+    $description: "数据展示元素：表格（list/tree 变体即列表/树形表格）、时间线、详情（Descriptions 与 stat=Statistic）、折叠面板、轮播、静态文案、头像、状态徽标（Tag）；Card 由 section.card/detail.card 表达，Calendar 由 date_picker.calendar 表达，Image 由 ui.fields[].render=image 表达"
+    table:
+      $description: "数据表格。"
+      widget: table
+      interactive: true
+      required_states: [hover, focus-visible]
+      base:
+        $description: "table 配方的基础属性；所有变体共享。"
+        display: table
+        width: "{size.full}"
+        border-collapse: collapse
+        background: "{semantic.color.surface.default}"
+        foreground: "{semantic.color.text.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.card}"
+        font-size: "{font.size.sm}"
+        line-height: "{font.leading.snug}"
+      focus:
+        $description: "table 配方的焦点态。"
+        outline-color: "{semantic.color.focus.ring}"
+        outline-width: "{focus.width}"
+        outline-offset: "{focus.offset}"
+      variants:
+        $description: "table 配方的变体集合。"
+        default:
+          $description: "标准表格。"
+          properties: { }
+        compact:
+          $description: "紧凑表格。"
+          properties:
+            $description: "compact 变体的默认属性。"
+            font-size: "{font.size.xs}"
+        list:
+          $description: "记录列表；隐藏表头，按行堆叠成卡片。"
+          properties:
+            $description: "list 变体的默认属性。"
+            display: block
+            border-width: "{border.width.0}"
+        tree:
+          $description: "树形表格；用左侧边线表达层级。"
+          properties:
+            $description: "tree 变体的默认属性。"
+            border-left-width: "{border.width.2}"
+            border-left-color: "{semantic.color.border.default}"
+      parts:
+        $description: "table 配方的内部结构。"
+        header:
+          $description: "表头单元格。"
+          selector: "thead th"
+          base:
+            $description: "header 部件的基础样式。"
+            background: "{semantic.color.surface.subtle}"
+            foreground: "{semantic.color.text.muted}"
+            font-weight: "{font.weight.medium}"
+        cell:
+          $description: "数据单元格。"
+          selector: "th, td"
+          base:
+            $description: "cell 部件的基础样式。"
+            padding-x: "{space.3}"
+            padding-y: "{space.2}"
+            border-bottom-width: "{border.width.1}"
+            border-bottom-color: "{semantic.color.border.default}"
+        row:
+          $description: "数据行；hover 与 selected 是行级状态，selected 仅用于 DataGrid 的 grid 选择模型。"
+          selector: "tbody tr"
+          sizes:
+            $description: "行密度；sm/md/lg 对齐 size.row.*。"
+            sm:
+              $description: "紧凑行高。"
+              height: "{size.row.sm}"
+            md:
+              $description: "默认行高。"
+              height: "{size.row.md}"
+            lg:
+              $description: "宽松行高。"
+              height: "{size.row.lg}"
+          states:
+            $description: "row 部件的状态。"
+            hover:
+              $description: "row 部件的 hover 态。"
+              background: "{semantic.color.surface.subtle}"
+            selected:
+              $description: "row 部件的 selected 态。"
+              background: "{semantic.color.surface.selected}"
+    timeline:
+      $description: "时间线。"
+      widget: timeline
+      interactive: false
+      base:
+        $description: "timeline 配方的基础属性；所有变体共享。"
+        display: block
+        border-left-width: "{border.width.2}"
+        border-left-color: "{semantic.color.border.default}"
+        padding-x: "{space.3}"
+        padding-y: "{space.2}"
+        font-size: "{font.size.sm}"
+      variants:
+        default:
+          $description: "默认时间线。"
+          properties: { }
+        alternate:
+          $description: "交错时间线。"
+          properties:
+            $description: "alternate 变体的默认属性。"
+            background: "{semantic.color.surface.subtle}"
+            radius: "{radius.card}"
+            padding-x: "{space.3}"
+            padding-y: "{space.2}"
+    detail:
+      $description: "详情字段组。"
+      widget: detail
+      interactive: false
+      base:
+        $description: "detail 配方的基础属性；所有变体共享。"
+        display: grid
+        gap: "{space.stack-sm}"
+        foreground: "{semantic.color.text.default}"
+        font-size: "{font.size.sm}"
+      variants:
+        $description: "detail 配方的变体集合。"
+        default:
+          $description: "无装饰详情。"
+          properties: { }
+        card:
+          $description: "卡片详情。"
+          properties:
+            $description: "card 变体的默认属性。"
+            background: "{semantic.color.surface.default}"
+            border-color: "{semantic.color.border.default}"
+            border-width: "{border.width.1}"
+            border-style: "{border.style.solid}"
+            radius: "{radius.card}"
+            padding-x: "{space.card}"
+            padding-y: "{space.card}"
+            shadow: "{shadow.sm}"
+        stat:
+          $description: "指标卡；单字段详情的强调布局。"
+          properties:
+            $description: "stat 变体的默认属性。"
+            background: "{semantic.color.surface.default}"
+            border-color: "{semantic.color.border.default}"
+            border-width: "{border.width.1}"
+            border-style: "{border.style.solid}"
+            radius: "{radius.card}"
+            padding-x: "{space.card}"
+            padding-y: "{space.card}"
+            shadow: "{shadow.sm}"
+            gap: "{space.2}"
+    chart:
+      $description: "图表；variant 选择折线、柱状、面积或饼图。"
+      widget: chart
+      interactive: false
+      base:
+        $description: "chart 配方的基础属性；所有变体共享。"
+        display: flex
+        flex-direction: column
+        gap: "{space.2}"
+        width: "{size.full}"
+        height: "{size.chart.height}"
+      variants:
+        $description: "chart 配方的变体集合。"
+        default:
+          $description: "折线图。"
+          properties: { }
+        line:
+          $description: "折线图。"
+          properties: { }
+        bar:
+          $description: "柱状图。"
+          properties: { }
+        area:
+          $description: "面积图。"
+          properties: { }
+        pie:
+          $description: "饼图。"
+          properties: { }
+    accordion:
+      $description: "折叠面板。"
+      widget: accordion
+      interactive: false
+      base:
+        $description: "accordion 配方的基础属性；所有变体共享。"
+        display: block
+        border-bottom-width: "{border.width.1}"
+        border-bottom-color: "{semantic.color.border.default}"
+      variants:
+        default:
+          $description: "连续面板。"
+          properties: { }
+        separated:
+          $description: "分离卡片面板。"
+          properties:
+            $description: "separated 变体的默认属性。"
+            background: "{semantic.color.surface.default}"
+            border-color: "{semantic.color.border.default}"
+            border-width: "{border.width.1}"
+            border-style: "{border.style.solid}"
+            radius: "{radius.card}"
+            padding-x: "{space.card}"
+            padding-y: "{space.card}"
+            margin-y: "{space.1}"
+    carousel:
+      $description: "轮播。"
+      widget: carousel
+      interactive: false
+      base:
+        $description: "carousel 配方的基础属性；所有变体共享。"
+        display: block
+        overflow: hidden
+        position: relative
+        background: "{semantic.color.surface.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.card}"
+      variants:
+        default:
+          $description: "水平滑动。"
+          properties: { }
+        fade:
+          $description: "淡入淡出。"
+          properties:
+            $description: "fade 变体的默认属性。"
+            animation: fade-in
+    copy:
+      $description: "静态文案。"
+      widget: copy
+      interactive: false
+      base:
+        $description: "copy 配方的基础属性；所有变体共享。"
+        font-family: "{font.family.sans}"
+        font-size: "{font.size.base}"
+        line-height: "{font.leading.normal}"
+      variants:
+        $description: "copy 配方的变体集合。"
+        default:
+          $description: "正文文案。"
+          properties:
+            $description: "default 变体的默认属性。"
+            foreground: "{semantic.color.text.default}"
+        muted:
+          $description: "弱化文案。"
+          properties:
+            $description: "muted 变体的默认属性。"
+            foreground: "{semantic.color.text.muted}"
+    avatar:
+      $description: "头像；图片或首字母占位。"
+      widget: avatar
+      interactive: false
+      base:
+        $description: "avatar 配方的基础属性；所有变体共享。"
+        display: inline-flex
+        align-items: center
+        justify-content: center
+        background: "{semantic.color.surface.subtle}"
+        foreground: "{semantic.color.text.muted}"
+        radius: "{radius.full}"
+        font-size: "{font.size.sm}"
+        font-weight: "{font.weight.medium}"
+        overflow: hidden
+      sizes:
+        sm:
+          $description: "小号。"
+          width: "{size.avatar.sm}"
+          height: "{size.avatar.sm}"
+        md:
+          $description: "中号。"
+          width: "{size.avatar.md}"
+          height: "{size.avatar.md}"
+        lg:
+          $description: "大号。"
+          width: "{size.avatar.lg}"
+          height: "{size.avatar.lg}"
+      variants:
+        default:
+          $description: "默认头像。"
+          properties: { }
+    badge:
+      $description: "状态徽标；独立展示组件。"
+      widget: badge
+      interactive: false
+      base:
+        $description: "badge 配方的基础属性；所有变体共享。"
+        display: inline-flex
+        align-items: center
+        padding-x: "{space.2}"
+        padding-y: "{space.1}"
+        radius: "{radius.badge}"
+        background: "{semantic.color.surface.subtle}"
+        foreground: "{semantic.color.text.default}"
         font-size: "{font.size.xs}"
-      md:
-        $description: "默认按钮。"
+        font-weight: "{font.weight.medium}"
+      variants:
+        default:
+          $description: "中性徽标。"
+          properties: { }
+        success:
+          $description: "成功徽标。"
+          properties:
+            background: "{semantic.color.feedback.success.bg}"
+            foreground: "{semantic.color.feedback.success.fg}"
+        warning:
+          $description: "警告徽标。"
+          properties:
+            background: "{semantic.color.feedback.warning.bg}"
+            foreground: "{semantic.color.feedback.warning.fg}"
+        danger:
+          $description: "危险徽标。"
+          properties:
+            background: "{semantic.color.feedback.danger.bg}"
+            foreground: "{semantic.color.feedback.danger.fg}"
+        info:
+          $description: "信息徽标。"
+          properties:
+            background: "{semantic.color.feedback.info.bg}"
+            foreground: "{semantic.color.feedback.info.fg}"
+  feedback:
+    $description: "反馈与浮层：提示、加载态、进度、对话框、抽屉、浮层与悬停卡片"
+    alert:
+      $description: "内联提示。"
+      widget: alert
+      interactive: false
+      base:
+        $description: "alert 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.surface.subtle}"
+        foreground: "{semantic.color.text.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.md}"
+        padding-x: "{space.4}"
+        padding-y: "{space.3}"
+        font-size: "{font.size.sm}"
+        line-height: "{font.leading.normal}"
+      variants:
+        $description: "alert 配方的变体集合。"
+        default:
+          $description: "普通提示。"
+          properties: { }
+        info:
+          $description: "信息提示。"
+          properties:
+            $description: "info 变体的默认属性。"
+            background: "{semantic.color.feedback.info.bg}"
+            foreground: "{semantic.color.feedback.info.fg}"
+            border-color: "{semantic.color.feedback.info.border}"
+        success:
+          $description: "成功提示。"
+          properties:
+            $description: "success 变体的默认属性。"
+            background: "{semantic.color.feedback.success.bg}"
+            foreground: "{semantic.color.feedback.success.fg}"
+            border-color: "{semantic.color.border.success}"
+        warning:
+          $description: "警告提示。"
+          properties:
+            $description: "warning 变体的默认属性。"
+            background: "{semantic.color.feedback.warning.bg}"
+            foreground: "{semantic.color.feedback.warning.fg}"
+            border-color: "{semantic.color.feedback.warning.border}"
+        error:
+          $description: "错误提示。"
+          properties:
+            $description: "error 变体的默认属性。"
+            background: "{semantic.color.feedback.danger.bg}"
+            foreground: "{semantic.color.feedback.danger.fg}"
+            border-color: "{semantic.color.feedback.danger.border}"
+        forbidden:
+          $description: "权限不足提示。"
+          properties:
+            $description: "forbidden 变体的默认属性。"
+            background: "{semantic.color.feedback.warning.bg}"
+            foreground: "{semantic.color.feedback.warning.fg}"
+            border-color: "{semantic.color.feedback.warning.border}"
+    toast:
+      $description: "轻提示。"
+      widget: toast
+      interactive: false
+      base:
+        $description: "toast 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.surface.overlay}"
+        foreground: "{semantic.color.text.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.card}"
+        shadow: "{shadow.lg}"
+        padding-x: "{space.4}"
+        padding-y: "{space.3}"
+        max-width: "{size.container.toast}"
+        font-size: "{font.size.sm}"
+      variants:
+        $description: "toast 配方的变体集合。"
+        default:
+          $description: "普通提示。"
+          properties: { }
+        info:
+          $description: "信息提示。"
+          properties:
+            $description: "info 变体的默认属性。"
+            background: "{semantic.color.feedback.info.bg}"
+            foreground: "{semantic.color.feedback.info.fg}"
+            border-color: "{semantic.color.feedback.info.border}"
+        success:
+          $description: "成功提示。"
+          properties:
+            $description: "success 变体的默认属性。"
+            background: "{semantic.color.feedback.success.bg}"
+            foreground: "{semantic.color.feedback.success.fg}"
+            border-color: "{semantic.color.feedback.success.border}"
+        warning:
+          $description: "警告提示。"
+          properties:
+            $description: "warning 变体的默认属性。"
+            background: "{semantic.color.feedback.warning.bg}"
+            foreground: "{semantic.color.feedback.warning.fg}"
+            border-color: "{semantic.color.feedback.warning.border}"
+        error:
+          $description: "错误提示。"
+          properties:
+            $description: "error 变体的默认属性。"
+            background: "{semantic.color.feedback.danger.bg}"
+            foreground: "{semantic.color.feedback.danger.fg}"
+            border-color: "{semantic.color.feedback.danger.border}"
+    notification:
+      $description: "角落通知。"
+      widget: notification
+      interactive: false
+      base:
+        $description: "notification 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.surface.overlay}"
+        foreground: "{semantic.color.text.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.card}"
+        shadow: "{shadow.lg}"
+        padding-x: "{space.4}"
+        padding-y: "{space.3}"
+        max-width: "{size.container.toast}"
+        font-size: "{font.size.sm}"
+        position: fixed
+        inset-block-start: "{space.4}"
+        inset-inline-end: "{space.4}"
+        z-index: "{z.toast}"
+      variants:
+        default:
+          $description: "默认通知。"
+          properties: { }
+        info:
+          $description: "信息通知。"
+          properties:
+            $description: "info 变体的默认属性。"
+            background: "{semantic.color.feedback.info.bg}"
+            foreground: "{semantic.color.text.info}"
+            border-color: "{semantic.color.feedback.info.border}"
+        success:
+          $description: "成功通知。"
+          properties:
+            $description: "success 变体的默认属性。"
+            background: "{semantic.color.feedback.success.bg}"
+            foreground: "{semantic.color.feedback.success.fg}"
+            border-color: "{semantic.color.feedback.success.border}"
+        warning:
+          $description: "警告通知。"
+          properties:
+            $description: "warning 变体的默认属性。"
+            background: "{semantic.color.feedback.warning.bg}"
+            foreground: "{semantic.color.feedback.warning.fg}"
+            border-color: "{semantic.color.feedback.warning.border}"
+        error:
+          $description: "错误通知。"
+          properties:
+            $description: "error 变体的默认属性。"
+            background: "{semantic.color.feedback.danger.bg}"
+            foreground: "{semantic.color.feedback.danger.fg}"
+            border-color: "{semantic.color.feedback.danger.border}"
+    progress:
+      $description: "进度条；轨道与填充条。"
+      widget: progress
+      interactive: false
+      base:
+        $description: "progress 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.surface.subtle}"
+        radius: "{radius.full}"
+        height: "{space.2}"
+        width: "{size.full}"
+      variants:
+        default:
+          $description: "默认进度。"
+          properties:
+            foreground: "{semantic.color.action.primary.bg}"
+        success:
+          $description: "成功进度。"
+          properties:
+            foreground: "{semantic.color.feedback.success.fg}"
+        danger:
+          $description: "失败进度。"
+          properties:
+            foreground: "{semantic.color.feedback.danger.fg}"
+    spinner:
+      $description: "加载指示器；尺寸由 sizes 选择。"
+      widget: spinner
+      interactive: false
+      base:
+        $description: "spinner 配方的基础属性；所有变体共享。"
+        display: inline-block
+        animation: spin
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.2}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.full}"
+        width: "{size.icon.md}"
+        height: "{size.icon.md}"
+      sizes:
+        sm:
+          $description: "小号。"
+          width: "{size.icon.sm}"
+          height: "{size.icon.sm}"
+          border-width: "{border.width.1}"
+        md:
+          $description: "中号。"
+          width: "{size.icon.md}"
+          height: "{size.icon.md}"
+        lg:
+          $description: "大号。"
+          width: "{size.icon.lg}"
+          height: "{size.icon.lg}"
+          border-width: "{border.width.4}"
+      variants:
+        default:
+          $description: "默认加载指示器。"
+          properties:
+            foreground: "{semantic.color.action.primary.bg}"
+    skeleton:
+      $description: "骨架屏。"
+      widget: skeleton
+      interactive: false
+      base:
+        $description: "skeleton 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.skeleton.base}"
+        radius: "{radius.control}"
+      variants:
+        $description: "skeleton 配方的变体集合。"
+        default:
+          $description: "单行骨架。"
+          properties:
+            $description: "default 变体的默认属性。"
+            height: "{size.control.md}"
+            background: "{semantic.color.skeleton.highlight}"
+        table:
+          $description: "表格骨架。"
+          properties:
+            $description: "table 变体的默认属性。"
+            height: "{size.skeleton.row}"
+            radius: "{radius.sm}"
+        detail:
+          $description: "详情骨架。"
+          properties:
+            $description: "detail 变体的默认属性。"
+            height: "{size.skeleton.block}"
+            radius: "{radius.sm}"
+        button:
+          $description: "按钮骨架。"
+          properties:
+            $description: "button 变体的默认属性。"
+            height: "{size.control.md}"
+            width: "{size.skeleton.button}"
+    empty_state:
+      $description: "空态。"
+      widget: empty_state
+      interactive: false
+      base:
+        $description: "empty_state 配方的基础属性；所有变体共享。"
+        display: grid
+        justify-content: center
+        text-align: center
+        gap: "{space.stack-sm}"
+        padding-x: "{space.8}"
+        padding-y: "{space.8}"
+        foreground: "{semantic.color.text.muted}"
+        font-size: "{font.size.sm}"
+      variants:
+        $description: "empty_state 配方的变体集合。"
+        default:
+          $description: "空数据。"
+          properties: { }
+        not_found:
+          $description: "未找到。"
+          properties: { }
+        success:
+          $description: "成功结果。"
+          properties:
+            $description: "success 变体的默认属性。"
+            foreground: "{semantic.color.text.success}"
+        error:
+          $description: "错误结果。"
+          properties:
+            $description: "error 变体的默认属性。"
+            foreground: "{semantic.color.text.danger}"
+        forbidden:
+          $description: "无权限结果。"
+          properties:
+            $description: "forbidden 变体的默认属性。"
+            foreground: "{semantic.color.text.warning}"
+    tooltip:
+      $description: "工具提示；短说明浮层。"
+      widget: tooltip
+      interactive: false
+      base:
+        $description: "tooltip 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.surface.inverse}"
+        foreground: "{semantic.color.text.inverse}"
+        radius: "{radius.md}"
+        padding-x: "{space.2}"
+        padding-y: "{space.1}"
+        font-size: "{font.size.xs}"
+        line-height: "{font.leading.snug}"
+        animation: fade-in
+        shadow: "{shadow.md}"
+        max-width: "{size.container.form}"
+        z-index: "{z.tooltip}"
+      variants:
+        default:
+          $description: "默认工具提示。"
+          properties: { }
+    popover:
+      $description: "浮层；可交互内容的锚点弹层。"
+      widget: popover
+      interactive: false
+      base:
+        $description: "popover 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.surface.overlay}"
+        foreground: "{semantic.color.text.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.card}"
+        padding-x: "{space.4}"
+        padding-y: "{space.3}"
+        animation: fade-in
+        shadow: "{shadow.lg}"
+        max-width: "{size.container.form}"
+        z-index: "{z.popover}"
+      variants:
+        default:
+          $description: "默认浮层。"
+          properties: { }
+        confirm:
+          $description: "确认气泡；带操作按钮的小浮层。"
+          properties:
+            $description: "confirm 变体的默认属性。"
+            max-width: "{size.container.toast}"
+    hover_card:
+      $description: "悬停卡片。"
+      widget: hover_card
+      interactive: false
+      base:
+        $description: "hover_card 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.surface.raised}"
+        foreground: "{semantic.color.text.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.card}"
+        padding-x: "{space.4}"
+        padding-y: "{space.3}"
+        animation: fade-in
+        shadow: "{shadow.lg}"
+        max-width: "{size.container.form}"
+        z-index: "{z.popover}"
+      variants:
+        default:
+          $description: "默认悬停卡片。"
+          properties: { }
+    dialog:
+      $description: "对话框容器。"
+      widget: dialog
+      interactive: false
+      base:
+        $description: "dialog 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.surface.overlay}"
+        foreground: "{semantic.color.text.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.dialog}"
+        shadow: "{shadow.xl}"
+        padding-x: "{space.6}"
+        padding-y: "{space.6}"
+        width: "{size.full}"
+        max-width: "{size.container.dialog}"
+      variants:
+        $description: "dialog 配方的变体集合。"
+        default:
+          $description: "标准对话框。"
+          properties: { }
+        modal:
+          $description: "模态对话框。"
+          properties:
+            $description: "modal 变体的默认属性。"
+            shadow: "{shadow.xl}"
+        alert:
+          $description: "告警对话框；强调危险后果。"
+          properties:
+            $description: "alert 变体的默认属性。"
+            border-color: "{semantic.color.border.danger}"
+        confirm:
+          $description: "确认对话框；用于二次确认。"
+          properties:
+            $description: "confirm 变体的默认属性。"
+            max-width: "{size.container.form}"
+      parts:
+        $description: "dialog 配方的内部结构。"
+        header:
+          $description: "对话框头部。"
+          selector: "header"
+          base:
+            $description: "header 部件的基础样式。"
+            margin-bottom: "{space.2}"
+        footer:
+          $description: "对话框底部操作区。"
+          selector: "footer"
+          base:
+            $description: "footer 部件的基础样式。"
+            display: flex
+            justify-content: flex-end
+            gap: "{space.2}"
+            margin-top: "{space.4}"
+    drawer:
+      $description: "抽屉；从屏幕边缘滑入的侧面板。"
+      widget: drawer
+      interactive: false
+      base:
+        $description: "drawer 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.surface.overlay}"
+        foreground: "{semantic.color.text.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        padding-x: "{space.6}"
+        padding-y: "{space.6}"
+        position: fixed
+        shadow: "{shadow.xl}"
+        width: "{size.container.form}"
+        z-index: "{z.modal}"
+      variants:
+        default:
+          $description: "默认抽屉。"
+          properties:
+            radius: "{radius.none}"
+        left:
+          $description: "左侧抽屉。"
+          properties:
+            radius: "{radius.none}"
+            transform: -translate-x-full
+          states:
+            open:
+              transform: translate-x-0
+        right:
+          $description: "右侧抽屉。"
+          properties:
+            radius: "{radius.none}"
+            transform: translate-x-full
+          states:
+            open:
+              transform: translate-x-0
+        bottom:
+          $description: "底部抽屉。"
+          properties:
+            width: "{size.full}"
+            max-width: "{size.container.page}"
+            transform: translate-y-full
+          states:
+            open:
+              transform: translate-y-0
+    sheet:
+      $description: "侧边面板；从屏幕边缘滑入。"
+      widget: sheet
+      interactive: false
+      base:
+        $description: "sheet 配方的基础属性；所有变体共享。"
+        background: "{semantic.color.surface.overlay}"
+        foreground: "{semantic.color.text.default}"
+        border-color: "{semantic.color.border.default}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        padding-x: "{space.6}"
+        padding-y: "{space.6}"
+        position: fixed
+        shadow: "{shadow.xl}"
+        width: "{size.container.form}"
+        z-index: "{z.modal}"
+      variants:
+        default:
+          $description: "默认侧边面板。"
+          properties:
+            radius: "{radius.none}"
+        left:
+          $description: "左侧面板。"
+          properties:
+            radius: "{radius.none}"
+            transform: -translate-x-full
+          states:
+            open:
+              transform: translate-x-0
+        right:
+          $description: "右侧面板。"
+          properties:
+            radius: "{radius.none}"
+            transform: translate-x-full
+          states:
+            open:
+              transform: translate-x-0
+        bottom:
+          $description: "底部面板。"
+          properties:
+            width: "{size.full}"
+            max-width: "{size.container.page}"
+            transform: translate-y-full
+          states:
+            open:
+              transform: translate-y-0
+  action:
+    $description: "操作元素：按钮、按钮组与切换按钮"
+    button:
+      $description: "动作按钮；variant 决定语义层级，size 决定密度。"
+      widget: button
+      interactive: true
+      base:
+        $description: "button 配方的基础属性；所有变体共享。"
+        display: inline-flex
+        align-items: center
+        justify-content: center
+        gap: "{space.2}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.control}"
+        font-family: "{font.family.sans}"
+        font-size: "{font.size.sm}"
+        font-weight: "{font.weight.medium}"
+        line-height: "{font.leading.snug}"
         padding-x: "{space.4}"
         padding-y: "{space.2}"
         min-height: "{size.control.md}"
-        font-size: "{font.size.sm}"
-      lg:
-        $description: "大按钮。"
-        padding-x: "{space.5}"
-        padding-y: "{space.3}"
-        min-height: "{size.control.lg}"
-        font-size: "{font.size.base}"
-    variants:
-      $description: "button 配方的变体集合。"
-      default:
-        $description: "中性按钮。"
-        properties:
-          $description: "default 变体的默认属性。"
-          background: "{semantic.color.surface.default}"
-          foreground: "{semantic.color.text.default}"
-          border-color: "{semantic.color.border.default}"
-        states:
-          $description: "default 变体的状态覆盖。"
-          hover:
-            $description: "default 变体的 hover 态。"
-            background: "{semantic.color.surface.subtle}"
-          active:
-            $description: "default 变体的 active 态。"
-            background: "{semantic.color.surface.selected}"
-      primary:
-        $description: "主操作按钮。"
-        properties:
-          $description: "primary 变体的默认属性。"
-          background: "{semantic.color.action.primary.bg}"
-          foreground: "{semantic.color.action.primary.fg}"
-          border-color: "{semantic.color.action.primary.border}"
-        states:
-          $description: "primary 变体的状态覆盖。"
-          hover:
-            $description: "primary 变体的 hover 态。"
-            background: "{semantic.color.action.primary.bg-hover}"
-          active:
-            $description: "primary 变体的 active 态。"
-            background: "{semantic.color.action.primary.bg-active}"
-      secondary:
-        $description: "次操作按钮。"
-        properties:
-          $description: "secondary 变体的默认属性。"
-          background: "{semantic.color.action.secondary.bg}"
-          foreground: "{semantic.color.action.secondary.fg}"
-          border-color: "{semantic.color.action.secondary.border}"
-        states:
-          $description: "secondary 变体的状态覆盖。"
-          hover:
-            $description: "secondary 变体的 hover 态。"
-            background: "{semantic.color.action.secondary.bg-hover}"
-          active:
-            $description: "secondary 变体的 active 态。"
-            background: "{semantic.color.action.secondary.bg-active}"
-      danger:
-        $description: "危险操作按钮。"
-        properties:
-          $description: "danger 变体的默认属性。"
-          background: "{semantic.color.action.danger.bg}"
-          foreground: "{semantic.color.action.danger.fg}"
-          border-color: "{semantic.color.action.danger.border}"
-        states:
-          $description: "danger 变体的状态覆盖。"
-          hover:
-            $description: "danger 变体的 hover 态。"
-            background: "{semantic.color.action.danger.bg-hover}"
-          active:
-            $description: "danger 变体的 active 态。"
-            background: "{semantic.color.action.danger.bg-active}"
-      ghost:
-        $description: "无背景按钮。"
-        properties:
-          $description: "ghost 变体的默认属性。"
-          background: "{semantic.color.action.ghost.bg}"
-          foreground: "{semantic.color.action.ghost.fg}"
-          border-color: "{semantic.color.action.ghost.border}"
-        states:
-          $description: "ghost 变体的状态覆盖。"
-          hover:
-            $description: "ghost 变体的 hover 态。"
-            background: "{semantic.color.surface.subtle}"
-          active:
-            $description: "ghost 变体的 active 态。"
-            background: "{semantic.color.surface.selected}"
-      link:
-        $description: "文本链接按钮；用于低强调导航或行内操作。"
-        properties:
-          $description: "link 变体的默认属性。"
-          background: "{semantic.color.surface.transparent}"
-          foreground: "{semantic.color.text.link}"
-          border-color: "{semantic.color.surface.transparent}"
-          padding-x: "{space.0}"
-          padding-y: "{space.0}"
-          min-height: "{size.target.min}"
-        states:
-          $description: "link 变体的状态覆盖。"
-          hover:
-            $description: "link 变体的 hover 态。"
-            text-decoration: underline
-          active:
-            $description: "link 变体的 active 态。"
-            foreground: "{semantic.color.action.primary.bg-active}"
-      icon:
-        $description: "图标按钮；只放图标，不放文本。"
-        properties:
-          $description: "icon 变体的默认属性。"
-          padding-x: "{space.2}"
-          padding-y: "{space.2}"
-          min-width: "{size.control.md}"
-        states:
-          $description: "icon 变体的状态覆盖。"
-          hover:
-            $description: "icon 变体的 hover 态。"
-            background: "{semantic.color.surface.subtle}"
-          active:
-            $description: "icon 变体的 active 态。"
-            background: "{semantic.color.surface.selected}"
-      block:
-        $description: "通栏按钮；占满容器宽度。"
-        properties:
-          $description: "block 变体的默认属性。"
-          display: flex
-          width: "{size.full}"
-        states:
-          $description: "block 变体的状态覆盖。"
-          hover:
-            $description: "block 变体的 hover 态。"
-            background: "{semantic.color.action.primary.bg-hover}"
-          active:
-            $description: "block 变体的 active 态。"
-            background: "{semantic.color.action.primary.bg-active}"
-  button_group:
-    $description: "按钮组。"
-    widget: button_group
-    interactive: false
-    base:
-      $description: "button_group 配方的基础属性；所有变体共享。"
-      display: inline-flex
-      align-items: center
-      gap: "{space.1}"
-    variants:
-      default:
-        $description: "带间距的按钮组。"
-        properties: { }
-      attached:
-        $description: "无间距的拼接按钮组。"
-        properties:
-          $description: "attached 变体的默认属性。"
-          gap: "{space.0}"
-      segmented:
-        $description: "分段控件外观。"
-        properties:
-          $description: "segmented 变体的默认属性。"
-          background: "{semantic.color.surface.subtle}"
-          padding-x: "{space.1}"
+        transition-duration: "{motion.duration.fast}"
+        transition-timing-function: "{motion.easing.standard}"
+        cursor: pointer
+      focus:
+        $description: "button 配方的焦点态。"
+        outline-color: "{semantic.color.focus.ring}"
+        outline-width: "{focus.width}"
+        outline-offset: "{focus.offset}"
+      disabled:
+        $description: "button 配方的禁用态。"
+        background: "{semantic.color.action.disabled.bg}"
+        foreground: "{semantic.color.action.disabled.fg}"
+        border-color: "{semantic.color.action.disabled.border}"
+        opacity: "{opacity.disabled}"
+        cursor: not-allowed
+      sizes:
+        $description: "button 配方的尺寸档位。"
+        sm:
+          $description: "紧凑按钮。"
+          padding-x: "{space.3}"
           padding-y: "{space.1}"
-          radius: "{radius.control}"
-  toggle:
-    $description: "切换按钮。"
-    widget: toggle
-    interactive: true
-    base:
-      $description: "toggle 配方的基础属性；所有变体共享。"
-      display: inline-flex
-      align-items: center
-      justify-content: center
-      padding-x: "{space.3}"
-      padding-y: "{space.1}"
-      min-height: "{size.control.sm}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.control}"
-      font-size: "{font.size.sm}"
-      cursor: pointer
-    focus:
-      $description: "toggle 配方的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-    disabled:
-      $description: "toggle 配方的禁用态。"
-      background: "{semantic.color.action.disabled.bg}"
-      foreground: "{semantic.color.action.disabled.fg}"
-      border-color: "{semantic.color.action.disabled.border}"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    variants:
-      default:
-        $description: "默认切换按钮。"
-        properties:
-          $description: "default 变体的默认属性。"
-          background: "{semantic.color.surface.default}"
-          foreground: "{semantic.color.text.default}"
-          border-color: "{semantic.color.border.default}"
-        states:
-          $description: "default 变体的状态覆盖。"
-          hover:
-            $description: "default 变体的 hover 态。"
-            background: "{semantic.color.surface.subtle}"
-          active:
-            $description: "default 变体的 active 态。"
-            background: "{semantic.color.surface.selected}"
-      outline:
-        $description: "描边切换按钮。"
-        properties:
-          $description: "outline 变体的默认属性。"
-          background: "{semantic.color.surface.transparent}"
-          foreground: "{semantic.color.text.default}"
-          border-color: "{semantic.color.border.strong}"
-        states:
-          $description: "outline 变体的状态覆盖。"
-          hover:
-            $description: "outline 变体的 hover 态。"
-            background: "{semantic.color.surface.subtle}"
-          active:
-            $description: "outline 变体的 active 态。"
-            background: "{semantic.color.surface.selected}"
-  toggle_group:
-    $description: "切换按钮组。"
-    widget: toggle_group
-    interactive: false
-    base:
-      $description: "toggle_group 配方的基础属性；所有变体共享。"
-      display: inline-flex
-      align-items: center
-      gap: "{space.1}"
-    variants:
-      default:
-        $description: "带间距的切换按钮组。"
-        properties: { }
-      segmented:
-        $description: "分段控件外观。"
-        properties:
-          $description: "segmented 变体的默认属性。"
-          background: "{semantic.color.surface.subtle}"
-          padding-x: "{space.1}"
-          padding-y: "{space.1}"
-          radius: "{radius.control}"
-  filters:
-    $description: "筛选条。"
-    widget: filters
-    interactive: false
-    base:
-      $description: "filters 配方的基础属性；所有变体共享。"
-      display: flex
-      align-items: flex-end
-      gap: "{space.inline}"
-      padding-y: "{space.3}"
-    variants:
-      $description: "filters 配方的变体集合。"
-      default:
-        $description: "默认筛选条。"
-        properties: { }
-  pagination:
-    $description: "分页器。"
-    widget: pagination
-    interactive: true
-    required_states: [hover, focus-visible, disabled, selected]
-    base:
-      $description: "pagination 配方的基础属性；所有变体共享。"
-      display: flex
-      align-items: center
-      gap: "{space.1}"
-      font-size: "{font.size.sm}"
-      foreground: "{semantic.color.text.muted}"
-    focus:
-      $description: "pagination 配方的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-    disabled:
-      $description: "pagination 配方的禁用态。"
-      foreground: "{semantic.color.text.disabled}"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    variants:
-      $description: "pagination 配方的变体集合。"
-      default:
-        $description: "默认分页器。"
-        properties: { }
-    parts:
-      $description: "pagination 配方的内部结构。"
-      item:
-        $description: "页码项；selected 对应当前页。"
-        selector: "a, button"
-        base:
-          $description: "item 部件的基础样式。"
-          display: inline-flex
-          align-items: center
-          justify-content: center
-          min-width: "{size.control.sm}"
           min-height: "{size.control.sm}"
-          padding-x: "{space.2}"
-          padding-y: "{space.1}"
-          radius: "{radius.sm}"
-          foreground: "{semantic.color.text.muted}"
-          text-decoration: none
-        states:
-          $description: "item 部件的状态。"
-          hover:
-            $description: "item 部件的 hover 态。"
-            background: "{semantic.color.surface.subtle}"
-            foreground: "{semantic.color.text.default}"
-          focus-visible:
-            $description: "item 部件的 focus-visible 态。"
-            outline-color: "{semantic.color.focus.ring}"
-            outline-width: "{focus.width}"
-            outline-offset: "{focus.offset}"
-          selected:
-            $description: "item 部件的 selected 态。"
-            background: "{semantic.color.surface.selected}"
-            foreground: "{semantic.color.text.default}"
-            font-weight: "{font.weight.medium}"
-  steps:
-    $description: "步骤条。"
-    widget: steps
-    interactive: false
-    base:
-      $description: "steps 配方的基础属性；所有变体共享。"
-      display: flex
-      align-items: center
-      gap: "{space.2}"
-      font-size: "{font.size.sm}"
-    parts:
-      $description: "steps 配方的内部结构。"
-      item:
-        $description: "步骤项；selected 对应当前步骤。"
-        selector: "li"
-        base:
-          $description: "item 部件的基础样式。"
-          display: inline-flex
-          align-items: center
-          gap: "{space.1}"
-          foreground: "{semantic.color.text.muted}"
-        states:
-          $description: "item 部件的状态。"
-          selected:
-            $description: "item 部件的 selected 态。"
-            foreground: "{semantic.color.text.default}"
-    variants:
-      default:
-        $description: "水平步骤条。"
-        properties: { }
-      vertical:
-        $description: "垂直步骤条。"
-        properties:
-          $description: "vertical 变体的默认属性。"
-          flex-direction: column
-          align-items: stretch
-      dot:
-        $description: "点状步骤条。"
-        properties:
-          $description: "dot 变体的默认属性。"
-          gap: "{space.1}"
-  copy:
-    $description: "静态文案。"
-    widget: copy
-    interactive: false
-    base:
-      $description: "copy 配方的基础属性；所有变体共享。"
-      font-family: "{font.family.sans}"
-      font-size: "{font.size.base}"
-      line-height: "{font.leading.normal}"
-    variants:
-      $description: "copy 配方的变体集合。"
-      default:
-        $description: "正文文案。"
-        properties:
-          $description: "default 变体的默认属性。"
-          foreground: "{semantic.color.text.default}"
-      muted:
-        $description: "弱化文案。"
-        properties:
-          $description: "muted 变体的默认属性。"
-          foreground: "{semantic.color.text.muted}"
-  dialog:
-    $description: "对话框容器。"
-    widget: dialog
-    interactive: false
-    base:
-      $description: "dialog 配方的基础属性；所有变体共享。"
-      background: "{semantic.color.surface.overlay}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.dialog}"
-      shadow: "{shadow.xl}"
-      padding-x: "{space.6}"
-      padding-y: "{space.6}"
-      width: "{size.full}"
-      max-width: "{size.container.dialog}"
-    variants:
-      $description: "dialog 配方的变体集合。"
-      default:
-        $description: "标准对话框。"
-        properties: { }
-      modal:
-        $description: "模态对话框。"
-        properties:
-          $description: "modal 变体的默认属性。"
-          shadow: "{shadow.xl}"
-      alert:
-        $description: "告警对话框；强调危险后果。"
-        properties:
-          $description: "alert 变体的默认属性。"
-          border-color: "{semantic.color.border.danger}"
-      confirm:
-        $description: "确认对话框；用于二次确认。"
-        properties:
-          $description: "confirm 变体的默认属性。"
-          max-width: "{size.container.form}"
-    parts:
-      $description: "dialog 配方的内部结构。"
-      header:
-        $description: "对话框头部。"
-        selector: "header"
-        base:
-          $description: "header 部件的基础样式。"
-          margin-bottom: "{space.2}"
-      footer:
-        $description: "对话框底部操作区。"
-        selector: "footer"
-        base:
-          $description: "footer 部件的基础样式。"
-          display: flex
-          justify-content: flex-end
-          gap: "{space.2}"
-          margin-top: "{space.4}"
-  toast:
-    $description: "轻提示。"
-    widget: toast
-    interactive: false
-    base:
-      $description: "toast 配方的基础属性；所有变体共享。"
-      background: "{semantic.color.surface.overlay}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.card}"
-      shadow: "{shadow.lg}"
-      padding-x: "{space.4}"
-      padding-y: "{space.3}"
-      max-width: "{size.container.toast}"
-      font-size: "{font.size.sm}"
-    variants:
-      $description: "toast 配方的变体集合。"
-      default:
-        $description: "普通提示。"
-        properties: { }
-      info:
-        $description: "信息提示。"
-        properties:
-          $description: "info 变体的默认属性。"
-          background: "{semantic.color.feedback.info.bg}"
-          foreground: "{semantic.color.feedback.info.fg}"
-          border-color: "{semantic.color.feedback.info.border}"
-      success:
-        $description: "成功提示。"
-        properties:
-          $description: "success 变体的默认属性。"
-          background: "{semantic.color.feedback.success.bg}"
-          foreground: "{semantic.color.feedback.success.fg}"
-          border-color: "{semantic.color.feedback.success.border}"
-      warning:
-        $description: "警告提示。"
-        properties:
-          $description: "warning 变体的默认属性。"
-          background: "{semantic.color.feedback.warning.bg}"
-          foreground: "{semantic.color.feedback.warning.fg}"
-          border-color: "{semantic.color.feedback.warning.border}"
-      error:
-        $description: "错误提示。"
-        properties:
-          $description: "error 变体的默认属性。"
-          background: "{semantic.color.feedback.danger.bg}"
-          foreground: "{semantic.color.feedback.danger.fg}"
-          border-color: "{semantic.color.feedback.danger.border}"
-  alert:
-    $description: "内联提示。"
-    widget: alert
-    interactive: false
-    base:
-      $description: "alert 配方的基础属性；所有变体共享。"
-      background: "{semantic.color.surface.subtle}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.md}"
-      padding-x: "{space.4}"
-      padding-y: "{space.3}"
-      font-size: "{font.size.sm}"
-      line-height: "{font.leading.normal}"
-    variants:
-      $description: "alert 配方的变体集合。"
-      default:
-        $description: "普通提示。"
-        properties: { }
-      info:
-        $description: "信息提示。"
-        properties:
-          $description: "info 变体的默认属性。"
-          background: "{semantic.color.feedback.info.bg}"
-          foreground: "{semantic.color.feedback.info.fg}"
-          border-color: "{semantic.color.feedback.info.border}"
-      success:
-        $description: "成功提示。"
-        properties:
-          $description: "success 变体的默认属性。"
-          background: "{semantic.color.feedback.success.bg}"
-          foreground: "{semantic.color.feedback.success.fg}"
-          border-color: "{semantic.color.feedback.success.border}"
-      warning:
-        $description: "警告提示。"
-        properties:
-          $description: "warning 变体的默认属性。"
-          background: "{semantic.color.feedback.warning.bg}"
-          foreground: "{semantic.color.feedback.warning.fg}"
-          border-color: "{semantic.color.feedback.warning.border}"
-      error:
-        $description: "错误提示。"
-        properties:
-          $description: "error 变体的默认属性。"
-          background: "{semantic.color.feedback.danger.bg}"
-          foreground: "{semantic.color.feedback.danger.fg}"
-          border-color: "{semantic.color.feedback.danger.border}"
-      forbidden:
-        $description: "权限不足提示。"
-        properties:
-          $description: "forbidden 变体的默认属性。"
-          background: "{semantic.color.feedback.warning.bg}"
-          foreground: "{semantic.color.feedback.warning.fg}"
-          border-color: "{semantic.color.feedback.warning.border}"
-  skeleton:
-    $description: "骨架屏。"
-    widget: skeleton
-    interactive: false
-    base:
-      $description: "skeleton 配方的基础属性；所有变体共享。"
-      background: "{semantic.color.skeleton.base}"
-      radius: "{radius.control}"
-    variants:
-      $description: "skeleton 配方的变体集合。"
-      default:
-        $description: "单行骨架。"
-        properties:
-          $description: "default 变体的默认属性。"
-          height: "{size.control.md}"
-      table:
-        $description: "表格骨架。"
-        properties:
-          $description: "table 变体的默认属性。"
-          height: "{size.skeleton.row}"
-          radius: "{radius.sm}"
-      detail:
-        $description: "详情骨架。"
-        properties:
-          $description: "detail 变体的默认属性。"
-          height: "{size.skeleton.block}"
-          radius: "{radius.sm}"
-      button:
-        $description: "按钮骨架。"
-        properties:
-          $description: "button 变体的默认属性。"
-          height: "{size.control.md}"
-          width: "{size.skeleton.button}"
-  empty_state:
-    $description: "空态。"
-    widget: empty_state
-    interactive: false
-    base:
-      $description: "empty_state 配方的基础属性；所有变体共享。"
-      display: grid
-      justify-content: center
-      text-align: center
-      gap: "{space.stack-sm}"
-      padding-x: "{space.8}"
-      padding-y: "{space.8}"
-      foreground: "{semantic.color.text.muted}"
-      font-size: "{font.size.sm}"
-    variants:
-      $description: "empty_state 配方的变体集合。"
-      default:
-        $description: "空数据。"
-        properties: { }
-      not_found:
-        $description: "未找到。"
-        properties: { }
-      success:
-        $description: "成功结果。"
-        properties:
-          $description: "success 变体的默认属性。"
-          foreground: "{semantic.color.text.success}"
-      error:
-        $description: "错误结果。"
-        properties:
-          $description: "error 变体的默认属性。"
-          foreground: "{semantic.color.text.danger}"
-      forbidden:
-        $description: "无权限结果。"
-        properties:
-          $description: "forbidden 变体的默认属性。"
-          foreground: "{semantic.color.text.warning}"
-
-  tabs:
-    $description: "标签页；default 为底线指示，pills 为胶囊指示。"
-    widget: tabs
-    interactive: true
-    base:
-      display: flex
-      align-items: center
-      gap: "{space.1}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      padding-x: "{space.1}"
-      padding-y: "{space.1}"
-      radius: "{radius.control}"
-    focus:
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-    disabled:
-      foreground: "{semantic.color.text.disabled}"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    parts:
-      trigger:
-        $description: "标签触发器；role=tab，由 TabsTrigger 渲染。"
-        selector: "[role=tab]"
-        base:
-          display: inline-flex
-          align-items: center
-          justify-content: center
-          padding-x: "{space.3}"
-          padding-y: "{space.1}"
-          font-family: "{font.family.sans}"
-          font-size: "{font.size.sm}"
-          font-weight: "{font.weight.medium}"
-          line-height: "{font.leading.snug}"
-          transition-duration: "{motion.duration.fast}"
-          transition-timing-function: "{motion.easing.standard}"
-          cursor: pointer
-          radius: "{radius.control}"
-        states:
-          focus-visible:
-            outline-color: "{semantic.color.focus.ring}"
-            outline-width: "{focus.width}"
-            outline-offset: "{focus.offset}"
-          disabled:
-            opacity: "{opacity.disabled}"
-            cursor: not-allowed
-    variants:
-      default:
-        $description: "底线指示。"
-        properties:
-          background: "{semantic.color.surface.transparent}"
-          foreground: "{semantic.color.text.muted}"
-        states:
-          hover:
-            foreground: "{semantic.color.text.default}"
-          active:
-            foreground: "{semantic.color.text.default}"
-          selected:
-            foreground: "{semantic.color.text.default}"
-            border-color: "{semantic.color.action.primary.bg}"
-      pills:
-        $description: "胶囊指示。"
-        properties:
-          background: "{semantic.color.surface.transparent}"
-          foreground: "{semantic.color.text.muted}"
-          radius: "{radius.full}"
-        states:
-          hover:
-            background: "{semantic.color.surface.subtle}"
-            foreground: "{semantic.color.text.default}"
-          active:
-            background: "{semantic.color.surface.selected}"
-            foreground: "{semantic.color.text.default}"
-          selected:
-            background: "{semantic.color.action.primary.bg}"
-            foreground: "{semantic.color.action.primary.fg}"
-
-  tooltip:
-    $description: "工具提示；短说明浮层。"
-    widget: tooltip
-    interactive: false
-    base:
-      background: "{semantic.color.surface.inverse}"
-      foreground: "{semantic.color.text.inverse}"
-      radius: "{radius.md}"
-      padding-x: "{space.2}"
-      padding-y: "{space.1}"
-      font-size: "{font.size.xs}"
-      line-height: "{font.leading.snug}"
-      animation: fade-in
-      shadow: "{shadow.md}"
-      max-width: "{size.container.form}"
-      z-index: "{z.tooltip}"
-    variants:
-      default:
-        $description: "默认工具提示。"
-        properties: { }
-
-  popover:
-    $description: "浮层；可交互内容的锚点弹层。"
-    widget: popover
-    interactive: false
-    base:
-      background: "{semantic.color.surface.overlay}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.card}"
-      padding-x: "{space.4}"
-      padding-y: "{space.3}"
-      animation: fade-in
-      shadow: "{shadow.lg}"
-      max-width: "{size.container.form}"
-      z-index: "{z.popover}"
-    variants:
-      default:
-        $description: "默认浮层。"
-        properties: { }
-      confirm:
-        $description: "确认气泡；带操作按钮的小浮层。"
-        properties:
-          $description: "confirm 变体的默认属性。"
-          max-width: "{size.container.toast}"
-
-  hover_card:
-    $description: "悬停卡片。"
-    widget: hover_card
-    interactive: false
-    base:
-      background: "{semantic.color.surface.overlay}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.card}"
-      padding-x: "{space.4}"
-      padding-y: "{space.3}"
-      animation: fade-in
-      shadow: "{shadow.lg}"
-      max-width: "{size.container.form}"
-      z-index: "{z.popover}"
-    variants:
-      default:
-        $description: "默认悬停卡片。"
-        properties: { }
-
-  drawer:
-    $description: "抽屉；从屏幕边缘滑入的侧面板。"
-    widget: drawer
-    interactive: false
-    base:
-      background: "{semantic.color.surface.overlay}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      padding-x: "{space.6}"
-      padding-y: "{space.6}"
-      position: fixed
-      shadow: "{shadow.xl}"
-      width: "{size.container.form}"
-      z-index: "{z.modal}"
-    variants:
-      default:
-        $description: "默认抽屉。"
-        properties:
-          radius: "{radius.none}"
-      left:
-        $description: "左侧抽屉。"
-        properties:
-          radius: "{radius.none}"
-          transform: -translate-x-full
-        states:
-          open:
-            transform: translate-x-0
-      right:
-        $description: "右侧抽屉。"
-        properties:
-          radius: "{radius.none}"
-          transform: translate-x-full
-        states:
-          open:
-            transform: translate-x-0
-      bottom:
-        $description: "底部抽屉。"
-        properties:
-          width: "{size.full}"
-          max-width: "{size.container.page}"
-          transform: translate-y-full
-        states:
-          open:
-            transform: translate-y-0
-
-  switch:
-    $description: "开关；两种互斥状态的切换控件。"
-    widget: switch
-    interactive: true
-    base:
-      display: inline-flex
-      align-items: center
-      justify-content: flex-start
-      background: "{semantic.color.surface.disabled}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.full}"
-      width: "{size.control.lg}"
-      height: "{size.control.sm}"
-      transition-duration: "{motion.duration.fast}"
-      transition-timing-function: "{motion.easing.standard}"
-      cursor: pointer
-    focus:
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-    disabled:
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    variants:
-      default:
-        $description: "默认开关。"
-        properties:
-          background: "{semantic.color.surface.disabled}"
-          foreground: "{semantic.color.text.on-action}"
-        states:
-          hover:
-            background: "{semantic.color.surface.subtle}"
-          active:
-            background: "{semantic.color.surface.selected}"
-          checked:
-            background: "{semantic.color.action.primary.bg}"
-            foreground: "{semantic.color.action.primary.fg}"
-
-  progress:
-    $description: "进度条；轨道与填充条。"
-    widget: progress
-    interactive: false
-    base:
-      background: "{semantic.color.surface.subtle}"
-      radius: "{radius.full}"
-      height: "{space.2}"
-      width: "{size.full}"
-    variants:
-      default:
-        $description: "默认进度。"
-        properties:
-          foreground: "{semantic.color.action.primary.bg}"
-      success:
-        $description: "成功进度。"
-        properties:
-          foreground: "{semantic.color.feedback.success.fg}"
-      danger:
-        $description: "失败进度。"
-        properties:
-          foreground: "{semantic.color.feedback.danger.fg}"
-
-  spinner:
-    $description: "加载指示器；尺寸由 sizes 选择。"
-    widget: spinner
-    interactive: false
-    base:
-      display: inline-block
-      animation: spin
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.2}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.full}"
-      width: "{size.icon.md}"
-      height: "{size.icon.md}"
-    sizes:
-      sm:
-        $description: "小号。"
-        width: "{size.icon.sm}"
-        height: "{size.icon.sm}"
-        border-width: "{border.width.1}"
-      md:
-        $description: "中号。"
-        width: "{size.icon.md}"
-        height: "{size.icon.md}"
-      lg:
-        $description: "大号。"
-        width: "{size.icon.lg}"
-        height: "{size.icon.lg}"
-        border-width: "{border.width.4}"
-    variants:
-      default:
-        $description: "默认加载指示器。"
-        properties:
-          foreground: "{semantic.color.action.primary.bg}"
-
-  avatar:
-    $description: "头像；图片或首字母占位。"
-    widget: avatar
-    interactive: false
-    base:
-      display: inline-flex
-      align-items: center
-      justify-content: center
-      background: "{semantic.color.surface.subtle}"
-      foreground: "{semantic.color.text.muted}"
-      radius: "{radius.full}"
-      font-size: "{font.size.sm}"
-      font-weight: "{font.weight.medium}"
-      overflow: hidden
-    sizes:
-      sm:
-        $description: "小号。"
-        width: "{size.avatar.sm}"
-        height: "{size.avatar.sm}"
-      md:
-        $description: "中号。"
-        width: "{size.avatar.md}"
-        height: "{size.avatar.md}"
-      lg:
-        $description: "大号。"
-        width: "{size.avatar.lg}"
-        height: "{size.avatar.lg}"
-    variants:
-      default:
-        $description: "默认头像。"
-        properties: { }
-
-  badge:
-    $description: "状态徽标；独立展示组件。"
-    widget: badge
-    interactive: false
-    base:
-      display: inline-flex
-      align-items: center
-      padding-x: "{space.2}"
-      padding-y: "{space.1}"
-      radius: "{radius.badge}"
-      background: "{semantic.color.surface.subtle}"
-      foreground: "{semantic.color.text.default}"
-      font-size: "{font.size.xs}"
-      font-weight: "{font.weight.medium}"
-    variants:
-      default:
-        $description: "中性徽标。"
-        properties: { }
-      success:
-        $description: "成功徽标。"
-        properties:
-          background: "{semantic.color.feedback.success.bg}"
-          foreground: "{semantic.color.feedback.success.fg}"
-      warning:
-        $description: "警告徽标。"
-        properties:
-          background: "{semantic.color.feedback.warning.bg}"
-          foreground: "{semantic.color.feedback.warning.fg}"
-      danger:
-        $description: "危险徽标。"
-        properties:
-          background: "{semantic.color.feedback.danger.bg}"
-          foreground: "{semantic.color.feedback.danger.fg}"
-      info:
-        $description: "信息徽标。"
-        properties:
-          background: "{semantic.color.feedback.info.bg}"
-          foreground: "{semantic.color.feedback.info.fg}"
-
-  breadcrumb:
-    $description: "面包屑；层级导航。"
-    widget: breadcrumb
-    interactive: false
-    base:
-      display: flex
-      align-items: center
-      gap: "{space.1}"
-      foreground: "{semantic.color.text.muted}"
-      font-size: "{font.size.sm}"
-    parts:
-      item:
-        $description: "层级项。"
-        selector: "li"
-        base:
-          display: inline-flex
-          align-items: center
-          gap: "{space.1}"
-    variants:
-      default:
-        $description: "默认面包屑。"
-        properties: { }
-
-  dropdown_menu:
-    $description: "下拉菜单；动作列表。"
-    widget: dropdown_menu
-    interactive: false
-    base:
-      background: "{semantic.color.surface.overlay}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.card}"
-      padding-x: "{space.1}"
-      padding-y: "{space.1}"
-      shadow: "{shadow.lg}"
-      min-width: "{size.container.toast}"
-      z-index: "{z.popover}"
-    parts:
-      item:
-        $description: "菜单项。"
-        selector: "[role=menuitem]"
-        base:
-          display: flex
-          align-items: center
-          padding-x: "{space.3}"
-          padding-y: "{space.2}"
-          radius: "{radius.sm}"
-          cursor: pointer
-          font-size: "{font.size.sm}"
-        states:
-          focus-visible:
-            background: "{semantic.color.surface.subtle}"
-          disabled:
-            foreground: "{semantic.color.text.disabled}"
-            opacity: "{opacity.disabled}"
-            cursor: not-allowed
-    variants:
-      default:
-        $description: "默认下拉菜单。"
-        properties: { }
-
-  date_picker:
-    $description: "日期选择器；按钮触发器 + 日历弹层。"
-    widget: date_picker
-    interactive: false
-    base:
-      background: "{semantic.color.surface.overlay}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.card}"
-      padding-x: "{space.3}"
-      padding-y: "{space.3}"
-      shadow: "{shadow.lg}"
-      z-index: "{z.popover}"
-    parts:
-      day:
-        $description: "日期单元格。"
-        selector: "[role=gridcell] button"
-        base:
-          display: inline-flex
-          align-items: center
-          justify-content: center
-          width: "{size.control.sm}"
-          height: "{size.control.sm}"
-          radius: "{radius.sm}"
-          background: "{semantic.color.surface.transparent}"
-          foreground: "{semantic.color.text.default}"
-          font-size: "{font.size.sm}"
-          cursor: pointer
-        states:
-          hover:
-            background: "{semantic.color.surface.subtle}"
-          selected:
-            background: "{semantic.color.action.primary.bg}"
-            foreground: "{semantic.color.action.primary.fg}"
-          disabled:
-            foreground: "{semantic.color.text.disabled}"
-            opacity: "{opacity.disabled}"
-            cursor: not-allowed
-    variants:
-      default:
-        $description: "默认日期选择器。"
-        properties: { }
-      calendar:
-        $description: "内联日历；直接展示月视图。"
-        properties:
-          $description: "calendar 变体的默认属性。"
-          width: "{size.container.form}"
+          font-size: "{font.size.xs}"
+        md:
+          $description: "默认按钮。"
           padding-x: "{space.4}"
-          padding-y: "{space.4}"
-      range:
-        $description: "日期区间选择器。"
-        properties:
-          $description: "range 变体的默认属性。"
-          width: "{size.container.form}"
-  anchor:
-    $description: "锚点导航；跳转到当前页面的区块。"
-    widget: anchor
-    interactive: false
-    base:
-      $description: "anchor 配方的基础属性；所有变体共享。"
-      display: flex
-      flex-direction: column
-      gap: "{space.1}"
-      padding-x: "{space.2}"
-      border-left-width: "{border.width.1}"
-      border-left-color: "{semantic.color.border.default}"
-      font-size: "{font.size.sm}"
-    parts:
-      item:
-        $description: "锚点项。"
-        selector: "a"
-        base:
-          $description: "锚点项的基础样式。"
-          foreground: "{semantic.color.text.muted}"
-          text-decoration: none
-        states:
-          hover:
-            $description: "锚点项的 hover 态。"
-            foreground: "{semantic.color.text.link}"
-          selected:
-            $description: "锚点项的选中态。"
-            foreground: "{semantic.color.text.link}"
-    variants:
-      default:
-        $description: "垂直锚点导航。"
-        properties: { }
-      horizontal:
-        $description: "水平锚点导航。"
-        properties:
-          $description: "horizontal 变体的默认属性。"
-          flex-direction: row
-          align-items: center
-          border-left-width: "{border.width.0}"
-          border-bottom-width: "{border.width.1}"
-          border-bottom-color: "{semantic.color.border.default}"
-          padding-y: "{space.1}"
-
-  back_top:
-    $description: "返回顶部；固定在右下角的滚动按钮。"
-    widget: back_top
-    interactive: true
-    base:
-      $description: "back_top 配方的基础属性；所有变体共享。"
-      display: inline-flex
-      align-items: center
-      justify-content: center
-      width: "{size.control.lg}"
-      height: "{size.control.lg}"
-      background: "{semantic.color.surface.overlay}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      shadow: "{shadow.lg}"
-      cursor: pointer
-      position: fixed
-      inset-block-end: "{space.6}"
-      inset-inline-end: "{space.6}"
-      z-index: "{z.sticky}"
-    focus:
-      $description: "back_top 的焦点态。"
-      outline-color: "{semantic.color.focus.ring}"
-      outline-width: "{focus.width}"
-      outline-offset: "{focus.offset}"
-    disabled:
-      $description: "back_top 的禁用态。"
-      background: "{semantic.color.surface.disabled}"
-      foreground: "{semantic.color.text.disabled}"
-      opacity: "{opacity.disabled}"
-      cursor: not-allowed
-    variants:
-      default:
-        $description: "方形返回顶部按钮。"
-        properties:
-          $description: "default 变体的默认属性。"
-          radius: "{radius.control}"
-        states:
-          $description: "default 变体的状态覆盖。"
-          hover:
-            $description: "default 变体的 hover 态。"
-            background: "{semantic.color.surface.subtle}"
-          active:
-            $description: "default 变体的 active 态。"
-            background: "{semantic.color.surface.selected}"
-      circle:
-        $description: "圆形返回顶部按钮。"
-        properties:
-          $description: "circle 变体的默认属性。"
-          radius: "{radius.full}"
-        states:
-          $description: "circle 变体的状态覆盖。"
-          hover:
-            $description: "circle 变体的 hover 态。"
-            background: "{semantic.color.surface.subtle}"
-          active:
-            $description: "circle 变体的 active 态。"
-            background: "{semantic.color.surface.selected}"
-
-  command_palette:
-    $description: "命令面板；搜索并执行命令。"
-    widget: command_palette
-    interactive: false
-    base:
-      background: "{semantic.color.surface.overlay}"
-      foreground: "{semantic.color.text.default}"
-      border-color: "{semantic.color.border.default}"
-      border-width: "{border.width.1}"
-      border-style: "{border.style.solid}"
-      radius: "{radius.card}"
-      padding-x: "{space.2}"
-      padding-y: "{space.2}"
-      shadow: "{shadow.xl}"
-      width: "{size.container.form}"
-      z-index: "{z.modal}"
-    parts:
-      input:
-        $description: "搜索输入框。"
-        selector: "input"
-        base:
-          width: "{size.full}"
-          background: "{semantic.color.surface.default}"
-          foreground: "{semantic.color.text.default}"
-          border-color: "{semantic.color.border.default}"
-          border-width: "{border.width.1}"
-          border-style: "{border.style.solid}"
-          radius: "{radius.input}"
-          padding-x: "{space.3}"
           padding-y: "{space.2}"
+          min-height: "{size.control.md}"
           font-size: "{font.size.sm}"
-      item:
-        $description: "命令项。"
-        selector: "button"
-        base:
-          display: flex
-          width: "{size.full}"
-          align-items: center
-          padding-x: "{space.3}"
-          padding-y: "{space.2}"
-          radius: "{radius.sm}"
-          background: "{semantic.color.surface.transparent}"
-          foreground: "{semantic.color.text.default}"
-          font-size: "{font.size.sm}"
-          cursor: pointer
-        states:
-          hover:
+        lg:
+          $description: "大按钮。"
+          padding-x: "{space.5}"
+          padding-y: "{space.3}"
+          min-height: "{size.control.lg}"
+          font-size: "{font.size.base}"
+        xl:
+          $description: "超大按钮；用于页面主行动。"
+          padding-x: "{space.6}"
+          padding-y: "{space.3}"
+          min-height: "{size.control.xl}"
+          font-size: "{font.size.lg}"
+      variants:
+        $description: "button 配方的变体集合。"
+        default:
+          $description: "中性按钮。"
+          properties:
+            $description: "default 变体的默认属性。"
+            background: "{semantic.color.surface.default}"
+            foreground: "{semantic.color.text.default}"
+            border-color: "{semantic.color.border.default}"
+          states:
+            $description: "default 变体的状态覆盖。"
+            hover:
+              $description: "default 变体的 hover 态。"
+              background: "{semantic.color.surface.subtle}"
+            active:
+              $description: "default 变体的 active 态。"
+              background: "{semantic.color.surface.selected}"
+        primary:
+          $description: "主操作按钮。"
+          properties:
+            $description: "primary 变体的默认属性。"
+            background: "{semantic.color.action.primary.bg}"
+            foreground: "{semantic.color.action.primary.fg}"
+            border-color: "{semantic.color.action.primary.border}"
+          states:
+            $description: "primary 变体的状态覆盖。"
+            hover:
+              $description: "primary 变体的 hover 态。"
+              background: "{semantic.color.action.primary.bg-hover}"
+            active:
+              $description: "primary 变体的 active 态。"
+              background: "{semantic.color.action.primary.bg-active}"
+        secondary:
+          $description: "次操作按钮。"
+          properties:
+            $description: "secondary 变体的默认属性。"
+            background: "{semantic.color.action.secondary.bg}"
+            foreground: "{semantic.color.action.secondary.fg}"
+            border-color: "{semantic.color.action.secondary.border}"
+          states:
+            $description: "secondary 变体的状态覆盖。"
+            hover:
+              $description: "secondary 变体的 hover 态。"
+              background: "{semantic.color.action.secondary.bg-hover}"
+            active:
+              $description: "secondary 变体的 active 态。"
+              background: "{semantic.color.action.secondary.bg-active}"
+        danger:
+          $description: "危险操作按钮。"
+          properties:
+            $description: "danger 变体的默认属性。"
+            background: "{semantic.color.action.danger.bg}"
+            foreground: "{semantic.color.action.danger.fg}"
+            border-color: "{semantic.color.action.danger.border}"
+          states:
+            $description: "danger 变体的状态覆盖。"
+            hover:
+              $description: "danger 变体的 hover 态。"
+              background: "{semantic.color.action.danger.bg-hover}"
+            active:
+              $description: "danger 变体的 active 态。"
+              background: "{semantic.color.action.danger.bg-active}"
+        ghost:
+          $description: "无背景按钮。"
+          properties:
+            $description: "ghost 变体的默认属性。"
+            background: "{semantic.color.action.ghost.bg}"
+            foreground: "{semantic.color.action.ghost.fg}"
+            border-color: "{semantic.color.action.ghost.border}"
+          states:
+            $description: "ghost 变体的状态覆盖。"
+            hover:
+              $description: "ghost 变体的 hover 态。"
+              background: "{semantic.color.surface.subtle}"
+            active:
+              $description: "ghost 变体的 active 态。"
+              background: "{semantic.color.surface.selected}"
+        link:
+          $description: "文本链接按钮；用于低强调导航或行内操作。"
+          properties:
+            $description: "link 变体的默认属性。"
+            background: "{semantic.color.surface.transparent}"
+            foreground: "{semantic.color.text.link}"
+            border-color: "{semantic.color.surface.transparent}"
+            padding-x: "{space.0}"
+            padding-y: "{space.0}"
+            min-height: "{size.target.min}"
+          states:
+            $description: "link 变体的状态覆盖。"
+            hover:
+              $description: "link 变体的 hover 态。"
+              text-decoration: underline
+            active:
+              $description: "link 变体的 active 态。"
+              foreground: "{semantic.color.action.primary.bg-active}"
+        icon:
+          $description: "图标按钮；只放图标，不放文本。"
+          properties:
+            $description: "icon 变体的默认属性。"
+            padding-x: "{space.2}"
+            padding-y: "{space.2}"
+            min-width: "{size.control.md}"
+          states:
+            $description: "icon 变体的状态覆盖。"
+            hover:
+              $description: "icon 变体的 hover 态。"
+              background: "{semantic.color.surface.subtle}"
+            active:
+              $description: "icon 变体的 active 态。"
+              background: "{semantic.color.surface.selected}"
+        block:
+          $description: "通栏按钮；占满容器宽度。"
+          properties:
+            $description: "block 变体的默认属性。"
+            display: flex
+            width: "{size.full}"
+          states:
+            $description: "block 变体的状态覆盖。"
+            hover:
+              $description: "block 变体的 hover 态。"
+              background: "{semantic.color.action.primary.bg-hover}"
+            active:
+              $description: "block 变体的 active 态。"
+              background: "{semantic.color.action.primary.bg-active}"
+    button_group:
+      $description: "按钮组。"
+      widget: button_group
+      interactive: false
+      base:
+        $description: "button_group 配方的基础属性；所有变体共享。"
+        display: inline-flex
+        align-items: center
+        gap: "{space.1}"
+      variants:
+        default:
+          $description: "带间距的按钮组。"
+          properties: { }
+        attached:
+          $description: "无间距的拼接按钮组。"
+          properties:
+            $description: "attached 变体的默认属性。"
+            gap: "{space.0}"
+        segmented:
+          $description: "分段控件外观。"
+          properties:
+            $description: "segmented 变体的默认属性。"
             background: "{semantic.color.surface.subtle}"
-          focus-visible:
-            background: "{semantic.color.surface.selected}"
-    variants:
-      default:
-        $description: "默认命令面板。"
-        properties: { }
+            padding-x: "{space.1}"
+            padding-y: "{space.1}"
+            radius: "{radius.control}"
+    toggle:
+      $description: "切换按钮。"
+      widget: toggle
+      interactive: true
+      base:
+        $description: "toggle 配方的基础属性；所有变体共享。"
+        display: inline-flex
+        align-items: center
+        justify-content: center
+        padding-x: "{space.3}"
+        padding-y: "{space.1}"
+        min-height: "{size.control.sm}"
+        border-width: "{border.width.1}"
+        border-style: "{border.style.solid}"
+        radius: "{radius.control}"
+        font-size: "{font.size.sm}"
+        cursor: pointer
+      focus:
+        $description: "toggle 配方的焦点态。"
+        outline-color: "{semantic.color.focus.ring}"
+        outline-width: "{focus.width}"
+        outline-offset: "{focus.offset}"
+      disabled:
+        $description: "toggle 配方的禁用态。"
+        background: "{semantic.color.action.disabled.bg}"
+        foreground: "{semantic.color.action.disabled.fg}"
+        border-color: "{semantic.color.action.disabled.border}"
+        opacity: "{opacity.disabled}"
+        cursor: not-allowed
+      variants:
+        default:
+          $description: "默认切换按钮。"
+          properties:
+            $description: "default 变体的默认属性。"
+            background: "{semantic.color.surface.default}"
+            foreground: "{semantic.color.text.default}"
+            border-color: "{semantic.color.border.default}"
+          states:
+            $description: "default 变体的状态覆盖。"
+            hover:
+              $description: "default 变体的 hover 态。"
+              background: "{semantic.color.surface.subtle}"
+            active:
+              $description: "default 变体的 active 态。"
+              background: "{semantic.color.surface.selected}"
+        outline:
+          $description: "描边切换按钮。"
+          properties:
+            $description: "outline 变体的默认属性。"
+            background: "{semantic.color.surface.transparent}"
+            foreground: "{semantic.color.text.default}"
+            border-color: "{semantic.color.border.strong}"
+          states:
+            $description: "outline 变体的状态覆盖。"
+            hover:
+              $description: "outline 变体的 hover 态。"
+              background: "{semantic.color.surface.subtle}"
+            active:
+              $description: "outline 变体的 active 态。"
+              background: "{semantic.color.surface.selected}"
+    toggle_group:
+      $description: "切换按钮组。"
+      widget: toggle_group
+      interactive: false
+      base:
+        $description: "toggle_group 配方的基础属性；所有变体共享。"
+        display: inline-flex
+        align-items: center
+        gap: "{space.1}"
+      variants:
+        default:
+          $description: "带间距的切换按钮组。"
+          properties: { }
+        segmented:
+          $description: "分段控件外观。"
+          properties:
+            $description: "segmented 变体的默认属性。"
+            background: "{semantic.color.surface.subtle}"
+            padding-x: "{space.1}"
+            padding-y: "{space.1}"
+            radius: "{radius.control}"
+
+texts:
+  $description: "通用文本排版；字重/字号/行高/字距组合，生成 ui-text-* 类。"
+  display:
+    $description: "页面主标题。"
+    font-size: "{font.size.4xl}"
+    line-height: "{font.leading.tight}"
+    font-weight: "{font.weight.bold}"
+    letter-spacing: "{font.tracking.tight}"
+  heading-1:
+    $description: "一级标题。"
+    font-size: "{font.size.3xl}"
+    line-height: "{font.leading.tight}"
+    font-weight: "{font.weight.semibold}"
+    letter-spacing: "{font.tracking.tight}"
+  heading-2:
+    $description: "二级标题。"
+    font-size: "{font.size.2xl}"
+    line-height: "{font.leading.snug}"
+    font-weight: "{font.weight.semibold}"
+    letter-spacing: "{font.tracking.normal}"
+  heading-3:
+    $description: "三级标题。"
+    font-size: "{font.size.xl}"
+    line-height: "{font.leading.snug}"
+    font-weight: "{font.weight.semibold}"
+    letter-spacing: "{font.tracking.normal}"
+  body:
+    $description: "正文。"
+    font-family: "{font.family.sans}"
+    font-size: "{font.size.base}"
+    line-height: "{font.leading.normal}"
+    font-weight: "{font.weight.regular}"
+    letter-spacing: "{font.tracking.normal}"
+  body-sm:
+    $description: "次要正文。"
+    font-size: "{font.size.sm}"
+    line-height: "{font.leading.normal}"
+    font-weight: "{font.weight.regular}"
+    letter-spacing: "{font.tracking.normal}"
+  label:
+    $description: "表单标签。"
+    font-size: "{font.size.sm}"
+    line-height: "{font.leading.snug}"
+    font-weight: "{font.weight.medium}"
+    letter-spacing: "{font.tracking.normal}"
+  caption:
+    $description: "辅助说明。"
+    font-size: "{font.size.xs}"
+    line-height: "{font.leading.normal}"
+    font-weight: "{font.weight.regular}"
+    letter-spacing: "{font.tracking.wide}"
+  code:
+    $description: "行内代码与等宽文本。"
+    font-family: "{font.family.mono}"
+    font-size: "{font.size.sm}"
+    line-height: "{font.leading.normal}"
+    font-weight: "{font.weight.regular}"
+    letter-spacing: "{font.tracking.normal}"
+  button:
+    $description: "按钮文字。"
+    font-size: "{font.size.sm}"
+    line-height: "{font.leading.snug}"
+    font-weight: "{font.weight.medium}"
+    letter-spacing: "{font.tracking.normal}"
 
 a11y:
   $description: "可计算的无障碍闸门；checker 会按每个主题重算，不信任手写结论。"
@@ -3420,28 +3055,453 @@ a11y:
       min: 3.0
       kind: ui
 
+controls:
+  $description: "通用输入控件配方；applies_to 把 ui.fields[].widget 映射到该控件。"
+  input:
+    applies_to: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search ]
+    $description: "单行文本输入。"
+    base:
+      $description: "input 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: block
+      width: "{size.full}"
+      background: "{semantic.color.surface.default}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.input}"
+      padding-x: "{space.3}"
+      padding-y: "{space.2}"
+      font-family: "{font.family.sans}"
+      font-size: "{font.size.sm}"
+      line-height: "{font.leading.normal}"
+      min-height: "{size.control.md}"
+      transition-duration: "{motion.duration.fast}"
+      transition-timing-function: "{motion.easing.standard}"
+      cursor: text
+    focus:
+      $description: "input 控件的焦点态。"
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+      border-color: "{semantic.color.border.focus}"
+    disabled:
+      $description: "input 控件的禁用态。"
+      background: "{semantic.color.surface.disabled}"
+      foreground: "{semantic.color.text.disabled}"
+      border-color: "{semantic.color.border.subtle}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      $description: "input 控件的交互状态。"
+      hover:
+        $description: "input 控件的 hover 态。"
+        border-color: "{semantic.color.border.strong}"
+      invalid:
+        $description: "input 控件的 invalid 态。"
+        border-color: "{semantic.color.border.danger}"
+        outline-color: "{semantic.color.border.danger}"
+  textarea:
+    applies_to: [ textarea ]
+    $description: "多行文本输入。"
+    base:
+      $description: "textarea 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: block
+      width: "{size.full}"
+      background: "{semantic.color.surface.default}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.input}"
+      padding-x: "{space.3}"
+      padding-y: "{space.2}"
+      font-family: "{font.family.sans}"
+      font-size: "{font.size.sm}"
+      line-height: "{font.leading.normal}"
+      min-height: "{size.textarea.min}"
+      transition-duration: "{motion.duration.fast}"
+      transition-timing-function: "{motion.easing.standard}"
+      cursor: text
+    focus:
+      $description: "textarea 控件的焦点态。"
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+      border-color: "{semantic.color.border.focus}"
+    disabled:
+      $description: "textarea 控件的禁用态。"
+      background: "{semantic.color.surface.disabled}"
+      foreground: "{semantic.color.text.disabled}"
+      border-color: "{semantic.color.border.subtle}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      $description: "textarea 控件的交互状态。"
+      hover:
+        $description: "textarea 控件的 hover 态。"
+        border-color: "{semantic.color.border.strong}"
+      invalid:
+        $description: "textarea 控件的 invalid 态。"
+        border-color: "{semantic.color.border.danger}"
+        outline-color: "{semantic.color.border.danger}"
+  select:
+    applies_to: [ select, cascader, tree-select ]
+    $description: "下拉选择。"
+    base:
+      $description: "select 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: block
+      width: "{size.full}"
+      background: "{semantic.color.surface.default}"
+      foreground: "{semantic.color.text.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.input}"
+      padding-x: "{space.3}"
+      padding-y: "{space.2}"
+      font-family: "{font.family.sans}"
+      font-size: "{font.size.sm}"
+      line-height: "{font.leading.normal}"
+      min-height: "{size.control.md}"
+      transition-duration: "{motion.duration.fast}"
+      transition-timing-function: "{motion.easing.standard}"
+      cursor: pointer
+    focus:
+      $description: "select 控件的焦点态。"
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+      border-color: "{semantic.color.border.focus}"
+    disabled:
+      $description: "select 控件的禁用态。"
+      background: "{semantic.color.surface.disabled}"
+      foreground: "{semantic.color.text.disabled}"
+      border-color: "{semantic.color.border.subtle}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      $description: "select 控件的交互状态。"
+      hover:
+        $description: "select 控件的 hover 态。"
+        border-color: "{semantic.color.border.strong}"
+      invalid:
+        $description: "select 控件的 invalid 态。"
+        border-color: "{semantic.color.border.danger}"
+        outline-color: "{semantic.color.border.danger}"
+  checkbox:
+    applies_to: [ checkbox, checkbox-group ]
+    $description: "复选框。"
+    base:
+      $description: "checkbox 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: inline-block
+      width: "{size.control.xs}"
+      height: "{size.control.xs}"
+      background: "{semantic.color.surface.default}"
+      foreground: "{semantic.color.text.on-action}"
+      accent-color: "{semantic.color.action.primary.bg}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.xs}"
+      transition-duration: "{motion.duration.fast}"
+      transition-timing-function: "{motion.easing.standard}"
+      cursor: pointer
+    focus:
+      $description: "checkbox 控件的焦点态。"
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    disabled:
+      $description: "checkbox 控件的禁用态。"
+      background: "{semantic.color.surface.disabled}"
+      border-color: "{semantic.color.border.subtle}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, checked]
+    states:
+      $description: "checkbox 控件的交互状态。"
+      hover:
+        $description: "checkbox 控件的 hover 态。"
+        border-color: "{semantic.color.border.strong}"
+      checked:
+        $description: "checkbox 控件的 checked 态。"
+        background: "{semantic.color.action.primary.bg}"
+        foreground: "{semantic.color.action.primary.fg}"
+        border-color: "{semantic.color.action.primary.border}"
+  radio:
+    applies_to: [ radio, radio-group ]
+    $description: "单选框。"
+    base:
+      $description: "radio 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: inline-block
+      width: "{size.control.xs}"
+      height: "{size.control.xs}"
+      background: "{semantic.color.surface.default}"
+      foreground: "{semantic.color.text.on-action}"
+      accent-color: "{semantic.color.action.primary.bg}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.full}"
+      transition-duration: "{motion.duration.fast}"
+      transition-timing-function: "{motion.easing.standard}"
+      cursor: pointer
+    focus:
+      $description: "radio 控件的焦点态。"
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    disabled:
+      $description: "radio 控件的禁用态。"
+      background: "{semantic.color.surface.disabled}"
+      border-color: "{semantic.color.border.subtle}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, checked]
+    states:
+      $description: "radio 控件的交互状态。"
+      hover:
+        $description: "radio 控件的 hover 态。"
+        border-color: "{semantic.color.border.strong}"
+      checked:
+        $description: "radio 控件的 checked 态。"
+        background: "{semantic.color.action.primary.bg}"
+        foreground: "{semantic.color.action.primary.fg}"
+        border-color: "{semantic.color.action.primary.border}"
+  slider:
+    applies_to: [ slider ]
+    $description: "滑块。"
+    base:
+      $description: "slider 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: block
+      width: "{size.full}"
+      height: "{size.control.xs}"
+      accent-color: "{semantic.color.action.primary.bg}"
+      cursor: pointer
+    focus:
+      $description: "slider 控件的焦点态。"
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    disabled:
+      $description: "slider 控件的禁用态。"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      $description: "slider 控件的交互状态。"
+      hover:
+        $description: "slider 控件的 hover 态。"
+        accent-color: "{semantic.color.action.primary.bg-hover}"
+      invalid:
+        $description: "slider 控件的 invalid 态。"
+        accent-color: "{semantic.color.border.danger}"
+  rate:
+    applies_to: [ rate ]
+    $description: "评分。"
+    base:
+      $description: "rate 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: inline-flex
+      align-items: center
+      gap: "{space.1}"
+      foreground: "{semantic.color.text.muted}"
+      font-size: "{font.size.xl}"
+      cursor: pointer
+    focus:
+      $description: "rate 控件的焦点态。"
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    disabled:
+      $description: "rate 控件的禁用态。"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, selected]
+    states:
+      $description: "rate 控件的交互状态。"
+      hover:
+        $description: "rate 控件的 hover 态。"
+        foreground: "{semantic.color.feedback.warning.fg}"
+      selected:
+        $description: "rate 控件的选中态。"
+        foreground: "{semantic.color.feedback.warning.fg}"
+  transfer:
+    applies_to: [ transfer ]
+    $description: "穿梭框。"
+    base:
+      $description: "transfer 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: grid
+      grid-columns: "2"
+      gap: "{space.2}"
+      background: "{semantic.color.surface.default}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.solid}"
+      radius: "{radius.control}"
+      padding-x: "{space.2}"
+      padding-y: "{space.2}"
+    focus:
+      $description: "transfer 控件的焦点态。"
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    disabled:
+      $description: "transfer 控件的禁用态。"
+      background: "{semantic.color.surface.disabled}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled]
+    states:
+      $description: "transfer 控件的交互状态。"
+      hover:
+        $description: "transfer 控件的 hover 态。"
+        border-color: "{semantic.color.border.strong}"
+  upload:
+    applies_to: [ upload ]
+    $description: "文件上传。"
+    base:
+      $description: "upload 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: block
+      width: "{size.full}"
+      background: "{semantic.color.surface.default}"
+      foreground: "{semantic.color.text.muted}"
+      border-color: "{semantic.color.border.default}"
+      border-width: "{border.width.1}"
+      border-style: "{border.style.dashed}"
+      radius: "{radius.control}"
+      padding-x: "{space.4}"
+      padding-y: "{space.4}"
+      text-align: center
+      cursor: pointer
+    focus:
+      $description: "upload 控件的焦点态。"
+      outline-color: "{semantic.color.focus.ring}"
+      outline-width: "{focus.width}"
+      outline-offset: "{focus.offset}"
+    disabled:
+      $description: "upload 控件的禁用态。"
+      background: "{semantic.color.surface.disabled}"
+      opacity: "{opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      $description: "upload 控件的交互状态。"
+      hover:
+        $description: "upload 控件的 hover 态。"
+        border-color: "{semantic.color.border.strong}"
+      invalid:
+        $description: "upload 控件的 invalid 态。"
+        border-color: "{semantic.color.border.danger}"
+
+renders:
+  $description: "通用字段展示配方；由 ui.fields[].render 引用。"
+  text:
+    $description: "默认文本。"
+    base:
+      $description: "text 展示模式的基础属性。"
+      foreground: "{semantic.color.text.default}"
+      font-size: "{font.size.sm}"
+  badge:
+    $description: "状态徽标。"
+    base:
+      $description: "badge 展示模式的基础属性。"
+      display: inline-flex
+      align-items: center
+      padding-x: "{space.2}"
+      padding-y: "{space.1}"
+      radius: "{radius.badge}"
+      background: "{semantic.color.surface.subtle}"
+      foreground: "{semantic.color.text.default}"
+      font-size: "{font.size.xs}"
+      font-weight: "{font.weight.medium}"
+  code:
+    $description: "行内代码。"
+    base:
+      $description: "code 展示模式的基础属性。"
+      display: inline-block
+      padding-x: "{space.1}"
+      padding-y: "{space.0}"
+      radius: "{radius.xs}"
+      background: "{semantic.color.surface.subtle}"
+      foreground: "{semantic.color.text.default}"
+      font-family: "{font.family.mono}"
+      font-size: "{font.size.sm}"
+  heading:
+    $description: "字段作为小标题。"
+    base:
+      $description: "heading 展示模式的基础属性。"
+      foreground: "{semantic.color.text.default}"
+      font-size: "{font.size.xl}"
+      line-height: "{font.leading.snug}"
+      font-weight: "{font.weight.semibold}"
+  relative_time:
+    $description: "相对时间。"
+    base:
+      $description: "relative_time 展示模式的基础属性。"
+      foreground: "{semantic.color.text.muted}"
+      font-size: "{font.size.xs}"
+  link:
+    $description: "链接。"
+    base:
+      $description: "link 展示模式的基础属性。"
+      foreground: "{semantic.color.text.link}"
+      font-size: "{font.size.sm}"
+      text-decoration: underline
+      cursor: pointer
+  date:
+    $description: "日期。"
+    base:
+      $description: "date 展示模式的基础属性。"
+      foreground: "{semantic.color.text.muted}"
+      font-size: "{font.size.xs}"
+  boolean:
+    $description: "布尔值。"
+    base:
+      $description: "boolean 展示模式的基础属性。"
+      display: inline-flex
+      align-items: center
+      gap: "{space.1}"
+      foreground: "{semantic.color.text.default}"
+      font-size: "{font.size.sm}"
+  image:
+    $description: "图片缩略图。"
+    base:
+      $description: "image 展示模式的基础属性。"
+      display: inline-block
+      width: "{size.avatar.lg}"
+      height: "{size.avatar.lg}"
+      radius: "{radius.md}"
+      overflow: hidden
+
 rules:
   - id: style-registry
-    text: "id 必须是 meta.styles，schema_version 必须是 1；primitives/semantic/text_styles/themes/controls/field_renders/recipes/a11y/rules/sources 必须存在；token、recipe、control、theme 名称不得重复"
+    text: "id 必须是 meta.styles，schema_version 必须是 1；primitives/semantic/themes/widgets/texts/controls/renders/a11y/rules/sources 必须存在；widgets 的 group 顺序与成员必须和 _widgets.groups 一一对应；token、widget、text、control、render、theme 名称不得重复"
     implemented_by: [style-registry]
   - id: style-token
     text: "token 路径必须是点分隔的小写名称；叶子必须有 $type（可继承）且 $value 必须符合该类型的值域；只允许 $type/$value/$description"
     implemented_by: [style-token]
   - id: style-ref
-    text: "所有 {path} 引用必须可解析且无环；semantic 叶子必须是引用；recipe/control/field_renders 的值必须是引用或声明的关键字；颜色属性只能引用 semantic.color.*"
+    text: "所有 {path} 引用必须可解析且无环；semantic 叶子必须是引用；widgets/texts/controls/renders 的值必须是引用或声明的关键字；颜色属性只能引用 semantic.color.*"
     implemented_by: [style-ref]
   - id: style-theme
     text: "themes.default 必须存在且指向已声明主题；每个主题必须完整覆盖所有 semantic.color token；覆盖键必须是已存在的 semantic.color token；覆盖值必须是引用"
     implemented_by: [style-theme]
   - id: style-recipe
-    text: "recipe 必须有 widget/$description/variants；variant 必须有 properties；属性键必须在属性词汇表内；interactive recipe 必须覆盖 required_states；size/state 名称不得重复"
+    text: "widgets.<group>.<name> 的 group 与成员必须匹配 _widgets.yaml；widget 配方必须有 widget/$description/variants；text/control/render 配方必须有 $description；control/render 必须有 base；base 必须有 $description；variant 必须有 properties；属性键必须在属性词汇表内；interactive 配方必须覆盖 required_states；size/state 名称不得重复"
     implemented_by: [style-recipe]
   - id: style-part
-    text: "recipe parts 必须有 $description/selector，可选 base/states；selector 必须是无 {}、;、@ 的简单后代选择器；part 名称不得重复"
+    text: "widget 配方的 parts 必须有 $description/selector，可选 base/states/sizes；selector 必须是无 {}、;、@ 的简单后代选择器；part 名称不得重复"
     implemented_by: [style-part]
   - id: style-coverage
-    text: "每个 _widgets.yaml widget 必须有 recipe 且 variant 集合完全一致；每个 feature.pages ui.fields[].widget 必须在 field_controls 中有 control 或 none；每个 ui.fields[].render 必须在 field_renders 中；control 必须存在且被引用"
+    text: "每个 _widgets.yaml widget 必须有 styles.recipe = widgets.<name> 且 variant 集合完全一致；styles 引用的 texts.*/controls.*/renders.* 必须存在；widgets/texts/controls/renders 必须被至少一个 widget 引用；每个 feature.pages ui.fields[].widget 必须由某个 controls.*.applies_to 映射一次（hidden 除外，视为 none）；每个 ui.fields[].render 必须有 renders.* 配方"
     implemented_by: [style-coverage]
+  - id: style-token-usage
+    text: "所有 semantic token 必须被 widgets/texts/controls/renders 四类配方/a11y 消费，或列入公共 baseline（selection/overlay/focus-offset/chart）；主题覆盖不算消费；primitive 是色板与尺度词汇表，不要求逐项消费"
+    implemented_by: [style-token-usage]
   - id: style-contrast
     text: "a11y.contrast 的 foreground/background 必须是颜色引用；kind=text 的 min 不得低于 4.5，kind=ui 的 min 不得低于 3.0；每个主题的实测对比度必须达到 min"
     implemented_by: [style-contrast]

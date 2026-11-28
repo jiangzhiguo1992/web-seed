@@ -12,12 +12,14 @@ const props = withDefaults(
     caption?: string
     emptyText?: string
     label?: string
+    density?: 'sm' | 'md' | 'lg'
   }>(),
   {
     selectedKeys: () => [],
     caption: '',
     emptyText: '暂无数据',
     label: '数据表格',
+    density: 'md',
   },
 )
 
@@ -187,7 +189,7 @@ function format(value: unknown) {
 <template>
   <div class="overflow-x-auto">
     <table
-      class="ui-table ui-table--default"
+      :class="['ui-table', 'ui-table--default', `ui-table--${props.density}`]"
       role="grid"
       :aria-label="props.label"
       aria-multiselectable="true"

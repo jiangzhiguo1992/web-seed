@@ -105,6 +105,8 @@ type Checker struct {
 	pageActionOwners         map[string]string
 	pages                    map[string]*pageInfo
 	widgetRegistry           map[string]widgetSpec
+	widgetGroup              map[string]string
+	widgetMembers            map[string][]string
 	widgetTemplates          map[string]widgetTemplateSpec
 	widgetRegistryLoaded     bool
 	widgetRegistryErr        bool
@@ -232,7 +234,6 @@ func (c *Checker) run() {
 	c.checkWebDeps()
 	c.checkFeaturePages()
 	c.checkStyles()
-	c.checkStyleSelection()
 	c.checkPageRouteBindings()
 	c.checkFeatureFlows()
 	c.checkFeatureDataBoundary()

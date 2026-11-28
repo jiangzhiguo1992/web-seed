@@ -2,6 +2,8 @@ package styles
 
 import (
 	"math"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -120,5 +122,116 @@ func TestBuildResolvesThemesAndRejectsPrimitiveAlias(t *testing.T) {
 	dark, err := model.Color("semantic.color.text.default", "dark")
 	if err != nil || dark != "#ffffff" {
 		t.Fatalf("dark text = %q, %v", dark, err)
+	}
+}
+
+func TestLoadPreservesWidgetGroupOrder(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "_styles.yaml")
+	body := `id: meta.styles
+summary: test
+sources: [test]
+primitives: {}
+semantic: {}
+themes: {}
+widgets:
+  $description: test
+  layout: {}
+  page: {}
+texts: {}
+controls: {}
+renders: {}
+a11y: {}
+rules: []
+`
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.Join(doc.WidgetGroupOrder, ","), "layout,page"; got != want {
+		t.Fatalf("WidgetGroupOrder = %q, want %q", got, want)
+	}
+}
+
+func TestLoadPreservesWidgetMemberOrder(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "_styles.yaml")
+	body := `id: meta.styles
+summary: test
+sources: [test]
+primitives: {}
+semantic: {}
+themes: {}
+widgets:
+  layout:
+    flex: {}
+    grid: {}
+  page:
+    page: {}
+texts:
+  body: {}
+  display: {}
+controls:
+  input: {}
+  textarea: {}
+renders:
+  text: {}
+  badge: {}
+a11y: {}
+rules: []
+`
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.Join(doc.WidgetOrder["layout"], ","), "flex,grid"; got != want {
+		t.Fatalf("WidgetOrder[layout] = %q, want %q", got, want)
+	}
+	for section, want := range map[string]string{
+		"texts":    "body,display",
+		"controls": "input,textarea",
+		"renders":  "text,badge",
+	} {
+		var got []string
+		switch section {
+		case "texts":
+			got = doc.TextOrder
+		case "controls":
+			got = doc.ControlOrder
+		case "renders":
+			got = doc.RenderOrder
+		}
+		if strings.Join(got, ",") != want {
+			t.Errorf("%s order = %v, want %s", section, got, want)
+		}
+	}
+}
+
+func TestRealContractSectionOrder(t *testing.T) {
+	doc, err := Load(filepath.Join("..", "..", "..", "..", "contracts/_meta/_styles.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for section, want := range map[string]string{
+		"texts":    "display,heading-1,heading-2,heading-3,body,body-sm,label,caption,code,button",
+		"controls": "input,textarea,select,checkbox,radio,slider,rate,transfer,upload",
+		"renders":  "text,badge,code,heading,relative_time,link,date,boolean,image",
+	} {
+		var got []string
+		switch section {
+		case "texts":
+			got = doc.TextOrder
+		case "controls":
+			got = doc.ControlOrder
+		case "renders":
+			got = doc.RenderOrder
+		}
+		if strings.Join(got, ",") != want {
+			t.Errorf("%s order = %v, want %s", section, got, want)
+		}
 	}
 }

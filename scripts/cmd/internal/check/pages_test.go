@@ -396,3 +396,52 @@ func TestCheckPageTabsDuplicateLabel(t *testing.T) {
 		t.Fatalf("duplicate tab label not reported:\n%s", errs)
 	}
 }
+
+func pageWithSteps(steps ...pageTabInfo) *pageInfo {
+	return &pageInfo{
+		Widgets:     map[string]pageWidgetInfo{"steps": {ID: "steps", Widget: "steps", Steps: steps}},
+		WidgetOrder: []string{"steps"},
+	}
+}
+
+func pageWithToggleGroup(items ...pageTabInfo) *pageInfo {
+	return &pageInfo{
+		Widgets:     map[string]pageWidgetInfo{"toggle": {ID: "toggle", Widget: "toggle_group", Items: items}},
+		WidgetOrder: []string{"toggle"},
+	}
+}
+
+func TestCheckPageSteps(t *testing.T) {
+	c := &Checker{}
+	c.checkPageSteps("contracts/features/pages/x.yaml", pageWithSteps(
+		pageTabInfo{Value: "account", Label: "账号"},
+		pageTabInfo{Value: "account", Label: "账号"},
+	))
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-steps]") || !strings.Contains(errs, "duplicate step value") {
+		t.Fatalf("duplicate step not reported:\n%s", errs)
+	}
+}
+
+func TestCheckPageStepsCurrent(t *testing.T) {
+	pi := pageWithSteps(pageTabInfo{Value: "account", Label: "账号"})
+	pi.Widgets["steps"] = pageWidgetInfo{ID: "steps", Widget: "steps", Steps: pi.Widgets["steps"].Steps, Current: "security"}
+	c := &Checker{}
+	c.checkPageSteps("contracts/features/pages/x.yaml", pi)
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-steps]") || !strings.Contains(errs, "current step") {
+		t.Fatalf("unknown current step not reported:\n%s", errs)
+	}
+}
+
+func TestCheckPageToggleGroup(t *testing.T) {
+	c := &Checker{}
+	c.checkPageToggleGroup("contracts/features/pages/x.yaml", pageWithToggleGroup(
+		pageTabInfo{Value: "active", Label: "启用"},
+		pageTabInfo{Value: "active", Label: "启用"},
+	))
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-toggle-group]") || !strings.Contains(errs, "duplicate item value") {
+		t.Fatalf("duplicate toggle group item not reported:\n%s", errs)
+	}
+}

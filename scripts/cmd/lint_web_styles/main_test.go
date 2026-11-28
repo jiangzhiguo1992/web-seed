@@ -153,3 +153,17 @@ func TestScanFileRejectsUndeclaredVar(t *testing.T) {
 	}
 	t.Fatalf("unexpected issues: %+v", issues)
 }
+
+func TestScanFileRejectsPaletteVar(t *testing.T) {
+	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--palette-brand-600)' }"></div>`, map[string]bool{"--palette-brand-600": true})
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "primitive palette variable") {
+		t.Fatalf("issues = %+v", issues)
+	}
+}
+
+func TestScanFileAllowsSemanticVar(t *testing.T) {
+	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--color-text-default)' }"></div>`, map[string]bool{"--color-text-default": true})
+	if len(issues) != 0 {
+		t.Fatalf("unexpected issues: %+v", issues)
+	}
+}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,15 +29,7 @@ func loadRealModel(t *testing.T) *styles.Model {
 
 func loadRealSelection(t *testing.T) *selection {
 	t.Helper()
-	root, err := filepath.Abs("../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	sel, err := loadSelection(filepath.Join(root, "contracts/features/styles.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return sel
+	return buildSelection(loadRealModel(t))
 }
 
 func TestThemeCSSRendersCompositeParts(t *testing.T) {
@@ -53,6 +46,12 @@ func TestThemeCSSRendersCompositeParts(t *testing.T) {
 		`.ui-detail--stat`,
 		`.ui-chart`,
 		`height: var(--size-chart-height)`,
+		`.ui-table--sm tbody tr`,
+		`.ui-table--md tbody tr`,
+		`.ui-table--lg tbody tr`,
+		`height: var(--size-row-sm)`,
+		`height: var(--size-row-md)`,
+		`height: var(--size-row-lg)`,
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("generated CSS is missing %q", want)
@@ -106,25 +105,23 @@ func TestPreviewShowsSelectedPaginationAndDialogParts(t *testing.T) {
 	}
 }
 
-func TestThemeCSSHonorsSelection(t *testing.T) {
+func TestThemeCSSRendersAllThemes(t *testing.T) {
 	css := themeCSS(loadRealModel(t), loadRealSelection(t))
 	for _, want := range []string{
 		`[data-theme="dark"]`,
+		`[data-theme="high-contrast"]`,
 		`--color-surface-canvas: #020617`,
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("generated CSS is missing %q", want)
 		}
 	}
-	if strings.Contains(css, `[data-theme="high-contrast"]`) {
-		t.Errorf("generated CSS should not include unselected high-contrast theme")
-	}
 }
 
 func TestPreviewCyclesThemesAndShowsPrototypes(t *testing.T) {
 	html := previewHTML(loadRealModel(t), loadRealSelection(t))
 	for _, want := range []string{
-		`var themes = ["dark", "light"]`,
+		`var themes = ["dark", "high-contrast", "high-contrast-dark", "light"]`,
 		`登录 / 详情 / 设置`,
 		`账号详情`,
 		`通知设置`,
@@ -135,6 +132,49 @@ func TestPreviewCyclesThemesAndShowsPrototypes(t *testing.T) {
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("preview is missing %q", want)
+		}
+	}
+}
+
+func TestThemeJSONSections(t *testing.T) {
+	raw := themeJSON(loadRealModel(t), loadRealSelection(t))
+	var payload map[string]any
+	if err := json.Unmarshal([]byte(raw), &payload); err != nil {
+		t.Fatal(err)
+	}
+	widgets, ok := payload["widgets"].(map[string]any)
+	if !ok {
+		t.Fatal("design-tokens.json is missing widgets")
+	}
+	display, ok := widgets["display"].(map[string]any)
+	if !ok || display["table"] == nil {
+		t.Errorf("widgets.display.table is missing")
+	}
+	if _, ok := widgets["$description"]; ok {
+		t.Error("widgets.$description leaked into design-tokens.json")
+	}
+	if _, ok := display["$description"]; ok {
+		t.Error("widgets.display.$description leaked into design-tokens.json")
+	}
+	for section, name := range map[string]string{
+		"texts": "body", "controls": "input", "renders": "badge",
+	} {
+		items, ok := payload[section].(map[string]any)
+		if !ok || items[name] == nil {
+			t.Errorf("%s.%s is missing", section, name)
+			continue
+		}
+		if _, ok := items["$description"]; ok {
+			t.Errorf("%s.$description leaked into design-tokens.json", section)
+		}
+	}
+	mapping, ok := payload["field_mapping"].(map[string]any)
+	if !ok || mapping["text"] != "controls.input" {
+		t.Errorf("field_mapping[text] = %v", mapping["text"])
+	}
+	for _, old := range []string{"recipes", "text_styles", "field_renders", "field_controls", "field_styles"} {
+		if _, ok := payload[old]; ok {
+			t.Errorf("legacy top-level key %q leaked into design-tokens.json", old)
 		}
 	}
 }

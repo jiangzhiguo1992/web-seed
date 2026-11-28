@@ -25,7 +25,7 @@
 - 样式是跨页面的全局词汇，按页面拆文件会产生大量重复和漂移。
 - `_meta` 已经承载“所有页面共享的词汇”，不需要再引入一层 `platform.design.styles` 实例。
 
-> 后续修订（2026-11-27）：引入 `contracts/features/styles.yaml` 作为**采用清单**，只引用 `_meta/_styles.yaml`、不定义值；它解决“全量词表 vs 项目实际采用”的闸门问题，不构成第二真相源。字段规范见 `contracts/_meta/feature.styles.yaml`，流程见 `docs/playbooks/design-styles.md`。
+> 后续修订（2026-11-28）：移除 `contracts/features/styles.yaml` 采用清单，`_meta/_styles.yaml` 全量生成。采用关系改为 `_widgets.yaml` 每个 widget 的 `styles` 字段显式声明 `widgets.*`/`texts.*`/`controls.*`/`renders.*` 完整 ID；checker 双向对账 widget 分组/成员与 variant、引用存在性与悬空项。流程见 `docs/playbooks/design-styles.md`。
 
 ## 决策 2：三层令牌，单向依赖
 
@@ -38,9 +38,9 @@ primitive（原始值，可出现十六进制/px）
 
 - `primitives.*`：原始色板、字号、间距、尺寸、圆角、边框、阴影、动效、断点、层级、透明度、焦点尺寸。色值只允许出现在这里；原始色板生成 `--palette-*`，**不暴露为 Tailwind 颜色工具类**，避免页面绕过语义层。
 - `semantic.color.*`：`surface` / `text` / `border` / `action` / `feedback` / `focus` / `overlay` / `skeleton` / `selection` / `chart`。值必须是对 primitive 或上游 semantic 的引用，保证主题可替换。
-- `recipes.*`：每个 widget 的 base / sizes / variants / shared states；组件内部结构用 `parts`（selector + base/states）表达，例如表头、数据行、页码项。颜色属性只能引用 `semantic.color.*`；结构属性（间距、圆角、字号）可以引用 primitive。
-- `controls.*` 与 `field_controls`：把 `feature.pages.ui.fields[].widget` 的每个输入控件映射到视觉配方，`hidden` 显式映射为 `none`。
-- `field_renders.*`：把 `feature.pages.ui.fields[].render` 的每个展示模式（`badge` / `code` / `link` / `date` 等）映射到视觉配方。
+- `widgets.*`：每个 widget 的 base / sizes / variants / shared states；组件内部结构用 `parts`（selector + base/states）表达，例如表头、数据行、页码项。颜色属性只能引用 `semantic.color.*`；结构属性（间距、圆角、字号）可以引用 primitive。
+- `controls.*.applies_to`：把 `feature.pages.ui.fields[].widget` 的每个输入控件映射到视觉配方，`hidden` 隐式视为 `none`。
+- `renders.*`：把 `feature.pages.ui.fields[].render` 的每个展示模式（`badge` / `code` / `link` / `date` 等）映射到视觉配方。
 
 **否决**：继续扩展 `design-tokens.json` 并只靠 stylelint。stylelint 只能禁止裸色值，无法表达语义层、主题覆盖、组件状态覆盖率和对比度。
 
@@ -58,8 +58,8 @@ primitive（原始值，可出现十六进制/px）
 | 主题 | `default` 主题存在；每个覆盖键必须是已存在的 semantic color；按主题解析后重算对比度 |
 | 对比度 | 正文 ≥ 4.5，UI 边界与焦点 ≥ 3.0（WCAG 2.2 AA） |
 | 无障碍 | 目标尺寸 ≥ 24px；焦点可见；`prefers-reduced-motion` 时动效为 0ms |
-| 覆盖率 | 每个 widget 有 recipe 且 variant 完全一致；每个输入控件枚举有 control 或 `none`；每个 `render` 枚举有 `field_renders` |
-| 部件 | `recipes.*.parts` 必须有 selector；selector 不允许逃逸成全局选择器；part 状态参与 required_states 覆盖 |
+| 覆盖率 | 每个 widget 有 recipe 且 variant 完全一致；每个输入控件枚举有 control 或 `none`；每个 `render` 枚举有 `renders.*` |
+| 部件 | `widgets.*.parts` 必须有 selector；selector 不允许逃逸成全局选择器；part 状态参与 required_states 覆盖 |
 | 状态覆盖 | interactive recipe 必须覆盖声明的 `required_states`；共享 focus / disabled 可替代逐 variant 声明 |
 | 实现层 | `apps/web` 的 Vue/TS/CSS 禁止裸色值与任意 Tailwind 值；`make lint-web-styles` 扫描 |
 
@@ -70,7 +70,7 @@ primitive（原始值，可出现十六进制/px）
 ## 复核记录（2026-11-27）
 
 - `parts` 保留：Table 的表头/单元格/行、Pagination 的页码项、Dialog 的头尾都在真实组件中消费；删掉会把状态样式重新散落到组件 CSS。
-- `field_renders` 保留：8 个键与 `feature.pages.ui.fields[].render` 枚举一一对应，删除会破坏覆盖率对账。
+- `renders.*` 保留：9 个键与 `feature.pages.ui.fields[].render` 枚举一一对应，删除会破坏覆盖率对账。
 - 26 组对比度保留：覆盖正文、链接、action 的 normal/hover/active、alert、边框与焦点；按状态删除会留下未验证的可交互状态。
 - 精简掉的是**无引用的组件级/一次性 token**：`size.icon.*`、`size.avatar.*`、`size.row.*`、`size.container.wide/page`、`size.topbar`、`size.control.xl`、`opacity.muted/overlay/ghost/loading`、`motion.duration.slower`、`motion.easing.emphasized`、`space.stack-md`。保留完整色板、字号、间距、圆角、阴影、断点与 z-index 等基础尺度。
 - Table 保持只读；行选择交给独立的 `DataGrid`（`role="grid"` + checkbox 列 + `aria-selected`），`table.parts.row.selected` 只由 DataGrid 消费，不在普通 `<table>` 上误用。

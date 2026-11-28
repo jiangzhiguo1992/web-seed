@@ -8,9 +8,10 @@
 | meta.styles | style-token | style-token | 1 | 0 |
 | meta.styles | style-ref | style-ref | 2 | 0 |
 | meta.styles | style-theme | style-theme | 1 | 0 |
-| meta.styles | style-recipe | style-recipe | 1 | 0 |
+| meta.styles | style-recipe | style-recipe | 2 | 0 |
 | meta.styles | style-part | style-part | 1 | 0 |
-| meta.styles | style-coverage | style-coverage | 3 | 0 |
+| meta.styles | style-coverage | style-coverage | 10 | 0 |
+| meta.styles | style-token-usage | style-token-usage | 2 | 0 |
 | meta.styles | style-contrast | style-contrast | 1 | 0 |
 | meta.styles | style-a11y | style-a11y | 1 | 0 |
 | cap.events | event-structure | event-structure | 1 | 1 |
@@ -201,7 +202,7 @@
 | feature.flows | policy-target | policy-target | 1 | 1 |
 | feature.flows | flow-data-boundary | flow-data-boundary | 1 | 0 |
 | feature.pages | page-structure | page-structure | 0 | 1 |
-| feature.pages | page-template | page-template | 3 | 0 |
+| feature.pages | page-template | page-template | 4 | 0 |
 | feature.pages | page-widget-registry | page-widget-registry | 2 | 1 |
 | feature.pages | page-widget-shape | page-widget-shape | 0 | 1 |
 | feature.pages | page-widget-binding | page-widget-binding | 0 | 1 |
@@ -217,13 +218,10 @@
 | feature.pages | page-field-sensitivity | page-field-sensitivity | 1 | 0 |
 | feature.pages | page-commands | page-commands | 3 | 1 |
 | feature.pages | page-tabs | page-tabs | 3 | 1 |
+| feature.pages | page-steps | page-steps | 2 | 1 |
+| feature.pages | page-toggle-group | page-toggle-group | 1 | 1 |
 | feature.routes | route-structure | route-structure | 2 | 0 |
 | feature.routes | route-redirect | route-redirect | 1 | 0 |
-| feature.styles | style-select-source | style-select-source | 1 | 0 |
-| feature.styles | style-select-exists | style-select-exists | 1 | 0 |
-| feature.styles | style-select-baseline | style-select-baseline | 1 | 0 |
-| feature.styles | style-select-unused | style-select-unused | 1 | 0 |
-| feature.styles | style-select-closure | style-select-closure | 1 | 0 |
 | platform.analytics.events | analytics-pii | analytics-pii | 1 | 0 |
 | platform.analytics.events | analytics-types | analytics-types | 2 | 0 |
 | platform.analytics.events | analytics-refs | analytics-refs, analytics-types | 1 | 0 |

@@ -9,10 +9,10 @@
 #   variant    同一 widget 的视觉或语义替代；不改变槽位与数据契约（如 section.card、
 #              flex.row、table.list、table.tree、date_picker.calendar）。
 #   field      标量/复合输入控件；由 feature.pages 的 ui.fields[].widget 枚举表达，
-#              视觉配方在 _styles.controls（如 radio/checkbox/select/slider/rate/
+#              视觉配方在 _styles.controls.*（如 radio/checkbox/select/slider/rate/
 #              cascader/tree-select/transfer/upload），不在这里重复注册。
 #   render     标量展示模式；由 ui.fields[].render 表达（如 badge/code/image），
-#              视觉配方在 _styles.field_renders，不在这里重复注册。
+#              视觉配方在 _styles.renders.*，不在这里重复注册。
 #
 # 常见同义词的落点（避免把变体误当成缺失 widget）：
 #   Card=section.card / detail.card    Tag=badge        List=table.list
@@ -32,6 +32,12 @@
 # widget:
 #   name        widget 类型名；全局唯一，页面用 ui.widgets[].widget 引用。
 #   description widget 的职责、适用场景与同义名。
+#   styles      该 widget 可用的样式词汇；每条引用都必须在 _meta/_styles.yaml 的对应区域中存在。
+#     recipe       组件配方 ID；必须是 widgets.<name>，variant 集合与 recipe 双向对账。
+#     texts        可使用的文本样式 ID；必须是 texts.*；空表示不使用文本样式。
+#     field        字段能力；以下两项均可省略。
+#       controls   可使用的输入控件配方 ID；必须是 controls.*；空表示不使用输入控件。
+#       renders    可使用的字段渲染 ID；必须是 renders.*；空表示不使用字段渲染。
 #   slots       可放置子 widget 的具名槽位；空 [ ] 表示叶子节点。
 #     name        槽位名；页面 ui.widgets[].slot 引用。
 #     description 该槽位应放什么。
@@ -81,6 +87,9 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.page
+          texts: [ texts.display, texts.body ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -95,6 +104,9 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.section
+          texts: [ texts.heading-2 ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -111,6 +123,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.grid
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -125,6 +139,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.flex
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -142,6 +158,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.divider
         events: [ ]
         variants:
           - { name: default, description: "水平分隔线" }
@@ -156,6 +174,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.splitter
         events: [ ]
         variants:
           - { name: default, description: "水平分栏" }
@@ -169,6 +189,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.breadcrumb
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -182,6 +204,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.navbar
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -195,6 +219,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.sidebar
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -209,6 +235,9 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.page_header
+          texts: [ texts.heading-1, texts.body-sm ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -229,6 +258,8 @@ groups:
             item_fields:
               - { name: value, type: _types.basics.string, required: true, description: "标签值" }
               - { name: label, type: _types.basics.string, required: true, description: "标签文本" }
+        styles:
+          recipe: widgets.tabs
         events:
           - { name: change, description: "标签切换时触发；绑定页面动作" }
         variants:
@@ -240,6 +271,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.dropdown_menu
         events:
           - { name: select, description: "选中菜单项或命令时触发；绑定页面动作" }
         variants:
@@ -259,6 +292,8 @@ groups:
               - { name: value, type: _types.basics.string, required: true, description: "命令值；必须对应本页 actions" }
               - { name: label, type: _types.basics.string, required: true, description: "命令文本" }
               - { name: keywords, type: _types.basics.string, required: false, description: "可选搜索关键词" }
+        styles:
+          recipe: widgets.command_palette
         events:
           - { name: select, description: "选中菜单项或命令时触发；绑定页面动作" }
         variants:
@@ -270,6 +305,8 @@ groups:
         accepts: [ ]
         props:
           - { name: data, type: _types.basics.string, required: true, description: "页面 data key；必须与 ui.pagination 配合" }
+        styles:
+          recipe: widgets.pagination
         events:
           - { name: change, description: "页码变化时触发；绑定页面动作" }
         variants:
@@ -289,6 +326,8 @@ groups:
               - { name: value, type: _types.basics.string, required: true, description: "步骤值" }
               - { name: label, type: _types.basics.string, required: true, description: "步骤文本" }
           - { name: current, type: _types.basics.string, required: false, description: "当前步骤值；省略时由页面状态决定" }
+        styles:
+          recipe: widgets.steps
         events:
           - { name: select, description: "选中步骤时触发；绑定页面动作" }
         variants:
@@ -301,6 +340,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.anchor
         events:
           - { name: select, description: "选中锚点时触发；绑定页面动作" }
         variants:
@@ -312,6 +353,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.back_top
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -329,6 +372,11 @@ groups:
           - { name: source, type: _types.basics.string, required: false, enum: [ page, row ], default: page, description: "表单上下文；省略时按 page，row 表示每行打开的表单" }
           - { name: data, type: _types.basics.string, required: false, description: "row 表单绑定的 page data key；source=row 时必填" }
           - { name: aux_actions, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, description: "表单内辅助动作；共享表单字段" }
+        styles:
+          recipe: widgets.form
+          texts: [ texts.label, texts.body-sm ]
+          field:
+            controls: [ controls.input, controls.textarea, controls.select, controls.checkbox, controls.radio, controls.slider, controls.rate, controls.transfer, controls.upload ]
         events:
           - { name: submit, description: "表单提交时触发；绑定页面动作" }
         variants:
@@ -342,6 +390,12 @@ groups:
         accepts: [ ]
         props:
           - { name: field, type: _types.basics.string, required: true, description: "ui.fields 中的字段名" }
+        styles:
+          recipe: widgets.field
+          texts: [ texts.label, texts.body-sm, texts.code ]
+          field:
+            controls: [ controls.input, controls.textarea, controls.select, controls.checkbox, controls.radio, controls.slider, controls.rate, controls.transfer, controls.upload ]
+            renders: [ renders.text, renders.badge, renders.code, renders.heading, renders.relative_time, renders.link, renders.date, renders.boolean, renders.image ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -352,6 +406,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.filters
         events:
           - { name: change, description: "筛选值变化时触发；绑定页面动作" }
         variants:
@@ -362,6 +418,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.switch
         events:
           - { name: change, description: "开关状态变化时触发；绑定页面动作" }
         variants:
@@ -374,6 +432,8 @@ groups:
         props:
           - { name: min, type: _types.basics.string, required: false, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', description: "最早日期" }
           - { name: max, type: _types.basics.string, required: false, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', description: "最晚日期" }
+        styles:
+          recipe: widgets.date_picker
         events:
           - { name: change, description: "日期变化时触发；绑定页面动作" }
         variants:
@@ -382,23 +442,42 @@ groups:
           - { name: range, description: "日期区间选择" }
 
   - name: display
-    description: "数据展示元素：表格（list/tree/timeline 变体即列表/树形表格/时间线）、详情（Descriptions 与 stat=Statistic）、折叠面板、轮播、静态文案、头像、状态徽标（Tag）；Card 由 section.card/detail.card 表达，Calendar 由 date_picker.calendar 表达，Image 由 ui.fields[].render=image 表达"
+    description: "数据展示元素：表格（list/tree 变体即列表/树形表格）、时间线、详情（Descriptions 与 stat=Statistic）、折叠面板、轮播、静态文案、头像、状态徽标（Tag）；Card 由 section.card/detail.card 表达，Calendar 由 date_picker.calendar 表达，Image 由 ui.fields[].render=image 表达"
     widgets:
       - name: table
-        description: "表格；data 指向页面数据源，fields 声明列，row_actions 声明行级动作；list=列表，tree=树形表格，timeline=时间线"
+        description: "表格；data 指向页面数据源，fields 声明列，row_actions 声明行级动作；list=列表，tree=树形表格"
         slots: [ ]
         accepts: [ ]
         props:
           - { name: fields, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "表格列字段；必须来自 ui.fields" }
           - { name: data, type: _types.basics.string, required: true, description: "页面 data key；必须被 table 消费" }
           - { name: row_actions, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, description: "行级动作；动作参数必须读取 row.*" }
+          - { name: density, type: _types.basics.string, required: false, enum: [ sm, md, lg ], default: md, description: "行密度；sm/md/lg 对应 size.row.*" }
+        styles:
+          recipe: widgets.table
+          texts: [ texts.body-sm, texts.caption ]
+          field:
+            renders: [ renders.text, renders.badge, renders.code, renders.heading, renders.relative_time, renders.link, renders.date, renders.boolean, renders.image ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
           - { name: compact, description: "紧凑密度" }
           - { name: list, description: "列表视图" }
           - { name: tree, description: "树形层级视图" }
-          - { name: timeline, description: "时间线视图" }
+
+      - name: timeline
+        description: "时间线；data 指向页面数据源，fields 声明时间线字段"
+        slots: [ ]
+        accepts: [ ]
+        props:
+          - { name: data, type: _types.basics.string, required: true, description: "页面 data key" }
+          - { name: fields, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "时间线字段；必须来自 ui.fields，按时间顺序展示" }
+        styles:
+          recipe: widgets.timeline
+        events: [ ]
+        variants:
+          - { name: default, description: "默认时间线" }
+          - { name: alternate, description: "交错时间线" }
 
       - name: detail
         description: "详情字段组（Descriptions）；data 指向页面数据源，fields 声明展示字段，stat 变体用于统计数值（Statistic）"
@@ -407,6 +486,11 @@ groups:
         props:
           - { name: fields, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "详情展示字段；必须来自 ui.fields" }
           - { name: data, type: _types.basics.string, required: true, description: "页面 data key" }
+        styles:
+          recipe: widgets.detail
+          texts: [ texts.heading-3, texts.body-sm ]
+          field:
+            renders: [ renders.text, renders.badge, renders.code, renders.heading, renders.relative_time, renders.link, renders.date, renders.boolean, renders.image ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -421,6 +505,8 @@ groups:
           - { name: data, type: _types.basics.string, required: true, description: "页面 data key" }
           - { name: x, type: _types.basics.string, required: true, description: "x 轴/分类字段；必须由 data 返回" }
           - { name: series, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "数值系列字段；必须由 data 返回且不得与 x 重复" }
+        styles:
+          recipe: widgets.chart
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -436,6 +522,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.accordion
         events:
           - { name: change, description: "展开/收起时触发；绑定页面动作" }
         variants:
@@ -449,6 +537,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.carousel
         events:
           - { name: change, description: "切换到下一项时触发；绑定页面动作" }
         variants:
@@ -461,6 +551,9 @@ groups:
         accepts: [ ]
         props:
           - { name: field, type: _types.basics.string, required: true, enum: [ title, description ], description: "ui.copy 中的文案字段" }
+        styles:
+          recipe: widgets.copy
+          texts: [ texts.body, texts.caption ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -471,6 +564,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.avatar
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -480,6 +575,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.badge
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -496,6 +593,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.alert
         events:
           - { name: retry, description: "重试时触发；绑定页面动作" }
           - { name: close, description: "关闭时触发；绑定页面动作" }
@@ -512,6 +611,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.toast
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -520,11 +621,28 @@ groups:
           - { name: warning, description: "警告语义" }
           - { name: error, description: "错误语义" }
 
+      - name: notification
+        description: "通知；页面动作 effects 触发的角落通知，不放业务字段"
+        slots: [ ]
+        accepts: [ ]
+        props: [ ]
+        styles:
+          recipe: widgets.notification
+        events: [ ]
+        variants:
+          - { name: default, description: "默认通知" }
+          - { name: info, description: "信息通知" }
+          - { name: success, description: "成功通知" }
+          - { name: warning, description: "警告通知" }
+          - { name: error, description: "错误通知" }
+
       - name: progress
         description: "进度条；展示任务完成比例，variant 表达成功与失败语义"
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.progress
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -536,6 +654,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.spinner
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -545,6 +665,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.skeleton
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -557,6 +679,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.empty_state
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -570,6 +694,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.tooltip
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -581,6 +707,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.popover
         events:
           - { name: open, description: "打开时触发；绑定页面动作" }
           - { name: close, description: "关闭时触发；绑定页面动作" }
@@ -595,6 +723,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.hover_card
         events: [ ]
         variants:
           - { name: default, description: "默认悬停卡片" }
@@ -607,6 +737,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.dialog
         events:
           - { name: close, description: "关闭时触发；绑定页面动作" }
         variants:
@@ -624,6 +756,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.drawer
         events:
           - { name: close, description: "关闭时触发；绑定页面动作" }
         variants:
@@ -631,6 +765,25 @@ groups:
           - { name: left, description: "左侧抽屉" }
           - { name: right, description: "右侧抽屉" }
           - { name: bottom, description: "底部抽屉" }
+
+      - name: sheet
+        description: "侧边面板；从屏幕边缘滑入，header/body/footer 槽位组织内容"
+        slots:
+          - { name: header, description: "头部区域" }
+          - { name: body, description: "主体区域" }
+          - { name: footer, description: "底部区域" }
+        accepts:
+          - { name: "*", description: "接受任意已注册 widget" }
+        props: [ ]
+        styles:
+          recipe: widgets.sheet
+        events:
+          - { name: close, description: "关闭时触发；绑定页面动作" }
+        variants:
+          - { name: default, description: "默认侧边面板" }
+          - { name: left, description: "左侧面板" }
+          - { name: right, description: "右侧面板" }
+          - { name: bottom, description: "底部面板" }
 
   - name: action
     description: "操作元素：按钮、按钮组与切换按钮"
@@ -640,6 +793,9 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.button
+          texts: [ texts.button ]
         events:
           - { name: click, description: "点击时触发；绑定页面动作" }
         variants:
@@ -659,6 +815,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: widgets.button_group
         events: [ ]
         variants:
           - { name: default, description: "带间距的按钮组" }
@@ -670,6 +828,9 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: widgets.toggle
+          texts: [ texts.button ]
         events:
           - { name: change, description: "按下状态变化时触发；绑定页面动作" }
         variants:
@@ -689,6 +850,8 @@ groups:
             item_fields:
               - { name: value, type: _types.basics.string, required: true, description: "选项值" }
               - { name: label, type: _types.basics.string, required: true, description: "选项文本" }
+        styles:
+          recipe: widgets.toggle_group
         events:
           - { name: change, description: "选中项变化时触发；绑定页面动作" }
         variants:
@@ -719,6 +882,13 @@ templates:
     requires:
       - { name: chart, description: "必须有图表" }
     forbids: [ ]
+  - name: activity
+    description: "动态/时间线页：timeline 展示时间线，sheet 承载详情；notification 由动作 effects 触发"
+    requires:
+      - { name: timeline, description: "必须有时间线" }
+      - { name: sheet, description: "必须有详情侧边面板" }
+    forbids:
+      - { name: table, description: "动态页不使用数据表格" }
   - name: auth
     description: "认证页：至少一个 form；禁止数据列表、详情、图表、分页与独立输入控件"
     requires:

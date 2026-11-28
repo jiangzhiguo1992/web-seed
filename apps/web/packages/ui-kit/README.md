@@ -12,14 +12,14 @@
 
 | 组件 | 行为来源 | 视觉来源 |
 |---|---|---|
-| `Button` | 原生 `<button>` + `cva` | `recipes.button` |
-| `Dialog` | Reka UI `DialogRoot/Trigger/Portal/Overlay/Content/Title/Description/Close` | `recipes.dialog` + `ui-kit/styles.css` 的 portal 结构样式 |
-| `Table` | 原生语义 `<table>` | `recipes.table` + `recipes.table.parts` |
-| `DataGrid` | 原生 `<table role="grid">` + checkbox 选择；Arrow/Home/End 移动，Space 切换，Shift+Space 范围选择，Ctrl/Cmd+A 全选，Escape 清空 | `recipes.table` + `recipes.table.parts` 的 `selected` 状态 |
+| `Button` | 原生 `<button>` + `cva` | `widgets.action.button` |
+| `Dialog` | Reka UI `DialogRoot/Trigger/Portal/Overlay/Content/Title/Description/Close` | `widgets.feedback.dialog` + `ui-kit/styles.css` 的 portal 结构样式 |
+| `Table` | 原生语义 `<table>` | `widgets.display.table` + `widgets.display.table.parts` |
+| `DataGrid` | 原生 `<table role="grid">` + checkbox 选择；Arrow/Home/End 移动，Space 切换，Shift+Space 范围选择，Ctrl/Cmd+A 全选，Escape 清空 | `widgets.display.table` + `widgets.display.table.parts` 的 `selected` 状态 |
 | `Select` | Reka UI `SelectRoot/Trigger/Content/Item` | `controls.select` + `ui-kit/styles.css` 的弹出层结构样式 |
 | `Tabs` | Reka UI `TabsRoot/List/Trigger` | `ui-kit/styles.css` 的 `ui-tabs-*` 结构样式 |
-| `Toast` | 本地 `useToast` 状态（默认 5s，hover/focus 暂停） | `recipes.toast` + `ui-toast-viewport` |
-| `Chart` | Chart.js canvas + `sr-only` 数据表回退 | `recipes.chart` + `semantic.color.chart.*` |
+| `Toast` | 本地 `useToast` 状态（默认 5s，hover/focus 暂停） | `widgets.feedback.toast` + `ui-toast-viewport` |
+| `Chart` | Chart.js canvas + `sr-only` 数据表回退 | `widgets.display.chart` + `semantic.color.chart.*` |
 
 ## shadcn-vue 配置
 
@@ -48,6 +48,6 @@ CLI 生成版是 **family API**：`Select` + `SelectTrigger` + `SelectContent` +
 ## 新增组件
 
 1. 在 `contracts/_meta/_widgets.yaml` 的对应 group 注册 widget / variants。
-2. 在 `contracts/_meta/_styles.yaml` 的 `recipes` 补同名 recipe，variant 集合必须完全一致。
+2. 在 `contracts/_meta/_styles.yaml` 的 `widgets.<group>` 补同名配方，variant 集合必须完全一致。
 3. 运行 `make contract-check && make gen-styles`。
 4. 组件只使用生成的 `ui-*` 类、token 工具类或 `cn` 合并；禁止裸色值、任意 Tailwind 值和内联 px/rem（`make lint-web-styles`）。

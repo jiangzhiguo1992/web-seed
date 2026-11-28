@@ -86,6 +86,9 @@ type pageWidgetInfo struct {
 	RowActions []string
 	AuxActions []string
 	Tabs       []pageTabInfo
+	Steps      []pageTabInfo
+	Items      []pageTabInfo
+	Current    string
 	Commands   []pageCommandInfo
 	Min        string
 	Max        string
@@ -150,6 +153,18 @@ type widgetPropSpec struct {
 	Description string           `yaml:"description"`
 }
 
+// widgetStyleSpec 是 widget 对样式词汇的显式引用；recipe 是组件配方，其余是共享样式能力。
+type widgetStyleSpec struct {
+	Recipe string               `yaml:"recipe"`
+	Texts  []string             `yaml:"texts"`
+	Field  widgetFieldStyleSpec `yaml:"field"`
+}
+
+type widgetFieldStyleSpec struct {
+	Controls []string `yaml:"controls"`
+	Renders  []string `yaml:"renders"`
+}
+
 // widgetSpec 是 _widgets.yaml 的一个注册项；分组由所属 widgetGroupSpec 表达。
 type widgetSpec struct {
 	Name        string            `yaml:"name"`
@@ -157,6 +172,7 @@ type widgetSpec struct {
 	Slots       []widgetNamedItem `yaml:"slots"`
 	Accepts     []widgetNamedItem `yaml:"accepts"`
 	Props       []widgetPropSpec  `yaml:"props"`
+	Styles      widgetStyleSpec   `yaml:"styles"`
 	Events      []widgetNamedItem `yaml:"events"`
 	Variants    []widgetNamedItem `yaml:"variants"`
 }
@@ -237,6 +253,8 @@ func (c *Checker) checkFeaturePages() {
 		c.checkPageTemplate(rel, doc, pi)
 		c.checkPageCommands(rel, pi)
 		c.checkPageTabs(rel, pi)
+		c.checkPageSteps(rel, pi)
+		c.checkPageToggleGroup(rel, pi)
 		c.checkPageActionEffects(rel, doc, pi, routeIDs)
 		c.checkPageLayout(rel, doc, pi)
 		c.checkPageProtocol(rel, pi)
@@ -417,6 +435,8 @@ func (c *Checker) loadWidgetRegistry() {
 	}
 	c.widgetRegistryLoaded = true
 	c.widgetRegistry = map[string]widgetSpec{}
+	c.widgetGroup = map[string]string{}
+	c.widgetMembers = map[string][]string{}
 	c.widgetTemplates = map[string]widgetTemplateSpec{}
 	path := filepath.Join(c.root, "contracts/_meta/_widgets.yaml")
 	b, err := os.ReadFile(path)
@@ -466,7 +486,9 @@ func (c *Checker) loadWidgetRegistry() {
 		if len(group.Widgets) == 0 {
 			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: group %s must not be empty", group.Name)
 		}
+		groupMembers := make([]string, 0, len(group.Widgets))
 		for _, w := range group.Widgets {
+			groupMembers = append(groupMembers, w.Name)
 			if w.Name == "" {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget name must not be empty")
 				continue
@@ -479,6 +501,9 @@ func (c *Checker) loadWidgetRegistry() {
 			widgetGroup[w.Name] = group.Name
 			if strings.TrimSpace(w.Description) == "" {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s missing description", w.Name)
+			}
+			if strings.TrimSpace(w.Styles.Recipe) == "" {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s missing styles.recipe", w.Name)
 			}
 			c.checkWidgetPropSpecs(w.Name, w.Props)
 			if !containsWidgetOption(w.Variants, "default") {
@@ -517,7 +542,9 @@ func (c *Checker) loadWidgetRegistry() {
 			}
 			c.widgetRegistry[w.Name] = w
 		}
+		c.widgetMembers[group.Name] = groupMembers
 	}
+	c.widgetGroup = widgetGroup
 	for _, name := range widgetGroupOrder {
 		if !seenGroups[name] {
 			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: missing group %s", name)
@@ -750,6 +777,21 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 			}
 			w.Tabs = append(w.Tabs, pageTabInfo{Value: stringValue(tab["value"]), Label: stringValue(tab["label"])})
 		}
+		for _, rawStep := range asList(props["steps"]) {
+			step, _ := asMap(rawStep)
+			if step == nil {
+				continue
+			}
+			w.Steps = append(w.Steps, pageTabInfo{Value: stringValue(step["value"]), Label: stringValue(step["label"])})
+		}
+		for _, rawItem := range asList(props["items"]) {
+			item, _ := asMap(rawItem)
+			if item == nil {
+				continue
+			}
+			w.Items = append(w.Items, pageTabInfo{Value: stringValue(item["value"]), Label: stringValue(item["label"])})
+		}
+		w.Current = stringValue(props["current"])
 		for _, rawCommand := range asList(props["commands"]) {
 			command, _ := asMap(rawCommand)
 			if command == nil {
@@ -1012,6 +1054,12 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 		case "detail":
 			if w.Data == "" {
 				c.rulef("page-widget-shape", "%s: detail requires data", where)
+			}
+			c.checkDataColumns(where, pi, w.Data, w.Fields, fieldPlaced)
+			dataUsed[w.Data] = true
+		case "timeline":
+			if w.Data == "" {
+				c.rulef("page-widget-shape", "%s: timeline requires data", where)
 			}
 			c.checkDataColumns(where, pi, w.Data, w.Fields, fieldPlaced)
 			dataUsed[w.Data] = true
@@ -2043,6 +2091,55 @@ func (c *Checker) checkPageCommands(rel string, pi *pageInfo) {
 			}
 			if _, exists := pi.Actions[command.Value]; !exists {
 				c.rulef("page-commands", "%s: command %q is not declared in page actions", rel, command.Value)
+			}
+		}
+	}
+}
+
+// checkPageSteps 校验 steps widget 的 value 唯一、label 非空、current 命中某个 value。
+func (c *Checker) checkPageSteps(rel string, pi *pageInfo) {
+	for _, id := range pi.WidgetOrder {
+		w := pi.Widgets[id]
+		if w.Widget != "steps" {
+			continue
+		}
+		seen := map[string]bool{}
+		for _, step := range w.Steps {
+			if step.Value == "" {
+				continue
+			}
+			if seen[step.Value] {
+				c.rulef("page-steps", "%s: duplicate step value %q", rel, step.Value)
+			}
+			seen[step.Value] = true
+			if strings.TrimSpace(step.Label) == "" {
+				c.rulef("page-steps", "%s: step %q must have a non-empty label", rel, step.Value)
+			}
+		}
+		if w.Current != "" && !seen[w.Current] {
+			c.rulef("page-steps", "%s: current step %q is not declared in steps", rel, w.Current)
+		}
+	}
+}
+
+// checkPageToggleGroup 校验 toggle_group 的 items[].value 唯一且 label 非空。
+func (c *Checker) checkPageToggleGroup(rel string, pi *pageInfo) {
+	for _, id := range pi.WidgetOrder {
+		w := pi.Widgets[id]
+		if w.Widget != "toggle_group" {
+			continue
+		}
+		seen := map[string]bool{}
+		for _, item := range w.Items {
+			if item.Value == "" {
+				continue
+			}
+			if seen[item.Value] {
+				c.rulef("page-toggle-group", "%s: duplicate item value %q", rel, item.Value)
+			}
+			seen[item.Value] = true
+			if strings.TrimSpace(item.Label) == "" {
+				c.rulef("page-toggle-group", "%s: item %q must have a non-empty label", rel, item.Value)
 			}
 		}
 	}

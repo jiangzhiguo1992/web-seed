@@ -22,6 +22,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: page
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -35,6 +37,8 @@ groups:
         accepts:
           - { name: "*", description: "接受任意已注册 widget" }
         props: [ ]
+        styles:
+          recipe: section
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -46,6 +50,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: breadcrumb
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -57,6 +63,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: form
         events:
           - { name: submit, description: "表单提交时触发；绑定页面动作" }
         variants:
@@ -69,6 +77,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: table
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -80,6 +90,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: alert
         events:
           - { name: retry, description: "重试时触发；绑定页面动作" }
           - { name: close, description: "关闭时触发；绑定页面动作" }
@@ -93,6 +105,8 @@ groups:
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: button
         events:
           - { name: click, description: "点击时触发；绑定页面动作" }
         variants:
@@ -436,6 +450,8 @@ func TestWidgetRegistryEmptyGroup(t *testing.T) {
         slots: [ ]
         accepts: [ ]
         props: [ ]
+        styles:
+          recipe: button
         events:
           - { name: click, description: "点击时触发；绑定页面动作" }
         variants:
@@ -461,5 +477,35 @@ func TestWidgetRegistryDuplicateWidget(t *testing.T) {
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "duplicate widget page") {
 		t.Fatalf("duplicate widget not reported:\n%s", errs)
+	}
+}
+
+func TestPageTemplateActivity(t *testing.T) {
+	c := &Checker{root: filepath.Join("..", "..", "..", "..")}
+	c.loadWidgetRegistry()
+	pi := &pageInfo{
+		Widgets: map[string]pageWidgetInfo{
+			"timeline": {Widget: "timeline"},
+			"sheet":    {Widget: "sheet"},
+		},
+		WidgetOrder: []string{"timeline", "sheet"},
+	}
+	c.checkPageTemplate("x.yaml", map[string]any{"template": "activity"}, pi)
+	if errs := strings.Join(c.errs, "\n"); errs != "" {
+		t.Fatalf("valid activity template reported errors:\n%s", errs)
+	}
+}
+
+func TestPageTemplateActivityRequiresSheet(t *testing.T) {
+	c := &Checker{root: filepath.Join("..", "..", "..", "..")}
+	c.loadWidgetRegistry()
+	pi := &pageInfo{
+		Widgets:     map[string]pageWidgetInfo{"timeline": {Widget: "timeline"}},
+		WidgetOrder: []string{"timeline"},
+	}
+	c.checkPageTemplate("x.yaml", map[string]any{"template": "activity"}, pi)
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-template]") || !strings.Contains(errs, "template activity requires widget sheet") {
+		t.Fatalf("missing sheet not reported:\n%s", errs)
 	}
 }

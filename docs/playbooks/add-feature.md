@@ -75,7 +75,7 @@ layout:
 ```
 
 - `template` 必须来自 `_meta/_widgets.yaml` 的 `templates`，并满足其 `requires`/`forbids`；template 只约束组合，不替代 widget 树。
-- `ui.widgets[].widget` 必须来自 `_meta/_widgets.yaml`；颜色、间距、动画只在 `_meta/_styles.yaml` 的 recipes 与 variants 中表达，页面不得声明样式。
+- `ui.widgets[].widget` 必须来自 `_meta/_widgets.yaml`；颜色、间距、动画只在 `_meta/_styles.yaml` 的 widgets 与 variants 中表达，页面不得声明样式。
 - `ui.widgets[].props` 是该 widget 的特有属性；key 必须由 `_widgets.yaml` 的 `props` 声明，必填/类型/枚举/模式由 checker 校验。通用事件与状态仍写在 `events`/`states`，不放进 `props`。
 - 唯一根节点是 `widget: page`；没有 `parent` 的其他 widget 是顶层 widget；嵌套 widget 必须写 `parent` + `slot`。
 - `events` 的 key 必须是注册表事件；value 必须是本页 action；每个 action 只能被一个事件（或 `props.row_actions`/`props.aux_actions`）绑定。

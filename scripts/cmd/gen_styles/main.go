@@ -16,21 +16,10 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
-	"gopkg.in/yaml.v3"
 )
 
-// selection 是 contracts/features/styles.yaml 的采用清单；生成物只输出清单内的项。
+// selection 是全量样式集合；_styles.yaml 是唯一源，生成物不再按采用清单裁剪。
 type selection struct {
-	Themes       []string `yaml:"themes"`
-	Widgets      []string `yaml:"widgets"`
-	Controls     []string `yaml:"controls"`
-	FieldRenders []string `yaml:"field_renders"`
-	TextStyles   []string `yaml:"text_styles"`
-	Tokens       struct {
-		Primitives []string `yaml:"primitives"`
-		Semantic   []string `yaml:"semantic"`
-	} `yaml:"tokens"`
-
 	tokens     map[string]bool
 	widgets    map[string]bool
 	controls   map[string]bool
@@ -39,36 +28,36 @@ type selection struct {
 	themes     map[string]bool
 }
 
-func loadSelection(path string) (*selection, error) {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
+func buildSelection(model *styles.Model) *selection {
+	sel := &selection{
+		tokens:     map[string]bool{},
+		widgets:    map[string]bool{},
+		controls:   map[string]bool{},
+		renders:    map[string]bool{},
+		textStyles: map[string]bool{},
+		themes:     map[string]bool{},
 	}
-	var sel selection
-	if err := yaml.Unmarshal(b, &sel); err != nil {
-		return nil, err
+	for path := range model.Tokens {
+		sel.tokens[path] = true
 	}
-	sel.tokens = map[string]bool{}
-	for _, p := range sel.Tokens.Primitives {
-		sel.tokens[p] = true
+	for name := range localRecipes(model, styles.SectionWidgets) {
+		sel.widgets[name] = true
 	}
-	for _, p := range sel.Tokens.Semantic {
-		sel.tokens[p] = true
+	for name := range localRecipes(model, styles.SectionControls) {
+		sel.controls[name] = true
 	}
-	sel.widgets = setOf(sel.Widgets)
-	sel.controls = setOf(sel.Controls)
-	sel.renders = setOf(sel.FieldRenders)
-	sel.textStyles = setOf(sel.TextStyles)
-	sel.themes = setOf(sel.Themes)
-	return &sel, nil
-}
-
-func setOf(values []string) map[string]bool {
-	out := map[string]bool{}
-	for _, value := range values {
-		out[value] = true
+	for name := range localRecipes(model, styles.SectionRenders) {
+		sel.renders[name] = true
 	}
-	return out
+	for name := range localRecipes(model, styles.SectionTexts) {
+		sel.textStyles[name] = true
+	}
+	for name := range model.Doc.Themes {
+		if name != "default" {
+			sel.themes[name] = true
+		}
+	}
+	return sel
 }
 
 func (s *selection) token(path string) bool     { return s.tokens[path] }
@@ -98,10 +87,7 @@ func main() {
 		}
 		fail(fmt.Errorf("%d style issue(s)", len(issues)))
 	}
-	sel, err := loadSelection(filepath.Join(abs, "contracts/features/styles.yaml"))
-	if err != nil {
-		fail(err)
-	}
+	sel := buildSelection(model)
 
 	outputs := []struct {
 		path string
@@ -157,6 +143,83 @@ func sortedKeys(values map[string]any) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+func sortedStringKeys(values map[string]string) []string {
+	keys := make([]string, 0, len(values))
+	for key := range values {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// localRecipes 返回某个样式区域的局部名 -> 配方节点。
+func localRecipes(m *styles.Model, section string) map[string]any {
+	var source map[string]any
+	switch section {
+	case styles.SectionWidgets:
+		return m.Doc.WidgetRecipes()
+	case styles.SectionTexts:
+		source = m.Doc.Texts
+	case styles.SectionControls:
+		source = m.Doc.Controls
+	case styles.SectionRenders:
+		source = m.Doc.Renders
+	default:
+		return nil
+	}
+	out := map[string]any{}
+	for name, raw := range source {
+		if strings.HasPrefix(name, "$") {
+			continue
+		}
+		out[name] = raw
+	}
+	return out
+}
+
+func sortedRecipeNames(m *styles.Model, kind string) []string {
+	return sortedKeys(localRecipes(m, kind))
+}
+
+func cleanRecipeMap(values map[string]any) map[string]any {
+	out := map[string]any{}
+	for name, raw := range values {
+		if strings.HasPrefix(name, "$") {
+			continue
+		}
+		out[name] = raw
+	}
+	return out
+}
+
+func cleanWidgetMap(values map[string]any) map[string]any {
+	out := map[string]any{}
+	for group, raw := range values {
+		if strings.HasPrefix(group, "$") {
+			continue
+		}
+		node, ok := asMap(raw)
+		if !ok {
+			out[group] = raw
+			continue
+		}
+		out[group] = cleanRecipeMap(node)
+	}
+	return out
+}
+
+// fieldMapping 从 control.*.applies_to 派生字段 widget -> control 配方映射。
+func fieldMapping(m *styles.Model) map[string]string {
+	out := map[string]string{"hidden": "none"}
+	for name, raw := range localRecipes(m, styles.SectionControls) {
+		node, _ := asMap(raw)
+		for _, widget := range stringList(node["applies_to"]) {
+			out[widget] = styles.RecipeID(styles.SectionControls, name)
+		}
+	}
+	return out
 }
 
 func asMap(v any) (map[string]any, bool) {
@@ -276,7 +339,7 @@ func baseCSS() string {
 func componentCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
 	b.WriteString("@layer components {\n")
-	if textStyles := m.Doc.TextStyles; len(textStyles) > 0 {
+	if textStyles := localRecipes(m, styles.SectionTexts); len(textStyles) > 0 {
 		for _, name := range sortedKeys(textStyles) {
 			if strings.HasPrefix(name, "$") || !sel.textStyle(name) {
 				continue
@@ -288,11 +351,12 @@ func componentCSS(m *styles.Model, sel *selection) string {
 			renderRule(&b, ".ui-text-"+name, m, props)
 		}
 	}
-	for _, name := range sortedKeys(m.Doc.FieldRenders) {
+	renders := localRecipes(m, styles.SectionRenders)
+	for _, name := range sortedKeys(renders) {
 		if strings.HasPrefix(name, "$") || !sel.render(name) {
 			continue
 		}
-		node, ok := asMap(m.Doc.FieldRenders[name])
+		node, ok := asMap(renders[name])
 		if !ok {
 			continue
 		}
@@ -300,11 +364,12 @@ func componentCSS(m *styles.Model, sel *selection) string {
 			renderRule(&b, ".ui-render-"+name, m, props)
 		}
 	}
-	for _, name := range sortedKeys(m.Doc.Controls) {
+	controls := localRecipes(m, styles.SectionControls)
+	for _, name := range sortedKeys(controls) {
 		if strings.HasPrefix(name, "$") || !sel.control(name) {
 			continue
 		}
-		node, ok := asMap(m.Doc.Controls[name])
+		node, ok := asMap(controls[name])
 		if !ok {
 			continue
 		}
@@ -330,11 +395,12 @@ func componentCSS(m *styles.Model, sel *selection) string {
 			renderRule(&b, stateSelector(base, state), m, props)
 		}
 	}
-	for _, name := range sortedKeys(m.Doc.Recipes) {
+	widgets := localRecipes(m, styles.SectionWidgets)
+	for _, name := range sortedKeys(widgets) {
 		if strings.HasPrefix(name, "$") || !sel.widget(name) {
 			continue
 		}
-		node, ok := asMap(m.Doc.Recipes[name])
+		node, ok := asMap(widgets[name])
 		if !ok {
 			continue
 		}
@@ -401,6 +467,17 @@ func componentCSS(m *styles.Model, sel *selection) string {
 				partBase := scopeSelector(base, selector)
 				if props, ok := asMap(pnode["base"]); ok {
 					renderRule(&b, partBase, m, props)
+				}
+				sizes, _ := asMap(pnode["sizes"])
+				for _, size := range sortedKeys(sizes) {
+					if strings.HasPrefix(size, "$") {
+						continue
+					}
+					props, ok := asMap(sizes[size])
+					if !ok {
+						continue
+					}
+					renderRule(&b, scopeSelector(base+"--"+size, selector), m, props)
 				}
 				states, _ := asMap(pnode["states"])
 				for _, state := range sortedKeys(states) {
@@ -588,8 +665,7 @@ func themeJSON(m *styles.Model, sel *selection) string {
 			"id":            m.Doc.ID,
 			"default_theme": m.DefaultTheme,
 			"generated_by":  "make gen-styles",
-			"source":        "contracts/features/styles.yaml",
-			"base":          "contracts/_meta/_styles.yaml",
+			"source":        "contracts/_meta/_styles.yaml",
 		},
 	}
 	primitives := map[string]any{}
@@ -627,20 +703,11 @@ func themeJSON(m *styles.Model, sel *selection) string {
 		themes[theme] = values
 	}
 	payload["themes"] = themes
-	payload["text_styles"] = m.Doc.TextStyles
-	controls := make([]map[string]string, 0, len(m.Doc.FieldControls))
-	for _, item := range m.Doc.FieldControls {
-		controls = append(controls, map[string]string{"widget": item.Widget, "control": item.Control})
-	}
-	payload["field_controls"] = controls
-	renders := map[string]string{}
-	for key := range m.Doc.FieldRenders {
-		if strings.HasPrefix(key, "$") {
-			continue
-		}
-		renders[key] = "ui-render-" + key
-	}
-	payload["field_renders"] = renders
+	payload["widgets"] = cleanWidgetMap(m.Doc.Widgets)
+	payload["texts"] = cleanRecipeMap(m.Doc.Texts)
+	payload["controls"] = cleanRecipeMap(m.Doc.Controls)
+	payload["renders"] = cleanRecipeMap(m.Doc.Renders)
+	payload["field_mapping"] = fieldMapping(m)
 	b, err := json.MarshalIndent(payload, "", "  ")
 	if err != nil {
 		fail(err)
@@ -662,7 +729,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 	themes := selectedThemes(m, sel)
 	var b strings.Builder
 	b.WriteString("# 样式契约\n\n")
-	b.WriteString("> 本文件由 `contracts/_meta/_styles.yaml` 生成，只展示 `contracts/features/styles.yaml` 采用的项；禁止手改。生成命令：`make gen-styles`。\n\n")
+	b.WriteString("> 本文件由 `contracts/_meta/_styles.yaml` 全量生成；禁止手改。生成命令：`make gen-styles`。\n\n")
 	b.WriteString("**ID**: `meta.styles` · **默认主题**: `" + m.DefaultTheme + "`\n\n")
 	b.WriteString(m.Doc.Summary + "\n\n")
 	b.WriteString("## 1. 原始值（primitives）\n\n")
@@ -724,12 +791,19 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		b.WriteString("\n")
 	}
 	b.WriteString("\n## 4. 组件配方\n\n")
-	b.WriteString("| widget | 交互 | variants | sizes | required states | parts |\n|---|---|---|---|---|---|\n")
-	for _, name := range sortedKeys(m.Doc.Recipes) {
+	b.WriteString("| group | widget | 交互 | variants | sizes | required states | parts |\n|---|---|---|---|---|---|---|\n")
+	widgets := localRecipes(m, styles.SectionWidgets)
+	groupOf := map[string]string{}
+	for group, items := range m.Doc.WidgetGroups() {
+		for name := range items {
+			groupOf[name] = group
+		}
+	}
+	for _, name := range sortedKeys(widgets) {
 		if strings.HasPrefix(name, "$") || !sel.widget(name) {
 			continue
 		}
-		node, ok := asMap(m.Doc.Recipes[name])
+		node, ok := asMap(widgets[name])
 		if !ok {
 			continue
 		}
@@ -738,15 +812,15 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		sizes := mapKeys(node["sizes"])
 		parts := mapKeys(node["parts"])
 		required := stringList(node["required_states"])
-		fmt.Fprintf(&b, "| `%s` | %t | %s | %s | %s | %s |\n", name, interactive, strings.Join(variants, ", "), strings.Join(sizes, ", "), strings.Join(required, ", "), strings.Join(parts, ", "))
+		fmt.Fprintf(&b, "| `%s` | `%s` | %t | %s | %s | %s | %s |\n", groupOf[name], name, interactive, strings.Join(variants, ", "), strings.Join(sizes, ", "), strings.Join(required, ", "), strings.Join(parts, ", "))
 	}
 	b.WriteString("\n### 4.1 组件内部部件\n\n")
 	b.WriteString("| widget | part | selector |\n|---|---|---|\n")
-	for _, name := range sortedKeys(m.Doc.Recipes) {
+	for _, name := range sortedKeys(widgets) {
 		if strings.HasPrefix(name, "$") || !sel.widget(name) {
 			continue
 		}
-		node, ok := asMap(m.Doc.Recipes[name])
+		node, ok := asMap(widgets[name])
 		if !ok {
 			continue
 		}
@@ -765,19 +839,22 @@ func stylesMD(m *styles.Model, sel *selection) string {
 	}
 	b.WriteString("\n## 5. 输入控件映射\n\n")
 	b.WriteString("| `ui.fields[].widget` | control |\n|---|---|\n")
-	for _, item := range m.Doc.FieldControls {
-		if item.Control != "none" && !sel.control(item.Control) {
+	mapping := fieldMapping(m)
+	for _, widget := range sortedStringKeys(mapping) {
+		control := mapping[widget]
+		if control != "none" && !sel.control(strings.TrimPrefix(control, "control.")) {
 			continue
 		}
-		fmt.Fprintf(&b, "| `%s` | `%s` |\n", item.Widget, item.Control)
+		fmt.Fprintf(&b, "| `%s` | `%s` |\n", widget, control)
 	}
 	b.WriteString("\n## 6. 字段渲染\n\n")
 	b.WriteString("| `ui.fields[].render` | 属性 |\n|---|---|\n")
-	for _, name := range sortedKeys(m.Doc.FieldRenders) {
+	renders := localRecipes(m, styles.SectionRenders)
+	for _, name := range sortedKeys(renders) {
 		if strings.HasPrefix(name, "$") || !sel.render(name) {
 			continue
 		}
-		node, ok := asMap(m.Doc.FieldRenders[name])
+		node, ok := asMap(renders[name])
 		if !ok {
 			continue
 		}
@@ -786,11 +863,12 @@ func stylesMD(m *styles.Model, sel *selection) string {
 	}
 	b.WriteString("\n## 7. 文本样式\n\n")
 	b.WriteString("| 名称 | 属性 |\n|---|---|\n")
-	for _, name := range sortedKeys(m.Doc.TextStyles) {
+	textStyles := localRecipes(m, styles.SectionTexts)
+	for _, name := range sortedKeys(textStyles) {
 		if strings.HasPrefix(name, "$") || !sel.textStyle(name) {
 			continue
 		}
-		node, ok := asMap(m.Doc.TextStyles[name])
+		node, ok := asMap(textStyles[name])
 		if !ok {
 			continue
 		}
@@ -864,13 +942,13 @@ func contrastRows(m *styles.Model, themes []string) []contrastRow {
 
 // recipeVariants 返回 recipe 的 variant 名（跳过 $description），按字母序。
 func recipeVariants(m *styles.Model, widget string) []string {
-	node, _ := asMap(m.Doc.Recipes[widget])
+	node, _ := asMap(m.Doc.WidgetRecipes()[widget])
 	return mapKeys(node["variants"])
 }
 
 // recipeSizes 返回 recipe 的 size 名（跳过 $description），按字母序。
 func recipeSizes(m *styles.Model, widget string) []string {
-	node, _ := asMap(m.Doc.Recipes[widget])
+	node, _ := asMap(m.Doc.WidgetRecipes()[widget])
 	return mapKeys(node["sizes"])
 }
 
@@ -1008,7 +1086,8 @@ func previewHTML(m *styles.Model, sel *selection) string {
 		"date":          "2026-11-27",
 		"boolean":       "是",
 	}
-	for _, name := range sortedKeys(m.Doc.FieldRenders) {
+	renders := localRecipes(m, styles.SectionRenders)
+	for _, name := range sortedKeys(renders) {
 		if strings.HasPrefix(name, "$") {
 			continue
 		}

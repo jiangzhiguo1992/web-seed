@@ -11,16 +11,17 @@ const props = withDefaults(
     rows: TableRow[]
     rowKey?: string
     variant?: 'default' | 'compact' | 'list'
+    density?: 'sm' | 'md' | 'lg'
     compact?: boolean
     caption?: string
     emptyText?: string
   }>(),
-  { rowKey: '', variant: 'default', compact: false, caption: '', emptyText: '暂无数据' },
+  { rowKey: '', variant: 'default', density: 'md', compact: false, caption: '', emptyText: '暂无数据' },
 )
 
 const tableClass = computed(() => {
   const variant = props.variant === 'default' && props.compact ? 'compact' : props.variant
-  return cn('ui-table', `ui-table--${variant}`)
+  return cn('ui-table', `ui-table--${variant}`, `ui-table--${props.density}`)
 })
 
 function cellClass(column: TableColumn) {

@@ -1,0 +1,151 @@
+# ADR 0009：按用途拆分 widgets/texts/controls/renders
+
+- 状态：已采纳
+- 日期：2026-11-28
+- 关联：`contracts/_meta/_styles.yaml`、`contracts/_meta/_widgets.yaml`、`docs/adr/0006-style-contract.md`、`docs/adr/0008-page-widget-renderer.md`
+
+## 背景
+
+`_styles.yaml` 曾经把四类配方合并成一个 `recipes`，键为 `<kind>.<name>`：
+
+- `widget.*`：48 个 widget 配方；
+- `control.*`：9 个输入控件配方；
+- `render.*`：9 个字段展示配方；
+- `text.*`：10 个文本排版配方。
+
+合并后的问题：
+
+- 通用配方（text/control/render）和 widget 专属配方混在一张大表里，阅读时需要靠前缀区分；
+- widget 配方是扁平字母序，和 `_widgets.yaml` 的 `groups` 分类完全脱节；
+- `_widgets.groups` 与 `_styles` 的 widget 集合没有结构上的对应关系，容易出现单边悬空；
+- `control.*.applies_to` 已经足够表达字段映射，不需要额外的 `field_styles`。
+
+## 决策 1：拆成四个顶层区域
+
+`_styles.yaml` 现在按用途分四个顶层区域：
+
+```yaml
+widgets:
+  page:
+    page: {...}
+  layout:
+    section: {...}
+    grid: {...}
+  ...
+texts:
+  display: {...}
+  body: {...}
+controls:
+  input:
+    applies_to: [...]
+    ...
+renders:
+  text: {...}
+  badge: {...}
+```
+
+拆分标准是**归属**：
+
+| 区域 | 归属 | 是否通用 |
+|---|---|---|
+| `widgets` | 某个 widget 的完整视觉配方 | 否，必须与 `_widgets` 一一对应 |
+| `texts` | 文本排版 | 是，被多个 widget 共享 |
+| `controls` | 输入控件视觉 | 是，被 form/field 等共享 |
+| `renders` | 字段展示模式 | 是，被 table/detail/field 共享 |
+
+`themes`、`a11y`、`semantic`、`primitives` 保持独立：它们不是组件配方，前两者是全局约束，后两者是令牌层。
+
+## 决策 2：`widgets` 分组必须与 `_widgets` 一致
+
+`_styles.widgets` 的键就是 `_widgets.groups` 的组名：
+
+```yaml
+widgets:
+  page:
+    page: {...}
+  layout:
+    section: {...}
+    grid: {...}
+    flex: {...}
+    divider: {...}
+    splitter: {...}
+  ...
+```
+
+规则：
+
+- 组名顺序与集合完全一致，不能多、不能少、不能换序；
+- 每组内的 widget 名集合完全一致，不能多、不能少；
+- 每个配方的 `widget` 字段必须等于键名；
+- 每个配方的 variant 集合必须与 `_widgets` 的 variants 完全一致；
+- `_widgets` 的每个 widget 必须有且仅有一个配方。
+
+这样 `_widgets` 是 widget 分类的唯一来源，`_styles` 只是按同一分类承载视觉实现，不再维护第二套分类。
+
+## 决策 3：`texts` / `controls` / `renders` 独立
+
+这三个区域是通用样式，不绑定单个 widget：
+
+- `texts`：字号、行高、字重、字距组合，生成 `ui-text-*`；
+- `controls`：输入控件配方，`applies_to` 把 `ui.fields[].widget` 映射到控件；
+- `renders`：字段展示配方，由 `ui.fields[].render` 引用。
+
+`control.*.applies_to` 的规则：
+
+- 每个 `ui.fields[].widget` 必须被恰好一个控件映射；
+- `hidden` 是唯一例外，不进入 `applies_to`，隐式视为 `none`；
+- 不新增 `control.hidden`，避免给不可见字段伪造视觉配方。
+
+## 决策 4：引用使用完整区域前缀
+
+`_widgets.yaml` 的 `styles` 引用：
+
+```yaml
+styles:
+  recipe: widgets.table
+  texts: [ texts.body-sm, texts.caption ]
+  field:
+    controls: [ controls.input, controls.select ]
+    renders: [ renders.text, renders.badge ]
+```
+
+checker 校验：
+
+- `styles.recipe` 必须是 `widgets.<当前 widget 名>`；
+- `texts` 必须是 `texts.*`；
+- `field.controls` 必须是 `controls.*`；
+- `field.renders` 必须是 `renders.*`；
+- 同一 widget 内引用不得重复，跨 widget 共享允许；
+- `widgets`/`texts`/`controls`/`renders` 必须被至少一个 widget 引用，不能悬空。
+
+## 影响
+
+- `_styles.yaml` 顶层：`widgets`、`texts`、`controls`、`renders`、`themes`、`a11y`。
+- `_widgets.yaml` 的 `styles` 引用改为完整区域 ID；`styles.texts` 取代旧的 `styles.text_styles`。
+- checker 增加 `widgets` 分组与成员的双向对账；其余区域做引用存在性与全覆盖检查。
+- `gen_styles` 按区域生成 class：
+  - `widgets.*` → `.ui-*`
+  - `controls.*` → `.ui-*`
+  - `renders.*` → `.ui-render-*`
+  - `texts.*` → `.ui-text-*`
+- `design-tokens.json` 输出 `widgets`（分组）、`texts`、`controls`、`renders` 与派生的 `field_mapping`。
+- 仓内只有 `apps/web/admin/src/style.css` 导入 `theme.css`；`design-tokens.json` 没有仓内消费者，结构变化不影响仓内构建。
+
+## 备选评审
+
+### 保持统一 `recipes`
+
+否决：合并后通用配方与 widget 专属配方混在同一张表，且无法按 `_widgets.groups` 组织，阅读与对账都更差。
+
+### 把 `widgets` 放在 `_widgets.yaml` 内
+
+否决：`_widgets` 是 widget 注册表，负责类型、槽位、props、事件；把视觉配方放进去会让注册表同时承担样式实现，且页面契约会读取到视觉属性。
+
+### 保留 `field_styles.mapping`
+
+否决：`controls.*.applies_to` 已经表达同一映射，额外字段只会造成双写；`hidden` 用隐式 `none` 比伪造控件更干净。
+
+## 未决问题
+
+- `texts`/`controls`/`renders` 是否还需要更细的子分组？当前数量分别是 10/9/9，扁平键已经足够。
+- `texts`/`controls`/`renders` 内部是否也要固定顺序？当前不强制，键为扁平映射，顺序不影响语义。

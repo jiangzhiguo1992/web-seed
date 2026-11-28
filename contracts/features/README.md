@@ -10,7 +10,6 @@
 | 文件 | 内容 | 产物 |
 |---|---|---|
 | `routes.yaml` | 路由、菜单、布局、页面级权限 | Vue Router 配置、菜单数据 |
-| `styles.yaml` | 项目采用的 token/widget/control/render/text_style；上游引用 `_meta/_styles.yaml`，下游约束 `apps/web` | 裁剪后的 `theme.css` / `design-tokens.json` |
 | `pages/<page>.yaml` | `template`（模板组合约束）、`ui`（widget 树、字段、状态）、`actions`（交互与协议）、`layout`（排版变体） | 页面骨架、query 类型、表单校验、testid |
 | `flows/<flow>.yaml` | 多条 `journeys`、业务 `kinds`、kind 的 `input/output/steps`、内嵌规则 | 动作编排、规则校验、调用闭包 |
 | `scenarios/tables/<file>.yaml` | 从 `data.queries.*` 出发：入参 → 返回 → 表数据变化 | `contracts/generated/scenarios/tables.yaml` |
@@ -94,15 +93,16 @@ layout:
 ### 3.1 template 与 ui
 
 - `template` 必填，必须在 `_widgets.yaml` 的 `templates` 注册；模板只声明组合约束（requires/forbids），不引入第二套页面结构。
+- 组合模板示例：`list` / `detail` / `form` / `dashboard` / `auth` / `empty` / `activity`；`activity` 要求 `timeline` + `sheet`，`notification` 由动作 effects 触发。
 - `ui.widgets` 是唯一的界面结构源；`widget` 必须来自 `contracts/_meta/_widgets.yaml` 注册表（按 `groups` 分组）。
 - 唯一根节点是 `widget: page`；没有 `parent` 的其他 widget 是顶层 widget，由 `layout` 放置；嵌套 widget 必须写 `parent` 与 `slot`。
 - `events` 的 key 必须是该 widget 在注册表中声明的事件；value 必须是本页 action。一个 action 只能被一个 widget 事件（或 table 的 `props.row_actions`、form 的 `props.aux_actions`）绑定。
 - `states` 声明该 widget 承载哪些 `view_state`；除 `when: "false"` 的不可达状态外，每个状态必须被至少一个 widget 承载。
 - widget 特有属性统一写在 `ui.widgets[].props`；key 必须由 `_widgets.yaml` 的 `props` 声明，必填、类型、枚举与模式由 checker 校验。
 - 字段写在 `ui.fields`；form/table/detail/field widget 通过 `props.fields`/`props.field` 放置字段。每个字段必须被至少一个 widget 放置。
-- `table` 的 props 需要 `data` + `fields`；行级动作写在 `props.row_actions`，动作必须读取 `row.*`。`detail` 需要 `data` + `fields`；`chart` 需要 `data` + `x` + `series`；`pagination` 需要 `data`。
+- `table` 的 props 需要 `data` + `fields`；行级动作写在 `props.row_actions`，动作必须读取 `row.*`。`timeline` 与 `detail` 需要 `data` + `fields`；`chart` 需要 `data` + `x` + `series`；`pagination` 需要 `data`。
 - `filters`/`pagination` 配置在 `ui`；`filters` 非空时必须有且仅有一个 filters widget；`pagination` 存在时必须有且仅有一个 pagination widget。
-- 视觉、颜色、间距、动画只在 `_widgets.yaml` 的 `variants` 与 `_meta/_styles.yaml` 中表达；页面不得声明样式字段。
+- 视觉、颜色、间距、动画只在 `_widgets.yaml` 的 `variants`/`styles` 与 `_meta/_styles.yaml` 中表达；每个 widget 通过 `styles` 显式引用 `widgets.*` / `texts.*` / `controls.*` / `renders.*`，页面不得声明样式字段。
 
 ### 3.2 actions
 

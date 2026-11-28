@@ -21,7 +21,6 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
-	"gopkg.in/yaml.v3"
 )
 
 // Issue 是一处实现层样式违规。
@@ -88,24 +87,16 @@ func fail(err error) {
 }
 
 func loadAllowedVars(root string) (map[string]bool, error) {
-	b, err := os.ReadFile(filepath.Join(root, "contracts/features/styles.yaml"))
+	doc, err := styles.Load(filepath.Join(root, "contracts/_meta/_styles.yaml"))
 	if err != nil {
 		return nil, err
 	}
-	var sel struct {
-		Tokens struct {
-			Primitives []string `yaml:"primitives"`
-			Semantic   []string `yaml:"semantic"`
-		} `yaml:"tokens"`
-	}
-	if err := yaml.Unmarshal(b, &sel); err != nil {
-		return nil, err
+	model, issues := styles.Build(doc)
+	if len(issues) > 0 {
+		return nil, fmt.Errorf("contracts/_meta/_styles.yaml: %d style issue(s)", len(issues))
 	}
 	out := map[string]bool{}
-	for _, path := range sel.Tokens.Primitives {
-		out[styles.CSSVar(path)] = true
-	}
-	for _, path := range sel.Tokens.Semantic {
+	for path := range model.Tokens {
 		out[styles.CSSVar(path)] = true
 	}
 	return out, nil
@@ -187,8 +178,12 @@ func scanFile(rel, path, raw string, allowedVars map[string]bool) []Issue {
 	}
 	for _, match := range cssVarRe.FindAllStringSubmatchIndex(src, -1) {
 		name := src[match[2]:match[3]]
+		if strings.HasPrefix(name, "--palette-") {
+			add(match[0], fmt.Sprintf("primitive palette variable %q is not allowed in app code; use a semantic --color-* token", name))
+			continue
+		}
 		if allowedVars != nil && !allowedVars[name] {
-			add(match[0], fmt.Sprintf("CSS variable %q is not declared in contracts/features/styles.yaml", name))
+			add(match[0], fmt.Sprintf("CSS variable %q is not declared in contracts/_meta/_styles.yaml", name))
 		}
 	}
 

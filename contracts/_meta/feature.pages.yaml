@@ -293,3 +293,5 @@ rules:
   - { id: page-field-sensitivity, text: "解析到 data.entities.* 的 secret 字段时，页面字段必须声明 secret: true（仅允许作为输入）；展示型 secret 字段直接报错", implemented_by: [ page-field-sensitivity ] }
   - { id: page-commands, text: "command_palette 的 commands[].value 必须是本页 actions 中声明的动作名，同一列表内 value 唯一、label 非空", implemented_by: [ page-commands ] }
   - { id: page-tabs, text: "tabs 的 tabs[].value 在同一列表内必须唯一，label 非空且唯一", implemented_by: [ page-tabs ] }
+  - { id: page-steps, text: "steps 的 steps[].value 必须唯一、label 非空；current 非空时必须命中某个 value", implemented_by: [ page-steps ] }
+  - { id: page-toggle-group, text: "toggle_group 的 items[].value 必须唯一、label 非空", implemented_by: [ page-toggle-group ] }

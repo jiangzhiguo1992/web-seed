@@ -50,12 +50,9 @@ func TestStyleRegistryCoversCommonControls(t *testing.T) {
 		t.Fatal(err)
 	}
 	var doc struct {
-		Controls      map[string]any `yaml:"controls"`
-		FieldControls []struct {
-			Widget  string `yaml:"widget"`
-			Control string `yaml:"control"`
-		} `yaml:"field_controls"`
-		FieldRenders map[string]any `yaml:"field_renders"`
+		Texts    map[string]any `yaml:"texts"`
+		Controls map[string]any `yaml:"controls"`
+		Renders  map[string]any `yaml:"renders"`
 	}
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatal(err)
@@ -65,28 +62,39 @@ func TestStyleRegistryCoversCommonControls(t *testing.T) {
 			t.Errorf("controls.%s is missing", name)
 		}
 	}
-	mapping := map[string]string{}
-	for _, item := range doc.FieldControls {
-		mapping[item.Widget] = item.Control
+	applies := map[string]string{}
+	for _, name := range []string{"input", "textarea", "select", "checkbox", "radio", "slider", "rate", "transfer", "upload"} {
+		node, ok := doc.Controls[name].(map[string]any)
+		if !ok {
+			t.Fatalf("controls.%s is not a mapping", name)
+		}
+		for _, item := range node["applies_to"].([]any) {
+			applies[item.(string)] = "controls." + name
+		}
 	}
 	want := map[string]string{
-		"cascader":       "select",
-		"tree-select":    "select",
-		"checkbox-group": "checkbox",
-		"radio-group":    "radio",
-		"slider":         "slider",
-		"rate":           "rate",
-		"transfer":       "transfer",
-		"upload":         "upload",
+		"cascader":       "controls.select",
+		"tree-select":    "controls.select",
+		"checkbox-group": "controls.checkbox",
+		"radio-group":    "controls.radio",
+		"slider":         "controls.slider",
+		"rate":           "controls.rate",
+		"transfer":       "controls.transfer",
+		"upload":         "controls.upload",
 	}
 	for widget, control := range want {
-		if mapping[widget] != control {
-			t.Errorf("field_controls[%s] = %q, want %q", widget, mapping[widget], control)
+		if applies[widget] != control {
+			t.Errorf("control applies_to[%s] = %q, want %q", widget, applies[widget], control)
 		}
 	}
 	for _, name := range []string{"text", "badge", "code", "heading", "relative_time", "link", "date", "boolean", "image"} {
-		if _, ok := doc.FieldRenders[name]; !ok {
-			t.Errorf("field_renders.%s is missing", name)
+		if _, ok := doc.Renders[name]; !ok {
+			t.Errorf("renders.%s is missing", name)
+		}
+	}
+	for _, name := range []string{"display", "heading-1", "body", "body-sm", "label", "caption", "code", "button"} {
+		if _, ok := doc.Texts[name]; !ok {
+			t.Errorf("texts.%s is missing", name)
 		}
 	}
 }
@@ -170,7 +178,7 @@ func TestCheckStylesTargetSizeGate(t *testing.T) {
 
 func TestCheckStylesVariantCoverage(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, "\n      ghost:\n        $description: \"无背景按钮。\"\n", "\n      ghostx:\n        $description: \"无背景按钮。\"\n")
+	mutateStyles(t, root, body, "\n        ghost:\n          $description: \"无背景按钮。\"\n", "\n        ghostx:\n          $description: \"无背景按钮。\"\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "variants") {
 		t.Fatalf("variant mismatch not reported:\n%s", errs)
@@ -179,9 +187,9 @@ func TestCheckStylesVariantCoverage(t *testing.T) {
 
 func TestCheckStylesFieldControlCoverage(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, "  - { widget: hidden, control: none }\n", "")
+	mutateStyles(t, root, body, "    applies_to: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n", "    applies_to: [ string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n")
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, `"hidden"`) {
+	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, `"text" has no control mapping`) {
 		t.Fatalf("missing field control not reported:\n%s", errs)
 	}
 }
@@ -206,151 +214,155 @@ func TestCheckStylesPartSelector(t *testing.T) {
 
 func TestCheckStylesRequiredStateCoverage(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, "    required_states: [hover, focus-visible]\n", "")
+	mutateStyles(t, root, body, "      required_states: [hover, focus-visible]\n", "")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "required state") {
 		t.Fatalf("required state not reported:\n%s", errs)
 	}
 }
 
-func TestCheckStyleSelectionSource(t *testing.T) {
+func TestStyleCoverageRequiresWidgetStyles(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	copyMeta(t, root, "feature.styles")
-	writeCapFile(t, root, "contracts/features/styles.yaml", `id: feature.styles
-summary: "fixture"
-schema_version: 1
-stability: draft
-do_not: ["fixture"]
-source: contracts/_meta/other.yaml
-themes: [light]
-widgets: [page]
-controls: [input]
-field_renders: [text]
-text_styles: [body]
-tokens:
-  primitives: [font.family.sans]
-  semantic: [semantic.color.surface.canvas]
-`)
-	c := &Checker{root: root}
-	c.checkStyleSelection()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[style-select-source]") {
-		t.Fatalf("source violation not reported:\n%s", errs)
+	b, err := os.ReadFile(filepath.Join(root, "contracts/_meta/_widgets.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := strings.Replace(string(b), "        styles:\n          recipe: widgets.page\n", "        styles:\n          recipe: missing\n", 1)
+	if body == string(b) {
+		t.Fatal("page styles fixture not found")
+	}
+	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", body)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, `must be "widgets.page"`) {
+		t.Fatalf("missing recipe not reported:\n%s", errs)
 	}
 }
 
-func TestCheckStyleSelectionExists(t *testing.T) {
-	root, _ := styleTestRoot(t)
-	copyMeta(t, root, "feature.styles")
-	writeCapFile(t, root, "contracts/features/styles.yaml", `id: feature.styles
-summary: "fixture"
-schema_version: 1
-stability: draft
-do_not: ["fixture"]
-source: contracts/_meta/_styles.yaml
-themes: [light]
-widgets: [page]
-controls: [input]
-field_renders: [text]
-text_styles: [body]
-tokens:
-  primitives: [color.not_exist]
-  semantic: [semantic.color.surface.canvas]
-`)
-	c := &Checker{root: root}
-	c.checkStyleSelection()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[style-select-exists]") {
-		t.Fatalf("exists violation not reported:\n%s", errs)
+func TestStyleTokenUsageIgnoresThemeOverrides(t *testing.T) {
+	root, body := styleTestRoot(t)
+	mutateStyles(t, root, body,
+		"        background: \"{semantic.color.surface.raised}\"",
+		"        background: \"{semantic.color.surface.overlay}\"")
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-token-usage]") || !strings.Contains(errs, "semantic.color.surface.raised") {
+		t.Fatalf("theme-only token not reported:\n%s", errs)
 	}
 }
 
-func TestCheckStyleSelectionBaseline(t *testing.T) {
-	root, _ := styleTestRoot(t)
-	copyMeta(t, root, "feature.styles")
-	writeCapFile(t, root, "contracts/features/styles.yaml", `id: feature.styles
-summary: "fixture"
-schema_version: 1
-stability: draft
-do_not: ["fixture"]
-source: contracts/_meta/_styles.yaml
-themes: [light]
-widgets: [page]
-controls: [input]
-field_renders: [text]
-text_styles: [body]
-tokens:
-  primitives: [color.neutral.0]
-  semantic: [semantic.color.surface.canvas]
-`)
-	c := &Checker{root: root}
-	c.checkStyleSelection()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[style-select-baseline]") {
-		t.Fatalf("baseline violation not reported:\n%s", errs)
+func TestStyleTokenUsageReportsUnusedToken(t *testing.T) {
+	root, body := styleTestRoot(t)
+	old := "    $description: \"主题角色；值只能是引用。页面与 recipe 只能消费这一层。\"\n"
+	if strings.Count(body, old) != 1 {
+		t.Fatalf("semantic fixture appears %d times, want 1", strings.Count(body, old))
+	}
+	replacement := old + "    unused: { $value: \"{color.neutral.0}\" }\n"
+	writeCapFile(t, root, "contracts/_meta/_styles.yaml", strings.Replace(body, old, replacement, 1))
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-token-usage]") || !strings.Contains(errs, "semantic.color.unused") {
+		t.Fatalf("unused token not reported:\n%s", errs)
 	}
 }
 
-func TestCheckStyleSelectionUnused(t *testing.T) {
+func mutateWidgetStyles(t *testing.T, root, old, new string) {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(root, "contracts/_meta/_widgets.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(b)
+	if count := strings.Count(body, old); count != 1 {
+		t.Fatalf("widget styles fixture appears %d times, want 1: %q", count, old)
+	}
+	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", strings.Replace(body, old, new, 1))
+}
+
+func TestStyleCoverageRejectsMetaStyleName(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	copyMeta(t, root, "feature.styles")
-	writeCapFile(t, root, "contracts/features/styles.yaml", `id: feature.styles
-summary: "fixture"
-schema_version: 1
-stability: draft
-do_not: ["fixture"]
-source: contracts/_meta/_styles.yaml
-themes: [light]
-widgets: [page]
-controls: [input]
-field_renders: [text]
-text_styles: [body]
-tokens:
-  primitives: [color.amber.100]
-  semantic: [semantic.color.surface.canvas]
-`)
-	c := &Checker{root: root}
-	c.checkStyleSelection()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[style-select-unused]") {
-		t.Fatalf("unused violation not reported:\n%s", errs)
+	mutateWidgetStyles(t, root,
+		"        styles:\n          recipe: widgets.page\n          texts: [ texts.display, texts.body ]\n",
+		"        styles:\n          recipe: widgets.page\n          texts: [ \"$description\" ]\n",
+	)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "references invalid texts \"$description\"") {
+		t.Fatalf("meta style name not reported:\n%s", errs)
 	}
 }
 
-func TestCheckStyleSelectionClosure(t *testing.T) {
+func TestStyleCoverageRejectsDuplicateStyleRef(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	copyMeta(t, root, "feature.styles")
-	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
-summary: "fixture"
-schema_version: 1
-stability: draft
-do_not: ["fixture"]
-page: x
-route: null
-ui:
-  widgets:
-    - { id: root, widget: page }
-    - { id: btn, widget: button, variant: primary }
-`)
-	writeCapFile(t, root, "contracts/features/styles.yaml", `id: feature.styles
-summary: "fixture"
-schema_version: 1
-stability: draft
-do_not: ["fixture"]
-source: contracts/_meta/_styles.yaml
-themes: [light]
-widgets: [page]
-controls: [input]
-field_renders: [text]
-text_styles: [body]
-tokens:
-  primitives: [font.family.sans]
-  semantic: [semantic.color.surface.canvas]
-`)
-	c := &Checker{root: root}
-	c.checkStyleSelection()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[style-select-closure]") {
-		t.Fatalf("closure violation not reported:\n%s", errs)
+	mutateWidgetStyles(t, root,
+		"        styles:\n          recipe: widgets.page\n          texts: [ texts.display, texts.body ]\n",
+		"        styles:\n          recipe: widgets.page\n          texts: [ texts.body, texts.body ]\n",
+	)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "duplicates texts \"texts.body\"") {
+		t.Fatalf("duplicate style ref not reported:\n%s", errs)
+	}
+}
+
+func TestStyleCoverageRejectsDuplicateControlRef(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	old := "        styles:\n          recipe: widgets.form\n          texts: [ texts.label, texts.body-sm ]\n          field:\n            controls: [ controls.input, controls.textarea, controls.select, controls.checkbox, controls.radio, controls.slider, controls.rate, controls.transfer, controls.upload ]\n"
+	newBody := "        styles:\n          recipe: widgets.form\n          texts: [ texts.label, texts.body-sm ]\n          field:\n            controls: [ controls.input, controls.input, controls.select, controls.checkbox, controls.radio, controls.slider, controls.rate, controls.transfer, controls.upload ]\n"
+	mutateWidgetStyles(t, root, old, newBody)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "duplicates controls \"controls.input\"") {
+		t.Fatalf("duplicate control ref not reported:\n%s", errs)
+	}
+}
+
+func TestStyleCoverageRejectsMetaRecipe(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	mutateWidgetStyles(t, root,
+		"        styles:\n          recipe: widgets.page\n",
+		"        styles:\n          recipe: \"$description\"\n",
+	)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, `must be "widgets.page"`) {
+		t.Fatalf("meta recipe not reported:\n%s", errs)
+	}
+}
+
+func TestControlRequiresAppliesTo(t *testing.T) {
+	root, body := styleTestRoot(t)
+	old := "    applies_to: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n"
+	if strings.Count(body, old) != 1 {
+		t.Fatalf("control applies_to fixture appears %d times, want 1", strings.Count(body, old))
+	}
+	writeCapFile(t, root, "contracts/_meta/_styles.yaml", strings.Replace(body, old, "", 1))
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "missing applies_to") {
+		t.Fatalf("missing applies_to not reported:\n%s", errs)
+	}
+}
+
+func TestStyleWidgetsRejectMissingRecipe(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	b, err := os.ReadFile(filepath.Join(root, "contracts/_meta/_widgets.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := strings.Replace(string(b), "      - name: splitter\n", "      - name: splitterx\n", 1)
+	if body == string(b) {
+		t.Fatal("splitter fixture not found")
+	}
+	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", body)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "widgets.layout.splitterx: recipe is missing") {
+		t.Fatalf("missing widget recipe not reported:\n%s", errs)
+	}
+}
+
+func TestStyleWidgetsRejectExtraGroup(t *testing.T) {
+	root, body := styleTestRoot(t)
+	old := "widgets:\n  $description: \"widget 配方；分组与顺序必须与 _widgets.yaml 的 groups 完全一致。\"\n"
+	if strings.Count(body, old) != 1 {
+		t.Fatalf("widgets fixture appears %d times, want 1", strings.Count(body, old))
+	}
+	extra := old + "  unknown:\n    $description: \"fixture\"\n"
+	writeCapFile(t, root, "contracts/_meta/_styles.yaml", strings.Replace(body, old, extra, 1))
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "unknown group") {
+		t.Fatalf("extra widget group not reported:\n%s", errs)
 	}
 }

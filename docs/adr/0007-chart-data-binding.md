@@ -2,7 +2,7 @@
 
 - 状态：已采纳
 - 日期：2026-11-27
-- 关联：`contracts/_meta/feature.pages.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/_meta/_styles.yaml`、`contracts/features/styles.yaml`、`apps/web/packages/ui-kit/src/Chart.vue`
+- 关联：`contracts/_meta/feature.pages.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/_meta/_styles.yaml`、`apps/web/packages/ui-kit/src/Chart.vue`
 
 ## 背景
 
@@ -19,10 +19,10 @@
 - `data` 指向页面数据源；`x` 是单个分类字段；`series` 是非空、去重的数值字段列表。
 - `x` 与 `series` 都必须在本页 `ui.fields` 声明，且必须由 `data` 对应的 service 返回；`x` 不得同时出现在 `series` 中。
 - `chart` 消费的 data key 计入页面数据消费；每个 data key 仍必须被至少一个 table/detail/pagination/chart 消费。
-- `variant` 只选择图表类型（default/line/bar/area/pie）；具体高度由 `recipes.chart` 的 `size.chart.height` 决定。
+- `variant` 只选择图表类型（default/line/bar/area/pie）；具体高度由 `widgets.display.chart` 的 `size.chart.height` 决定。
 - `dashboard` 页面模板要求至少一个 `chart`；指标卡使用 `detail` 的 `stat` 变体组合，不新增数据消费者。
 - 实现使用 Chart.js，只注册 line/bar/pie 所需控制器与元素；画布设置 `aria-hidden`，同一组件渲染 `sr-only` 数据表作为可访问回退。
-- 系列色使用 `semantic.color.chart.1-8`；chart 组件通过 CSS 变量消费，采用清单在 `feature.styles` 中显式列出。
+- 系列色使用 `semantic.color.chart.1-8`；chart 组件通过 CSS 变量消费，`_styles.yaml` 全量生成这些变量。
 
 ## 否决
 
