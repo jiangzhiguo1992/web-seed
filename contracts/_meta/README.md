@@ -22,7 +22,7 @@
 | `cap.events.yaml` | 异步 topic（publish/subscribe）与 crons/dispatches |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
-| `_widgets.yaml` | 前端 widget 契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个 widget 条目同时承载结构（`slots`、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。页面从这里选 widget/variant，页面类型从 `_pages.yaml` 选；通用 props 形状、slot accepts、widget events 已移除。 |
+| `_widgets.yaml` | 前端 widget 契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个 widget 条目同时承载结构（`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。页面从这里选 widget/variant，页面类型从 `_pages.yaml` 选；通用 props 形状、widget 嵌套/slot composition、widget events 已移除。 |
 | `_pages.yaml` | 页面类型注册表：`slots` 定义布局槽位，一级页面类型（list/detail/form/dashboard/activity/auth/empty）声明说明与允许槽位；`feature.pages` 的 page 根 variant 必须从这里选择。 |
 | `_styles.yaml` | 前端全局样式契约：内部原始值（`primitives`）、语义角色（`semantics`）、品牌配色（`brands`）、主题（`themes`）、配方属性词汇（`vocabularies`）、字段控件/展示配方（`commons.controls`/`commons.renders`）与无障碍；`primitives`/`semantics`/`commons`/`a11y` 可被 `_widgets` 的组件配方引用；`themes` 只做解析上下文；外部实现只能引用 `semantics` 与 `ui-*`。组件视觉配方不在本文件 |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |

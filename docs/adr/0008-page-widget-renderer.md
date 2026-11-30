@@ -27,7 +27,7 @@ apps/web/admin/src/generated/<Page>Page.generated.ts
 
 - `feature.pages.layout.regions` 决定 `main > section` 结构与顺序；
 - `ui.widgets[].widget` 决定组件（`ButtonWidget`、`Tabs`、`CommandPalette`、`DatePicker`、`Progress`、`Spinner`、`Switch`、`Badge`、`Toast` 等）；
-- `ui.widgets[].variant` / `variants` 直接成为生成组件的字面量；flex 渲染 `content` 子 widget，table 消费 `fields`/`data`/`row_actions`，drawer/sheet 渲染 `body`/`footer` 子 widget；
+- `ui.widgets[].variant` / `variants` 直接成为生成组件的字面量；table 消费 `fields`/`data`/`row_actions`，flex/drawer/sheet 只渲染自身；
 - `ui.fields` 决定详情字段与 render 类型；
 - `ui.view_states` / widget `states` 决定可见性；
 - `actions` 决定按钮与命令面板的 label 和 `emit('action', name)`。
@@ -68,8 +68,8 @@ import { useAccountActions } from '../shared/useAccountActions'
 
 - 当前只为已有本地入口的页面生成；其他 `feature.pages` 契约仍由 checker 校验，但不会凭空生成未使用的 Vue 入口。
 - `gen_pages` 遇到尚未支持的 widget 会直接失败，而不是生成空分支；新增页面类型时需要扩展生成器并补生成测试。
-- 容器 sub-tree 只支持 `flex`（`content`）与 `drawer`/`sheet`（`body`/`footer`）；其他 widget 的子 widget 或无法渲染的 slot 会让生成失败，避免静默丢内容。
-- 嵌套 `parent`/`slot` 仍未生成；现有页面均为顶层 layout 组合。
+- widget 不支持嵌套；所有 widget 都是 layout region 的顶层实例，`gen_pages` 不再生成 child slot。
+- 页面 schema 不再声明 `parent`/`slot`；所有 widget 都是顶层 layout 实例。
 - `gen_widgets` 当前覆盖 flex、button、table、drawer、sheet 的结构性轴；其他 widget 没有本地组件时不生成，避免死代码。
 
 ## 验证

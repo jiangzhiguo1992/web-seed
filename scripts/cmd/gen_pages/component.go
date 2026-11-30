@@ -132,13 +132,6 @@ func pageComponentSource(file pageFile) ([]byte, error) {
 	}
 	b.WriteString("}\n\n")
 
-	childrenByParent := map[string][]pageWidget{}
-	for _, widget := range file.UI.Widgets {
-		if widget.Parent != "" {
-			childrenByParent[widget.Parent] = append(childrenByParent[widget.Parent], widget)
-		}
-	}
-
 	// 常量留在模块级；状态必须在 setup 内创建，避免引用未定义的 props。
 	var refs bytes.Buffer
 	for _, id := range ids {
@@ -218,7 +211,7 @@ func pageComponentSource(file pageFile) ([]byte, error) {
 		if widget.Widget == "page" {
 			continue
 		}
-		source, err := renderWidgetFunction(widget, childrenByParent)
+		source, err := renderWidgetFunction(widget)
 		if err != nil {
 			return nil, err
 		}
@@ -247,12 +240,8 @@ func pageComponentSource(file pageFile) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-func renderWidgetFunction(widget pageWidget, childMaps ...map[string][]pageWidget) (string, error) {
+func renderWidgetFunction(widget pageWidget) (string, error) {
 	id := widget.ID
-	children := map[string][]pageWidget{}
-	if len(childMaps) > 0 && childMaps[0] != nil {
-		children = childMaps[0]
-	}
 	allowedAxes := []string{}
 	switch widget.Widget {
 	case "button":
@@ -264,13 +253,6 @@ func renderWidgetFunction(widget pageWidget, childMaps ...map[string][]pageWidge
 	}
 	if err := checkWidgetVariants(widget, allowedAxes...); err != nil {
 		return "", err
-	}
-	if len(children[id]) > 0 {
-		switch widget.Widget {
-		case "flex", "drawer", "sheet":
-		default:
-			return "", fmt.Errorf("widget %s (%s) cannot render child widgets", id, widget.Widget)
-		}
 	}
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "    const render_%s = () => isVisible(%s) ? (", id, jsString(id))
@@ -322,12 +304,7 @@ func renderWidgetFunction(widget pageWidget, childMaps ...map[string][]pageWidge
 		if err != nil {
 			return "", err
 		}
-		flexSlots := map[string]bool{"": true, "content": true}
-		if err := validateChildSlots(flexSlots, children[id], "flex"); err != nil {
-			return "", err
-		}
-		inner := childCalls(children[id], flexSlots)
-		fmt.Fprintf(&b, "h(FlexWidget, { %s }, [%s])", args, inner)
+		fmt.Fprintf(&b, "h(FlexWidget, { %s })", args)
 	case "table":
 		args := tableArgs(widget)
 		slots := tableSlots(widget)
@@ -338,17 +315,11 @@ func renderWidgetFunction(widget pageWidget, childMaps ...map[string][]pageWidge
 		}
 	case "drawer", "sheet":
 		args := panelArgs(widget)
-		panelSlots := map[string]bool{"": true, "body": true, "footer": true}
-		if err := validateChildSlots(panelSlots, children[id], widget.Widget); err != nil {
-			return "", err
-		}
-		body := childCalls(children[id], map[string]bool{"": true, "body": true})
-		footer := childCalls(children[id], map[string]bool{"footer": true})
 		component := "DrawerWidget"
 		if widget.Widget == "sheet" {
 			component = "SheetWidget"
 		}
-		fmt.Fprintf(&b, "h(%s, { %s }, { default: () => [%s], footer: () => [%s] })", component, args, body, footer)
+		fmt.Fprintf(&b, "h(%s, { %s })", component, args)
 	default:
 		return "", fmt.Errorf("widget %s (%s) has no generated renderer yet", id, widget.Widget)
 	}
@@ -431,25 +402,6 @@ func panelArgs(widget pageWidget) string {
 		args = append(args, fmt.Sprintf("side: %s", jsString(side)))
 	}
 	return strings.Join(args, ", ")
-}
-
-func validateChildSlots(allowed map[string]bool, children []pageWidget, parent string) error {
-	for _, child := range children {
-		if !allowed[child.Slot] {
-			return fmt.Errorf("widget %s (%s) slot %q has no generated renderer yet", parent, child.Widget, child.Slot)
-		}
-	}
-	return nil
-}
-
-func childCalls(children []pageWidget, allowed map[string]bool) string {
-	var calls []string
-	for _, child := range children {
-		if allowed[child.Slot] {
-			calls = append(calls, fmt.Sprintf("render_%s()", child.ID))
-		}
-	}
-	return strings.Join(calls, ", ")
 }
 
 // checkWidgetVariants 拒绝生成器没有消费的副轴，避免契约通过但运行时静默丢样式。

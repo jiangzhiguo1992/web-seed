@@ -23,9 +23,12 @@ layout:
   $description: "布局容器"
   section:
     $description: "区块"
-    slots:
-      - name: content
-        description: "子 widget 的放置区"
+    variants:
+      default:
+        $description: "默认样式；无额外语义修饰"
+        properties: { }
+  flex:
+    $description: "一维排列"
     variants:
       default:
         $description: "默认样式；无额外语义修饰"
@@ -99,8 +102,8 @@ func TestWidgetRegistryGroups(t *testing.T) {
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
 		t.Fatalf("valid grouped registry reported errors:\n%s", errs)
 	}
-	if len(c.widgetRegistry) != 7 {
-		t.Fatalf("widget registry has %d widgets, want 7", len(c.widgetRegistry))
+	if len(c.widgetRegistry) != 8 {
+		t.Fatalf("widget registry has %d widgets, want 8", len(c.widgetRegistry))
 	}
 	for _, name := range []string{"page", "section", "breadcrumb", "form", "table", "alert", "button"} {
 		if _, ok := c.widgetRegistry[name]; !ok {
@@ -190,15 +193,56 @@ func TestWidgetGroupOrderMatchesRegistry(t *testing.T) {
 	}
 }
 
-func TestWidgetRegistryOptionDescriptionRequired(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, `      - name: content
-        description: "子 widget 的放置区"`, `      - name: content
-        description: ""`, 1)
+func TestWidgetRegistryRejectsSlots(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `  section:
+    $description: "区块"
+`, `  section:
+    $description: "区块"
+    slots:
+      - name: content
+        description: "子 widget 的放置区"
+`, 1)
 	c := widgetTestRoot(t, body)
 	c.loadWidgetRegistry()
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[page-widget-registry]") || !strings.Contains(errs, "missing description") {
-		t.Fatalf("missing slot description not reported:\n%s", errs)
+	if !strings.Contains(errs, "widget section declares slots; widget composition is not part of _widgets") {
+		t.Fatalf("widget slots not rejected:\n%s", errs)
+	}
+}
+
+func TestWidgetRegistryRejectsUnknownWidgetKey(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `  section:
+    $description: "区块"
+`, `  section:
+    $description: "区块"
+    unused: true
+`, 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, `widget section key "unused" has no consumer`) {
+		t.Fatalf("widget key without consumer not reported:\n%s", errs)
+	}
+}
+
+func TestWidgetRegistryRejectsUnknownVariantKey(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `    variants:
+      default:
+        $description: "默认样式；无额外语义修饰"
+        properties: { }
+  flex:
+`, `    variants:
+      default:
+        $description: "默认样式；无额外语义修饰"
+        properties: { }
+        unused: true
+  flex:
+`, 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, `variant default key "unused" has no consumer`) {
+		t.Fatalf("variant key without consumer not reported:\n%s", errs)
 	}
 }
 
@@ -209,8 +253,8 @@ func TestWidgetRegistryLoadIsIdempotent(t *testing.T) {
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
 		t.Fatalf("reloading a valid registry reported errors:\n%s", errs)
 	}
-	if len(c.widgetRegistry) != 7 {
-		t.Fatalf("widget registry has %d widgets after reload, want 7", len(c.widgetRegistry))
+	if len(c.widgetRegistry) != 8 {
+		t.Fatalf("widget registry has %d widgets after reload, want 8", len(c.widgetRegistry))
 	}
 }
 
@@ -335,6 +379,35 @@ list: { description: "列表页" }
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "page type list slots must not be empty") {
 		t.Fatalf("empty page slots not reported:\n%s", errs)
+	}
+}
+
+func TestPageLayoutRejectsSlotOutsidePageType(t *testing.T) {
+	c := widgetTestRoot(t, widgetRegistryFixture)
+	c.loadWidgetRegistry()
+	c.loadPageTypes()
+	if errs := strings.Join(c.errs, "\n"); errs != "" {
+		t.Fatalf("fixture failed:\n%s", errs)
+	}
+	pi := &pageInfo{
+		RootID: "root",
+		Widgets: map[string]pageWidgetInfo{
+			"root": {Widget: "page", Variant: "form"},
+		},
+		TopLevel: []string{"root"},
+	}
+	doc := map[string]any{
+		"layout": []any{map[string]any{
+			"id": "default",
+			"regions": map[string]any{
+				"aside": []any{map[string]any{"widget": "root"}},
+			},
+		}},
+	}
+	c.checkPageLayout("x.yaml", doc, pi)
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "region aside is not a slot of page type form") {
+		t.Fatalf("layout slot outside page type not reported:\n%s", errs)
 	}
 }
 

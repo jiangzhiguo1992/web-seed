@@ -32,8 +32,6 @@ type pageWidget struct {
 	Widget   string            `yaml:"widget"`
 	Variant  string            `yaml:"variant"`
 	Variants map[string]string `yaml:"variants"`
-	Parent   string            `yaml:"parent"`
-	Slot     string            `yaml:"slot"`
 	Props    map[string]any    `yaml:"props"`
 	Events   map[string]string `yaml:"events"`
 	States   []string          `yaml:"states"`

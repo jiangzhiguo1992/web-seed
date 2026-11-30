@@ -436,13 +436,6 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 			}
 			seenStates[state] = true
 		}
-		for key := range node {
-			switch key {
-			case "$description", "slots", "interactive", "required_states", "base", "focus", "disabled", "loading", "sizes", "responsive", "variants", "parts":
-			default:
-				c.rulef("style-recipe", "%s: unknown key %q", where, key)
-			}
-		}
 		if base, ok := node["base"]; ok {
 			m, ok := asMap(base)
 			if !ok {
@@ -528,13 +521,6 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 			if !ok {
 				c.rulef("style-recipe", "%s: must be a mapping", vwhere)
 				continue
-			}
-			for key := range vnode {
-				switch key {
-				case "$description", "effect", "axis", "properties", "states":
-				default:
-					c.rulef("style-recipe", "%s: unknown key %q", vwhere, key)
-				}
 			}
 			properties, hasProperties := asMap(vnode["properties"])
 			behavior := specOK && widgetVariantBehavior(spec.Variants, variant)

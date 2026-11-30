@@ -214,7 +214,61 @@ func cleanWidgetMap(values map[string]any) map[string]any {
 			out[group] = raw
 			continue
 		}
-		out[group] = cleanRecipeMap(node)
+		widgets := map[string]any{}
+		for name, value := range node {
+			if strings.HasPrefix(name, "$") {
+				continue
+			}
+			if widgetNode, ok := asMap(value); ok {
+				widgets[name] = cleanWidgetNode(widgetNode)
+			} else {
+				widgets[name] = value
+			}
+		}
+		out[group] = widgets
+	}
+	return out
+}
+
+// cleanWidgetNode 只导出样式数据；slots 与 variant 的 axis/effect 属于结构，不进入设计系统导出。
+func cleanWidgetNode(values map[string]any) map[string]any {
+	out := map[string]any{}
+	for name, raw := range values {
+		switch name {
+		case "slots":
+			continue
+		case "variants":
+			out[name] = cleanWidgetVariants(raw)
+		default:
+			out[name] = raw
+		}
+	}
+	return out
+}
+
+func cleanWidgetVariants(raw any) map[string]any {
+	variants, ok := asMap(raw)
+	if !ok {
+		return map[string]any{}
+	}
+	out := map[string]any{}
+	for name, value := range variants {
+		node, ok := asMap(value)
+		if !ok {
+			out[name] = value
+			continue
+		}
+		if effect, _ := node["effect"].(string); effect == "behavior" {
+			continue
+		}
+		clean := map[string]any{}
+		for key, item := range node {
+			if key == "axis" || key == "effect" {
+				continue
+			}
+			clean[key] = item
+		}
+		out[name] = clean
 	}
 	return out
 }

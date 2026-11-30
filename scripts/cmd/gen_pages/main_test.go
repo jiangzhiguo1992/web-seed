@@ -101,13 +101,11 @@ func TestRenderWidgetFunctionConsumesFlexSecondaryVariants(t *testing.T) {
 		Widget:   "flex",
 		Variant:  "row",
 		Variants: map[string]string{"align": "between", "wrap": "wrap"},
-	}, map[string][]pageWidget{
-		"toolbar": {{ID: "save_btn", Widget: "button", Slot: "content", Events: map[string]string{"click": "save"}}},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`h(FlexWidget, { variant: "row", align: "between", wrap: true }`, `render_save_btn()`} {
+	for _, want := range []string{`h(FlexWidget, { variant: "row", align: "between", wrap: true })`} {
 		if !strings.Contains(source, want) {
 			t.Errorf("generated flex is missing %q: %s", want, source)
 		}
@@ -142,16 +140,11 @@ func TestRenderWidgetFunctionConsumesDrawerSide(t *testing.T) {
 		Widget:  "drawer",
 		Variant: "left",
 		Props:   map[string]any{"title": "筛选"},
-	}, map[string][]pageWidget{
-		"filters": {
-			{ID: "filter_detail", Widget: "detail", Slot: "body", Props: map[string]any{"fields": []any{"status"}}},
-			{ID: "apply_btn", Widget: "button", Slot: "footer", Events: map[string]string{"click": "apply"}},
-		},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`h(DrawerWidget`, `side: "left"`, `open: open_filters.value`, `render_filter_detail()`, `footer: () => [render_apply_btn()]`} {
+	for _, want := range []string{`h(DrawerWidget`, `side: "left"`, `open: open_filters.value`} {
 		if !strings.Contains(source, want) {
 			t.Errorf("generated drawer is missing %q: %s", want, source)
 		}

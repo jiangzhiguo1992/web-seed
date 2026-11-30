@@ -92,12 +92,10 @@ fields:
         type: _types.structures.list<_types.structures.object>
         required: true
         min_items: 1
-        description: "widget 实例列表；唯一 page 根节点，parent/slot 表达嵌套关系，无 parent 的其他 widget 是顶层 widget"
+        description: "widget 实例列表；唯一 page 根节点，其余 widget 都是顶层 widget，由 layout.regions 放置；不支持嵌套"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "widget 实例 ID；本页唯一，供布局、场景与 testid 定位" }
           - { name: widget, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "widget 类型；建议在 _widgets.yaml 注册，未注册时由生成/实现阶段处理" }
-          - { name: parent, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "父 widget 实例 ID；page 根与顶层 widget 省略" }
-          - { name: slot, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "嵌套 child 在父 widget 中的槽位；顶层 widget 省略" }
           - { name: variant, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "主轴变体；必须由 _widgets.yaml 的 widget 注册表声明；page 根节点必填，取 _pages.yaml 的页面类型 list/detail/form/dashboard/activity/auth/empty" }
           - name: variants
             type: _types.structures.map<_types.basics.string>
@@ -279,7 +277,7 @@ fields:
 rules:
   - { id: page-structure, text: "id 必须由 targets 派生；page 必须等于文件 stem；ui.view_states 必须包含 loading、error、forbidden，以及 empty 或 idle 之一；ui.widgets 必须恰好一个 page 根节点且 id 唯一", implemented_by: [ page-structure ] }
   - { id: page-variant, text: "page 根节点的 variant 必填且必须在 _pages.yaml 的页面类型中注册；page variant 只是页面类型标签，不限制组件组合", implemented_by: [ page-variant ] }
-  - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定一级分组中恰好注册一次，page 必须属于 page 组；slots 的每项必须声明 name 与非空 description；variants 的 key 是页面可选名，value 必须有 $description；非 page widget 的 variants 必须含 default；effect 只能是 style 或 behavior，省略按 style；axis 省略按 style，default 所在轴是主轴；behavior 变体只能用于已登记组件行为（page/chart/empty_state）；parent 必须存在且无环；slot 必须是父 widget 或页面类型声明的槽位；variant 必须由注册表声明；未注册 widget 不在契约层报错，由生成/实现阶段处理", implemented_by: [ page-widget-registry ] }
+  - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定一级分组中恰好注册一次，page 必须属于 page 组；variants 的 key 是页面可选名，value 必须有 $description；非 page widget 的 variants 必须含 default；effect 只能是 style 或 behavior，省略按 style；axis 省略按 style，default 所在轴是主轴；behavior 变体只能用于已登记组件行为（chart/empty_state）；widget 不支持嵌套，所有 widget 只通过 layout.regions 放置；variant 必须由注册表声明；未注册 widget 不在契约层报错，由生成/实现阶段处理", implemented_by: [ page-widget-registry ] }
   - { id: page-widget-shape, text: "widget 的 variant 选主轴，variants 的 key 是其余轴且 value 必须是非空变体名；主轴值不得写进 variants，副轴值不得写进 variant；默认变体为 behavior 的 widget 必须显式声明 variant 或 variants；form 需要 fields 与 submit 事件且 source 只能是 page/row，省略按 page；table 需要 data 与 fields；detail 需要 data 与 fields；chart 需要 data、x 与至少一个 series；pagination 需要 data；field/copy 需要 field；button 至少绑定一个事件；filters 需要页面 filters；每个 data key 必须被 table/detail/pagination/chart 消费；每个 field 必须被至少一个 widget 放置", implemented_by: [ page-widget-shape ] }
   - { id: page-widget-binding, text: "每个 action 必须被恰好一个 widget 的 events 或 table.row_actions 绑定；events 的值必须存在于 actions；每个 view_state key 必须被至少一个 widget 的 states 承载；form.* 参数必须由绑定 form 的 fields 覆盖；row.* 参数必须来自 table 行动作或 source=row 的 form", implemented_by: [ page-widget-binding ] }
   - { id: page-action-flow, text: "有 calls 的动作必须声明 flow，且 flow kind 存在；动作的 calls.operation 集合必须等于该 kind 的 protocols 集合；动作 rules 必须属于该 kind 且 layers 含 frontend；同一页面动作只能绑定一个 kind", implemented_by: [ page-action-flow ] }

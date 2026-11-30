@@ -1,13 +1,14 @@
 # 前端 Widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组。
-# 页面只选择 widget / variant / variants（主轴/副轴），不写样式值。
+# 页面只选择 widget / variant / variants（主轴/副轴），不写样式值，也不声明嵌套关系。
 # 页面类型与页面槽位在 _meta/_pages.yaml；全局样式词汇在 _meta/_styles.yaml。
+# 本文件不声明组件 composition；页面 widget 只通过 _pages.yaml 的布局槽位放置，不支持嵌套 widget。
 #
 # variant 条目字段顺序：$description -> effect -> axis -> properties -> states。
-# widget 条目字段顺序：$description -> slots -> interactive -> required_states -> base -> focus -> disabled -> loading -> sizes -> responsive -> parts -> variants。
+# widget 条目字段顺序：$description -> interactive -> required_states -> base -> focus -> disabled -> loading -> sizes -> responsive -> parts -> variants。
 
 id: meta.widgets
 styles: contracts/_meta/_styles.yaml
-summary: "前端 widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组，每个 widget 条目同时承载结构（slots、variants）与视觉配方（base/parts/sizes 等）。"
+summary: "前端 widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组，每个 widget 条目承载 variant 结构与视觉配方（base/parts/sizes 等）。"
 
 page:
   $description: "页面根容器组；页面类型与页面槽位在 _meta/_pages.yaml"
@@ -29,9 +30,6 @@ layout:
   $description: "布局容器：区块、网格、一维排列、分隔线与分栏；只组织子 widget，不承载业务字段"
   section:
     $description: "区块容器；card/header/toolbar/aside/footer 是页面骨架的语义变体。"
-    slots:
-    - name: content
-      description: "子 widget 的放置区"
     interactive: false
     base:
       $description: "section 配方的基础属性；所有变体共享。"
@@ -90,9 +88,6 @@ layout:
           border-top-color: "{semantics.color.border.default}"
   grid:
     $description: "网格容器；default 按容器宽度自适应列数，two/three/four 固定列数。"
-    slots:
-    - name: content
-      description: "子 widget 的放置区"
     interactive: false
     base:
       $description: "grid 配方的基础属性；所有变体共享。"
@@ -129,9 +124,6 @@ layout:
           grid-columns: '4'
   flex:
     $description: "一维排列容器；row/column 对应横向与纵向，col 是 column 的别名。"
-    slots:
-    - name: content
-      description: "子 widget 的放置区"
     interactive: false
     base:
       $description: "flex 配方的基础属性；所有变体共享。"
@@ -232,11 +224,6 @@ layout:
           border-style: "{primitives.border.style.dashed}"
   splitter:
     $description: "分栏布局。"
-    slots:
-    - name: start
-      description: "起始区域"
-    - name: end
-      description: "结束区域"
     interactive: false
     base:
       $description: "splitter 配方的基础属性；所有变体共享。"
@@ -279,13 +266,6 @@ navigation:
         properties: {}
   navbar:
     $description: "顶部导航栏；品牌、主导航与用户动作分区。"
-    slots:
-    - name: brand
-      description: "品牌标识区"
-    - name: nav
-      description: "导航链接区"
-    - name: actions
-      description: "页面级动作区"
     interactive: false
     base:
       $description: "navbar 配方的基础属性；所有变体共享。"
@@ -305,13 +285,6 @@ navigation:
         properties: {}
   sidebar:
     $description: "侧边菜单栏；头部、导航与底部动作分区。"
-    slots:
-    - name: header
-      description: "头部区域"
-    - name: nav
-      description: "导航链接区"
-    - name: footer
-      description: "底部区域"
     interactive: false
     base:
       $description: "sidebar 配方的基础属性；所有变体共享。"
@@ -398,15 +371,6 @@ navigation:
           align-items: center
   page_header:
     $description: "页头；面包屑、标题、说明与页面级动作分区。"
-    slots:
-    - name: breadcrumb
-      description: "面包屑区"
-    - name: title
-      description: "标题区"
-    - name: description
-      description: "说明文字区"
-    - name: actions
-      description: "页面级动作区"
     interactive: false
     base:
       $description: "page_header 配方的基础属性；所有变体共享。"
@@ -423,11 +387,6 @@ navigation:
         properties: {}
   tabs:
     $description: "标签页；default 为底线指示，pills 为胶囊指示。"
-    slots:
-    - name: tabs
-      description: "标签头区"
-    - name: panels
-      description: "标签内容区"
     interactive: true
     base:
       $description: "tabs 配方的基础属性；所有变体共享。"
@@ -506,9 +465,6 @@ navigation:
             foreground: "{semantics.color.action.primary.fg}"
   dropdown_menu:
     $description: "下拉菜单；动作列表。"
-    slots:
-    - name: trigger
-      description: "触发下拉的元素"
     interactive: false
     base:
       $description: "dropdown_menu 配方的基础属性；所有变体共享。"
@@ -1176,9 +1132,6 @@ display:
         effect: behavior
   accordion:
     $description: "折叠面板。"
-    slots:
-    - name: content
-      description: "面板内容区"
     interactive: false
     base:
       $description: "accordion 配方的基础属性；所有变体共享。"
@@ -1203,9 +1156,6 @@ display:
           margin-y: "{primitives.space.1}"
   carousel:
     $description: "轮播。"
-    slots:
-    - name: content
-      description: "轮播内容区"
     interactive: false
     base:
       $description: "carousel 配方的基础属性；所有变体共享。"
@@ -1626,11 +1576,6 @@ feedback:
           foreground: "{semantics.color.text.warning}"
   tooltip:
     $description: "工具提示；短说明浮层。"
-    slots:
-    - name: trigger
-      description: "触发提示的元素"
-    - name: content
-      description: "提示内容区"
     interactive: false
     base:
       $description: "tooltip 配方的基础属性；所有变体共享。"
@@ -1651,11 +1596,6 @@ feedback:
         properties: {}
   popover:
     $description: "浮层；可交互内容的锚点弹层。"
-    slots:
-    - name: trigger
-      description: "触发浮层的元素"
-    - name: content
-      description: "子 widget 的放置区"
     interactive: false
     base:
       $description: "popover 配方的基础属性；所有变体共享。"
@@ -1682,11 +1622,6 @@ feedback:
           max-width: "{primitives.size.container.toast}"
   hover_card:
     $description: "悬停卡片。"
-    slots:
-    - name: trigger
-      description: "触发悬停卡片的元素"
-    - name: content
-      description: "卡片内容区"
     interactive: false
     base:
       $description: "hover_card 配方的基础属性；所有变体共享。"
@@ -1708,11 +1643,6 @@ feedback:
         properties: {}
   dialog:
     $description: "对话框容器。"
-    slots:
-    - name: content
-      description: "子 widget 的放置区"
-    - name: footer
-      description: "底部区域"
     interactive: false
     base:
       $description: "dialog 配方的基础属性；所有变体共享。"
@@ -1766,13 +1696,6 @@ feedback:
           max-width: "{primitives.size.container.form}"
   drawer:
     $description: "抽屉；从屏幕边缘滑入的侧面板。"
-    slots:
-    - name: header
-      description: "头部区域"
-    - name: body
-      description: "主体区域"
-    - name: footer
-      description: "底部区域"
     interactive: false
     base:
       $description: "drawer 配方的基础属性；所有变体共享。"
@@ -1823,13 +1746,6 @@ feedback:
             transform: translate-y-0
   sheet:
     $description: "侧边面板；从屏幕边缘滑入。"
-    slots:
-    - name: header
-      description: "头部区域"
-    - name: body
-      description: "主体区域"
-    - name: footer
-      description: "底部区域"
     interactive: false
     base:
       $description: "sheet 配方的基础属性；所有变体共享。"
@@ -2123,9 +2039,6 @@ action:
             background: "{semantics.color.action.primary.bg-active}"
   button_group:
     $description: "按钮组。"
-    slots:
-    - name: content
-      description: "按钮放置区"
     interactive: false
     base:
       $description: "button_group 配方的基础属性；所有变体共享。"

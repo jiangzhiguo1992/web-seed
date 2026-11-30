@@ -3880,7 +3880,6 @@
           "$description": "button 配方的变体集合。",
           "accent": {
             "$description": "品牌点缀色按钮；用于非状态强调行动。",
-            "axis": "intent",
             "properties": {
               "$description": "accent 变体的默认属性。",
               "background": "{semantics.color.action.accent.bg}",
@@ -3903,7 +3902,6 @@
           },
           "block": {
             "$description": "通栏按钮。",
-            "axis": "width",
             "properties": {
               "$description": "block 变体的默认属性。",
               "display": "flex",
@@ -3923,7 +3921,6 @@
           },
           "danger": {
             "$description": "危险操作按钮。",
-            "axis": "intent",
             "properties": {
               "$description": "danger 变体的默认属性。",
               "background": "{semantics.color.action.danger.bg}",
@@ -3944,7 +3941,6 @@
           },
           "default": {
             "$description": "中性按钮。",
-            "axis": "intent",
             "properties": {
               "$description": "default 变体的默认属性。",
               "background": "{semantics.color.surface.default}",
@@ -3965,7 +3961,6 @@
           },
           "ghost": {
             "$description": "无背景按钮。",
-            "axis": "intent",
             "properties": {
               "$description": "ghost 变体的默认属性。",
               "background": "{semantics.color.surface.transparent}",
@@ -3986,7 +3981,6 @@
           },
           "icon": {
             "$description": "图标按钮。",
-            "axis": "shape",
             "properties": {
               "$description": "icon 变体的默认属性。",
               "min-width": "{primitives.size.control.md}",
@@ -4007,7 +4001,6 @@
           },
           "link": {
             "$description": "文本链接按钮；用于低强调导航或行内操作。",
-            "axis": "intent",
             "properties": {
               "$description": "link 变体的默认属性。",
               "background": "{semantics.color.surface.transparent}",
@@ -4031,7 +4024,6 @@
           },
           "primary": {
             "$description": "主操作按钮。",
-            "axis": "intent",
             "properties": {
               "$description": "primary 变体的默认属性。",
               "background": "{semantics.color.action.primary.bg}",
@@ -4054,7 +4046,6 @@
           },
           "secondary": {
             "$description": "次操作按钮。",
-            "axis": "intent",
             "properties": {
               "$description": "secondary 变体的默认属性。",
               "background": "{semantics.color.action.secondary.bg}",
@@ -4075,7 +4066,6 @@
           },
           "support": {
             "$description": "品牌辅色按钮；用于次要品牌行动。",
-            "axis": "intent",
             "properties": {
               "$description": "support 变体的默认属性。",
               "background": "{semantics.color.action.support.bg}",
@@ -4107,12 +4097,6 @@
           "gap": "{primitives.space.1}"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "按钮放置区",
-            "name": "content"
-          }
-        ],
         "variants": {
           "attached": {
             "$description": "无间距的拼接按钮组。",
@@ -4248,12 +4232,6 @@
           "display": "block"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "面板内容区",
-            "name": "content"
-          }
-        ],
         "variants": {
           "default": {
             "$description": "连续面板。",
@@ -4412,12 +4390,6 @@
           "radius": "{primitives.radius.xl}"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "轮播内容区",
-            "name": "content"
-          }
-        ],
         "variants": {
           "default": {
             "$description": "水平滑动。",
@@ -4468,28 +4440,7 @@
             "height": "{primitives.size.chart.sm}"
           }
         },
-        "variants": {
-          "area": {
-            "$description": "面积图",
-            "effect": "behavior"
-          },
-          "bar": {
-            "$description": "柱状图",
-            "effect": "behavior"
-          },
-          "default": {
-            "$description": "默认折线图",
-            "effect": "behavior"
-          },
-          "line": {
-            "$description": "折线图",
-            "effect": "behavior"
-          },
-          "pie": {
-            "$description": "饼图",
-            "effect": "behavior"
-          }
-        }
+        "variants": {}
       },
       "copy": {
         "$description": "静态文案。",
@@ -4654,7 +4605,6 @@
           "$description": "table 配方的变体集合。",
           "compact": {
             "$description": "紧凑表格。",
-            "axis": "size",
             "properties": {
               "$description": "compact 变体的默认属性。",
               "font-size": "{primitives.font.size.xs}"
@@ -4662,12 +4612,10 @@
           },
           "default": {
             "$description": "标准表格。",
-            "axis": "view",
             "properties": {}
           },
           "list": {
             "$description": "记录列表；隐藏表头，按行堆叠成卡片。",
-            "axis": "view",
             "properties": {
               "$description": "list 变体的默认属性。",
               "border-width": "{primitives.border.width.0}",
@@ -4676,7 +4624,6 @@
           },
           "tree": {
             "$description": "树形层级视图。",
-            "axis": "view",
             "properties": {
               "$description": "tree 变体的默认属性。",
               "border-left-color": "{semantics.color.border.default}",
@@ -4824,16 +4771,6 @@
             "selector": "[data-part=\"header\"]"
           }
         },
-        "slots": [
-          {
-            "description": "子 widget 的放置区",
-            "name": "content"
-          },
-          {
-            "description": "底部区域",
-            "name": "footer"
-          }
-        ],
         "variants": {
           "$description": "dialog 配方的变体集合。",
           "alert": {
@@ -4880,24 +4817,9 @@
           "z-index": "{primitives.z.modal}"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "头部区域",
-            "name": "header"
-          },
-          {
-            "description": "主体区域",
-            "name": "body"
-          },
-          {
-            "description": "底部区域",
-            "name": "footer"
-          }
-        ],
         "variants": {
           "bottom": {
             "$description": "底部抽屉。",
-            "axis": "side",
             "properties": {
               "max-width": "{primitives.size.container.page}",
               "transform": "translate-y-full",
@@ -4911,14 +4833,12 @@
           },
           "default": {
             "$description": "默认抽屉。",
-            "axis": "side",
             "properties": {
               "radius": "{primitives.radius.none}"
             }
           },
           "left": {
             "$description": "左侧抽屉。",
-            "axis": "side",
             "properties": {
               "radius": "{primitives.radius.none}",
               "transform": "-translate-x-full"
@@ -4931,7 +4851,6 @@
           },
           "right": {
             "$description": "右侧抽屉。",
-            "axis": "side",
             "properties": {
               "radius": "{primitives.radius.none}",
               "transform": "translate-x-full"
@@ -4978,10 +4897,6 @@
               "foreground": "{semantics.color.text.warning}"
             }
           },
-          "not_found": {
-            "$description": "未找到状态",
-            "effect": "behavior"
-          },
           "success": {
             "$description": "成功结果。",
             "properties": {
@@ -5009,16 +4924,6 @@
           "z-index": "{primitives.z.popover}"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "触发悬停卡片的元素",
-            "name": "trigger"
-          },
-          {
-            "description": "卡片内容区",
-            "name": "content"
-          }
-        ],
         "variants": {
           "default": {
             "$description": "默认悬停卡片。",
@@ -5108,16 +5013,6 @@
           "z-index": "{primitives.z.popover}"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "触发浮层的元素",
-            "name": "trigger"
-          },
-          {
-            "description": "子 widget 的放置区",
-            "name": "content"
-          }
-        ],
         "variants": {
           "confirm": {
             "$description": "确认气泡；带操作按钮的小浮层。",
@@ -5180,24 +5075,9 @@
           "z-index": "{primitives.z.modal}"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "头部区域",
-            "name": "header"
-          },
-          {
-            "description": "主体区域",
-            "name": "body"
-          },
-          {
-            "description": "底部区域",
-            "name": "footer"
-          }
-        ],
         "variants": {
           "bottom": {
             "$description": "底部面板。",
-            "axis": "side",
             "properties": {
               "max-width": "{primitives.size.container.page}",
               "transform": "translate-y-full",
@@ -5211,14 +5091,12 @@
           },
           "default": {
             "$description": "默认侧边面板。",
-            "axis": "side",
             "properties": {
               "radius": "{primitives.radius.none}"
             }
           },
           "left": {
             "$description": "左侧面板。",
-            "axis": "side",
             "properties": {
               "radius": "{primitives.radius.none}",
               "transform": "-translate-x-full"
@@ -5231,7 +5109,6 @@
           },
           "right": {
             "$description": "右侧面板。",
-            "axis": "side",
             "properties": {
               "radius": "{primitives.radius.none}",
               "transform": "translate-x-full"
@@ -5408,16 +5285,6 @@
           "z-index": "{primitives.z.tooltip}"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "触发提示的元素",
-            "name": "trigger"
-          },
-          {
-            "description": "提示内容区",
-            "name": "content"
-          }
-        ],
         "variants": {
           "default": {
             "$description": "默认工具提示。",
@@ -5673,17 +5540,10 @@
           "gap": "{primitives.space.2}"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "子 widget 的放置区",
-            "name": "content"
-          }
-        ],
         "variants": {
           "$description": "flex 配方的变体集合。",
           "between": {
             "$description": "两端对齐。",
-            "axis": "align",
             "properties": {
               "$description": "between 变体的默认属性。",
               "align-items": "center",
@@ -5692,7 +5552,6 @@
           },
           "center": {
             "$description": "水平垂直居中。",
-            "axis": "align",
             "properties": {
               "$description": "center 变体的默认属性。",
               "align-items": "center",
@@ -5701,7 +5560,6 @@
           },
           "col": {
             "$description": "垂直堆叠（col 别名）。",
-            "axis": "direction",
             "properties": {
               "$description": "col 变体的默认属性。",
               "align-items": "stretch",
@@ -5711,7 +5569,6 @@
           },
           "column": {
             "$description": "垂直堆叠。",
-            "axis": "direction",
             "properties": {
               "$description": "column 变体的默认属性。",
               "align-items": "stretch",
@@ -5721,12 +5578,10 @@
           },
           "default": {
             "$description": "水平排列。",
-            "axis": "direction",
             "properties": {}
           },
           "end": {
             "$description": "末尾对齐。",
-            "axis": "align",
             "properties": {
               "$description": "end 变体的默认属性。",
               "align-items": "flex-end",
@@ -5735,7 +5590,6 @@
           },
           "row": {
             "$description": "水平排列（row 别名）。",
-            "axis": "direction",
             "properties": {
               "$description": "row 变体的默认属性。",
               "align-items": "center",
@@ -5744,7 +5598,6 @@
           },
           "start": {
             "$description": "起始对齐。",
-            "axis": "align",
             "properties": {
               "$description": "start 变体的默认属性。",
               "align-items": "flex-start",
@@ -5753,7 +5606,6 @@
           },
           "wrap": {
             "$description": "水平换行。",
-            "axis": "wrap",
             "properties": {
               "$description": "wrap 变体的默认属性。",
               "align-items": "flex-start",
@@ -5784,12 +5636,6 @@
             "grid-columns": "4"
           }
         },
-        "slots": [
-          {
-            "description": "子 widget 的放置区",
-            "name": "content"
-          }
-        ],
         "variants": {
           "$description": "grid 配方的变体集合。",
           "default": {
@@ -5828,12 +5674,6 @@
           "foreground": "{semantics.color.text.default}"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "子 widget 的放置区",
-            "name": "content"
-          }
-        ],
         "variants": {
           "$description": "section 配方的变体集合。",
           "aside": {
@@ -5906,16 +5746,6 @@
           "width": "{primitives.size.full}"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "起始区域",
-            "name": "start"
-          },
-          {
-            "description": "结束区域",
-            "name": "end"
-          }
-        ],
         "variants": {
           "default": {
             "$description": "水平分栏。",
@@ -6207,12 +6037,6 @@
             }
           }
         },
-        "slots": [
-          {
-            "description": "触发下拉的元素",
-            "name": "trigger"
-          }
-        ],
         "variants": {
           "default": {
             "$description": "默认下拉菜单。",
@@ -6322,20 +6146,6 @@
           "padding-y": "{primitives.space.2}"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "品牌标识区",
-            "name": "brand"
-          },
-          {
-            "description": "导航链接区",
-            "name": "nav"
-          },
-          {
-            "description": "页面级动作区",
-            "name": "actions"
-          }
-        ],
         "variants": {
           "default": {
             "$description": "默认顶部导航栏。",
@@ -6356,24 +6166,6 @@
           "padding-y": "{primitives.space.4}"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "面包屑区",
-            "name": "breadcrumb"
-          },
-          {
-            "description": "标题区",
-            "name": "title"
-          },
-          {
-            "description": "说明文字区",
-            "name": "description"
-          },
-          {
-            "description": "页面级动作区",
-            "name": "actions"
-          }
-        ],
         "variants": {
           "default": {
             "$description": "默认页头。",
@@ -6474,20 +6266,6 @@
           "width": "{primitives.size.sidebar}"
         },
         "interactive": false,
-        "slots": [
-          {
-            "description": "头部区域",
-            "name": "header"
-          },
-          {
-            "description": "导航链接区",
-            "name": "nav"
-          },
-          {
-            "description": "底部区域",
-            "name": "footer"
-          }
-        ],
         "variants": {
           "default": {
             "$description": "默认侧边菜单栏。",
@@ -6605,16 +6383,6 @@
             }
           }
         },
-        "slots": [
-          {
-            "description": "标签头区",
-            "name": "tabs"
-          },
-          {
-            "description": "标签内容区",
-            "name": "panels"
-          }
-        ],
         "variants": {
           "default": {
             "$description": "底线指示。",

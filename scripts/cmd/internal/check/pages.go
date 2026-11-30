@@ -1,7 +1,7 @@
-// pages.go 校验 feature.pages 的结构、widget 树、动作绑定、排版变体与协议绑定。
+// pages.go 校验 feature.pages 的结构、顶层 widget 放置、动作绑定、排版变体与协议绑定。
 //
 // 顶层与 map/list 槽位结构由 _meta/feature.pages.yaml 的 validateDoc 校验；
-// 这里负责：widget 注册表、树形包裹、字段/动作/数据/状态绑定、排版与 HTTP 绑定。
+// 这里负责：widget 注册表、顶层 widget 放置、字段/动作/数据/状态绑定、排版与 HTTP 绑定。
 package check
 
 import (
@@ -24,10 +24,6 @@ var widgetGroupOrder = []string{"page", "layout", "navigation", "input", "displa
 // behaviorVariantAllowlist 是 effect=behavior 的唯一白名单：
 // behavior 表示由组件行为承载，不是样式；新增行为变体必须同步实现并登记到这里。
 var behaviorVariantAllowlist = map[string]map[string]bool{
-	"page": {
-		"list": true, "detail": true, "form": true, "dashboard": true,
-		"activity": true, "auth": true, "empty": true,
-	},
 	"chart": {
 		"default": true, "line": true, "bar": true, "area": true, "pie": true,
 	},
@@ -38,6 +34,29 @@ var behaviorVariantAllowlist = map[string]map[string]bool{
 
 func behaviorVariantAllowed(widget, variant string) bool {
 	return behaviorVariantAllowlist[widget][variant]
+}
+
+// widgetKeyConsumers 记录 _widgets widget 条目每个键的消费者；
+// 没有消费者的键不得出现，避免再次出现“声明了但没人读”的死约束。
+var widgetKeyConsumers = map[string]string{
+	"interactive":     "style-check",
+	"required_states": "style-check",
+	"base":            "gen-styles",
+	"focus":           "gen-styles",
+	"disabled":        "gen-styles",
+	"loading":         "gen-styles",
+	"sizes":           "gen-styles",
+	"responsive":      "gen-styles",
+	"parts":           "gen-styles",
+	"variants":        "page-check/gen-styles",
+}
+
+// widgetVariantKeyConsumers 记录 variant 条目每个键的消费者。
+var widgetVariantKeyConsumers = map[string]string{
+	"effect":     "page-check",
+	"axis":       "page-check",
+	"properties": "gen-styles",
+	"states":     "gen-styles",
 }
 
 // pageCallInfo 是页面动作的一次 service/HTTP 调用。
@@ -91,8 +110,6 @@ type pageCommandInfo struct {
 type pageWidgetInfo struct {
 	ID          string
 	Widget      string
-	Parent      string
-	Slot        string
 	Variant     string
 	Variants    map[string]string
 	VariantsRaw map[string]any
@@ -266,7 +283,6 @@ type widgetSlotSpec struct {
 // widgetSpec 是 _widgets.yaml 的一个 widget 条目；结构与视觉同条目。
 type widgetSpec struct {
 	Description string
-	Slots       []widgetSlotSpec
 	Variants    []widgetVariantSpec
 }
 
@@ -423,26 +439,17 @@ func (c *Checker) loadWidgetRegistry() {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s missing $description", name)
 			}
 			spec := widgetSpec{Description: desc}
-			seenSlots := map[string]bool{}
-			for _, rawSlot := range asList(node["slots"]) {
-				slot, _ := asMap(rawSlot)
-				slotName, _ := slot["name"].(string)
-				slotDesc, _ := slot["description"].(string)
-				if strings.TrimSpace(slotName) == "" {
-					c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s slots item name must not be empty", name)
+			for key := range node {
+				if strings.HasPrefix(key, "$") {
 					continue
 				}
-				if !widgetIdentifierRe.MatchString(slotName) {
-					c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s slots name %q must match ^[a-z][a-z0-9_]*$", name, slotName)
+				if key == "slots" {
+					c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s declares slots; widget composition is not part of _widgets", name)
+					continue
 				}
-				if seenSlots[slotName] {
-					c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s duplicates slots %s", name, slotName)
+				if _, ok := widgetKeyConsumers[key]; !ok {
+					c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s key %q has no consumer", name, key)
 				}
-				seenSlots[slotName] = true
-				if strings.TrimSpace(slotDesc) == "" {
-					c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s slots %s missing description", name, slotName)
-				}
-				spec.Slots = append(spec.Slots, widgetSlotSpec{Name: slotName, Description: slotDesc})
 			}
 			variantNames := make([]string, 0, len(asMapValue(node["variants"])))
 			for variantName := range asMapValue(node["variants"]) {
@@ -453,6 +460,14 @@ func (c *Checker) loadWidgetRegistry() {
 			sort.Strings(variantNames)
 			for _, variantName := range variantNames {
 				variantNode, _ := asMap(asMapValue(node["variants"])[variantName])
+				for key := range variantNode {
+					if strings.HasPrefix(key, "$") {
+						continue
+					}
+					if _, ok := widgetVariantKeyConsumers[key]; !ok {
+						c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s variant %s key %q has no consumer", name, variantName, key)
+					}
+				}
 				variantDesc, _ := variantNode["$description"].(string)
 				if strings.TrimSpace(variantDesc) == "" {
 					c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s variants %s missing $description", name, variantName)
@@ -476,8 +491,8 @@ func (c *Checker) loadWidgetRegistry() {
 			if name != "page" && !containsWidgetVariant(spec.Variants, "default") {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s variants must contain default", name)
 			}
-			if name == "page" && (len(spec.Slots) > 0 || len(spec.Variants) > 0) {
-				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: page widget must not declare slots/variants; use _pages.yaml")
+			if name == "page" && len(spec.Variants) > 0 {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: page widget must not declare variants; use _pages.yaml")
 			}
 			c.widgetRegistry[name] = spec
 		}
@@ -593,7 +608,7 @@ func (c *Checker) loadPageTypes() {
 	}
 }
 
-// checkPageVariant 用 page 根节点 variant 校验整页组合约束。
+// checkPageVariant 校验 page 根节点的 variant 是 _pages.yaml 中注册的页面类型；页面类型只作标签，不限制组合。
 func (c *Checker) checkPageVariant(rel string, pi *pageInfo) {
 	root, ok := pi.Widgets[pi.RootID]
 	if !ok {
@@ -706,8 +721,6 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 		w := pageWidgetInfo{
 			ID:          stringValue(item["id"]),
 			Widget:      stringValue(item["widget"]),
-			Parent:      stringValue(item["parent"]),
-			Slot:        stringValue(item["slot"]),
 			Variant:     stringValue(item["variant"]),
 			Variants:    stringMap(item["variants"]),
 			VariantsRaw: asMapValue(item["variants"]),
@@ -794,21 +807,20 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 		pi.ViewStates[key] = true
 	}
 	for _, id := range pi.WidgetOrder {
-		w := pi.Widgets[id]
-		if w.Parent == "" && w.Widget == "page" {
+		if pi.Widgets[id].Widget == "page" {
 			pi.RootID = id
 			break
 		}
 	}
 	for _, id := range pi.WidgetOrder {
-		if id != pi.RootID && pi.Widgets[id].Parent == "" {
+		if id != pi.RootID {
 			pi.TopLevel = append(pi.TopLevel, id)
 		}
 	}
 	return pi
 }
 
-// checkPageWidgets 校验 widget 注册、树形包裹、字段/数据/状态/动作绑定。
+// checkPageWidgets 校验 widget 注册、顶层放置、字段/数据/状态/动作绑定。
 func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo) {
 	if len(pi.WidgetOrder) == 0 {
 		c.rulef("page-structure", "%s: ui.widgets must not be empty", rel)
@@ -824,66 +836,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 		c.rulef("page-structure", "%s: ui.widgets must have exactly one page root, got %d", rel, len(pages))
 		return
 	}
-	root, ok := pi.Widgets[pages[0]]
-	if !ok {
-		return
-	}
-	if root.Parent != "" {
-		c.rulef("page-structure", "%s: page root %s must not declare parent", rel, root.ID)
-	}
-	if root.Slot != "" {
-		c.rulef("page-widget-registry", "%s: page root %s must not declare slot", rel, root.ID)
-	}
-
-	for _, id := range pi.WidgetOrder {
-		w := pi.Widgets[id]
-		if w.ID == root.ID {
-			continue
-		}
-		if w.Parent == "" {
-			if w.Slot != "" {
-				c.rulef("page-widget-registry", "%s: top-level widget %s must not declare slot; layout owns the region", rel, w.ID)
-			}
-			continue
-		}
-		parent, ok := pi.Widgets[w.Parent]
-		if !ok {
-			c.rulef("page-widget-registry", "%s: widget %s has unknown parent %s", rel, w.ID, w.Parent)
-			continue
-		}
-		if w.Slot == "" {
-			c.rulef("page-widget-registry", "%s: widget %s requires slot", rel, w.ID)
-			continue
-		}
-		var parentSlots []widgetSlotSpec
-		if parent.Widget == "page" {
-			if pageType, ok := c.pageTypes[root.Variant]; ok {
-				parentSlots = pageType.Slots
-			}
-		} else if pspec, ok := c.widgetRegistry[parent.Widget]; ok {
-			parentSlots = pspec.Slots
-		}
-		if _, slotOK := containsWidgetSlot(parentSlots, w.Slot); !slotOK {
-			c.rulef("page-widget-registry", "%s: widget %s slot %s is not declared by parent %s (%s)", rel, w.ID, w.Slot, parent.ID, parent.Widget)
-		}
-	}
-	// 环检测：沿 parent 链向上，超过 widget 数量即存在环。
-	for _, id := range pi.WidgetOrder {
-		seen := map[string]bool{}
-		cur := id
-		for cur != "" {
-			if seen[cur] {
-				c.rulef("page-widget-registry", "%s: widget parent cycle at %s", rel, id)
-				break
-			}
-			seen[cur] = true
-			w, ok := pi.Widgets[cur]
-			if !ok {
-				break
-			}
-			cur = w.Parent
-		}
-	}
+	// widget 只有 page 根与顶层实例；不存在 parent/slot 嵌套。
 	if len(pi.TopLevel) == 0 {
 		c.rulef("page-structure", "%s: page root must have at least one content child", rel)
 	}

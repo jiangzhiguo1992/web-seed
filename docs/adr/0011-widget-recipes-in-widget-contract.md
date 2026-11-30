@@ -15,7 +15,7 @@
 ## 决策
 
 1. `_widgets.yaml` 按 page/layout/navigation/input/display/feedback/action 一级分组；每个 widget 条目同时承载：
-   - 结构：`$description`、`slots`、`variants`（name/effect/axis/description）；
+   - 结构：`$description`、`variants`（name/effect/axis/description）；
    - 视觉配方：`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`。
 2. `_styles.yaml` 只保留全局样式词汇：primitives、semantics、brands、themes、vocabularies、commons、a11y；不再有 per-widget recipes。
 3. `_pages.yaml` 持有页面类型（list/detail/form/dashboard/activity/auth/empty）与布局槽位；page 根 variant 从这里选择。

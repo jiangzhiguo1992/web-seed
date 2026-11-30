@@ -196,6 +196,23 @@ func TestThemeJSONSections(t *testing.T) {
 	if _, ok := display["$description"]; ok {
 		t.Error("widgets.display.$description leaked into design-system.json")
 	}
+	table, _ := display["table"].(map[string]any)
+	if _, ok := table["slots"]; ok {
+		t.Error("widgets.display.table.slots is structural and must not leak into design-system.json")
+	}
+	tableVariants, _ := table["variants"].(map[string]any)
+	defaultVariant, _ := tableVariants["default"].(map[string]any)
+	if _, ok := defaultVariant["axis"]; ok {
+		t.Error("variant axis is structural and must not leak into design-system.json")
+	}
+	if _, ok := defaultVariant["effect"]; ok {
+		t.Error("variant effect is structural and must not leak into design-system.json")
+	}
+	chart, _ := display["chart"].(map[string]any)
+	chartVariants, _ := chart["variants"].(map[string]any)
+	if len(chartVariants) != 0 {
+		t.Errorf("behavior variants must not leak into design-system.json: %v", chartVariants)
+	}
 	typography, ok := payload["typography"].(map[string]any)
 	if !ok || typography["body"] == nil {
 		t.Fatal("design-system.json is missing typography.body")
