@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@webseed/api-client": "workspace:*",
-    "@webseed/design-tokens": "workspace:*",
+    "@webseed/design-system": "workspace:*",
     "@webseed/ui-kit": "workspace:*",
     "vue": "^3.5.0"
   },

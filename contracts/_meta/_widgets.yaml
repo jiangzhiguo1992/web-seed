@@ -9,10 +9,10 @@
 #   variant    同一 widget 的视觉或语义替代；不改变槽位与数据契约（如 section.card、
 #              flex.row、table.list、table.tree、date_picker.calendar）。
 #   field      标量/复合输入控件；由 feature.pages 的 ui.fields[].widget 枚举表达，
-#              视觉配方在 _styles.controls.*（如 radio/checkbox/select/slider/rate/
+#              视觉配方在 _styles.commons.controls.*（如 radio/checkbox/select/slider/rate/
 #              cascader/tree-select/transfer/upload），不在这里重复注册。
 #   render     标量展示模式；由 ui.fields[].render 表达（如 badge/code/image），
-#              视觉配方在 _styles.renders.*，不在这里重复注册。
+#              视觉配方在 _styles.commons.renders.*，不在这里重复注册。
 #
 # 常见同义词的落点（避免把变体误当成缺失 widget）：
 #   Card=section.card / detail.card    Tag=badge        List=table.list
@@ -34,10 +34,10 @@
 #   description widget 的职责、适用场景与同义名。
 #   styles      该 widget 可用的样式词汇；每条引用都必须在 _meta/_styles.yaml 的对应区域中存在。
 #     recipe       组件配方 ID；必须是 widgets.<name>，variant 集合与 recipe 双向对账。
-#     texts        可使用的文本样式 ID；必须是 texts.*；空表示不使用文本样式。
+#     texts        可使用的文本样式 ID；必须是 commons.texts.*；空表示不使用文本样式。
 #     field        字段能力；以下两项均可省略。
-#       controls   可使用的输入控件配方 ID；必须是 controls.*；空表示不使用输入控件。
-#       renders    可使用的字段渲染 ID；必须是 renders.*；空表示不使用字段渲染。
+#       controls   可使用的输入控件配方 ID；必须是 commons.controls.*；空表示不使用输入控件。
+#       renders    可使用的字段渲染 ID；必须是 commons.renders.*；空表示不使用字段渲染。
 #   slots       可放置子 widget 的具名槽位；空 [ ] 表示叶子节点。
 #     name        槽位名；页面 ui.widgets[].slot 引用。
 #     description 该槽位应放什么。
@@ -89,7 +89,7 @@ groups:
         props: [ ]
         styles:
           recipe: widgets.page
-          texts: [ texts.display, texts.body ]
+          texts: [ commons.texts.display, commons.texts.body ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -106,7 +106,7 @@ groups:
         props: [ ]
         styles:
           recipe: widgets.section
-          texts: [ texts.heading-2 ]
+          texts: [ commons.texts.heading-2 ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -237,7 +237,7 @@ groups:
         props: [ ]
         styles:
           recipe: widgets.page_header
-          texts: [ texts.heading-1, texts.body-sm ]
+          texts: [ commons.texts.heading-1, commons.texts.body-sm ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -374,9 +374,9 @@ groups:
           - { name: aux_actions, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, description: "表单内辅助动作；共享表单字段" }
         styles:
           recipe: widgets.form
-          texts: [ texts.label, texts.body-sm ]
+          texts: [ commons.texts.label, commons.texts.body-sm ]
           field:
-            controls: [ controls.input, controls.textarea, controls.select, controls.checkbox, controls.radio, controls.slider, controls.rate, controls.transfer, controls.upload ]
+            controls: [ commons.controls.input, commons.controls.textarea, commons.controls.select, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]
         events:
           - { name: submit, description: "表单提交时触发；绑定页面动作" }
         variants:
@@ -392,10 +392,10 @@ groups:
           - { name: field, type: _types.basics.string, required: true, description: "ui.fields 中的字段名" }
         styles:
           recipe: widgets.field
-          texts: [ texts.label, texts.body-sm, texts.code ]
+          texts: [ commons.texts.label, commons.texts.body-sm, commons.texts.code ]
           field:
-            controls: [ controls.input, controls.textarea, controls.select, controls.checkbox, controls.radio, controls.slider, controls.rate, controls.transfer, controls.upload ]
-            renders: [ renders.text, renders.badge, renders.code, renders.heading, renders.relative_time, renders.link, renders.date, renders.boolean, renders.image ]
+            controls: [ commons.controls.input, commons.controls.textarea, commons.controls.select, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]
+            renders: [ commons.renders.text, commons.renders.badge, commons.renders.code, commons.renders.heading, commons.renders.relative_time, commons.renders.link, commons.renders.date, commons.renders.boolean, commons.renders.image ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -455,9 +455,9 @@ groups:
           - { name: density, type: _types.basics.string, required: false, enum: [ sm, md, lg ], default: md, description: "行密度；sm/md/lg 对应 size.row.*" }
         styles:
           recipe: widgets.table
-          texts: [ texts.body-sm, texts.caption ]
+          texts: [ commons.texts.body-sm, commons.texts.caption ]
           field:
-            renders: [ renders.text, renders.badge, renders.code, renders.heading, renders.relative_time, renders.link, renders.date, renders.boolean, renders.image ]
+            renders: [ commons.renders.text, commons.renders.badge, commons.renders.code, commons.renders.heading, commons.renders.relative_time, commons.renders.link, commons.renders.date, commons.renders.boolean, commons.renders.image ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -488,9 +488,9 @@ groups:
           - { name: data, type: _types.basics.string, required: true, description: "页面 data key" }
         styles:
           recipe: widgets.detail
-          texts: [ texts.heading-3, texts.body-sm ]
+          texts: [ commons.texts.heading-3, commons.texts.body-sm ]
           field:
-            renders: [ renders.text, renders.badge, renders.code, renders.heading, renders.relative_time, renders.link, renders.date, renders.boolean, renders.image ]
+            renders: [ commons.renders.text, commons.renders.badge, commons.renders.code, commons.renders.heading, commons.renders.relative_time, commons.renders.link, commons.renders.date, commons.renders.boolean, commons.renders.image ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -553,7 +553,7 @@ groups:
           - { name: field, type: _types.basics.string, required: true, enum: [ title, description ], description: "ui.copy 中的文案字段" }
         styles:
           recipe: widgets.copy
-          texts: [ texts.body, texts.caption ]
+          texts: [ commons.texts.body, commons.texts.caption ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -563,7 +563,12 @@ groups:
         description: "头像；图片或首字母占位"
         slots: [ ]
         accepts: [ ]
-        props: [ ]
+        props:
+          - name: size
+            type: _types.basics.string
+            required: false
+            enum: [sm, md, lg]
+            description: "头像尺寸；对应 recipe.sizes"
         styles:
           recipe: widgets.avatar
         events: [ ]
@@ -584,6 +589,9 @@ groups:
           - { name: warning, description: "警告语义" }
           - { name: danger, description: "危险或错误语义" }
           - { name: info, description: "信息语义" }
+          - { name: primary, description: "主色语义；用于非状态强调" }
+          - { name: secondary, description: "辅色语义；用于非状态强调" }
+          - { name: accent, description: "点缀色语义；用于非状态强调" }
 
   - name: feedback
     description: "反馈与浮层：提示、加载态、进度、对话框、抽屉、浮层与悬停卡片"
@@ -653,7 +661,12 @@ groups:
         description: "加载指示器；尺寸由 size 选择，颜色继承当前语义"
         slots: [ ]
         accepts: [ ]
-        props: [ ]
+        props:
+          - name: size
+            type: _types.basics.string
+            required: false
+            enum: [sm, md, lg]
+            description: "加载指示器尺寸；对应 recipe.sizes"
         styles:
           recipe: widgets.spinner
         events: [ ]
@@ -792,16 +805,23 @@ groups:
         description: "动作按钮；click 事件绑定页面动作，variant 决定视觉层级，icon 为图标按钮，block 为通栏按钮"
         slots: [ ]
         accepts: [ ]
-        props: [ ]
+        props:
+          - name: size
+            type: _types.basics.string
+            required: false
+            enum: [sm, md, lg, xl]
+            description: "按钮尺寸；对应 recipe.sizes"
         styles:
           recipe: widgets.button
-          texts: [ texts.button ]
+          texts: [ commons.texts.button ]
         events:
           - { name: click, description: "点击时触发；绑定页面动作" }
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
           - { name: primary, description: "主操作语义" }
           - { name: secondary, description: "次操作语义" }
+          - { name: support, description: "品牌辅色语义；用于次要品牌行动" }
+          - { name: accent, description: "品牌点缀色语义；用于非状态强调" }
           - { name: danger, description: "危险或错误语义" }
           - { name: ghost, description: "无背景操作" }
           - { name: link, description: "文本链接外观" }
@@ -830,7 +850,7 @@ groups:
         props: [ ]
         styles:
           recipe: widgets.toggle
-          texts: [ texts.button ]
+          texts: [ commons.texts.button ]
         events:
           - { name: change, description: "按下状态变化时触发；绑定页面动作" }
         variants:

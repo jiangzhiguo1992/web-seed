@@ -22,7 +22,7 @@
 - `variant` 只选择图表类型（default/line/bar/area/pie）；具体高度由 `widgets.display.chart` 的 `size.chart.height` 决定。
 - `dashboard` 页面模板要求至少一个 `chart`；指标卡使用 `detail` 的 `stat` 变体组合，不新增数据消费者。
 - 实现使用 Chart.js，只注册 line/bar/pie 所需控制器与元素；画布设置 `aria-hidden`，同一组件渲染 `sr-only` 数据表作为可访问回退。
-- 系列色使用 `semantic.color.chart.1-8`；chart 组件通过 CSS 变量消费，`_styles.yaml` 全量生成这些变量。
+- 系列色使用 `color.chart.1-8`；前 3 系列跟随品牌 primary/secondary/accent，后 5 系列使用固定 `primitives.color.chart.*`。chart 组件通过 CSS 变量消费，`_styles.yaml` 全量生成这些变量，并监听 `data-theme` / `data-brand` 在主题或品牌切换后重读颜色。
 
 ## 否决
 

@@ -15,7 +15,7 @@ build: build-api build-web ## 构建全部
 build-api: ## 构建 Go API
 	cd $(APP_API) && go build ./...
 
-build-web: ## 构建前端（tokens 由 make gen-styles 生成；ui 先于 app）
+build-web: ## 构建前端（样式产物由 make gen-styles 生成；ui 先于 app）
 	pnpm -C apps/web -r build
 
 test: test-api test-tools ## 运行测试（API + 契约工具）
@@ -146,7 +146,7 @@ gen-async: contract-check ## cap.events → contracts/generated/async/manifest.y
 gen-async-check: ## 校验异步任务清单是否最新
 	cd scripts/cmd && go run ./gen_async -root "$(CURDIR)" -check
 
-gen-styles: contract-check ## _meta/_styles.yaml → theme.css / tokens.json / styles.md / preview
+gen-styles: contract-check ## _meta/_styles.yaml → theme.css / design-system.json / styles.md / preview
 	cd scripts/cmd && go run ./gen_styles -root "$(CURDIR)"
 
 gen-styles-check: contract-check ## 校验样式生成物是否最新

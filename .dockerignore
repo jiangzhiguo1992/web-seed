@@ -30,5 +30,5 @@ scripts
 **/*.log
 **/.DS_Store
 
-# 注意：contracts/ 必须保留（设计令牌在构建时被读取）
+# 注意：contracts/ 必须保留（样式契约在构建时被读取）
 # 注意：apps/web/packages/ 与 apps/ 必须保留（workspace 依赖）

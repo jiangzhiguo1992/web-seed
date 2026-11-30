@@ -109,7 +109,7 @@ func TestScanAllowsDataVariant(t *testing.T) {
 func TestScanIgnoresCommentsAndGenerated(t *testing.T) {
 	root := t.TempDir()
 	writeWebFile(t, root, "admin/src/App.vue", `<template><!-- #fff rgb(0 0 0) --><div>ok</div></template>`)
-	writeWebFile(t, root, "packages/design-tokens/theme.css", `:root { --x: #ffffff; }`)
+	writeWebFile(t, root, "packages/design-system/theme.css", `:root { --x: #ffffff; }`)
 	if issues, err := scanRoot(root, nil); err != nil || len(issues) != 0 {
 		t.Fatalf("issues = %+v, err = %v", issues, err)
 	}
@@ -156,7 +156,14 @@ func TestScanFileRejectsUndeclaredVar(t *testing.T) {
 
 func TestScanFileRejectsPaletteVar(t *testing.T) {
 	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--palette-brand-600)' }"></div>`, map[string]bool{"--palette-brand-600": true})
-	if len(issues) != 1 || !strings.Contains(issues[0].Message, "primitive palette variable") {
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "raw color variable") {
+		t.Fatalf("issues = %+v", issues)
+	}
+}
+
+func TestScanFileRejectsAccentVar(t *testing.T) {
+	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--accent-600)' }"></div>`, map[string]bool{"--accent-600": true})
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "raw color variable") {
 		t.Fatalf("issues = %+v", issues)
 	}
 }

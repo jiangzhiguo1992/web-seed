@@ -144,7 +144,7 @@ function render() {
 onMounted(() => {
   render()
   observer = new MutationObserver(render)
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-brand'] })
 })
 
 watch(() => [props.type, props.labels, props.series], render, { deep: true })

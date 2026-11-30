@@ -1,6 +1,7 @@
 package styles
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -67,13 +68,16 @@ func TestParseDurationMS(t *testing.T) {
 
 func TestCSSVarNamespaces(t *testing.T) {
 	cases := map[string]string{
-		"semantic.color.text.default": "--color-text-default",
-		"color.brand.600":             "--palette-brand-600",
-		"space.2":                     "--spacing-2",
-		"radius.card":                 "--radius-card",
-		"motion.easing.standard":      "--ease-standard",
-		"breakpoint.2xl":              "--breakpoint-2xl",
-		"custom.group":                "--custom-group",
+		"semantics.color.text.default":      "--color-text-default",
+		"brand_roles.action.primary.bg":     "--color-action-primary-bg",
+		"primitives.color.neutral.0":        "--primitive-color-neutral-0",
+		"brand.primary.600":                 "--brand-primary-600",
+		"primitives.ratio.video":            "--ratio-video",
+		"primitives.space.2":                "--spacing-2",
+		"primitives.radius.card":            "--radius-card",
+		"primitives.motion.easing.standard": "--ease-standard",
+		"primitives.breakpoint.2xl":         "--breakpoint-2xl",
+		"custom.group":                      "--custom-group",
 	}
 	for path, want := range cases {
 		if got := CSSVar(path); got != want {
@@ -82,7 +86,7 @@ func TestCSSVarNamespaces(t *testing.T) {
 	}
 }
 
-func TestBuildResolvesThemesAndRejectsPrimitiveAlias(t *testing.T) {
+func TestBuildResolvesThemesAndRejectsRawAlias(t *testing.T) {
 	doc := &Doc{
 		ID: "meta.styles",
 		Primitives: map[string]any{
@@ -92,34 +96,47 @@ func TestBuildResolvesThemesAndRejectsPrimitiveAlias(t *testing.T) {
 					"0":   map[string]any{"$value": "#ffffff"},
 					"900": map[string]any{"$value": "#0f172a"},
 				},
-				"brand": map[string]any{"$value": "{color.neutral.0}"},
+				"bad": map[string]any{"$value": "{primitives.color.neutral.0}"},
 			},
 		},
-		Semantic: map[string]any{
+		Semantics: map[string]any{
 			"color": map[string]any{
 				"$type": "color",
 				"text": map[string]any{
-					"default": map[string]any{"$value": "{color.neutral.900}"},
+					"default": map[string]any{"$value": "{primitives.color.neutral.900}"},
 				},
 			},
 		},
 		Themes: map[string]any{
 			"default": "light",
-			"light":   map[string]any{"overrides": map[string]any{}},
-			"dark": map[string]any{"overrides": map[string]any{
-				"semantic.color.text.default": "{color.neutral.0}",
-			}},
+			"light": map[string]any{
+				"color_scheme": "light",
+				"brand_stops":  map[string]any{"soft": "50", "soft_fg": "700", "solid": "600", "hover": "700", "active": "800", "border": "600"},
+			},
+			"dark": map[string]any{
+				"color_scheme": "dark",
+				"brand_stops":  map[string]any{"soft": "950", "soft_fg": "400", "solid": "400", "hover": "300", "active": "200", "border": "400"},
+				"semantics": map[string]any{
+					"semantics.color.text.default": "{primitives.color.neutral.0}",
+				},
+			},
 		},
 	}
 	model, issues := Build(doc)
-	if len(issues) != 1 || issues[0].Rule != "style-ref" || !strings.Contains(issues[0].Message, "primitive") {
-		t.Fatalf("primitive alias issue = %+v", issues)
+	found := false
+	for _, issue := range issues {
+		if issue.Rule == "style-ref" && strings.Contains(issue.Message, "primitives value") {
+			found = true
+		}
 	}
-	light, err := model.Color("semantic.color.text.default", "light")
+	if !found {
+		t.Fatalf("raw alias issue = %+v", issues)
+	}
+	light, err := model.Color("semantics.color.text.default", "light")
 	if err != nil || light != "#0f172a" {
 		t.Fatalf("light text = %q, %v", light, err)
 	}
-	dark, err := model.Color("semantic.color.text.default", "dark")
+	dark, err := model.Color("semantics.color.text.default", "dark")
 	if err != nil || dark != "#ffffff" {
 		t.Fatalf("dark text = %q, %v", dark, err)
 	}
@@ -131,15 +148,15 @@ func TestLoadPreservesWidgetGroupOrder(t *testing.T) {
 summary: test
 sources: [test]
 primitives: {}
-semantic: {}
 themes: {}
 widgets:
   $description: test
   layout: {}
   page: {}
-texts: {}
-controls: {}
-renders: {}
+commons:
+  texts: {}
+  controls: {}
+  renders: {}
 a11y: {}
 rules: []
 `
@@ -161,7 +178,6 @@ func TestLoadPreservesWidgetMemberOrder(t *testing.T) {
 summary: test
 sources: [test]
 primitives: {}
-semantic: {}
 themes: {}
 widgets:
   layout:
@@ -169,15 +185,16 @@ widgets:
     grid: {}
   page:
     page: {}
-texts:
-  body: {}
-  display: {}
-controls:
-  input: {}
-  textarea: {}
-renders:
-  text: {}
-  badge: {}
+commons:
+  texts:
+    body: {}
+    display: {}
+  controls:
+    input: {}
+    textarea: {}
+  renders:
+    text: {}
+    badge: {}
 a11y: {}
 rules: []
 `
@@ -232,6 +249,121 @@ func TestRealContractSectionOrder(t *testing.T) {
 		}
 		if strings.Join(got, ",") != want {
 			t.Errorf("%s order = %v, want %s", section, got, want)
+		}
+	}
+}
+
+func TestRealContractScalesUseRem(t *testing.T) {
+	doc, err := Load(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_styles.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, issues := Build(doc)
+	if len(issues) > 0 {
+		t.Fatalf("unexpected issues: %+v", issues)
+	}
+	for path, tok := range model.Values {
+		if tok.Role {
+			continue
+		}
+		if !strings.HasPrefix(path, "primitives.space.") && !strings.HasPrefix(path, "primitives.size.") && !strings.HasPrefix(path, "primitives.radius.") {
+			continue
+		}
+		value := fmt.Sprint(tok.Value)
+		if path == "primitives.size.measure" && strings.HasSuffix(value, "ch") {
+			continue
+		}
+		if value == "0px" || value == "9999px" || value == "100%" || strings.HasSuffix(value, "rem") {
+			continue
+		}
+		t.Errorf("%s = %q, want rem (0px/9999px/100%% only as sentinels)", path, value)
+	}
+}
+
+func TestRealContractResolvesBrands(t *testing.T) {
+	doc, err := Load(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_styles.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, issues := Build(doc)
+	if len(issues) > 0 {
+		t.Fatalf("unexpected issues: %+v", issues)
+	}
+	cases := []struct {
+		path, theme, brand, want string
+	}{
+		{"brand_roles.text.link", "light", "teal", "#115e59"},
+		{"brand_roles.action.primary.bg", "dark", "purple", "#c084fc"},
+		{"brand_roles.surface.selected", "light", "orange", "#eff6ff"},
+		{"brand_roles.badge.accent.fg", "light", "blue", "#9a3412"},
+		{"brand_roles.action.primary.bg", "light", "green", "#047857"},
+		{"brand_roles.action.primary.fg-hover", "light", "blue", "#ffffff"},
+		{"brand.primary.on", "light", "blue", "#ffffff"},
+		{"brand.primary.on", "dark", "blue", "#020617"},
+	}
+	for _, tc := range cases {
+		got, err := model.ColorFor(tc.path, tc.theme, tc.brand)
+		if err != nil {
+			t.Fatalf("ColorFor(%s, %s, %s): %v", tc.path, tc.theme, tc.brand, err)
+		}
+		if got != tc.want {
+			t.Errorf("ColorFor(%s, %s, %s) = %s, want %s", tc.path, tc.theme, tc.brand, got, tc.want)
+		}
+	}
+}
+
+func TestRealContractChartPaletteIsGrouped(t *testing.T) {
+	doc, err := Load(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_styles.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, issues := Build(doc)
+	if len(issues) > 0 {
+		t.Fatalf("unexpected issues: %+v", issues)
+	}
+	if _, ok := model.Values["primitives.color.violet.400"]; ok {
+		t.Error("primitives.color.violet must live under primitives.color.chart")
+	}
+	for _, name := range []string{"violet", "cyan", "pink", "gray", "green"} {
+		if _, ok := model.Values["primitives.color.chart."+name+".600"]; !ok {
+			t.Errorf("primitives.color.chart.%s.600 is missing", name)
+		}
+	}
+	for _, path := range []string{"semantics.color.chart.4", "semantics.color.chart.5", "semantics.color.chart.6", "semantics.color.chart.7", "semantics.color.chart.8"} {
+		value, ok := model.Values[path]
+		if !ok {
+			t.Errorf("%s is missing", path)
+			continue
+		}
+		ref, ok := Ref(value.Value)
+		if !ok || !strings.HasPrefix(ref, "primitives.color.chart.") {
+			t.Errorf("%s = %v, want primitives.color.chart.*", path, value.Value)
+		}
+	}
+}
+
+func TestRealContractVocabularyDeclaresNewProperties(t *testing.T) {
+	doc, err := Load(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_styles.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, issues := Build(doc)
+	if len(issues) > 0 {
+		t.Fatalf("unexpected issues: %+v", issues)
+	}
+	for _, name := range []string{"aspect-ratio", "object-fit", "font-variant-numeric", "line-clamp", "user-select", "overflow-wrap", "grid-column", "flex-grow", "outline-style", "caret-color", "resize", "text-wrap", "hyphens", "transition-property"} {
+		prop, ok := model.Doc.Vocabulary.Properties[name]
+		if !ok {
+			t.Errorf("vocabulary.properties.%s is missing", name)
+			continue
+		}
+		if prop.CSS == "" {
+			t.Errorf("vocabulary.properties.%s.css is empty", name)
+		}
+	}
+	for _, name := range []string{"placeholder", "focus-within", "read-only", "required", "indeterminate", "drag-over"} {
+		if _, ok := model.Doc.Vocabulary.States[name]; !ok {
+			t.Errorf("vocabulary.states.%s is missing", name)
 		}
 	}
 }

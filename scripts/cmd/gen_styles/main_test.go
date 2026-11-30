@@ -110,7 +110,10 @@ func TestThemeCSSRendersAllThemes(t *testing.T) {
 	for _, want := range []string{
 		`[data-theme="dark"]`,
 		`[data-theme="high-contrast"]`,
-		`--color-surface-canvas: #020617`,
+		`--color-surface-canvas: var(--primitive-color-neutral-950)`,
+		`[data-brand="purple"]`,
+		`--brand-primary-600: #2563eb`,
+		`color-scheme: dark;`,
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("generated CSS is missing %q", want)
@@ -144,37 +147,70 @@ func TestThemeJSONSections(t *testing.T) {
 	}
 	widgets, ok := payload["widgets"].(map[string]any)
 	if !ok {
-		t.Fatal("design-tokens.json is missing widgets")
+		t.Fatal("design-system.json is missing widgets")
 	}
 	display, ok := widgets["display"].(map[string]any)
 	if !ok || display["table"] == nil {
 		t.Errorf("widgets.display.table is missing")
 	}
 	if _, ok := widgets["$description"]; ok {
-		t.Error("widgets.$description leaked into design-tokens.json")
+		t.Error("widgets.$description leaked into design-system.json")
 	}
 	if _, ok := display["$description"]; ok {
-		t.Error("widgets.display.$description leaked into design-tokens.json")
+		t.Error("widgets.display.$description leaked into design-system.json")
+	}
+	commons, ok := payload["commons"].(map[string]any)
+	if !ok {
+		t.Fatal("design-system.json is missing commons")
 	}
 	for section, name := range map[string]string{
 		"texts": "body", "controls": "input", "renders": "badge",
 	} {
-		items, ok := payload[section].(map[string]any)
+		items, ok := commons[section].(map[string]any)
 		if !ok || items[name] == nil {
-			t.Errorf("%s.%s is missing", section, name)
+			t.Errorf("commons.%s.%s is missing", section, name)
 			continue
 		}
 		if _, ok := items["$description"]; ok {
-			t.Errorf("%s.$description leaked into design-tokens.json", section)
+			t.Errorf("commons.%s.$description leaked into design-system.json", section)
 		}
 	}
+	primitive, ok := payload["primitives"].(map[string]any)
+	if !ok || primitive["primitives.space.4"] == nil {
+		t.Fatal("design-system.json is missing primitives.space.4")
+	}
+	if _, ok := payload["tokens"]; ok {
+		t.Error("legacy tokens key leaked into design-system.json")
+	}
+	brands, ok := payload["brands"].(map[string]any)
+	if !ok || brands["purple"] == nil || brands["default"] != "blue" {
+		t.Errorf("brands = %v", brands)
+	}
+	themes, ok := payload["themes"].(map[string]any)
+	if !ok {
+		t.Fatal("design-system.json is missing themes")
+	}
+	dark, ok := themes["dark"].(map[string]any)
+	if !ok || dark["color_scheme"] != "dark" {
+		t.Errorf("themes.dark = %v", dark)
+	}
+	if _, ok := dark["brands"].(map[string]any); !ok {
+		t.Errorf("themes.dark.brands is missing")
+	}
+	if _, ok := payload["brand_roles"].(map[string]any); !ok {
+		t.Errorf("brand_roles is missing")
+	}
+	semantics, ok := payload["semantics"].(map[string]any)
+	if !ok || semantics["semantics.radius.card"] == nil || semantics["semantics.space.card"] == nil {
+		t.Errorf("semantics radius/space is missing")
+	}
 	mapping, ok := payload["field_mapping"].(map[string]any)
-	if !ok || mapping["text"] != "controls.input" {
+	if !ok || mapping["text"] != "commons.controls.input" {
 		t.Errorf("field_mapping[text] = %v", mapping["text"])
 	}
-	for _, old := range []string{"recipes", "text_styles", "field_renders", "field_controls", "field_styles"} {
+	for _, old := range []string{"tokens", "recipes", "text_styles", "field_renders", "field_controls", "field_styles"} {
 		if _, ok := payload[old]; ok {
-			t.Errorf("legacy top-level key %q leaked into design-tokens.json", old)
+			t.Errorf("legacy top-level key %q leaked into design-system.json", old)
 		}
 	}
 }
@@ -185,13 +221,71 @@ func TestGeneratedFilesExist(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, rel := range []string{
-		"apps/web/packages/design-tokens/theme.css",
-		"apps/web/packages/design-tokens/design-tokens.json",
+		"apps/web/packages/design-system/theme.css",
+		"apps/web/packages/design-system/design-system.json",
 		"docs/contracts/generated/styles.md",
 		"docs/contracts/generated/style-preview.html",
 	} {
 		if _, err := os.Stat(filepath.Join(root, rel)); err != nil {
 			t.Errorf("generated artifact %s: %v", rel, err)
+		}
+	}
+}
+
+func TestThemeCSSRendersBrandSwitching(t *testing.T) {
+	css := themeCSS(loadRealModel(t), loadRealSelection(t))
+	for _, want := range []string{
+		`--color-action-primary-bg: var(--brand-primary-solid)`,
+		`--brand-primary-600: #2563eb`,
+		`[data-brand="teal"]`,
+		`[data-brand="green"]`,
+		`--brand-primary-600: #0f766e`,
+		`[data-theme="dark"]`,
+		`color-scheme: dark;`,
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("generated CSS is missing %q", want)
+		}
+	}
+}
+
+func TestThemeCSSRendersBrandOnForThemeAndBrand(t *testing.T) {
+	css := themeCSS(loadRealModel(t), loadRealSelection(t))
+	for _, want := range []string{
+		`[data-theme="dark"][data-brand="teal"]`,
+		`--brand-primary-on: #020617`,
+		`[data-theme="dark"] {`,
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("generated CSS is missing %q", want)
+		}
+	}
+}
+
+func TestThemeCSSRendersResponsiveGrid(t *testing.T) {
+	css := themeCSS(loadRealModel(t), loadRealSelection(t))
+	for _, want := range []string{
+		`@media (min-width: 768px)`,
+		`grid-template-columns: repeat(2, minmax(0, 1fr))`,
+		`@media (min-width: 1024px)`,
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("generated CSS is missing %q", want)
+		}
+	}
+}
+
+func TestPreviewHasBrandSwitcher(t *testing.T) {
+	html := previewHTML(loadRealModel(t), loadRealSelection(t))
+	for _, want := range []string{
+		`data-brand="blue"`,
+		`id="brand-select"`,
+		`<option value="teal">teal</option>`,
+		`<option value="green">green</option>`,
+		`document.documentElement.dataset.brand = brandSelect.value`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("preview is missing %q", want)
 		}
 	}
 }

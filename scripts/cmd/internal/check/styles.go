@@ -1,4 +1,4 @@
-// styles.go 校验 _meta/_styles.yaml：令牌、引用、主题、配方、覆盖率与无障碍。
+// styles.go 校验 _meta/_styles.yaml：基础值、换色方案、引用、主题、配方、覆盖率与无障碍。
 package check
 
 import (
@@ -11,70 +11,11 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 )
 
-var styleProperties = map[string]bool{
-	"display": true, "align-items": true, "justify-content": true, "flex-direction": true,
-	"text-align": true, "border-collapse": true, "cursor": true,
-	"background": true, "foreground": true, "accent-color": true,
-	"border-color": true, "border-width": true, "border-style": true,
-	"border-top-width": true, "border-top-color": true,
-	"border-right-width": true, "border-right-color": true,
-	"border-bottom-width": true, "border-bottom-color": true,
-	"border-left-width": true, "border-left-color": true,
-	"radius": true, "padding-x": true, "padding-y": true, "gap": true,
-	"margin-x": true, "margin-y": true, "margin-top": true, "margin-bottom": true,
-	"font-family": true, "font-size": true, "font-weight": true,
-	"line-height": true, "letter-spacing": true, "text-decoration": true,
-	"shadow": true, "opacity": true, "min-height": true, "min-width": true,
-	"max-width": true, "width": true, "height": true,
-	"outline-color": true, "outline-width": true, "outline-offset": true,
-	"transition-duration": true, "transition-timing-function": true,
-	"z-index":  true,
-	"position": true, "inset": true, "inset-block-start": true, "inset-block-end": true, "inset-inline-end": true,
-	"overflow": true, "flex-wrap": true,
-	"max-height": true, "transform": true, "animation": true,
-	"grid-columns": true,
-}
-
-var styleKeywords = map[string]map[string]bool{
-	"display":         {"block": true, "inline-block": true, "flex": true, "inline-flex": true, "grid": true, "table": true, "none": true},
-	"align-items":     {"stretch": true, "flex-start": true, "center": true, "flex-end": true, "baseline": true},
-	"justify-content": {"flex-start": true, "center": true, "flex-end": true, "space-between": true, "space-around": true},
-	"flex-direction":  {"row": true, "column": true},
-	"text-align":      {"left": true, "center": true, "right": true},
-	"border-collapse": {"collapse": true, "separate": true},
-	"cursor":          {"auto": true, "default": true, "pointer": true, "not-allowed": true, "text": true},
-	"text-decoration": {"none": true, "underline": true, "line-through": true},
-	"position":        {"static": true, "relative": true, "absolute": true, "fixed": true, "sticky": true},
-	"overflow":        {"visible": true, "hidden": true, "auto": true, "scroll": true},
-	"flex-wrap":       {"nowrap": true, "wrap": true, "wrap-reverse": true},
-	"transform":       {"none": true, "translate-x-full": true, "-translate-x-full": true, "translate-x-0": true, "translate-y-full": true, "translate-y-0": true, "scale-95": true, "scale-100": true},
-	"animation":       {"none": true, "spin": true, "fade-in": true, "slide-in-left": true, "slide-in-right": true, "slide-in-bottom": true},
-	"grid-columns":    {"auto": true, "1": true, "2": true, "3": true, "4": true},
-}
-
-var styleColorProps = map[string]bool{
-	"background": true, "foreground": true, "accent-color": true, "border-color": true,
-	"border-top-color": true, "border-right-color": true,
-	"border-bottom-color": true, "border-left-color": true,
-	"outline-color": true,
-}
-
-var styleStates = map[string]bool{
-	"hover": true, "active": true, "focus-visible": true, "disabled": true,
-	"selected": true, "invalid": true, "loading": true, "checked": true, "open": true,
-}
-
-var styleDefaultRequiredStates = []string{"hover", "active", "focus-visible", "disabled"}
-
-var styleTextProps = map[string]bool{
-	"font-family": true, "font-size": true, "font-weight": true,
-	"line-height": true, "letter-spacing": true, "text-decoration": true,
-}
-
 var styleNameRe = `^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$`
 
 // stylePartSelectorRe 限制 part 选择器为简单后代选择器，禁止逃逸到嵌套规则或样式注入。
 var stylePartSelectorRe = regexp.MustCompile(`^[a-z0-9*\[](?:[a-z0-9* >+~.,:="#'\[\]\-_])*$`)
+var styleCSSVarRe = regexp.MustCompile(`var\((--[a-z0-9-]+)\)`)
 
 func (c *Checker) checkStyles() {
 	path := filepath.Join(c.root, "contracts/_meta/_styles.yaml")
@@ -92,11 +33,18 @@ func (c *Checker) checkStyles() {
 	if len(doc.Sources) == 0 {
 		c.rulef("style-registry", "contracts/_meta/_styles.yaml: sources must not be empty")
 	}
-	if len(doc.Primitives) == 0 || len(doc.Semantic) == 0 {
-		c.rulef("style-registry", "contracts/_meta/_styles.yaml: primitives and semantic must not be empty")
+	roles, _ := asMap(doc.Semantics["color"])
+	if len(doc.Primitives) == 0 || len(roles) == 0 {
+		c.rulef("style-registry", "contracts/_meta/_styles.yaml: primitives and semantics.color must not be empty")
 	}
-	if len(doc.Widgets) == 0 || len(doc.Texts) == 0 || len(doc.Controls) == 0 || len(doc.Renders) == 0 {
-		c.rulef("style-registry", "contracts/_meta/_styles.yaml: widgets, texts, controls and renders must not be empty")
+	if len(doc.Brands) == 0 {
+		c.rulef("style-registry", "contracts/_meta/_styles.yaml: brands must not be empty")
+	}
+	if len(doc.Vocabulary.Properties) == 0 || len(doc.Vocabulary.States) == 0 || len(doc.Vocabulary.DefaultRequiredStates) == 0 {
+		c.rulef("style-registry", "contracts/_meta/_styles.yaml: vocabularies.properties/states/default_required_states must not be empty")
+	}
+	if len(doc.Widgets) == 0 || len(doc.Commons.Texts) == 0 || len(doc.Commons.Controls) == 0 || len(doc.Commons.Renders) == 0 {
+		c.rulef("style-registry", "contracts/_meta/_styles.yaml: widgets and commons.texts/controls/renders must not be empty")
 	}
 	if len(doc.Rules) == 0 {
 		c.rulef("style-registry", "contracts/_meta/_styles.yaml: rules must not be empty")
@@ -110,21 +58,28 @@ func (c *Checker) checkStyles() {
 	if model == nil {
 		return
 	}
+	c.checkStyleVocabulary(model)
 	c.checkStyleText(model)
 	c.checkStyleControls(model)
 	c.checkStyleFieldRenders(model)
 	c.checkStyleWidgets(model)
+	c.checkStyleWidgetSizes(model)
 	c.checkStyleThemes(model)
+	c.checkStyleSemantic(model)
+	c.checkStyleBrandRoles(model)
+	c.checkStyleBrand(model)
 	c.checkStyleA11y(model)
 	c.checkStyleCoverage(model)
-	c.checkStyleTokenUsage(model)
+	c.checkStyleRoleUsage(model)
 }
 
 // reportStyleIssue 把解析期问题映射到字面量规则 ID，保证 gen_rule_ids 可扫描。
 func (c *Checker) reportStyleIssue(issue styles.Issue) {
 	switch issue.Rule {
-	case "style-token":
-		c.rulef("style-token", "%s: %s", issue.Path, issue.Message)
+	case "style-primitives":
+		c.rulef("style-primitives", "%s: %s", issue.Path, issue.Message)
+	case "style-brand":
+		c.rulef("style-brand", "%s: %s", issue.Path, issue.Message)
 	case "style-ref":
 		c.rulef("style-ref", "%s: %s", issue.Path, issue.Message)
 	case "style-theme":
@@ -134,8 +89,82 @@ func (c *Checker) reportStyleIssue(issue styles.Issue) {
 	}
 }
 
+func (c *Checker) checkStyleVocabulary(model *styles.Model) {
+	vocab := model.Doc.Vocabulary
+	if len(vocab.Properties) == 0 {
+		c.rulef("style-vocabularies", "vocabularies.properties must not be empty")
+	}
+	if len(vocab.States) == 0 {
+		c.rulef("style-vocabularies", "vocabularies.states must not be empty")
+	}
+	for name, prop := range vocab.Properties {
+		if !match(styleNameRe, name) {
+			c.rulef("style-vocabularies", "properties.%s: invalid name", name)
+		}
+		if strings.TrimSpace(prop.CSS) == "" {
+			c.rulef("style-vocabularies", "properties.%s: missing css", name)
+		}
+		switch prop.Kind {
+		case "", "color", "dimension", "number", "duration", "cubicBezier", "fontFamily", "fontWeight", "shadow", "strokeStyle", "ratio", "keyword":
+		default:
+			c.rulef("style-vocabularies", "properties.%s: unknown kind %q", name, prop.Kind)
+		}
+		if len(prop.Keywords) > 0 && len(prop.Values) > 0 {
+			c.rulef("style-vocabularies", "properties.%s: keywords and values are mutually exclusive", name)
+		}
+		seen := map[string]bool{}
+		for _, keyword := range prop.Keywords {
+			if seen[keyword] {
+				c.rulef("style-vocabularies", "properties.%s: duplicate keyword %q", name, keyword)
+			}
+			seen[keyword] = true
+		}
+	}
+	allowedVars := map[string]bool{}
+	for path := range model.Values {
+		allowedVars[styles.CSSVar(path)] = true
+	}
+	for name, prop := range vocab.Properties {
+		for key, value := range prop.Values {
+			for _, match := range styleCSSVarRe.FindAllStringSubmatch(value, -1) {
+				if !allowedVars[match[1]] {
+					c.rulef("style-vocabularies", "properties.%s.values.%s: unknown CSS variable %q", name, key, match[1])
+				}
+			}
+		}
+	}
+	for name, state := range vocab.States {
+		if !match(styleNameRe, name) {
+			c.rulef("style-vocabularies", "states.%s: invalid name", name)
+		}
+		if !strings.Contains(state.Selector, "{base}") {
+			c.rulef("style-vocabularies", "states.%s: selector must contain {base}", name)
+		}
+	}
+	if len(vocab.DefaultRequiredStates) == 0 {
+		c.rulef("style-vocabularies", "default_required_states must not be empty")
+	}
+	for _, name := range vocab.DefaultRequiredStates {
+		if _, ok := vocab.States[name]; !ok {
+			c.rulef("style-vocabularies", "default_required_states references unknown state %q", name)
+		}
+	}
+}
+
+func stylePropertyAcceptsKeyword(prop styles.Property, value string) bool {
+	if _, ok := prop.Values[value]; ok {
+		return true
+	}
+	for _, keyword := range prop.Keywords {
+		if keyword == value {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *Checker) checkStyleText(model *styles.Model) {
-	entries := model.Doc.Texts
+	entries := model.Doc.Commons.Texts
 	if len(entries) == 0 {
 		c.rulef("style-recipe", "contracts/_meta/_styles.yaml: texts must not be empty")
 		return
@@ -165,17 +194,18 @@ func (c *Checker) checkStyleText(model *styles.Model) {
 			if key == "$description" {
 				continue
 			}
-			if !styleTextProps[key] {
-				c.rulef("style-recipe", "%s: unknown property %q", where, key)
+			prop, ok := model.Doc.Vocabulary.Properties[key]
+			if !ok || !prop.Text {
+				c.rulef("style-recipe", "%s: unknown text property %q", where, key)
 				continue
 			}
-			c.checkStyleRefValue(model, where+"."+key, value, false)
+			c.checkStyleProps(model, where, map[string]any{key: value})
 		}
 	}
 }
 
 func (c *Checker) checkStyleControls(model *styles.Model) {
-	controls := model.Doc.Controls
+	controls := model.Doc.Commons.Controls
 	if len(controls) == 0 {
 		c.rulef("style-recipe", "contracts/_meta/_styles.yaml: controls must not be empty")
 		return
@@ -219,7 +249,7 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 		}
 		seenStates := map[string]bool{}
 		for _, state := range required {
-			if !styleStates[state] {
+			if _, ok := model.Doc.Vocabulary.States[state]; !ok {
 				c.rulef("style-recipe", "%s: unknown required state %q", where, state)
 			}
 			if seenStates[state] {
@@ -232,7 +262,7 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 			c.rulef("style-recipe", "%s: missing states", where)
 		}
 		c.checkStyleStates(model, where+".states", states)
-		for _, shared := range []string{"focus", "disabled"} {
+		for _, shared := range []string{"focus", "disabled", "loading"} {
 			if raw, ok := node[shared]; ok {
 				m, ok := asMap(raw)
 				if !ok {
@@ -248,7 +278,7 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 
 // checkStyleFieldRenders 校验字段展示渲染模式，并与 feature.pages 的 render 枚举对账。
 func (c *Checker) checkStyleFieldRenders(model *styles.Model) {
-	renders := model.Doc.Renders
+	renders := model.Doc.Commons.Renders
 	if len(renders) == 0 {
 		c.rulef("style-recipe", "contracts/_meta/_styles.yaml: renders must not be empty")
 		return
@@ -407,11 +437,11 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 			c.rulef("style-recipe", "%s: required_states must not be empty", where)
 		}
 		if !hasRequired && interactive {
-			required = append([]string{}, styleDefaultRequiredStates...)
+			required = append([]string{}, model.Doc.Vocabulary.DefaultRequiredStates...)
 		}
 		seenStates := map[string]bool{}
 		for _, state := range required {
-			if !styleStates[state] {
+			if _, ok := model.Doc.Vocabulary.States[state]; !ok {
 				c.rulef("style-recipe", "%s: unknown required state %q", where, state)
 			}
 			if seenStates[state] {
@@ -421,7 +451,7 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 		}
 		for key := range node {
 			switch key {
-			case "$description", "widget", "interactive", "required_states", "base", "focus", "disabled", "sizes", "variants", "parts":
+			case "$description", "widget", "interactive", "required_states", "base", "focus", "disabled", "loading", "sizes", "responsive", "variants", "parts":
 			default:
 				c.rulef("style-recipe", "%s: unknown key %q", where, key)
 			}
@@ -437,7 +467,7 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 				c.checkStyleProps(model, where+".base", m)
 			}
 		}
-		for _, shared := range []string{"focus", "disabled"} {
+		for _, shared := range []string{"focus", "disabled", "loading"} {
 			if raw, ok := node[shared]; ok {
 				m, ok := asMap(raw)
 				if !ok {
@@ -445,6 +475,27 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 					continue
 				}
 				c.checkStyleProps(model, where+"."+shared, m)
+			}
+		}
+		if raw, ok := node["responsive"]; ok {
+			resp, ok := asMap(raw)
+			if !ok {
+				c.rulef("style-recipe", "%s: responsive must be a mapping", where)
+			} else {
+				for breakpoint, rawProps := range resp {
+					if strings.HasPrefix(breakpoint, "$") {
+						continue
+					}
+					if _, ok := model.Values["primitives.breakpoint."+breakpoint]; !ok {
+						c.rulef("style-recipe", "%s.responsive.%s: unknown breakpoint", where, breakpoint)
+						continue
+					}
+					if props, ok := asMap(rawProps); ok {
+						c.checkStyleProps(model, where+".responsive."+breakpoint, props)
+					} else {
+						c.rulef("style-recipe", "%s.responsive.%s: must be a mapping", where, breakpoint)
+					}
+				}
 			}
 		}
 		if raw, ok := node["sizes"]; ok {
@@ -544,6 +595,10 @@ func (c *Checker) checkStyleRecipeRequiredStates(where string, required []string
 				if _, ok := node["disabled"]; ok {
 					continue
 				}
+			case "loading":
+				if _, ok := node["loading"]; ok {
+					continue
+				}
 			}
 			if _, ok := states[state]; ok {
 				continue
@@ -640,7 +695,7 @@ func (c *Checker) checkStyleParts(model *styles.Model, where string, node map[st
 			if strings.HasPrefix(state, "$") {
 				continue
 			}
-			if !styleStates[state] {
+			if _, ok := model.Doc.Vocabulary.States[state]; !ok {
 				c.rulef("style-part", "%s.states.%s: unknown state", pwhere, state)
 				continue
 			}
@@ -659,7 +714,7 @@ func (c *Checker) checkStyleStates(model *styles.Model, where string, states map
 		if strings.HasPrefix(state, "$") {
 			continue
 		}
-		if !styleStates[state] {
+		if _, ok := model.Doc.Vocabulary.States[state]; !ok {
 			c.rulef("style-recipe", "%s.%s: unknown state", where, state)
 			continue
 		}
@@ -677,8 +732,9 @@ func (c *Checker) checkStyleProps(model *styles.Model, where string, props map[s
 		if key == "$description" {
 			continue
 		}
-		if !styleProperties[key] {
-			c.rulef("style-recipe", "%s: unknown property %q", where, key)
+		prop, declared := model.Doc.Vocabulary.Properties[key]
+		if !declared {
+			c.rulef("style-recipe", "%s: property %q is not declared in vocabularies.properties", where, key)
 			continue
 		}
 		value, ok := raw.(string)
@@ -686,10 +742,10 @@ func (c *Checker) checkStyleProps(model *styles.Model, where string, props map[s
 			c.rulef("style-recipe", "%s.%s: value must be a non-empty string", where, key)
 			continue
 		}
-		if allowed := styleKeywords[key]; allowed != nil {
-			if allowed[value] {
-				continue
-			}
+		if stylePropertyAcceptsKeyword(prop, value) {
+			continue
+		}
+		if len(prop.Keywords) > 0 || len(prop.Values) > 0 {
 			if _, ok := styles.Ref(value); !ok {
 				c.rulef("style-recipe", "%s.%s: %q is not allowed for %s", where, key, value, key)
 				continue
@@ -697,18 +753,26 @@ func (c *Checker) checkStyleProps(model *styles.Model, where string, props map[s
 		}
 		path, ok := styles.Ref(value)
 		if !ok {
-			c.rulef("style-recipe", "%s.%s: value must be a token alias like {space.2}", where, key)
+			c.rulef("style-recipe", "%s.%s: value must be a value alias like {space.2}", where, key)
 			continue
 		}
-		tok, exists := model.Tokens[path]
+		if prop.Kind == "keyword" {
+			c.rulef("style-recipe", "%s.%s: keyword property must use a declared keyword, got %q", where, key, value)
+			continue
+		}
+		typ, exists := model.ValueType(path)
 		if !exists {
-			c.rulef("style-ref", "%s.%s: unknown token %q", where, key, path)
+			c.rulef("style-ref", "%s.%s: unknown value %q", where, key, path)
 			continue
 		}
-		if styleColorProps[key] {
-			if !strings.HasPrefix(path, "semantic.color.") || tok.Type != "color" {
-				c.rulef("style-ref", "%s.%s: color property must reference semantic.color.*, got %q", where, key, path)
+		if prop.Kind == "color" {
+			if (!strings.HasPrefix(path, "semantics.color.") && !strings.HasPrefix(path, "brand_roles.")) || typ != "color" {
+				c.rulef("style-ref", "%s.%s: color property must reference semantics.color.* or brand_roles.*, got %q", where, key, path)
 			}
+			continue
+		}
+		if prop.Kind != "" && typ != prop.Kind {
+			c.rulef("style-ref", "%s.%s: expected %s value, got %s", where, key, prop.Kind, typ)
 		}
 		if _, err := model.Resolve(path, ""); err != nil {
 			c.rulef("style-ref", "%s.%s: %v", where, key, err)
@@ -716,27 +780,51 @@ func (c *Checker) checkStyleProps(model *styles.Model, where string, props map[s
 	}
 }
 
-func (c *Checker) checkStyleRefValue(model *styles.Model, where string, raw any, colorOnly bool) {
-	value, ok := raw.(string)
-	if !ok || strings.TrimSpace(value) == "" {
-		c.rulef("style-recipe", "%s: value must be a non-empty string", where)
-		return
-	}
-	path, ok := styles.Ref(value)
-	if !ok {
-		c.rulef("style-ref", "%s: must be a token alias", where)
-		return
-	}
-	tok, exists := model.Tokens[path]
-	if !exists {
-		c.rulef("style-ref", "%s: unknown token %q", where, path)
-		return
-	}
-	if colorOnly && tok.Type != "color" {
-		c.rulef("style-ref", "%s: expected color token, got %s", where, tok.Type)
-	}
-	if _, err := model.Resolve(path, ""); err != nil {
-		c.rulef("style-ref", "%s: %v", where, err)
+func (c *Checker) checkStyleWidgetSizes(model *styles.Model) {
+	for name, raw := range model.Doc.WidgetRecipes() {
+		node, ok := asMap(raw)
+		if !ok {
+			continue
+		}
+		sizes, ok := asMap(node["sizes"])
+		if !ok {
+			continue
+		}
+		recipeSizes := map[string]bool{}
+		for size := range sizes {
+			if !strings.HasPrefix(size, "$") {
+				recipeSizes[size] = true
+			}
+		}
+		spec, ok := c.widgetRegistry[name]
+		if !ok {
+			continue
+		}
+		var prop *widgetPropSpec
+		for i := range spec.Props {
+			if spec.Props[i].Name == "size" {
+				prop = &spec.Props[i]
+				break
+			}
+		}
+		if prop == nil {
+			c.rulef("style-recipe", "widget %s: recipe.sizes requires a size prop", name)
+			continue
+		}
+		propSizes := map[string]bool{}
+		for _, value := range prop.Enum {
+			propSizes[value] = true
+		}
+		for size := range recipeSizes {
+			if !propSizes[size] {
+				c.rulef("style-recipe", "widget %s: recipe size %q is missing from props.size.enum", name, size)
+			}
+		}
+		for size := range propSizes {
+			if !recipeSizes[size] {
+				c.rulef("style-recipe", "widget %s: props.size.enum %q is missing from recipe.sizes", name, size)
+			}
+		}
 	}
 }
 
@@ -752,28 +840,10 @@ func (c *Checker) checkStyleThemes(model *styles.Model) {
 		if theme == "default" {
 			continue
 		}
-		if _, ok := model.Doc.Themes[theme]; !ok {
-			continue
-		}
-		for path, alias := range model.Overrides[theme] {
-			target, ok := styles.Ref(alias)
-			if !ok {
-				c.rulef("style-theme", "themes.%s.overrides.%s: invalid alias", theme, path)
-				continue
-			}
-			if _, err := model.Resolve(target, ""); err != nil {
-				c.rulef("style-ref", "themes.%s.overrides.%s: %v", theme, path, err)
-			}
+		if _, ok := model.ColorSchemes[theme]; !ok {
+			c.rulef("style-theme", "themes.%s.color_scheme: must be light or dark", theme)
 		}
 	}
-	// 主题必须完整覆盖 semantic.color.*，避免暗色主题漏项时静默回退到亮色值。
-	semanticColors := make([]string, 0)
-	for path, tok := range model.Tokens {
-		if tok.Semantic && strings.HasPrefix(path, "semantic.color.") {
-			semanticColors = append(semanticColors, path)
-		}
-	}
-	sort.Strings(semanticColors)
 	for _, theme := range model.ThemesSorted() {
 		if theme == "default" {
 			continue
@@ -781,9 +851,132 @@ func (c *Checker) checkStyleThemes(model *styles.Model) {
 		if _, ok := model.Doc.Themes[theme]; !ok {
 			continue
 		}
-		for _, path := range semanticColors {
+		for path, alias := range model.Overrides[theme] {
+			target, ok := styles.Ref(alias)
+			if !ok {
+				c.rulef("style-theme", "themes.%s.semanticss.%s: invalid alias", theme, path)
+				continue
+			}
+			if _, err := model.Resolve(target, ""); err != nil {
+				c.rulef("style-ref", "themes.%s.semanticss.%s: %v", theme, path, err)
+			}
+		}
+	}
+	// 非默认主题必须完整覆盖 semantics.color.*，避免漏项时静默回退到基线值。
+	// 默认主题的取值就是语义角色基线，写覆盖表只会制造第二份真相，因此不要求。
+	roleColors := make([]string, 0)
+	for path, value := range model.Values {
+		if value.Role && strings.HasPrefix(path, "semantics.color.") {
+			roleColors = append(roleColors, path)
+		}
+	}
+	sort.Strings(roleColors)
+	for _, theme := range model.ThemesSorted() {
+		if theme == "default" || theme == model.DefaultTheme {
+			continue
+		}
+		if _, ok := model.Doc.Themes[theme]; !ok {
+			continue
+		}
+		for _, path := range roleColors {
 			if _, ok := model.Overrides[theme][path]; !ok {
-				c.rulef("style-theme", "themes.%s.overrides: missing %s", theme, path)
+				c.rulef("style-theme", "themes.%s.semantics: missing %s", theme, path)
+			}
+		}
+	}
+}
+
+func (c *Checker) checkStyleSemantic(model *styles.Model) {
+	for path, value := range model.Values {
+		if !strings.HasPrefix(path, "semantics.") || !value.Role {
+			continue
+		}
+		target, ok := styles.Ref(value.Value)
+		if !ok {
+			c.rulef("style-semantics", "%s: semantics role must be an alias", path)
+			continue
+		}
+		prefix := ""
+		switch {
+		case strings.HasPrefix(path, "semantics.color."):
+			prefix = "primitives.color."
+		case strings.HasPrefix(path, "semantics.radius."):
+			prefix = "primitives.radius."
+		case strings.HasPrefix(path, "semantics.space."):
+			prefix = "primitives.space."
+		default:
+			c.rulef("style-semantics", "%s: unsupported semantics group", path)
+			continue
+		}
+		if !strings.HasPrefix(target, prefix) {
+			c.rulef("style-semantics", "%s: must reference %s*, got %q", path, prefix, target)
+		}
+	}
+	for theme, overrides := range model.Overrides {
+		for path, alias := range overrides {
+			target, ok := styles.Ref(alias)
+			if !ok || !strings.HasPrefix(target, "primitives.color.") {
+				c.rulef("style-semantics", "themes.%s.semanticss.%s: must reference primitives.color.*", theme, path)
+			}
+		}
+	}
+}
+
+func (c *Checker) checkStyleBrandRoles(model *styles.Model) {
+	for path, value := range model.Values {
+		if !strings.HasPrefix(path, "brand_roles.") {
+			continue
+		}
+		target, ok := styles.Ref(value.Value)
+		if !ok {
+			c.rulef("style-brand", "%s: brand role must be an alias", path)
+			continue
+		}
+		if !strings.HasPrefix(target, "brand.") {
+			c.rulef("style-brand", "%s: must reference brand.*, got %q", path, target)
+		}
+	}
+}
+
+func (c *Checker) checkStyleBrand(model *styles.Model) {
+	if model.DefaultBrand == "" {
+		return
+	}
+	if _, ok := model.Brands[model.DefaultBrand]; !ok {
+		c.rulef("style-brand", "brands.default: points to unknown brand %q", model.DefaultBrand)
+		return
+	}
+	for _, theme := range model.ThemesSorted() {
+		stops := model.BrandStops[theme]
+		if stops == nil {
+			c.rulef("style-brand", "themes.%s.brand_stops: missing", theme)
+			continue
+		}
+		for _, brand := range model.BrandNames {
+			slots := map[string]styles.BrandSlot{
+				"primary":   model.Brands[brand].Primary,
+				"secondary": model.Brands[brand].Secondary,
+				"accent":    model.Brands[brand].Accent,
+			}
+			for _, slot := range []string{"primary", "secondary", "accent"} {
+				on, err := model.ColorFor("brand."+slot+".on", theme, brand)
+				if err != nil {
+					c.rulef("style-brand", "brands.%s.%s.on: theme %s: %v", brand, slot, theme, err)
+					continue
+				}
+				solid, ok := slots[slot].Stops[stops["solid"]]
+				if !ok {
+					c.rulef("style-brand", "brands.%s.%s: theme %s has no solid stop", brand, slot, theme)
+					continue
+				}
+				ratio, err := styles.ContrastRatio(on, solid)
+				if err != nil {
+					c.rulef("style-brand", "brands.%s.%s.on: theme %s: %v", brand, slot, theme, err)
+					continue
+				}
+				if ratio+1e-9 < 4.5 {
+					c.rulef("style-brand", "brands.%s.%s.on: theme %s ratio %.2f is below 4.5", brand, slot, theme, ratio)
+				}
 			}
 		}
 	}
@@ -811,17 +1004,17 @@ func (c *Checker) checkStyleA11y(model *styles.Model) {
 func (c *Checker) checkStyleTargetSize(model *styles.Model, raw any) {
 	value, ok := raw.(string)
 	if !ok {
-		c.rulef("style-a11y", "a11y.target_size: must be a token alias")
+		c.rulef("style-a11y", "a11y.target_size: must be a value alias")
 		return
 	}
 	path, ok := styles.Ref(value)
 	if !ok {
-		c.rulef("style-a11y", "a11y.target_size: must be a token alias")
+		c.rulef("style-a11y", "a11y.target_size: must be a value alias")
 		return
 	}
-	tok, exists := model.Tokens[path]
-	if !exists || tok.Type != "dimension" {
-		c.rulef("style-a11y", "a11y.target_size: %q must be a dimension token", path)
+	typ, exists := model.ValueType(path)
+	if !exists || typ != "dimension" {
+		c.rulef("style-a11y", "a11y.target_size: %q must be a dimension value", path)
 		return
 	}
 	resolved, err := model.Resolve(path, "")
@@ -891,17 +1084,17 @@ func (c *Checker) checkStyleMotion(model *styles.Model, raw any) {
 	}
 	value, ok := node["reduced_duration"].(string)
 	if !ok {
-		c.rulef("style-a11y", "a11y.motion.reduced_duration: must be a token alias")
+		c.rulef("style-a11y", "a11y.motion.reduced_duration: must be a value alias")
 		return
 	}
 	path, ok := styles.Ref(value)
 	if !ok {
-		c.rulef("style-a11y", "a11y.motion.reduced_duration: must be a token alias")
+		c.rulef("style-a11y", "a11y.motion.reduced_duration: must be a value alias")
 		return
 	}
-	tok, exists := model.Tokens[path]
-	if !exists || tok.Type != "duration" {
-		c.rulef("style-a11y", "a11y.motion.reduced_duration: %q must be a duration token", path)
+	typ, exists := model.ValueType(path)
+	if !exists || typ != "duration" {
+		c.rulef("style-a11y", "a11y.motion.reduced_duration: %q must be a duration value", path)
 		return
 	}
 	resolved, err := model.Resolve(path, "")
@@ -951,13 +1144,13 @@ func (c *Checker) checkStyleContrast(model *styles.Model, raw any) {
 		fgPath, fgOK := styles.Ref(node["foreground"])
 		bgPath, bgOK := styles.Ref(node["background"])
 		if !fgOK || !bgOK {
-			c.rulef("style-contrast", "%s: foreground/background must be token aliases", where)
+			c.rulef("style-contrast", "%s: foreground/background must be value aliases", where)
 			continue
 		}
-		fgTok, fgExists := model.Tokens[fgPath]
-		bgTok, bgExists := model.Tokens[bgPath]
-		if !fgExists || fgTok.Type != "color" || !bgExists || bgTok.Type != "color" {
-			c.rulef("style-contrast", "%s: foreground/background must reference color tokens", where)
+		fgType, fgExists := model.ValueType(fgPath)
+		bgType, bgExists := model.ValueType(bgPath)
+		if !fgExists || fgType != "color" || !bgExists || bgType != "color" {
+			c.rulef("style-contrast", "%s: foreground/background must reference color values", where)
 			continue
 		}
 		min, ok := numberValue(node["min"])
@@ -981,24 +1174,30 @@ func (c *Checker) checkStyleContrast(model *styles.Model, raw any) {
 		if min <= 0 || min > 21 {
 			c.rulef("style-contrast", "%s: min must be within (0, 21]", where)
 		}
+		brands := model.BrandNames
+		if len(brands) == 0 {
+			brands = []string{""}
+		}
 		for _, theme := range model.ThemesSorted() {
-			fg, err := model.Color(fgPath, theme)
-			if err != nil {
-				c.rulef("style-contrast", "%s: theme %s foreground: %v", where, theme, err)
-				continue
-			}
-			bg, err := model.Color(bgPath, theme)
-			if err != nil {
-				c.rulef("style-contrast", "%s: theme %s background: %v", where, theme, err)
-				continue
-			}
-			ratio, err := styles.ContrastRatio(fg, bg)
-			if err != nil {
-				c.rulef("style-contrast", "%s: theme %s: %v", where, theme, err)
-				continue
-			}
-			if ratio+1e-9 < min {
-				c.rulef("style-contrast", "%s: theme %s ratio %.2f is below %.1f", where, theme, ratio, min)
+			for _, brand := range brands {
+				fg, err := model.ColorFor(fgPath, theme, brand)
+				if err != nil {
+					c.rulef("style-contrast", "%s: theme %s brand %s foreground: %v", where, theme, brand, err)
+					continue
+				}
+				bg, err := model.ColorFor(bgPath, theme, brand)
+				if err != nil {
+					c.rulef("style-contrast", "%s: theme %s brand %s background: %v", where, theme, brand, err)
+					continue
+				}
+				ratio, err := styles.ContrastRatio(fg, bg)
+				if err != nil {
+					c.rulef("style-contrast", "%s: theme %s brand %s: %v", where, theme, brand, err)
+					continue
+				}
+				if ratio+1e-9 < min {
+					c.rulef("style-contrast", "%s: theme %s brand %s ratio %.2f is below %.1f", where, theme, brand, ratio, min)
+				}
 			}
 		}
 	}
@@ -1007,26 +1206,26 @@ func (c *Checker) checkStyleContrast(model *styles.Model, raw any) {
 func (c *Checker) styleDimensionOrColor(model *styles.Model, where string, raw any, color bool) string {
 	value, ok := raw.(string)
 	if !ok {
-		c.rulef("style-a11y", "%s: must be a token alias", where)
+		c.rulef("style-a11y", "%s: must be a value alias", where)
 		return ""
 	}
 	path, ok := styles.Ref(value)
 	if !ok {
-		c.rulef("style-a11y", "%s: must be a token alias", where)
+		c.rulef("style-a11y", "%s: must be a value alias", where)
 		return ""
 	}
-	tok, exists := model.Tokens[path]
+	typ, exists := model.ValueType(path)
 	if !exists {
-		c.rulef("style-a11y", "%s: unknown token %q", where, path)
+		c.rulef("style-a11y", "%s: unknown value %q", where, path)
 		return ""
 	}
 	if color {
-		if tok.Type != "color" {
-			c.rulef("style-a11y", "%s: expected color token", where)
+		if typ != "color" {
+			c.rulef("style-a11y", "%s: expected color value", where)
 			return ""
 		}
-	} else if tok.Type != "dimension" {
-		c.rulef("style-a11y", "%s: expected dimension token", where)
+	} else if typ != "dimension" {
+		c.rulef("style-a11y", "%s: expected dimension value", where)
 		return ""
 	}
 	resolved, err := model.Resolve(path, "")
@@ -1043,9 +1242,9 @@ func (c *Checker) checkStyleCoverage(model *styles.Model) {
 		return
 	}
 	widgetRecipes := model.Doc.WidgetRecipes()
-	texts := model.Doc.Texts
-	controls := model.Doc.Controls
-	renders := model.Doc.Renders
+	texts := model.Doc.Commons.Texts
+	controls := model.Doc.Commons.Controls
+	renders := model.Doc.Commons.Renders
 	names := make([]string, 0, len(c.widgetRegistry))
 	for name := range c.widgetRegistry {
 		names = append(names, name)
@@ -1270,22 +1469,25 @@ func numberValue(raw any) (float64, bool) {
 	return 0, false
 }
 
-// checkStyleTokenUsage 校验所有 semantic token 都被配方/控件/渲染/文本样式/a11y/主题消费。
-func (c *Checker) checkStyleTokenUsage(model *styles.Model) {
-	// baseline 是供实现层直接消费的公共 token；它们不一定出现在 recipe 里。
+// checkStyleRoleUsage 校验所有颜色角色都被配方/控件/渲染/文本样式/a11y/主题消费。
+func (c *Checker) checkStyleRoleUsage(model *styles.Model) {
+	// baseline 是供实现层直接消费的公共值；它们不一定出现在 recipe 里。
 	baseline := []string{
-		"semantic.color.surface.canvas",
-		"semantic.color.text.default",
-		"font.family.sans",
-		"font.leading.normal",
-		"semantic.color.selection.bg",
-		"semantic.color.selection.fg",
-		"semantic.color.focus.ring",
-		"semantic.color.focus.ring-offset",
-		"focus.width",
-		"focus.offset",
-		"semantic.color.border.default",
-		"semantic.color.overlay.scrim",
+		"semantics.color.surface.canvas",
+		"semantics.color.text.default",
+		"primitives.font.family.sans",
+		"primitives.font.leading.normal",
+		"brand_roles.selection.bg",
+		"brand_roles.selection.fg",
+		"brand_roles.focus.ring",
+		"semantics.color.focus.ring-offset",
+		"primitives.focus.width",
+		"primitives.focus.offset",
+		"semantics.color.border.default",
+		"semantics.color.overlay.scrim",
+		"brand_roles.chart.1",
+		"brand_roles.chart.2",
+		"brand_roles.chart.3",
 	}
 	closure := map[string]bool{}
 	var collect func(any)
@@ -1297,8 +1499,8 @@ func (c *Checker) checkStyleTokenUsage(model *styles.Model) {
 				return
 			}
 			closure[target] = true
-			if tok, ok := model.Tokens[target]; ok {
-				collect(tok.Value)
+			if value, ok := model.Values[target]; ok {
+				collect(value.Value)
 			}
 		case map[string]any:
 			for _, child := range x {
@@ -1310,7 +1512,7 @@ func (c *Checker) checkStyleTokenUsage(model *styles.Model) {
 			}
 		}
 	}
-	for _, section := range []map[string]any{model.Doc.Widgets, model.Doc.Texts, model.Doc.Controls, model.Doc.Renders} {
+	for _, section := range []map[string]any{model.Doc.Widgets, model.Doc.Commons.Texts, model.Doc.Commons.Controls, model.Doc.Commons.Renders} {
 		for _, recipe := range section {
 			collect(recipe)
 		}
@@ -1321,7 +1523,7 @@ func (c *Checker) checkStyleTokenUsage(model *styles.Model) {
 		if !ok {
 			continue
 		}
-		overrides, ok := asMap(node["overrides"])
+		overrides, ok := asMap(node["semantics"])
 		if !ok {
 			continue
 		}
@@ -1329,23 +1531,24 @@ func (c *Checker) checkStyleTokenUsage(model *styles.Model) {
 			collect(value)
 		}
 	}
-	for path, tok := range model.Tokens {
-		if strings.HasPrefix(path, "semantic.color.chart.") {
+	for path, value := range model.Values {
+		if strings.HasPrefix(path, "semantics.color.chart.") {
 			closure[path] = true
-			collect(tok.Value)
+			collect(value.Value)
 		}
 	}
 	for _, path := range baseline {
-		if _, ok := model.Tokens[path]; !ok {
-			c.rulef("style-token-usage", "baseline token %q is missing", path)
+		if _, ok := model.Values[path]; !ok {
+			c.rulef("style-role-usage", "baseline value %q is missing", path)
 			continue
 		}
 		closure[path] = true
-		collect(model.Tokens[path].Value)
+		collect(model.Values[path].Value)
 	}
-	for path, tok := range model.Tokens {
-		if tok.Semantic && !closure[path] {
-			c.rulef("style-token-usage", "semantic token %q is not consumed by any recipe/control/render/text_style/a11y/theme", path)
+	for path, value := range model.Values {
+		isColorRole := strings.HasPrefix(path, "semantics.color.") || strings.HasPrefix(path, "brand_roles.")
+		if value.Role && isColorRole && !closure[path] {
+			c.rulef("style-role-usage", "role value %q is not consumed by any recipe/control/render/text_style/a11y/theme", path)
 		}
 	}
 }

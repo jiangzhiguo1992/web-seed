@@ -4,7 +4,7 @@
 
 ## 分层
 
-- **视觉**：`contracts/_meta/_styles.yaml` → `apps/web/packages/design-tokens/theme.css` 的 `ui-*` recipe 类。
+- **视觉**：`contracts/_meta/_styles.yaml` → `apps/web/packages/design-system/theme.css` 的 `ui-*` recipe 类。
 - **行为/无障碍**：`reka-ui` 无头原语（Dialog 的焦点陷阱、Escape 关闭、ARIA 关联等）。
 - **组合**：组件只负责语义结构、variant 选择和 slot 投影。
 
@@ -29,7 +29,7 @@
 pnpm dlx shadcn-vue@latest add select tabs sonner -c apps/web/packages/ui-kit
 ```
 
-生成后必须把 shadcn 的 `@/lib/utils` 导入改成包内相对路径，并把 shadcn 自带 CSS 变量替换为 `@webseed/design-tokens` 的 `--color-*`；不要同时保留两套主题变量。
+生成后必须把 shadcn 的 `@/lib/utils` 导入改成包内相对路径，并把 shadcn 自带 CSS 变量替换为 `@webseed/design-system` 的 `--color-*`；不要同时保留两套主题变量。
 
 ## API 取舍：high-level vs shadcn family API
 

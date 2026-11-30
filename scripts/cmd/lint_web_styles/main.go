@@ -1,6 +1,6 @@
 // lint_web_styles 扫描 apps/web 的源码，禁止裸色值与任意 Tailwind 值。
 //
-// 契约层负责 token / recipe / 对比度；本工具负责实现层不绕过契约：
+// 契约层负责基础值 / 换色方案 / 属性词汇 / recipe / 对比度；本工具负责实现层不绕过契约：
 //   - 禁止十六进制、rgb()/hsl() 字面量；
 //   - 禁止任意 Tailwind 值（bg-[#fff]、w-[13px]、text-[var(--x)] 等）；
 //   - 允许 data-[state=open] / aria-[...] 这类行为变体。
@@ -96,7 +96,7 @@ func loadAllowedVars(root string) (map[string]bool, error) {
 		return nil, fmt.Errorf("contracts/_meta/_styles.yaml: %d style issue(s)", len(issues))
 	}
 	out := map[string]bool{}
-	for path := range model.Tokens {
+	for path := range model.Values {
 		out[styles.CSSVar(path)] = true
 	}
 	return out, nil
@@ -149,7 +149,7 @@ func scanRoot(root string, allowedVars map[string]bool) ([]Issue, error) {
 }
 
 func wantedFile(rel string) bool {
-	if strings.HasPrefix(rel, "packages/design-tokens/") {
+	if strings.HasPrefix(rel, "packages/design-system/") {
 		return false
 	}
 	if strings.HasPrefix(rel, "packages/api-client/src/generated/") {
@@ -171,15 +171,15 @@ func scanFile(rel, path, raw string, allowedVars map[string]bool) []Issue {
 	}
 
 	for _, match := range hexColorRe.FindAllStringIndex(src, -1) {
-		add(match[0], fmt.Sprintf("hex color %q is not allowed; use a semantic token class or CSS variable", src[match[0]:match[1]]))
+		add(match[0], fmt.Sprintf("hex color %q is not allowed; use a color-role class or CSS variable", src[match[0]:match[1]]))
 	}
 	for _, match := range colorFuncRe.FindAllStringIndex(src, -1) {
-		add(match[0], "rgb()/hsl() literals are not allowed; use a semantic token class or CSS variable")
+		add(match[0], "rgb()/hsl() literals are not allowed; use a color-role class or CSS variable")
 	}
 	for _, match := range cssVarRe.FindAllStringSubmatchIndex(src, -1) {
 		name := src[match[2]:match[3]]
-		if strings.HasPrefix(name, "--palette-") {
-			add(match[0], fmt.Sprintf("primitive palette variable %q is not allowed in app code; use a semantic --color-* token", name))
+		if strings.HasPrefix(name, "--palette-") || strings.HasPrefix(name, "--accent-") {
+			add(match[0], fmt.Sprintf("raw color variable %q is not allowed in app code; use a color-role --color-* variable", name))
 			continue
 		}
 		if allowedVars != nil && !allowedVars[name] {
@@ -235,7 +235,7 @@ func checkInlineStyle(src string, start, end int, add func(int, string)) {
 	}
 	content := src[start:end]
 	for _, match := range inlineLengthRe.FindAllStringIndex(content, -1) {
-		add(start+match[0], fmt.Sprintf("inline style length %q is not allowed; use a spacing/size token or class", content[match[0]:match[1]]))
+		add(start+match[0], fmt.Sprintf("inline style length %q is not allowed; use a spacing/size value or class", content[match[0]:match[1]]))
 	}
 }
 
@@ -254,7 +254,7 @@ func checkArbitraryClasses(src string, start, end int, add func(int, string)) {
 			add(start+match[0], fmt.Sprintf("arbitrary Tailwind variant %q is not allowed; use a contract breakpoint or behavior variant", variant))
 			continue
 		}
-		add(start+match[0], fmt.Sprintf("arbitrary Tailwind value %q is not allowed; use a token class or recipe class", content[match[0]:match[1]]))
+		add(start+match[0], fmt.Sprintf("arbitrary Tailwind value %q is not allowed; use a semantic class or recipe class", content[match[0]:match[1]]))
 	}
 }
 
@@ -285,7 +285,7 @@ func checkPaletteClasses(src string, start, end int, add func(int, string)) {
 	}
 	content := src[start:end]
 	for _, match := range paletteClassRe.FindAllStringIndex(content, -1) {
-		add(start+match[0], fmt.Sprintf("palette class %q bypasses semantic color tokens; use a semantic class", content[match[0]:match[1]]))
+		add(start+match[0], fmt.Sprintf("palette class %q bypasses color roles; use a color-role class", content[match[0]:match[1]]))
 	}
 }
 

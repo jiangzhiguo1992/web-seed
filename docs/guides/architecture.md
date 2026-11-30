@@ -40,7 +40,7 @@
 - [x] **S2** `sqlc` 动态过滤/排序：**可用但有边界**，动态 ORDER BY 只能 `CASE WHEN` 枚举且失去索引
 - [x] **S3** `go-arch-lint`：**可行**，需每个业务模块独立 component
 - [x] **S4** pnpm workspace + Vite：**可行**，pnpm 12 需 `allowBuilds`
-- [x] **S5** Tailwind v4 + tokens：**可行**，共享包必须显式 `@source`
+- [x] **S5** Tailwind v4 + 契约变量：**可行**，共享包必须显式 `@source`
 
 ### 0.4 P0 实测结论（2026-11-11）
 
@@ -88,7 +88,7 @@
 - [x] `contracts/` 四组目录 + `index.yaml` + `project.yaml` + `README.md`
 - [x] `apps/api` 骨架（`cmd/` `internal/{platform,modules,composition,generated}`、`composition/<app>/handlers/`、`migrations/` `queries/`）
 - [x] `apps/web/admin` 骨架（`src/{app,pages,features,shared}`）
-- [x] `apps/web/packages/{api-client,ui-kit,design-tokens,tsconfig,eslint-config}`
+- [x] `apps/web/packages/{api-client,ui-kit,design-system,tsconfig,eslint-config}`
 - [x] `compose.yaml`（profiles: core/data/mail/object/observability）
 - [x] `scripts/{derive,doctor,check-docs,gen-env}.sh` 空壳 + `make help`
 - [x] `Makefile` 预留 `gen` target（P2 实现），空跑时提示未配置
@@ -105,7 +105,7 @@
 - [ ] `data/enums/<module>.yaml` → Go 常量 + TS union + entity 整数映射
 - [ ] `platform/errors/*.yaml` + `platform/security/permissions.yaml` → 两端常量
 - [ ] `platform/config/env.json` → `.env.example`（`gen-env.sh`）
-- [x] `_meta/_styles.yaml` → CSS variables / design-tokens.json / 样式指南 / 预览（`make gen-styles`）
+- [x] `_meta/_styles.yaml` → CSS variables / design-system.json / 样式指南 / 预览（`make gen-styles`）
 - [ ] `capabilities/{lifecycles,events}/**` + `features/flows/**` → 生命周期常量 / 状态常量 + 断言 + 测试骨架
 - [ ] `features/**` → 路由表 + 页面骨架 + 类型
 - [ ] 结构化依赖 → 按需生成 graph；`lineage.md` → `docs/contracts/generated/lineage.md`
@@ -310,7 +310,7 @@ web-seed/
 │       │   ├── AGENTS.md  vite.config.ts  Dockerfile
 │       │   └── src/{app,pages,features,shared}
 │       │   # user 端为派生时按需新增（非模板默认）
-│       └── packages/{api-client,ui-kit,design-tokens,tsconfig,eslint-config}
+│       └── packages/{api-client,ui-kit,design-system,tsconfig,eslint-config}
 │
 ├── compose.yaml                      [O] profiles: core/data/mail/object/observability
 ├── scripts/{derive,doctor,check-docs,gen-env}.sh

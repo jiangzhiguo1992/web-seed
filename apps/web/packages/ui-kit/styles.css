@@ -83,8 +83,8 @@
 
   .ui-select-content {
     z-index: var(--z-popover);
-    min-width: 8rem;
-    max-height: 16rem;
+    min-width: var(--size-select-min-width);
+    max-height: var(--size-select-max-height);
     overflow: auto;
     padding: var(--spacing-1);
     border: var(--border-width-1) solid var(--color-border-default);
@@ -122,7 +122,7 @@
 
   .ui-table tbody tr[data-active="true"] {
     outline: var(--focus-width) solid var(--color-focus-ring);
-    outline-offset: -2px;
+    outline-offset: calc(-1 * var(--focus-offset));
   }
 
   /* Toast：轻提示视口与关闭按钮；主体 recipe 来自 widgets.feedback.toast。 */
@@ -186,8 +186,8 @@
   /* Switch：滑块。 */
   .ui-switch-thumb {
     display: block;
-    width: 20px;
-    height: 20px;
+    width: var(--size-switch-thumb);
+    height: var(--size-switch-thumb);
     border-radius: var(--radius-full);
     background: var(--color-surface-default);
     box-shadow: var(--shadow-sm);
@@ -195,7 +195,7 @@
   }
 
   .ui-switch[data-state="checked"] .ui-switch-thumb {
-    transform: translateX(12px);
+    transform: translateX(var(--size-switch-travel));
   }
 
   /* Progress：填充条。 */

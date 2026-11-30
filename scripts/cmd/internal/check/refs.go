@@ -520,7 +520,6 @@ func (c *Checker) contractTypes() map[string]bool {
 	out := map[string]bool{
 		"project": true, "data.types": true,
 		"platform.config.env": true, "platform.architecture.web_deps": true,
-		"platform.design.tokens": true,
 	}
 	files, _ := filepath.Glob(filepath.Join(c.root, "contracts/_meta/*.yaml"))
 	for _, file := range files {

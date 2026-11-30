@@ -10,6 +10,8 @@ const button = cva('ui-button', {
       default: 'ui-button--default',
       primary: 'ui-button--primary',
       secondary: 'ui-button--secondary',
+      support: 'ui-button--support',
+      accent: 'ui-button--accent',
       danger: 'ui-button--danger',
       ghost: 'ui-button--ghost',
       link: 'ui-button--link',
@@ -26,7 +28,7 @@ const button = cva('ui-button', {
 
 const props = withDefaults(
   defineProps<{
-    intent?: 'default' | 'primary' | 'secondary' | 'danger' | 'ghost' | 'link'
+    intent?: 'default' | 'primary' | 'secondary' | 'support' | 'accent' | 'danger' | 'ghost' | 'link'
     size?: 'sm' | 'md' | 'lg' | 'xl'
     type?: 'button' | 'submit' | 'reset'
     disabled?: boolean

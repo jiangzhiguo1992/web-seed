@@ -60,7 +60,7 @@ apps:
     kind: web
     description: "管理端前端"
     routes: feature.routes
-    packages: [ api-client, ui-kit, design-tokens ]
+    packages: [ api-client, ui-kit, design-system ]
 
 # derive 时由 scripts/derive.sh 读取并替换
 derive:

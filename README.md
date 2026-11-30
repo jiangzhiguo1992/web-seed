@@ -12,7 +12,7 @@
 ## 1. 设计原则
 
 1. **契约是一等公民**
-   API、数据库、配置、错误码、权限点、设计令牌都有唯一真相源，代码从契约生成；实现必须通过探测证明自己符合契约。
+   API、数据库、配置、错误码、权限点、基础样式值、语义颜色与品牌配色都有唯一真相源，代码从契约生成；实现必须通过探测证明自己符合契约。
 
 2. **可执行规约 > 散文文档**
    分层规则交给架构 linter，API 形状交给 OpenAPI，表结构交给契约生成 migrations。文档只解释"为什么"。
@@ -87,7 +87,7 @@ web-seed/
 │       └── packages/            [C] 前端共享包
 │           ├── api-client/      [C] 契约生成的客户端（P2 填充）
 │           ├── ui-kit/          [C] primitives（Button、cn、styles）
-│           ├── design-tokens/   [C] _meta/_styles.yaml → theme.css / design-tokens.json（make gen-styles）
+│           ├── design-system/   [C] _meta/_styles.yaml → theme.css / design-system.json（make gen-styles）
 │           ├── tsconfig/        [C] 共享 TS 配置
 │           └── eslint-config/   [P] ESLint flat config（P7 接入）
 │
@@ -138,7 +138,7 @@ web-seed/
 
 ```bash
 pnpm install          # 安装前端 workspace 依赖
-make build            # 构建 Go + 前端（design tokens 由 make gen-styles 生成）
+make build            # 构建 Go + 前端（样式产物由 make gen-styles 生成）
 make lint             # go vet + gofmt + vue-tsc
 make doctor           # 仓库健康检查
 ```
@@ -179,7 +179,7 @@ make build-web        # apps/web/admin/dist
 | `make lint-web-styles` | 禁止 Vue/TS/CSS 中的裸色值与任意 Tailwind 值 |
 | `make gen` | 重新生成全部契约产物 |
 | `make gen-openapi` / `gen-db` / `gen-graph` / `gen-client` | 分项生成（P2） |
-| `make gen-styles` / `gen-styles-check` | 样式契约 → `theme.css` / `design-tokens.json` / 样式指南 / 预览；校验生成物 |
+| `make gen-styles` / `gen-styles-check` | 样式契约 → `theme.css` / `design-system.json` / 样式指南 / 预览；校验生成物 |
 | `make contract-new type=data.tables name=note` | 从 `_meta` 生成契约骨架 |
 | `make contract-check` | 校验契约结构、ID、约束/索引、`used_by`、`owner_module` 写归属、`persistence.queries`（data.tables / data.enums 试点） |
 | `make check-index` | 校验 `index.yaml` 全类型登记及 renderer/targets ID 一致 |

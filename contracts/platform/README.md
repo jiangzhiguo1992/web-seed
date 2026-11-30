@@ -26,7 +26,7 @@
 
 字段规范在 `contracts/_meta/platform.*.yaml`：`platform.modules`、`platform.http_conventions`、`platform.errors`、`platform.security.permissions`、`platform.security.roles`、`platform.security.auth_policy` 的结构与字段顺序由 `contract-check` 校验；`security/access.yaml` 由 `access.go` 的专门检查校验。
 
-> 设计样式不在 `platform/` 下：源在 `contracts/_meta/_styles.yaml`（与 `_widgets.yaml` 同级的元层词汇），生成物在 `apps/web/packages/design-tokens/` 与 `docs/contracts/generated/`。详见 `docs/adr/0006-style-contract.md`。
+> 设计样式不在 `platform/` 下：源在 `contracts/_meta/_styles.yaml`（与 `_widgets.yaml` 同级的元层词汇），生成物在 `apps/web/packages/design-system/` 与 `docs/contracts/generated/`。详见 `docs/adr/0006-style-contract.md`。
 
 ## 2. 硬规则
 

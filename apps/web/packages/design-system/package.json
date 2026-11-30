@@ -1,10 +1,10 @@
 {
-  "name": "@webseed/design-tokens",
+  "name": "@webseed/design-system",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "exports": {
     "./theme.css": "./theme.css",
-    "./design-tokens.json": "./design-tokens.json"
+    "./design-system.json": "./design-system.json"
   }
 }

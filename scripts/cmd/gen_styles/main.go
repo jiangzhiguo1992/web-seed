@@ -20,7 +20,7 @@ import (
 
 // selection 是全量样式集合；_styles.yaml 是唯一源，生成物不再按采用清单裁剪。
 type selection struct {
-	tokens     map[string]bool
+	values     map[string]bool
 	widgets    map[string]bool
 	controls   map[string]bool
 	renders    map[string]bool
@@ -30,15 +30,15 @@ type selection struct {
 
 func buildSelection(model *styles.Model) *selection {
 	sel := &selection{
-		tokens:     map[string]bool{},
+		values:     map[string]bool{},
 		widgets:    map[string]bool{},
 		controls:   map[string]bool{},
 		renders:    map[string]bool{},
 		textStyles: map[string]bool{},
 		themes:     map[string]bool{},
 	}
-	for path := range model.Tokens {
-		sel.tokens[path] = true
+	for path := range model.Values {
+		sel.values[path] = true
 	}
 	for name := range localRecipes(model, styles.SectionWidgets) {
 		sel.widgets[name] = true
@@ -60,7 +60,7 @@ func buildSelection(model *styles.Model) *selection {
 	return sel
 }
 
-func (s *selection) token(path string) bool     { return s.tokens[path] }
+func (s *selection) value(path string) bool     { return s.values[path] }
 func (s *selection) widget(name string) bool    { return s.widgets[name] }
 func (s *selection) control(name string) bool   { return s.controls[name] }
 func (s *selection) render(name string) bool    { return s.renders[name] }
@@ -93,8 +93,8 @@ func main() {
 		path string
 		data string
 	}{
-		{filepath.Join(abs, "apps/web/packages/design-tokens/theme.css"), themeCSS(model, sel)},
-		{filepath.Join(abs, "apps/web/packages/design-tokens/design-tokens.json"), themeJSON(model, sel)},
+		{filepath.Join(abs, "apps/web/packages/design-system/theme.css"), themeCSS(model, sel)},
+		{filepath.Join(abs, "apps/web/packages/design-system/design-system.json"), themeJSON(model, sel)},
 		{filepath.Join(abs, "docs/contracts/generated/styles.md"), stylesMD(model, sel)},
 		{filepath.Join(abs, "docs/contracts/generated/style-preview.html"), previewHTML(model, sel)},
 	}
@@ -128,8 +128,8 @@ func fail(err error) {
 }
 
 func sortedPaths(m *styles.Model) []string {
-	paths := make([]string, 0, len(m.Tokens))
-	for path := range m.Tokens {
+	paths := make([]string, 0, len(m.Values))
+	for path := range m.Values {
 		paths = append(paths, path)
 	}
 	sort.Strings(paths)
@@ -137,6 +137,15 @@ func sortedPaths(m *styles.Model) []string {
 }
 
 func sortedKeys(values map[string]any) []string {
+	keys := make([]string, 0, len(values))
+	for key := range values {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func sortedPropertyKeys(values map[string]styles.Property) []string {
 	keys := make([]string, 0, len(values))
 	for key := range values {
 		keys = append(keys, key)
@@ -161,11 +170,11 @@ func localRecipes(m *styles.Model, section string) map[string]any {
 	case styles.SectionWidgets:
 		return m.Doc.WidgetRecipes()
 	case styles.SectionTexts:
-		source = m.Doc.Texts
+		source = m.Doc.Commons.Texts
 	case styles.SectionControls:
-		source = m.Doc.Controls
+		source = m.Doc.Commons.Controls
 	case styles.SectionRenders:
-		source = m.Doc.Renders
+		source = m.Doc.Commons.Renders
 	default:
 		return nil
 	}
@@ -241,55 +250,179 @@ func asMap(v any) (map[string]any, bool) {
 func themeCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
 	b.WriteString("/* 生成物：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成，禁止手改。 */\n\n")
-	b.WriteString("@theme {\n")
+	b.WriteString(variablesCSS(m, sel, true))
+	b.WriteString(baseCSS(m.ColorSchemes[m.DefaultTheme]))
+	b.WriteString(componentCSS(m, sel))
+	return b.String()
+}
+
+// roleCSSValue 把颜色角色渲染为 CSS 变量引用，保留品牌与主题的运行时切换能力。
+func roleCSSValue(m *styles.Model, path, theme string) string {
+	alias := ""
+	if theme != "" && theme != m.DefaultTheme {
+		alias = m.Overrides[theme][path]
+	}
+	if alias == "" {
+		if value, ok := m.Values[path]; ok {
+			alias, _ = value.Value.(string)
+		}
+	}
+	if target, ok := styles.Ref(alias); ok {
+		if strings.HasPrefix(target, "brand.") {
+			return brandCSSVar(m, target, theme)
+		}
+		return "var(" + styles.CSSVar(target) + ")"
+	}
+	if color, err := m.Color(path, theme); err == nil {
+		return color
+	}
+	return alias
+}
+
+// variablesCSS 输出基础值、换色方案与主题覆盖；themeBlock=true 时使用 Tailwind @theme。
+func variablesCSS(m *styles.Model, sel *selection, themeBlock bool) string {
+	var b strings.Builder
+	if themeBlock {
+		b.WriteString("@theme {\n")
+	} else {
+		b.WriteString(":root {\n")
+	}
 	for _, path := range sortedPaths(m) {
-		if !sel.token(path) {
+		if !sel.value(path) {
 			continue
 		}
-		tok := m.Tokens[path]
-		value := tok.Value
-		if tok.Semantic {
-			resolved, err := m.Resolve(path, "")
-			if err != nil {
-				continue
-			}
-			value = resolved
+		value := m.Values[path]
+		if value.Role {
+			fmt.Fprintf(&b, "  %s: %s;\n", styles.CSSVar(path), roleCSSValue(m, path, m.DefaultTheme))
+			continue
 		}
-		fmt.Fprintf(&b, "  %s: %s;\n", styles.CSSVar(path), styles.CSSValueForType(tok.Type, value))
+		fmt.Fprintf(&b, "  %s: %s;\n", styles.CSSVar(path), styles.CSSValueForType(value.Type, value.Value))
 	}
 	b.WriteString("}\n\n")
+
+	b.WriteString(brandCSS(m))
+
 	for _, theme := range m.ThemesSorted() {
 		if theme == m.DefaultTheme || !sel.theme(theme) {
 			continue
 		}
 		fmt.Fprintf(&b, "[data-theme=%q] {\n", theme)
+		if scheme := m.ColorSchemes[theme]; scheme != "" {
+			fmt.Fprintf(&b, "  color-scheme: %s;\n", scheme)
+		}
 		paths := make([]string, 0, len(m.Overrides[theme]))
 		for path := range m.Overrides[theme] {
-			if !sel.token(path) {
+			if !sel.value(path) {
 				continue
 			}
 			paths = append(paths, path)
 		}
 		sort.Strings(paths)
 		for _, path := range paths {
-			color, err := m.Color(path, theme)
-			if err != nil {
-				continue
-			}
-			fmt.Fprintf(&b, "  %s: %s;\n", styles.CSSVar(path), color)
+			fmt.Fprintf(&b, "  %s: %s;\n", styles.CSSVar(path), roleCSSValue(m, path, theme))
 		}
 		b.WriteString("}\n\n")
 	}
-	b.WriteString(baseCSS())
-	b.WriteString(componentCSS(m, sel))
 	return b.String()
 }
 
-func baseCSS() string {
+func brandCSSVar(m *styles.Model, path, theme string) string {
+	parts := strings.Split(path, ".")
+	if len(parts) != 3 {
+		return ""
+	}
+	slot, stop := parts[1], strings.ReplaceAll(parts[2], "_", "-")
+	return "var(--brand-" + slot + "-" + stop + ")"
+}
+
+func brandCSS(m *styles.Model) string {
+	var b strings.Builder
+	slots := []string{"primary", "secondary", "accent"}
+	slotValue := func(brand, slot string) styles.BrandSlot {
+		switch slot {
+		case "primary":
+			return m.Brands[brand].Primary
+		case "secondary":
+			return m.Brands[brand].Secondary
+		default:
+			return m.Brands[brand].Accent
+		}
+	}
+	writeRamp := func(prefix string, brand string, theme string, includeStops bool) {
+		fmt.Fprintf(&b, "%s {\n", prefix)
+		for _, slot := range slots {
+			value := slotValue(brand, slot)
+			if includeStops {
+				for _, stop := range styles.BrandRampStops {
+					fmt.Fprintf(&b, "  --brand-%s-%s: %s;\n", slot, stop, value.Stops[stop])
+				}
+			}
+			for _, virtual := range styles.BrandThemeStops {
+				actual := m.BrandStops[theme][virtual]
+				name := strings.ReplaceAll(virtual, "_", "-")
+				fmt.Fprintf(&b, "  --brand-%s-%s: var(--brand-%s-%s);\n", slot, name, slot, actual)
+			}
+		}
+		b.WriteString("}\n\n")
+	}
+	if m.DefaultBrand == "" {
+		return ""
+	}
+	writeRamp(":root", m.DefaultBrand, m.DefaultTheme, true)
+	for _, brand := range m.BrandNames {
+		if brand == m.DefaultBrand {
+			continue
+		}
+		writeRamp(fmt.Sprintf("[data-brand=%q]", brand), brand, m.DefaultTheme, true)
+	}
+	for _, theme := range m.ThemesSorted() {
+		if theme == m.DefaultTheme {
+			continue
+		}
+		writeRamp(fmt.Sprintf("[data-theme=%q]", theme), m.DefaultBrand, theme, false)
+	}
+	writeOn := func(prefix, brand, theme string) {
+		fmt.Fprintf(&b, "%s {\n", prefix)
+		for _, slot := range slots {
+			for _, suffix := range []string{"on", "on-hover", "on-active"} {
+				on, err := m.ColorFor("brand."+slot+"."+suffix, theme, brand)
+				if err != nil {
+					continue
+				}
+				fmt.Fprintf(&b, "  --brand-%s-%s: %s;\n", slot, suffix, on)
+			}
+		}
+		b.WriteString("}\n\n")
+	}
+	writeOn(":root", m.DefaultBrand, m.DefaultTheme)
+	for _, brand := range m.BrandNames {
+		if brand == m.DefaultBrand {
+			continue
+		}
+		writeOn(fmt.Sprintf("[data-brand=%q]", brand), brand, m.DefaultTheme)
+	}
+	for _, theme := range m.ThemesSorted() {
+		if theme == m.DefaultTheme {
+			continue
+		}
+		writeOn(fmt.Sprintf("[data-theme=%q]", theme), m.DefaultBrand, theme)
+		for _, brand := range m.BrandNames {
+			if brand == m.DefaultBrand {
+				continue
+			}
+			writeOn(fmt.Sprintf("[data-theme=%q][data-brand=%q]", theme, brand), brand, theme)
+		}
+	}
+	return b.String()
+}
+
+func baseCSS(defaultScheme string) string {
+	if defaultScheme == "" {
+		defaultScheme = "light"
+	}
 	return `@layer base {
   *, *::before, *::after { box-sizing: border-box; }
-  :root { color-scheme: light; }
-  [data-theme="dark"] { color-scheme: dark; }
+  :root { color-scheme: ` + defaultScheme + `; }
   body {
     margin: 0;
     background-color: var(--color-surface-canvas);
@@ -378,10 +511,10 @@ func componentCSS(m *styles.Model, sel *selection) string {
 			renderRule(&b, base, m, props)
 		}
 		if props, ok := asMap(node["focus"]); ok {
-			renderRule(&b, base+":focus-visible", m, props)
+			renderRule(&b, stateSelector(m, base, "focus-visible"), m, props)
 		}
 		if props, ok := asMap(node["disabled"]); ok {
-			renderRule(&b, base+":disabled, "+base+`[aria-disabled="true"]`, m, props)
+			renderRule(&b, stateSelector(m, base, "disabled"), m, props)
 		}
 		states, _ := asMap(node["states"])
 		for _, state := range sortedKeys(states) {
@@ -392,7 +525,7 @@ func componentCSS(m *styles.Model, sel *selection) string {
 			if !ok {
 				continue
 			}
-			renderRule(&b, stateSelector(base, state), m, props)
+			renderRule(&b, stateSelector(m, base, state), m, props)
 		}
 	}
 	widgets := localRecipes(m, styles.SectionWidgets)
@@ -408,6 +541,7 @@ func componentCSS(m *styles.Model, sel *selection) string {
 		if props, ok := asMap(node["base"]); ok {
 			renderRule(&b, base, m, props)
 		}
+		renderResponsive(&b, base, node["responsive"], m)
 		if sizes, ok := asMap(node["sizes"]); ok {
 			for _, size := range sortedKeys(sizes) {
 				if strings.HasPrefix(size, "$") {
@@ -434,10 +568,13 @@ func componentCSS(m *styles.Model, sel *selection) string {
 				renderRule(&b, vbase, m, props)
 			}
 			if props, ok := asMap(node["focus"]); ok {
-				renderRule(&b, vbase+":focus-visible", m, props)
+				renderRule(&b, stateSelector(m, vbase, "focus-visible"), m, props)
 			}
 			if props, ok := asMap(node["disabled"]); ok {
-				renderRule(&b, vbase+":disabled, "+vbase+`[aria-disabled="true"]`, m, props)
+				renderRule(&b, stateSelector(m, vbase, "disabled"), m, props)
+			}
+			if props, ok := asMap(node["loading"]); ok {
+				renderRule(&b, stateSelector(m, vbase, "loading"), m, props)
 			}
 			states, _ := asMap(vnode["states"])
 			for _, state := range sortedKeys(states) {
@@ -448,7 +585,7 @@ func componentCSS(m *styles.Model, sel *selection) string {
 				if !ok {
 					continue
 				}
-				renderRule(&b, stateSelector(vbase, state), m, props)
+				renderRule(&b, stateSelector(m, vbase, state), m, props)
 			}
 		}
 		if parts, ok := asMap(node["parts"]); ok {
@@ -488,7 +625,7 @@ func componentCSS(m *styles.Model, sel *selection) string {
 					if !ok {
 						continue
 					}
-					renderRule(&b, stateSelectorList(partBase, state), m, props)
+					renderRule(&b, stateSelectorList(m, partBase, state), m, props)
 				}
 			}
 		}
@@ -518,11 +655,15 @@ func renderRule(b *strings.Builder, selector string, m *styles.Model, props map[
 		if !ok {
 			continue
 		}
-		cssProp := cssProperty(key)
-		if cssProp == "" {
+		if key == "line-clamp" {
+			fmt.Fprintf(b, "    display: -webkit-box;\n    -webkit-box-orient: vertical;\n    -webkit-line-clamp: %s;\n    overflow: hidden;\n", raw)
 			continue
 		}
-		fmt.Fprintf(b, "    %s: %s;\n", cssProp, cssValue(m, key, raw))
+		prop, declared := m.Doc.Vocabulary.Properties[key]
+		if !declared || strings.TrimSpace(prop.CSS) == "" {
+			continue
+		}
+		fmt.Fprintf(b, "    %s: %s;\n", prop.CSS, cssValue(m, prop, raw))
 		switch key {
 		case "border-top-width", "border-right-width", "border-bottom-width", "border-left-width":
 			fmt.Fprintf(b, "    border-%s-style: solid;\n", strings.TrimSuffix(strings.TrimPrefix(key, "border-"), "-width"))
@@ -533,78 +674,36 @@ func renderRule(b *strings.Builder, selector string, m *styles.Model, props map[
 	b.WriteString("  }\n")
 }
 
-func cssProperty(key string) string {
-	switch key {
-	case "background":
-		return "background-color"
-	case "foreground":
-		return "color"
-	case "radius":
-		return "border-radius"
-	case "padding-x":
-		return "padding-inline"
-	case "padding-y":
-		return "padding-block"
-	case "margin-x":
-		return "margin-inline"
-	case "margin-y":
-		return "margin-block"
-	case "shadow":
-		return "box-shadow"
-	case "grid-columns":
-		return "grid-template-columns"
+func renderResponsive(b *strings.Builder, selector string, raw any, m *styles.Model) {
+	resp, ok := asMap(raw)
+	if !ok {
+		return
 	}
-	return key
+	for _, breakpoint := range m.BreakpointOrder() {
+		props, ok := asMap(resp[breakpoint])
+		if !ok {
+			continue
+		}
+		value, ok := m.Values["primitives.breakpoint."+breakpoint]
+		if !ok {
+			continue
+		}
+		fmt.Fprintf(b, "  @media (min-width: %s) {\n", styles.CSSValue(value.Value))
+		var rule strings.Builder
+		renderRule(&rule, selector, m, props)
+		for _, line := range strings.Split(strings.TrimSuffix(rule.String(), "\n"), "\n") {
+			fmt.Fprintf(b, "  %s\n", line)
+		}
+		b.WriteString("  }\n")
+	}
 }
 
-func cssValue(m *styles.Model, prop, raw string) string {
+func cssValue(m *styles.Model, prop styles.Property, raw string) string {
 	if path, ok := styles.Ref(raw); ok {
 		return "var(" + styles.CSSVar(path) + ")"
 	}
-	switch prop {
-	case "transform":
-		switch raw {
-		case "translate-x-full":
-			return "translateX(100%)"
-		case "-translate-x-full":
-			return "translateX(-100%)"
-		case "translate-x-0":
-			return "translateX(0)"
-		case "translate-y-full":
-			return "translateY(100%)"
-		case "translate-y-0":
-			return "translateY(0)"
-		case "scale-95":
-			return "scale(.95)"
-		case "scale-100":
-			return "scale(1)"
-		}
-	case "animation":
-		switch raw {
-		case "spin":
-			return "ui-spin 1s linear infinite"
-		case "fade-in":
-			return "ui-fade-in 150ms ease-out"
-		case "slide-in-left":
-			return "ui-slide-in-left 200ms ease-out"
-		case "slide-in-right":
-			return "ui-slide-in-right 200ms ease-out"
-		case "slide-in-bottom":
-			return "ui-slide-in-bottom 200ms ease-out"
-		}
-	case "grid-columns":
-		switch raw {
-		case "auto":
-			return "repeat(auto-fit, minmax(var(--size-grid-min), 1fr))"
-		case "1":
-			return "repeat(1, minmax(0, 1fr))"
-		case "2":
-			return "repeat(2, minmax(0, 1fr))"
-		case "3":
-			return "repeat(3, minmax(0, 1fr))"
-		case "4":
-			return "repeat(4, minmax(0, 1fr))"
-		}
+	if value, ok := prop.Values[raw]; ok {
+		return value
 	}
 	return raw
 }
@@ -622,7 +721,7 @@ func scopeSelector(root, selector string) string {
 	return strings.Join(out, ", ")
 }
 
-func stateSelectorList(base, state string) string {
+func stateSelectorList(m *styles.Model, base, state string) string {
 	parts := strings.Split(base, ",")
 	out := make([]string, 0, len(parts))
 	for _, part := range parts {
@@ -630,33 +729,24 @@ func stateSelectorList(base, state string) string {
 		if part == "" {
 			continue
 		}
-		out = append(out, stateSelector(part, state))
+		out = append(out, stateSelector(m, part, state))
 	}
 	return strings.Join(out, ", ")
 }
 
-func stateSelector(base, state string) string {
-	switch state {
-	case "hover":
-		return base + ":hover"
-	case "active":
-		return base + ":active"
-	case "focus-visible":
-		return base + ":focus-visible"
-	case "disabled":
-		return base + ":disabled, " + base + `[aria-disabled="true"]`
-	case "selected":
-		return base + `[aria-selected="true"], ` + base + `[data-selected]`
-	case "invalid":
-		return base + `[aria-invalid="true"]`
-	case "loading":
-		return base + `[data-loading="true"]`
-	case "checked":
-		return base + ":checked, " + base + `[aria-checked="true"]`
-	case "open":
-		return base + `[data-state="open"]`
+func stateSelector(m *styles.Model, base, state string) string {
+	if node, ok := m.Doc.Vocabulary.States[state]; ok && strings.TrimSpace(node.Selector) != "" {
+		return strings.ReplaceAll(node.Selector, "{base}", base)
 	}
 	return base
+}
+
+func brandJSON(slot styles.BrandSlot) map[string]any {
+	stops := map[string]string{}
+	for _, stop := range styles.BrandRampStops {
+		stops[stop] = slot.Stops[stop]
+	}
+	return map[string]any{"on": slot.On, "stops": stops}
 }
 
 func themeJSON(m *styles.Model, sel *selection) string {
@@ -664,49 +754,74 @@ func themeJSON(m *styles.Model, sel *selection) string {
 		"$meta": map[string]any{
 			"id":            m.Doc.ID,
 			"default_theme": m.DefaultTheme,
+			"default_brand": m.DefaultBrand,
 			"generated_by":  "make gen-styles",
 			"source":        "contracts/_meta/_styles.yaml",
 		},
 	}
 	primitives := map[string]any{}
-	semantic := map[string]any{}
+	semantics := map[string]any{}
+	brandRoles := map[string]any{}
 	for _, path := range sortedPaths(m) {
-		if !sel.token(path) {
+		if !sel.value(path) {
 			continue
 		}
-		tok := m.Tokens[path]
-		entry := map[string]any{"type": tok.Type, "value": tok.Value}
-		if tok.Semantic {
-			semantic[path] = entry
-			continue
+		value := m.Values[path]
+		entry := map[string]any{"type": value.Type, "value": value.Value}
+		switch {
+		case strings.HasPrefix(path, "semantics."):
+			semantics[path] = entry
+		case strings.HasPrefix(path, "brand_roles."):
+			brandRoles[path] = entry
+		default:
+			primitives[path] = entry
 		}
-		primitives[path] = entry
 	}
 	payload["primitives"] = primitives
-	payload["semantic"] = semantic
+	payload["semantics"] = semantics
+	payload["brand_roles"] = brandRoles
+	brands := map[string]any{"default": m.DefaultBrand}
+	for _, name := range m.BrandNames {
+		brands[name] = map[string]any{
+			"primary":   brandJSON(m.Brands[name].Primary),
+			"secondary": brandJSON(m.Brands[name].Secondary),
+			"accent":    brandJSON(m.Brands[name].Accent),
+		}
+	}
+	payload["brands"] = brands
 	themes := map[string]any{}
 	for _, theme := range m.ThemesSorted() {
 		if !sel.theme(theme) {
 			continue
 		}
-		values := map[string]string{}
-		for _, path := range sortedPaths(m) {
-			if !strings.HasPrefix(path, "semantic.color.") || !sel.token(path) {
-				continue
+		resolved := map[string]any{}
+		for _, brand := range m.BrandNames {
+			values := map[string]string{}
+			for _, path := range sortedPaths(m) {
+				if (!strings.HasPrefix(path, "semantics.color.") && !strings.HasPrefix(path, "brand_roles.")) || !sel.value(path) {
+					continue
+				}
+				color, err := m.ColorFor(path, theme, brand)
+				if err != nil {
+					continue
+				}
+				values[path] = color
 			}
-			color, err := m.Color(path, theme)
-			if err != nil {
-				continue
-			}
-			values[path] = color
+			resolved[brand] = values
 		}
-		themes[theme] = values
+		themes[theme] = map[string]any{
+			"color_scheme": m.ColorSchemes[theme],
+			"brand_stops":  m.BrandStops[theme],
+			"brands":       resolved,
+		}
 	}
 	payload["themes"] = themes
 	payload["widgets"] = cleanWidgetMap(m.Doc.Widgets)
-	payload["texts"] = cleanRecipeMap(m.Doc.Texts)
-	payload["controls"] = cleanRecipeMap(m.Doc.Controls)
-	payload["renders"] = cleanRecipeMap(m.Doc.Renders)
+	payload["commons"] = map[string]any{
+		"texts":    cleanRecipeMap(m.Doc.Commons.Texts),
+		"controls": cleanRecipeMap(m.Doc.Commons.Controls),
+		"renders":  cleanRecipeMap(m.Doc.Commons.Renders),
+	}
 	payload["field_mapping"] = fieldMapping(m)
 	b, err := json.MarshalIndent(payload, "", "  ")
 	if err != nil {
@@ -730,21 +845,50 @@ func stylesMD(m *styles.Model, sel *selection) string {
 	var b strings.Builder
 	b.WriteString("# 样式契约\n\n")
 	b.WriteString("> 本文件由 `contracts/_meta/_styles.yaml` 全量生成；禁止手改。生成命令：`make gen-styles`。\n\n")
-	b.WriteString("**ID**: `meta.styles` · **默认主题**: `" + m.DefaultTheme + "`\n\n")
+	b.WriteString("**ID**: `meta.styles` · **默认主题**: `" + m.DefaultTheme + "` · **默认品牌**: `" + m.DefaultBrand + "`\n\n")
 	b.WriteString(m.Doc.Summary + "\n\n")
-	b.WriteString("## 1. 原始值（primitives）\n\n")
+	b.WriteString("## 1. 基础值（primitives）\n\n")
 	b.WriteString("| 路径 | 类型 | 值 |\n|---|---|---|\n")
 	for _, path := range sortedPaths(m) {
-		if !sel.token(path) {
+		if !sel.value(path) {
 			continue
 		}
-		tok := m.Tokens[path]
-		if tok.Semantic {
+		value := m.Values[path]
+		if value.Role {
 			continue
 		}
-		fmt.Fprintf(&b, "| `%s` | `%s` | `%s` |\n", path, tok.Type, mdEscape(styles.CSSValueForType(tok.Type, tok.Value)))
+		fmt.Fprintf(&b, "| `%s` | `%s` | `%s` |\n", path, value.Type, mdEscape(styles.CSSValueForType(value.Type, value.Value)))
 	}
-	b.WriteString("\n## 2. 语义角色（按主题）\n\n")
+	b.WriteString("\n## 2. 品牌配色方案（brands）\n\n")
+	b.WriteString("每个品牌提供 primary/secondary/accent 三组 50-950 档位；品牌角色通过 `{brand.<槽位>.<档位>}` 引用，运行时设置 `data-brand` 即可整体换色。`on` / `on-hover` / `on-active` 表示叠加在 solid/hover/active 背景上的文字色。\n\n")
+	b.WriteString("| 品牌 | 槽位 | on |")
+	for _, stop := range styles.BrandRampStops {
+		b.WriteString(" " + stop + " |")
+	}
+	b.WriteString("\n|---|---|---|")
+	for range styles.BrandRampStops {
+		b.WriteString("---|")
+	}
+	b.WriteString("\n")
+	slots := []struct {
+		name string
+		slot func(styles.Brand) styles.BrandSlot
+	}{
+		{"primary", func(brand styles.Brand) styles.BrandSlot { return brand.Primary }},
+		{"secondary", func(brand styles.Brand) styles.BrandSlot { return brand.Secondary }},
+		{"accent", func(brand styles.Brand) styles.BrandSlot { return brand.Accent }},
+	}
+	for _, name := range m.BrandNames {
+		for _, slot := range slots {
+			value := slot.slot(m.Brands[name])
+			fmt.Fprintf(&b, "| `%s` | `%s` | `%s` |", name, slot.name, value.On)
+			for _, stop := range styles.BrandRampStops {
+				fmt.Fprintf(&b, " `%s` |", value.Stops[stop])
+			}
+			b.WriteString("\n")
+		}
+	}
+	b.WriteString("\n## 3. 语义与品牌角色（按主题，默认品牌 `" + m.DefaultBrand + "`）\n\n")
 	b.WriteString("| 路径 | 类型 |")
 	for _, theme := range themes {
 		b.WriteString(" " + theme + " |")
@@ -755,25 +899,26 @@ func stylesMD(m *styles.Model, sel *selection) string {
 	}
 	b.WriteString("\n")
 	for _, path := range sortedPaths(m) {
-		if !sel.token(path) {
+		if !sel.value(path) {
 			continue
 		}
-		tok := m.Tokens[path]
-		if !tok.Semantic {
+		value := m.Values[path]
+		if !value.Role {
 			continue
 		}
-		fmt.Fprintf(&b, "| `%s` | `%s` |", path, tok.Type)
+		fmt.Fprintf(&b, "| `%s` | `%s` |", path, value.Type)
 		for _, theme := range themes {
-			resolved, err := m.Resolve(path, theme)
+			resolved, err := m.ResolveFor(path, theme, m.DefaultBrand)
 			if err != nil {
 				b.WriteString(" — |")
 				continue
 			}
-			fmt.Fprintf(&b, " `%s` |", mdEscape(styles.CSSValueForType(tok.Type, resolved)))
+			fmt.Fprintf(&b, " `%s` |", mdEscape(styles.CSSValueForType(value.Type, resolved)))
 		}
 		b.WriteString("\n")
 	}
-	b.WriteString("\n## 3. 对比度实测\n\n")
+	b.WriteString("\n## 4. 对比度实测\n\n")
+	b.WriteString("每个单元格是全部品牌中的最低值；checker 对每个主题×品牌组合分别校验。\n\n")
 	b.WriteString("| 名称 | 类型 | 最低要求 |")
 	for _, theme := range themes {
 		b.WriteString(" " + theme + " |")
@@ -790,7 +935,26 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		}
 		b.WriteString("\n")
 	}
-	b.WriteString("\n## 4. 组件配方\n\n")
+	b.WriteString("\n## 5. 配方属性词汇（vocabularies）\n\n")
+	b.WriteString("| 属性 | CSS | 约束 |\n|---|---|---|\n")
+	for _, name := range sortedPropertyKeys(m.Doc.Vocabulary.Properties) {
+		prop := m.Doc.Vocabulary.Properties[name]
+		rule := "引用"
+		if prop.Kind != "" && prop.Kind != "keyword" {
+			rule = "引用 " + prop.Kind
+		}
+		if len(prop.Keywords) > 0 {
+			rule = "关键字：" + strings.Join(prop.Keywords, " / ")
+		}
+		if len(prop.Values) > 0 {
+			rule = "取值：" + strings.Join(sortedStringKeys(prop.Values), " / ")
+		}
+		if prop.Text {
+			rule += "；可用于文本样式"
+		}
+		fmt.Fprintf(&b, "| `%s` | `%s` | %s |\n", name, prop.CSS, mdEscape(rule))
+	}
+	b.WriteString("\n## 6. 组件配方\n\n")
 	b.WriteString("| group | widget | 交互 | variants | sizes | required states | parts |\n|---|---|---|---|---|---|---|\n")
 	widgets := localRecipes(m, styles.SectionWidgets)
 	groupOf := map[string]string{}
@@ -814,7 +978,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		required := stringList(node["required_states"])
 		fmt.Fprintf(&b, "| `%s` | `%s` | %t | %s | %s | %s | %s |\n", groupOf[name], name, interactive, strings.Join(variants, ", "), strings.Join(sizes, ", "), strings.Join(required, ", "), strings.Join(parts, ", "))
 	}
-	b.WriteString("\n### 4.1 组件内部部件\n\n")
+	b.WriteString("\n### 6.1 组件内部部件\n\n")
 	b.WriteString("| widget | part | selector |\n|---|---|---|\n")
 	for _, name := range sortedKeys(widgets) {
 		if strings.HasPrefix(name, "$") || !sel.widget(name) {
@@ -837,17 +1001,17 @@ func stylesMD(m *styles.Model, sel *selection) string {
 			fmt.Fprintf(&b, "| `%s` | `%s` | `%s` |\n", name, part, mdEscape(selector))
 		}
 	}
-	b.WriteString("\n## 5. 输入控件映射\n\n")
+	b.WriteString("\n## 7. 输入控件映射\n\n")
 	b.WriteString("| `ui.fields[].widget` | control |\n|---|---|\n")
 	mapping := fieldMapping(m)
 	for _, widget := range sortedStringKeys(mapping) {
 		control := mapping[widget]
-		if control != "none" && !sel.control(strings.TrimPrefix(control, "control.")) {
+		if control != "none" && !sel.control(strings.TrimPrefix(control, "commons.controls.")) {
 			continue
 		}
 		fmt.Fprintf(&b, "| `%s` | `%s` |\n", widget, control)
 	}
-	b.WriteString("\n## 6. 字段渲染\n\n")
+	b.WriteString("\n## 8. 字段渲染\n\n")
 	b.WriteString("| `ui.fields[].render` | 属性 |\n|---|---|\n")
 	renders := localRecipes(m, styles.SectionRenders)
 	for _, name := range sortedKeys(renders) {
@@ -861,7 +1025,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		base, _ := asMap(node["base"])
 		fmt.Fprintf(&b, "| `%s` | %s |\n", name, mdEscape(renderProps(base)))
 	}
-	b.WriteString("\n## 7. 文本样式\n\n")
+	b.WriteString("\n## 9. 文本样式\n\n")
 	b.WriteString("| 名称 | 属性 |\n|---|---|\n")
 	textStyles := localRecipes(m, styles.SectionTexts)
 	for _, name := range sortedKeys(textStyles) {
@@ -881,7 +1045,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		}
 		fmt.Fprintf(&b, "| `%s` | %s |\n", name, mdEscape(strings.Join(parts, "; ")))
 	}
-	b.WriteString("\n## 8. 无障碍\n\n")
+	b.WriteString("\n## 10. 无障碍\n\n")
 	if a11y, ok := asMap(m.Doc.A11y); ok {
 		fmt.Fprintf(&b, "- 目标尺寸：`%s`\n", a11y["target_size"])
 		if focus, ok := asMap(a11y["focus"]); ok {
@@ -891,8 +1055,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 			fmt.Fprintf(&b, "- 动效：respect_reduced_motion=%v，reduced_duration=`%s`\n", motion["respect_reduced_motion"], motion["reduced_duration"])
 		}
 	}
-	b.WriteString("\n")
-	b.WriteString("\n## 9. 参考来源\n\n")
+	b.WriteString("\n\n## 11. 参考来源\n\n")
 	for _, source := range m.Doc.Sources {
 		b.WriteString("- " + source + "\n")
 	}
@@ -922,14 +1085,24 @@ func contrastRows(m *styles.Model, themes []string) []contrastRow {
 		fg, _ := styles.Ref(node["foreground"])
 		bg, _ := styles.Ref(node["background"])
 		row := contrastRow{Name: name, Kind: kind, Min: min}
+		brands := m.BrandNames
+		if len(brands) == 0 {
+			brands = []string{""}
+		}
 		for _, theme := range themes {
 			ratio := 0.0
 			if fg != "" && bg != "" {
-				if fgColor, err := m.Color(fg, theme); err == nil {
-					if bgColor, err := m.Color(bg, theme); err == nil {
+				for index, brand := range brands {
+					current := 0.0
+					fgColor, fgErr := m.ColorFor(fg, theme, brand)
+					bgColor, bgErr := m.ColorFor(bg, theme, brand)
+					if fgErr == nil && bgErr == nil {
 						if r, err := styles.ContrastRatio(fgColor, bgColor); err == nil {
-							ratio = r
+							current = r
 						}
+					}
+					if index == 0 || current < ratio {
+						ratio = current
 					}
 				}
 			}
@@ -1021,24 +1194,33 @@ func previewHTML(m *styles.Model, sel *selection) string {
 		}
 	}
 	var b strings.Builder
-	b.WriteString("<!doctype html>\n<html lang=\"zh-CN\" data-theme=\"" + htmlEscape(m.DefaultTheme) + "\">\n<head>\n")
+	b.WriteString("<!doctype html>\n<html lang=\"zh-CN\" data-theme=\"" + htmlEscape(m.DefaultTheme) + "\" data-brand=\"" + htmlEscape(m.DefaultBrand) + "\">\n<head>\n")
 	b.WriteString("<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 	b.WriteString("<title>样式契约预览 · " + htmlEscape(m.Doc.Summary) + "</title>\n<style>\n")
 	b.WriteString(previewCSS(m, sel))
 	b.WriteString("</style>\n</head>\n<body>\n")
 	b.WriteString("<header class=\"preview-bar\"><div><strong>样式契约预览</strong><span class=\"ui-text-caption\"> 由 _meta/_styles.yaml 生成</span></div>")
-	b.WriteString("<button class=\"ui-button ui-button--secondary ui-button--sm\" id=\"theme-toggle\" type=\"button\">主题：" + htmlEscape(m.DefaultTheme) + "</button></header>\n")
+	b.WriteString("<div class=\"row\"><button class=\"ui-button ui-button--secondary ui-button--sm\" id=\"theme-toggle\" type=\"button\">主题：" + htmlEscape(m.DefaultTheme) + "</button><label class=\"ui-field ui-field--inline\"><span class=\"ui-text-label\">品牌</span><select class=\"ui-select\" id=\"brand-select\">")
+	for _, brand := range m.BrandNames {
+		selected := ""
+		if brand == m.DefaultBrand {
+			selected = " selected"
+		}
+		fmt.Fprintf(&b, "<option value=\"%s\"%s>%s</option>", htmlEscape(brand), selected, htmlEscape(brand))
+	}
+	b.WriteString("</select></label></div></header>\n")
 	b.WriteString("<main class=\"ui-page preview-main\">\n")
 	b.WriteString("<section class=\"preview-section\"><h1 class=\"ui-text-display\">Design styles</h1>")
-	b.WriteString("<p class=\"ui-text-body-sm\" style=\"color: var(--color-text-muted); max-width: 60ch;\">这一页由样式契约生成：颜色、排版、按钮、输入、表格、反馈、动效与无障碍要求都来自同一份令牌与配方。页面本身不写样式。</p></section>\n")
+	b.WriteString("<p class=\"ui-text-body-sm\" style=\"color: var(--color-text-muted); max-width: 60ch;\">这一页由样式契约生成：颜色、排版、按钮、输入、表格、反馈、动效与无障碍要求都来自同一份基础值、品牌配色与配方。页面本身不写样式。</p></section>\n")
 
 	// Colors.
 	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">语义颜色</h2><div class=\"swatch-grid\">\n")
 	for _, path := range sortedPaths(m) {
-		if !strings.HasPrefix(path, "semantic.color.") || strings.HasSuffix(path, "transparent") {
+		value := m.Values[path]
+		if !value.Role || strings.HasSuffix(path, "transparent") {
 			continue
 		}
-		label := strings.TrimPrefix(path, "semantic.color.")
+		label := strings.TrimPrefix(strings.TrimPrefix(path, "semantics.color."), "brand_roles.")
 		fmt.Fprintf(&b, "<div class=\"swatch\"><span class=\"swatch-chip\" style=\"background: var(%s)\"></span><code>%s</code></div>\n", styles.CSSVar(path), htmlEscape(label))
 	}
 	b.WriteString("</div></section>\n")
@@ -1200,7 +1382,7 @@ func previewHTML(m *styles.Model, sel *selection) string {
 	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 280px;\"><h3 class=\"ui-text-heading-3\">通知设置</h3><form class=\"ui-form ui-form--default\" style=\"margin-top: var(--spacing-4);\"><label class=\"ui-field ui-field--inline\"><input class=\"ui-checkbox\" type=\"checkbox\" checked><span class=\"ui-text-label\">邮件通知</span></label><label class=\"ui-field ui-field--inline\"><input class=\"ui-checkbox\" type=\"checkbox\"><span class=\"ui-text-label\">桌面通知</span></label><label class=\"ui-field ui-field--default\"><span class=\"ui-text-label\">语言</span><select class=\"ui-select\"><option>简体中文</option><option>English</option></select></label><button class=\"ui-button ui-button--primary ui-button--md\" type=\"button\">保存设置</button></form></div>\n")
 	b.WriteString("</div></section>\n")
 
-	// Dashboard prototype: metric cards using semantic colors and text styles.
+	// Dashboard prototype: metric cards using color roles and text styles.
 	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">数据概览</h2><div class=\"row\" style=\"align-items: stretch;\">")
 	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">本月新增</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--spacing-2);\">1,284</strong><span class=\"ui-render-badge\" style=\"margin-top: var(--spacing-2);\">+12%</span></div>\n")
 	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 220px;\"><span class=\"ui-text-caption\" style=\"color: var(--color-text-muted);\">活跃账号</span><strong class=\"ui-text-display\" style=\"display: block; margin-top: var(--spacing-2);\">8,921</strong><span class=\"ui-render-badge\" style=\"margin-top: var(--spacing-2);\">+4.6%</span></div>\n")
@@ -1216,7 +1398,7 @@ func previewHTML(m *styles.Model, sel *selection) string {
 	b.WriteString("</div></section>\n")
 
 	// Contrast.
-	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">无障碍对比度</h2><table class=\"ui-table ui-table--compact\"><thead><tr><th>名称</th><th>类型</th><th>最低要求</th>")
+	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">无障碍对比度</h2><p class=\"ui-text-caption\">每列取全部品牌中的最低值；checker 对每个主题×品牌组合分别校验。</p><table class=\"ui-table ui-table--compact\"><thead><tr><th>名称</th><th>类型</th><th>最低要求</th>")
 	for _, theme := range themes {
 		b.WriteString("<th>" + htmlEscape(theme) + "</th>")
 	}
@@ -1237,53 +1419,15 @@ func previewHTML(m *styles.Model, sel *selection) string {
 		}
 		fmt.Fprintf(&b, "%q", theme)
 	}
-	b.WriteString("];\nvar toggle = document.getElementById('theme-toggle');\nvar index = themes.indexOf(document.documentElement.dataset.theme);\nif (index < 0) index = 0;\ntoggle.addEventListener('click', function () {\n  index = (index + 1) % themes.length;\n  var theme = themes[index];\n  document.documentElement.dataset.theme = theme;\n  toggle.textContent = '主题：' + theme;\n});\n</script>\n</body>\n</html>\n")
+	b.WriteString("];\nvar toggle = document.getElementById('theme-toggle');\nvar index = themes.indexOf(document.documentElement.dataset.theme);\nif (index < 0) index = 0;\ntoggle.addEventListener('click', function () {\n  index = (index + 1) % themes.length;\n  var theme = themes[index];\n  document.documentElement.dataset.theme = theme;\n  toggle.textContent = '主题：' + theme;\n});\nvar brandSelect = document.getElementById('brand-select');\nif (brandSelect) {\n  brandSelect.addEventListener('change', function () {\n    document.documentElement.dataset.brand = brandSelect.value;\n  });\n}\n</script>\n</body>\n</html>\n")
 	return b.String()
 }
 
 func previewCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
 	b.WriteString("/* 预览内联样式：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成。 */\n")
-	b.WriteString(":root {\n")
-	for _, path := range sortedPaths(m) {
-		if !sel.token(path) {
-			continue
-		}
-		tok := m.Tokens[path]
-		value := tok.Value
-		if tok.Semantic {
-			resolved, err := m.Resolve(path, "")
-			if err != nil {
-				continue
-			}
-			value = resolved
-		}
-		fmt.Fprintf(&b, "  %s: %s;\n", styles.CSSVar(path), styles.CSSValueForType(tok.Type, value))
-	}
-	b.WriteString("}\n\n")
-	for _, theme := range m.ThemesSorted() {
-		if theme == m.DefaultTheme || !sel.theme(theme) {
-			continue
-		}
-		fmt.Fprintf(&b, "[data-theme=%q] {\n", theme)
-		paths := make([]string, 0, len(m.Overrides[theme]))
-		for path := range m.Overrides[theme] {
-			if !sel.token(path) {
-				continue
-			}
-			paths = append(paths, path)
-		}
-		sort.Strings(paths)
-		for _, path := range paths {
-			color, err := m.Color(path, theme)
-			if err != nil {
-				continue
-			}
-			fmt.Fprintf(&b, "  %s: %s;\n", styles.CSSVar(path), color)
-		}
-		b.WriteString("}\n\n")
-	}
-	b.WriteString(baseCSS())
+	b.WriteString(variablesCSS(m, sel, false))
+	b.WriteString(baseCSS(m.ColorSchemes[m.DefaultTheme]))
 	b.WriteString(componentCSS(m, sel))
 	b.WriteString(`
 .preview-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-4); padding: var(--spacing-3) var(--spacing-page-x); border-bottom: var(--border-width-1) solid var(--color-border-default); background: var(--color-surface-default); position: sticky; top: 0; z-index: var(--z-sticky); }

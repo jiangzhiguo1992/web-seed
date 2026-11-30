@@ -18,11 +18,11 @@
 - 通用配方（text/control/render）和 widget 专属配方混在一张大表里，阅读时需要靠前缀区分；
 - widget 配方是扁平字母序，和 `_widgets.yaml` 的 `groups` 分类完全脱节；
 - `_widgets.groups` 与 `_styles` 的 widget 集合没有结构上的对应关系，容易出现单边悬空；
-- `control.*.applies_to` 已经足够表达字段映射，不需要额外的 `field_styles`。
+- `commons.controls.*.applies_to` 已经足够表达字段映射，不需要额外的 `field_styles`。
 
-## 决策 1：拆成四个顶层区域
+## 决策 1：widgets 与 commons 分离
 
-`_styles.yaml` 现在按用途分四个顶层区域：
+`_styles.yaml` 现在按用途分区：`primitives` / `semantics` / `brands` / `themes` / `vocabularies` 是基础值与约束层，配方分为 `widgets` 与 `commons`：
 
 ```yaml
 widgets:
@@ -32,16 +32,17 @@ widgets:
     section: {...}
     grid: {...}
   ...
-texts:
-  display: {...}
-  body: {...}
-controls:
-  input:
-    applies_to: [...]
-    ...
-renders:
-  text: {...}
-  badge: {...}
+commons:
+  texts:
+    display: {...}
+    body: {...}
+  controls:
+    input:
+      applies_to: [...]
+      ...
+  renders:
+    text: {...}
+    badge: {...}
 ```
 
 拆分标准是**归属**：
@@ -49,11 +50,11 @@ renders:
 | 区域 | 归属 | 是否通用 |
 |---|---|---|
 | `widgets` | 某个 widget 的完整视觉配方 | 否，必须与 `_widgets` 一一对应 |
-| `texts` | 文本排版 | 是，被多个 widget 共享 |
-| `controls` | 输入控件视觉 | 是，被 form/field 等共享 |
-| `renders` | 字段展示模式 | 是，被 table/detail/field 共享 |
+| `commons.texts` | 文本排版 | 是，被多个 widget 共享 |
+| `commons.controls` | 输入控件视觉 | 是，被 form/field 等共享 |
+| `commons.renders` | 字段展示模式 | 是，被 table/detail/field 共享 |
 
-`themes`、`a11y`、`semantic`、`primitives` 保持独立：它们不是组件配方，前两者是全局约束，后两者是令牌层。
+`themes`、`brands`、`semantics`、`primitives`、`vocabularies`、`a11y`、`commons` 保持独立：它们不是组件配方；前四者是值/品牌/主题层，`vocabularies` 是属性词汇，`a11y` 是全局约束。
 
 ## 决策 2：`widgets` 分组必须与 `_widgets` 一致
 
@@ -103,33 +104,33 @@ widgets:
 ```yaml
 styles:
   recipe: widgets.table
-  texts: [ texts.body-sm, texts.caption ]
+  texts: [ commons.texts.body-sm, commons.texts.caption ]
   field:
-    controls: [ controls.input, controls.select ]
-    renders: [ renders.text, renders.badge ]
+    controls: [ commons.controls.input, commons.controls.select ]
+    renders: [ commons.renders.text, commons.renders.badge ]
 ```
 
 checker 校验：
 
 - `styles.recipe` 必须是 `widgets.<当前 widget 名>`；
-- `texts` 必须是 `texts.*`；
-- `field.controls` 必须是 `controls.*`；
-- `field.renders` 必须是 `renders.*`；
+- `texts` 必须是 `commons.texts.*`；
+- `field.controls` 必须是 `commons.controls.*`；
+- `field.renders` 必须是 `commons.renders.*`；
 - 同一 widget 内引用不得重复，跨 widget 共享允许；
-- `widgets`/`texts`/`controls`/`renders` 必须被至少一个 widget 引用，不能悬空。
+- `widgets` 与 `commons` 各配方必须被至少一个 widget 引用，不能悬空。
 
 ## 影响
 
-- `_styles.yaml` 顶层：`widgets`、`texts`、`controls`、`renders`、`themes`、`a11y`。
+- `_styles.yaml` 顶层：`primitives`、`semantics`、`brands`、`themes`、`vocabularies`、`widgets`、`commons`、`a11y`。
 - `_widgets.yaml` 的 `styles` 引用改为完整区域 ID；`styles.texts` 取代旧的 `styles.text_styles`。
 - checker 增加 `widgets` 分组与成员的双向对账；其余区域做引用存在性与全覆盖检查。
 - `gen_styles` 按区域生成 class：
   - `widgets.*` → `.ui-*`
-  - `controls.*` → `.ui-*`
-  - `renders.*` → `.ui-render-*`
-  - `texts.*` → `.ui-text-*`
-- `design-tokens.json` 输出 `widgets`（分组）、`texts`、`controls`、`renders` 与派生的 `field_mapping`。
-- 仓内只有 `apps/web/admin/src/style.css` 导入 `theme.css`；`design-tokens.json` 没有仓内消费者，结构变化不影响仓内构建。
+  - `commons.controls.*` → `.ui-*`
+  - `commons.renders.*` → `.ui-render-*`
+  - `commons.texts.*` → `.ui-text-*`
+- `design-system.json` 输出 `primitives`、`semantics`、`brands`、`brand_roles`、`themes`（每个主题×品牌的解析值）、`widgets`（分组）、`commons` 与派生的 `field_mapping`。
+- 仓内只有 `apps/web/admin/src/style.css` 导入 `theme.css`；`design-system.json` 没有仓内消费者，结构变化不影响仓内构建。
 
 ## 备选评审
 
@@ -143,9 +144,9 @@ checker 校验：
 
 ### 保留 `field_styles.mapping`
 
-否决：`controls.*.applies_to` 已经表达同一映射，额外字段只会造成双写；`hidden` 用隐式 `none` 比伪造控件更干净。
+否决：`commons.controls.*.applies_to` 已经表达同一映射，额外字段只会造成双写；`hidden` 用隐式 `none` 比伪造控件更干净。
 
 ## 未决问题
 
-- `texts`/`controls`/`renders` 是否还需要更细的子分组？当前数量分别是 10/9/9，扁平键已经足够。
+- `commons.texts`/`commons.controls`/`commons.renders` 是否还需要更细的子分组？当前数量分别是 10/9/9，扁平键已经足够。
 - `texts`/`controls`/`renders` 内部是否也要固定顺序？当前不强制，键为扁平映射，顺序不影响语义。

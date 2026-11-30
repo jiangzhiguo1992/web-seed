@@ -2,302 +2,351 @@
 
 > 本文件由 `contracts/_meta/_styles.yaml` 全量生成；禁止手改。生成命令：`make gen-styles`。
 
-**ID**: `meta.styles` · **默认主题**: `light`
+**ID**: `meta.styles` · **默认主题**: `light` · **默认品牌**: `blue`
 
-前端设计样式契约：原始值（primitive tokens）、语义角色、主题、组件配方、输入控件与无障碍约束。
+前端设计样式契约：基础值（primitives）、语义颜色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、组件配方与可计算的无障碍约束。
 
-## 1. 原始值（primitives）
+## 1. 基础值（primitives）
 
 | 路径 | 类型 | 值 |
 |---|---|---|
-| `border.style.dashed` | `strokeStyle` | `dashed` |
-| `border.style.solid` | `strokeStyle` | `solid` |
-| `border.width.0` | `dimension` | `0px` |
-| `border.width.1` | `dimension` | `1px` |
-| `border.width.2` | `dimension` | `2px` |
-| `border.width.4` | `dimension` | `4px` |
-| `breakpoint.2xl` | `dimension` | `1536px` |
-| `breakpoint.lg` | `dimension` | `1024px` |
-| `breakpoint.md` | `dimension` | `768px` |
-| `breakpoint.sm` | `dimension` | `640px` |
-| `breakpoint.xl` | `dimension` | `1280px` |
-| `color.amber.100` | `color` | `#fef3c7` |
-| `color.amber.200` | `color` | `#fde68a` |
-| `color.amber.300` | `color` | `#fcd34d` |
-| `color.amber.400` | `color` | `#fbbf24` |
-| `color.amber.50` | `color` | `#fffbeb` |
-| `color.amber.500` | `color` | `#f59e0b` |
-| `color.amber.600` | `color` | `#d97706` |
-| `color.amber.700` | `color` | `#b45309` |
-| `color.amber.800` | `color` | `#92400e` |
-| `color.amber.900` | `color` | `#78350f` |
-| `color.amber.950` | `color` | `#451a03` |
-| `color.brand.100` | `color` | `#dbeafe` |
-| `color.brand.200` | `color` | `#bfdbfe` |
-| `color.brand.300` | `color` | `#93c5fd` |
-| `color.brand.400` | `color` | `#60a5fa` |
-| `color.brand.50` | `color` | `#eff6ff` |
-| `color.brand.500` | `color` | `#3b82f6` |
-| `color.brand.600` | `color` | `#2563eb` |
-| `color.brand.700` | `color` | `#1d4ed8` |
-| `color.brand.800` | `color` | `#1e40af` |
-| `color.brand.900` | `color` | `#1e3a8a` |
-| `color.brand.950` | `color` | `#172554` |
-| `color.cyan.400` | `color` | `#22d3ee` |
-| `color.cyan.600` | `color` | `#0891b2` |
-| `color.gray.400` | `color` | `#9ca3af` |
-| `color.gray.600` | `color` | `#4b5563` |
-| `color.green.100` | `color` | `#dcfce7` |
-| `color.green.200` | `color` | `#bbf7d0` |
-| `color.green.300` | `color` | `#86efac` |
-| `color.green.400` | `color` | `#4ade80` |
-| `color.green.50` | `color` | `#f0fdf4` |
-| `color.green.500` | `color` | `#22c55e` |
-| `color.green.600` | `color` | `#16a34a` |
-| `color.green.700` | `color` | `#15803d` |
-| `color.green.800` | `color` | `#166534` |
-| `color.green.900` | `color` | `#14532d` |
-| `color.green.950` | `color` | `#052e16` |
-| `color.neutral.0` | `color` | `#ffffff` |
-| `color.neutral.100` | `color` | `#f1f5f9` |
-| `color.neutral.200` | `color` | `#e2e8f0` |
-| `color.neutral.300` | `color` | `#cbd5e1` |
-| `color.neutral.400` | `color` | `#94a3b8` |
-| `color.neutral.50` | `color` | `#f8fafc` |
-| `color.neutral.500` | `color` | `#64748b` |
-| `color.neutral.600` | `color` | `#475569` |
-| `color.neutral.700` | `color` | `#334155` |
-| `color.neutral.800` | `color` | `#1e293b` |
-| `color.neutral.900` | `color` | `#0f172a` |
-| `color.neutral.950` | `color` | `#020617` |
-| `color.pink.400` | `color` | `#f472b6` |
-| `color.pink.600` | `color` | `#db2777` |
-| `color.red.100` | `color` | `#fee2e2` |
-| `color.red.200` | `color` | `#fecaca` |
-| `color.red.300` | `color` | `#fca5a5` |
-| `color.red.400` | `color` | `#f87171` |
-| `color.red.50` | `color` | `#fef2f2` |
-| `color.red.500` | `color` | `#ef4444` |
-| `color.red.600` | `color` | `#dc2626` |
-| `color.red.700` | `color` | `#b91c1c` |
-| `color.red.800` | `color` | `#991b1b` |
-| `color.red.900` | `color` | `#7f1d1d` |
-| `color.red.950` | `color` | `#450a0a` |
-| `color.scrim` | `color` | `#000000cc` |
-| `color.sky.100` | `color` | `#e0f2fe` |
-| `color.sky.200` | `color` | `#bae6fd` |
-| `color.sky.300` | `color` | `#7dd3fc` |
-| `color.sky.400` | `color` | `#38bdf8` |
-| `color.sky.50` | `color` | `#f0f9ff` |
-| `color.sky.500` | `color` | `#0ea5e9` |
-| `color.sky.600` | `color` | `#0284c7` |
-| `color.sky.700` | `color` | `#0369a1` |
-| `color.sky.800` | `color` | `#075985` |
-| `color.sky.900` | `color` | `#0c4a6e` |
-| `color.sky.950` | `color` | `#082f49` |
-| `color.transparent` | `color` | `#00000000` |
-| `color.violet.400` | `color` | `#a78bfa` |
-| `color.violet.600` | `color` | `#7c3aed` |
-| `focus.offset` | `dimension` | `2px` |
-| `focus.width` | `dimension` | `2px` |
-| `font.family.mono` | `fontFamily` | `"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` |
-| `font.family.sans` | `fontFamily` | `Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif` |
-| `font.leading.loose` | `number` | `2` |
-| `font.leading.none` | `number` | `1` |
-| `font.leading.normal` | `number` | `1.5` |
-| `font.leading.relaxed` | `number` | `1.625` |
-| `font.leading.snug` | `number` | `1.375` |
-| `font.leading.tight` | `number` | `1.25` |
-| `font.size.2xl` | `dimension` | `1.5rem` |
-| `font.size.3xl` | `dimension` | `1.875rem` |
-| `font.size.4xl` | `dimension` | `2.25rem` |
-| `font.size.5xl` | `dimension` | `3rem` |
-| `font.size.base` | `dimension` | `1rem` |
-| `font.size.lg` | `dimension` | `1.125rem` |
-| `font.size.sm` | `dimension` | `0.875rem` |
-| `font.size.xl` | `dimension` | `1.25rem` |
-| `font.size.xs` | `dimension` | `0.75rem` |
-| `font.tracking.normal` | `dimension` | `0em` |
-| `font.tracking.tight` | `dimension` | `-0.025em` |
-| `font.tracking.wide` | `dimension` | `0.025em` |
-| `font.weight.bold` | `fontWeight` | `700` |
-| `font.weight.medium` | `fontWeight` | `500` |
-| `font.weight.regular` | `fontWeight` | `400` |
-| `font.weight.semibold` | `fontWeight` | `600` |
-| `motion.duration.base` | `duration` | `150ms` |
-| `motion.duration.fast` | `duration` | `100ms` |
-| `motion.duration.instant` | `duration` | `0ms` |
-| `motion.duration.moderate` | `duration` | `200ms` |
-| `motion.duration.slow` | `duration` | `300ms` |
-| `motion.duration.slower` | `duration` | `400ms` |
-| `motion.easing.accelerate` | `cubicBezier` | `cubic-bezier(0.4, 0, 1, 1)` |
-| `motion.easing.decelerate` | `cubicBezier` | `cubic-bezier(0, 0, 0.2, 1)` |
-| `motion.easing.emphasized` | `cubicBezier` | `cubic-bezier(0.05, 0.7, 0.1, 1)` |
-| `motion.easing.linear` | `cubicBezier` | `cubic-bezier(0, 0, 1, 1)` |
-| `motion.easing.standard` | `cubicBezier` | `cubic-bezier(0.2, 0, 0, 1)` |
-| `opacity.disabled` | `number` | `0.5` |
-| `opacity.ghost` | `number` | `0.4` |
-| `opacity.loading` | `number` | `0.6` |
-| `opacity.muted` | `number` | `0.6` |
-| `opacity.overlay` | `number` | `0.5` |
-| `radius.2xl` | `dimension` | `16px` |
-| `radius.badge` | `dimension` | `9999px` |
-| `radius.card` | `dimension` | `12px` |
-| `radius.control` | `dimension` | `8px` |
-| `radius.dialog` | `dimension` | `16px` |
-| `radius.full` | `dimension` | `9999px` |
-| `radius.input` | `dimension` | `8px` |
-| `radius.lg` | `dimension` | `8px` |
-| `radius.md` | `dimension` | `6px` |
-| `radius.none` | `dimension` | `0px` |
-| `radius.sm` | `dimension` | `4px` |
-| `radius.xl` | `dimension` | `12px` |
-| `radius.xs` | `dimension` | `2px` |
-| `shadow.lg` | `shadow` | `0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)` |
-| `shadow.md` | `shadow` | `0 4px 6px -1px rgb(0 0 0 / 0.10), 0 2px 4px -2px rgb(0 0 0 / 0.10)` |
-| `shadow.sm` | `shadow` | `0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10)` |
-| `shadow.xl` | `shadow` | `0 20px 25px -5px rgb(0 0 0 / 0.10), 0 8px 10px -6px rgb(0 0 0 / 0.10)` |
-| `shadow.xs` | `shadow` | `0 1px 2px 0 rgb(0 0 0 / 0.05)` |
-| `size.avatar.lg` | `dimension` | `40px` |
-| `size.avatar.md` | `dimension` | `32px` |
-| `size.avatar.sm` | `dimension` | `24px` |
-| `size.chart.height` | `dimension` | `320px` |
-| `size.container.dialog` | `dimension` | `560px` |
-| `size.container.form` | `dimension` | `480px` |
-| `size.container.page` | `dimension` | `1200px` |
-| `size.container.toast` | `dimension` | `360px` |
-| `size.container.wide` | `dimension` | `1440px` |
-| `size.control.lg` | `dimension` | `40px` |
-| `size.control.md` | `dimension` | `32px` |
-| `size.control.sm` | `dimension` | `28px` |
-| `size.control.xl` | `dimension` | `48px` |
-| `size.control.xs` | `dimension` | `24px` |
-| `size.full` | `dimension` | `100%` |
-| `size.grid.min` | `dimension` | `160px` |
-| `size.icon.lg` | `dimension` | `24px` |
-| `size.icon.md` | `dimension` | `20px` |
-| `size.icon.sm` | `dimension` | `16px` |
-| `size.row.lg` | `dimension` | `48px` |
-| `size.row.md` | `dimension` | `40px` |
-| `size.row.sm` | `dimension` | `32px` |
-| `size.sidebar` | `dimension` | `240px` |
-| `size.skeleton.block` | `dimension` | `96px` |
-| `size.skeleton.button` | `dimension` | `96px` |
-| `size.skeleton.row` | `dimension` | `40px` |
-| `size.target.min` | `dimension` | `24px` |
-| `size.textarea.min` | `dimension` | `96px` |
-| `size.topbar` | `dimension` | `56px` |
-| `space.0` | `dimension` | `0px` |
-| `space.1` | `dimension` | `4px` |
-| `space.10` | `dimension` | `40px` |
-| `space.12` | `dimension` | `48px` |
-| `space.16` | `dimension` | `64px` |
-| `space.2` | `dimension` | `8px` |
-| `space.20` | `dimension` | `80px` |
-| `space.24` | `dimension` | `96px` |
-| `space.3` | `dimension` | `12px` |
-| `space.4` | `dimension` | `16px` |
-| `space.5` | `dimension` | `20px` |
-| `space.6` | `dimension` | `24px` |
-| `space.8` | `dimension` | `32px` |
-| `space.card` | `dimension` | `16px` |
-| `space.field-gap` | `dimension` | `6px` |
-| `space.form-gap` | `dimension` | `16px` |
-| `space.inline` | `dimension` | `8px` |
-| `space.page-x` | `dimension` | `24px` |
-| `space.page-y` | `dimension` | `24px` |
-| `space.section` | `dimension` | `32px` |
-| `space.stack-md` | `dimension` | `16px` |
-| `space.stack-sm` | `dimension` | `8px` |
-| `z.base` | `number` | `0` |
-| `z.dropdown` | `number` | `1000` |
-| `z.modal` | `number` | `1300` |
-| `z.overlay` | `number` | `1200` |
-| `z.popover` | `number` | `1400` |
-| `z.sticky` | `number` | `1100` |
-| `z.toast` | `number` | `1500` |
-| `z.tooltip` | `number` | `1600` |
+| `primitives.border.style.dashed` | `strokeStyle` | `dashed` |
+| `primitives.border.style.solid` | `strokeStyle` | `solid` |
+| `primitives.border.width.0` | `dimension` | `0px` |
+| `primitives.border.width.1` | `dimension` | `1px` |
+| `primitives.border.width.2` | `dimension` | `2px` |
+| `primitives.border.width.4` | `dimension` | `4px` |
+| `primitives.breakpoint.2xl` | `dimension` | `1536px` |
+| `primitives.breakpoint.lg` | `dimension` | `1024px` |
+| `primitives.breakpoint.md` | `dimension` | `768px` |
+| `primitives.breakpoint.sm` | `dimension` | `640px` |
+| `primitives.breakpoint.xl` | `dimension` | `1280px` |
+| `primitives.color.amber.100` | `color` | `#fef3c7` |
+| `primitives.color.amber.200` | `color` | `#fde68a` |
+| `primitives.color.amber.300` | `color` | `#fcd34d` |
+| `primitives.color.amber.400` | `color` | `#fbbf24` |
+| `primitives.color.amber.50` | `color` | `#fffbeb` |
+| `primitives.color.amber.500` | `color` | `#f59e0b` |
+| `primitives.color.amber.600` | `color` | `#d97706` |
+| `primitives.color.amber.700` | `color` | `#b45309` |
+| `primitives.color.amber.800` | `color` | `#92400e` |
+| `primitives.color.amber.900` | `color` | `#78350f` |
+| `primitives.color.amber.950` | `color` | `#451a03` |
+| `primitives.color.chart.cyan.400` | `color` | `#22d3ee` |
+| `primitives.color.chart.cyan.600` | `color` | `#0891b2` |
+| `primitives.color.chart.gray.400` | `color` | `#9ca3af` |
+| `primitives.color.chart.gray.600` | `color` | `#4b5563` |
+| `primitives.color.chart.green.400` | `color` | `#4ade80` |
+| `primitives.color.chart.green.600` | `color` | `#16a34a` |
+| `primitives.color.chart.pink.400` | `color` | `#f472b6` |
+| `primitives.color.chart.pink.600` | `color` | `#db2777` |
+| `primitives.color.chart.violet.400` | `color` | `#a78bfa` |
+| `primitives.color.chart.violet.600` | `color` | `#7c3aed` |
+| `primitives.color.green.100` | `color` | `#dcfce7` |
+| `primitives.color.green.200` | `color` | `#bbf7d0` |
+| `primitives.color.green.300` | `color` | `#86efac` |
+| `primitives.color.green.400` | `color` | `#4ade80` |
+| `primitives.color.green.50` | `color` | `#f0fdf4` |
+| `primitives.color.green.500` | `color` | `#22c55e` |
+| `primitives.color.green.600` | `color` | `#16a34a` |
+| `primitives.color.green.700` | `color` | `#15803d` |
+| `primitives.color.green.800` | `color` | `#166534` |
+| `primitives.color.green.900` | `color` | `#14532d` |
+| `primitives.color.green.950` | `color` | `#052e16` |
+| `primitives.color.neutral.0` | `color` | `#ffffff` |
+| `primitives.color.neutral.100` | `color` | `#f1f5f9` |
+| `primitives.color.neutral.200` | `color` | `#e2e8f0` |
+| `primitives.color.neutral.300` | `color` | `#cbd5e1` |
+| `primitives.color.neutral.400` | `color` | `#94a3b8` |
+| `primitives.color.neutral.50` | `color` | `#f8fafc` |
+| `primitives.color.neutral.500` | `color` | `#64748b` |
+| `primitives.color.neutral.600` | `color` | `#475569` |
+| `primitives.color.neutral.700` | `color` | `#334155` |
+| `primitives.color.neutral.800` | `color` | `#1e293b` |
+| `primitives.color.neutral.900` | `color` | `#0f172a` |
+| `primitives.color.neutral.950` | `color` | `#020617` |
+| `primitives.color.red.100` | `color` | `#fee2e2` |
+| `primitives.color.red.200` | `color` | `#fecaca` |
+| `primitives.color.red.300` | `color` | `#fca5a5` |
+| `primitives.color.red.400` | `color` | `#f87171` |
+| `primitives.color.red.50` | `color` | `#fef2f2` |
+| `primitives.color.red.500` | `color` | `#ef4444` |
+| `primitives.color.red.600` | `color` | `#dc2626` |
+| `primitives.color.red.700` | `color` | `#b91c1c` |
+| `primitives.color.red.800` | `color` | `#991b1b` |
+| `primitives.color.red.900` | `color` | `#7f1d1d` |
+| `primitives.color.red.950` | `color` | `#450a0a` |
+| `primitives.color.scrim` | `color` | `#000000cc` |
+| `primitives.color.sky.100` | `color` | `#e0f2fe` |
+| `primitives.color.sky.200` | `color` | `#bae6fd` |
+| `primitives.color.sky.300` | `color` | `#7dd3fc` |
+| `primitives.color.sky.400` | `color` | `#38bdf8` |
+| `primitives.color.sky.50` | `color` | `#f0f9ff` |
+| `primitives.color.sky.500` | `color` | `#0ea5e9` |
+| `primitives.color.sky.600` | `color` | `#0284c7` |
+| `primitives.color.sky.700` | `color` | `#0369a1` |
+| `primitives.color.sky.800` | `color` | `#075985` |
+| `primitives.color.sky.900` | `color` | `#0c4a6e` |
+| `primitives.color.sky.950` | `color` | `#082f49` |
+| `primitives.color.transparent` | `color` | `#00000000` |
+| `primitives.focus.offset` | `dimension` | `2px` |
+| `primitives.focus.width` | `dimension` | `2px` |
+| `primitives.font.family.mono` | `fontFamily` | `"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` |
+| `primitives.font.family.sans` | `fontFamily` | `Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif` |
+| `primitives.font.leading.loose` | `number` | `2` |
+| `primitives.font.leading.none` | `number` | `1` |
+| `primitives.font.leading.normal` | `number` | `1.5` |
+| `primitives.font.leading.relaxed` | `number` | `1.625` |
+| `primitives.font.leading.snug` | `number` | `1.375` |
+| `primitives.font.leading.tight` | `number` | `1.25` |
+| `primitives.font.size.2xl` | `dimension` | `1.5rem` |
+| `primitives.font.size.3xl` | `dimension` | `1.875rem` |
+| `primitives.font.size.4xl` | `dimension` | `2.25rem` |
+| `primitives.font.size.5xl` | `dimension` | `3rem` |
+| `primitives.font.size.base` | `dimension` | `1rem` |
+| `primitives.font.size.lg` | `dimension` | `1.125rem` |
+| `primitives.font.size.sm` | `dimension` | `0.875rem` |
+| `primitives.font.size.xl` | `dimension` | `1.25rem` |
+| `primitives.font.size.xs` | `dimension` | `0.75rem` |
+| `primitives.font.tracking.normal` | `dimension` | `0em` |
+| `primitives.font.tracking.tight` | `dimension` | `-0.025em` |
+| `primitives.font.tracking.wide` | `dimension` | `0.025em` |
+| `primitives.font.weight.bold` | `fontWeight` | `700` |
+| `primitives.font.weight.medium` | `fontWeight` | `500` |
+| `primitives.font.weight.regular` | `fontWeight` | `400` |
+| `primitives.font.weight.semibold` | `fontWeight` | `600` |
+| `primitives.motion.duration.base` | `duration` | `150ms` |
+| `primitives.motion.duration.fast` | `duration` | `100ms` |
+| `primitives.motion.duration.instant` | `duration` | `0ms` |
+| `primitives.motion.duration.moderate` | `duration` | `200ms` |
+| `primitives.motion.duration.slow` | `duration` | `300ms` |
+| `primitives.motion.duration.slower` | `duration` | `400ms` |
+| `primitives.motion.easing.accelerate` | `cubicBezier` | `cubic-bezier(0.4, 0, 1, 1)` |
+| `primitives.motion.easing.decelerate` | `cubicBezier` | `cubic-bezier(0, 0, 0.2, 1)` |
+| `primitives.motion.easing.emphasized` | `cubicBezier` | `cubic-bezier(0.05, 0.7, 0.1, 1)` |
+| `primitives.motion.easing.linear` | `cubicBezier` | `cubic-bezier(0, 0, 1, 1)` |
+| `primitives.motion.easing.standard` | `cubicBezier` | `cubic-bezier(0.2, 0, 0, 1)` |
+| `primitives.opacity.disabled` | `number` | `0.5` |
+| `primitives.opacity.ghost` | `number` | `0.4` |
+| `primitives.opacity.loading` | `number` | `0.6` |
+| `primitives.opacity.muted` | `number` | `0.6` |
+| `primitives.opacity.overlay` | `number` | `0.5` |
+| `primitives.radius.2xl` | `dimension` | `1rem` |
+| `primitives.radius.full` | `dimension` | `9999px` |
+| `primitives.radius.lg` | `dimension` | `0.5rem` |
+| `primitives.radius.md` | `dimension` | `0.375rem` |
+| `primitives.radius.none` | `dimension` | `0px` |
+| `primitives.radius.sm` | `dimension` | `0.25rem` |
+| `primitives.radius.xl` | `dimension` | `0.75rem` |
+| `primitives.radius.xs` | `dimension` | `0.125rem` |
+| `primitives.ratio.photo` | `ratio` | `4 / 3` |
+| `primitives.ratio.square` | `ratio` | `1 / 1` |
+| `primitives.ratio.video` | `ratio` | `16 / 9` |
+| `primitives.ratio.wide` | `ratio` | `21 / 9` |
+| `primitives.shadow.lg` | `shadow` | `0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)` |
+| `primitives.shadow.md` | `shadow` | `0 4px 6px -1px rgb(0 0 0 / 0.10), 0 2px 4px -2px rgb(0 0 0 / 0.10)` |
+| `primitives.shadow.sm` | `shadow` | `0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10)` |
+| `primitives.shadow.xl` | `shadow` | `0 20px 25px -5px rgb(0 0 0 / 0.10), 0 8px 10px -6px rgb(0 0 0 / 0.10)` |
+| `primitives.shadow.xs` | `shadow` | `0 1px 2px 0 rgb(0 0 0 / 0.05)` |
+| `primitives.size.avatar.lg` | `dimension` | `2.5rem` |
+| `primitives.size.avatar.md` | `dimension` | `2rem` |
+| `primitives.size.avatar.sm` | `dimension` | `1.5rem` |
+| `primitives.size.chart.height` | `dimension` | `20rem` |
+| `primitives.size.container.dialog` | `dimension` | `35rem` |
+| `primitives.size.container.form` | `dimension` | `30rem` |
+| `primitives.size.container.page` | `dimension` | `75rem` |
+| `primitives.size.container.toast` | `dimension` | `22.5rem` |
+| `primitives.size.container.wide` | `dimension` | `90rem` |
+| `primitives.size.control.lg` | `dimension` | `2.5rem` |
+| `primitives.size.control.md` | `dimension` | `2rem` |
+| `primitives.size.control.sm` | `dimension` | `1.75rem` |
+| `primitives.size.control.xl` | `dimension` | `3rem` |
+| `primitives.size.control.xs` | `dimension` | `1.5rem` |
+| `primitives.size.full` | `dimension` | `100%` |
+| `primitives.size.grid.min` | `dimension` | `10rem` |
+| `primitives.size.icon.lg` | `dimension` | `1.5rem` |
+| `primitives.size.icon.md` | `dimension` | `1.25rem` |
+| `primitives.size.icon.sm` | `dimension` | `1rem` |
+| `primitives.size.measure` | `dimension` | `65ch` |
+| `primitives.size.row.lg` | `dimension` | `3rem` |
+| `primitives.size.row.md` | `dimension` | `2.5rem` |
+| `primitives.size.row.sm` | `dimension` | `2rem` |
+| `primitives.size.select.max-height` | `dimension` | `16rem` |
+| `primitives.size.select.min-width` | `dimension` | `8rem` |
+| `primitives.size.sidebar` | `dimension` | `15rem` |
+| `primitives.size.skeleton.block` | `dimension` | `6rem` |
+| `primitives.size.skeleton.button` | `dimension` | `6rem` |
+| `primitives.size.skeleton.row` | `dimension` | `2.5rem` |
+| `primitives.size.switch.thumb` | `dimension` | `1.25rem` |
+| `primitives.size.switch.travel` | `dimension` | `0.75rem` |
+| `primitives.size.target.min` | `dimension` | `1.5rem` |
+| `primitives.size.textarea.min` | `dimension` | `6rem` |
+| `primitives.size.topbar` | `dimension` | `3.5rem` |
+| `primitives.space.0` | `dimension` | `0px` |
+| `primitives.space.1` | `dimension` | `0.25rem` |
+| `primitives.space.1-5` | `dimension` | `0.375rem` |
+| `primitives.space.10` | `dimension` | `2.5rem` |
+| `primitives.space.12` | `dimension` | `3rem` |
+| `primitives.space.16` | `dimension` | `4rem` |
+| `primitives.space.2` | `dimension` | `0.5rem` |
+| `primitives.space.20` | `dimension` | `5rem` |
+| `primitives.space.24` | `dimension` | `6rem` |
+| `primitives.space.3` | `dimension` | `0.75rem` |
+| `primitives.space.4` | `dimension` | `1rem` |
+| `primitives.space.5` | `dimension` | `1.25rem` |
+| `primitives.space.6` | `dimension` | `1.5rem` |
+| `primitives.space.8` | `dimension` | `2rem` |
+| `primitives.z.base` | `number` | `0` |
+| `primitives.z.dropdown` | `number` | `1000` |
+| `primitives.z.modal` | `number` | `1300` |
+| `primitives.z.overlay` | `number` | `1200` |
+| `primitives.z.popover` | `number` | `1400` |
+| `primitives.z.sticky` | `number` | `1100` |
+| `primitives.z.toast` | `number` | `1500` |
+| `primitives.z.tooltip` | `number` | `1600` |
 
-## 2. 语义角色（按主题）
+## 2. 品牌配色方案（brands）
+
+每个品牌提供 primary/secondary/accent 三组 50-950 档位；品牌角色通过 `{brand.<槽位>.<档位>}` 引用，运行时设置 `data-brand` 即可整体换色。`on` / `on-hover` / `on-active` 表示叠加在 solid/hover/active 背景上的文字色。
+
+| 品牌 | 槽位 | on | 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 950 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `blue` | `primary` | `auto` | `#eff6ff` | `#dbeafe` | `#bfdbfe` | `#93c5fd` | `#60a5fa` | `#3b82f6` | `#2563eb` | `#1d4ed8` | `#1e40af` | `#1e3a8a` | `#172554` |
+| `blue` | `secondary` | `auto` | `#f0f9ff` | `#e0f2fe` | `#bae6fd` | `#7dd3fc` | `#38bdf8` | `#0ea5e9` | `#0284c7` | `#0369a1` | `#075985` | `#0c4a6e` | `#082f49` |
+| `blue` | `accent` | `auto` | `#fff7ed` | `#ffedd5` | `#fed7aa` | `#fdba74` | `#fb923c` | `#f97316` | `#c2410c` | `#9a3412` | `#7c2d12` | `#5c1f0a` | `#431407` |
+| `green` | `primary` | `auto` | `#ecfdf5` | `#d1fae5` | `#a7f3d0` | `#6ee7b7` | `#34d399` | `#10b981` | `#047857` | `#065f46` | `#064e3b` | `#022c22` | `#011f18` |
+| `green` | `secondary` | `auto` | `#f0fdfa` | `#ccfbf1` | `#99f6e4` | `#5eead4` | `#2dd4bf` | `#14b8a6` | `#0f766e` | `#115e59` | `#134e4a` | `#0b3b37` | `#042f2e` |
+| `green` | `accent` | `auto` | `#fffbeb` | `#fef3c7` | `#fde68a` | `#fcd34d` | `#fbbf24` | `#f59e0b` | `#d97706` | `#b45309` | `#92400e` | `#78350f` | `#451a03` |
+| `orange` | `primary` | `auto` | `#fff7ed` | `#ffedd5` | `#fed7aa` | `#fdba74` | `#fb923c` | `#f97316` | `#c2410c` | `#9a3412` | `#7c2d12` | `#5c1f0a` | `#431407` |
+| `orange` | `secondary` | `auto` | `#eff6ff` | `#dbeafe` | `#bfdbfe` | `#93c5fd` | `#60a5fa` | `#3b82f6` | `#2563eb` | `#1d4ed8` | `#1e40af` | `#1e3a8a` | `#172554` |
+| `orange` | `accent` | `auto` | `#f0fdfa` | `#ccfbf1` | `#99f6e4` | `#5eead4` | `#2dd4bf` | `#14b8a6` | `#0f766e` | `#115e59` | `#134e4a` | `#0b3b37` | `#042f2e` |
+| `purple` | `primary` | `auto` | `#faf5ff` | `#f3e8ff` | `#e9d5ff` | `#d8b4fe` | `#c084fc` | `#a855f7` | `#9333ea` | `#7e22ce` | `#6b21a8` | `#581c87` | `#3b0764` |
+| `purple` | `secondary` | `auto` | `#f0fdfa` | `#ccfbf1` | `#99f6e4` | `#5eead4` | `#2dd4bf` | `#14b8a6` | `#0f766e` | `#115e59` | `#134e4a` | `#0b3b37` | `#042f2e` |
+| `purple` | `accent` | `auto` | `#fff7ed` | `#ffedd5` | `#fed7aa` | `#fdba74` | `#fb923c` | `#f97316` | `#c2410c` | `#9a3412` | `#7c2d12` | `#5c1f0a` | `#431407` |
+| `rose` | `primary` | `auto` | `#fff1f2` | `#ffe4e6` | `#fecdd3` | `#fda4af` | `#fb7185` | `#f43f5e` | `#be123c` | `#9f1239` | `#881337` | `#5f0d24` | `#4c0519` |
+| `rose` | `secondary` | `auto` | `#eff6ff` | `#dbeafe` | `#bfdbfe` | `#93c5fd` | `#60a5fa` | `#3b82f6` | `#2563eb` | `#1d4ed8` | `#1e40af` | `#1e3a8a` | `#172554` |
+| `rose` | `accent` | `auto` | `#fffbeb` | `#fef3c7` | `#fde68a` | `#fcd34d` | `#fbbf24` | `#f59e0b` | `#d97706` | `#b45309` | `#92400e` | `#78350f` | `#451a03` |
+| `teal` | `primary` | `auto` | `#f0fdfa` | `#ccfbf1` | `#99f6e4` | `#5eead4` | `#2dd4bf` | `#14b8a6` | `#0f766e` | `#115e59` | `#134e4a` | `#0b3b37` | `#042f2e` |
+| `teal` | `secondary` | `auto` | `#eff6ff` | `#dbeafe` | `#bfdbfe` | `#93c5fd` | `#60a5fa` | `#3b82f6` | `#2563eb` | `#1d4ed8` | `#1e40af` | `#1e3a8a` | `#172554` |
+| `teal` | `accent` | `auto` | `#fff1f2` | `#ffe4e6` | `#fecdd3` | `#fda4af` | `#fb7185` | `#f43f5e` | `#be123c` | `#9f1239` | `#881337` | `#5f0d24` | `#4c0519` |
+
+## 3. 语义与品牌角色（按主题，默认品牌 `blue`）
 
 | 路径 | 类型 | dark | high-contrast | high-contrast-dark | light |
 |---|---|---|---|---|---|
-| `semantic.color.action.danger.bg` | `color` | `#dc2626` | `#7f1d1d` | `#991b1b` | `#dc2626` |
-| `semantic.color.action.danger.bg-active` | `color` | `#991b1b` | `#450a0a` | `#dc2626` | `#991b1b` |
-| `semantic.color.action.danger.bg-hover` | `color` | `#b91c1c` | `#450a0a` | `#b91c1c` | `#b91c1c` |
-| `semantic.color.action.danger.border` | `color` | `#dc2626` | `#7f1d1d` | `#991b1b` | `#dc2626` |
-| `semantic.color.action.danger.fg` | `color` | `#ffffff` | `#ffffff` | `#ffffff` | `#ffffff` |
-| `semantic.color.action.disabled.bg` | `color` | `#1e293b` | `#e2e8f0` | `#1e293b` | `#f1f5f9` |
-| `semantic.color.action.disabled.border` | `color` | `#334155` | `#64748b` | `#475569` | `#e2e8f0` |
-| `semantic.color.action.disabled.fg` | `color` | `#475569` | `#475569` | `#64748b` | `#94a3b8` |
-| `semantic.color.action.ghost.bg` | `color` | `#00000000` | `#00000000` | `#00000000` | `#00000000` |
-| `semantic.color.action.ghost.border` | `color` | `#00000000` | `#00000000` | `#00000000` | `#00000000` |
-| `semantic.color.action.ghost.fg` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#1d4ed8` |
-| `semantic.color.action.primary.bg` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#2563eb` |
-| `semantic.color.action.primary.bg-active` | `color` | `#bfdbfe` | `#172554` | `#dbeafe` | `#1e40af` |
-| `semantic.color.action.primary.bg-hover` | `color` | `#93c5fd` | `#1e3a8a` | `#bfdbfe` | `#1d4ed8` |
-| `semantic.color.action.primary.border` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#2563eb` |
-| `semantic.color.action.primary.fg` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
-| `semantic.color.action.secondary.bg` | `color` | `#1e293b` | `#e2e8f0` | `#1e293b` | `#f1f5f9` |
-| `semantic.color.action.secondary.bg-active` | `color` | `#475569` | `#94a3b8` | `#475569` | `#cbd5e1` |
-| `semantic.color.action.secondary.bg-hover` | `color` | `#334155` | `#cbd5e1` | `#334155` | `#e2e8f0` |
-| `semantic.color.action.secondary.border` | `color` | `#334155` | `#020617` | `#ffffff` | `#e2e8f0` |
-| `semantic.color.action.secondary.fg` | `color` | `#f1f5f9` | `#020617` | `#ffffff` | `#0f172a` |
-| `semantic.color.border.danger` | `color` | `#f87171` | `#7f1d1d` | `#fca5a5` | `#dc2626` |
-| `semantic.color.border.default` | `color` | `#334155` | `#020617` | `#cbd5e1` | `#e2e8f0` |
-| `semantic.color.border.focus` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#2563eb` |
-| `semantic.color.border.strong` | `color` | `#64748b` | `#020617` | `#ffffff` | `#64748b` |
-| `semantic.color.border.subtle` | `color` | `#1e293b` | `#64748b` | `#334155` | `#f1f5f9` |
-| `semantic.color.border.success` | `color` | `#4ade80` | `#14532d` | `#86efac` | `#16a34a` |
-| `semantic.color.chart.1` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#2563eb` |
-| `semantic.color.chart.2` | `color` | `#4ade80` | `#14532d` | `#86efac` | `#16a34a` |
-| `semantic.color.chart.3` | `color` | `#fbbf24` | `#78350f` | `#fcd34d` | `#d97706` |
-| `semantic.color.chart.4` | `color` | `#f87171` | `#7f1d1d` | `#fca5a5` | `#dc2626` |
-| `semantic.color.chart.5` | `color` | `#a78bfa` | `#7c3aed` | `#a78bfa` | `#7c3aed` |
-| `semantic.color.chart.6` | `color` | `#22d3ee` | `#0891b2` | `#22d3ee` | `#0891b2` |
-| `semantic.color.chart.7` | `color` | `#f472b6` | `#db2777` | `#f472b6` | `#db2777` |
-| `semantic.color.chart.8` | `color` | `#9ca3af` | `#4b5563` | `#9ca3af` | `#4b5563` |
-| `semantic.color.feedback.danger.bg` | `color` | `#450a0a` | `#fef2f2` | `#450a0a` | `#fef2f2` |
-| `semantic.color.feedback.danger.border` | `color` | `#991b1b` | `#b91c1c` | `#b91c1c` | `#fecaca` |
-| `semantic.color.feedback.danger.fg` | `color` | `#fca5a5` | `#7f1d1d` | `#fca5a5` | `#b91c1c` |
-| `semantic.color.feedback.info.bg` | `color` | `#082f49` | `#f0f9ff` | `#082f49` | `#f0f9ff` |
-| `semantic.color.feedback.info.border` | `color` | `#075985` | `#0369a1` | `#0369a1` | `#bae6fd` |
-| `semantic.color.feedback.info.fg` | `color` | `#7dd3fc` | `#0c4a6e` | `#7dd3fc` | `#0369a1` |
-| `semantic.color.feedback.success.bg` | `color` | `#052e16` | `#f0fdf4` | `#052e16` | `#f0fdf4` |
-| `semantic.color.feedback.success.border` | `color` | `#166534` | `#15803d` | `#15803d` | `#bbf7d0` |
-| `semantic.color.feedback.success.fg` | `color` | `#86efac` | `#14532d` | `#86efac` | `#15803d` |
-| `semantic.color.feedback.warning.bg` | `color` | `#451a03` | `#fffbeb` | `#451a03` | `#fffbeb` |
-| `semantic.color.feedback.warning.border` | `color` | `#92400e` | `#b45309` | `#b45309` | `#fde68a` |
-| `semantic.color.feedback.warning.fg` | `color` | `#fcd34d` | `#78350f` | `#fcd34d` | `#b45309` |
-| `semantic.color.focus.ring` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#2563eb` |
-| `semantic.color.focus.ring-offset` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
-| `semantic.color.overlay.scrim` | `color` | `#000000cc` | `#000000cc` | `#000000cc` | `#000000cc` |
-| `semantic.color.selection.bg` | `color` | `#1e3a8a` | `#bfdbfe` | `#1e3a8a` | `#dbeafe` |
-| `semantic.color.selection.fg` | `color` | `#dbeafe` | `#172554` | `#dbeafe` | `#1e3a8a` |
-| `semantic.color.skeleton.base` | `color` | `#1e293b` | `#cbd5e1` | `#1e293b` | `#e2e8f0` |
-| `semantic.color.skeleton.highlight` | `color` | `#334155` | `#e2e8f0` | `#334155` | `#f1f5f9` |
-| `semantic.color.surface.canvas` | `color` | `#020617` | `#ffffff` | `#020617` | `#f8fafc` |
-| `semantic.color.surface.default` | `color` | `#0f172a` | `#ffffff` | `#020617` | `#ffffff` |
-| `semantic.color.surface.disabled` | `color` | `#1e293b` | `#e2e8f0` | `#1e293b` | `#f1f5f9` |
-| `semantic.color.surface.inverse` | `color` | `#f1f5f9` | `#020617` | `#ffffff` | `#0f172a` |
-| `semantic.color.surface.overlay` | `color` | `#1e293b` | `#ffffff` | `#0f172a` | `#ffffff` |
-| `semantic.color.surface.raised` | `color` | `#1e293b` | `#ffffff` | `#0f172a` | `#ffffff` |
-| `semantic.color.surface.selected` | `color` | `#172554` | `#dbeafe` | `#172554` | `#eff6ff` |
-| `semantic.color.surface.subtle` | `color` | `#1e293b` | `#f1f5f9` | `#0f172a` | `#f1f5f9` |
-| `semantic.color.surface.transparent` | `color` | `#00000000` | `#00000000` | `#00000000` | `#00000000` |
-| `semantic.color.text.danger` | `color` | `#f87171` | `#7f1d1d` | `#fca5a5` | `#b91c1c` |
-| `semantic.color.text.default` | `color` | `#f1f5f9` | `#020617` | `#ffffff` | `#0f172a` |
-| `semantic.color.text.disabled` | `color` | `#475569` | `#475569` | `#64748b` | `#94a3b8` |
-| `semantic.color.text.info` | `color` | `#38bdf8` | `#0c4a6e` | `#7dd3fc` | `#0369a1` |
-| `semantic.color.text.inverse` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
-| `semantic.color.text.link` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#1d4ed8` |
-| `semantic.color.text.muted` | `color` | `#94a3b8` | `#1e293b` | `#cbd5e1` | `#475569` |
-| `semantic.color.text.on-action` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
-| `semantic.color.text.subtle` | `color` | `#94a3b8` | `#334155` | `#e2e8f0` | `#64748b` |
-| `semantic.color.text.success` | `color` | `#4ade80` | `#14532d` | `#86efac` | `#15803d` |
-| `semantic.color.text.warning` | `color` | `#fbbf24` | `#78350f` | `#fcd34d` | `#b45309` |
+| `brand_roles.action.accent.bg` | `color` | `#fb923c` | `#7c2d12` | `#fdba74` | `#c2410c` |
+| `brand_roles.action.accent.bg-active` | `color` | `#fed7aa` | `#431407` | `#ffedd5` | `#7c2d12` |
+| `brand_roles.action.accent.bg-hover` | `color` | `#fdba74` | `#5c1f0a` | `#fed7aa` | `#9a3412` |
+| `brand_roles.action.accent.border` | `color` | `#fb923c` | `#7c2d12` | `#fdba74` | `#c2410c` |
+| `brand_roles.action.accent.fg` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
+| `brand_roles.action.accent.fg-active` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
+| `brand_roles.action.accent.fg-hover` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
+| `brand_roles.action.ghost.fg` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#1d4ed8` |
+| `brand_roles.action.primary.bg` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#2563eb` |
+| `brand_roles.action.primary.bg-active` | `color` | `#bfdbfe` | `#172554` | `#dbeafe` | `#1e40af` |
+| `brand_roles.action.primary.bg-hover` | `color` | `#93c5fd` | `#1e3a8a` | `#bfdbfe` | `#1d4ed8` |
+| `brand_roles.action.primary.border` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#2563eb` |
+| `brand_roles.action.primary.fg` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
+| `brand_roles.action.primary.fg-active` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
+| `brand_roles.action.primary.fg-hover` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
+| `brand_roles.action.support.bg` | `color` | `#38bdf8` | `#075985` | `#7dd3fc` | `#0284c7` |
+| `brand_roles.action.support.bg-active` | `color` | `#bae6fd` | `#082f49` | `#e0f2fe` | `#075985` |
+| `brand_roles.action.support.bg-hover` | `color` | `#7dd3fc` | `#0c4a6e` | `#bae6fd` | `#0369a1` |
+| `brand_roles.action.support.border` | `color` | `#38bdf8` | `#075985` | `#7dd3fc` | `#0284c7` |
+| `brand_roles.action.support.fg` | `color` | `#020617` | `#ffffff` | `#020617` | `#020617` |
+| `brand_roles.action.support.fg-active` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
+| `brand_roles.action.support.fg-hover` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
+| `brand_roles.badge.accent.bg` | `color` | `#431407` | `#ffedd5` | `#431407` | `#fff7ed` |
+| `brand_roles.badge.accent.fg` | `color` | `#fb923c` | `#7c2d12` | `#fdba74` | `#9a3412` |
+| `brand_roles.badge.primary.bg` | `color` | `#172554` | `#dbeafe` | `#172554` | `#eff6ff` |
+| `brand_roles.badge.primary.fg` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#1d4ed8` |
+| `brand_roles.badge.secondary.bg` | `color` | `#082f49` | `#e0f2fe` | `#082f49` | `#f0f9ff` |
+| `brand_roles.badge.secondary.fg` | `color` | `#38bdf8` | `#075985` | `#7dd3fc` | `#0369a1` |
+| `brand_roles.border.focus` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#2563eb` |
+| `brand_roles.chart.1` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#2563eb` |
+| `brand_roles.chart.2` | `color` | `#38bdf8` | `#075985` | `#7dd3fc` | `#0284c7` |
+| `brand_roles.chart.3` | `color` | `#fb923c` | `#7c2d12` | `#fdba74` | `#c2410c` |
+| `brand_roles.focus.ring` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#2563eb` |
+| `brand_roles.selection.bg` | `color` | `#082f49` | `#e0f2fe` | `#082f49` | `#f0f9ff` |
+| `brand_roles.selection.fg` | `color` | `#38bdf8` | `#075985` | `#7dd3fc` | `#0369a1` |
+| `brand_roles.surface.selected` | `color` | `#082f49` | `#e0f2fe` | `#082f49` | `#f0f9ff` |
+| `brand_roles.text.link` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#1d4ed8` |
+| `semantics.color.action.danger.bg` | `color` | `#dc2626` | `#7f1d1d` | `#991b1b` | `#dc2626` |
+| `semantics.color.action.danger.bg-active` | `color` | `#991b1b` | `#450a0a` | `#dc2626` | `#991b1b` |
+| `semantics.color.action.danger.bg-hover` | `color` | `#b91c1c` | `#450a0a` | `#b91c1c` | `#b91c1c` |
+| `semantics.color.action.danger.border` | `color` | `#dc2626` | `#7f1d1d` | `#991b1b` | `#dc2626` |
+| `semantics.color.action.danger.fg` | `color` | `#ffffff` | `#ffffff` | `#ffffff` | `#ffffff` |
+| `semantics.color.action.disabled.bg` | `color` | `#1e293b` | `#e2e8f0` | `#1e293b` | `#f1f5f9` |
+| `semantics.color.action.disabled.border` | `color` | `#334155` | `#64748b` | `#475569` | `#e2e8f0` |
+| `semantics.color.action.disabled.fg` | `color` | `#475569` | `#475569` | `#64748b` | `#94a3b8` |
+| `semantics.color.action.secondary.bg` | `color` | `#1e293b` | `#e2e8f0` | `#1e293b` | `#f1f5f9` |
+| `semantics.color.action.secondary.bg-active` | `color` | `#475569` | `#94a3b8` | `#475569` | `#cbd5e1` |
+| `semantics.color.action.secondary.bg-hover` | `color` | `#334155` | `#cbd5e1` | `#334155` | `#e2e8f0` |
+| `semantics.color.action.secondary.border` | `color` | `#334155` | `#020617` | `#ffffff` | `#e2e8f0` |
+| `semantics.color.action.secondary.fg` | `color` | `#f1f5f9` | `#020617` | `#ffffff` | `#0f172a` |
+| `semantics.color.border.danger` | `color` | `#f87171` | `#7f1d1d` | `#fca5a5` | `#dc2626` |
+| `semantics.color.border.default` | `color` | `#334155` | `#020617` | `#cbd5e1` | `#e2e8f0` |
+| `semantics.color.border.strong` | `color` | `#64748b` | `#020617` | `#ffffff` | `#64748b` |
+| `semantics.color.border.subtle` | `color` | `#1e293b` | `#64748b` | `#334155` | `#f1f5f9` |
+| `semantics.color.border.success` | `color` | `#4ade80` | `#14532d` | `#86efac` | `#16a34a` |
+| `semantics.color.chart.4` | `color` | `#a78bfa` | `#7c3aed` | `#a78bfa` | `#7c3aed` |
+| `semantics.color.chart.5` | `color` | `#22d3ee` | `#0891b2` | `#22d3ee` | `#0891b2` |
+| `semantics.color.chart.6` | `color` | `#f472b6` | `#db2777` | `#f472b6` | `#db2777` |
+| `semantics.color.chart.7` | `color` | `#9ca3af` | `#4b5563` | `#9ca3af` | `#4b5563` |
+| `semantics.color.chart.8` | `color` | `#4ade80` | `#16a34a` | `#4ade80` | `#16a34a` |
+| `semantics.color.feedback.danger.bg` | `color` | `#450a0a` | `#fef2f2` | `#450a0a` | `#fef2f2` |
+| `semantics.color.feedback.danger.border` | `color` | `#991b1b` | `#b91c1c` | `#b91c1c` | `#fecaca` |
+| `semantics.color.feedback.danger.fg` | `color` | `#fca5a5` | `#7f1d1d` | `#fca5a5` | `#b91c1c` |
+| `semantics.color.feedback.info.bg` | `color` | `#082f49` | `#f0f9ff` | `#082f49` | `#f0f9ff` |
+| `semantics.color.feedback.info.border` | `color` | `#075985` | `#0369a1` | `#0369a1` | `#bae6fd` |
+| `semantics.color.feedback.info.fg` | `color` | `#7dd3fc` | `#0c4a6e` | `#7dd3fc` | `#0369a1` |
+| `semantics.color.feedback.success.bg` | `color` | `#052e16` | `#f0fdf4` | `#052e16` | `#f0fdf4` |
+| `semantics.color.feedback.success.border` | `color` | `#166534` | `#15803d` | `#15803d` | `#bbf7d0` |
+| `semantics.color.feedback.success.fg` | `color` | `#86efac` | `#14532d` | `#86efac` | `#15803d` |
+| `semantics.color.feedback.warning.bg` | `color` | `#451a03` | `#fffbeb` | `#451a03` | `#fffbeb` |
+| `semantics.color.feedback.warning.border` | `color` | `#92400e` | `#b45309` | `#b45309` | `#fde68a` |
+| `semantics.color.feedback.warning.fg` | `color` | `#fcd34d` | `#78350f` | `#fcd34d` | `#b45309` |
+| `semantics.color.focus.ring-offset` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
+| `semantics.color.overlay.scrim` | `color` | `#000000cc` | `#000000cc` | `#000000cc` | `#000000cc` |
+| `semantics.color.skeleton.base` | `color` | `#1e293b` | `#cbd5e1` | `#1e293b` | `#e2e8f0` |
+| `semantics.color.skeleton.highlight` | `color` | `#334155` | `#e2e8f0` | `#334155` | `#f1f5f9` |
+| `semantics.color.surface.canvas` | `color` | `#020617` | `#ffffff` | `#020617` | `#f8fafc` |
+| `semantics.color.surface.default` | `color` | `#0f172a` | `#ffffff` | `#020617` | `#ffffff` |
+| `semantics.color.surface.disabled` | `color` | `#1e293b` | `#e2e8f0` | `#1e293b` | `#f1f5f9` |
+| `semantics.color.surface.inverse` | `color` | `#f1f5f9` | `#020617` | `#ffffff` | `#0f172a` |
+| `semantics.color.surface.overlay` | `color` | `#1e293b` | `#ffffff` | `#0f172a` | `#ffffff` |
+| `semantics.color.surface.raised` | `color` | `#1e293b` | `#ffffff` | `#0f172a` | `#ffffff` |
+| `semantics.color.surface.subtle` | `color` | `#1e293b` | `#f1f5f9` | `#0f172a` | `#f1f5f9` |
+| `semantics.color.surface.transparent` | `color` | `#00000000` | `#00000000` | `#00000000` | `#00000000` |
+| `semantics.color.text.danger` | `color` | `#f87171` | `#7f1d1d` | `#fca5a5` | `#b91c1c` |
+| `semantics.color.text.default` | `color` | `#f1f5f9` | `#020617` | `#ffffff` | `#0f172a` |
+| `semantics.color.text.disabled` | `color` | `#475569` | `#475569` | `#64748b` | `#94a3b8` |
+| `semantics.color.text.info` | `color` | `#38bdf8` | `#0c4a6e` | `#7dd3fc` | `#0369a1` |
+| `semantics.color.text.inverse` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
+| `semantics.color.text.muted` | `color` | `#94a3b8` | `#1e293b` | `#cbd5e1` | `#475569` |
+| `semantics.color.text.on-solid` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
+| `semantics.color.text.placeholder` | `color` | `#94a3b8` | `#334155` | `#cbd5e1` | `#64748b` |
+| `semantics.color.text.subtle` | `color` | `#94a3b8` | `#334155` | `#e2e8f0` | `#64748b` |
+| `semantics.color.text.success` | `color` | `#4ade80` | `#14532d` | `#86efac` | `#15803d` |
+| `semantics.color.text.warning` | `color` | `#fbbf24` | `#78350f` | `#fcd34d` | `#b45309` |
+| `semantics.radius.badge` | `dimension` | `9999px` | `9999px` | `9999px` | `9999px` |
+| `semantics.radius.card` | `dimension` | `0.75rem` | `0.75rem` | `0.75rem` | `0.75rem` |
+| `semantics.radius.control` | `dimension` | `0.5rem` | `0.5rem` | `0.5rem` | `0.5rem` |
+| `semantics.radius.dialog` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
+| `semantics.radius.input` | `dimension` | `0.5rem` | `0.5rem` | `0.5rem` | `0.5rem` |
+| `semantics.space.card` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
+| `semantics.space.field-gap` | `dimension` | `0.375rem` | `0.375rem` | `0.375rem` | `0.375rem` |
+| `semantics.space.form-gap` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
+| `semantics.space.inline` | `dimension` | `0.5rem` | `0.5rem` | `0.5rem` | `0.5rem` |
+| `semantics.space.page-x` | `dimension` | `1.5rem` | `1.5rem` | `1.5rem` | `1.5rem` |
+| `semantics.space.page-y` | `dimension` | `1.5rem` | `1.5rem` | `1.5rem` | `1.5rem` |
+| `semantics.space.section` | `dimension` | `2rem` | `2rem` | `2rem` | `2rem` |
+| `semantics.space.stack-md` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
+| `semantics.space.stack-sm` | `dimension` | `0.5rem` | `0.5rem` | `0.5rem` | `0.5rem` |
 
-## 3. 对比度实测
+## 4. 对比度实测
+
+每个单元格是全部品牌中的最低值；checker 对每个主题×品牌组合分别校验。
 
 | 名称 | 类型 | 最低要求 | dark | high-contrast | high-contrast-dark | light |
 |---|---|---|---|---|---|---|
@@ -305,41 +354,147 @@
 | `body-on-surface` | text | 4.5 | 16.30 | 20.17 | 20.17 | 17.85 |
 | `muted-on-surface` | text | 4.5 | 6.96 | 14.63 | 13.59 | 7.58 |
 | `body-on-subtle` | text | 4.5 | 13.35 | 18.41 | 17.85 | 16.30 |
-| `body-on-selected` | text | 4.5 | 13.41 | 16.53 | 14.69 | 16.40 |
+| `body-on-selected` | text | 4.5 | 12.67 | 16.53 | 13.88 | 16.40 |
 | `subtle-on-surface` | text | 4.5 | 6.96 | 10.35 | 16.36 | 4.76 |
+| `placeholder-on-surface` | text | 4.5 | 6.96 | 10.35 | 13.59 | 4.76 |
+| `selection-on-secondary` | text | 4.5 | 5.78 | 6.59 | 8.15 | 5.57 |
+| `accent-badge` | text | 4.5 | 5.81 | 6.37 | 8.27 | 4.84 |
+| `primary-badge` | text | 4.5 | 5.68 | 7.15 | 8.15 | 6.16 |
+| `secondary-badge` | text | 4.5 | 5.78 | 6.59 | 8.15 | 5.57 |
 | `inverse-on-inverse` | text | 4.5 | 18.41 | 20.17 | 20.17 | 17.85 |
-| `link-on-surface` | text | 4.5 | 7.02 | 8.72 | 11.19 | 6.70 |
-| `primary-action` | text | 4.5 | 7.93 | 8.72 | 11.19 | 5.17 |
-| `primary-action-hover` | text | 4.5 | 11.19 | 10.36 | 14.20 | 6.70 |
-| `primary-action-active` | text | 4.5 | 14.20 | 14.69 | 16.53 | 8.72 |
+| `link-on-surface` | text | 4.5 | 6.63 | 8.72 | 10.67 | 6.70 |
+| `primary-action` | text | 4.5 | 7.50 | 8.72 | 10.67 | 5.17 |
+| `primary-action-hover` | text | 4.5 | 10.67 | 10.36 | 14.20 | 6.70 |
+| `primary-action-active` | text | 4.5 | 14.20 | 14.47 | 16.53 | 8.72 |
 | `secondary-action` | text | 4.5 | 13.35 | 16.36 | 14.63 | 16.30 |
 | `secondary-action-hover` | text | 4.5 | 9.45 | 13.59 | 10.35 | 14.48 |
 | `secondary-action-active` | text | 4.5 | 6.92 | 7.87 | 7.58 | 12.02 |
+| `support-action` | text | 4.5 | 7.93 | 7.56 | 11.19 | 4.93 |
+| `support-action-hover` | text | 4.5 | 11.19 | 9.46 | 14.20 | 5.93 |
+| `support-action-active` | text | 4.5 | 14.20 | 13.88 | 16.53 | 7.56 |
+| `accent-action` | text | 4.5 | 7.50 | 7.09 | 10.67 | 5.18 |
+| `accent-action-hover` | text | 4.5 | 10.67 | 9.07 | 14.30 | 5.02 |
+| `accent-action-active` | text | 4.5 | 14.30 | 14.47 | 16.80 | 7.09 |
 | `danger-action` | text | 4.5 | 4.83 | 10.02 | 8.31 | 4.83 |
 | `danger-action-hover` | text | 4.5 | 6.47 | 16.14 | 6.47 | 6.47 |
 | `danger-action-active` | text | 4.5 | 8.31 | 16.14 | 4.83 | 8.31 |
-| `ghost-action` | text | 4.5 | 7.02 | 8.72 | 11.19 | 6.70 |
-| `ghost-action-hover` | text | 4.5 | 5.75 | 7.96 | 9.90 | 6.12 |
+| `ghost-action` | text | 4.5 | 6.63 | 8.72 | 10.67 | 6.70 |
+| `ghost-action-hover` | text | 4.5 | 5.44 | 7.96 | 9.44 | 6.12 |
 | `success-alert` | text | 4.5 | 10.62 | 8.70 | 10.62 | 4.79 |
 | `warning-alert` | text | 4.5 | 10.39 | 8.75 | 10.39 | 4.84 |
 | `danger-alert` | text | 4.5 | 8.51 | 9.16 | 8.51 | 5.91 |
 | `info-alert` | text | 4.5 | 8.32 | 8.87 | 8.32 | 5.57 |
 | `border-strong` | ui | 3.0 | 3.75 | 20.17 | 20.17 | 4.76 |
-| `focus-on-canvas` | ui | 3.0 | 7.93 | 8.72 | 11.19 | 4.94 |
-| `focus-on-surface` | ui | 3.0 | 7.02 | 8.72 | 11.19 | 5.17 |
+| `focus-on-canvas` | ui | 3.0 | 7.50 | 8.72 | 10.67 | 4.94 |
+| `focus-on-surface` | ui | 3.0 | 6.63 | 8.72 | 10.67 | 5.17 |
 
-## 4. 组件配方
+## 5. 配方属性词汇（vocabularies）
+
+| 属性 | CSS | 约束 |
+|---|---|---|
+| `accent-color` | `accent-color` | 引用 color |
+| `align-items` | `align-items` | 关键字：stretch / flex-start / center / flex-end / baseline |
+| `animation` | `animation` | 取值：fade-in / slide-in-bottom / slide-in-left / slide-in-right / spin |
+| `appearance` | `appearance` | 关键字：none / auto |
+| `aspect-ratio` | `aspect-ratio` | 引用 ratio |
+| `background` | `background-color` | 引用 color |
+| `border-bottom-color` | `border-bottom-color` | 引用 color |
+| `border-bottom-width` | `border-bottom-width` | 引用 dimension |
+| `border-collapse` | `border-collapse` | 关键字：collapse / separate |
+| `border-color` | `border-color` | 引用 color |
+| `border-left-color` | `border-left-color` | 引用 color |
+| `border-left-width` | `border-left-width` | 引用 dimension |
+| `border-right-color` | `border-right-color` | 引用 color |
+| `border-right-width` | `border-right-width` | 引用 dimension |
+| `border-style` | `border-style` | 引用 strokeStyle |
+| `border-top-color` | `border-top-color` | 引用 color |
+| `border-top-width` | `border-top-width` | 引用 dimension |
+| `border-width` | `border-width` | 引用 dimension |
+| `caret-color` | `caret-color` | 引用 color |
+| `cursor` | `cursor` | 关键字：auto / default / pointer / not-allowed / text / grab / grabbing / col-resize / row-resize / move / progress / wait / help |
+| `display` | `display` | 关键字：block / inline-block / flex / inline-flex / grid / table / none |
+| `flex-basis` | `flex-basis` | 引用 dimension |
+| `flex-direction` | `flex-direction` | 关键字：row / column |
+| `flex-grow` | `flex-grow` | 引用 number |
+| `flex-shrink` | `flex-shrink` | 引用 number |
+| `flex-wrap` | `flex-wrap` | 关键字：nowrap / wrap / wrap-reverse |
+| `font-family` | `font-family` | 引用 fontFamily；可用于文本样式 |
+| `font-size` | `font-size` | 引用 dimension；可用于文本样式 |
+| `font-variant-numeric` | `font-variant-numeric` | 关键字：normal / tabular-nums / proportional-nums / lining-nums / oldstyle-nums；可用于文本样式 |
+| `font-weight` | `font-weight` | 引用 fontWeight；可用于文本样式 |
+| `foreground` | `color` | 引用 color |
+| `gap` | `gap` | 引用 dimension |
+| `grid-column` | `grid-column` | 取值：1 / 1 / -1 / 2 / 3 / 4 / auto / span-2 / span-3 |
+| `grid-columns` | `grid-template-columns` | 取值：1 / 2 / 3 / 4 / auto |
+| `grid-row` | `grid-row` | 取值：1 / 1 / -1 / 2 / 3 / 4 / auto / span-2 / span-3 |
+| `height` | `height` | 引用 dimension |
+| `hyphens` | `hyphens` | 关键字：none / manual / auto；可用于文本样式 |
+| `inset` | `inset` | 引用 dimension |
+| `inset-block-end` | `inset-block-end` | 引用 dimension |
+| `inset-block-start` | `inset-block-start` | 引用 dimension |
+| `inset-inline-end` | `inset-inline-end` | 引用 dimension |
+| `inset-inline-start` | `inset-inline-start` | 引用 dimension |
+| `justify-content` | `justify-content` | 关键字：flex-start / center / flex-end / space-between / space-around |
+| `letter-spacing` | `letter-spacing` | 引用 dimension；可用于文本样式 |
+| `line-clamp` | `-webkit-line-clamp` | 关键字：1 / 2 / 3 / 4 |
+| `line-height` | `line-height` | 引用 number；可用于文本样式 |
+| `margin-bottom` | `margin-bottom` | 引用 dimension |
+| `margin-top` | `margin-top` | 引用 dimension |
+| `margin-x` | `margin-inline` | 引用 dimension |
+| `margin-y` | `margin-block` | 引用 dimension |
+| `max-height` | `max-height` | 引用 dimension |
+| `max-inline-size` | `max-inline-size` | 引用 dimension |
+| `max-width` | `max-width` | 引用 dimension |
+| `min-height` | `min-height` | 引用 dimension |
+| `min-inline-size` | `min-inline-size` | 引用 dimension |
+| `min-width` | `min-width` | 引用 dimension |
+| `object-fit` | `object-fit` | 关键字：fill / contain / cover / none / scale-down |
+| `opacity` | `opacity` | 引用 number |
+| `outline-color` | `outline-color` | 引用 color |
+| `outline-offset` | `outline-offset` | 引用 dimension |
+| `outline-style` | `outline-style` | 关键字：solid / dashed / dotted / double / none |
+| `outline-width` | `outline-width` | 引用 dimension |
+| `overflow` | `overflow` | 关键字：visible / hidden / auto / scroll |
+| `overflow-wrap` | `overflow-wrap` | 关键字：normal / anywhere / break-word |
+| `overflow-x` | `overflow-x` | 关键字：visible / hidden / auto / scroll / clip |
+| `overflow-y` | `overflow-y` | 关键字：visible / hidden / auto / scroll / clip |
+| `padding-x` | `padding-inline` | 引用 dimension |
+| `padding-y` | `padding-block` | 引用 dimension |
+| `place-content` | `place-content` | 关键字：start / center / end / space-between / space-around / space-evenly / stretch |
+| `place-items` | `place-items` | 关键字：start / center / end / stretch / baseline |
+| `position` | `position` | 关键字：static / relative / absolute / fixed / sticky |
+| `radius` | `border-radius` | 引用 dimension |
+| `resize` | `resize` | 关键字：none / both / horizontal / vertical |
+| `shadow` | `box-shadow` | 引用 shadow |
+| `text-align` | `text-align` | 关键字：left / center / right |
+| `text-decoration` | `text-decoration` | 关键字：none / underline / line-through；可用于文本样式 |
+| `text-decoration-color` | `text-decoration-color` | 引用 color；可用于文本样式 |
+| `text-decoration-thickness` | `text-decoration-thickness` | 引用 dimension；可用于文本样式 |
+| `text-overflow` | `text-overflow` | 关键字：clip / ellipsis |
+| `text-transform` | `text-transform` | 关键字：none / uppercase / lowercase / capitalize；可用于文本样式 |
+| `text-wrap` | `text-wrap` | 关键字：wrap / nowrap / balance / pretty |
+| `transform` | `transform` | 取值：-translate-x-full / none / scale-100 / scale-95 / translate-x-0 / translate-x-full / translate-y-0 / translate-y-full |
+| `transition-duration` | `transition-duration` | 引用 duration |
+| `transition-property` | `transition-property` | 关键字：all / none / color / background-color / border-color / opacity / transform / box-shadow |
+| `transition-timing-function` | `transition-timing-function` | 引用 cubicBezier |
+| `user-select` | `user-select` | 关键字：none / text / all / auto |
+| `vertical-align` | `vertical-align` | 关键字：baseline / top / middle / bottom / text-top / text-bottom |
+| `white-space` | `white-space` | 关键字：normal / nowrap / pre / pre-wrap / pre-line / break-spaces |
+| `width` | `width` | 引用 dimension |
+| `z-index` | `z-index` | 引用 number |
+
+## 6. 组件配方
 
 | group | widget | 交互 | variants | sizes | required states | parts |
 |---|---|---|---|---|---|---|
 | `display` | `accordion` | false | default, separated |  |  |  |
 | `feedback` | `alert` | false | default, error, forbidden, info, success, warning |  |  |  |
 | `navigation` | `anchor` | false | default, horizontal |  |  | item |
-| `display` | `avatar` | false | default | lg, md, sm |  |  |
+| `display` | `avatar` | false | default | lg, md, sm |  | image |
 | `navigation` | `back_top` | true | circle, default |  |  |  |
-| `display` | `badge` | false | danger, default, info, success, warning |  |  |  |
+| `display` | `badge` | false | accent, danger, default, info, primary, secondary, success, warning |  |  |  |
 | `navigation` | `breadcrumb` | false | default |  |  | item |
-| `action` | `button` | true | block, danger, default, ghost, icon, link, primary, secondary | lg, md, sm, xl |  |  |
+| `action` | `button` | true | accent, block, danger, default, ghost, icon, link, primary, secondary, support | lg, md, sm, xl | hover, active, focus-visible, disabled, loading |  |
 | `action` | `button_group` | false | attached, default, segmented |  |  |  |
 | `display` | `carousel` | false | default, fade |  |  |  |
 | `display` | `chart` | false | area, bar, default, line, pie |  |  |  |
@@ -381,11 +536,12 @@
 | `action` | `toggle_group` | false | default, segmented |  |  |  |
 | `feedback` | `tooltip` | false | default |  |  |  |
 
-### 4.1 组件内部部件
+### 6.1 组件内部部件
 
 | widget | part | selector |
 |---|---|---|
 | `anchor` | `item` | `a` |
+| `avatar` | `image` | `img` |
 | `breadcrumb` | `item` | `li` |
 | `command_palette` | `input` | `input` |
 | `command_palette` | `item` | `button` |
@@ -400,54 +556,78 @@
 | `table` | `row` | `tbody tr` |
 | `tabs` | `trigger` | `[role=tab]` |
 
-## 5. 输入控件映射
+## 7. 输入控件映射
 
 | `ui.fields[].widget` | control |
 |---|---|
+| `cascader` | `commons.controls.select` |
+| `checkbox` | `commons.controls.checkbox` |
+| `checkbox-group` | `commons.controls.checkbox` |
+| `date` | `commons.controls.input` |
+| `datetime-local` | `commons.controls.input` |
+| `email` | `commons.controls.input` |
 | `hidden` | `none` |
+| `integer` | `commons.controls.input` |
+| `number` | `commons.controls.input` |
+| `password` | `commons.controls.input` |
+| `radio` | `commons.controls.radio` |
+| `radio-group` | `commons.controls.radio` |
+| `rate` | `commons.controls.rate` |
+| `search` | `commons.controls.input` |
+| `select` | `commons.controls.select` |
+| `slider` | `commons.controls.slider` |
+| `string` | `commons.controls.input` |
+| `tel` | `commons.controls.input` |
+| `text` | `commons.controls.input` |
+| `textarea` | `commons.controls.textarea` |
+| `time` | `commons.controls.input` |
+| `transfer` | `commons.controls.transfer` |
+| `tree-select` | `commons.controls.select` |
+| `upload` | `commons.controls.upload` |
+| `url` | `commons.controls.input` |
 
-## 6. 字段渲染
+## 8. 字段渲染
 
 | `ui.fields[].render` | 属性 |
 |---|---|
-| `badge` | align-items=center; background={semantic.color.surface.subtle}; display=inline-flex; font-size={font.size.xs}; font-weight={font.weight.medium}; foreground={semantic.color.text.default}; padding-x={space.2}; padding-y={space.1}; radius={radius.badge} |
-| `boolean` | align-items=center; display=inline-flex; font-size={font.size.sm}; foreground={semantic.color.text.default}; gap={space.1} |
-| `code` | background={semantic.color.surface.subtle}; display=inline-block; font-family={font.family.mono}; font-size={font.size.sm}; foreground={semantic.color.text.default}; padding-x={space.1}; padding-y={space.0}; radius={radius.xs} |
-| `date` | font-size={font.size.xs}; foreground={semantic.color.text.muted} |
-| `heading` | font-size={font.size.xl}; font-weight={font.weight.semibold}; foreground={semantic.color.text.default}; line-height={font.leading.snug} |
-| `image` | display=inline-block; height={size.avatar.lg}; overflow=hidden; radius={radius.md}; width={size.avatar.lg} |
-| `link` | cursor=pointer; font-size={font.size.sm}; foreground={semantic.color.text.link}; text-decoration=underline |
-| `relative_time` | font-size={font.size.xs}; foreground={semantic.color.text.muted} |
-| `text` | font-size={font.size.sm}; foreground={semantic.color.text.default} |
+| `badge` | align-items=center; background={semantics.color.surface.subtle}; display=inline-flex; font-size={primitives.font.size.xs}; font-weight={primitives.font.weight.medium}; foreground={semantics.color.text.default}; padding-x={primitives.space.2}; padding-y={primitives.space.1}; radius={semantics.radius.badge} |
+| `boolean` | align-items=center; display=inline-flex; font-size={primitives.font.size.sm}; foreground={semantics.color.text.default}; gap={primitives.space.1} |
+| `code` | background={semantics.color.surface.subtle}; display=inline-block; font-family={primitives.font.family.mono}; font-size={primitives.font.size.sm}; foreground={semantics.color.text.default}; padding-x={primitives.space.1}; padding-y={primitives.space.0}; radius={primitives.radius.xs}; user-select=all |
+| `date` | font-size={primitives.font.size.xs}; foreground={semantics.color.text.muted} |
+| `heading` | font-size={primitives.font.size.xl}; font-weight={primitives.font.weight.semibold}; foreground={semantics.color.text.default}; line-height={primitives.font.leading.snug} |
+| `image` | display=inline-block; height={primitives.size.avatar.lg}; object-fit=cover; overflow=hidden; radius={primitives.radius.md}; width={primitives.size.avatar.lg} |
+| `link` | cursor=pointer; font-size={primitives.font.size.sm}; foreground={brand_roles.text.link}; text-decoration=underline |
+| `relative_time` | font-size={primitives.font.size.xs}; foreground={semantics.color.text.muted} |
+| `text` | font-size={primitives.font.size.sm}; foreground={semantics.color.text.default} |
 
-## 7. 文本样式
+## 9. 文本样式
 
 | 名称 | 属性 |
 |---|---|
-| `body` | font-family={font.family.sans}; font-size={font.size.base}; font-weight={font.weight.regular}; letter-spacing={font.tracking.normal}; line-height={font.leading.normal} |
-| `body-sm` | font-size={font.size.sm}; font-weight={font.weight.regular}; letter-spacing={font.tracking.normal}; line-height={font.leading.normal} |
-| `button` | font-size={font.size.sm}; font-weight={font.weight.medium}; letter-spacing={font.tracking.normal}; line-height={font.leading.snug} |
-| `caption` | font-size={font.size.xs}; font-weight={font.weight.regular}; letter-spacing={font.tracking.wide}; line-height={font.leading.normal} |
-| `code` | font-family={font.family.mono}; font-size={font.size.sm}; font-weight={font.weight.regular}; letter-spacing={font.tracking.normal}; line-height={font.leading.normal} |
-| `display` | font-size={font.size.4xl}; font-weight={font.weight.bold}; letter-spacing={font.tracking.tight}; line-height={font.leading.tight} |
-| `heading-1` | font-size={font.size.3xl}; font-weight={font.weight.semibold}; letter-spacing={font.tracking.tight}; line-height={font.leading.tight} |
-| `heading-2` | font-size={font.size.2xl}; font-weight={font.weight.semibold}; letter-spacing={font.tracking.normal}; line-height={font.leading.snug} |
-| `heading-3` | font-size={font.size.xl}; font-weight={font.weight.semibold}; letter-spacing={font.tracking.normal}; line-height={font.leading.snug} |
-| `label` | font-size={font.size.sm}; font-weight={font.weight.medium}; letter-spacing={font.tracking.normal}; line-height={font.leading.snug} |
+| `body` | font-family={primitives.font.family.sans}; font-size={primitives.font.size.base}; font-weight={primitives.font.weight.regular}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.normal} |
+| `body-sm` | font-size={primitives.font.size.sm}; font-weight={primitives.font.weight.regular}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.normal} |
+| `button` | font-size={primitives.font.size.sm}; font-weight={primitives.font.weight.medium}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.snug} |
+| `caption` | font-size={primitives.font.size.xs}; font-weight={primitives.font.weight.regular}; letter-spacing={primitives.font.tracking.wide}; line-height={primitives.font.leading.normal} |
+| `code` | font-family={primitives.font.family.mono}; font-size={primitives.font.size.sm}; font-weight={primitives.font.weight.regular}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.normal} |
+| `display` | font-size={primitives.font.size.4xl}; font-weight={primitives.font.weight.bold}; letter-spacing={primitives.font.tracking.tight}; line-height={primitives.font.leading.tight} |
+| `heading-1` | font-size={primitives.font.size.3xl}; font-weight={primitives.font.weight.semibold}; letter-spacing={primitives.font.tracking.tight}; line-height={primitives.font.leading.tight} |
+| `heading-2` | font-size={primitives.font.size.2xl}; font-weight={primitives.font.weight.semibold}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.snug} |
+| `heading-3` | font-size={primitives.font.size.xl}; font-weight={primitives.font.weight.semibold}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.snug} |
+| `label` | font-size={primitives.font.size.sm}; font-weight={primitives.font.weight.medium}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.snug} |
 
-## 8. 无障碍
+## 10. 无障碍
 
-- 目标尺寸：`{size.target.min}`
-- 焦点：可见=true，ring=`{semantic.color.focus.ring}`，width=`{focus.width}`，offset=`{focus.offset}`
-- 动效：respect_reduced_motion=true，reduced_duration=`{motion.duration.instant}`
+- 目标尺寸：`{primitives.size.target.min}`
+- 焦点：可见=true，ring=`{brand_roles.focus.ring}`，width=`{primitives.focus.width}`，offset=`{primitives.focus.offset}`
+- 动效：respect_reduced_motion=true，reduced_duration=`{primitives.motion.duration.instant}`
 
 
-## 9. 参考来源
+## 11. 参考来源
 
-- W3C Design Tokens Community Group: $type / $value / alias 语法
+- W3C DTCG: $type / $value / alias 语法
 - GitHub Primer: 语义色层、焦点环、组件状态覆盖率
 - Material Design 3: 角色化颜色、状态层、动效降级
 - Apple Human Interface Guidelines: 目标尺寸、可读性、深色模式
-- Ant Design: seed / map / alias token 分层与组件 token
+- Ant Design: seed / map / alias 分层与组件级变量
 - shadcn/ui + Tailwind CSS v4: CSS 变量驱动的组件配方
 

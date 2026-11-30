@@ -14,7 +14,11 @@
 | 手机认证 | auth_phone | 账号绑定的手机号记录 | mobile、phone（作为实体名） |
 | 邮箱认证 | auth_email | 账号绑定的邮箱记录，拆分为 username/domain/entity/tld | mail |
 | 认证令牌 | token | JWT：access/refresh 都是 JWT；token 表只存哈希用于吊销/轮换/审计，不存原文 | 旧的登录态方案（当前不保存服务端认证状态） |
-| 设计令牌 | design token | 设计系统中具名的设计决策（颜色、间距、圆角等）；与认证 token 无关；契约中分 primitive / semantic / component | 在 `_styles.yaml` 中用泛化的 `tokens` 作为顶层键 |
+| 基础值 | primitives | 样式契约中唯一允许字面量色值与尺度的层：色板、字号、间距、尺寸、圆角、边框、阴影、动效、断点、宽高比、层级 | 在 `_styles.yaml` 之外重复定义基础值 |
+| 语义颜色 | semantics | 非品牌颜色角色（surface/text/border/action.secondary/feedback 等）；值只能引用 `primitives.color.*` | 把品牌色写进 semantics |
+| 品牌配色 | brand | 每个品牌提供 primary/secondary/accent 三组 50-950 档位与 `on` / `on-hover` / `on-active` 策略；颜色角色用 `{brand.*}` 引用，运行时设置 `data-brand` | 把品牌色写死为单一色板 |
+| 颜色角色 | color role | 配方可消费的颜色层：`semantics.color.*`（非品牌）与 `brand_roles.*`（品牌派生） | recipe 直接引用 `primitives.color.*` 或 `brand.*` |
+| 配方属性词汇 | vocabularies | 配方允许的属性、CSS 落点、封闭取值与状态选择器；checker 与生成器只接受这里声明的键 | 在 checker/生成器里维护第二份属性白名单 |
 | 验证体 | verification body | 一次性验证凭证与短信/邮件消息快照，含验证码哈希、认证绑定 ID、状态与尝试次数 | verify、verifyBody、code（作为实体名） |
 | 验证动作 | verification action | 校验请求的追加日志，含结果、IP、设备、地点与提交内容哈希 | attempt（仅表示校验） |
 | 待激活 | pending | 账号初始状态，不能登录 | inactive、new |

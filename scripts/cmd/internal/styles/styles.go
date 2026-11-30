@@ -1,7 +1,7 @@
 // Package styles 解析并校验 contracts/_meta/_styles.yaml。
 //
-// 该文件是前端样式的唯一真相源：primitive -> semantic -> recipe。
-// 本包只负责与具体校验器无关的解析、引用解析、主题覆盖与颜色计算；
+// 该文件是前端样式的唯一真相源：primitives -> semantics + brands -> themes -> recipe。
+// 本包只负责与具体校验器无关的解析、引用解析、主题/换色覆盖与颜色计算；
 // checker 负责把问题映射成契约规则 ID 并补齐跨契约覆盖率检查。
 package styles
 
@@ -22,9 +22,9 @@ import (
 // 样式区域；引用格式统一为 <section>.<name>。
 const (
 	SectionWidgets  = "widgets"
-	SectionTexts    = "texts"
-	SectionControls = "controls"
-	SectionRenders  = "renders"
+	SectionTexts    = "commons.texts"
+	SectionControls = "commons.controls"
+	SectionRenders  = "commons.renders"
 )
 
 // Sections 返回所有可引用的样式区域。
@@ -46,18 +46,27 @@ func SplitRecipeID(id string) (section, name string, ok bool) {
 	return "", "", false
 }
 
+// Commons 是跨组件复用的通用配方区。
+type Commons struct {
+	Description string         `yaml:"$description"`
+	Texts       map[string]any `yaml:"texts"`
+	Controls    map[string]any `yaml:"controls"`
+	Renders     map[string]any `yaml:"renders"`
+}
+
 // Doc 是 _styles.yaml 的严格解析结果。
 type Doc struct {
 	ID         string         `yaml:"id"`
 	Summary    string         `yaml:"summary"`
 	Sources    []string       `yaml:"sources"`
 	Primitives map[string]any `yaml:"primitives"`
-	Semantic   map[string]any `yaml:"semantic"`
+	Semantics  map[string]any `yaml:"semantics"`
+	Brands     map[string]any `yaml:"brands"`
+	BrandRoles map[string]any `yaml:"brand_roles"`
 	Themes     map[string]any `yaml:"themes"`
+	Vocabulary Vocabulary     `yaml:"vocabularies"`
 	Widgets    map[string]any `yaml:"widgets"`
-	Texts      map[string]any `yaml:"texts"`
-	Controls   map[string]any `yaml:"controls"`
-	Renders    map[string]any `yaml:"renders"`
+	Commons    Commons        `yaml:"commons"`
 	A11y       map[string]any `yaml:"a11y"`
 	// 以下顺序字段保留 YAML 书写顺序；map 本身不保留顺序。
 	WidgetGroupOrder []string            `yaml:"-"`
@@ -102,16 +111,59 @@ func (d *Doc) WidgetRecipes() map[string]any {
 	return out
 }
 
-// Token 是一个扁平化后的令牌。
-type Token struct {
+// Value 是 primitives、semantics 或品牌角色中的一个扁平化值。
+type Value struct {
 	Path        string
 	Type        string
 	Value       any
 	Description string
-	Semantic    bool
+	Role        bool
 }
 
-// Issue 是解析期问题；Rule 只会是 style-token / style-ref / style-theme。
+// Vocabulary 是配方属性与状态的封闭词汇。
+type Vocabulary struct {
+	Description           string              `yaml:"$description"`
+	Properties            map[string]Property `yaml:"properties"`
+	States                map[string]State    `yaml:"states"`
+	DefaultRequiredStates []string            `yaml:"default_required_states"`
+}
+
+// Property 声明一个配方属性的 CSS 落点、类型与封闭取值。
+type Property struct {
+	Description string            `yaml:"$description"`
+	CSS         string            `yaml:"css"`
+	Kind        string            `yaml:"kind"`
+	Text        bool              `yaml:"text_style"`
+	Keywords    []string          `yaml:"keywords"`
+	Values      map[string]string `yaml:"values"`
+}
+
+// State 声明一个可交互状态的 CSS 选择器模板。
+type State struct {
+	Description string `yaml:"$description"`
+	Selector    string `yaml:"selector"`
+}
+
+// BrandRampStops 是每个品牌槽位必须提供的档位。
+var BrandRampStops = []string{"50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"}
+
+// BrandThemeStops 是主题必须声明的品牌虚拟档位。
+var BrandThemeStops = []string{"soft", "soft_fg", "solid", "hover", "active", "border"}
+
+// Brand 是一套可切换的品牌配色。
+type Brand struct {
+	Primary   BrandSlot
+	Secondary BrandSlot
+	Accent    BrandSlot
+}
+
+// BrandSlot 是品牌中的一个颜色槽位。
+type BrandSlot struct {
+	On    string
+	Stops map[string]string
+}
+
+// Issue 是解析期问题；Rule 只会是 style-primitives / style-brand / style-ref / style-theme。
 type Issue struct {
 	Rule    string
 	Path    string
@@ -121,10 +173,15 @@ type Issue struct {
 // Model 是校验与生成共用的已解析样式模型。
 type Model struct {
 	Doc          *Doc
-	Tokens       map[string]Token
+	Values       map[string]Value
+	Brands       map[string]Brand
+	BrandNames   []string
+	DefaultBrand string
 	DefaultTheme string
 	Themes       []string
 	Overrides    map[string]map[string]string
+	ColorSchemes map[string]string
+	BrandStops   map[string]map[string]string
 }
 
 // Load 严格解析样式契约；未知顶层字段直接失败。
@@ -143,24 +200,41 @@ func Load(path string) (*Doc, error) {
 	if err := yaml.Unmarshal(b, &root); err == nil {
 		doc.WidgetGroupOrder = sectionOrderFromNode(&root, "widgets")
 		doc.WidgetOrder = widgetOrderFromNode(&root)
-		doc.TextOrder = sectionOrderFromNode(&root, "texts")
-		doc.ControlOrder = sectionOrderFromNode(&root, "controls")
-		doc.RenderOrder = sectionOrderFromNode(&root, "renders")
+		doc.TextOrder = mappingKeys(sectionNodeAt(&root, "commons", "texts"))
+		doc.ControlOrder = mappingKeys(sectionNodeAt(&root, "commons", "controls"))
+		doc.RenderOrder = mappingKeys(sectionNodeAt(&root, "commons", "renders"))
 	}
 	return &doc, nil
 }
 
 func sectionNode(root *yaml.Node, key string) *yaml.Node {
-	if len(root.Content) == 0 {
+	node := root
+	if node.Kind == yaml.DocumentNode {
+		if len(node.Content) == 0 {
+			return nil
+		}
+		node = node.Content[0]
+	}
+	if node.Kind != yaml.MappingNode {
 		return nil
 	}
-	doc := root.Content[0]
-	for i := 0; i+1 < len(doc.Content); i += 2 {
-		if doc.Content[i].Value == key {
-			return doc.Content[i+1]
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		if node.Content[i].Value == key {
+			return node.Content[i+1]
 		}
 	}
 	return nil
+}
+
+func sectionNodeAt(root *yaml.Node, path ...string) *yaml.Node {
+	node := root
+	for _, key := range path {
+		node = sectionNode(node, key)
+		if node == nil {
+			return nil
+		}
+	}
+	return node
 }
 
 func mappingKeys(node *yaml.Node) []string {
@@ -199,27 +273,125 @@ func widgetOrderFromNode(root *yaml.Node) map[string][]string {
 }
 
 var pathSegmentRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
-var refRe = regexp.MustCompile(`^\{([a-z0-9][a-z0-9.-]*)\}$`)
+var refRe = regexp.MustCompile(`^\{([a-z0-9][a-z0-9_.-]*)\}$`)
 var hexColorRe = regexp.MustCompile(`^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$`)
 var dimensionRe = regexp.MustCompile(`^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|%|vw|vh|ch|ex)$`)
 var durationRe = regexp.MustCompile(`^\d+(?:\.\d+)?(?:ms|s)$`)
+var ratioRe = regexp.MustCompile(`^\d+(?:\.\d+)?\s*/\s*\d+(?:\.\d+)?$`)
 
 var strokeStyles = map[string]bool{"solid": true, "dashed": true, "dotted": true, "double": true, "none": true}
 var fontWeights = map[string]bool{"thin": true, "light": true, "normal": true, "medium": true, "semibold": true, "bold": true, "black": true}
 
-// Build 扁平化令牌、解析引用与主题覆盖；返回的 Model 在有问题时仍尽量可用。
+// Build 扁平化基础值、解析换色方案/主题覆盖与引用；返回的 Model 在有问题时仍尽量可用。
 func Build(doc *Doc) (*Model, []Issue) {
 	var issues []Issue
 	add := func(rule, path, format string, args ...any) {
 		issues = append(issues, Issue{Rule: rule, Path: path, Message: fmt.Sprintf(format, args...)})
 	}
 	model := &Model{
-		Doc:       doc,
-		Tokens:    map[string]Token{},
-		Overrides: map[string]map[string]string{},
+		Doc:          doc,
+		Values:       map[string]Value{},
+		Brands:       map[string]Brand{},
+		Overrides:    map[string]map[string]string{},
+		ColorSchemes: map[string]string{},
+		BrandStops:   map[string]map[string]string{},
 	}
-	var flatten func(root map[string]any, prefix string, semantic bool, inherited string)
-	flatten = func(root map[string]any, prefix string, semantic bool, inherited string) {
+	rampStops := map[string]bool{}
+	for _, stop := range BrandRampStops {
+		rampStops[stop] = true
+	}
+	parseSlot := func(path string, raw any) (BrandSlot, bool) {
+		node, ok := asMap(raw)
+		if !ok {
+			add("style-brand", path, "must be a mapping")
+			return BrandSlot{}, false
+		}
+		on, ok := node["on"].(string)
+		if !ok || (on != "auto" && on != "white" && on != "black") {
+			add("style-brand", path+".on", "must be auto, white or black")
+			on = "auto"
+		}
+		stops := map[string]string{}
+		for key := range node {
+			if key == "$description" || key == "on" {
+				continue
+			}
+			if !rampStops[key] {
+				add("style-brand", path, "unknown stop %q", key)
+			}
+		}
+		for _, stop := range BrandRampStops {
+			leafRaw, ok := node[stop]
+			if !ok {
+				add("style-brand", path, "missing stop %q", stop)
+				continue
+			}
+			leaf, ok := asMap(leafRaw)
+			if !ok {
+				add("style-brand", path+"."+stop, "stop must be a mapping with $value")
+				continue
+			}
+			value, ok := leaf["$value"].(string)
+			if !ok || !hexColorRe.MatchString(value) {
+				add("style-brand", path+"."+stop, "value must be a hex color")
+				continue
+			}
+			for key := range leaf {
+				if key != "$value" && key != "$description" {
+					add("style-brand", path+"."+stop, "unsupported key %q", key)
+				}
+			}
+			stops[stop] = value
+		}
+		return BrandSlot{On: on, Stops: stops}, true
+	}
+	if raw, ok := doc.Brands["default"]; ok {
+		name, ok := raw.(string)
+		if !ok || strings.TrimSpace(name) == "" {
+			add("style-brand", "brands.default", "must be a brand name string")
+		} else {
+			model.DefaultBrand = strings.TrimSpace(name)
+		}
+	} else {
+		add("style-brand", "brands.default", "missing default brand")
+	}
+	for name, raw := range doc.Brands {
+		if name == "default" || name == "roles" || strings.HasPrefix(name, "$") {
+			continue
+		}
+		if !pathSegmentRe.MatchString(name) {
+			add("style-brand", "brands."+name, "brand name must match %s", pathSegmentRe)
+		}
+		node, ok := asMap(raw)
+		if !ok {
+			add("style-brand", "brands."+name, "brand must be a mapping")
+			continue
+		}
+		for key := range node {
+			switch key {
+			case "$description", "primary", "secondary", "accent":
+			default:
+				add("style-brand", "brands."+name, "unknown key %q", key)
+			}
+		}
+		primary, pok := parseSlot("brands."+name+".primary", node["primary"])
+		secondary, sok := parseSlot("brands."+name+".secondary", node["secondary"])
+		accent, aok := parseSlot("brands."+name+".accent", node["accent"])
+		if !pok || !sok || !aok {
+			continue
+		}
+		model.Brands[name] = Brand{Primary: primary, Secondary: secondary, Accent: accent}
+		model.BrandNames = append(model.BrandNames, name)
+	}
+	sort.Strings(model.BrandNames)
+	if model.DefaultBrand != "" {
+		if _, ok := model.Brands[model.DefaultBrand]; !ok {
+			add("style-brand", "brands.default", "points to unknown brand %q", model.DefaultBrand)
+		}
+	}
+
+	var flatten func(root map[string]any, prefix string, role bool, inherited string)
+	flatten = func(root map[string]any, prefix string, role bool, inherited string) {
 		keys := make([]string, 0, len(root))
 		for k := range root {
 			keys = append(keys, k)
@@ -236,65 +408,68 @@ func Build(doc *Doc) (*Model, []Issue) {
 				case "$type", "$description":
 					continue
 				default:
-					add("style-token", path, "unknown metadata key %q", key)
+					add("style-primitives", path, "unknown metadata key %q", key)
 					continue
 				}
 			}
 			if !pathSegmentRe.MatchString(key) {
-				add("style-token", path, "token path segment %q must match %s", key, pathSegmentRe)
+				add("style-primitives", path, "value path segment %q must match %s", key, pathSegmentRe)
 			}
 			node, ok := asMap(raw)
 			if !ok {
-				add("style-token", path, "token node must be a mapping")
+				add("style-primitives", path, "value node must be a mapping")
 				continue
 			}
 			typ := inherited
 			if v, ok := node["$type"]; ok {
 				s, ok := v.(string)
 				if !ok || strings.TrimSpace(s) == "" {
-					add("style-token", path, "$type must be a non-empty string")
+					add("style-primitives", path, "$type must be a non-empty string")
 				} else {
 					typ = s
 				}
 			}
 			if value, ok := node["$value"]; ok {
 				if typ == "" {
-					add("style-token", path, "token is missing $type")
+					add("style-primitives", path, "value is missing $type")
 				} else if _, isRef := Ref(value); isRef {
-					if !semantic {
-						add("style-ref", path, "primitive token must contain a literal value, not an alias")
+					if !role {
+						add("style-ref", path, "primitives value must contain a literal, not an alias")
 					}
-				} else if semantic {
-					add("style-ref", path, "semantic token value must be an alias like {color.neutral.900}")
+				} else if role {
+					add("style-ref", path, "role value must be an alias like {primitives.color.neutral.900} or {brand.primary.solid}")
 				} else if err := validateValue(typ, value); err != nil {
-					add("style-token", path, "%v", err)
+					add("style-primitives", path, "%v", err)
 				}
 				desc, _ := node["$description"].(string)
-				if _, exists := model.Tokens[path]; exists {
-					add("style-token", path, "duplicate token path")
+				if _, exists := model.Values[path]; exists {
+					add("style-primitives", path, "duplicate value path")
 				}
-				model.Tokens[path] = Token{Path: path, Type: typ, Value: value, Description: desc, Semantic: semantic}
+				model.Values[path] = Value{Path: path, Type: typ, Value: value, Description: desc, Role: role}
 				for k := range node {
 					if k == "$value" || k == "$type" || k == "$description" {
 						continue
 					}
-					add("style-token", path, "leaf token has unsupported key %q", k)
+					add("style-primitives", path, "leaf value has unsupported key %q", k)
 				}
 				continue
 			}
 			if len(node) == 0 {
-				add("style-token", path, "empty token group")
+				add("style-primitives", path, "empty value group")
 				continue
 			}
-			flatten(node, path, semantic, typ)
+			flatten(node, path, role, typ)
 		}
 	}
-	flatten(doc.Primitives, "", false, "")
-	flatten(doc.Semantic, "semantic", true, "")
+	flatten(doc.Primitives, "primitives", false, "")
+	flatten(doc.Semantics, "semantics", true, "")
+	if roles, ok := asMap(doc.BrandRoles); ok {
+		flatten(roles, "brand_roles", true, "color")
+	}
 
 	// 引用解析：别名与环在 flatten 之后统一解析。
-	paths := make([]string, 0, len(model.Tokens))
-	for path := range model.Tokens {
+	paths := make([]string, 0, len(model.Values))
+	for path := range model.Values {
 		paths = append(paths, path)
 	}
 	sort.Strings(paths)
@@ -311,7 +486,7 @@ func Build(doc *Doc) (*Model, []Issue) {
 		add("style-theme", "themes.default", "missing default theme")
 	}
 	for name, raw := range doc.Themes {
-		if name == "default" || strings.HasPrefix(name, "$") {
+		if name == "default" || name == "roles" || strings.HasPrefix(name, "$") {
 			continue
 		}
 		if !pathSegmentRe.MatchString(name) {
@@ -323,19 +498,67 @@ func Build(doc *Doc) (*Model, []Issue) {
 			add("style-theme", "themes."+name, "theme must be a mapping")
 			continue
 		}
+		isDefault := name == model.DefaultTheme
+		scheme, ok := node["color_scheme"].(string)
+		if !ok || (scheme != "light" && scheme != "dark") {
+			add("style-theme", "themes."+name+".color_scheme", "must be light or dark")
+		} else {
+			model.ColorSchemes[name] = scheme
+		}
+		rawStops, ok := asMap(node["brand_stops"])
+		if !ok {
+			add("style-theme", "themes."+name+".brand_stops", "must declare soft/soft_fg/solid/hover/active/border")
+		} else {
+			stops := map[string]string{}
+			for key := range rawStops {
+				if strings.HasPrefix(key, "$") {
+					add("style-theme", "themes."+name+".brand_stops", "unsupported key %q", key)
+					continue
+				}
+				valid := false
+				for _, stop := range BrandThemeStops {
+					if key == stop {
+						valid = true
+						break
+					}
+				}
+				if !valid {
+					add("style-theme", "themes."+name+".brand_stops", "unknown stop %q", key)
+				}
+			}
+			for _, stop := range BrandThemeStops {
+				value, ok := rawStops[stop].(string)
+				if !ok || !rampStops[value] {
+					add("style-theme", "themes."+name+".brand_stops."+stop, "must be a brand ramp stop")
+					continue
+				}
+				stops[stop] = value
+			}
+			model.BrandStops[name] = stops
+		}
 		for key := range node {
-			if key != "$description" && key != "overrides" {
+			switch key {
+			case "$description", "color_scheme", "brand_stops":
+				continue
+			case "semantics":
+				if isDefault {
+					add("style-theme", "themes."+name, "the default theme must not declare semantics overrides")
+				}
+			default:
 				add("style-theme", "themes."+name, "unknown key %q", key)
 			}
 		}
-		ovRaw, ok := node["overrides"]
+		if isDefault {
+			continue
+		}
+		ovRaw, ok := node["semantics"]
 		if !ok {
-			add("style-theme", "themes."+name, "missing overrides")
+			add("style-theme", "themes."+name, "missing semantics overrides")
 			continue
 		}
 		ov, ok := asMap(ovRaw)
 		if !ok {
-			add("style-theme", "themes."+name+".overrides", "must be a mapping")
+			add("style-theme", "themes."+name+".semantics", "must be a mapping")
 			continue
 		}
 		model.Overrides[name] = map[string]string{}
@@ -345,19 +568,19 @@ func Build(doc *Doc) (*Model, []Issue) {
 			}
 			s, ok := rawValue.(string)
 			if !ok {
-				add("style-theme", "themes."+name+".overrides."+path, "override must be an alias string")
+				add("style-theme", "themes."+name+".semanticss."+path, "override must be an alias string")
 				continue
 			}
-			tok, exists := model.Tokens[path]
+			tok, exists := model.Values[path]
 			if !exists {
-				add("style-theme", "themes."+name+".overrides."+path, "unknown token")
+				add("style-theme", "themes."+name+".semanticss."+path, "unknown value")
 				continue
 			}
-			if !tok.Semantic || !strings.HasPrefix(path, "semantic.color.") || tok.Type != "color" {
-				add("style-theme", "themes."+name+".overrides."+path, "only semantic.color.* tokens may be themed")
+			if !tok.Role || !strings.HasPrefix(path, "semantics.color.") || tok.Type != "color" {
+				add("style-theme", "themes."+name+".semanticss."+path, "only semantics.color.* roles may be themed")
 			}
 			if _, ok := Ref(s); !ok {
-				add("style-theme", "themes."+name+".overrides."+path, "override value must be an alias")
+				add("style-theme", "themes."+name+".semanticss."+path, "override value must be an alias")
 			}
 			model.Overrides[name][path] = s
 		}
@@ -391,15 +614,41 @@ func Ref(v any) (string, bool) {
 	return m[1], true
 }
 
-// Resolve 解析令牌值；theme 为空时使用语义默认值。
+// Resolve 解析值；theme 为空时使用语义默认值。
 func (m *Model) Resolve(path, theme string) (any, error) {
-	return m.resolve(path, theme, nil)
+	return m.resolve(path, theme, "", nil)
 }
 
-func (m *Model) resolve(path, theme string, stack []string) (any, error) {
+// ResolveFor 解析值；theme/brand 为空时分别使用默认主题/默认品牌。
+func (m *Model) ResolveFor(path, theme, brand string) (any, error) {
+	return m.resolve(path, theme, brand, nil)
+}
+
+func (m *Model) resolve(path, theme, brand string, stack []string) (any, error) {
 	for _, seen := range stack {
 		if seen == path {
-			return nil, fmt.Errorf("reference cycle: %s -> %s", strings.Join(stack, " -> "), path)
+			return nil, fmt.Errorf("reference cycle: %s", strings.Join(append(stack, path), " -> "))
+		}
+	}
+	if target, ok := Ref(path); ok {
+		return m.resolve(target, theme, brand, append(stack, path))
+	}
+	for i := 0; i < len(path); i++ {
+		if path[i] == '{' {
+			end := strings.IndexByte(path[i:], '}')
+			if end < 0 {
+				return nil, fmt.Errorf("unterminated alias in %q", path)
+			}
+			inner := path[i+1 : i+end]
+			part, err := m.resolve(inner, theme, brand, append(stack, path))
+			if err != nil {
+				return nil, err
+			}
+			s, ok := part.(string)
+			if !ok {
+				return nil, fmt.Errorf("alias %q must resolve to a string", inner)
+			}
+			path = path[:i] + s + path[i+end+1:]
 		}
 	}
 	if theme != "" {
@@ -409,38 +658,171 @@ func (m *Model) resolve(path, theme string, stack []string) (any, error) {
 				if !ok {
 					return nil, fmt.Errorf("invalid alias %q", alias)
 				}
-				return m.resolve(target, theme, append(stack, path))
+				return m.resolve(target, theme, brand, append(stack, path))
 			}
 		}
 	}
-	tok, ok := m.Tokens[path]
+	if strings.HasPrefix(path, "brand.") {
+		return m.resolveBrand(path, theme, brand)
+	}
+	v, ok := m.Values[path]
 	if !ok {
-		return nil, fmt.Errorf("unknown token %q", path)
+		return nil, fmt.Errorf("unknown value %q", path)
 	}
-	if target, ok := Ref(tok.Value); ok {
-		return m.resolve(target, theme, append(stack, path))
+	if s, ok := v.Value.(string); ok && strings.Contains(s, "{") {
+		return m.resolve(s, theme, brand, append(stack, path))
 	}
-	return tok.Value, nil
+	return v.Value, nil
 }
 
-// Color 解析颜色令牌并返回十六进制字符串。
-func (m *Model) Color(path, theme string) (string, error) {
-	tok, ok := m.Tokens[path]
+func (m *Model) resolveBrand(path, theme, brand string) (any, error) {
+	parts := strings.Split(path, ".")
+	if len(parts) != 3 {
+		return nil, fmt.Errorf("brand value must be brand.<slot>.<stop>")
+	}
+	if brand == "" {
+		brand = m.DefaultBrand
+	}
+	b, ok := m.Brands[brand]
 	if !ok {
-		return "", fmt.Errorf("unknown token %q", path)
+		return nil, fmt.Errorf("unknown brand %q", brand)
 	}
-	if tok.Type != "color" {
-		return "", fmt.Errorf("token %q is %s, not color", path, tok.Type)
+	var slot BrandSlot
+	switch parts[1] {
+	case "primary":
+		slot = b.Primary
+	case "secondary":
+		slot = b.Secondary
+	case "accent":
+		slot = b.Accent
+	default:
+		return nil, fmt.Errorf("unknown brand slot %q", parts[1])
 	}
-	v, err := m.Resolve(path, theme)
+	themeName := theme
+	if themeName == "" {
+		themeName = m.DefaultTheme
+	}
+	stops := m.BrandStops[themeName]
+	if stops == nil {
+		return nil, fmt.Errorf("theme %q has no brand stops", themeName)
+	}
+	switch parts[2] {
+	case "on":
+		return m.brandOn(slot, stops["solid"])
+	case "on-hover":
+		return m.brandOn(slot, stops["hover"])
+	case "on-active":
+		return m.brandOn(slot, stops["active"])
+	}
+	stop := parts[2]
+	if v, ok := stops[stop]; ok {
+		stop = v
+	}
+	value, ok := slot.Stops[stop]
+	if !ok {
+		return nil, fmt.Errorf("unknown brand stop %q", stop)
+	}
+	return value, nil
+}
+
+func (m *Model) brandOn(slot BrandSlot, solid string) (string, error) {
+	bg, ok := slot.Stops[solid]
+	if !ok {
+		return "", fmt.Errorf("unknown brand solid stop %q", solid)
+	}
+	if slot.On == "white" || slot.On == "black" {
+		return m.paletteColor("neutral." + map[string]string{"white": "0", "black": "950"}[slot.On])
+	}
+	white, err := m.paletteColor("neutral.0")
+	if err != nil {
+		return "", err
+	}
+	black, err := m.paletteColor("neutral.950")
+	if err != nil {
+		return "", err
+	}
+	whiteRatio, err := ContrastRatio(white, bg)
+	if err != nil {
+		return "", err
+	}
+	blackRatio, err := ContrastRatio(black, bg)
+	if err != nil {
+		return "", err
+	}
+	if whiteRatio >= blackRatio {
+		return white, nil
+	}
+	return black, nil
+}
+
+func (m *Model) paletteColor(path string) (string, error) {
+	v, ok := m.Values["primitives.color."+path]
+	if !ok {
+		return "", fmt.Errorf("unknown primitives color value %q", "primitives.color."+path)
+	}
+	s, ok := v.Value.(string)
+	if !ok {
+		return "", fmt.Errorf("primitive color value %q must be a string", "primitives.color."+path)
+	}
+	return s, nil
+}
+
+// ValueType 返回引用目标的类型；品牌与语义角色统一视为 color。
+func (m *Model) ValueType(path string) (string, bool) {
+	if strings.HasPrefix(path, "brand.") || strings.HasPrefix(path, "semantics.color.") || strings.HasPrefix(path, "brand_roles.") {
+		return "color", true
+	}
+	v, ok := m.Values[path]
+	if !ok {
+		return "", false
+	}
+	return v.Type, true
+}
+
+// Color 解析颜色值并返回十六进制字符串。
+func (m *Model) Color(path, theme string) (string, error) {
+	return m.ColorFor(path, theme, "")
+}
+
+// ColorFor 解析颜色值；brand 为空时使用默认品牌。
+func (m *Model) ColorFor(path, theme, brand string) (string, error) {
+	typ, ok := m.ValueType(path)
+	if !ok {
+		return "", fmt.Errorf("unknown value %q", path)
+	}
+	if typ != "color" {
+		return "", fmt.Errorf("value %q is %s, not color", path, typ)
+	}
+	v, err := m.resolve(path, theme, brand, nil)
 	if err != nil {
 		return "", err
 	}
 	s, ok := v.(string)
 	if !ok || !hexColorRe.MatchString(s) {
-		return "", fmt.Errorf("token %q does not resolve to a hex color", path)
+		return "", fmt.Errorf("value %q does not resolve to a hex color", path)
 	}
 	return s, nil
+}
+
+// BreakpointOrder 返回按最小宽度排序的断点名称。
+func (m *Model) BreakpointOrder() []string {
+	out := make([]string, 0)
+	for path := range m.Values {
+		if !strings.HasPrefix(path, "primitives.breakpoint.") {
+			continue
+		}
+		name := strings.TrimPrefix(path, "primitives.breakpoint.")
+		if strings.Contains(name, ".") {
+			continue
+		}
+		out = append(out, name)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		left, _ := ParsePx(fmt.Sprint(m.Values["primitives.breakpoint."+out[i]].Value))
+		right, _ := ParsePx(fmt.Sprint(m.Values["primitives.breakpoint."+out[j]].Value))
+		return left < right
+	})
+	return out
 }
 
 // ThemesSorted 返回按名称排序的全部主题（含 default）。
@@ -532,6 +914,11 @@ func validateValue(typ string, value any) error {
 		if nums[0] < 0 || nums[0] > 1 || nums[2] < 0 || nums[2] > 1 {
 			return fmt.Errorf("cubicBezier x1/x2 must be within [0,1]")
 		}
+	case "ratio":
+		s, ok := value.(string)
+		if !ok || !ratioRe.MatchString(s) {
+			return fmt.Errorf("ratio must be like 16 / 9")
+		}
 	case "shadow":
 		s, ok := value.(string)
 		if !ok || strings.TrimSpace(s) == "" {
@@ -543,7 +930,7 @@ func validateValue(typ string, value any) error {
 			return fmt.Errorf("strokeStyle must be one of solid/dashed/dotted/double/none")
 		}
 	default:
-		return fmt.Errorf("unsupported token type %q", typ)
+		return fmt.Errorf("unsupported value type %q", typ)
 	}
 	return nil
 }
@@ -578,31 +965,36 @@ func asMap(v any) (map[string]any, bool) {
 	return nil, false
 }
 
-// CSSVar 把令牌路径映射为 Tailwind v4 主题变量名；未识别的组使用完整路径兜底。
+// CSSVar 把路径映射为 Tailwind v4 主题变量名；未识别的组使用完整路径兜底。
 func CSSVar(path string) string {
 	prefixes := []struct {
 		prefix string
 		name   string
 	}{
-		{"semantic.color.", "--color-"},
-		{"color.", "--palette-"},
-		{"font.family.", "--font-"},
-		{"font.size.", "--text-"},
-		{"font.weight.", "--font-weight-"},
-		{"font.leading.", "--leading-"},
-		{"font.tracking.", "--tracking-"},
-		{"space.", "--spacing-"},
-		{"radius.", "--radius-"},
-		{"shadow.", "--shadow-"},
-		{"breakpoint.", "--breakpoint-"},
-		{"size.", "--size-"},
-		{"motion.duration.", "--duration-"},
-		{"motion.easing.", "--ease-"},
-		{"z.", "--z-"},
-		{"opacity.", "--opacity-"},
-		{"focus.", "--focus-"},
-		{"border.width.", "--border-width-"},
-		{"border.style.", "--border-style-"},
+		{"brand_roles.", "--color-"},
+		{"semantics.color.", "--color-"},
+		{"semantics.radius.", "--radius-"},
+		{"semantics.space.", "--spacing-"},
+		{"primitives.color.", "--primitive-color-"},
+		{"brand.", "--brand-"},
+		{"primitives.font.family.", "--font-"},
+		{"primitives.font.size.", "--text-"},
+		{"primitives.font.weight.", "--font-weight-"},
+		{"primitives.font.leading.", "--leading-"},
+		{"primitives.font.tracking.", "--tracking-"},
+		{"primitives.space.", "--spacing-"},
+		{"primitives.radius.", "--radius-"},
+		{"primitives.shadow.", "--shadow-"},
+		{"primitives.breakpoint.", "--breakpoint-"},
+		{"primitives.ratio.", "--ratio-"},
+		{"primitives.size.", "--size-"},
+		{"primitives.motion.duration.", "--duration-"},
+		{"primitives.motion.easing.", "--ease-"},
+		{"primitives.z.", "--z-"},
+		{"primitives.opacity.", "--opacity-"},
+		{"primitives.focus.", "--focus-"},
+		{"primitives.border.width.", "--border-width-"},
+		{"primitives.border.style.", "--border-style-"},
 	}
 	for _, item := range prefixes {
 		if strings.HasPrefix(path, item.prefix) {
@@ -612,7 +1004,7 @@ func CSSVar(path string) string {
 	return "--" + strings.ReplaceAll(path, ".", "-")
 }
 
-// CSSValue 把令牌值渲染为 CSS 值；容器按逗号连接，复合类型用 CSSValueForType。
+// CSSValue 把基础值渲染为 CSS 值；容器按逗号连接，复合类型用 CSSValueForType。
 func CSSValue(v any) string {
 	switch value := v.(type) {
 	case string:
@@ -640,7 +1032,7 @@ func CSSValue(v any) string {
 	return fmt.Sprint(v)
 }
 
-// CSSValueForType 按令牌类型渲染复合 CSS 值。
+// CSSValueForType 按值类型渲染复合 CSS 值。
 func CSSValueForType(typ string, v any) string {
 	if typ == "cubicBezier" {
 		if list, ok := v.([]any); ok {
