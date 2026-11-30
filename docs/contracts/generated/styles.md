@@ -4,7 +4,7 @@
 
 **ID**: `meta.styles` · **默认主题**: `light` · **默认品牌**: `blue`
 
-前端设计样式契约：基础值（primitives）、语义颜色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、组件配方与可计算的无障碍约束。
+前端设计样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段/组件配方与可计算的无障碍约束。
 
 ## 1. 基础值（primitives）
 
@@ -277,19 +277,10 @@
 
 ## 3. 语义值（按主题，默认品牌 `blue`）
 
+> `semantics.typography` 是复合排版角色，不是单值 token，见第 9 节。
+
 | 路径 | 类型 | dark | high-contrast | high-contrast-dark | light |
 |---|---|---|---|---|---|
-| `semantics.border.style.dashed` | `strokeStyle` | `dashed` | `dashed` | `dashed` | `dashed` |
-| `semantics.border.style.solid` | `strokeStyle` | `solid` | `solid` | `solid` | `solid` |
-| `semantics.border.width.0` | `dimension` | `0px` | `0px` | `0px` | `0px` |
-| `semantics.border.width.1` | `dimension` | `1px` | `1px` | `1px` | `1px` |
-| `semantics.border.width.2` | `dimension` | `2px` | `2px` | `2px` | `2px` |
-| `semantics.border.width.4` | `dimension` | `4px` | `4px` | `4px` | `4px` |
-| `semantics.breakpoint.2xl` | `dimension` | `1536px` | `1536px` | `1536px` | `1536px` |
-| `semantics.breakpoint.lg` | `dimension` | `1024px` | `1024px` | `1024px` | `1024px` |
-| `semantics.breakpoint.md` | `dimension` | `768px` | `768px` | `768px` | `768px` |
-| `semantics.breakpoint.sm` | `dimension` | `640px` | `640px` | `640px` | `640px` |
-| `semantics.breakpoint.xl` | `dimension` | `1280px` | `1280px` | `1280px` | `1280px` |
 | `semantics.color.action.accent.bg` | `color` | `#fb923c` | `#7c2d12` | `#fdba74` | `#c2410c` |
 | `semantics.color.action.accent.bg-active` | `color` | `#fed7aa` | `#431407` | `#ffedd5` | `#7c2d12` |
 | `semantics.color.action.accent.bg-hover` | `color` | `#fdba74` | `#5c1f0a` | `#fed7aa` | `#9a3412` |
@@ -385,121 +376,11 @@
 | `semantics.color.text.subtle` | `color` | `#94a3b8` | `#334155` | `#e2e8f0` | `#64748b` |
 | `semantics.color.text.success` | `color` | `#4ade80` | `#14532d` | `#86efac` | `#15803d` |
 | `semantics.color.text.warning` | `color` | `#fbbf24` | `#78350f` | `#fcd34d` | `#b45309` |
-| `semantics.focus.offset` | `dimension` | `2px` | `2px` | `2px` | `2px` |
-| `semantics.focus.width` | `dimension` | `2px` | `2px` | `2px` | `2px` |
-| `semantics.font.family.mono` | `fontFamily` | `"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` | `"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` | `"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` | `"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` |
-| `semantics.font.family.sans` | `fontFamily` | `Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif` | `Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif` | `Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif` | `Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif` |
-| `semantics.font.leading.loose` | `number` | `2` | `2` | `2` | `2` |
-| `semantics.font.leading.none` | `number` | `1` | `1` | `1` | `1` |
-| `semantics.font.leading.normal` | `number` | `1.5` | `1.5` | `1.5` | `1.5` |
-| `semantics.font.leading.relaxed` | `number` | `1.625` | `1.625` | `1.625` | `1.625` |
-| `semantics.font.leading.snug` | `number` | `1.375` | `1.375` | `1.375` | `1.375` |
-| `semantics.font.leading.tight` | `number` | `1.25` | `1.25` | `1.25` | `1.25` |
-| `semantics.font.size.2xl` | `dimension` | `1.5rem` | `1.5rem` | `1.5rem` | `1.5rem` |
-| `semantics.font.size.3xl` | `dimension` | `1.875rem` | `1.875rem` | `1.875rem` | `1.875rem` |
-| `semantics.font.size.4xl` | `dimension` | `2.25rem` | `2.25rem` | `2.25rem` | `2.25rem` |
-| `semantics.font.size.5xl` | `dimension` | `3rem` | `3rem` | `3rem` | `3rem` |
-| `semantics.font.size.base` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
-| `semantics.font.size.lg` | `dimension` | `1.125rem` | `1.125rem` | `1.125rem` | `1.125rem` |
-| `semantics.font.size.sm` | `dimension` | `0.875rem` | `0.875rem` | `0.875rem` | `0.875rem` |
-| `semantics.font.size.xl` | `dimension` | `1.25rem` | `1.25rem` | `1.25rem` | `1.25rem` |
-| `semantics.font.size.xs` | `dimension` | `0.75rem` | `0.75rem` | `0.75rem` | `0.75rem` |
-| `semantics.font.tracking.normal` | `dimension` | `0em` | `0em` | `0em` | `0em` |
-| `semantics.font.tracking.tight` | `dimension` | `-0.025em` | `-0.025em` | `-0.025em` | `-0.025em` |
-| `semantics.font.tracking.wide` | `dimension` | `0.025em` | `0.025em` | `0.025em` | `0.025em` |
-| `semantics.font.weight.bold` | `fontWeight` | `700` | `700` | `700` | `700` |
-| `semantics.font.weight.medium` | `fontWeight` | `500` | `500` | `500` | `500` |
-| `semantics.font.weight.regular` | `fontWeight` | `400` | `400` | `400` | `400` |
-| `semantics.font.weight.semibold` | `fontWeight` | `600` | `600` | `600` | `600` |
-| `semantics.motion.duration.base` | `duration` | `150ms` | `150ms` | `150ms` | `150ms` |
-| `semantics.motion.duration.fast` | `duration` | `100ms` | `100ms` | `100ms` | `100ms` |
-| `semantics.motion.duration.instant` | `duration` | `0ms` | `0ms` | `0ms` | `0ms` |
-| `semantics.motion.duration.moderate` | `duration` | `200ms` | `200ms` | `200ms` | `200ms` |
-| `semantics.motion.duration.slow` | `duration` | `300ms` | `300ms` | `300ms` | `300ms` |
-| `semantics.motion.duration.slower` | `duration` | `400ms` | `400ms` | `400ms` | `400ms` |
-| `semantics.motion.easing.accelerate` | `cubicBezier` | `cubic-bezier(0.4, 0, 1, 1)` | `cubic-bezier(0.4, 0, 1, 1)` | `cubic-bezier(0.4, 0, 1, 1)` | `cubic-bezier(0.4, 0, 1, 1)` |
-| `semantics.motion.easing.decelerate` | `cubicBezier` | `cubic-bezier(0, 0, 0.2, 1)` | `cubic-bezier(0, 0, 0.2, 1)` | `cubic-bezier(0, 0, 0.2, 1)` | `cubic-bezier(0, 0, 0.2, 1)` |
-| `semantics.motion.easing.emphasized` | `cubicBezier` | `cubic-bezier(0.05, 0.7, 0.1, 1)` | `cubic-bezier(0.05, 0.7, 0.1, 1)` | `cubic-bezier(0.05, 0.7, 0.1, 1)` | `cubic-bezier(0.05, 0.7, 0.1, 1)` |
-| `semantics.motion.easing.linear` | `cubicBezier` | `cubic-bezier(0, 0, 1, 1)` | `cubic-bezier(0, 0, 1, 1)` | `cubic-bezier(0, 0, 1, 1)` | `cubic-bezier(0, 0, 1, 1)` |
-| `semantics.motion.easing.standard` | `cubicBezier` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` |
-| `semantics.opacity.disabled` | `number` | `0.5` | `0.5` | `0.5` | `0.5` |
-| `semantics.opacity.ghost` | `number` | `0.4` | `0.4` | `0.4` | `0.4` |
-| `semantics.opacity.loading` | `number` | `0.6` | `0.6` | `0.6` | `0.6` |
-| `semantics.opacity.muted` | `number` | `0.6` | `0.6` | `0.6` | `0.6` |
-| `semantics.opacity.overlay` | `number` | `0.5` | `0.5` | `0.5` | `0.5` |
-| `semantics.radius.2xl` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
 | `semantics.radius.badge` | `dimension` | `9999px` | `9999px` | `9999px` | `9999px` |
 | `semantics.radius.card` | `dimension` | `0.75rem` | `0.75rem` | `0.75rem` | `0.75rem` |
 | `semantics.radius.control` | `dimension` | `0.5rem` | `0.5rem` | `0.5rem` | `0.5rem` |
 | `semantics.radius.dialog` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
-| `semantics.radius.full` | `dimension` | `9999px` | `9999px` | `9999px` | `9999px` |
 | `semantics.radius.input` | `dimension` | `0.5rem` | `0.5rem` | `0.5rem` | `0.5rem` |
-| `semantics.radius.lg` | `dimension` | `0.5rem` | `0.5rem` | `0.5rem` | `0.5rem` |
-| `semantics.radius.md` | `dimension` | `0.375rem` | `0.375rem` | `0.375rem` | `0.375rem` |
-| `semantics.radius.none` | `dimension` | `0px` | `0px` | `0px` | `0px` |
-| `semantics.radius.sm` | `dimension` | `0.25rem` | `0.25rem` | `0.25rem` | `0.25rem` |
-| `semantics.radius.xl` | `dimension` | `0.75rem` | `0.75rem` | `0.75rem` | `0.75rem` |
-| `semantics.radius.xs` | `dimension` | `0.125rem` | `0.125rem` | `0.125rem` | `0.125rem` |
-| `semantics.ratio.photo` | `ratio` | `4 / 3` | `4 / 3` | `4 / 3` | `4 / 3` |
-| `semantics.ratio.square` | `ratio` | `1 / 1` | `1 / 1` | `1 / 1` | `1 / 1` |
-| `semantics.ratio.video` | `ratio` | `16 / 9` | `16 / 9` | `16 / 9` | `16 / 9` |
-| `semantics.ratio.wide` | `ratio` | `21 / 9` | `21 / 9` | `21 / 9` | `21 / 9` |
-| `semantics.shadow.lg` | `shadow` | `0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)` | `0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)` | `0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)` | `0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)` |
-| `semantics.shadow.md` | `shadow` | `0 4px 6px -1px rgb(0 0 0 / 0.10), 0 2px 4px -2px rgb(0 0 0 / 0.10)` | `0 4px 6px -1px rgb(0 0 0 / 0.10), 0 2px 4px -2px rgb(0 0 0 / 0.10)` | `0 4px 6px -1px rgb(0 0 0 / 0.10), 0 2px 4px -2px rgb(0 0 0 / 0.10)` | `0 4px 6px -1px rgb(0 0 0 / 0.10), 0 2px 4px -2px rgb(0 0 0 / 0.10)` |
-| `semantics.shadow.sm` | `shadow` | `0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10)` | `0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10)` | `0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10)` | `0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10)` |
-| `semantics.shadow.xl` | `shadow` | `0 20px 25px -5px rgb(0 0 0 / 0.10), 0 8px 10px -6px rgb(0 0 0 / 0.10)` | `0 20px 25px -5px rgb(0 0 0 / 0.10), 0 8px 10px -6px rgb(0 0 0 / 0.10)` | `0 20px 25px -5px rgb(0 0 0 / 0.10), 0 8px 10px -6px rgb(0 0 0 / 0.10)` | `0 20px 25px -5px rgb(0 0 0 / 0.10), 0 8px 10px -6px rgb(0 0 0 / 0.10)` |
-| `semantics.shadow.xs` | `shadow` | `0 1px 2px 0 rgb(0 0 0 / 0.05)` | `0 1px 2px 0 rgb(0 0 0 / 0.05)` | `0 1px 2px 0 rgb(0 0 0 / 0.05)` | `0 1px 2px 0 rgb(0 0 0 / 0.05)` |
-| `semantics.size.avatar.lg` | `dimension` | `2.5rem` | `2.5rem` | `2.5rem` | `2.5rem` |
-| `semantics.size.avatar.md` | `dimension` | `2rem` | `2rem` | `2rem` | `2rem` |
-| `semantics.size.avatar.sm` | `dimension` | `1.5rem` | `1.5rem` | `1.5rem` | `1.5rem` |
-| `semantics.size.chart.lg` | `dimension` | `28rem` | `28rem` | `28rem` | `28rem` |
-| `semantics.size.chart.md` | `dimension` | `20rem` | `20rem` | `20rem` | `20rem` |
-| `semantics.size.chart.sm` | `dimension` | `12rem` | `12rem` | `12rem` | `12rem` |
-| `semantics.size.container.dialog` | `dimension` | `35rem` | `35rem` | `35rem` | `35rem` |
-| `semantics.size.container.form` | `dimension` | `30rem` | `30rem` | `30rem` | `30rem` |
-| `semantics.size.container.page` | `dimension` | `75rem` | `75rem` | `75rem` | `75rem` |
-| `semantics.size.container.toast` | `dimension` | `22.5rem` | `22.5rem` | `22.5rem` | `22.5rem` |
-| `semantics.size.container.wide` | `dimension` | `90rem` | `90rem` | `90rem` | `90rem` |
-| `semantics.size.control.lg` | `dimension` | `2.5rem` | `2.5rem` | `2.5rem` | `2.5rem` |
-| `semantics.size.control.md` | `dimension` | `2rem` | `2rem` | `2rem` | `2rem` |
-| `semantics.size.control.sm` | `dimension` | `1.75rem` | `1.75rem` | `1.75rem` | `1.75rem` |
-| `semantics.size.control.xl` | `dimension` | `3rem` | `3rem` | `3rem` | `3rem` |
-| `semantics.size.control.xs` | `dimension` | `1.5rem` | `1.5rem` | `1.5rem` | `1.5rem` |
-| `semantics.size.full` | `dimension` | `100%` | `100%` | `100%` | `100%` |
-| `semantics.size.grid.min` | `dimension` | `10rem` | `10rem` | `10rem` | `10rem` |
-| `semantics.size.icon.lg` | `dimension` | `1.5rem` | `1.5rem` | `1.5rem` | `1.5rem` |
-| `semantics.size.icon.md` | `dimension` | `1.25rem` | `1.25rem` | `1.25rem` | `1.25rem` |
-| `semantics.size.icon.sm` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
-| `semantics.size.measure` | `dimension` | `65ch` | `65ch` | `65ch` | `65ch` |
-| `semantics.size.row.lg` | `dimension` | `3rem` | `3rem` | `3rem` | `3rem` |
-| `semantics.size.row.md` | `dimension` | `2.5rem` | `2.5rem` | `2.5rem` | `2.5rem` |
-| `semantics.size.row.sm` | `dimension` | `2rem` | `2rem` | `2rem` | `2rem` |
-| `semantics.size.screen` | `dimension` | `100vh` | `100vh` | `100vh` | `100vh` |
-| `semantics.size.select.max-height` | `dimension` | `16rem` | `16rem` | `16rem` | `16rem` |
-| `semantics.size.select.min-width` | `dimension` | `8rem` | `8rem` | `8rem` | `8rem` |
-| `semantics.size.sidebar` | `dimension` | `15rem` | `15rem` | `15rem` | `15rem` |
-| `semantics.size.skeleton.block` | `dimension` | `6rem` | `6rem` | `6rem` | `6rem` |
-| `semantics.size.skeleton.button` | `dimension` | `6rem` | `6rem` | `6rem` | `6rem` |
-| `semantics.size.skeleton.row` | `dimension` | `2.5rem` | `2.5rem` | `2.5rem` | `2.5rem` |
-| `semantics.size.switch.thumb` | `dimension` | `1.25rem` | `1.25rem` | `1.25rem` | `1.25rem` |
-| `semantics.size.switch.travel` | `dimension` | `0.75rem` | `0.75rem` | `0.75rem` | `0.75rem` |
-| `semantics.size.target.min` | `dimension` | `1.5rem` | `1.5rem` | `1.5rem` | `1.5rem` |
-| `semantics.size.textarea.min` | `dimension` | `6rem` | `6rem` | `6rem` | `6rem` |
-| `semantics.size.topbar` | `dimension` | `3.5rem` | `3.5rem` | `3.5rem` | `3.5rem` |
-| `semantics.space.0` | `dimension` | `0px` | `0px` | `0px` | `0px` |
-| `semantics.space.1` | `dimension` | `0.25rem` | `0.25rem` | `0.25rem` | `0.25rem` |
-| `semantics.space.1-5` | `dimension` | `0.375rem` | `0.375rem` | `0.375rem` | `0.375rem` |
-| `semantics.space.10` | `dimension` | `2.5rem` | `2.5rem` | `2.5rem` | `2.5rem` |
-| `semantics.space.12` | `dimension` | `3rem` | `3rem` | `3rem` | `3rem` |
-| `semantics.space.16` | `dimension` | `4rem` | `4rem` | `4rem` | `4rem` |
-| `semantics.space.2` | `dimension` | `0.5rem` | `0.5rem` | `0.5rem` | `0.5rem` |
-| `semantics.space.20` | `dimension` | `5rem` | `5rem` | `5rem` | `5rem` |
-| `semantics.space.24` | `dimension` | `6rem` | `6rem` | `6rem` | `6rem` |
-| `semantics.space.3` | `dimension` | `0.75rem` | `0.75rem` | `0.75rem` | `0.75rem` |
-| `semantics.space.4` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
-| `semantics.space.5` | `dimension` | `1.25rem` | `1.25rem` | `1.25rem` | `1.25rem` |
-| `semantics.space.6` | `dimension` | `1.5rem` | `1.5rem` | `1.5rem` | `1.5rem` |
-| `semantics.space.8` | `dimension` | `2rem` | `2rem` | `2rem` | `2rem` |
 | `semantics.space.card` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
 | `semantics.space.field-gap` | `dimension` | `0.375rem` | `0.375rem` | `0.375rem` | `0.375rem` |
 | `semantics.space.form-gap` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
@@ -509,14 +390,6 @@
 | `semantics.space.section` | `dimension` | `2rem` | `2rem` | `2rem` | `2rem` |
 | `semantics.space.stack-md` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
 | `semantics.space.stack-sm` | `dimension` | `0.5rem` | `0.5rem` | `0.5rem` | `0.5rem` |
-| `semantics.z.base` | `number` | `0` | `0` | `0` | `0` |
-| `semantics.z.dropdown` | `number` | `1000` | `1000` | `1000` | `1000` |
-| `semantics.z.modal` | `number` | `1300` | `1300` | `1300` | `1300` |
-| `semantics.z.overlay` | `number` | `1200` | `1200` | `1200` | `1200` |
-| `semantics.z.popover` | `number` | `1400` | `1400` | `1400` | `1400` |
-| `semantics.z.sticky` | `number` | `1100` | `1100` | `1100` | `1100` |
-| `semantics.z.toast` | `number` | `1500` | `1500` | `1500` | `1500` |
-| `semantics.z.tooltip` | `number` | `1600` | `1600` | `1600` | `1600` |
 
 ## 4. 对比度实测
 
@@ -737,70 +610,70 @@
 
 | `ui.fields[].widget` | control |
 |---|---|
-| `autocomplete` | `commons.controls.combobox` |
-| `cascader` | `commons.controls.select` |
-| `checkbox` | `commons.controls.checkbox` |
-| `checkbox-group` | `commons.controls.checkbox` |
-| `color` | `commons.controls.color` |
-| `combobox` | `commons.controls.combobox` |
-| `date` | `commons.controls.input` |
-| `datetime-local` | `commons.controls.input` |
-| `email` | `commons.controls.input` |
+| `autocomplete` | `fields.controls.combobox` |
+| `cascader` | `fields.controls.select` |
+| `checkbox` | `fields.controls.checkbox` |
+| `checkbox-group` | `fields.controls.checkbox` |
+| `color` | `fields.controls.color` |
+| `combobox` | `fields.controls.combobox` |
+| `date` | `fields.controls.input` |
+| `datetime-local` | `fields.controls.input` |
+| `email` | `fields.controls.input` |
 | `hidden` | `none` |
-| `integer` | `commons.controls.input` |
-| `number` | `commons.controls.input` |
-| `otp` | `commons.controls.otp` |
-| `password` | `commons.controls.input` |
-| `radio` | `commons.controls.radio` |
-| `radio-group` | `commons.controls.radio` |
-| `rate` | `commons.controls.rate` |
-| `search` | `commons.controls.input` |
-| `select` | `commons.controls.select` |
-| `slider` | `commons.controls.slider` |
-| `string` | `commons.controls.input` |
-| `tel` | `commons.controls.input` |
-| `text` | `commons.controls.input` |
-| `textarea` | `commons.controls.textarea` |
-| `time` | `commons.controls.input` |
-| `transfer` | `commons.controls.transfer` |
-| `tree-select` | `commons.controls.select` |
-| `upload` | `commons.controls.upload` |
-| `url` | `commons.controls.input` |
+| `integer` | `fields.controls.input` |
+| `number` | `fields.controls.input` |
+| `otp` | `fields.controls.otp` |
+| `password` | `fields.controls.input` |
+| `radio` | `fields.controls.radio` |
+| `radio-group` | `fields.controls.radio` |
+| `rate` | `fields.controls.rate` |
+| `search` | `fields.controls.input` |
+| `select` | `fields.controls.select` |
+| `slider` | `fields.controls.slider` |
+| `string` | `fields.controls.input` |
+| `tel` | `fields.controls.input` |
+| `text` | `fields.controls.input` |
+| `textarea` | `fields.controls.textarea` |
+| `time` | `fields.controls.input` |
+| `transfer` | `fields.controls.transfer` |
+| `tree-select` | `fields.controls.select` |
+| `upload` | `fields.controls.upload` |
+| `url` | `fields.controls.input` |
 
 ## 8. 字段渲染
 
 | `ui.fields[].render` | 属性 |
 |---|---|
-| `badge` | align-items=center; background={semantics.color.surface.subtle}; display=inline-flex; font-size={semantics.font.size.xs}; font-weight={semantics.font.weight.medium}; foreground={semantics.color.text.default}; padding-x={semantics.space.2}; padding-y={semantics.space.1}; radius={semantics.radius.badge} |
-| `boolean` | align-items=center; display=inline-flex; font-size={semantics.font.size.sm}; foreground={semantics.color.text.default}; gap={semantics.space.1} |
-| `code` | background={semantics.color.surface.subtle}; display=inline-block; font-family={semantics.font.family.mono}; font-size={semantics.font.size.sm}; foreground={semantics.color.text.default}; padding-x={semantics.space.1}; padding-y={semantics.space.0}; radius={semantics.radius.xs}; user-select=all |
-| `date` | font-size={semantics.font.size.xs}; foreground={semantics.color.text.muted} |
-| `heading` | font-size={semantics.font.size.xl}; font-weight={semantics.font.weight.semibold}; foreground={semantics.color.text.default}; line-height={semantics.font.leading.snug} |
-| `image` | display=inline-block; height={semantics.size.avatar.lg}; object-fit=cover; overflow=hidden; radius={semantics.radius.md}; width={semantics.size.avatar.lg} |
-| `link` | cursor=pointer; font-size={semantics.font.size.sm}; foreground={semantics.color.text.link}; text-decoration=underline |
-| `relative_time` | font-size={semantics.font.size.xs}; foreground={semantics.color.text.muted} |
-| `text` | font-size={semantics.font.size.sm}; foreground={semantics.color.text.default} |
+| `badge` | align-items=center; background={semantics.color.surface.subtle}; display=inline-flex; font-size={primitives.font.size.xs}; font-weight={primitives.font.weight.medium}; foreground={semantics.color.text.default}; padding-x={primitives.space.2}; padding-y={primitives.space.1}; radius={semantics.radius.badge} |
+| `boolean` | align-items=center; display=inline-flex; font-size={primitives.font.size.sm}; foreground={semantics.color.text.default}; gap={primitives.space.1} |
+| `code` | background={semantics.color.surface.subtle}; display=inline-block; font-family={primitives.font.family.mono}; font-size={primitives.font.size.sm}; foreground={semantics.color.text.default}; padding-x={primitives.space.1}; padding-y={primitives.space.0}; radius={primitives.radius.xs}; user-select=all |
+| `date` | font-size={primitives.font.size.xs}; foreground={semantics.color.text.muted} |
+| `heading` | font-size={primitives.font.size.xl}; font-weight={primitives.font.weight.semibold}; foreground={semantics.color.text.default}; line-height={primitives.font.leading.snug} |
+| `image` | display=inline-block; height={primitives.size.avatar.lg}; object-fit=cover; overflow=hidden; radius={primitives.radius.md}; width={primitives.size.avatar.lg} |
+| `link` | cursor=pointer; font-size={primitives.font.size.sm}; foreground={semantics.color.text.link}; text-decoration=underline |
+| `relative_time` | font-size={primitives.font.size.xs}; foreground={semantics.color.text.muted} |
+| `text` | font-size={primitives.font.size.sm}; foreground={semantics.color.text.default} |
 
 ## 9. 文本样式
 
 | 名称 | 属性 |
 |---|---|
-| `body` | font-family={semantics.font.family.sans}; font-size={semantics.font.size.base}; font-weight={semantics.font.weight.regular}; letter-spacing={semantics.font.tracking.normal}; line-height={semantics.font.leading.normal} |
-| `body-sm` | font-size={semantics.font.size.sm}; font-weight={semantics.font.weight.regular}; letter-spacing={semantics.font.tracking.normal}; line-height={semantics.font.leading.normal} |
-| `button` | font-size={semantics.font.size.sm}; font-weight={semantics.font.weight.medium}; letter-spacing={semantics.font.tracking.normal}; line-height={semantics.font.leading.snug} |
-| `caption` | font-size={semantics.font.size.xs}; font-weight={semantics.font.weight.regular}; letter-spacing={semantics.font.tracking.wide}; line-height={semantics.font.leading.normal} |
-| `code` | font-family={semantics.font.family.mono}; font-size={semantics.font.size.sm}; font-weight={semantics.font.weight.regular}; letter-spacing={semantics.font.tracking.normal}; line-height={semantics.font.leading.normal} |
-| `display` | font-size={semantics.font.size.4xl}; font-weight={semantics.font.weight.bold}; letter-spacing={semantics.font.tracking.tight}; line-height={semantics.font.leading.tight} |
-| `heading-1` | font-size={semantics.font.size.3xl}; font-weight={semantics.font.weight.semibold}; letter-spacing={semantics.font.tracking.tight}; line-height={semantics.font.leading.tight} |
-| `heading-2` | font-size={semantics.font.size.2xl}; font-weight={semantics.font.weight.semibold}; letter-spacing={semantics.font.tracking.normal}; line-height={semantics.font.leading.snug} |
-| `heading-3` | font-size={semantics.font.size.xl}; font-weight={semantics.font.weight.semibold}; letter-spacing={semantics.font.tracking.normal}; line-height={semantics.font.leading.snug} |
-| `label` | font-size={semantics.font.size.sm}; font-weight={semantics.font.weight.medium}; letter-spacing={semantics.font.tracking.normal}; line-height={semantics.font.leading.snug} |
+| `body` | font-family={primitives.font.family.sans}; font-size={primitives.font.size.base}; font-weight={primitives.font.weight.regular}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.normal} |
+| `body-sm` | font-size={primitives.font.size.sm}; font-weight={primitives.font.weight.regular}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.normal} |
+| `button` | font-size={primitives.font.size.sm}; font-weight={primitives.font.weight.medium}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.snug} |
+| `caption` | font-size={primitives.font.size.xs}; font-weight={primitives.font.weight.regular}; letter-spacing={primitives.font.tracking.wide}; line-height={primitives.font.leading.normal} |
+| `code` | font-family={primitives.font.family.mono}; font-size={primitives.font.size.sm}; font-weight={primitives.font.weight.regular}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.normal} |
+| `display` | font-size={primitives.font.size.4xl}; font-weight={primitives.font.weight.bold}; letter-spacing={primitives.font.tracking.tight}; line-height={primitives.font.leading.tight} |
+| `heading-1` | font-size={primitives.font.size.3xl}; font-weight={primitives.font.weight.semibold}; letter-spacing={primitives.font.tracking.tight}; line-height={primitives.font.leading.tight} |
+| `heading-2` | font-size={primitives.font.size.2xl}; font-weight={primitives.font.weight.semibold}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.snug} |
+| `heading-3` | font-size={primitives.font.size.xl}; font-weight={primitives.font.weight.semibold}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.snug} |
+| `label` | font-size={primitives.font.size.sm}; font-weight={primitives.font.weight.medium}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.snug} |
 
 ## 10. 无障碍
 
-- 目标尺寸：`{semantics.size.target.min}`
-- 焦点：可见=true，ring=`{semantics.color.focus.ring}`，width=`{semantics.focus.width}`，offset=`{semantics.focus.offset}`
-- 动效：respect_reduced_motion=true，reduced_duration=`{semantics.motion.duration.instant}`
+- 目标尺寸：`{primitives.size.target.min}`
+- 焦点：可见=true，ring=`{semantics.color.focus.ring}`，width=`{primitives.focus.width}`，offset=`{primitives.focus.offset}`
+- 动效：respect_reduced_motion=true，reduced_duration=`{primitives.motion.duration.instant}`
 
 
 ## 11. 参考来源

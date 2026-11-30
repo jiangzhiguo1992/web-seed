@@ -6,11 +6,10 @@
 |---|---|---|---|---|
 | meta.styles | style-registry | style-registry | 1 | 0 |
 | meta.styles | style-primitives | style-primitives | 1 | 0 |
-| meta.styles | style-semantics | style-semantics, style-theme | 3 | 0 |
-| meta.styles | style-alias-coverage | style-alias-coverage | 2 | 0 |
+| meta.styles | style-semantics | style-semantics, style-theme | 4 | 0 |
 | meta.styles | style-brand | style-brand | 1 | 0 |
 | meta.styles | style-vocabularies | style-vocabularies | 4 | 0 |
-| meta.styles | style-ref | style-ref | 3 | 0 |
+| meta.styles | style-ref | style-ref | 4 | 0 |
 | meta.styles | style-theme | style-theme | 3 | 0 |
 | meta.styles | style-recipe | style-recipe | 4 | 0 |
 | meta.styles | style-part | style-part | 1 | 0 |

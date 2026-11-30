@@ -70,17 +70,15 @@ func TestCSSVarNamespaces(t *testing.T) {
 	cases := map[string]string{
 		"semantics.color.text.default":        "--color-text-default",
 		"semantics.color.action.primary.bg":   "--color-action-primary-bg",
-		"semantics.space.2":                   "--spacing-2",
 		"semantics.radius.card":               "--radius-card",
-		"semantics.motion.easing.standard":    "--ease-standard",
-		"semantics.breakpoint.2xl":            "--breakpoint-2xl",
-		"semantics.ratio.video":               "--ratio-video",
 		"primitives.color.neutral.0":          "--primitive-color-neutral-0",
+		"primitives.font.size.sm":             "--primitive-font-size-sm",
 		"primitives.space.2":                  "--primitive-space-2",
+		"primitives.motion.easing.standard":   "--primitive-motion-easing-standard",
+		"primitives.breakpoint.2xl":           "--primitive-breakpoint-2xl",
+		"primitives.ratio.video":              "--primitive-ratio-video",
 		"primitives.radius.lg":                "--primitive-radius-lg",
 		"primitives.motion.breakpoint.unused": "--primitive-motion-breakpoint-unused",
-		"primitives.ratio.video":              "--primitive-ratio-video",
-		"primitives.breakpoint.2xl":           "--primitive-breakpoint-2xl",
 		"brand.primary.600":                   "--brand-primary-600",
 		"custom.group":                        "--custom-group",
 	}
@@ -130,7 +128,7 @@ func TestBuildResolvesThemesAndRejectsRawAlias(t *testing.T) {
 	model, issues := Build(doc)
 	found := false
 	for _, issue := range issues {
-		if issue.Rule == "style-ref" && strings.Contains(issue.Message, "primitives value") {
+		if issue.Rule == "style-ref" && strings.Contains(issue.Message, "value must contain a literal") {
 			found = true
 		}
 	}
@@ -158,8 +156,9 @@ widgets:
   $description: test
   layout: {}
   page: {}
-commons:
-  texts: {}
+semantics:
+  typography: {}
+fields:
   controls: {}
   renders: {}
 a11y: {}
@@ -190,10 +189,11 @@ widgets:
     grid: {}
   page:
     page: {}
-commons:
-  texts:
+semantics:
+  typography:
     body: {}
     display: {}
+fields:
   controls:
     input: {}
     textarea: {}
@@ -214,17 +214,17 @@ rules: []
 		t.Fatalf("WidgetOrder[layout] = %q, want %q", got, want)
 	}
 	for section, want := range map[string]string{
-		"texts":    "body,display",
-		"controls": "input,textarea",
-		"renders":  "text,badge",
+		"semantics.typography": "body,display",
+		"fields.controls":      "input,textarea",
+		"fields.renders":       "text,badge",
 	} {
 		var got []string
 		switch section {
-		case "texts":
+		case "semantics.typography":
 			got = doc.TextOrder
-		case "controls":
+		case "fields.controls":
 			got = doc.ControlOrder
-		case "renders":
+		case "fields.renders":
 			got = doc.RenderOrder
 		}
 		if strings.Join(got, ",") != want {

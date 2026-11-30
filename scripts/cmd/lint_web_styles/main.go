@@ -3,7 +3,8 @@
 // 契约层负责基础值 / 换色方案 / 属性词汇 / recipe / 对比度；本工具负责实现层不绕过契约：
 //   - 禁止十六进制、rgb()/hsl() 字面量；
 //   - 禁止任意 Tailwind 值（bg-[#fff]、w-[13px]、text-[var(--x)] 等）；
-//   - 只允许引用 semantics 层变量；--primitive-* / --brand-* 是内部层，禁止出现在 apps/web 源码；
+//   - 只允许引用 semantics 层变量；--primitive-* / --brand-* 是内部层，禁止出现在页面与应用代码；
+//     设计系统实现包（design-system / ui-kit）可以引用 --primitive-*，但仍禁止 --brand-*；
 //   - 允许 data-[state=open] / aria-[...] 这类行为变体。
 //
 // 用法（在 scripts/cmd 下）：
@@ -152,6 +153,12 @@ func scanRoot(root string, allowedVars map[string]bool) ([]Issue, error) {
 	return issues, nil
 }
 
+// internalStylePackage 允许设计系统实现包引用 primitives；页面与应用代码不得引用。
+func internalStylePackage(rel string) bool {
+	return strings.HasPrefix(rel, "apps/web/packages/design-system/") ||
+		strings.HasPrefix(rel, "apps/web/packages/ui-kit/")
+}
+
 func wantedFile(rel string) bool {
 	if strings.HasPrefix(rel, "packages/design-system/") {
 		return false
@@ -182,8 +189,14 @@ func scanFile(rel, path, raw string, allowedVars map[string]bool) []Issue {
 	}
 	for _, match := range cssVarRe.FindAllStringSubmatchIndex(src, -1) {
 		name := src[match[2]:match[3]]
-		if strings.HasPrefix(name, "--primitive-") || strings.HasPrefix(name, "--brand-") {
+		if strings.HasPrefix(name, "--brand-") {
 			add(match[0], fmt.Sprintf("internal layer variable %q is not allowed in app code; use a semantics token or recipe class", name))
+			continue
+		}
+		if strings.HasPrefix(name, "--primitive-") {
+			if !internalStylePackage(rel) {
+				add(match[0], fmt.Sprintf("internal layer variable %q is not allowed in app code; use a semantics token or recipe class", name))
+			}
 			continue
 		}
 		if allowedVars != nil && !allowedVars[name] {

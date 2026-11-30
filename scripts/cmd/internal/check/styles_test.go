@@ -50,43 +50,45 @@ func TestStyleRegistryCoversCommonControls(t *testing.T) {
 		t.Fatal(err)
 	}
 	var doc struct {
-		Commons struct {
-			Texts    map[string]any `yaml:"texts"`
+		Semantics struct {
+			Typography map[string]any `yaml:"typography"`
+		} `yaml:"semantics"`
+		Fields struct {
 			Controls map[string]any `yaml:"controls"`
 			Renders  map[string]any `yaml:"renders"`
-		} `yaml:"commons"`
+		} `yaml:"fields"`
 	}
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"input", "textarea", "select", "combobox", "color", "otp", "checkbox", "radio", "slider", "rate", "transfer", "upload"} {
-		if _, ok := doc.Commons.Controls[name]; !ok {
-			t.Errorf("controls.%s is missing", name)
+		if _, ok := doc.Fields.Controls[name]; !ok {
+			t.Errorf("fields.controls.%s is missing", name)
 		}
 	}
 	applies := map[string]string{}
 	for _, name := range []string{"input", "textarea", "select", "combobox", "color", "otp", "checkbox", "radio", "slider", "rate", "transfer", "upload"} {
-		node, ok := doc.Commons.Controls[name].(map[string]any)
+		node, ok := doc.Fields.Controls[name].(map[string]any)
 		if !ok {
-			t.Fatalf("controls.%s is not a mapping", name)
+			t.Fatalf("fields.controls.%s is not a mapping", name)
 		}
 		for _, item := range node["applies_to"].([]any) {
-			applies[item.(string)] = "controls." + name
+			applies[item.(string)] = "fields.controls." + name
 		}
 	}
 	want := map[string]string{
-		"cascader":       "controls.select",
-		"tree-select":    "controls.select",
-		"combobox":       "controls.combobox",
-		"autocomplete":   "controls.combobox",
-		"color":          "controls.color",
-		"otp":            "controls.otp",
-		"checkbox-group": "controls.checkbox",
-		"radio-group":    "controls.radio",
-		"slider":         "controls.slider",
-		"rate":           "controls.rate",
-		"transfer":       "controls.transfer",
-		"upload":         "controls.upload",
+		"cascader":       "fields.controls.select",
+		"tree-select":    "fields.controls.select",
+		"combobox":       "fields.controls.combobox",
+		"autocomplete":   "fields.controls.combobox",
+		"color":          "fields.controls.color",
+		"otp":            "fields.controls.otp",
+		"checkbox-group": "fields.controls.checkbox",
+		"radio-group":    "fields.controls.radio",
+		"slider":         "fields.controls.slider",
+		"rate":           "fields.controls.rate",
+		"transfer":       "fields.controls.transfer",
+		"upload":         "fields.controls.upload",
 	}
 	for widget, control := range want {
 		if applies[widget] != control {
@@ -94,13 +96,13 @@ func TestStyleRegistryCoversCommonControls(t *testing.T) {
 		}
 	}
 	for _, name := range []string{"text", "badge", "code", "heading", "relative_time", "link", "date", "boolean", "image"} {
-		if _, ok := doc.Commons.Renders[name]; !ok {
-			t.Errorf("renders.%s is missing", name)
+		if _, ok := doc.Fields.Renders[name]; !ok {
+			t.Errorf("fields.renders.%s is missing", name)
 		}
 	}
 	for _, name := range []string{"display", "heading-1", "body", "body-sm", "label", "caption", "code", "button"} {
-		if _, ok := doc.Commons.Texts[name]; !ok {
-			t.Errorf("texts.%s is missing", name)
+		if _, ok := doc.Semantics.Typography[name]; !ok {
+			t.Errorf("semantics.typography.%s is missing", name)
 		}
 	}
 }
@@ -133,38 +135,66 @@ func TestCheckStylesUnknownTokenAlias(t *testing.T) {
 	}
 }
 
-func TestCheckStylesRecipeRejectsPrimitiveReference(t *testing.T) {
+func TestCheckStylesRecipeRejectsColorPrimitiveReference(t *testing.T) {
 	root, body := styleTestRoot(t)
-	old := "        min-height: \"{semantics.size.full}\"\n        background: \"{semantics.color.surface.canvas}\""
-	newBody := "        min-height: \"{semantics.size.full}\"\n        background: \"{primitives.color.neutral.50}\""
+	old := "        min-height: \"{primitives.size.full}\"\n        background: \"{semantics.color.surface.canvas}\""
+	newBody := "        min-height: \"{primitives.size.full}\"\n        background: \"{primitives.color.neutral.50}\""
 	mutateStyles(t, root, body, old, newBody)
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-ref]") || !strings.Contains(errs, "recipe values must reference semantics.*") {
-		t.Fatalf("primitive recipe reference not reported:\n%s", errs)
+	if !strings.Contains(errs, "[style-ref]") || !strings.Contains(errs, "color property must reference semantics.color.*") {
+		t.Fatalf("color primitive recipe reference not reported:\n%s", errs)
 	}
 }
 
-func TestCheckStylesAliasCoverageRequiresAllScaleAliases(t *testing.T) {
+func TestCheckStylesPrimitivesRejectAlias(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `      sm: { $value: "{primitives.font.size.sm}" }`, `      smx: { $value: "{primitives.font.size.sm}" }`)
+	mutateStyles(t, root, body, `      sm: { $value: "0.875rem" }`, `      sm: { $value: "{primitives.font.size.base}" }`)
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-alias-coverage]") || !strings.Contains(errs, "primitives.font.size.sm") {
-		t.Fatalf("missing scale alias not reported:\n%s", errs)
+	if !strings.Contains(errs, "[style-ref]") || !strings.Contains(errs, "value must contain a literal") {
+		t.Fatalf("scale alias not reported:\n%s", errs)
 	}
 }
 
-func TestCheckStylesAliasCoverageRequiresExactTarget(t *testing.T) {
+func TestStyleTypographyRejectsNonFontScale(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `    "2": { $value: "{primitives.space.2}" }`, `    "2": { $value: "{primitives.space.3}" }`)
+	mutateStyles(t, root, body, `      font-size: "{primitives.font.size.4xl}"`, `      font-size: "{primitives.space.4}"`)
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-alias-coverage]") || !strings.Contains(errs, "primitives.space.2") {
-		t.Fatalf("wrong scale alias target not reported:\n%s", errs)
+	if !strings.Contains(errs, "[style-semantics]") || !strings.Contains(errs, "typography values must reference primitives.font.*") {
+		t.Fatalf("typography foreign scale not reported:\n%s", errs)
+	}
+}
+
+func TestStyleStatesCoverRekaAttributes(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts/_meta/_styles.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Vocabulary struct {
+			States map[string]struct {
+				Selector string `yaml:"selector"`
+			} `yaml:"states"`
+		} `yaml:"vocabularies"`
+	}
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	for state, want := range map[string]string{
+		"highlighted":   "[data-highlighted]",
+		"disabled":      "[data-disabled]",
+		"checked":       `[data-state="checked"]`,
+		"indeterminate": `[data-state="indeterminate"]`,
+		"placeholder":   "[data-placeholder]",
+	} {
+		if !strings.Contains(doc.Vocabulary.States[state].Selector, want) {
+			t.Errorf("state %s selector %q is missing %s", state, doc.Vocabulary.States[state].Selector, want)
+		}
 	}
 }
 
 func TestCheckStylesSemanticsRejectsForeignReference(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `inline: { $value: "{primitives.space.2}" }`, `inline: { $value: "{semantics.space.2}" }`)
+	mutateStyles(t, root, body, `inline: { $value: "{primitives.space.2}" }`, `inline: { $value: "{semantics.space.card}" }`)
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-semantics]") || !strings.Contains(errs, "primitives.space") {
 		t.Fatalf("semantics non-primitive reference not reported:\n%s", errs)
@@ -233,7 +263,7 @@ func TestCheckStylesContrastGate(t *testing.T) {
 
 func TestCheckStylesTargetSizeGate(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `target_size: "{semantics.size.target.min}"`, `target_size: "{semantics.space.2}"`)
+	mutateStyles(t, root, body, `target_size: "{primitives.size.target.min}"`, `target_size: "{primitives.space.1}"`)
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-a11y]") || !strings.Contains(errs, "24px") {
 		t.Fatalf("target size failure not reported:\n%s", errs)
@@ -361,11 +391,11 @@ func mutateWidgetStyles(t *testing.T, root, old, new string) {
 func TestStyleCoverageRejectsMetaStyleName(t *testing.T) {
 	root, _ := styleTestRoot(t)
 	mutateWidgetStyles(t, root,
-		"        styles:\n          recipe: widgets.page\n          texts: [ commons.texts.display, commons.texts.body ]\n",
+		"        styles:\n          recipe: widgets.page\n          texts: [ semantics.typography.display, semantics.typography.body ]\n",
 		"        styles:\n          recipe: widgets.page\n          texts: [ \"$description\" ]\n",
 	)
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "references invalid commons.texts \"$description\"") {
+	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "references invalid semantics.typography \"$description\"") {
 		t.Fatalf("meta style name not reported:\n%s", errs)
 	}
 }
@@ -373,22 +403,22 @@ func TestStyleCoverageRejectsMetaStyleName(t *testing.T) {
 func TestStyleCoverageRejectsDuplicateStyleRef(t *testing.T) {
 	root, _ := styleTestRoot(t)
 	mutateWidgetStyles(t, root,
-		"        styles:\n          recipe: widgets.page\n          texts: [ commons.texts.display, commons.texts.body ]\n",
-		"        styles:\n          recipe: widgets.page\n          texts: [ commons.texts.body, commons.texts.body ]\n",
+		"        styles:\n          recipe: widgets.page\n          texts: [ semantics.typography.display, semantics.typography.body ]\n",
+		"        styles:\n          recipe: widgets.page\n          texts: [ semantics.typography.body, semantics.typography.body ]\n",
 	)
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "duplicates commons.texts \"commons.texts.body\"") {
+	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "duplicates semantics.typography \"semantics.typography.body\"") {
 		t.Fatalf("duplicate style ref not reported:\n%s", errs)
 	}
 }
 
 func TestStyleCoverageRejectsDuplicateControlRef(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	old := "        styles:\n          recipe: widgets.form\n          texts: [ commons.texts.label, commons.texts.body-sm ]\n          field:\n            controls: [ commons.controls.input, commons.controls.textarea, commons.controls.select, commons.controls.combobox, commons.controls.color, commons.controls.otp, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]\n"
-	newBody := "        styles:\n          recipe: widgets.form\n          texts: [ commons.texts.label, commons.texts.body-sm ]\n          field:\n            controls: [ commons.controls.input, commons.controls.input, commons.controls.select, commons.controls.combobox, commons.controls.color, commons.controls.otp, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]\n"
+	old := "        styles:\n          recipe: widgets.form\n          texts: [ semantics.typography.label, semantics.typography.body-sm ]\n          field:\n            controls: [ fields.controls.input, fields.controls.textarea, fields.controls.select, fields.controls.combobox, fields.controls.color, fields.controls.otp, fields.controls.checkbox, fields.controls.radio, fields.controls.slider, fields.controls.rate, fields.controls.transfer, fields.controls.upload ]\n"
+	newBody := "        styles:\n          recipe: widgets.form\n          texts: [ semantics.typography.label, semantics.typography.body-sm ]\n          field:\n            controls: [ fields.controls.input, fields.controls.input, fields.controls.select, fields.controls.combobox, fields.controls.color, fields.controls.otp, fields.controls.checkbox, fields.controls.radio, fields.controls.slider, fields.controls.rate, fields.controls.transfer, fields.controls.upload ]\n"
 	mutateWidgetStyles(t, root, old, newBody)
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "duplicates commons.controls \"commons.controls.input\"") {
+	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "duplicates fields.controls \"fields.controls.input\"") {
 		t.Fatalf("duplicate control ref not reported:\n%s", errs)
 	}
 }
@@ -554,7 +584,7 @@ func TestCheckStylesVocabularyEnforcesKind(t *testing.T) {
 
 func TestCheckStylesVocabularyValueVarsResolve(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `spin: "ui-spin var(--duration-slower) linear infinite"`, `spin: "ui-spin var(--duration-missing) linear infinite"`)
+	mutateStyles(t, root, body, `spin: "ui-spin var(--primitive-motion-duration-slower) linear infinite"`, `spin: "ui-spin var(--duration-missing) linear infinite"`)
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "unknown CSS variable") {
 		t.Fatalf("unknown vocabulary value variable not reported:\n%s", errs)

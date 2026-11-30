@@ -40,7 +40,7 @@ func TestThemeCSSRendersCompositeParts(t *testing.T) {
 		`.ui-pagination a[aria-selected="true"]`,
 		`.ui-dialog footer`,
 		`.ui-render-badge`,
-		`border-bottom-width: var(--border-width-1)`,
+		`border-bottom-width: var(--primitive-border-width-1)`,
 		`border-bottom-color: var(--color-border-default)`,
 		`.ui-table--list`,
 		`.ui-detail--stat`,
@@ -60,15 +60,15 @@ func TestThemeCSSRendersCompositeParts(t *testing.T) {
 		`.ui-color [data-color-panel]`,
 		`.ui-otp`,
 		`.ui-otp input`,
-		`height: var(--size-chart-sm)`,
-		`height: var(--size-chart-md)`,
-		`height: var(--size-chart-lg)`,
+		`height: var(--primitive-size-chart-sm)`,
+		`height: var(--primitive-size-chart-md)`,
+		`height: var(--primitive-size-chart-lg)`,
 		`.ui-table--sm tbody tr`,
 		`.ui-table--md tbody tr`,
 		`.ui-table--lg tbody tr`,
-		`height: var(--size-row-sm)`,
-		`height: var(--size-row-md)`,
-		`height: var(--size-row-lg)`,
+		`height: var(--primitive-size-row-sm)`,
+		`height: var(--primitive-size-row-md)`,
+		`height: var(--primitive-size-row-lg)`,
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("generated CSS is missing %q", want)
@@ -99,7 +99,7 @@ func TestAnimationVocabularyHasKeyframes(t *testing.T) {
 func TestThemeCSSRendersGridColumns(t *testing.T) {
 	css := themeCSS(loadRealModel(t), loadRealSelection(t))
 	for _, want := range []string{
-		`grid-template-columns: repeat(auto-fit, minmax(var(--size-grid-min), 1fr))`,
+		`grid-template-columns: repeat(auto-fit, minmax(var(--primitive-size-grid-min), 1fr))`,
 		`grid-template-columns: repeat(2, minmax(0, 1fr))`,
 		`grid-template-columns: repeat(3, minmax(0, 1fr))`,
 		`grid-template-columns: repeat(4, minmax(0, 1fr))`,
@@ -196,20 +196,27 @@ func TestThemeJSONSections(t *testing.T) {
 	if _, ok := display["$description"]; ok {
 		t.Error("widgets.display.$description leaked into design-system.json")
 	}
-	commons, ok := payload["commons"].(map[string]any)
+	typography, ok := payload["typography"].(map[string]any)
+	if !ok || typography["body"] == nil {
+		t.Fatal("design-system.json is missing typography.body")
+	}
+	if _, ok := typography["$description"]; ok {
+		t.Error("typography.$description leaked into design-system.json")
+	}
+	fields, ok := payload["fields"].(map[string]any)
 	if !ok {
-		t.Fatal("design-system.json is missing commons")
+		t.Fatal("design-system.json is missing fields")
 	}
 	for section, name := range map[string]string{
-		"texts": "body", "controls": "input", "renders": "badge",
+		"controls": "input", "renders": "badge",
 	} {
-		items, ok := commons[section].(map[string]any)
+		items, ok := fields[section].(map[string]any)
 		if !ok || items[name] == nil {
-			t.Errorf("commons.%s.%s is missing", section, name)
+			t.Errorf("fields.%s.%s is missing", section, name)
 			continue
 		}
 		if _, ok := items["$description"]; ok {
-			t.Errorf("commons.%s.$description leaked into design-system.json", section)
+			t.Errorf("fields.%s.$description leaked into design-system.json", section)
 		}
 	}
 	internal, ok := payload["$internal"].(map[string]any)
@@ -217,8 +224,11 @@ func TestThemeJSONSections(t *testing.T) {
 		t.Fatal("design-system.json is missing $internal")
 	}
 	primitive, ok := internal["primitives"].(map[string]any)
-	if !ok || primitive["primitives.space.4"] == nil {
-		t.Fatal("design-system.json is missing $internal.primitives.space.4")
+	if !ok || primitive["primitives.color.neutral.0"] == nil || primitive["primitives.space.4"] == nil {
+		t.Fatal("design-system.json is missing $internal.primitives.color.neutral.0 or primitives.space.4")
+	}
+	if _, ok := payload["scales"]; ok {
+		t.Error("scales layer must not exist")
 	}
 	if _, ok := payload["primitives"]; ok {
 		t.Error("primitives must live under $internal")
@@ -262,7 +272,7 @@ func TestThemeJSONSections(t *testing.T) {
 		t.Fatal("design-system.json is missing $meta.reference_layers")
 	}
 	public, _ := layers["public"].([]any)
-	if len(public) != 3 || public[0] != "semantics" || public[1] != "widgets" || public[2] != "commons" {
+	if len(public) != 4 || public[0] != "semantics" || public[1] != "typography" || public[2] != "widgets" || public[3] != "fields" {
 		t.Errorf("public reference layers = %v", layers["public"])
 	}
 	if context, _ := layers["context"].([]any); len(context) != 1 || context[0] != "themes" {
@@ -282,10 +292,10 @@ func TestThemeJSONSections(t *testing.T) {
 		t.Errorf("semantics color brand roles are missing")
 	}
 	mapping, ok := payload["field_mapping"].(map[string]any)
-	if !ok || mapping["text"] != "commons.controls.input" {
+	if !ok || mapping["text"] != "fields.controls.input" {
 		t.Errorf("field_mapping[text] = %v", mapping["text"])
 	}
-	for _, old := range []string{"tokens", "recipes", "text_styles", "field_renders", "field_controls", "field_styles"} {
+	for _, old := range []string{"tokens", "recipes", "text_styles", "field_renders", "field_controls", "field_styles", "commons"} {
 		if _, ok := payload[old]; ok {
 			t.Errorf("legacy top-level key %q leaked into design-system.json", old)
 		}
@@ -358,6 +368,23 @@ func TestThemeCSSRendersBrandOnForThemeAndBrand(t *testing.T) {
 		if !strings.Contains(css, want) {
 			t.Errorf("generated CSS is missing %q", want)
 		}
+	}
+}
+
+func TestThemeCSSEmitsNonStringScales(t *testing.T) {
+	css := themeCSS(loadRealModel(t), loadRealSelection(t))
+	for _, want := range []string{
+		`--primitive-font-leading-normal: 1.5;`,
+		`--primitive-font-weight-bold: 700;`,
+		`--primitive-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);`,
+		`--primitive-opacity-disabled: 0.5;`,
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("generated CSS is missing non-string scale %q", want)
+		}
+	}
+	if strings.Contains(css, ": ;") {
+		t.Error("generated CSS contains an empty custom property value")
 	}
 }
 

@@ -23,7 +23,7 @@
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
 | `_widgets.yaml` | 前端 widget 注册表：按 `groups` 分组登记类型、事件、变体、槽位、`props` 与可用样式的 `styles` 声明，并用 `templates` 登记页面模板的 requires/forbids；pages.ui 只能从这里选 |
-| `_styles.yaml` | 前端样式契约：基础值（`primitives`：内部技术色阶与尺度，只允许 `semantics` 引用）、语义（`semantics`：唯一公共值层，基础尺度别名 + 颜色角色；固定颜色引用 `primitives.color.*`，品牌角色引用 `brand.<槽位>.*`）、品牌配色（`brands`：primary/secondary/accent 三组 50-950 与 `on`/`on-hover`/`on-active` 策略，只允许 `semantics` 引用）、主题（默认主题持有固定语义色基线，其余主题只覆盖固定 `semantics.color.*` 并声明 `brand_stops`，`color_scheme` 声明原生配色）、配方属性词汇（`vocabularies`：属性/CSS 落点/取值域/状态选择器）、`widgets`（按 `_widgets.groups` 分组）、`commons`（`texts`/`controls`/`renders`，control 通过 `applies_to` 映射字段 widget）、无障碍；`_widgets.yaml` 的 `styles` 字段引用这些能力，页面不写样式 |
+| `_styles.yaml` | 前端样式契约：内部原始值（`primitives`：color 只允许 `semantics.color` 引用；font/space/size/radius/ratio/border/shadow/motion/breakpoint/z/opacity/focus 允许 `semantics` 与配方引用，外部实现不得直接引用）、语义角色（`semantics`：`color` 颜色角色、`typography` 复合排版角色、`space`/`radius` 角色）、品牌配色（`brands`）、主题（`themes`）、配方属性词汇（`vocabularies`）、组件配方（`widgets`，按 `_widgets.groups` 分组）、字段配方（`fields.controls`/`fields.renders`，control 通过 `applies_to` 映射字段 widget）、无障碍；`_widgets.yaml` 的 `styles` 字段引用这些能力，页面不写样式 |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/数据 → 表数据，并引用 protocols 场景 |

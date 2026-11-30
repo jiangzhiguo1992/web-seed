@@ -1,7 +1,8 @@
 // Package styles 解析并校验 contracts/_meta/_styles.yaml。
 //
-// 该文件是前端样式的唯一真相源：primitives + brands -> semantics -> themes -> recipe。
-// 引用边界：primitives/brands 只能被 semantics 引用；widgets/commons/a11y 只能引用 semantics。
+// 该文件是前端样式的唯一真相源：primitives/brands -> semantics -> themes -> recipe。
+// 引用边界：primitives.color 只能被 semantics.color 引用；非颜色 primitives 可被 semantics 与配方引用；
+// widgets/fields/a11y 只能引用 semantics 或非颜色 primitives。
 // 本包只负责与具体校验器无关的解析、引用解析、主题/换色覆盖与颜色计算；
 // checker 负责把问题映射成契约规则 ID 并补齐跨契约覆盖率检查。
 package styles
@@ -23,9 +24,9 @@ import (
 // 样式区域；引用格式统一为 <section>.<name>。
 const (
 	SectionWidgets  = "widgets"
-	SectionTexts    = "commons.texts"
-	SectionControls = "commons.controls"
-	SectionRenders  = "commons.renders"
+	SectionTexts    = "semantics.typography"
+	SectionControls = "fields.controls"
+	SectionRenders  = "fields.renders"
 )
 
 // Sections 返回所有可引用的样式区域。
@@ -47,10 +48,9 @@ func SplitRecipeID(id string) (section, name string, ok bool) {
 	return "", "", false
 }
 
-// Commons 是跨组件复用的通用配方区。
-type Commons struct {
+// Fields 是字段级通用配方区：输入控件与字段展示。
+type Fields struct {
 	Description string         `yaml:"$description"`
-	Texts       map[string]any `yaml:"texts"`
 	Controls    map[string]any `yaml:"controls"`
 	Renders     map[string]any `yaml:"renders"`
 }
@@ -66,7 +66,8 @@ type Doc struct {
 	Themes     map[string]any `yaml:"themes"`
 	Vocabulary Vocabulary     `yaml:"vocabularies"`
 	Widgets    map[string]any `yaml:"widgets"`
-	Commons    Commons        `yaml:"commons"`
+	Fields     Fields         `yaml:"fields"`
+	Typography map[string]any `yaml:"-"`
 	A11y       map[string]any `yaml:"a11y"`
 	// 以下顺序字段保留 YAML 书写顺序；map 本身不保留顺序。
 	WidgetGroupOrder []string            `yaml:"-"`
@@ -195,13 +196,18 @@ func Load(path string) (*Doc, error) {
 	if err := dec.Decode(&doc); err != nil {
 		return nil, err
 	}
+	if raw, ok := doc.Semantics["typography"]; ok {
+		if m, ok := raw.(map[string]any); ok {
+			doc.Typography = m
+		}
+	}
 	var root yaml.Node
 	if err := yaml.Unmarshal(b, &root); err == nil {
 		doc.WidgetGroupOrder = sectionOrderFromNode(&root, "widgets")
 		doc.WidgetOrder = widgetOrderFromNode(&root)
-		doc.TextOrder = mappingKeys(sectionNodeAt(&root, "commons", "texts"))
-		doc.ControlOrder = mappingKeys(sectionNodeAt(&root, "commons", "controls"))
-		doc.RenderOrder = mappingKeys(sectionNodeAt(&root, "commons", "renders"))
+		doc.TextOrder = mappingKeys(sectionNodeAt(&root, "semantics", "typography"))
+		doc.ControlOrder = mappingKeys(sectionNodeAt(&root, "fields", "controls"))
+		doc.RenderOrder = mappingKeys(sectionNodeAt(&root, "fields", "renders"))
 	}
 	return &doc, nil
 }
@@ -428,7 +434,7 @@ func Build(doc *Doc) (*Model, []Issue) {
 					add("style-primitives", path, "value is missing $type")
 				} else if _, isRef := Ref(value); isRef {
 					if !role {
-						add("style-ref", path, "primitives value must contain a literal, not an alias")
+						add("style-ref", path, "value must contain a literal, not an alias")
 					}
 				} else if role {
 					add("style-ref", path, "role value must be an alias like {primitives.color.neutral.900} or {brand.primary.solid}")
@@ -456,7 +462,21 @@ func Build(doc *Doc) (*Model, []Issue) {
 		}
 	}
 	flatten(doc.Primitives, "primitives", false, "")
-	flatten(doc.Semantics, "semantics", true, "")
+
+	// typography 是复合排版角色，不是扁平值；从语义层单独取出，供 checker/generator 使用。
+	if raw, ok := doc.Semantics["typography"]; ok {
+		if m, ok := raw.(map[string]any); ok {
+			doc.Typography = m
+		}
+	}
+	semanticTokens := make(map[string]any, len(doc.Semantics))
+	for key, value := range doc.Semantics {
+		if key == "typography" {
+			continue
+		}
+		semanticTokens[key] = value
+	}
+	flatten(semanticTokens, "semantics", true, "")
 
 	// 引用解析：别名与环在 flatten 之后统一解析。
 	paths := make([]string, 0, len(model.Values))
@@ -811,10 +831,10 @@ func (m *Model) BrandDerived(path string) bool {
 func (m *Model) BreakpointOrder() []string {
 	out := make([]string, 0)
 	for path := range m.Values {
-		if !strings.HasPrefix(path, "semantics.breakpoint.") {
+		if !strings.HasPrefix(path, "primitives.breakpoint.") {
 			continue
 		}
-		name := strings.TrimPrefix(path, "semantics.breakpoint.")
+		name := strings.TrimPrefix(path, "primitives.breakpoint.")
 		if strings.Contains(name, ".") {
 			continue
 		}
@@ -827,7 +847,7 @@ func (m *Model) BreakpointOrder() []string {
 }
 
 func (m *Model) breakpointPx(name string) float64 {
-	resolved, err := m.Resolve("semantics.breakpoint."+name, "")
+	resolved, err := m.Resolve("primitives.breakpoint."+name, "")
 	if err != nil {
 		return 0
 	}
@@ -979,8 +999,8 @@ func asMap(v any) (map[string]any, bool) {
 }
 
 // CSSVar 把路径映射为 Tailwind v4 主题变量名。
-// 对外契约是 semantics/widgets/commons：只有 semantics.* 使用友好变量名；
-// primitives.* 与 brand.* 是内部层，变量名带层前缀，外部实现与 lint 禁止引用。
+// 对外契约是 semantics/widgets/fields：semantics 使用友好变量名；
+// primitives 与 brand 是内部层，变量名带层前缀，外部实现与 lint 禁止引用。
 func CSSVar(path string) string {
 	if strings.HasPrefix(path, "primitives.") {
 		return "--primitive-" + strings.ReplaceAll(strings.TrimPrefix(path, "primitives."), ".", "-")
@@ -992,29 +1012,32 @@ func CSSVar(path string) string {
 		prefix string
 		name   string
 	}{
-		{"semantics.color.", "--color-"},
-		{"semantics.radius.", "--radius-"},
-		{"semantics.space.", "--spacing-"},
-		{"semantics.font.family.", "--font-"},
-		{"semantics.font.size.", "--text-"},
-		{"semantics.font.weight.", "--font-weight-"},
-		{"semantics.font.leading.", "--leading-"},
-		{"semantics.font.tracking.", "--tracking-"},
-		{"semantics.size.", "--size-"},
-		{"semantics.ratio.", "--ratio-"},
-		{"semantics.border.width.", "--border-width-"},
-		{"semantics.border.style.", "--border-style-"},
-		{"semantics.shadow.", "--shadow-"},
-		{"semantics.motion.duration.", "--duration-"},
-		{"semantics.motion.easing.", "--ease-"},
-		{"semantics.breakpoint.", "--breakpoint-"},
-		{"semantics.z.", "--z-"},
-		{"semantics.opacity.", "--opacity-"},
-		{"semantics.focus.", "--focus-"},
+		{"color.", "--color-"},
+		{"radius.", "--radius-"},
+		{"space.", "--spacing-"},
+		{"font.family.", "--font-"},
+		{"font.size.", "--text-"},
+		{"font.weight.", "--font-weight-"},
+		{"font.leading.", "--leading-"},
+		{"font.tracking.", "--tracking-"},
+		{"size.", "--size-"},
+		{"ratio.", "--ratio-"},
+		{"border.width.", "--border-width-"},
+		{"border.style.", "--border-style-"},
+		{"shadow.", "--shadow-"},
+		{"motion.duration.", "--duration-"},
+		{"motion.easing.", "--ease-"},
+		{"breakpoint.", "--breakpoint-"},
+		{"z.", "--z-"},
+		{"opacity.", "--opacity-"},
+		{"focus.", "--focus-"},
 	}
-	for _, item := range prefixes {
-		if strings.HasPrefix(path, item.prefix) {
-			return item.name + strings.ReplaceAll(strings.TrimPrefix(path, item.prefix), ".", "-")
+	if strings.HasPrefix(path, "semantics.") {
+		rest := strings.TrimPrefix(path, "semantics.")
+		for _, item := range prefixes {
+			if strings.HasPrefix(rest, item.prefix) {
+				return item.name + strings.ReplaceAll(strings.TrimPrefix(rest, item.prefix), ".", "-")
+			}
 		}
 	}
 	return "--" + strings.ReplaceAll(path, ".", "-")

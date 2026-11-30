@@ -1774,18 +1774,50 @@
       ],
       "public": [
         "semantics",
+        "typography",
         "widgets",
-        "commons"
+        "fields"
       ],
       "theme_depends_on": [
         "primitives.color.*",
         "brands.\u003cslot\u003e.\u003cramp\u003e"
       ]
     },
-    "resolution": "semantics aliases resolve against $internal.primitives, $internal.brands, themes.\u003cname\u003e.semantics_overrides and themes.\u003cname\u003e.brand_stops; brand on/on-hover/on-active are always auto-derived from the selected solid/hover/active stop; the default theme uses semantics as its baseline; themes are contexts, not value layers",
+    "resolution": "semantics roles resolve against $internal.primitives, $internal.brands, themes.\u003cname\u003e.semantics_overrides and themes.\u003cname\u003e.brand_stops; brand on/on-hover/on-active are always auto-derived from the selected solid/hover/active stop; the default theme uses semantics.color as its baseline; themes are contexts, not value layers",
     "source": "contracts/_meta/_styles.yaml"
   },
-  "commons": {
+  "field_mapping": {
+    "autocomplete": "fields.controls.combobox",
+    "cascader": "fields.controls.select",
+    "checkbox": "fields.controls.checkbox",
+    "checkbox-group": "fields.controls.checkbox",
+    "color": "fields.controls.color",
+    "combobox": "fields.controls.combobox",
+    "date": "fields.controls.input",
+    "datetime-local": "fields.controls.input",
+    "email": "fields.controls.input",
+    "hidden": "none",
+    "integer": "fields.controls.input",
+    "number": "fields.controls.input",
+    "otp": "fields.controls.otp",
+    "password": "fields.controls.input",
+    "radio": "fields.controls.radio",
+    "radio-group": "fields.controls.radio",
+    "rate": "fields.controls.rate",
+    "search": "fields.controls.input",
+    "select": "fields.controls.select",
+    "slider": "fields.controls.slider",
+    "string": "fields.controls.input",
+    "tel": "fields.controls.input",
+    "text": "fields.controls.input",
+    "textarea": "fields.controls.textarea",
+    "time": "fields.controls.input",
+    "transfer": "fields.controls.transfer",
+    "tree-select": "fields.controls.select",
+    "upload": "fields.controls.upload",
+    "url": "fields.controls.input"
+  },
+  "fields": {
     "controls": {
       "checkbox": {
         "$description": "复选框。",
@@ -1798,29 +1830,29 @@
           "accent-color": "{semantics.color.action.primary.bg}",
           "background": "{semantics.color.surface.default}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "cursor": "pointer",
           "display": "inline-block",
           "foreground": "{semantics.color.text.on-solid}",
-          "height": "{semantics.size.control.xs}",
-          "radius": "{semantics.radius.xs}",
-          "transition-duration": "{semantics.motion.duration.fast}",
-          "transition-timing-function": "{semantics.motion.easing.standard}",
-          "width": "{semantics.size.control.xs}"
+          "height": "{primitives.size.control.xs}",
+          "radius": "{primitives.radius.xs}",
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}",
+          "width": "{primitives.size.control.xs}"
         },
         "disabled": {
           "$description": "checkbox 控件的禁用态。",
           "background": "{semantics.color.surface.disabled}",
           "border-color": "{semantics.color.border.subtle}",
           "cursor": "not-allowed",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "checkbox 控件的焦点态。",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "required_states": [
           "hover",
@@ -1839,6 +1871,12 @@
           "hover": {
             "$description": "checkbox 控件的 hover 态。",
             "border-color": "{semantics.color.border.strong}"
+          },
+          "indeterminate": {
+            "$description": "checkbox 控件的 indeterminate 态。",
+            "background": "{semantics.color.action.primary.bg}",
+            "border-color": "{semantics.color.action.primary.border}",
+            "foreground": "{semantics.color.action.primary.fg}"
           }
         }
       },
@@ -1851,27 +1889,27 @@
           "$description": "color 控件的基础属性；focus/disabled/states 在其上覆盖。",
           "background": "{semantics.color.surface.default}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "cursor": "pointer",
           "display": "inline-block",
-          "height": "{semantics.size.control.md}",
-          "padding-x": "{semantics.space.0}",
-          "padding-y": "{semantics.space.0}",
-          "radius": "{semantics.radius.sm}",
-          "width": "{semantics.size.control.md}"
+          "height": "{primitives.size.control.md}",
+          "padding-x": "{primitives.space.0}",
+          "padding-y": "{primitives.space.0}",
+          "radius": "{primitives.radius.sm}",
+          "width": "{primitives.size.control.md}"
         },
         "disabled": {
           "$description": "color 控件的禁用态。",
           "background": "{semantics.color.surface.disabled}",
           "cursor": "not-allowed",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "color 控件的焦点态。",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "parts": {
           "panel": {
@@ -1879,14 +1917,14 @@
             "base": {
               "background": "{semantics.color.surface.overlay}",
               "border-color": "{semantics.color.border.default}",
-              "border-style": "{semantics.border.style.solid}",
-              "border-width": "{semantics.border.width.1}",
+              "border-style": "{primitives.border.style.solid}",
+              "border-width": "{primitives.border.width.1}",
               "foreground": "{semantics.color.text.default}",
-              "padding-x": "{semantics.space.2}",
-              "padding-y": "{semantics.space.2}",
+              "padding-x": "{primitives.space.2}",
+              "padding-y": "{primitives.space.2}",
               "radius": "{semantics.radius.card}",
-              "shadow": "{semantics.shadow.lg}",
-              "z-index": "{semantics.z.popover}"
+              "shadow": "{primitives.shadow.lg}",
+              "z-index": "{primitives.z.popover}"
             },
             "selector": "[data-color-panel]"
           }
@@ -1919,21 +1957,21 @@
           "$description": "combobox 控件的基础属性；focus/disabled/states 在其上覆盖。",
           "background": "{semantics.color.surface.default}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "cursor": "text",
           "display": "block",
-          "font-family": "{semantics.font.family.sans}",
-          "font-size": "{semantics.font.size.sm}",
+          "font-family": "{primitives.font.family.sans}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}",
-          "line-height": "{semantics.font.leading.normal}",
-          "min-height": "{semantics.size.control.md}",
-          "padding-x": "{semantics.space.3}",
-          "padding-y": "{semantics.space.2}",
+          "line-height": "{primitives.font.leading.normal}",
+          "min-height": "{primitives.size.control.md}",
+          "padding-x": "{primitives.space.3}",
+          "padding-y": "{primitives.space.2}",
           "radius": "{semantics.radius.input}",
-          "transition-duration": "{semantics.motion.duration.fast}",
-          "transition-timing-function": "{semantics.motion.easing.standard}",
-          "width": "{semantics.size.full}"
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}",
+          "width": "{primitives.size.full}"
         },
         "disabled": {
           "$description": "combobox 控件的禁用态。",
@@ -1941,14 +1979,14 @@
           "border-color": "{semantics.color.border.subtle}",
           "cursor": "not-allowed",
           "foreground": "{semantics.color.text.disabled}",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "combobox 控件的焦点态。",
           "border-color": "{semantics.color.border.focus}",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "parts": {
           "listbox": {
@@ -1956,16 +1994,16 @@
             "base": {
               "background": "{semantics.color.surface.overlay}",
               "border-color": "{semantics.color.border.default}",
-              "border-style": "{semantics.border.style.solid}",
-              "border-width": "{semantics.border.width.1}",
+              "border-style": "{primitives.border.style.solid}",
+              "border-width": "{primitives.border.width.1}",
               "foreground": "{semantics.color.text.default}",
-              "max-height": "{semantics.size.select.max-height}",
+              "max-height": "{primitives.size.select.max-height}",
               "overflow-y": "auto",
-              "padding-x": "{semantics.space.1}",
-              "padding-y": "{semantics.space.1}",
+              "padding-x": "{primitives.space.1}",
+              "padding-y": "{primitives.space.1}",
               "radius": "{semantics.radius.card}",
-              "shadow": "{semantics.shadow.lg}",
-              "z-index": "{semantics.z.popover}"
+              "shadow": "{primitives.shadow.lg}",
+              "z-index": "{primitives.z.popover}"
             },
             "selector": "[role=listbox]"
           }
@@ -2013,21 +2051,21 @@
           "$description": "input 控件的基础属性；focus/disabled/states 在其上覆盖。",
           "background": "{semantics.color.surface.default}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "cursor": "text",
           "display": "block",
-          "font-family": "{semantics.font.family.sans}",
-          "font-size": "{semantics.font.size.sm}",
+          "font-family": "{primitives.font.family.sans}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}",
-          "line-height": "{semantics.font.leading.normal}",
-          "min-height": "{semantics.size.control.md}",
-          "padding-x": "{semantics.space.3}",
-          "padding-y": "{semantics.space.2}",
+          "line-height": "{primitives.font.leading.normal}",
+          "min-height": "{primitives.size.control.md}",
+          "padding-x": "{primitives.space.3}",
+          "padding-y": "{primitives.space.2}",
           "radius": "{semantics.radius.input}",
-          "transition-duration": "{semantics.motion.duration.fast}",
-          "transition-timing-function": "{semantics.motion.easing.standard}",
-          "width": "{semantics.size.full}"
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}",
+          "width": "{primitives.size.full}"
         },
         "disabled": {
           "$description": "input 控件的禁用态。",
@@ -2035,14 +2073,14 @@
           "border-color": "{semantics.color.border.subtle}",
           "cursor": "not-allowed",
           "foreground": "{semantics.color.text.disabled}",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "input 控件的焦点态。",
           "border-color": "{semantics.color.border.focus}",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "required_states": [
           "hover",
@@ -2064,6 +2102,12 @@
           "placeholder": {
             "$description": "input 控件的占位文字。",
             "foreground": "{semantics.color.text.placeholder}"
+          },
+          "read-only": {
+            "$description": "input 控件的只读态。",
+            "background": "{semantics.color.surface.subtle}",
+            "cursor": "default",
+            "foreground": "{semantics.color.text.muted}"
           }
         }
       },
@@ -2076,19 +2120,19 @@
           "$description": "otp 容器；focus/disabled/states 在其上覆盖。",
           "align-items": "center",
           "display": "flex",
-          "gap": "{semantics.space.1}",
-          "width": "{semantics.size.full}"
+          "gap": "{primitives.space.1}",
+          "width": "{primitives.size.full}"
         },
         "disabled": {
           "$description": "otp 容器的禁用态。",
           "cursor": "not-allowed",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "otp 容器的焦点态。",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "parts": {
           "digit": {
@@ -2097,30 +2141,30 @@
               "align-items": "center",
               "background": "{semantics.color.surface.default}",
               "border-color": "{semantics.color.border.default}",
-              "border-style": "{semantics.border.style.solid}",
-              "border-width": "{semantics.border.width.1}",
+              "border-style": "{primitives.border.style.solid}",
+              "border-width": "{primitives.border.width.1}",
               "cursor": "text",
               "display": "inline-flex",
-              "font-family": "{semantics.font.family.mono}",
-              "font-size": "{semantics.font.size.xl}",
+              "font-family": "{primitives.font.family.mono}",
+              "font-size": "{primitives.font.size.xl}",
               "font-variant-numeric": "tabular-nums",
               "foreground": "{semantics.color.text.default}",
-              "height": "{semantics.size.control.lg}",
+              "height": "{primitives.size.control.lg}",
               "justify-content": "center",
-              "radius": "{semantics.radius.sm}",
+              "radius": "{primitives.radius.sm}",
               "text-align": "center",
-              "width": "{semantics.size.control.lg}"
+              "width": "{primitives.size.control.lg}"
             },
             "selector": "input",
             "states": {
               "disabled": {
                 "cursor": "not-allowed",
-                "opacity": "{semantics.opacity.disabled}"
+                "opacity": "{primitives.opacity.disabled}"
               },
               "focus-visible": {
                 "outline-color": "{semantics.color.focus.ring}",
-                "outline-offset": "{semantics.focus.offset}",
-                "outline-width": "{semantics.focus.width}"
+                "outline-offset": "{primitives.focus.offset}",
+                "outline-width": "{primitives.focus.width}"
               },
               "hover": {
                 "border-color": "{semantics.color.border.strong}"
@@ -2153,29 +2197,29 @@
           "accent-color": "{semantics.color.action.primary.bg}",
           "background": "{semantics.color.surface.default}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "cursor": "pointer",
           "display": "inline-block",
           "foreground": "{semantics.color.text.on-solid}",
-          "height": "{semantics.size.control.xs}",
-          "radius": "{semantics.radius.full}",
-          "transition-duration": "{semantics.motion.duration.fast}",
-          "transition-timing-function": "{semantics.motion.easing.standard}",
-          "width": "{semantics.size.control.xs}"
+          "height": "{primitives.size.control.xs}",
+          "radius": "{primitives.radius.full}",
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}",
+          "width": "{primitives.size.control.xs}"
         },
         "disabled": {
           "$description": "radio 控件的禁用态。",
           "background": "{semantics.color.surface.disabled}",
           "border-color": "{semantics.color.border.subtle}",
           "cursor": "not-allowed",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "radio 控件的焦点态。",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "required_states": [
           "hover",
@@ -2207,20 +2251,20 @@
           "align-items": "center",
           "cursor": "pointer",
           "display": "inline-flex",
-          "font-size": "{semantics.font.size.xl}",
+          "font-size": "{primitives.font.size.xl}",
           "foreground": "{semantics.color.text.muted}",
-          "gap": "{semantics.space.1}"
+          "gap": "{primitives.space.1}"
         },
         "disabled": {
           "$description": "rate 控件的禁用态。",
           "cursor": "not-allowed",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "rate 控件的焦点态。",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "required_states": [
           "hover",
@@ -2251,21 +2295,21 @@
           "$description": "select 控件的基础属性；focus/disabled/states 在其上覆盖。",
           "background": "{semantics.color.surface.default}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "cursor": "pointer",
           "display": "block",
-          "font-family": "{semantics.font.family.sans}",
-          "font-size": "{semantics.font.size.sm}",
+          "font-family": "{primitives.font.family.sans}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}",
-          "line-height": "{semantics.font.leading.normal}",
-          "min-height": "{semantics.size.control.md}",
-          "padding-x": "{semantics.space.3}",
-          "padding-y": "{semantics.space.2}",
+          "line-height": "{primitives.font.leading.normal}",
+          "min-height": "{primitives.size.control.md}",
+          "padding-x": "{primitives.space.3}",
+          "padding-y": "{primitives.space.2}",
           "radius": "{semantics.radius.input}",
-          "transition-duration": "{semantics.motion.duration.fast}",
-          "transition-timing-function": "{semantics.motion.easing.standard}",
-          "width": "{semantics.size.full}"
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}",
+          "width": "{primitives.size.full}"
         },
         "disabled": {
           "$description": "select 控件的禁用态。",
@@ -2273,14 +2317,14 @@
           "border-color": "{semantics.color.border.subtle}",
           "cursor": "not-allowed",
           "foreground": "{semantics.color.text.disabled}",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "select 控件的焦点态。",
           "border-color": "{semantics.color.border.focus}",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "required_states": [
           "hover",
@@ -2311,19 +2355,19 @@
           "accent-color": "{semantics.color.action.primary.bg}",
           "cursor": "pointer",
           "display": "block",
-          "height": "{semantics.size.control.xs}",
-          "width": "{semantics.size.full}"
+          "height": "{primitives.size.control.xs}",
+          "width": "{primitives.size.full}"
         },
         "disabled": {
           "$description": "slider 控件的禁用态。",
           "cursor": "not-allowed",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "slider 控件的焦点态。",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "required_states": [
           "hover",
@@ -2352,21 +2396,22 @@
           "$description": "textarea 控件的基础属性；focus/disabled/states 在其上覆盖。",
           "background": "{semantics.color.surface.default}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "cursor": "text",
           "display": "block",
-          "font-family": "{semantics.font.family.sans}",
-          "font-size": "{semantics.font.size.sm}",
+          "font-family": "{primitives.font.family.sans}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}",
-          "line-height": "{semantics.font.leading.normal}",
-          "min-height": "{semantics.size.textarea.min}",
-          "padding-x": "{semantics.space.3}",
-          "padding-y": "{semantics.space.2}",
+          "line-height": "{primitives.font.leading.normal}",
+          "min-height": "{primitives.size.textarea.min}",
+          "padding-x": "{primitives.space.3}",
+          "padding-y": "{primitives.space.2}",
           "radius": "{semantics.radius.input}",
-          "transition-duration": "{semantics.motion.duration.fast}",
-          "transition-timing-function": "{semantics.motion.easing.standard}",
-          "width": "{semantics.size.full}"
+          "resize": "vertical",
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}",
+          "width": "{primitives.size.full}"
         },
         "disabled": {
           "$description": "textarea 控件的禁用态。",
@@ -2374,14 +2419,14 @@
           "border-color": "{semantics.color.border.subtle}",
           "cursor": "not-allowed",
           "foreground": "{semantics.color.text.disabled}",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "textarea 控件的焦点态。",
           "border-color": "{semantics.color.border.focus}",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "required_states": [
           "hover",
@@ -2403,6 +2448,12 @@
           "placeholder": {
             "$description": "textarea 控件的占位文字。",
             "foreground": "{semantics.color.text.placeholder}"
+          },
+          "read-only": {
+            "$description": "textarea 控件的只读态。",
+            "background": "{semantics.color.surface.subtle}",
+            "cursor": "default",
+            "foreground": "{semantics.color.text.muted}"
           }
         }
       },
@@ -2415,26 +2466,26 @@
           "$description": "transfer 控件的基础属性；focus/disabled/states 在其上覆盖。",
           "background": "{semantics.color.surface.default}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "display": "grid",
-          "gap": "{semantics.space.2}",
+          "gap": "{primitives.space.2}",
           "grid-columns": "2",
-          "padding-x": "{semantics.space.2}",
-          "padding-y": "{semantics.space.2}",
+          "padding-x": "{primitives.space.2}",
+          "padding-y": "{primitives.space.2}",
           "radius": "{semantics.radius.control}"
         },
         "disabled": {
           "$description": "transfer 控件的禁用态。",
           "background": "{semantics.color.surface.disabled}",
           "cursor": "not-allowed",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "transfer 控件的焦点态。",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "required_states": [
           "hover",
@@ -2458,28 +2509,28 @@
           "$description": "upload 控件的基础属性；focus/disabled/states 在其上覆盖。",
           "background": "{semantics.color.surface.default}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.dashed}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.dashed}",
+          "border-width": "{primitives.border.width.1}",
           "cursor": "pointer",
           "display": "block",
           "foreground": "{semantics.color.text.muted}",
-          "padding-x": "{semantics.space.4}",
-          "padding-y": "{semantics.space.4}",
+          "padding-x": "{primitives.space.4}",
+          "padding-y": "{primitives.space.4}",
           "radius": "{semantics.radius.control}",
           "text-align": "center",
-          "width": "{semantics.size.full}"
+          "width": "{primitives.size.full}"
         },
         "disabled": {
           "$description": "upload 控件的禁用态。",
           "background": "{semantics.color.surface.disabled}",
           "cursor": "not-allowed",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "upload 控件的焦点态。",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "required_states": [
           "hover",
@@ -2489,6 +2540,11 @@
         ],
         "states": {
           "$description": "upload 控件的交互状态。",
+          "drag-over": {
+            "$description": "upload 控件的拖拽悬停态。",
+            "background": "{semantics.color.surface.selected}",
+            "border-color": "{semantics.color.border.focus}"
+          },
           "hover": {
             "$description": "upload 控件的 hover 态。",
             "border-color": "{semantics.color.border.strong}"
@@ -2508,11 +2564,11 @@
           "align-items": "center",
           "background": "{semantics.color.surface.subtle}",
           "display": "inline-flex",
-          "font-size": "{semantics.font.size.xs}",
-          "font-weight": "{semantics.font.weight.medium}",
+          "font-size": "{primitives.font.size.xs}",
+          "font-weight": "{primitives.font.weight.medium}",
           "foreground": "{semantics.color.text.default}",
-          "padding-x": "{semantics.space.2}",
-          "padding-y": "{semantics.space.1}",
+          "padding-x": "{primitives.space.2}",
+          "padding-y": "{primitives.space.1}",
           "radius": "{semantics.radius.badge}"
         }
       },
@@ -2522,9 +2578,9 @@
           "$description": "boolean 展示模式的基础属性。",
           "align-items": "center",
           "display": "inline-flex",
-          "font-size": "{semantics.font.size.sm}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}",
-          "gap": "{semantics.space.1}"
+          "gap": "{primitives.space.1}"
         }
       },
       "code": {
@@ -2533,12 +2589,12 @@
           "$description": "code 展示模式的基础属性。",
           "background": "{semantics.color.surface.subtle}",
           "display": "inline-block",
-          "font-family": "{semantics.font.family.mono}",
-          "font-size": "{semantics.font.size.sm}",
+          "font-family": "{primitives.font.family.mono}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}",
-          "padding-x": "{semantics.space.1}",
-          "padding-y": "{semantics.space.0}",
-          "radius": "{semantics.radius.xs}",
+          "padding-x": "{primitives.space.1}",
+          "padding-y": "{primitives.space.0}",
+          "radius": "{primitives.radius.xs}",
           "user-select": "all"
         }
       },
@@ -2546,7 +2602,7 @@
         "$description": "日期。",
         "base": {
           "$description": "date 展示模式的基础属性。",
-          "font-size": "{semantics.font.size.xs}",
+          "font-size": "{primitives.font.size.xs}",
           "foreground": "{semantics.color.text.muted}"
         }
       },
@@ -2554,10 +2610,10 @@
         "$description": "字段作为小标题。",
         "base": {
           "$description": "heading 展示模式的基础属性。",
-          "font-size": "{semantics.font.size.xl}",
-          "font-weight": "{semantics.font.weight.semibold}",
+          "font-size": "{primitives.font.size.xl}",
+          "font-weight": "{primitives.font.weight.semibold}",
           "foreground": "{semantics.color.text.default}",
-          "line-height": "{semantics.font.leading.snug}"
+          "line-height": "{primitives.font.leading.snug}"
         }
       },
       "image": {
@@ -2565,11 +2621,11 @@
         "base": {
           "$description": "image 展示模式的基础属性。",
           "display": "inline-block",
-          "height": "{semantics.size.avatar.lg}",
+          "height": "{primitives.size.avatar.lg}",
           "object-fit": "cover",
           "overflow": "hidden",
-          "radius": "{semantics.radius.md}",
-          "width": "{semantics.size.avatar.lg}"
+          "radius": "{primitives.radius.md}",
+          "width": "{primitives.size.avatar.lg}"
         }
       },
       "link": {
@@ -2577,7 +2633,7 @@
         "base": {
           "$description": "link 展示模式的基础属性。",
           "cursor": "pointer",
-          "font-size": "{semantics.font.size.sm}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.link}",
           "text-decoration": "underline"
         }
@@ -2586,7 +2642,7 @@
         "$description": "相对时间。",
         "base": {
           "$description": "relative_time 展示模式的基础属性。",
-          "font-size": "{semantics.font.size.xs}",
+          "font-size": "{primitives.font.size.xs}",
           "foreground": "{semantics.color.text.muted}"
         }
       },
@@ -2594,162 +2650,13 @@
         "$description": "默认文本。",
         "base": {
           "$description": "text 展示模式的基础属性。",
-          "font-size": "{semantics.font.size.sm}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}"
         }
       }
-    },
-    "texts": {
-      "body": {
-        "$description": "正文。",
-        "font-family": "{semantics.font.family.sans}",
-        "font-size": "{semantics.font.size.base}",
-        "font-weight": "{semantics.font.weight.regular}",
-        "letter-spacing": "{semantics.font.tracking.normal}",
-        "line-height": "{semantics.font.leading.normal}"
-      },
-      "body-sm": {
-        "$description": "次要正文。",
-        "font-size": "{semantics.font.size.sm}",
-        "font-weight": "{semantics.font.weight.regular}",
-        "letter-spacing": "{semantics.font.tracking.normal}",
-        "line-height": "{semantics.font.leading.normal}"
-      },
-      "button": {
-        "$description": "按钮文字。",
-        "font-size": "{semantics.font.size.sm}",
-        "font-weight": "{semantics.font.weight.medium}",
-        "letter-spacing": "{semantics.font.tracking.normal}",
-        "line-height": "{semantics.font.leading.snug}"
-      },
-      "caption": {
-        "$description": "辅助说明。",
-        "font-size": "{semantics.font.size.xs}",
-        "font-weight": "{semantics.font.weight.regular}",
-        "letter-spacing": "{semantics.font.tracking.wide}",
-        "line-height": "{semantics.font.leading.normal}"
-      },
-      "code": {
-        "$description": "行内代码与等宽文本。",
-        "font-family": "{semantics.font.family.mono}",
-        "font-size": "{semantics.font.size.sm}",
-        "font-weight": "{semantics.font.weight.regular}",
-        "letter-spacing": "{semantics.font.tracking.normal}",
-        "line-height": "{semantics.font.leading.normal}"
-      },
-      "display": {
-        "$description": "页面主标题。",
-        "font-size": "{semantics.font.size.4xl}",
-        "font-weight": "{semantics.font.weight.bold}",
-        "letter-spacing": "{semantics.font.tracking.tight}",
-        "line-height": "{semantics.font.leading.tight}"
-      },
-      "heading-1": {
-        "$description": "一级标题。",
-        "font-size": "{semantics.font.size.3xl}",
-        "font-weight": "{semantics.font.weight.semibold}",
-        "letter-spacing": "{semantics.font.tracking.tight}",
-        "line-height": "{semantics.font.leading.tight}"
-      },
-      "heading-2": {
-        "$description": "二级标题。",
-        "font-size": "{semantics.font.size.2xl}",
-        "font-weight": "{semantics.font.weight.semibold}",
-        "letter-spacing": "{semantics.font.tracking.normal}",
-        "line-height": "{semantics.font.leading.snug}"
-      },
-      "heading-3": {
-        "$description": "三级标题。",
-        "font-size": "{semantics.font.size.xl}",
-        "font-weight": "{semantics.font.weight.semibold}",
-        "letter-spacing": "{semantics.font.tracking.normal}",
-        "line-height": "{semantics.font.leading.snug}"
-      },
-      "label": {
-        "$description": "表单标签。",
-        "font-size": "{semantics.font.size.sm}",
-        "font-weight": "{semantics.font.weight.medium}",
-        "letter-spacing": "{semantics.font.tracking.normal}",
-        "line-height": "{semantics.font.leading.snug}"
-      }
     }
   },
-  "field_mapping": {
-    "autocomplete": "commons.controls.combobox",
-    "cascader": "commons.controls.select",
-    "checkbox": "commons.controls.checkbox",
-    "checkbox-group": "commons.controls.checkbox",
-    "color": "commons.controls.color",
-    "combobox": "commons.controls.combobox",
-    "date": "commons.controls.input",
-    "datetime-local": "commons.controls.input",
-    "email": "commons.controls.input",
-    "hidden": "none",
-    "integer": "commons.controls.input",
-    "number": "commons.controls.input",
-    "otp": "commons.controls.otp",
-    "password": "commons.controls.input",
-    "radio": "commons.controls.radio",
-    "radio-group": "commons.controls.radio",
-    "rate": "commons.controls.rate",
-    "search": "commons.controls.input",
-    "select": "commons.controls.select",
-    "slider": "commons.controls.slider",
-    "string": "commons.controls.input",
-    "tel": "commons.controls.input",
-    "text": "commons.controls.input",
-    "textarea": "commons.controls.textarea",
-    "time": "commons.controls.input",
-    "transfer": "commons.controls.transfer",
-    "tree-select": "commons.controls.select",
-    "upload": "commons.controls.upload",
-    "url": "commons.controls.input"
-  },
   "semantics": {
-    "semantics.border.style.dashed": {
-      "type": "strokeStyle",
-      "value": "{primitives.border.style.dashed}"
-    },
-    "semantics.border.style.solid": {
-      "type": "strokeStyle",
-      "value": "{primitives.border.style.solid}"
-    },
-    "semantics.border.width.0": {
-      "type": "dimension",
-      "value": "{primitives.border.width.0}"
-    },
-    "semantics.border.width.1": {
-      "type": "dimension",
-      "value": "{primitives.border.width.1}"
-    },
-    "semantics.border.width.2": {
-      "type": "dimension",
-      "value": "{primitives.border.width.2}"
-    },
-    "semantics.border.width.4": {
-      "type": "dimension",
-      "value": "{primitives.border.width.4}"
-    },
-    "semantics.breakpoint.2xl": {
-      "type": "dimension",
-      "value": "{primitives.breakpoint.2xl}"
-    },
-    "semantics.breakpoint.lg": {
-      "type": "dimension",
-      "value": "{primitives.breakpoint.lg}"
-    },
-    "semantics.breakpoint.md": {
-      "type": "dimension",
-      "value": "{primitives.breakpoint.md}"
-    },
-    "semantics.breakpoint.sm": {
-      "type": "dimension",
-      "value": "{primitives.breakpoint.sm}"
-    },
-    "semantics.breakpoint.xl": {
-      "type": "dimension",
-      "value": "{primitives.breakpoint.xl}"
-    },
     "semantics.color.action.accent.bg": {
       "type": "color",
       "value": "{brand.accent.solid}"
@@ -3130,178 +3037,6 @@
       "type": "color",
       "value": "{primitives.color.amber.700}"
     },
-    "semantics.focus.offset": {
-      "type": "dimension",
-      "value": "{primitives.focus.offset}"
-    },
-    "semantics.focus.width": {
-      "type": "dimension",
-      "value": "{primitives.focus.width}"
-    },
-    "semantics.font.family.mono": {
-      "type": "fontFamily",
-      "value": "{primitives.font.family.mono}"
-    },
-    "semantics.font.family.sans": {
-      "type": "fontFamily",
-      "value": "{primitives.font.family.sans}"
-    },
-    "semantics.font.leading.loose": {
-      "type": "number",
-      "value": "{primitives.font.leading.loose}"
-    },
-    "semantics.font.leading.none": {
-      "type": "number",
-      "value": "{primitives.font.leading.none}"
-    },
-    "semantics.font.leading.normal": {
-      "type": "number",
-      "value": "{primitives.font.leading.normal}"
-    },
-    "semantics.font.leading.relaxed": {
-      "type": "number",
-      "value": "{primitives.font.leading.relaxed}"
-    },
-    "semantics.font.leading.snug": {
-      "type": "number",
-      "value": "{primitives.font.leading.snug}"
-    },
-    "semantics.font.leading.tight": {
-      "type": "number",
-      "value": "{primitives.font.leading.tight}"
-    },
-    "semantics.font.size.2xl": {
-      "type": "dimension",
-      "value": "{primitives.font.size.2xl}"
-    },
-    "semantics.font.size.3xl": {
-      "type": "dimension",
-      "value": "{primitives.font.size.3xl}"
-    },
-    "semantics.font.size.4xl": {
-      "type": "dimension",
-      "value": "{primitives.font.size.4xl}"
-    },
-    "semantics.font.size.5xl": {
-      "type": "dimension",
-      "value": "{primitives.font.size.5xl}"
-    },
-    "semantics.font.size.base": {
-      "type": "dimension",
-      "value": "{primitives.font.size.base}"
-    },
-    "semantics.font.size.lg": {
-      "type": "dimension",
-      "value": "{primitives.font.size.lg}"
-    },
-    "semantics.font.size.sm": {
-      "type": "dimension",
-      "value": "{primitives.font.size.sm}"
-    },
-    "semantics.font.size.xl": {
-      "type": "dimension",
-      "value": "{primitives.font.size.xl}"
-    },
-    "semantics.font.size.xs": {
-      "type": "dimension",
-      "value": "{primitives.font.size.xs}"
-    },
-    "semantics.font.tracking.normal": {
-      "type": "dimension",
-      "value": "{primitives.font.tracking.normal}"
-    },
-    "semantics.font.tracking.tight": {
-      "type": "dimension",
-      "value": "{primitives.font.tracking.tight}"
-    },
-    "semantics.font.tracking.wide": {
-      "type": "dimension",
-      "value": "{primitives.font.tracking.wide}"
-    },
-    "semantics.font.weight.bold": {
-      "type": "fontWeight",
-      "value": "{primitives.font.weight.bold}"
-    },
-    "semantics.font.weight.medium": {
-      "type": "fontWeight",
-      "value": "{primitives.font.weight.medium}"
-    },
-    "semantics.font.weight.regular": {
-      "type": "fontWeight",
-      "value": "{primitives.font.weight.regular}"
-    },
-    "semantics.font.weight.semibold": {
-      "type": "fontWeight",
-      "value": "{primitives.font.weight.semibold}"
-    },
-    "semantics.motion.duration.base": {
-      "type": "duration",
-      "value": "{primitives.motion.duration.base}"
-    },
-    "semantics.motion.duration.fast": {
-      "type": "duration",
-      "value": "{primitives.motion.duration.fast}"
-    },
-    "semantics.motion.duration.instant": {
-      "type": "duration",
-      "value": "{primitives.motion.duration.instant}"
-    },
-    "semantics.motion.duration.moderate": {
-      "type": "duration",
-      "value": "{primitives.motion.duration.moderate}"
-    },
-    "semantics.motion.duration.slow": {
-      "type": "duration",
-      "value": "{primitives.motion.duration.slow}"
-    },
-    "semantics.motion.duration.slower": {
-      "type": "duration",
-      "value": "{primitives.motion.duration.slower}"
-    },
-    "semantics.motion.easing.accelerate": {
-      "type": "cubicBezier",
-      "value": "{primitives.motion.easing.accelerate}"
-    },
-    "semantics.motion.easing.decelerate": {
-      "type": "cubicBezier",
-      "value": "{primitives.motion.easing.decelerate}"
-    },
-    "semantics.motion.easing.emphasized": {
-      "type": "cubicBezier",
-      "value": "{primitives.motion.easing.emphasized}"
-    },
-    "semantics.motion.easing.linear": {
-      "type": "cubicBezier",
-      "value": "{primitives.motion.easing.linear}"
-    },
-    "semantics.motion.easing.standard": {
-      "type": "cubicBezier",
-      "value": "{primitives.motion.easing.standard}"
-    },
-    "semantics.opacity.disabled": {
-      "type": "number",
-      "value": "{primitives.opacity.disabled}"
-    },
-    "semantics.opacity.ghost": {
-      "type": "number",
-      "value": "{primitives.opacity.ghost}"
-    },
-    "semantics.opacity.loading": {
-      "type": "number",
-      "value": "{primitives.opacity.loading}"
-    },
-    "semantics.opacity.muted": {
-      "type": "number",
-      "value": "{primitives.opacity.muted}"
-    },
-    "semantics.opacity.overlay": {
-      "type": "number",
-      "value": "{primitives.opacity.overlay}"
-    },
-    "semantics.radius.2xl": {
-      "type": "dimension",
-      "value": "{primitives.radius.2xl}"
-    },
     "semantics.radius.badge": {
       "type": "dimension",
       "value": "{primitives.radius.full}"
@@ -3318,277 +3053,9 @@
       "type": "dimension",
       "value": "{primitives.radius.2xl}"
     },
-    "semantics.radius.full": {
-      "type": "dimension",
-      "value": "{primitives.radius.full}"
-    },
     "semantics.radius.input": {
       "type": "dimension",
       "value": "{primitives.radius.lg}"
-    },
-    "semantics.radius.lg": {
-      "type": "dimension",
-      "value": "{primitives.radius.lg}"
-    },
-    "semantics.radius.md": {
-      "type": "dimension",
-      "value": "{primitives.radius.md}"
-    },
-    "semantics.radius.none": {
-      "type": "dimension",
-      "value": "{primitives.radius.none}"
-    },
-    "semantics.radius.sm": {
-      "type": "dimension",
-      "value": "{primitives.radius.sm}"
-    },
-    "semantics.radius.xl": {
-      "type": "dimension",
-      "value": "{primitives.radius.xl}"
-    },
-    "semantics.radius.xs": {
-      "type": "dimension",
-      "value": "{primitives.radius.xs}"
-    },
-    "semantics.ratio.photo": {
-      "type": "ratio",
-      "value": "{primitives.ratio.photo}"
-    },
-    "semantics.ratio.square": {
-      "type": "ratio",
-      "value": "{primitives.ratio.square}"
-    },
-    "semantics.ratio.video": {
-      "type": "ratio",
-      "value": "{primitives.ratio.video}"
-    },
-    "semantics.ratio.wide": {
-      "type": "ratio",
-      "value": "{primitives.ratio.wide}"
-    },
-    "semantics.shadow.lg": {
-      "type": "shadow",
-      "value": "{primitives.shadow.lg}"
-    },
-    "semantics.shadow.md": {
-      "type": "shadow",
-      "value": "{primitives.shadow.md}"
-    },
-    "semantics.shadow.sm": {
-      "type": "shadow",
-      "value": "{primitives.shadow.sm}"
-    },
-    "semantics.shadow.xl": {
-      "type": "shadow",
-      "value": "{primitives.shadow.xl}"
-    },
-    "semantics.shadow.xs": {
-      "type": "shadow",
-      "value": "{primitives.shadow.xs}"
-    },
-    "semantics.size.avatar.lg": {
-      "type": "dimension",
-      "value": "{primitives.size.avatar.lg}"
-    },
-    "semantics.size.avatar.md": {
-      "type": "dimension",
-      "value": "{primitives.size.avatar.md}"
-    },
-    "semantics.size.avatar.sm": {
-      "type": "dimension",
-      "value": "{primitives.size.avatar.sm}"
-    },
-    "semantics.size.chart.lg": {
-      "type": "dimension",
-      "value": "{primitives.size.chart.lg}"
-    },
-    "semantics.size.chart.md": {
-      "type": "dimension",
-      "value": "{primitives.size.chart.md}"
-    },
-    "semantics.size.chart.sm": {
-      "type": "dimension",
-      "value": "{primitives.size.chart.sm}"
-    },
-    "semantics.size.container.dialog": {
-      "type": "dimension",
-      "value": "{primitives.size.container.dialog}"
-    },
-    "semantics.size.container.form": {
-      "type": "dimension",
-      "value": "{primitives.size.container.form}"
-    },
-    "semantics.size.container.page": {
-      "type": "dimension",
-      "value": "{primitives.size.container.page}"
-    },
-    "semantics.size.container.toast": {
-      "type": "dimension",
-      "value": "{primitives.size.container.toast}"
-    },
-    "semantics.size.container.wide": {
-      "type": "dimension",
-      "value": "{primitives.size.container.wide}"
-    },
-    "semantics.size.control.lg": {
-      "type": "dimension",
-      "value": "{primitives.size.control.lg}"
-    },
-    "semantics.size.control.md": {
-      "type": "dimension",
-      "value": "{primitives.size.control.md}"
-    },
-    "semantics.size.control.sm": {
-      "type": "dimension",
-      "value": "{primitives.size.control.sm}"
-    },
-    "semantics.size.control.xl": {
-      "type": "dimension",
-      "value": "{primitives.size.control.xl}"
-    },
-    "semantics.size.control.xs": {
-      "type": "dimension",
-      "value": "{primitives.size.control.xs}"
-    },
-    "semantics.size.full": {
-      "type": "dimension",
-      "value": "{primitives.size.full}"
-    },
-    "semantics.size.grid.min": {
-      "type": "dimension",
-      "value": "{primitives.size.grid.min}"
-    },
-    "semantics.size.icon.lg": {
-      "type": "dimension",
-      "value": "{primitives.size.icon.lg}"
-    },
-    "semantics.size.icon.md": {
-      "type": "dimension",
-      "value": "{primitives.size.icon.md}"
-    },
-    "semantics.size.icon.sm": {
-      "type": "dimension",
-      "value": "{primitives.size.icon.sm}"
-    },
-    "semantics.size.measure": {
-      "type": "dimension",
-      "value": "{primitives.size.measure}"
-    },
-    "semantics.size.row.lg": {
-      "type": "dimension",
-      "value": "{primitives.size.row.lg}"
-    },
-    "semantics.size.row.md": {
-      "type": "dimension",
-      "value": "{primitives.size.row.md}"
-    },
-    "semantics.size.row.sm": {
-      "type": "dimension",
-      "value": "{primitives.size.row.sm}"
-    },
-    "semantics.size.screen": {
-      "type": "dimension",
-      "value": "{primitives.size.screen}"
-    },
-    "semantics.size.select.max-height": {
-      "type": "dimension",
-      "value": "{primitives.size.select.max-height}"
-    },
-    "semantics.size.select.min-width": {
-      "type": "dimension",
-      "value": "{primitives.size.select.min-width}"
-    },
-    "semantics.size.sidebar": {
-      "type": "dimension",
-      "value": "{primitives.size.sidebar}"
-    },
-    "semantics.size.skeleton.block": {
-      "type": "dimension",
-      "value": "{primitives.size.skeleton.block}"
-    },
-    "semantics.size.skeleton.button": {
-      "type": "dimension",
-      "value": "{primitives.size.skeleton.button}"
-    },
-    "semantics.size.skeleton.row": {
-      "type": "dimension",
-      "value": "{primitives.size.skeleton.row}"
-    },
-    "semantics.size.switch.thumb": {
-      "type": "dimension",
-      "value": "{primitives.size.switch.thumb}"
-    },
-    "semantics.size.switch.travel": {
-      "type": "dimension",
-      "value": "{primitives.size.switch.travel}"
-    },
-    "semantics.size.target.min": {
-      "type": "dimension",
-      "value": "{primitives.size.target.min}"
-    },
-    "semantics.size.textarea.min": {
-      "type": "dimension",
-      "value": "{primitives.size.textarea.min}"
-    },
-    "semantics.size.topbar": {
-      "type": "dimension",
-      "value": "{primitives.size.topbar}"
-    },
-    "semantics.space.0": {
-      "type": "dimension",
-      "value": "{primitives.space.0}"
-    },
-    "semantics.space.1": {
-      "type": "dimension",
-      "value": "{primitives.space.1}"
-    },
-    "semantics.space.1-5": {
-      "type": "dimension",
-      "value": "{primitives.space.1-5}"
-    },
-    "semantics.space.10": {
-      "type": "dimension",
-      "value": "{primitives.space.10}"
-    },
-    "semantics.space.12": {
-      "type": "dimension",
-      "value": "{primitives.space.12}"
-    },
-    "semantics.space.16": {
-      "type": "dimension",
-      "value": "{primitives.space.16}"
-    },
-    "semantics.space.2": {
-      "type": "dimension",
-      "value": "{primitives.space.2}"
-    },
-    "semantics.space.20": {
-      "type": "dimension",
-      "value": "{primitives.space.20}"
-    },
-    "semantics.space.24": {
-      "type": "dimension",
-      "value": "{primitives.space.24}"
-    },
-    "semantics.space.3": {
-      "type": "dimension",
-      "value": "{primitives.space.3}"
-    },
-    "semantics.space.4": {
-      "type": "dimension",
-      "value": "{primitives.space.4}"
-    },
-    "semantics.space.5": {
-      "type": "dimension",
-      "value": "{primitives.space.5}"
-    },
-    "semantics.space.6": {
-      "type": "dimension",
-      "value": "{primitives.space.6}"
-    },
-    "semantics.space.8": {
-      "type": "dimension",
-      "value": "{primitives.space.8}"
     },
     "semantics.space.card": {
       "type": "dimension",
@@ -3625,38 +3092,6 @@
     "semantics.space.stack-sm": {
       "type": "dimension",
       "value": "{primitives.space.2}"
-    },
-    "semantics.z.base": {
-      "type": "number",
-      "value": "{primitives.z.base}"
-    },
-    "semantics.z.dropdown": {
-      "type": "number",
-      "value": "{primitives.z.dropdown}"
-    },
-    "semantics.z.modal": {
-      "type": "number",
-      "value": "{primitives.z.modal}"
-    },
-    "semantics.z.overlay": {
-      "type": "number",
-      "value": "{primitives.z.overlay}"
-    },
-    "semantics.z.popover": {
-      "type": "number",
-      "value": "{primitives.z.popover}"
-    },
-    "semantics.z.sticky": {
-      "type": "number",
-      "value": "{primitives.z.sticky}"
-    },
-    "semantics.z.toast": {
-      "type": "number",
-      "value": "{primitives.z.toast}"
-    },
-    "semantics.z.tooltip": {
-      "type": "number",
-      "value": "{primitives.z.tooltip}"
     }
   },
   "themes": {
@@ -3889,6 +3324,80 @@
       "color_scheme": "light"
     }
   },
+  "typography": {
+    "body": {
+      "$description": "正文。",
+      "font-family": "{primitives.font.family.sans}",
+      "font-size": "{primitives.font.size.base}",
+      "font-weight": "{primitives.font.weight.regular}",
+      "letter-spacing": "{primitives.font.tracking.normal}",
+      "line-height": "{primitives.font.leading.normal}"
+    },
+    "body-sm": {
+      "$description": "次要正文。",
+      "font-size": "{primitives.font.size.sm}",
+      "font-weight": "{primitives.font.weight.regular}",
+      "letter-spacing": "{primitives.font.tracking.normal}",
+      "line-height": "{primitives.font.leading.normal}"
+    },
+    "button": {
+      "$description": "按钮文字。",
+      "font-size": "{primitives.font.size.sm}",
+      "font-weight": "{primitives.font.weight.medium}",
+      "letter-spacing": "{primitives.font.tracking.normal}",
+      "line-height": "{primitives.font.leading.snug}"
+    },
+    "caption": {
+      "$description": "辅助说明。",
+      "font-size": "{primitives.font.size.xs}",
+      "font-weight": "{primitives.font.weight.regular}",
+      "letter-spacing": "{primitives.font.tracking.wide}",
+      "line-height": "{primitives.font.leading.normal}"
+    },
+    "code": {
+      "$description": "行内代码与等宽文本。",
+      "font-family": "{primitives.font.family.mono}",
+      "font-size": "{primitives.font.size.sm}",
+      "font-weight": "{primitives.font.weight.regular}",
+      "letter-spacing": "{primitives.font.tracking.normal}",
+      "line-height": "{primitives.font.leading.normal}"
+    },
+    "display": {
+      "$description": "页面主标题。",
+      "font-size": "{primitives.font.size.4xl}",
+      "font-weight": "{primitives.font.weight.bold}",
+      "letter-spacing": "{primitives.font.tracking.tight}",
+      "line-height": "{primitives.font.leading.tight}"
+    },
+    "heading-1": {
+      "$description": "一级标题。",
+      "font-size": "{primitives.font.size.3xl}",
+      "font-weight": "{primitives.font.weight.semibold}",
+      "letter-spacing": "{primitives.font.tracking.tight}",
+      "line-height": "{primitives.font.leading.tight}"
+    },
+    "heading-2": {
+      "$description": "二级标题。",
+      "font-size": "{primitives.font.size.2xl}",
+      "font-weight": "{primitives.font.weight.semibold}",
+      "letter-spacing": "{primitives.font.tracking.normal}",
+      "line-height": "{primitives.font.leading.snug}"
+    },
+    "heading-3": {
+      "$description": "三级标题。",
+      "font-size": "{primitives.font.size.xl}",
+      "font-weight": "{primitives.font.weight.semibold}",
+      "letter-spacing": "{primitives.font.tracking.normal}",
+      "line-height": "{primitives.font.leading.snug}"
+    },
+    "label": {
+      "$description": "表单标签。",
+      "font-size": "{primitives.font.size.sm}",
+      "font-weight": "{primitives.font.weight.medium}",
+      "letter-spacing": "{primitives.font.tracking.normal}",
+      "line-height": "{primitives.font.leading.snug}"
+    }
+  },
   "widgets": {
     "action": {
       "button": {
@@ -3896,22 +3405,22 @@
         "base": {
           "$description": "button 配方的基础属性；所有变体共享。",
           "align-items": "center",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "cursor": "pointer",
           "display": "inline-flex",
-          "font-family": "{semantics.font.family.sans}",
-          "font-size": "{semantics.font.size.sm}",
-          "font-weight": "{semantics.font.weight.medium}",
-          "gap": "{semantics.space.2}",
+          "font-family": "{primitives.font.family.sans}",
+          "font-size": "{primitives.font.size.sm}",
+          "font-weight": "{primitives.font.weight.medium}",
+          "gap": "{primitives.space.2}",
           "justify-content": "center",
-          "line-height": "{semantics.font.leading.snug}",
-          "min-height": "{semantics.size.control.md}",
-          "padding-x": "{semantics.space.4}",
-          "padding-y": "{semantics.space.2}",
+          "line-height": "{primitives.font.leading.snug}",
+          "min-height": "{primitives.size.control.md}",
+          "padding-x": "{primitives.space.4}",
+          "padding-y": "{primitives.space.2}",
           "radius": "{semantics.radius.control}",
-          "transition-duration": "{semantics.motion.duration.fast}",
-          "transition-timing-function": "{semantics.motion.easing.standard}"
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}"
         },
         "disabled": {
           "$description": "button 配方的禁用态。",
@@ -3919,19 +3428,19 @@
           "border-color": "{semantics.color.action.disabled.border}",
           "cursor": "not-allowed",
           "foreground": "{semantics.color.action.disabled.fg}",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "button 配方的焦点态。",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "interactive": true,
         "loading": {
           "$description": "button 配方的加载态；共享到所有变体。",
           "cursor": "progress",
-          "opacity": "{semantics.opacity.loading}"
+          "opacity": "{primitives.opacity.loading}"
         },
         "required_states": [
           "hover",
@@ -3944,31 +3453,31 @@
           "$description": "button 配方的尺寸档位。",
           "lg": {
             "$description": "大按钮。",
-            "font-size": "{semantics.font.size.base}",
-            "min-height": "{semantics.size.control.lg}",
-            "padding-x": "{semantics.space.5}",
-            "padding-y": "{semantics.space.3}"
+            "font-size": "{primitives.font.size.base}",
+            "min-height": "{primitives.size.control.lg}",
+            "padding-x": "{primitives.space.5}",
+            "padding-y": "{primitives.space.3}"
           },
           "md": {
             "$description": "默认按钮。",
-            "font-size": "{semantics.font.size.sm}",
-            "min-height": "{semantics.size.control.md}",
-            "padding-x": "{semantics.space.4}",
-            "padding-y": "{semantics.space.2}"
+            "font-size": "{primitives.font.size.sm}",
+            "min-height": "{primitives.size.control.md}",
+            "padding-x": "{primitives.space.4}",
+            "padding-y": "{primitives.space.2}"
           },
           "sm": {
             "$description": "紧凑按钮。",
-            "font-size": "{semantics.font.size.xs}",
-            "min-height": "{semantics.size.control.sm}",
-            "padding-x": "{semantics.space.3}",
-            "padding-y": "{semantics.space.1}"
+            "font-size": "{primitives.font.size.xs}",
+            "min-height": "{primitives.size.control.sm}",
+            "padding-x": "{primitives.space.3}",
+            "padding-y": "{primitives.space.1}"
           },
           "xl": {
             "$description": "超大按钮；用于页面主行动。",
-            "font-size": "{semantics.font.size.lg}",
-            "min-height": "{semantics.size.control.xl}",
-            "padding-x": "{semantics.space.6}",
-            "padding-y": "{semantics.space.3}"
+            "font-size": "{primitives.font.size.lg}",
+            "min-height": "{primitives.size.control.xl}",
+            "padding-x": "{primitives.space.6}",
+            "padding-y": "{primitives.space.3}"
           }
         },
         "variants": {
@@ -4000,7 +3509,7 @@
             "properties": {
               "$description": "block 变体的默认属性。",
               "display": "flex",
-              "width": "{semantics.size.full}"
+              "width": "{primitives.size.full}"
             },
             "states": {
               "$description": "block 变体的状态覆盖。",
@@ -4078,9 +3587,9 @@
             "$description": "图标按钮；只放图标，不放文本。",
             "properties": {
               "$description": "icon 变体的默认属性。",
-              "min-width": "{semantics.size.control.md}",
-              "padding-x": "{semantics.space.2}",
-              "padding-y": "{semantics.space.2}"
+              "min-width": "{primitives.size.control.md}",
+              "padding-x": "{primitives.space.2}",
+              "padding-y": "{primitives.space.2}"
             },
             "states": {
               "$description": "icon 变体的状态覆盖。",
@@ -4101,9 +3610,9 @@
               "background": "{semantics.color.surface.transparent}",
               "border-color": "{semantics.color.surface.transparent}",
               "foreground": "{semantics.color.text.link}",
-              "min-height": "{semantics.size.target.min}",
-              "padding-x": "{semantics.space.0}",
-              "padding-y": "{semantics.space.0}"
+              "min-height": "{primitives.size.target.min}",
+              "padding-x": "{primitives.space.0}",
+              "padding-y": "{primitives.space.0}"
             },
             "states": {
               "$description": "link 变体的状态覆盖。",
@@ -4190,7 +3699,7 @@
           "$description": "button_group 配方的基础属性；所有变体共享。",
           "align-items": "center",
           "display": "inline-flex",
-          "gap": "{semantics.space.1}"
+          "gap": "{primitives.space.1}"
         },
         "interactive": false,
         "variants": {
@@ -4198,7 +3707,7 @@
             "$description": "无间距的拼接按钮组。",
             "properties": {
               "$description": "attached 变体的默认属性。",
-              "gap": "{semantics.space.0}"
+              "gap": "{primitives.space.0}"
             }
           },
           "default": {
@@ -4210,8 +3719,8 @@
             "properties": {
               "$description": "segmented 变体的默认属性。",
               "background": "{semantics.color.surface.subtle}",
-              "padding-x": "{semantics.space.1}",
-              "padding-y": "{semantics.space.1}",
+              "padding-x": "{primitives.space.1}",
+              "padding-y": "{primitives.space.1}",
               "radius": "{semantics.radius.control}"
             }
           }
@@ -4223,15 +3732,15 @@
         "base": {
           "$description": "toggle 配方的基础属性；所有变体共享。",
           "align-items": "center",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "cursor": "pointer",
           "display": "inline-flex",
-          "font-size": "{semantics.font.size.sm}",
+          "font-size": "{primitives.font.size.sm}",
           "justify-content": "center",
-          "min-height": "{semantics.size.control.sm}",
-          "padding-x": "{semantics.space.3}",
-          "padding-y": "{semantics.space.1}",
+          "min-height": "{primitives.size.control.sm}",
+          "padding-x": "{primitives.space.3}",
+          "padding-y": "{primitives.space.1}",
           "radius": "{semantics.radius.control}"
         },
         "disabled": {
@@ -4240,13 +3749,13 @@
           "border-color": "{semantics.color.action.disabled.border}",
           "cursor": "not-allowed",
           "foreground": "{semantics.color.action.disabled.fg}",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "toggle 配方的焦点态。",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "interactive": true,
         "variants": {
@@ -4299,7 +3808,7 @@
           "$description": "toggle_group 配方的基础属性；所有变体共享。",
           "align-items": "center",
           "display": "inline-flex",
-          "gap": "{semantics.space.1}"
+          "gap": "{primitives.space.1}"
         },
         "interactive": false,
         "variants": {
@@ -4312,8 +3821,8 @@
             "properties": {
               "$description": "segmented 变体的默认属性。",
               "background": "{semantics.color.surface.subtle}",
-              "padding-x": "{semantics.space.1}",
-              "padding-y": "{semantics.space.1}",
+              "padding-x": "{primitives.space.1}",
+              "padding-y": "{primitives.space.1}",
               "radius": "{semantics.radius.control}"
             }
           }
@@ -4327,7 +3836,7 @@
         "base": {
           "$description": "accordion 配方的基础属性；所有变体共享。",
           "border-bottom-color": "{semantics.color.border.default}",
-          "border-bottom-width": "{semantics.border.width.1}",
+          "border-bottom-width": "{primitives.border.width.1}",
           "display": "block"
         },
         "interactive": false,
@@ -4342,9 +3851,9 @@
               "$description": "separated 变体的默认属性。",
               "background": "{semantics.color.surface.default}",
               "border-color": "{semantics.color.border.default}",
-              "border-style": "{semantics.border.style.solid}",
-              "border-width": "{semantics.border.width.1}",
-              "margin-y": "{semantics.space.1}",
+              "border-style": "{primitives.border.style.solid}",
+              "border-width": "{primitives.border.width.1}",
+              "margin-y": "{primitives.space.1}",
               "padding-x": "{semantics.space.card}",
               "padding-y": "{semantics.space.card}",
               "radius": "{semantics.radius.card}"
@@ -4360,12 +3869,12 @@
           "align-items": "center",
           "background": "{semantics.color.surface.subtle}",
           "display": "inline-flex",
-          "font-size": "{semantics.font.size.sm}",
-          "font-weight": "{semantics.font.weight.medium}",
+          "font-size": "{primitives.font.size.sm}",
+          "font-weight": "{primitives.font.weight.medium}",
           "foreground": "{semantics.color.text.muted}",
           "justify-content": "center",
           "overflow": "hidden",
-          "radius": "{semantics.radius.full}"
+          "radius": "{primitives.radius.full}"
         },
         "interactive": false,
         "parts": {
@@ -4373,9 +3882,9 @@
             "$description": "头像图片；填满圆形裁剪。",
             "base": {
               "$description": "头像图片的基础样式。",
-              "height": "{semantics.size.full}",
+              "height": "{primitives.size.full}",
               "object-fit": "cover",
-              "width": "{semantics.size.full}"
+              "width": "{primitives.size.full}"
             },
             "selector": "img"
           }
@@ -4383,18 +3892,18 @@
         "sizes": {
           "lg": {
             "$description": "大号。",
-            "height": "{semantics.size.avatar.lg}",
-            "width": "{semantics.size.avatar.lg}"
+            "height": "{primitives.size.avatar.lg}",
+            "width": "{primitives.size.avatar.lg}"
           },
           "md": {
             "$description": "中号。",
-            "height": "{semantics.size.avatar.md}",
-            "width": "{semantics.size.avatar.md}"
+            "height": "{primitives.size.avatar.md}",
+            "width": "{primitives.size.avatar.md}"
           },
           "sm": {
             "$description": "小号。",
-            "height": "{semantics.size.avatar.sm}",
-            "width": "{semantics.size.avatar.sm}"
+            "height": "{primitives.size.avatar.sm}",
+            "width": "{primitives.size.avatar.sm}"
           }
         },
         "variants": {
@@ -4412,11 +3921,11 @@
           "align-items": "center",
           "background": "{semantics.color.surface.subtle}",
           "display": "inline-flex",
-          "font-size": "{semantics.font.size.xs}",
-          "font-weight": "{semantics.font.weight.medium}",
+          "font-size": "{primitives.font.size.xs}",
+          "font-weight": "{primitives.font.weight.medium}",
           "foreground": "{semantics.color.text.default}",
-          "padding-x": "{semantics.space.2}",
-          "padding-y": "{semantics.space.1}",
+          "padding-x": "{primitives.space.2}",
+          "padding-y": "{primitives.space.1}",
           "radius": "{semantics.radius.badge}"
         },
         "interactive": false,
@@ -4481,11 +3990,11 @@
         "$description": "轮播。",
         "base": {
           "$description": "carousel 配方的基础属性；所有变体共享。",
-          "aspect-ratio": "{semantics.ratio.video}",
+          "aspect-ratio": "{primitives.ratio.video}",
           "background": "{semantics.color.surface.default}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "display": "block",
           "overflow": "hidden",
           "position": "relative",
@@ -4513,34 +4022,34 @@
           "$description": "chart 配方的基础属性；所有变体共享。",
           "display": "flex",
           "flex-direction": "column",
-          "gap": "{semantics.space.2}",
-          "height": "{semantics.size.chart.md}",
-          "width": "{semantics.size.full}"
+          "gap": "{primitives.space.2}",
+          "height": "{primitives.size.chart.md}",
+          "width": "{primitives.size.full}"
         },
         "interactive": false,
         "sizes": {
           "$description": "图表高度档位；sm 用于仪表盘小卡，md 为默认，lg 用于主视图。",
           "fill": {
             "$description": "填充父容器高度；用于只有 chart 的全屏面板。",
-            "height": "{semantics.size.full}",
-            "min-height": "{semantics.space.0}"
+            "height": "{primitives.size.full}",
+            "min-height": "{primitives.space.0}"
           },
           "lg": {
             "$description": "主视图图表。",
-            "height": "{semantics.size.chart.lg}"
+            "height": "{primitives.size.chart.lg}"
           },
           "md": {
             "$description": "默认图表。",
-            "height": "{semantics.size.chart.md}"
+            "height": "{primitives.size.chart.md}"
           },
           "screen": {
             "$description": "填满视口；用于只有 chart 的全屏页面。",
-            "height": "{semantics.size.screen}",
-            "min-height": "{semantics.space.0}"
+            "height": "{primitives.size.screen}",
+            "min-height": "{primitives.space.0}"
           },
           "sm": {
             "$description": "紧凑图表。",
-            "height": "{semantics.size.chart.sm}"
+            "height": "{primitives.size.chart.sm}"
           }
         },
         "variants": {
@@ -4572,10 +4081,10 @@
         "$description": "静态文案。",
         "base": {
           "$description": "copy 配方的基础属性；所有变体共享。",
-          "font-family": "{semantics.font.family.sans}",
-          "font-size": "{semantics.font.size.base}",
-          "line-height": "{semantics.font.leading.normal}",
-          "max-width": "{semantics.size.measure}"
+          "font-family": "{primitives.font.family.sans}",
+          "font-size": "{primitives.font.size.base}",
+          "line-height": "{primitives.font.leading.normal}",
+          "max-width": "{primitives.size.measure}"
         },
         "interactive": false,
         "variants": {
@@ -4602,7 +4111,7 @@
         "base": {
           "$description": "detail 配方的基础属性；所有变体共享。",
           "display": "grid",
-          "font-size": "{semantics.font.size.sm}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}",
           "gap": "{semantics.space.stack-sm}"
         },
@@ -4615,12 +4124,12 @@
               "$description": "card 变体的默认属性。",
               "background": "{semantics.color.surface.default}",
               "border-color": "{semantics.color.border.default}",
-              "border-style": "{semantics.border.style.solid}",
-              "border-width": "{semantics.border.width.1}",
+              "border-style": "{primitives.border.style.solid}",
+              "border-width": "{primitives.border.width.1}",
               "padding-x": "{semantics.space.card}",
               "padding-y": "{semantics.space.card}",
               "radius": "{semantics.radius.card}",
-              "shadow": "{semantics.shadow.sm}"
+              "shadow": "{primitives.shadow.sm}"
             }
           },
           "default": {
@@ -4633,14 +4142,14 @@
               "$description": "stat 变体的默认属性。",
               "background": "{semantics.color.surface.default}",
               "border-color": "{semantics.color.border.default}",
-              "border-style": "{semantics.border.style.solid}",
-              "border-width": "{semantics.border.width.1}",
+              "border-style": "{primitives.border.style.solid}",
+              "border-width": "{primitives.border.width.1}",
               "font-variant-numeric": "tabular-nums",
-              "gap": "{semantics.space.2}",
+              "gap": "{primitives.space.2}",
               "padding-x": "{semantics.space.card}",
               "padding-y": "{semantics.space.card}",
               "radius": "{semantics.radius.card}",
-              "shadow": "{semantics.shadow.sm}"
+              "shadow": "{primitives.shadow.sm}"
             }
           }
         },
@@ -4653,20 +4162,20 @@
           "background": "{semantics.color.surface.default}",
           "border-collapse": "collapse",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "display": "table",
-          "font-size": "{semantics.font.size.sm}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}",
-          "line-height": "{semantics.font.leading.snug}",
+          "line-height": "{primitives.font.leading.snug}",
           "radius": "{semantics.radius.card}",
-          "width": "{semantics.size.full}"
+          "width": "{primitives.size.full}"
         },
         "focus": {
           "$description": "table 配方的焦点态。",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "interactive": true,
         "parts": {
@@ -4676,10 +4185,10 @@
             "base": {
               "$description": "cell 部件的基础样式。",
               "border-bottom-color": "{semantics.color.border.default}",
-              "border-bottom-width": "{semantics.border.width.1}",
+              "border-bottom-width": "{primitives.border.width.1}",
               "font-variant-numeric": "tabular-nums",
-              "padding-x": "{semantics.space.3}",
-              "padding-y": "{semantics.space.2}",
+              "padding-x": "{primitives.space.3}",
+              "padding-y": "{primitives.space.2}",
               "vertical-align": "middle"
             },
             "selector": "th, td"
@@ -4689,7 +4198,7 @@
             "base": {
               "$description": "header 部件的基础样式。",
               "background": "{semantics.color.surface.subtle}",
-              "font-weight": "{semantics.font.weight.medium}",
+              "font-weight": "{primitives.font.weight.medium}",
               "foreground": "{semantics.color.text.muted}"
             },
             "selector": "thead th"
@@ -4701,15 +4210,15 @@
               "$description": "行密度；sm/md/lg 对齐 size.row.*。",
               "lg": {
                 "$description": "宽松行高。",
-                "height": "{semantics.size.row.lg}"
+                "height": "{primitives.size.row.lg}"
               },
               "md": {
                 "$description": "默认行高。",
-                "height": "{semantics.size.row.md}"
+                "height": "{primitives.size.row.md}"
               },
               "sm": {
                 "$description": "紧凑行高。",
-                "height": "{semantics.size.row.sm}"
+                "height": "{primitives.size.row.sm}"
               }
             },
             "states": {
@@ -4735,7 +4244,7 @@
             "$description": "紧凑表格。",
             "properties": {
               "$description": "compact 变体的默认属性。",
-              "font-size": "{semantics.font.size.xs}"
+              "font-size": "{primitives.font.size.xs}"
             }
           },
           "default": {
@@ -4746,7 +4255,7 @@
             "$description": "记录列表；隐藏表头，按行堆叠成卡片。",
             "properties": {
               "$description": "list 变体的默认属性。",
-              "border-width": "{semantics.border.width.0}",
+              "border-width": "{primitives.border.width.0}",
               "display": "block"
             }
           },
@@ -4755,7 +4264,7 @@
             "properties": {
               "$description": "tree 变体的默认属性。",
               "border-left-color": "{semantics.color.border.default}",
-              "border-left-width": "{semantics.border.width.2}"
+              "border-left-width": "{primitives.border.width.2}"
             }
           }
         },
@@ -4766,11 +4275,11 @@
         "base": {
           "$description": "timeline 配方的基础属性；所有变体共享。",
           "border-left-color": "{semantics.color.border.default}",
-          "border-left-width": "{semantics.border.width.2}",
+          "border-left-width": "{primitives.border.width.2}",
           "display": "block",
-          "font-size": "{semantics.font.size.sm}",
-          "padding-x": "{semantics.space.3}",
-          "padding-y": "{semantics.space.2}"
+          "font-size": "{primitives.font.size.sm}",
+          "padding-x": "{primitives.space.3}",
+          "padding-y": "{primitives.space.2}"
         },
         "interactive": false,
         "variants": {
@@ -4779,8 +4288,8 @@
             "properties": {
               "$description": "alternate 变体的默认属性。",
               "background": "{semantics.color.surface.subtle}",
-              "padding-x": "{semantics.space.3}",
-              "padding-y": "{semantics.space.2}",
+              "padding-x": "{primitives.space.3}",
+              "padding-y": "{primitives.space.2}",
               "radius": "{semantics.radius.card}"
             }
           },
@@ -4799,14 +4308,14 @@
           "$description": "alert 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.subtle}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
-          "font-size": "{semantics.font.size.sm}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}",
-          "line-height": "{semantics.font.leading.normal}",
-          "padding-x": "{semantics.space.4}",
-          "padding-y": "{semantics.space.3}",
-          "radius": "{semantics.radius.md}"
+          "line-height": "{primitives.font.leading.normal}",
+          "padding-x": "{primitives.space.4}",
+          "padding-y": "{primitives.space.3}",
+          "radius": "{primitives.radius.md}"
         },
         "interactive": false,
         "variants": {
@@ -4869,15 +4378,15 @@
           "$description": "dialog 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.overlay}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "foreground": "{semantics.color.text.default}",
-          "max-width": "{semantics.size.container.dialog}",
-          "padding-x": "{semantics.space.6}",
-          "padding-y": "{semantics.space.6}",
+          "max-width": "{primitives.size.container.dialog}",
+          "padding-x": "{primitives.space.6}",
+          "padding-y": "{primitives.space.6}",
           "radius": "{semantics.radius.dialog}",
-          "shadow": "{semantics.shadow.xl}",
-          "width": "{semantics.size.full}"
+          "shadow": "{primitives.shadow.xl}",
+          "width": "{primitives.size.full}"
         },
         "interactive": false,
         "parts": {
@@ -4887,9 +4396,9 @@
             "base": {
               "$description": "footer 部件的基础样式。",
               "display": "flex",
-              "gap": "{semantics.space.2}",
+              "gap": "{primitives.space.2}",
               "justify-content": "flex-end",
-              "margin-top": "{semantics.space.4}"
+              "margin-top": "{primitives.space.4}"
             },
             "selector": "footer"
           },
@@ -4897,7 +4406,7 @@
             "$description": "对话框头部。",
             "base": {
               "$description": "header 部件的基础样式。",
-              "margin-bottom": "{semantics.space.2}"
+              "margin-bottom": "{primitives.space.2}"
             },
             "selector": "header"
           }
@@ -4915,7 +4424,7 @@
             "$description": "确认对话框；用于二次确认。",
             "properties": {
               "$description": "confirm 变体的默认属性。",
-              "max-width": "{semantics.size.container.form}"
+              "max-width": "{primitives.size.container.form}"
             }
           },
           "default": {
@@ -4926,7 +4435,7 @@
             "$description": "模态对话框。",
             "properties": {
               "$description": "modal 变体的默认属性。",
-              "shadow": "{semantics.shadow.xl}"
+              "shadow": "{primitives.shadow.xl}"
             }
           }
         },
@@ -4938,24 +4447,24 @@
           "$description": "drawer 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.overlay}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "foreground": "{semantics.color.text.default}",
-          "padding-x": "{semantics.space.6}",
-          "padding-y": "{semantics.space.6}",
+          "padding-x": "{primitives.space.6}",
+          "padding-y": "{primitives.space.6}",
           "position": "fixed",
-          "shadow": "{semantics.shadow.xl}",
-          "width": "{semantics.size.container.form}",
-          "z-index": "{semantics.z.modal}"
+          "shadow": "{primitives.shadow.xl}",
+          "width": "{primitives.size.container.form}",
+          "z-index": "{primitives.z.modal}"
         },
         "interactive": false,
         "variants": {
           "bottom": {
             "$description": "底部抽屉。",
             "properties": {
-              "max-width": "{semantics.size.container.page}",
+              "max-width": "{primitives.size.container.page}",
               "transform": "translate-y-full",
-              "width": "{semantics.size.full}"
+              "width": "{primitives.size.full}"
             },
             "states": {
               "open": {
@@ -4966,13 +4475,13 @@
           "default": {
             "$description": "默认抽屉。",
             "properties": {
-              "radius": "{semantics.radius.none}"
+              "radius": "{primitives.radius.none}"
             }
           },
           "left": {
             "$description": "左侧抽屉。",
             "properties": {
-              "radius": "{semantics.radius.none}",
+              "radius": "{primitives.radius.none}",
               "transform": "-translate-x-full"
             },
             "states": {
@@ -4984,7 +4493,7 @@
           "right": {
             "$description": "右侧抽屉。",
             "properties": {
-              "radius": "{semantics.radius.none}",
+              "radius": "{primitives.radius.none}",
               "transform": "translate-x-full"
             },
             "states": {
@@ -5001,12 +4510,12 @@
         "base": {
           "$description": "empty_state 配方的基础属性；所有变体共享。",
           "display": "grid",
-          "font-size": "{semantics.font.size.sm}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.muted}",
           "gap": "{semantics.space.stack-sm}",
           "justify-content": "center",
-          "padding-x": "{semantics.space.8}",
-          "padding-y": "{semantics.space.8}",
+          "padding-x": "{primitives.space.8}",
+          "padding-y": "{primitives.space.8}",
           "text-align": "center"
         },
         "interactive": false,
@@ -5051,15 +4560,15 @@
           "animation": "fade-in",
           "background": "{semantics.color.surface.raised}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "foreground": "{semantics.color.text.default}",
-          "max-width": "{semantics.size.container.form}",
-          "padding-x": "{semantics.space.4}",
-          "padding-y": "{semantics.space.3}",
+          "max-width": "{primitives.size.container.form}",
+          "padding-x": "{primitives.space.4}",
+          "padding-y": "{primitives.space.3}",
           "radius": "{semantics.radius.card}",
-          "shadow": "{semantics.shadow.lg}",
-          "z-index": "{semantics.z.popover}"
+          "shadow": "{primitives.shadow.lg}",
+          "z-index": "{primitives.z.popover}"
         },
         "interactive": false,
         "variants": {
@@ -5076,19 +4585,19 @@
           "$description": "notification 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.overlay}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
-          "font-size": "{semantics.font.size.sm}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}",
-          "inset-block-start": "{semantics.space.4}",
-          "inset-inline-end": "{semantics.space.4}",
-          "max-width": "{semantics.size.container.toast}",
-          "padding-x": "{semantics.space.4}",
-          "padding-y": "{semantics.space.3}",
+          "inset-block-start": "{primitives.space.4}",
+          "inset-inline-end": "{primitives.space.4}",
+          "max-width": "{primitives.size.container.toast}",
+          "padding-x": "{primitives.space.4}",
+          "padding-y": "{primitives.space.3}",
           "position": "fixed",
           "radius": "{semantics.radius.card}",
-          "shadow": "{semantics.shadow.lg}",
-          "z-index": "{semantics.z.toast}"
+          "shadow": "{primitives.shadow.lg}",
+          "z-index": "{primitives.z.toast}"
         },
         "interactive": false,
         "variants": {
@@ -5142,15 +4651,15 @@
           "animation": "fade-in",
           "background": "{semantics.color.surface.overlay}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "foreground": "{semantics.color.text.default}",
-          "max-width": "{semantics.size.container.form}",
-          "padding-x": "{semantics.space.4}",
-          "padding-y": "{semantics.space.3}",
+          "max-width": "{primitives.size.container.form}",
+          "padding-x": "{primitives.space.4}",
+          "padding-y": "{primitives.space.3}",
           "radius": "{semantics.radius.card}",
-          "shadow": "{semantics.shadow.lg}",
-          "z-index": "{semantics.z.popover}"
+          "shadow": "{primitives.shadow.lg}",
+          "z-index": "{primitives.z.popover}"
         },
         "interactive": false,
         "variants": {
@@ -5158,7 +4667,7 @@
             "$description": "确认气泡；带操作按钮的小浮层。",
             "properties": {
               "$description": "confirm 变体的默认属性。",
-              "max-width": "{semantics.size.container.toast}"
+              "max-width": "{primitives.size.container.toast}"
             }
           },
           "default": {
@@ -5173,9 +4682,9 @@
         "base": {
           "$description": "progress 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.subtle}",
-          "height": "{semantics.space.2}",
-          "radius": "{semantics.radius.full}",
-          "width": "{semantics.size.full}"
+          "height": "{primitives.space.2}",
+          "radius": "{primitives.radius.full}",
+          "width": "{primitives.size.full}"
         },
         "interactive": false,
         "variants": {
@@ -5206,24 +4715,24 @@
           "$description": "sheet 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.overlay}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "foreground": "{semantics.color.text.default}",
-          "padding-x": "{semantics.space.6}",
-          "padding-y": "{semantics.space.6}",
+          "padding-x": "{primitives.space.6}",
+          "padding-y": "{primitives.space.6}",
           "position": "fixed",
-          "shadow": "{semantics.shadow.xl}",
-          "width": "{semantics.size.container.form}",
-          "z-index": "{semantics.z.modal}"
+          "shadow": "{primitives.shadow.xl}",
+          "width": "{primitives.size.container.form}",
+          "z-index": "{primitives.z.modal}"
         },
         "interactive": false,
         "variants": {
           "bottom": {
             "$description": "底部面板。",
             "properties": {
-              "max-width": "{semantics.size.container.page}",
+              "max-width": "{primitives.size.container.page}",
               "transform": "translate-y-full",
-              "width": "{semantics.size.full}"
+              "width": "{primitives.size.full}"
             },
             "states": {
               "open": {
@@ -5234,13 +4743,13 @@
           "default": {
             "$description": "默认侧边面板。",
             "properties": {
-              "radius": "{semantics.radius.none}"
+              "radius": "{primitives.radius.none}"
             }
           },
           "left": {
             "$description": "左侧面板。",
             "properties": {
-              "radius": "{semantics.radius.none}",
+              "radius": "{primitives.radius.none}",
               "transform": "-translate-x-full"
             },
             "states": {
@@ -5252,7 +4761,7 @@
           "right": {
             "$description": "右侧面板。",
             "properties": {
-              "radius": "{semantics.radius.none}",
+              "radius": "{primitives.radius.none}",
               "transform": "translate-x-full"
             },
             "states": {
@@ -5278,8 +4787,8 @@
             "$description": "按钮骨架。",
             "properties": {
               "$description": "button 变体的默认属性。",
-              "height": "{semantics.size.control.md}",
-              "width": "{semantics.size.skeleton.button}"
+              "height": "{primitives.size.control.md}",
+              "width": "{primitives.size.skeleton.button}"
             }
           },
           "default": {
@@ -5287,23 +4796,23 @@
             "properties": {
               "$description": "default 变体的默认属性。",
               "background": "{semantics.color.skeleton.highlight}",
-              "height": "{semantics.size.control.md}"
+              "height": "{primitives.size.control.md}"
             }
           },
           "detail": {
             "$description": "详情骨架。",
             "properties": {
               "$description": "detail 变体的默认属性。",
-              "height": "{semantics.size.skeleton.block}",
-              "radius": "{semantics.radius.sm}"
+              "height": "{primitives.size.skeleton.block}",
+              "radius": "{primitives.radius.sm}"
             }
           },
           "table": {
             "$description": "表格骨架。",
             "properties": {
               "$description": "table 变体的默认属性。",
-              "height": "{semantics.size.skeleton.row}",
-              "radius": "{semantics.radius.sm}"
+              "height": "{primitives.size.skeleton.row}",
+              "radius": "{primitives.radius.sm}"
             }
           }
         },
@@ -5315,31 +4824,31 @@
           "$description": "spinner 配方的基础属性；所有变体共享。",
           "animation": "spin",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.2}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.2}",
           "display": "inline-block",
-          "height": "{semantics.size.icon.md}",
-          "radius": "{semantics.radius.full}",
-          "width": "{semantics.size.icon.md}"
+          "height": "{primitives.size.icon.md}",
+          "radius": "{primitives.radius.full}",
+          "width": "{primitives.size.icon.md}"
         },
         "interactive": false,
         "sizes": {
           "lg": {
             "$description": "大号。",
-            "border-width": "{semantics.border.width.4}",
-            "height": "{semantics.size.icon.lg}",
-            "width": "{semantics.size.icon.lg}"
+            "border-width": "{primitives.border.width.4}",
+            "height": "{primitives.size.icon.lg}",
+            "width": "{primitives.size.icon.lg}"
           },
           "md": {
             "$description": "中号。",
-            "height": "{semantics.size.icon.md}",
-            "width": "{semantics.size.icon.md}"
+            "height": "{primitives.size.icon.md}",
+            "width": "{primitives.size.icon.md}"
           },
           "sm": {
             "$description": "小号。",
-            "border-width": "{semantics.border.width.1}",
-            "height": "{semantics.size.icon.sm}",
-            "width": "{semantics.size.icon.sm}"
+            "border-width": "{primitives.border.width.1}",
+            "height": "{primitives.size.icon.sm}",
+            "width": "{primitives.size.icon.sm}"
           }
         },
         "variants": {
@@ -5358,15 +4867,15 @@
           "$description": "toast 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.overlay}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
-          "font-size": "{semantics.font.size.sm}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}",
-          "max-width": "{semantics.size.container.toast}",
-          "padding-x": "{semantics.space.4}",
-          "padding-y": "{semantics.space.3}",
+          "max-width": "{primitives.size.container.toast}",
+          "padding-x": "{primitives.space.4}",
+          "padding-y": "{primitives.space.3}",
           "radius": "{semantics.radius.card}",
-          "shadow": "{semantics.shadow.lg}"
+          "shadow": "{primitives.shadow.lg}"
         },
         "interactive": false,
         "variants": {
@@ -5420,15 +4929,15 @@
           "$description": "tooltip 配方的基础属性；所有变体共享。",
           "animation": "fade-in",
           "background": "{semantics.color.surface.inverse}",
-          "font-size": "{semantics.font.size.xs}",
+          "font-size": "{primitives.font.size.xs}",
           "foreground": "{semantics.color.text.inverse}",
-          "line-height": "{semantics.font.leading.snug}",
-          "max-width": "{semantics.size.container.form}",
-          "padding-x": "{semantics.space.2}",
-          "padding-y": "{semantics.space.1}",
-          "radius": "{semantics.radius.md}",
-          "shadow": "{semantics.shadow.md}",
-          "z-index": "{semantics.z.tooltip}"
+          "line-height": "{primitives.font.leading.snug}",
+          "max-width": "{primitives.size.container.form}",
+          "padding-x": "{primitives.space.2}",
+          "padding-y": "{primitives.space.1}",
+          "radius": "{primitives.radius.md}",
+          "shadow": "{primitives.shadow.md}",
+          "z-index": "{primitives.z.tooltip}"
         },
         "interactive": false,
         "variants": {
@@ -5447,14 +4956,14 @@
           "$description": "date_picker 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.overlay}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "foreground": "{semantics.color.text.default}",
-          "padding-x": "{semantics.space.3}",
-          "padding-y": "{semantics.space.3}",
+          "padding-x": "{primitives.space.3}",
+          "padding-y": "{primitives.space.3}",
           "radius": "{semantics.radius.card}",
-          "shadow": "{semantics.shadow.lg}",
-          "z-index": "{semantics.z.popover}"
+          "shadow": "{primitives.shadow.lg}",
+          "z-index": "{primitives.z.popover}"
         },
         "interactive": false,
         "parts": {
@@ -5465,19 +4974,19 @@
               "background": "{semantics.color.surface.transparent}",
               "cursor": "pointer",
               "display": "inline-flex",
-              "font-size": "{semantics.font.size.sm}",
+              "font-size": "{primitives.font.size.sm}",
               "foreground": "{semantics.color.text.default}",
-              "height": "{semantics.size.control.sm}",
+              "height": "{primitives.size.control.sm}",
               "justify-content": "center",
-              "radius": "{semantics.radius.sm}",
-              "width": "{semantics.size.control.sm}"
+              "radius": "{primitives.radius.sm}",
+              "width": "{primitives.size.control.sm}"
             },
             "selector": "[role=gridcell] button",
             "states": {
               "disabled": {
                 "cursor": "not-allowed",
                 "foreground": "{semantics.color.text.disabled}",
-                "opacity": "{semantics.opacity.disabled}"
+                "opacity": "{primitives.opacity.disabled}"
               },
               "hover": {
                 "background": "{semantics.color.surface.subtle}"
@@ -5494,9 +5003,9 @@
             "$description": "内联日历；直接展示月视图。",
             "properties": {
               "$description": "calendar 变体的默认属性。",
-              "padding-x": "{semantics.space.4}",
-              "padding-y": "{semantics.space.4}",
-              "width": "{semantics.size.container.form}"
+              "padding-x": "{primitives.space.4}",
+              "padding-y": "{primitives.space.4}",
+              "width": "{primitives.size.container.form}"
             }
           },
           "default": {
@@ -5507,7 +5016,7 @@
             "$description": "日期区间选择器。",
             "properties": {
               "$description": "range 变体的默认属性。",
-              "width": "{semantics.size.container.form}"
+              "width": "{primitives.size.container.form}"
             }
           }
         },
@@ -5518,7 +5027,7 @@
         "base": {
           "$description": "field 配方的基础属性；所有变体共享。",
           "display": "grid",
-          "font-size": "{semantics.font.size.sm}",
+          "font-size": "{primitives.font.size.sm}",
           "gap": "{semantics.space.field-gap}"
         },
         "interactive": false,
@@ -5547,7 +5056,7 @@
           "align-items": "flex-end",
           "display": "flex",
           "gap": "{semantics.space.inline}",
-          "padding-y": "{semantics.space.3}"
+          "padding-y": "{primitives.space.3}"
         },
         "interactive": false,
         "variants": {
@@ -5565,7 +5074,7 @@
           "$description": "form 配方的基础属性；所有变体共享。",
           "display": "grid",
           "gap": "{semantics.space.form-gap}",
-          "max-width": "{semantics.size.container.form}"
+          "max-width": "{primitives.size.container.form}"
         },
         "interactive": false,
         "variants": {
@@ -5578,8 +5087,8 @@
             "$description": "对话框内表单。",
             "properties": {
               "$description": "dialog 变体的默认属性。",
-              "gap": "{semantics.space.2}",
-              "max-width": "{semantics.size.full}"
+              "gap": "{primitives.space.2}",
+              "max-width": "{primitives.size.full}"
             }
           },
           "inline": {
@@ -5588,8 +5097,8 @@
               "$description": "inline 变体的默认属性。",
               "align-items": "flex-end",
               "display": "flex",
-              "gap": "{semantics.space.2}",
-              "max-width": "{semantics.size.full}"
+              "gap": "{primitives.space.2}",
+              "max-width": "{primitives.size.full}"
             }
           }
         },
@@ -5602,25 +5111,25 @@
           "align-items": "center",
           "background": "{semantics.color.surface.disabled}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "cursor": "pointer",
           "display": "inline-flex",
-          "height": "{semantics.size.control.sm}",
+          "height": "{primitives.size.control.sm}",
           "justify-content": "flex-start",
-          "radius": "{semantics.radius.full}",
-          "transition-duration": "{semantics.motion.duration.fast}",
-          "transition-timing-function": "{semantics.motion.easing.standard}",
-          "width": "{semantics.size.control.lg}"
+          "radius": "{primitives.radius.full}",
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}",
+          "width": "{primitives.size.control.lg}"
         },
         "disabled": {
           "cursor": "not-allowed",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "interactive": true,
         "variants": {
@@ -5652,9 +5161,9 @@
         "$description": "分隔线。",
         "base": {
           "$description": "divider 配方的基础属性；所有变体共享。",
-          "border-style": "{semantics.border.style.solid}",
+          "border-style": "{primitives.border.style.solid}",
           "border-top-color": "{semantics.color.border.default}",
-          "border-top-width": "{semantics.border.width.1}",
+          "border-top-width": "{primitives.border.width.1}",
           "display": "block"
         },
         "interactive": false,
@@ -5663,7 +5172,7 @@
             "$description": "虚线分隔线。",
             "properties": {
               "$description": "dashed 变体的默认属性。",
-              "border-style": "{semantics.border.style.dashed}"
+              "border-style": "{primitives.border.style.dashed}"
             }
           },
           "default": {
@@ -5675,10 +5184,10 @@
             "properties": {
               "$description": "vertical 变体的默认属性。",
               "border-left-color": "{semantics.color.border.default}",
-              "border-left-width": "{semantics.border.width.1}",
-              "border-top-width": "{semantics.border.width.0}",
+              "border-left-width": "{primitives.border.width.1}",
+              "border-top-width": "{primitives.border.width.0}",
               "display": "inline-block",
-              "height": "{semantics.size.control.lg}"
+              "height": "{primitives.size.control.lg}"
             }
           }
         },
@@ -5690,7 +5199,7 @@
           "$description": "flex 配方的基础属性；所有变体共享。",
           "align-items": "center",
           "display": "flex",
-          "gap": "{semantics.space.2}"
+          "gap": "{primitives.space.2}"
         },
         "interactive": false,
         "variants": {
@@ -5717,7 +5226,7 @@
               "$description": "col 变体的默认属性。",
               "align-items": "stretch",
               "flex-direction": "column",
-              "gap": "{semantics.space.3}"
+              "gap": "{primitives.space.3}"
             }
           },
           "column": {
@@ -5726,7 +5235,7 @@
               "$description": "column 变体的默认属性。",
               "align-items": "stretch",
               "flex-direction": "column",
-              "gap": "{semantics.space.3}"
+              "gap": "{primitives.space.3}"
             }
           },
           "default": {
@@ -5763,7 +5272,7 @@
               "$description": "wrap 变体的默认属性。",
               "align-items": "flex-start",
               "flex-wrap": "wrap",
-              "gap": "{semantics.space.2}"
+              "gap": "{primitives.space.2}"
             }
           }
         },
@@ -5775,7 +5284,7 @@
           "$description": "grid 配方的基础属性；所有变体共享。",
           "align-items": "flex-start",
           "display": "grid",
-          "gap": "{semantics.space.4}",
+          "gap": "{primitives.space.4}",
           "grid-columns": "auto"
         },
         "interactive": false,
@@ -5837,9 +5346,9 @@
               "$description": "aside 变体的默认属性。",
               "background": "{semantics.color.surface.default}",
               "border-right-color": "{semantics.color.border.default}",
-              "border-right-width": "{semantics.border.width.1}",
-              "padding-x": "{semantics.space.4}",
-              "width": "{semantics.size.sidebar}"
+              "border-right-width": "{primitives.border.width.1}",
+              "padding-x": "{primitives.space.4}",
+              "width": "{primitives.size.sidebar}"
             }
           },
           "card": {
@@ -5848,12 +5357,12 @@
               "$description": "card 变体的默认属性。",
               "background": "{semantics.color.surface.default}",
               "border-color": "{semantics.color.border.default}",
-              "border-style": "{semantics.border.style.solid}",
-              "border-width": "{semantics.border.width.1}",
+              "border-style": "{primitives.border.style.solid}",
+              "border-width": "{primitives.border.width.1}",
               "padding-x": "{semantics.space.card}",
               "padding-y": "{semantics.space.card}",
               "radius": "{semantics.radius.card}",
-              "shadow": "{semantics.shadow.sm}"
+              "shadow": "{primitives.shadow.sm}"
             }
           },
           "default": {
@@ -5865,8 +5374,8 @@
             "properties": {
               "$description": "footer 变体的默认属性。",
               "border-top-color": "{semantics.color.border.default}",
-              "border-top-width": "{semantics.border.width.1}",
-              "padding-y": "{semantics.space.3}"
+              "border-top-width": "{primitives.border.width.1}",
+              "padding-y": "{primitives.space.3}"
             }
           },
           "header": {
@@ -5875,8 +5384,8 @@
               "$description": "header 变体的默认属性。",
               "background": "{semantics.color.surface.default}",
               "border-bottom-color": "{semantics.color.border.default}",
-              "border-bottom-width": "{semantics.border.width.1}",
-              "padding-y": "{semantics.space.3}"
+              "border-bottom-width": "{primitives.border.width.1}",
+              "padding-y": "{primitives.space.3}"
             }
           },
           "toolbar": {
@@ -5886,8 +5395,8 @@
               "align-items": "center",
               "background": "{semantics.color.surface.default}",
               "display": "flex",
-              "gap": "{semantics.space.2}",
-              "padding-y": "{semantics.space.2}"
+              "gap": "{primitives.space.2}",
+              "padding-y": "{primitives.space.2}"
             }
           }
         },
@@ -5898,8 +5407,8 @@
         "base": {
           "$description": "splitter 配方的基础属性；所有变体共享。",
           "display": "flex",
-          "gap": "{semantics.space.2}",
-          "width": "{semantics.size.full}"
+          "gap": "{primitives.space.2}",
+          "width": "{primitives.size.full}"
         },
         "interactive": false,
         "variants": {
@@ -5924,12 +5433,12 @@
         "base": {
           "$description": "anchor 配方的基础属性；所有变体共享。",
           "border-left-color": "{semantics.color.border.default}",
-          "border-left-width": "{semantics.border.width.1}",
+          "border-left-width": "{primitives.border.width.1}",
           "display": "flex",
           "flex-direction": "column",
-          "font-size": "{semantics.font.size.sm}",
-          "gap": "{semantics.space.1}",
-          "padding-x": "{semantics.space.2}"
+          "font-size": "{primitives.font.size.sm}",
+          "gap": "{primitives.space.1}",
+          "padding-x": "{primitives.space.2}"
         },
         "interactive": false,
         "parts": {
@@ -5964,10 +5473,10 @@
               "$description": "horizontal 变体的默认属性。",
               "align-items": "center",
               "border-bottom-color": "{semantics.color.border.default}",
-              "border-bottom-width": "{semantics.border.width.1}",
-              "border-left-width": "{semantics.border.width.0}",
+              "border-bottom-width": "{primitives.border.width.1}",
+              "border-left-width": "{primitives.border.width.0}",
               "flex-direction": "row",
-              "padding-y": "{semantics.space.1}"
+              "padding-y": "{primitives.space.1}"
             }
           }
         },
@@ -5980,32 +5489,32 @@
           "align-items": "center",
           "background": "{semantics.color.surface.overlay}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "cursor": "pointer",
           "display": "inline-flex",
           "foreground": "{semantics.color.text.default}",
-          "height": "{semantics.size.control.lg}",
-          "inset-block-end": "{semantics.space.6}",
-          "inset-inline-end": "{semantics.space.6}",
+          "height": "{primitives.size.control.lg}",
+          "inset-block-end": "{primitives.space.6}",
+          "inset-inline-end": "{primitives.space.6}",
           "justify-content": "center",
           "position": "fixed",
-          "shadow": "{semantics.shadow.lg}",
-          "width": "{semantics.size.control.lg}",
-          "z-index": "{semantics.z.sticky}"
+          "shadow": "{primitives.shadow.lg}",
+          "width": "{primitives.size.control.lg}",
+          "z-index": "{primitives.z.sticky}"
         },
         "disabled": {
           "$description": "back_top 的禁用态。",
           "background": "{semantics.color.surface.disabled}",
           "cursor": "not-allowed",
           "foreground": "{semantics.color.text.disabled}",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "back_top 的焦点态。",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "interactive": true,
         "variants": {
@@ -6013,7 +5522,7 @@
             "$description": "圆形返回顶部按钮。",
             "properties": {
               "$description": "circle 变体的默认属性。",
-              "radius": "{semantics.radius.full}"
+              "radius": "{primitives.radius.full}"
             },
             "states": {
               "$description": "circle 变体的状态覆盖。",
@@ -6054,9 +5563,9 @@
           "$description": "breadcrumb 配方的基础属性；所有变体共享。",
           "align-items": "center",
           "display": "flex",
-          "font-size": "{semantics.font.size.sm}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.muted}",
-          "gap": "{semantics.space.1}"
+          "gap": "{primitives.space.1}"
         },
         "interactive": false,
         "parts": {
@@ -6065,7 +5574,7 @@
             "base": {
               "align-items": "center",
               "display": "inline-flex",
-              "gap": "{semantics.space.1}"
+              "gap": "{primitives.space.1}"
             },
             "selector": "li"
           }
@@ -6084,15 +5593,15 @@
           "$description": "command_palette 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.overlay}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "foreground": "{semantics.color.text.default}",
-          "padding-x": "{semantics.space.2}",
-          "padding-y": "{semantics.space.2}",
+          "padding-x": "{primitives.space.2}",
+          "padding-y": "{primitives.space.2}",
           "radius": "{semantics.radius.card}",
-          "shadow": "{semantics.shadow.xl}",
-          "width": "{semantics.size.container.form}",
-          "z-index": "{semantics.z.modal}"
+          "shadow": "{primitives.shadow.xl}",
+          "width": "{primitives.size.container.form}",
+          "z-index": "{primitives.z.modal}"
         },
         "interactive": false,
         "parts": {
@@ -6101,14 +5610,14 @@
             "base": {
               "background": "{semantics.color.surface.default}",
               "border-color": "{semantics.color.border.default}",
-              "border-style": "{semantics.border.style.solid}",
-              "border-width": "{semantics.border.width.1}",
-              "font-size": "{semantics.font.size.sm}",
+              "border-style": "{primitives.border.style.solid}",
+              "border-width": "{primitives.border.width.1}",
+              "font-size": "{primitives.font.size.sm}",
               "foreground": "{semantics.color.text.default}",
-              "padding-x": "{semantics.space.3}",
-              "padding-y": "{semantics.space.2}",
+              "padding-x": "{primitives.space.3}",
+              "padding-y": "{primitives.space.2}",
               "radius": "{semantics.radius.input}",
-              "width": "{semantics.size.full}"
+              "width": "{primitives.size.full}"
             },
             "selector": "input"
           },
@@ -6119,17 +5628,21 @@
               "background": "{semantics.color.surface.transparent}",
               "cursor": "pointer",
               "display": "flex",
-              "font-size": "{semantics.font.size.sm}",
+              "font-size": "{primitives.font.size.sm}",
               "foreground": "{semantics.color.text.default}",
-              "padding-x": "{semantics.space.3}",
-              "padding-y": "{semantics.space.2}",
-              "radius": "{semantics.radius.sm}",
-              "width": "{semantics.size.full}"
+              "padding-x": "{primitives.space.3}",
+              "padding-y": "{primitives.space.2}",
+              "radius": "{primitives.radius.sm}",
+              "width": "{primitives.size.full}"
             },
             "selector": "button",
             "states": {
               "focus-visible": {
                 "background": "{semantics.color.surface.selected}"
+              },
+              "highlighted": {
+                "background": "{semantics.color.surface.selected}",
+                "foreground": "{semantics.color.text.default}"
               },
               "hover": {
                 "background": "{semantics.color.surface.subtle}"
@@ -6151,15 +5664,15 @@
           "$description": "dropdown_menu 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.overlay}",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "foreground": "{semantics.color.text.default}",
-          "min-width": "{semantics.size.container.toast}",
-          "padding-x": "{semantics.space.1}",
-          "padding-y": "{semantics.space.1}",
+          "min-width": "{primitives.size.container.toast}",
+          "padding-x": "{primitives.space.1}",
+          "padding-y": "{primitives.space.1}",
           "radius": "{semantics.radius.card}",
-          "shadow": "{semantics.shadow.lg}",
-          "z-index": "{semantics.z.popover}"
+          "shadow": "{primitives.shadow.lg}",
+          "z-index": "{primitives.z.popover}"
         },
         "interactive": false,
         "parts": {
@@ -6169,19 +5682,26 @@
               "align-items": "center",
               "cursor": "pointer",
               "display": "flex",
-              "font-size": "{semantics.font.size.sm}",
-              "padding-x": "{semantics.space.3}",
-              "padding-y": "{semantics.space.2}",
-              "radius": "{semantics.radius.sm}"
+              "font-size": "{primitives.font.size.sm}",
+              "padding-x": "{primitives.space.3}",
+              "padding-y": "{primitives.space.2}",
+              "radius": "{primitives.radius.sm}"
             },
             "selector": "[role=menuitem]",
             "states": {
               "disabled": {
                 "cursor": "not-allowed",
                 "foreground": "{semantics.color.text.disabled}",
-                "opacity": "{semantics.opacity.disabled}"
+                "opacity": "{primitives.opacity.disabled}"
               },
               "focus-visible": {
+                "background": "{semantics.color.surface.subtle}"
+              },
+              "highlighted": {
+                "background": "{semantics.color.surface.subtle}",
+                "foreground": "{semantics.color.text.default}"
+              },
+              "hover": {
                 "background": "{semantics.color.surface.subtle}"
               }
             }
@@ -6201,21 +5721,21 @@
           "$description": "menu 配方的基础属性；所有变体共享。",
           "display": "flex",
           "flex-direction": "column",
-          "font-size": "{semantics.font.size.sm}",
-          "gap": "{semantics.space.1}",
-          "padding-x": "{semantics.space.1}",
-          "padding-y": "{semantics.space.1}",
-          "width": "{semantics.size.full}"
+          "font-size": "{primitives.font.size.sm}",
+          "gap": "{primitives.space.1}",
+          "padding-x": "{primitives.space.1}",
+          "padding-y": "{primitives.space.1}",
+          "width": "{primitives.size.full}"
         },
         "disabled": {
           "cursor": "not-allowed",
           "foreground": "{semantics.color.text.disabled}",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "interactive": true,
         "parts": {
@@ -6226,18 +5746,22 @@
               "cursor": "pointer",
               "display": "flex",
               "foreground": "{semantics.color.text.muted}",
-              "gap": "{semantics.space.2}",
-              "padding-x": "{semantics.space.3}",
-              "padding-y": "{semantics.space.2}",
-              "radius": "{semantics.radius.sm}",
+              "gap": "{primitives.space.2}",
+              "padding-x": "{primitives.space.3}",
+              "padding-y": "{primitives.space.2}",
+              "radius": "{primitives.radius.sm}",
               "text-decoration": "none"
             },
             "selector": "[role=menuitem]",
             "states": {
               "focus-visible": {
                 "outline-color": "{semantics.color.focus.ring}",
-                "outline-offset": "{semantics.focus.offset}",
-                "outline-width": "{semantics.focus.width}"
+                "outline-offset": "{primitives.focus.offset}",
+                "outline-width": "{primitives.focus.width}"
+              },
+              "highlighted": {
+                "background": "{semantics.color.surface.subtle}",
+                "foreground": "{semantics.color.text.default}"
               },
               "hover": {
                 "background": "{semantics.color.surface.subtle}",
@@ -6245,7 +5769,7 @@
               },
               "selected": {
                 "background": "{semantics.color.surface.selected}",
-                "font-weight": "{semantics.font.weight.medium}",
+                "font-weight": "{primitives.font.weight.medium}",
                 "foreground": "{semantics.color.text.default}"
               }
             }
@@ -6253,7 +5777,7 @@
           "submenu": {
             "$description": "子菜单项；缩进表达一层层级。",
             "base": {
-              "padding-x": "{semantics.space.6}"
+              "padding-x": "{primitives.space.6}"
             },
             "selector": "[role=group] [role=menuitem]"
           }
@@ -6285,13 +5809,13 @@
           "align-items": "center",
           "background": "{semantics.color.surface.default}",
           "border-bottom-color": "{semantics.color.border.default}",
-          "border-bottom-width": "{semantics.border.width.1}",
+          "border-bottom-width": "{primitives.border.width.1}",
           "display": "flex",
-          "gap": "{semantics.space.3}",
+          "gap": "{primitives.space.3}",
           "justify-content": "space-between",
-          "min-height": "{semantics.size.topbar}",
-          "padding-x": "{semantics.space.4}",
-          "padding-y": "{semantics.space.2}"
+          "min-height": "{primitives.size.topbar}",
+          "padding-x": "{primitives.space.4}",
+          "padding-y": "{primitives.space.2}"
         },
         "interactive": false,
         "variants": {
@@ -6308,11 +5832,11 @@
           "$description": "page_header 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.default}",
           "border-bottom-color": "{semantics.color.border.default}",
-          "border-bottom-width": "{semantics.border.width.1}",
+          "border-bottom-width": "{primitives.border.width.1}",
           "display": "flex",
           "flex-direction": "column",
-          "gap": "{semantics.space.2}",
-          "padding-y": "{semantics.space.4}"
+          "gap": "{primitives.space.2}",
+          "padding-y": "{primitives.space.4}"
         },
         "interactive": false,
         "variants": {
@@ -6329,21 +5853,21 @@
           "$description": "pagination 配方的基础属性；所有变体共享。",
           "align-items": "center",
           "display": "flex",
-          "font-size": "{semantics.font.size.sm}",
+          "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.muted}",
-          "gap": "{semantics.space.1}"
+          "gap": "{primitives.space.1}"
         },
         "disabled": {
           "$description": "pagination 配方的禁用态。",
           "cursor": "not-allowed",
           "foreground": "{semantics.color.text.disabled}",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "$description": "pagination 配方的焦点态。",
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "interactive": true,
         "parts": {
@@ -6356,11 +5880,11 @@
               "display": "inline-flex",
               "foreground": "{semantics.color.text.muted}",
               "justify-content": "center",
-              "min-height": "{semantics.size.control.sm}",
-              "min-width": "{semantics.size.control.sm}",
-              "padding-x": "{semantics.space.2}",
-              "padding-y": "{semantics.space.1}",
-              "radius": "{semantics.radius.sm}",
+              "min-height": "{primitives.size.control.sm}",
+              "min-width": "{primitives.size.control.sm}",
+              "padding-x": "{primitives.space.2}",
+              "padding-y": "{primitives.space.1}",
+              "radius": "{primitives.radius.sm}",
               "text-decoration": "none"
             },
             "selector": "a, button",
@@ -6369,8 +5893,8 @@
               "focus-visible": {
                 "$description": "item 部件的 focus-visible 态。",
                 "outline-color": "{semantics.color.focus.ring}",
-                "outline-offset": "{semantics.focus.offset}",
-                "outline-width": "{semantics.focus.width}"
+                "outline-offset": "{primitives.focus.offset}",
+                "outline-width": "{primitives.focus.width}"
               },
               "hover": {
                 "$description": "item 部件的 hover 态。",
@@ -6380,7 +5904,7 @@
               "selected": {
                 "$description": "item 部件的 selected 态。",
                 "background": "{semantics.color.surface.selected}",
-                "font-weight": "{semantics.font.weight.medium}",
+                "font-weight": "{primitives.font.weight.medium}",
                 "foreground": "{semantics.color.text.default}"
               }
             }
@@ -6407,14 +5931,14 @@
           "$description": "sidebar 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.default}",
           "border-right-color": "{semantics.color.border.default}",
-          "border-right-width": "{semantics.border.width.1}",
+          "border-right-width": "{primitives.border.width.1}",
           "display": "flex",
           "flex-direction": "column",
-          "gap": "{semantics.space.2}",
-          "min-height": "{semantics.size.full}",
-          "padding-x": "{semantics.space.4}",
-          "padding-y": "{semantics.space.4}",
-          "width": "{semantics.size.sidebar}"
+          "gap": "{primitives.space.2}",
+          "min-height": "{primitives.size.full}",
+          "padding-x": "{primitives.space.4}",
+          "padding-y": "{primitives.space.4}",
+          "width": "{primitives.size.sidebar}"
         },
         "interactive": false,
         "variants": {
@@ -6431,8 +5955,8 @@
           "$description": "steps 配方的基础属性；所有变体共享。",
           "align-items": "center",
           "display": "flex",
-          "font-size": "{semantics.font.size.sm}",
-          "gap": "{semantics.space.2}"
+          "font-size": "{primitives.font.size.sm}",
+          "gap": "{primitives.space.2}"
         },
         "interactive": false,
         "parts": {
@@ -6444,7 +5968,7 @@
               "align-items": "center",
               "display": "inline-flex",
               "foreground": "{semantics.color.text.muted}",
-              "gap": "{semantics.space.1}"
+              "gap": "{primitives.space.1}"
             },
             "selector": "li",
             "states": {
@@ -6465,7 +5989,7 @@
             "$description": "点状步骤条。",
             "properties": {
               "$description": "dot 变体的默认属性。",
-              "gap": "{semantics.space.1}"
+              "gap": "{primitives.space.1}"
             }
           },
           "vertical": {
@@ -6485,23 +6009,23 @@
           "$description": "tabs 配方的基础属性；所有变体共享。",
           "align-items": "center",
           "border-color": "{semantics.color.border.default}",
-          "border-style": "{semantics.border.style.solid}",
-          "border-width": "{semantics.border.width.1}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
           "display": "flex",
-          "gap": "{semantics.space.1}",
-          "padding-x": "{semantics.space.1}",
-          "padding-y": "{semantics.space.1}",
+          "gap": "{primitives.space.1}",
+          "padding-x": "{primitives.space.1}",
+          "padding-y": "{primitives.space.1}",
           "radius": "{semantics.radius.control}"
         },
         "disabled": {
           "cursor": "not-allowed",
           "foreground": "{semantics.color.text.disabled}",
-          "opacity": "{semantics.opacity.disabled}"
+          "opacity": "{primitives.opacity.disabled}"
         },
         "focus": {
           "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{semantics.focus.offset}",
-          "outline-width": "{semantics.focus.width}"
+          "outline-offset": "{primitives.focus.offset}",
+          "outline-width": "{primitives.focus.width}"
         },
         "interactive": true,
         "parts": {
@@ -6511,27 +6035,27 @@
               "align-items": "center",
               "cursor": "pointer",
               "display": "inline-flex",
-              "font-family": "{semantics.font.family.sans}",
-              "font-size": "{semantics.font.size.sm}",
-              "font-weight": "{semantics.font.weight.medium}",
+              "font-family": "{primitives.font.family.sans}",
+              "font-size": "{primitives.font.size.sm}",
+              "font-weight": "{primitives.font.weight.medium}",
               "justify-content": "center",
-              "line-height": "{semantics.font.leading.snug}",
-              "padding-x": "{semantics.space.3}",
-              "padding-y": "{semantics.space.1}",
+              "line-height": "{primitives.font.leading.snug}",
+              "padding-x": "{primitives.space.3}",
+              "padding-y": "{primitives.space.1}",
               "radius": "{semantics.radius.control}",
-              "transition-duration": "{semantics.motion.duration.fast}",
-              "transition-timing-function": "{semantics.motion.easing.standard}"
+              "transition-duration": "{primitives.motion.duration.fast}",
+              "transition-timing-function": "{primitives.motion.easing.standard}"
             },
             "selector": "[role=tab]",
             "states": {
               "disabled": {
                 "cursor": "not-allowed",
-                "opacity": "{semantics.opacity.disabled}"
+                "opacity": "{primitives.opacity.disabled}"
               },
               "focus-visible": {
                 "outline-color": "{semantics.color.focus.ring}",
-                "outline-offset": "{semantics.focus.offset}",
-                "outline-width": "{semantics.focus.width}"
+                "outline-offset": "{primitives.focus.offset}",
+                "outline-width": "{primitives.focus.width}"
               }
             }
           }
@@ -6561,7 +6085,7 @@
             "properties": {
               "background": "{semantics.color.surface.transparent}",
               "foreground": "{semantics.color.text.muted}",
-              "radius": "{semantics.radius.full}"
+              "radius": "{primitives.radius.full}"
             },
             "states": {
               "active": {
@@ -6589,11 +6113,11 @@
           "$description": "page 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.canvas}",
           "display": "block",
-          "font-family": "{semantics.font.family.sans}",
-          "font-size": "{semantics.font.size.base}",
+          "font-family": "{primitives.font.family.sans}",
+          "font-size": "{primitives.font.size.base}",
           "foreground": "{semantics.color.text.default}",
-          "line-height": "{semantics.font.leading.normal}",
-          "min-height": "{semantics.size.full}",
+          "line-height": "{primitives.font.leading.normal}",
+          "min-height": "{primitives.size.full}",
           "overflow-wrap": "anywhere"
         },
         "interactive": false,
