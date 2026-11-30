@@ -4,6 +4,8 @@
 //   - 禁止十六进制、rgb()/hsl() 字面量；
 //   - 禁止任意 Tailwind 值（bg-[#fff]、w-[13px]、text-[var(--x)] 等）；
 //   - 只允许引用 semantics 层变量；--primitive-* / --brand-* 是内部层，禁止出现在 apps/web 源码；
+//   - ui-* 类必须属于 _styles.yaml 生成的封闭词汇；页面实现禁止裸 flex-col / grid-cols-2/3/4；
+//   - 扫描 class 属性、cva/cn/clsx 映射与 Vue 绑定表达式；
 //   - 允许 data-[state=open] / aria-[...] 这类行为变体。
 //
 // 用法（在 scripts/cmd 下）：
@@ -33,20 +35,30 @@ type Issue struct {
 }
 
 var (
-	htmlCommentRe  = regexp.MustCompile(`(?s)<!--.*?-->`)
-	blockCommentRe = regexp.MustCompile(`(?s)/\*.*?\*/`)
-	lineCommentRe  = regexp.MustCompile(`(?m)//[^\n]*`)
-	hexColorRe     = regexp.MustCompile(`(?i)#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b`)
-	colorFuncRe    = regexp.MustCompile(`(?i)\b(?:rgb|rgba|hsl|hsla)\s*\(`)
-	classAttrRe    = regexp.MustCompile(`(?s)\bclass(?:Name)?\s*=\s*["']([^"']*)["']`)
-	styleDoubleRe  = regexp.MustCompile(`(?s)\b(?::|v-bind:)?style\s*=\s*"([^"]*)"`)
-	styleSingleRe  = regexp.MustCompile(`(?s)\b(?::|v-bind:)?style\s*=\s*'([^']*)'`)
-	quotedRe       = regexp.MustCompile(`["'` + "`" + `]([^"'` + "`" + `]*)["'` + "`" + `]`)
-	bracketRe      = regexp.MustCompile(`\[[^\]\n]+\]`)
-	inlineLengthRe = regexp.MustCompile(`(?i)\b-?\d+(?:\.\d+)?(?:px|rem|em)\b`)
-	paletteClassRe = regexp.MustCompile(`\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to|divide|placeholder|accent|caret|decoration)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|brand)-(?:50|100|200|300|400|500|600|700|800|900|950)\b|\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to|divide|placeholder|accent|caret|decoration)-(?:white|black)\b`)
-	cssVarRe       = regexp.MustCompile(`var\((--[a-z0-9-]+)`)
+	htmlCommentRe   = regexp.MustCompile(`(?s)<!--.*?-->`)
+	blockCommentRe  = regexp.MustCompile(`(?s)/\*.*?\*/`)
+	lineCommentRe   = regexp.MustCompile(`(?m)//[^\n]*`)
+	hexColorRe      = regexp.MustCompile(`(?i)#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b`)
+	colorFuncRe     = regexp.MustCompile(`(?i)\b(?:rgb|rgba|hsl|hsla)\s*\(`)
+	classAttrRe     = regexp.MustCompile(`(?s)\bclass(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)')`)
+	styleDoubleRe   = regexp.MustCompile(`(?s)\b(?::|v-bind:)?style\s*=\s*"([^"]*)"`)
+	styleSingleRe   = regexp.MustCompile(`(?s)\b(?::|v-bind:)?style\s*=\s*'([^']*)'`)
+	quotedRe        = regexp.MustCompile(`["'` + "`" + `]([^"'` + "`" + `]*)["'` + "`" + `]`)
+	bracketRe       = regexp.MustCompile(`\[[^\]\n]+\]`)
+	inlineLengthRe  = regexp.MustCompile(`(?i)\b-?\d+(?:\.\d+)?(?:px|rem|em)\b`)
+	paletteClassRe  = regexp.MustCompile(`\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to|divide|placeholder|accent|caret|decoration)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|brand)-(?:50|100|200|300|400|500|600|700|800|900|950)\b|\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to|divide|placeholder|accent|caret|decoration)-(?:white|black)\b`)
+	cssVarRe        = regexp.MustCompile(`var\((--[a-z0-9-]+)`)
+	contractClassRe = regexp.MustCompile(`\bui-[a-z][a-z0-9_-]*[a-z0-9_]\b`)
+	rawLayoutRe     = regexp.MustCompile(`\b(?:flex-(?:row|col)|grid-cols-[234])\b`)
 )
+
+// classVocabulary 是 _styles.yaml 生成的 ui-* 类词汇；未登记的变体/尺寸类会被拒绝。
+type classVocabulary struct {
+	widgets  map[string]map[string]bool
+	controls map[string]bool
+	renders  map[string]bool
+	texts    map[string]bool
+}
 
 var allowedClassDirs = map[string]bool{
 	"node_modules":      true,
@@ -68,7 +80,11 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	issues, err := scanRoot(abs, allowedVars)
+	vocab, err := loadClassVocabulary(abs)
+	if err != nil {
+		fail(err)
+	}
+	issues, err := scanRoot(abs, allowedVars, vocab)
 	if err != nil {
 		fail(err)
 	}
@@ -106,7 +122,88 @@ func loadAllowedVars(root string) (map[string]bool, error) {
 	return out, nil
 }
 
-func scanRoot(root string, allowedVars map[string]bool) ([]Issue, error) {
+// loadClassVocabulary 从 _styles.yaml 推导实际生成的 ui-* 类：
+// widget 基础类、有样式的 variant/size 类、control/render/text 类。
+func loadClassVocabulary(root string) (*classVocabulary, error) {
+	doc, err := styles.Load(filepath.Join(root, "contracts/_meta/_styles.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	if _, issues := styles.Build(doc); len(issues) > 0 {
+		return nil, fmt.Errorf("contracts/_meta/_styles.yaml: %d style issue(s)", len(issues))
+	}
+	vocab := &classVocabulary{
+		widgets:  map[string]map[string]bool{},
+		controls: map[string]bool{},
+		renders:  map[string]bool{},
+		texts:    map[string]bool{},
+	}
+	for _, group := range doc.WidgetGroups() {
+		for name, raw := range group {
+			node, _ := raw.(map[string]any)
+			// default 变体始终作为显式默认标记允许，即使没有额外 CSS。
+			allowed := map[string]bool{"default": true}
+			for variant, rawVariant := range mapValue(node["variants"]) {
+				if strings.HasPrefix(variant, "$") {
+					continue
+				}
+				vnode := mapValue(rawVariant)
+				if nonMetaKeys(mapValue(vnode["properties"])) ||
+					nonMetaKeys(mapValue(vnode["states"])) ||
+					nonMetaKeys(mapValue(node["focus"])) ||
+					nonMetaKeys(mapValue(node["disabled"])) ||
+					nonMetaKeys(mapValue(node["loading"])) {
+					allowed[variant] = true
+				}
+			}
+			for size, rawSize := range mapValue(node["sizes"]) {
+				if !strings.HasPrefix(size, "$") && nonMetaKeys(mapValue(rawSize)) {
+					allowed[size] = true
+				}
+			}
+			for _, rawPart := range mapValue(node["parts"]) {
+				for size, rawSize := range mapValue(mapValue(rawPart)["sizes"]) {
+					if !strings.HasPrefix(size, "$") && nonMetaKeys(mapValue(rawSize)) {
+						allowed[size] = true
+					}
+				}
+			}
+			vocab.widgets[name] = allowed
+		}
+	}
+	for name := range doc.Commons.Controls {
+		if !strings.HasPrefix(name, "$") {
+			vocab.controls[name] = true
+		}
+	}
+	for name := range doc.Commons.Renders {
+		if !strings.HasPrefix(name, "$") {
+			vocab.renders[name] = true
+		}
+	}
+	for name := range doc.Typography {
+		if !strings.HasPrefix(name, "$") {
+			vocab.texts[name] = true
+		}
+	}
+	return vocab, nil
+}
+
+func mapValue(v any) map[string]any {
+	m, _ := v.(map[string]any)
+	return m
+}
+
+func nonMetaKeys(m map[string]any) bool {
+	for key := range m {
+		if !strings.HasPrefix(key, "$") {
+			return true
+		}
+	}
+	return false
+}
+
+func scanRoot(root string, allowedVars map[string]bool, vocab *classVocabulary) ([]Issue, error) {
 	base := filepath.Join(root, "apps/web")
 	var issues []Issue
 	err := filepath.WalkDir(base, func(path string, entry fs.DirEntry, err error) error {
@@ -134,7 +231,7 @@ func scanRoot(root string, allowedVars map[string]bool) ([]Issue, error) {
 		if err != nil {
 			relRoot = path
 		}
-		issues = append(issues, scanFile(filepath.ToSlash(relRoot), path, string(b), allowedVars)...)
+		issues = append(issues, scanFile(filepath.ToSlash(relRoot), path, string(b), allowedVars, vocab)...)
 		return nil
 	})
 	if err != nil {
@@ -166,7 +263,7 @@ func wantedFile(rel string) bool {
 	return false
 }
 
-func scanFile(rel, path, raw string, allowedVars map[string]bool) []Issue {
+func scanFile(rel, path, raw string, allowedVars map[string]bool, vocab *classVocabulary) []Issue {
 	src := stripComments(raw)
 	var issues []Issue
 	add := func(idx int, message string) {
@@ -199,8 +296,13 @@ func scanFile(rel, path, raw string, allowedVars map[string]bool) []Issue {
 	switch ext {
 	case ".vue":
 		for _, match := range classAttrRe.FindAllStringSubmatchIndex(src, -1) {
-			checkArbitraryClasses(src, match[2], match[3], add)
-			checkPaletteClasses(src, match[2], match[3], add)
+			start, end := classAttrContent(match)
+			checkArbitraryClasses(src, start, end, add)
+			checkPaletteClasses(src, start, end, add)
+			if pageLayoutSource(rel) {
+				checkRawLayoutClasses(src, start, end, add)
+			}
+			checkContractClasses(src, start, end, add, vocab)
 		}
 		for _, match := range styleDoubleRe.FindAllStringSubmatchIndex(src, -1) {
 			checkInlineStyle(src, match[2], match[3], add)
@@ -208,32 +310,69 @@ func scanFile(rel, path, raw string, allowedVars map[string]bool) []Issue {
 		for _, match := range styleSingleRe.FindAllStringSubmatchIndex(src, -1) {
 			checkInlineStyle(src, match[2], match[3], add)
 		}
+		scanClassLikeStrings(src, rel, add, vocab, true)
 	case ".ts", ".tsx", ".js", ".jsx":
-		offset := 0
-		for _, line := range strings.SplitAfter(src, "\n") {
-			lineStart := offset
-			offset += len(line)
-			if strings.Contains(line, "style") {
-				for _, match := range quotedRe.FindAllStringSubmatchIndex(line, -1) {
-					checkInlineStyle(line, match[2], match[3], func(idx int, message string) {
-						add(lineStart+idx, message)
-					})
-				}
-			}
-			if !strings.Contains(line, "cva(") && !strings.Contains(line, "cn(") && !strings.Contains(line, "clsx(") && !strings.Contains(line, "class:") {
-				continue
-			}
-			for _, match := range quotedRe.FindAllStringSubmatchIndex(line, -1) {
-				checkArbitraryClasses(line, match[2], match[3], func(idx int, message string) {
-					add(lineStart+idx, message)
-				})
-				checkPaletteClasses(line, match[2], match[3], func(idx int, message string) {
-					add(lineStart+idx, message)
-				})
-			}
-		}
+		scanInlineStyleStrings(src, add)
+		scanClassLikeStrings(src, rel, add, vocab, false)
 	}
 	return issues
+}
+
+// classAttrContent 返回 class 属性值在源码中的区间；双引号与单引号二者取其一。
+func classAttrContent(match []int) (int, int) {
+	if match[2] >= 0 {
+		return match[2], match[3]
+	}
+	return match[4], match[5]
+}
+
+// scanInlineStyleStrings 扫描 TS 中可能承载 style 字符串的引号内容。
+func scanInlineStyleStrings(src string, add func(int, string)) {
+	offset := 0
+	for _, line := range strings.SplitAfter(src, "\n") {
+		lineStart := offset
+		offset += len(line)
+		if !strings.Contains(line, "style") {
+			continue
+		}
+		for _, match := range quotedRe.FindAllStringSubmatchIndex(line, -1) {
+			checkInlineStyle(line, match[2], match[3], func(idx int, message string) {
+				add(lineStart+idx, message)
+			})
+		}
+	}
+}
+
+// scanClassLikeStrings 扫描 cva/cn/clsx/class: 行内的引号类名；.vue 还需覆盖
+// <script> 里的 cva 映射，因此传入 skipClassAttrs=true 避免与 class 属性重复报告。
+func scanClassLikeStrings(src, rel string, add func(int, string), vocab *classVocabulary, skipClassAttrs bool) {
+	offset := 0
+	for _, line := range strings.SplitAfter(src, "\n") {
+		lineStart := offset
+		offset += len(line)
+		if skipClassAttrs && (strings.Contains(line, "class=") || strings.Contains(line, ":class=")) {
+			continue
+		}
+		if !strings.Contains(line, "cva(") && !strings.Contains(line, "cn(") && !strings.Contains(line, "clsx(") && !strings.Contains(line, "class:") {
+			continue
+		}
+		for _, match := range quotedRe.FindAllStringSubmatchIndex(line, -1) {
+			checkArbitraryClasses(line, match[2], match[3], func(idx int, message string) {
+				add(lineStart+idx, message)
+			})
+			checkPaletteClasses(line, match[2], match[3], func(idx int, message string) {
+				add(lineStart+idx, message)
+			})
+			if pageLayoutSource(rel) {
+				checkRawLayoutClasses(line, match[2], match[3], func(idx int, message string) {
+					add(lineStart+idx, message)
+				})
+			}
+			checkContractClasses(line, match[2], match[3], func(idx int, message string) {
+				add(lineStart+idx, message)
+			}, vocab)
+		}
+	}
 }
 
 // checkInlineStyle 禁止在 style / :style 中写绝对长度（px/rem/em）；颜色已由全局扫描捕获。
@@ -253,6 +392,17 @@ func checkArbitraryClasses(src string, start, end int, add func(int, string)) {
 		return
 	}
 	content := src[start:end]
+	if strings.ContainsAny(content, "\"'`") {
+		for _, match := range quotedRe.FindAllStringSubmatchIndex(content, -1) {
+			checkArbitraryClasses(content, match[2], match[3], add)
+		}
+		return
+	}
+	trimmed := strings.TrimSpace(content)
+	if (strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]")) ||
+		(strings.HasPrefix(trimmed, "{") && strings.HasSuffix(trimmed, "}")) {
+		return
+	}
 	for _, match := range bracketRe.FindAllStringIndex(content, -1) {
 		prefix := content[:match[0]]
 		if allowedBracket(prefix) {
@@ -295,6 +445,72 @@ func checkPaletteClasses(src string, start, end int, add func(int, string)) {
 	for _, match := range paletteClassRe.FindAllStringIndex(content, -1) {
 		add(start+match[0], fmt.Sprintf("palette class %q bypasses color roles; use a color-role class", content[match[0]:match[1]]))
 	}
+}
+
+// pageLayoutSource 限定裸布局禁令只作用于页面实现；ui-kit 内部布局可以用工具类。
+func pageLayoutSource(rel string) bool {
+	return strings.HasPrefix(rel, "apps/web/admin/src/")
+}
+
+// checkRawLayoutClasses 禁止页面实现用裸 Tailwind 方向/列数工具绕过 flex/grid 变体：
+// 只拦截契约已声明等价变体的值（flex row/column、grid-cols-2/3/4），避免把契约未覆盖的布局也判错。
+func checkRawLayoutClasses(src string, start, end int, add func(int, string)) {
+	if start < 0 || end > len(src) || start >= end {
+		return
+	}
+	content := src[start:end]
+	for _, match := range rawLayoutRe.FindAllStringIndex(content, -1) {
+		token := content[match[0]:match[1]]
+		if strings.HasPrefix(token, "flex-") {
+			add(start+match[0], fmt.Sprintf("raw flex direction %q bypasses the flex variant; use ui-flex--row/column", token))
+			continue
+		}
+		add(start+match[0], fmt.Sprintf("raw grid columns %q bypasses the grid variant; use ui-grid--two/three/four", token))
+	}
+}
+
+// checkContractClasses 校验 ui-* 类是否属于契约生成的封闭词汇；未知 base 视为自定义组件类。
+func checkContractClasses(src string, start, end int, add func(int, string), vocab *classVocabulary) {
+	if vocab == nil || start < 0 || end > len(src) || start >= end {
+		return
+	}
+	content := src[start:end]
+	for _, match := range contractClassRe.FindAllStringIndex(content, -1) {
+		token := content[match[0]:match[1]]
+		if message, bad := vocab.violation(token); bad {
+			add(start+match[0], message)
+		}
+	}
+}
+
+func (v *classVocabulary) violation(token string) (string, bool) {
+	rest := strings.TrimPrefix(token, "ui-")
+	if name, ok := strings.CutPrefix(rest, "text-"); ok {
+		if !v.texts[name] {
+			return fmt.Sprintf("text style class %q is not declared in semantics.typography", token), true
+		}
+		return "", false
+	}
+	if name, ok := strings.CutPrefix(rest, "render-"); ok {
+		if !v.renders[name] {
+			return fmt.Sprintf("render class %q is not declared in commons.renders", token), true
+		}
+		return "", false
+	}
+	base, suffix, hasSuffix := strings.Cut(rest, "--")
+	if allowed, ok := v.widgets[base]; ok {
+		if hasSuffix && !allowed[suffix] {
+			return fmt.Sprintf("class %q uses a variant/size not declared for widget %q", token, base), true
+		}
+		return "", false
+	}
+	if v.controls[base] {
+		if hasSuffix {
+			return fmt.Sprintf("control class %q must not carry a variant/size suffix", token), true
+		}
+		return "", false
+	}
+	return "", false
 }
 
 // allowedBracket 允许 Reka UI / ARIA 的状态变体，例如 data-[state=open]:bg-surface。

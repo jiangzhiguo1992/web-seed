@@ -22,12 +22,12 @@
 | `cap.events.yaml` | 异步 topic（publish/subscribe）与 crons/dispatches |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
-| `_widgets.yaml` | 前端 widget 注册表：按 `groups` 分组登记类型、事件、变体、槽位、`props` 与可用样式的 `styles` 声明，并用 `templates` 登记页面模板的 requires/forbids；pages.ui 只能从这里选 |
+| `_widgets.yaml` | 前端 widget 注册表：按 `groups` 分组登记类型、事件、变体、槽位、`props` 与可用样式的 `styles` 声明；页面类型是 `page` 根节点的 variants，变体用 `effect: style|behavior` 区分样式承载与组件行为，`requires`/`forbids` 约束整页组合；pages.ui 只能从这里选 |
 | `_styles.yaml` | 前端样式契约：内部原始值（`primitives`：color 与尺度，允许 `semantics` 与 `commons`/`widgets`/`a11y` 引用；外部实现不得直接引用）、语义角色（`semantics`：`color` 颜色角色、`typography` 复合排版角色、`space`/`radius`/`text`/`control`/`layer` 等组件角色；非颜色角色允许暂时未消费，不作为删除依据）、品牌配色（`brands`）、主题（`themes`）、配方属性词汇（`vocabularies`）、组件配方（`widgets`，按 `_widgets.groups` 分组）、字段配方（`commons.controls`/`commons.renders`，control 通过 `applies_to` 映射字段 widget）、无障碍；`commons`/`widgets`/`a11y` 可以引用 `semantics.*`、`primitives.*`、`brands.*`；`themes` 只做解析上下文，不参与路径引用；外部实现只能引用 `semantics` 与 `ui-*`；`_widgets.yaml` 的 `styles` 字段引用这些能力，页面不写样式 |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/数据 → 表数据，并引用 protocols 场景 |
-| `feature.pages.yaml` | 页面契约：template（模板组合约束）、ui（widget 树/字段/状态）、actions（交互/协议/效果）、layout（排版变体） |
+| `feature.pages.yaml` | 页面契约：page 根 variant（页面类型与组合约束）、ui（widget 树/字段/状态）、actions（交互/协议/效果）、layout（排版变体） |
 | `feature.routes.yaml` | 路由与菜单；route/page/permission/layout 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 journey、kind 的 input/output/steps、分层规则；页面动作通过 flow 反向认领 kind |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |

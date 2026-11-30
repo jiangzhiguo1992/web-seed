@@ -9,7 +9,6 @@ do_not:
   - "认证信息只能通过认证接口获取，不要在本页拼装"
 
 page: account_detail
-template: detail
 route: feature.routes.account_detail
 
 data:
@@ -23,7 +22,7 @@ data:
 
 ui:
   widgets:
-    - { id: page_root, widget: page }
+    - { id: page_root, widget: page, variant: detail }
     - { id: number_title, widget: field, props: { field: number } }
     - { id: status_badge, widget: field, props: { field: status } }
     - id: detail_fields

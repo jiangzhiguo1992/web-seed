@@ -497,8 +497,14 @@ func TestRenderPage(t *testing.T) {
 	if doc["id"] != "feature.pages.note_list" || doc["page"] != "note_list" {
 		t.Fatalf("id/page = %v/%v", doc["id"], doc["page"])
 	}
-	if doc["template"] != "empty" {
-		t.Fatalf("template = %v, want empty", doc["template"])
+	ui, _ := doc["ui"].(map[string]any)
+	widgets, _ := ui["widgets"].([]any)
+	if len(widgets) == 0 {
+		t.Fatalf("ui.widgets missing")
+	}
+	root, _ := widgets[0].(map[string]any)
+	if root["variant"] != "empty" {
+		t.Fatalf("page root variant = %v, want empty", root["variant"])
 	}
 	if v, ok := doc["route"]; !ok || v != nil {
 		t.Fatalf("route = %#v, want null", doc["route"])
@@ -506,7 +512,6 @@ func TestRenderPage(t *testing.T) {
 	if !strings.Contains(string(b), `when: "false"`) {
 		t.Fatalf("when must be double-quoted:\n%s", b)
 	}
-	ui, _ := doc["ui"].(map[string]any)
 	states, _ := ui["view_states"].(map[string]any)
 	for _, key := range []string{"loading", "empty", "error", "forbidden"} {
 		state, _ := states[key].(map[string]any)

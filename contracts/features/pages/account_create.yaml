@@ -9,16 +9,16 @@ do_not:
   - "不要硬编码编号格式，引用 feature.flows.account.number_format"
 
 page: account_create
-template: form
 route: feature.routes.account_create
 
 ui:
   widgets:
-    - { id: page_root, widget: page }
+    - { id: page_root, widget: page, variant: form }
     - id: create_form
       widget: form
       props:
         fields: [ number, nickname, user_id ]
+        source: page
       events: { submit: submit }
       states: [ loading ]
     - { id: form_error, widget: alert, variant: error, states: [ error ] }

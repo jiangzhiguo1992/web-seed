@@ -46,6 +46,20 @@ func mutateStyles(t *testing.T, root, body, old, new string) {
 	writeCapFile(t, root, "contracts/_meta/_styles.yaml", strings.Replace(body, old, new, 1))
 }
 
+// mutateWidgets 修改夹具中的 _widgets.yaml；用于验证 effect 与样式承载的联动。
+func mutateWidgets(t *testing.T, root, old, new string) {
+	t.Helper()
+	path := filepath.Join(root, "contracts/_meta/_widgets.yaml")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count := strings.Count(string(b), old); count != 1 {
+		t.Fatalf("fixture fragment appears %d times, want 1: %q", count, old)
+	}
+	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", strings.Replace(string(b), old, new, 1))
+}
+
 func TestStyleRegistryCoversCommonControls(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts/_meta/_styles.yaml"))
 	if err != nil {
@@ -342,6 +356,42 @@ func TestCheckStylesVariantCoverage(t *testing.T) {
 	}
 }
 
+func TestCheckStylesVariantRequiresProperties(t *testing.T) {
+	root, body := styleTestRoot(t)
+	mutateStyles(t, root, body, "        list:\n          $description: \"列表页。\"\n          properties: { }\n", "        list:\n          $description: \"列表页。\"\n")
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-variant]") || !strings.Contains(errs, "missing properties") {
+		t.Fatalf("missing variant properties not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStylesStyleVariantRequiresStyles(t *testing.T) {
+	root, body := styleTestRoot(t)
+	mutateStyles(t, root, body, "        row:\n          $description: \"水平排列（row 别名）。\"\n          properties:\n            $description: \"row 变体的默认属性。\"\n            flex-direction: row\n            align-items: center\n", "        row:\n          $description: \"水平排列（row 别名）。\"\n          properties: { }\n")
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-variant]") || !strings.Contains(errs, "no properties or states") {
+		t.Fatalf("empty style variant not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStylesBehaviorVariantMustBeMarked(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root, "- { name: line, effect: behavior, description: \"折线图\" }", "- { name: line, description: \"折线图\" }")
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-variant]") || !strings.Contains(errs, "chart") {
+		t.Fatalf("unmarked behavior variant not reported:\n%s", errs)
+	}
+}
+
+func TestWidgetVariantEffectMustBeKnown(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root, "- { name: not_found, effect: behavior, description: \"未找到状态\" }", "- { name: not_found, effect: visual, description: \"未找到状态\" }")
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[page-widget-registry]") || !strings.Contains(errs, "must be style or behavior") {
+		t.Fatalf("unknown effect not reported:\n%s", errs)
+	}
+}
+
 func TestCheckStylesFieldControlCoverage(t *testing.T) {
 	root, body := styleTestRoot(t)
 	mutateStyles(t, root, body, "      applies_to: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n", "      applies_to: [ string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n")
@@ -393,6 +443,24 @@ func TestCheckStylesWidgetSizeRequiresRecipeSizes(t *testing.T) {
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "props.size.enum requires recipe.sizes") {
 		t.Fatalf("size prop without recipe sizes not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStylesDensityEnumCoversPartSizes(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root, `- { name: density, type: _types.basics.string, required: false, enum: [ sm, md, lg ], default: md, description: "行密度；sm/md/lg 对应 size.row.*" }`, `- { name: density, type: _types.basics.string, required: false, enum: [ sm, md ], default: md, description: "行密度；sm/md/lg 对应 size.row.*" }`)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, `recipe size "lg" is missing from props.density.enum`) {
+		t.Fatalf("density enum gap not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStylesPartSizesCoverDensityEnum(t *testing.T) {
+	root, body := styleTestRoot(t)
+	mutateStyles(t, root, body, "            lg:\n              $description: \"宽松行高。\"\n              height: \"{primitives.size.row.lg}\"\n", "")
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, `props.density.enum "lg" is missing from recipe sizes`) {
+		t.Fatalf("part size gap not reported:\n%s", errs)
 	}
 }
 

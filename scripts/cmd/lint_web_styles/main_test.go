@@ -22,7 +22,7 @@ func scanFixture(t *testing.T, body string) []Issue {
 	t.Helper()
 	root := t.TempDir()
 	writeWebFile(t, root, "admin/src/App.vue", body)
-	issues, err := scanRoot(root, nil)
+	issues, err := scanRoot(root, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestScanIgnoresCommentsAndGenerated(t *testing.T) {
 	root := t.TempDir()
 	writeWebFile(t, root, "admin/src/App.vue", `<template><!-- #fff rgb(0 0 0) --><div>ok</div></template>`)
 	writeWebFile(t, root, "packages/design-system/theme.css", `:root { --x: #ffffff; }`)
-	if issues, err := scanRoot(root, nil); err != nil || len(issues) != 0 {
+	if issues, err := scanRoot(root, nil, nil); err != nil || len(issues) != 0 {
 		t.Fatalf("issues = %+v, err = %v", issues, err)
 	}
 }
@@ -132,7 +132,7 @@ func TestScanRejectsContainerVariant(t *testing.T) {
 func TestScanRejectsTSArbitraryClass(t *testing.T) {
 	root := t.TempDir()
 	writeWebFile(t, root, "packages/ui-kit/src/x.ts", "const x = cva('ui-button w-[13px]', { variants: {} })")
-	issues, err := scanRoot(root, nil)
+	issues, err := scanRoot(root, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestScanRejectsTSArbitraryClass(t *testing.T) {
 }
 
 func TestScanFileRejectsUndeclaredVar(t *testing.T) {
-	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--color-chart-1)' }"></div>`, map[string]bool{"--color-text-default": true})
+	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--color-chart-1)' }"></div>`, map[string]bool{"--color-text-default": true}, nil)
 	if len(issues) == 0 {
 		t.Fatal("undeclared var not reported")
 	}
@@ -155,22 +155,124 @@ func TestScanFileRejectsUndeclaredVar(t *testing.T) {
 }
 
 func TestScanFileRejectsPrimitiveVar(t *testing.T) {
-	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--primitive-color-neutral-0)' }"></div>`, map[string]bool{"--primitive-color-neutral-0": true})
+	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--primitive-color-neutral-0)' }"></div>`, map[string]bool{"--primitive-color-neutral-0": true}, nil)
 	if len(issues) != 1 || !strings.Contains(issues[0].Message, "internal layer variable") {
 		t.Fatalf("issues = %+v", issues)
 	}
 }
 
 func TestScanFileRejectsBrandVar(t *testing.T) {
-	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--brand-primary-600)' }"></div>`, map[string]bool{"--brand-primary-600": true})
+	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--brand-primary-600)' }"></div>`, map[string]bool{"--brand-primary-600": true}, nil)
 	if len(issues) != 1 || !strings.Contains(issues[0].Message, "internal layer variable") {
 		t.Fatalf("issues = %+v", issues)
 	}
 }
 
 func TestScanFileAllowsSemanticVar(t *testing.T) {
-	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--color-text-default)' }"></div>`, map[string]bool{"--color-text-default": true})
+	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--color-text-default)' }"></div>`, map[string]bool{"--color-text-default": true}, nil)
 	if len(issues) != 0 {
 		t.Fatalf("unexpected issues: %+v", issues)
+	}
+}
+
+func realClassVocabulary(t *testing.T) *classVocabulary {
+	t.Helper()
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vocab, err := loadClassVocabulary(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return vocab
+}
+
+func TestScanAllowsContractClassesAndVariants(t *testing.T) {
+	issues := scanFile("a.vue", "a.vue", `<template><div class="ui-flex ui-flex--column ui-button--md ui-text-body-sm ui-render-badge ui-table--md">x</div></template>`, nil, realClassVocabulary(t))
+	if len(issues) != 0 {
+		t.Fatalf("unexpected issues: %+v", issues)
+	}
+}
+
+func TestScanRejectsUnknownWidgetVariant(t *testing.T) {
+	issues := scanFile("a.vue", "a.vue", `<template><div class="ui-flex--primary">x</div></template>`, nil, realClassVocabulary(t))
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "not declared for widget") {
+		t.Fatalf("issues = %+v, want unknown variant", issues)
+	}
+}
+
+func TestScanRejectsUnknownTextAndRenderClass(t *testing.T) {
+	issues := scanFile("a.vue", "a.vue", `<template><div class="ui-text-huge ui-render-json">x</div></template>`, nil, realClassVocabulary(t))
+	if len(issues) != 2 {
+		t.Fatalf("issues = %+v, want 2", issues)
+	}
+}
+
+func TestScanRejectsControlVariantSuffix(t *testing.T) {
+	issues := scanFile("a.vue", "a.vue", `<template><input class="ui-input--sm"></template>`, nil, realClassVocabulary(t))
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "control class") {
+		t.Fatalf("issues = %+v, want control suffix", issues)
+	}
+}
+
+func TestScanIgnoresUnknownUiCustomClass(t *testing.T) {
+	issues := scanFile("a.vue", "a.vue", `<template><div class="ui-dropdown-menu-item">x</div></template>`, nil, realClassVocabulary(t))
+	if len(issues) != 0 {
+		t.Fatalf("unexpected issues: %+v", issues)
+	}
+}
+
+func TestScanRejectsRawFlexDirection(t *testing.T) {
+	issues := scanFile("apps/web/admin/src/pages/a.vue", "a.vue", `<template><div class="flex flex-col">x</div></template>`, nil, realClassVocabulary(t))
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "raw flex direction") {
+		t.Fatalf("issues = %+v, want raw flex direction", issues)
+	}
+}
+
+func TestScanRejectsRawGridColumns(t *testing.T) {
+	issues := scanFile("apps/web/admin/src/pages/a.vue", "a.vue", `<template><div class="grid grid-cols-3">x</div></template>`, nil, realClassVocabulary(t))
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "raw grid columns") {
+		t.Fatalf("issues = %+v, want raw grid columns", issues)
+	}
+}
+
+func TestScanAllowsUncoveredGridColumns(t *testing.T) {
+	issues := scanFile("apps/web/admin/src/pages/a.vue", "a.vue", `<template><div class="grid grid-cols-6">x</div></template>`, nil, realClassVocabulary(t))
+	if len(issues) != 0 {
+		t.Fatalf("unexpected issues: %+v", issues)
+	}
+}
+
+func TestScanAllowsDynamicArrayClassBinding(t *testing.T) {
+	body := "<template><span :class=\"['ui-avatar', `ui-avatar--${props.size}`]\">x</span></template>"
+	issues := scanFile("a.vue", "a.vue", body, nil, realClassVocabulary(t))
+	if len(issues) != 0 {
+		t.Fatalf("unexpected issues: %+v", issues)
+	}
+}
+
+func TestScanStillRejectsArbitraryValueInsideArrayBinding(t *testing.T) {
+	body := `<template><span :class="['ui-avatar', 'w-[13px]']">x</span></template>`
+	issues := scanFile("a.vue", "a.vue", body, nil, realClassVocabulary(t))
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "arbitrary") {
+		t.Fatalf("issues = %+v, want arbitrary value", issues)
+	}
+}
+
+func TestScanRejectsUnknownVariantInCVAMapping(t *testing.T) {
+	body := `<script setup lang="ts">
+const button = cva('ui-button', { variants: { intent: { tertiary: 'ui-button--tertiary' } } })
+</script>`
+	issues := scanFile("a.vue", "a.vue", body, nil, realClassVocabulary(t))
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "not declared for widget") {
+		t.Fatalf("issues = %+v, want unknown cva variant", issues)
+	}
+}
+
+func TestScanDoesNotDoubleReportCNClassAttr(t *testing.T) {
+	issues := scanFile("apps/web/admin/src/pages/a.vue", "a.vue", `<template><div :class="cn('ui-flex--primary')">x</div></template>`, nil, realClassVocabulary(t))
+	if len(issues) != 1 {
+		t.Fatalf("issues = %+v, want exactly 1", issues)
 	}
 }

@@ -3707,33 +3707,6 @@
     background-color: var(--color-action-accent-bg-hover);
     color: var(--color-action-accent-fg-hover);
   }
-  .ui-button--block {
-    display: flex;
-    width: var(--primitive-size-full);
-  }
-  .ui-button--block:focus-visible {
-    outline-color: var(--color-focus-ring);
-    outline-offset: var(--primitive-focus-offset);
-    outline-width: var(--primitive-focus-width);
-    outline-style: solid;
-  }
-  .ui-button--block:disabled, .ui-button--block[aria-disabled="true"], .ui-button--block[data-disabled] {
-    background-color: var(--color-action-disabled-bg);
-    border-color: var(--color-action-disabled-border);
-    cursor: not-allowed;
-    color: var(--color-action-disabled-fg);
-    opacity: var(--primitive-opacity-disabled);
-  }
-  .ui-button--block[data-loading="true"] {
-    cursor: progress;
-    opacity: var(--primitive-opacity-loading);
-  }
-  .ui-button--block:active {
-    background-color: var(--color-action-primary-bg-active);
-  }
-  .ui-button--block:hover {
-    background-color: var(--color-action-primary-bg-hover);
-  }
   .ui-button--danger {
     background-color: var(--color-action-danger-bg);
     border-color: var(--color-action-danger-border);
@@ -3816,34 +3789,6 @@
     background-color: var(--color-surface-selected);
   }
   .ui-button--ghost:hover {
-    background-color: var(--color-surface-subtle);
-  }
-  .ui-button--icon {
-    min-width: var(--primitive-size-control-md);
-    padding-inline: var(--primitive-space-2);
-    padding-block: var(--primitive-space-2);
-  }
-  .ui-button--icon:focus-visible {
-    outline-color: var(--color-focus-ring);
-    outline-offset: var(--primitive-focus-offset);
-    outline-width: var(--primitive-focus-width);
-    outline-style: solid;
-  }
-  .ui-button--icon:disabled, .ui-button--icon[aria-disabled="true"], .ui-button--icon[data-disabled] {
-    background-color: var(--color-action-disabled-bg);
-    border-color: var(--color-action-disabled-border);
-    cursor: not-allowed;
-    color: var(--color-action-disabled-fg);
-    opacity: var(--primitive-opacity-disabled);
-  }
-  .ui-button--icon[data-loading="true"] {
-    cursor: progress;
-    opacity: var(--primitive-opacity-loading);
-  }
-  .ui-button--icon:active {
-    background-color: var(--color-surface-selected);
-  }
-  .ui-button--icon:hover {
     background-color: var(--color-surface-subtle);
   }
   .ui-button--link {
@@ -4865,17 +4810,6 @@
     display: block;
   }
   .ui-table--list:focus-visible {
-    outline-color: var(--color-focus-ring);
-    outline-offset: var(--primitive-focus-offset);
-    outline-width: var(--primitive-focus-width);
-    outline-style: solid;
-  }
-  .ui-table--tree {
-    border-left-color: var(--color-border-default);
-    border-left-width: var(--primitive-border-width-2);
-    border-left-style: solid;
-  }
-  .ui-table--tree:focus-visible {
     outline-color: var(--color-focus-ring);
     outline-offset: var(--primitive-focus-offset);
     outline-width: var(--primitive-focus-width);

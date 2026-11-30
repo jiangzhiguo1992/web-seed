@@ -11,22 +11,23 @@ do_not:
   - "错误提示必须统一，避免枚举账号是否存在"
 
 page: login
-template: auth
 route: feature.routes.login
 
 ui:
   widgets:
-    - { id: page_root, widget: page }
+    - { id: page_root, widget: page, variant: auth }
     - id: password_form
       widget: form
       props:
         fields: [ auth_type, identifier, password ]
+        source: page
       events: { submit: submit }
       states: [ idle, loading ]
     - id: code_form
       widget: form
       props:
         fields: [ auth_type, identifier, purpose, account_id, code ]
+        source: page
         aux_actions: [ send_code ]
       events: { submit: verify_code }
     - { id: login_error, widget: alert, variant: error, states: [ error ] }

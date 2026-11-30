@@ -9,7 +9,6 @@ do_not:
   - "密码/验证码输入必须标记 secret，不得写入页面状态或日志"
 
 page: account_security
-template: form
 route: feature.routes.account_security
 
 data:
@@ -21,7 +20,7 @@ data:
 
 ui:
   widgets:
-    - { id: page_root, widget: page }
+    - { id: page_root, widget: page, variant: form }
     - id: account_info
       widget: detail
       props:
@@ -31,16 +30,19 @@ ui:
       widget: form
       props:
         fields: [ action, username, password ]
+        source: page
       events: { submit: bind_password }
     - id: phone_form
       widget: form
       props:
         fields: [ action, code, phone ]
+        source: page
       events: { submit: bind_phone }
     - id: email_form
       widget: form
       props:
         fields: [ action, username, email ]
+        source: page
       events: { submit: bind_email }
     - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
     - { id: security_error, widget: alert, variant: error, states: [ error ] }

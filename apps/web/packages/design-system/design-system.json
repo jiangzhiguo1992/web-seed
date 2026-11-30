@@ -3900,25 +3900,6 @@
               }
             }
           },
-          "block": {
-            "$description": "通栏按钮；占满容器宽度。",
-            "properties": {
-              "$description": "block 变体的默认属性。",
-              "display": "flex",
-              "width": "{primitives.size.full}"
-            },
-            "states": {
-              "$description": "block 变体的状态覆盖。",
-              "active": {
-                "$description": "block 变体的 active 态。",
-                "background": "{semantics.color.action.primary.bg-active}"
-              },
-              "hover": {
-                "$description": "block 变体的 hover 态。",
-                "background": "{semantics.color.action.primary.bg-hover}"
-              }
-            }
-          },
           "danger": {
             "$description": "危险操作按钮。",
             "properties": {
@@ -3975,26 +3956,6 @@
               },
               "hover": {
                 "$description": "ghost 变体的 hover 态。",
-                "background": "{semantics.color.surface.subtle}"
-              }
-            }
-          },
-          "icon": {
-            "$description": "图标按钮；只放图标，不放文本。",
-            "properties": {
-              "$description": "icon 变体的默认属性。",
-              "min-width": "{primitives.size.control.md}",
-              "padding-x": "{primitives.space.2}",
-              "padding-y": "{primitives.space.2}"
-            },
-            "states": {
-              "$description": "icon 变体的状态覆盖。",
-              "active": {
-                "$description": "icon 变体的 active 态。",
-                "background": "{semantics.color.surface.selected}"
-              },
-              "hover": {
-                "$description": "icon 变体的 hover 态。",
                 "background": "{semantics.color.surface.subtle}"
               }
             }
@@ -4653,14 +4614,6 @@
               "$description": "list 变体的默认属性。",
               "border-width": "{primitives.border.width.0}",
               "display": "block"
-            }
-          },
-          "tree": {
-            "$description": "树形表格；用左侧边线表达层级。",
-            "properties": {
-              "$description": "tree 变体的默认属性。",
-              "border-left-color": "{semantics.color.border.default}",
-              "border-left-width": "{primitives.border.width.2}"
             }
           }
         },
@@ -6518,9 +6471,33 @@
         },
         "interactive": false,
         "variants": {
-          "$description": "page 配方的变体集合。",
-          "default": {
-            "$description": "默认页面。",
+          "$description": "page 配方的变体集合；每个变体对应一种页面类型，页面类型由 page 根节点 variant 表达。",
+          "activity": {
+            "$description": "动态/时间线页。",
+            "properties": {}
+          },
+          "auth": {
+            "$description": "认证页。",
+            "properties": {}
+          },
+          "dashboard": {
+            "$description": "数据概览页。",
+            "properties": {}
+          },
+          "detail": {
+            "$description": "详情页。",
+            "properties": {}
+          },
+          "empty": {
+            "$description": "空态/错误页。",
+            "properties": {}
+          },
+          "form": {
+            "$description": "表单页。",
+            "properties": {}
+          },
+          "list": {
+            "$description": "列表页。",
             "properties": {}
           }
         },

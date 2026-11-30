@@ -67,7 +67,6 @@ schema_version: 2
 stability: draft
 do_not: []
 page: x
-template: detail
 route: feature.routes.x
 data:
   detail:
@@ -79,13 +78,13 @@ data:
       bucket: { from: query.bucket, type: _types.basics.string }
 ui:
   widgets:
-    - { id: page_root, widget: page }
+    - { id: page_root, widget: page, variant: detail }
     - { id: detail_fields, widget: detail, props: { fields: [ status ], data: detail } }
-    - { id: status_chart, widget: chart, props: { data: detail, x: bucket, series: [ count ] } }
+    - { id: status_chart, widget: chart, variant: default, props: { data: detail, x: bucket, series: [ count ] } }
     - { id: delete_btn, widget: button, variant: danger, events: { click: delete } }
     - { id: pager, widget: pagination, props: { data: detail } }
     - { id: loading_skeleton, widget: skeleton, states: [ loading ] }
-    - { id: empty_state, widget: empty_state, states: [ empty ] }
+    - { id: empty_state, widget: empty_state, variant: default, states: [ empty ] }
     - { id: error_panel, widget: alert, variant: error, states: [ error ] }
     - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:

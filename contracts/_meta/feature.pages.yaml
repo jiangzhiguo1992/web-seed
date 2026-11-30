@@ -1,4 +1,4 @@
-# 页面契约：template 组合约束、ui 结构、actions 交互、layout 排版四层分离；
+# 页面契约：page 根 variant 组合约束、ui 结构、actions 交互、layout 排版四层分离；
 # widget 只能来自 _widgets.yaml，数据源与协议绑定是硬约束，文案与视觉是软区。
 # 引用边界：页面只引用 _widgets.yaml 的 widget / variant / 事件；不引用任何样式值层。
 
@@ -46,12 +46,6 @@ fields:
     required: true
     pattern: '^[a-z][a-z0-9_]*$'
     description: "页面名"
-
-  - name: template
-    type: _types.basics.string
-    required: true
-    pattern: '^[a-z][a-z0-9_]*$'
-    description: "页面模板名；必须在 _widgets.yaml 的 templates 注册，并满足其 requires/forbids"
 
   - name: route
     type: _types.basics.string
@@ -103,7 +97,7 @@ fields:
           - { name: widget, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "widget 类型；必须在 _widgets.yaml 注册" }
           - { name: parent, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "父 widget 实例 ID；page 根与顶层 widget 省略" }
           - { name: slot, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "嵌套 child 在父 widget 中的槽位；顶层 widget 省略" }
-          - { name: variant, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "视觉变体；必须由 widget 注册表声明" }
+          - { name: variant, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "视觉/行为变体；必须由 widget 注册表声明；page 根节点必填，取 list/detail/form/dashboard/activity/auth/empty" }
           - name: props
             type: _types.structures.map<_types.basics.any>
             required: false
@@ -278,8 +272,8 @@ fields:
 
 rules:
   - { id: page-structure, text: "id 必须由 targets 派生；page 必须等于文件 stem；ui.view_states 必须包含 loading、error、forbidden，以及 empty 或 idle 之一；ui.widgets 必须恰好一个 page 根节点且 id 唯一", implemented_by: [ page-structure ] }
-  - { id: page-template, text: "template 必须在 _widgets.yaml 的 templates 注册；requires 中的 widget 类型必须至少出现一次，forbids 中的 widget 类型不得出现；requires/forbids 的每项必须声明 name 与非空 description", implemented_by: [ page-template ] }
-  - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定 group（以 groups 为准）中恰好注册一次，page 必须属于 page 组；slots/accepts/events/variants 的每项必须声明 name 与非空 description，名称不得重复；accepts 的 name 必须是 * 或已注册 widget；props 每项必须声明 name/type/required/description，类型必须在支持集合内，枚举/模式/unique_key 必须可解析，item_fields 允许一层嵌套 object 列表；parent 必须存在且无环；slot 必须是父 widget 声明的槽位；子 widget 必须被父 widget 的 accepts 接受；variant 必须由注册表声明；events 的 key 必须是注册表声明的事件", implemented_by: [ page-widget-registry ] }
+  - { id: page-variant, text: "page 根节点的 variant 必须在 _widgets.yaml 的 page widget variants 注册；requires 中的 widget 类型必须至少出现一次，forbids 中的 widget 类型不得出现；requires/forbids 的每项必须声明 name 与非空 description", implemented_by: [ page-variant ] }
+  - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定 group（以 groups 为准）中恰好注册一次，page 必须属于 page 组；slots/accepts/events/variants 的每项必须声明 name 与非空 description，名称不得重复；accepts 的 name 必须是 * 或已注册 widget；slot.accepts 省略时继承 widget 级 accepts，slot.accepts 的 name 同样必须是 * 或已注册 widget；非 page widget 的 variants 必须含 default；page 的变体是页面类型，requires/forbids 仅 page 变体可用，name 必须是已注册 widget 且不得为 page，同一列表内不得重复，requires 与 forbids 不得交叉；variants 的 effect 只能是 style 或 behavior，省略按 style；props 每项必须声明 name/type/required/description，类型必须在支持集合内，枚举/模式/unique_key 必须可解析，item_fields 允许一层嵌套 object 列表；parent 必须存在且无环；slot 必须是父 widget 声明的槽位；子 widget 必须被父 widget 的 accepts 接受；variant 必须由注册表声明；events 的 key 必须是注册表声明的事件", implemented_by: [ page-widget-registry ] }
   - { id: page-widget-shape, text: "widget 的 props key 必须由 _widgets.yaml 的 props 声明，必填 props 必须存在，类型/枚举/模式/min_items/max_items/unique_key 必须匹配；form 需要 fields 与 submit 事件且 source 只能是 page/row；table 需要 data 与 fields；detail 需要 data 与 fields；chart 需要 data、x 与 series；pagination 需要 data；field/copy 需要 field；button 至少绑定一个事件；filters 需要页面 filters；每个 data key 必须被 table/detail/pagination/chart 消费；每个 field 必须被至少一个 widget 放置", implemented_by: [ page-widget-shape ] }
   - { id: page-widget-binding, text: "每个 action 必须被恰好一个 widget 的 events 或 table.row_actions 绑定；events 的值必须存在于 actions；每个 view_state key 必须被至少一个 widget 的 states 承载；form.* 参数必须由绑定 form 的 fields 覆盖；row.* 参数必须来自 table 行动作或 source=row 的 form", implemented_by: [ page-widget-binding ] }
   - { id: page-action-flow, text: "有 calls 的动作必须声明 flow，且 flow kind 存在；动作的 calls.operation 集合必须等于该 kind 的 protocols 集合；动作 rules 必须属于该 kind 且 layers 含 frontend；同一页面动作只能绑定一个 kind", implemented_by: [ page-action-flow ] }

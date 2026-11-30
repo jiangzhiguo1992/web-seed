@@ -580,8 +580,12 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 					c.rulef("style-recipe", "%s: unknown key %q", vwhere, key)
 				}
 			}
-			properties, _ := asMap(vnode["properties"])
-			c.checkStyleProps(model, vwhere+".properties", properties)
+			properties, hasProperties := asMap(vnode["properties"])
+			if !hasProperties {
+				c.rulef("style-variant", "%s: missing properties mapping", vwhere)
+			} else {
+				c.checkStyleProps(model, vwhere+".properties", properties)
+			}
 			states, _ := asMap(vnode["states"])
 			c.checkStyleStates(model, vwhere+".states", states)
 		}
@@ -829,49 +833,74 @@ func (c *Checker) checkStyleWidgetSizes(model *styles.Model) {
 		if !ok {
 			continue
 		}
-		sizes, hasSizes := asMap(node["sizes"])
+		widgetSizes := nonMetaKeySet(asMapValue(node["sizes"]))
+		partSizes := map[string]bool{}
+		for _, rawPart := range asMapValue(node["parts"]) {
+			for size := range nonMetaKeySet(asMapValue(asMapValue(rawPart)["sizes"])) {
+				partSizes[size] = true
+			}
+		}
 		spec, ok := c.widgetRegistry[name]
 		if !ok {
 			continue
 		}
-		var prop *widgetPropSpec
+		var sizeProp, densityProp *widgetPropSpec
 		for i := range spec.Props {
-			if spec.Props[i].Name == "size" {
-				prop = &spec.Props[i]
-				break
+			switch spec.Props[i].Name {
+			case "size":
+				sizeProp = &spec.Props[i]
+			case "density":
+				densityProp = &spec.Props[i]
 			}
 		}
-		if prop == nil {
-			if hasSizes {
-				c.rulef("style-recipe", "widget %s: recipe.sizes requires a size prop", name)
-			}
-			continue
+		if sizeProp == nil && len(widgetSizes) > 0 {
+			c.rulef("style-recipe", "widget %s: recipe.sizes requires a size prop", name)
 		}
-		if !hasSizes {
+		if sizeProp != nil && len(widgetSizes) == 0 {
 			c.rulef("style-recipe", "widget %s: props.size.enum requires recipe.sizes", name)
-			continue
 		}
-		recipeSizes := map[string]bool{}
-		for size := range sizes {
-			if !strings.HasPrefix(size, "$") {
-				recipeSizes[size] = true
-			}
+		if densityProp == nil && len(partSizes) > 0 {
+			c.rulef("style-recipe", "widget %s: part sizes require a density prop", name)
 		}
-		propSizes := map[string]bool{}
-		for _, value := range prop.Enum {
-			propSizes[value] = true
+		if densityProp != nil && len(partSizes) == 0 {
+			c.rulef("style-recipe", "widget %s: props.density.enum requires a part with sizes", name)
 		}
-		for size := range recipeSizes {
-			if !propSizes[size] {
-				c.rulef("style-recipe", "widget %s: recipe size %q is missing from props.size.enum", name, size)
-			}
+		if sizeProp != nil && len(widgetSizes) > 0 {
+			c.checkStyleSizeEnum(name, "size", sizeProp.Enum, widgetSizes)
 		}
-		for size := range propSizes {
-			if !recipeSizes[size] {
-				c.rulef("style-recipe", "widget %s: props.size.enum %q is missing from recipe.sizes", name, size)
-			}
+		if densityProp != nil && len(partSizes) > 0 {
+			c.checkStyleSizeEnum(name, "density", densityProp.Enum, partSizes)
 		}
 	}
+}
+
+// checkStyleSizeEnum 双向校验 props 枚举与 recipe/part 尺寸集合。
+func (c *Checker) checkStyleSizeEnum(widget, propName string, enum []string, sizes map[string]bool) {
+	propSizes := map[string]bool{}
+	for _, value := range enum {
+		propSizes[value] = true
+	}
+	for size := range sizes {
+		if !propSizes[size] {
+			c.rulef("style-recipe", "widget %s: recipe size %q is missing from props.%s.enum", widget, size, propName)
+		}
+	}
+	for size := range propSizes {
+		if !sizes[size] {
+			c.rulef("style-recipe", "widget %s: props.%s.enum %q is missing from recipe sizes", widget, propName, size)
+		}
+	}
+}
+
+// nonMetaKeySet 提取映射中除 $description 之外的键。
+func nonMetaKeySet(m map[string]any) map[string]bool {
+	out := map[string]bool{}
+	for key := range m {
+		if !strings.HasPrefix(key, "$") {
+			out[key] = true
+		}
+	}
+	return out
 }
 
 func (c *Checker) checkStyleThemes(model *styles.Model) {
@@ -1475,11 +1504,12 @@ func (c *Checker) checkStyleCoverage(model *styles.Model) {
 			}
 		}
 		sort.Strings(recipeVariants)
-		widgetVariants := widgetOptionNames(widget.Variants)
+		widgetVariants := widgetVariantNames(widget.Variants)
 		sort.Strings(widgetVariants)
 		if strings.Join(recipeVariants, ",") != strings.Join(widgetVariants, ",") {
 			c.rulef("style-coverage", "%s variants %v do not match _widgets.yaml %v", where, recipeVariants, widgetVariants)
 		}
+		c.checkStyleVariantEffects(where, widget.Variants, variants)
 		checkRefs(name, styles.SectionTexts, widget.Styles.Texts, usedTexts, texts)
 		checkRefs(name, styles.SectionControls, widget.Styles.Field.Controls, usedControls, controls)
 		checkRefs(name, styles.SectionRenders, widget.Styles.Field.Renders, usedRenders, renders)
@@ -1567,6 +1597,41 @@ func (c *Checker) checkStyleCoverage(model *styles.Model) {
 			c.rulef("style-coverage", "ui.fields[].widget %q has no control mapping", value)
 		}
 	}
+}
+
+// checkStyleVariantEffects 校验变体的样式承载：properties 必须存在；非 default 的
+// style 变体必须至少声明一个属性或状态；behavior 变体由组件行为承载，不要求样式。
+func (c *Checker) checkStyleVariantEffects(where string, variants []widgetVariantSpec, recipes map[string]any) {
+	for _, variant := range variants {
+		vnode, ok := asMap(recipes[variant.Name])
+		if !ok {
+			continue
+		}
+		props, ok := asMap(vnode["properties"])
+		if !ok {
+			continue // 缺失 properties 已由 checkStyleWidgets 报 style-variant
+		}
+		if widgetVariantEffect(variant) != widgetVariantEffectStyle || variant.Name == "default" {
+			continue
+		}
+		if hasNonMetaKeys(props) {
+			continue
+		}
+		if states, ok := asMap(vnode["states"]); ok && hasNonMetaKeys(states) {
+			continue
+		}
+		c.rulef("style-variant", "%s.variants.%s: non-default style variant has no properties or states; add CSS or set effect: behavior", where, variant.Name)
+	}
+}
+
+// hasNonMetaKeys 判断映射是否含有 $description 之外的实际条目。
+func hasNonMetaKeys(m map[string]any) bool {
+	for key := range m {
+		if !strings.HasPrefix(key, "$") {
+			return true
+		}
+	}
+	return false
 }
 
 // pageFieldWidgetEnum 从 feature.pages 的字段树提取 ui.fields[].widget 枚举。

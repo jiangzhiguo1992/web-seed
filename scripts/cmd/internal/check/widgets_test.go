@@ -26,7 +26,25 @@ groups:
           recipe: page
         events: [ ]
         variants:
-          - { name: default, description: "默认样式；无额外语义修饰" }
+          - name: detail
+            effect: behavior
+            description: "详情页"
+            requires:
+              - { name: section, description: "必须有区块" }
+            forbids: [ ]
+          - name: empty
+            effect: behavior
+            description: "空态页"
+            requires: [ ]
+            forbids:
+              - { name: section, description: "禁止区块" }
+          - name: auth
+            effect: behavior
+            description: "认证页"
+            requires:
+              - { name: form, description: "必须有表单" }
+            forbids:
+              - { name: section, description: "禁止区块" }
   - name: layout
     description: "布局容器"
     widgets:
@@ -111,23 +129,6 @@ groups:
           - { name: click, description: "点击时触发；绑定页面动作" }
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
-templates:
-  - name: detail
-    description: "详情页"
-    requires:
-      - { name: section, description: "必须有区块" }
-    forbids: [ ]
-  - name: empty
-    description: "空态页"
-    requires: [ ]
-    forbids:
-      - { name: section, description: "禁止区块" }
-  - name: auth
-    description: "认证页"
-    requires:
-      - { name: form, description: "必须有表单" }
-    forbids:
-      - { name: section, description: "禁止区块" }
 `
 
 func widgetTestRoot(t *testing.T, body string) *Checker {
@@ -152,9 +153,7 @@ func TestWidgetRegistryGroups(t *testing.T) {
 			t.Fatalf("widget %q is not registered", name)
 		}
 	}
-	if len(c.widgetTemplates) != 3 {
-		t.Fatalf("template registry has %d templates, want 3", len(c.widgetTemplates))
-	}
+
 }
 
 func TestWidgetRegistryCoversCommonElements(t *testing.T) {
@@ -168,7 +167,7 @@ func TestWidgetRegistryCoversCommonElements(t *testing.T) {
 		t.Fatal(err)
 	}
 	groups := map[string][]string{}
-	variants := map[string][]widgetNamedItem{}
+	variants := map[string][]widgetVariantSpec{}
 	props := map[string][]widgetPropSpec{}
 	for _, group := range doc.Groups {
 		for _, widget := range group.Widgets {
@@ -214,7 +213,7 @@ func TestWidgetRegistryCoversCommonElements(t *testing.T) {
 		return false
 	}
 	hasVariant := func(widget, want string) bool {
-		return containsWidgetOption(variants[widget], want)
+		return containsWidgetVariant(variants[widget], want)
 	}
 	for _, name := range []string{"navbar", "sidebar", "page_header", "anchor", "back_top"} {
 		if !hasName(groups["navigation"], name) {
@@ -234,7 +233,7 @@ func TestWidgetRegistryCoversCommonElements(t *testing.T) {
 			t.Errorf("flex is missing variant %s", variant)
 		}
 	}
-	for _, variant := range []string{"default", "compact", "list", "tree"} {
+	for _, variant := range []string{"default", "compact", "list"} {
 		if !hasVariant("table", variant) {
 			t.Errorf("table is missing variant %s", variant)
 		}
@@ -319,86 +318,113 @@ func TestWidgetRegistryLoadIsIdempotent(t *testing.T) {
 	}
 }
 
-func TestPageTemplateRules(t *testing.T) {
+func TestPageVariantRules(t *testing.T) {
 	c := widgetTestRoot(t, widgetRegistryFixture)
 	c.loadWidgetRegistry()
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
-		t.Fatalf("valid templates reported errors:\n%s", errs)
+		t.Fatalf("valid page variants reported errors:\n%s", errs)
 	}
-	pi := &pageInfo{Widgets: map[string]pageWidgetInfo{
-		"root":    {Widget: "page"},
-		"content": {Widget: "section"},
-	}}
-	c.checkPageTemplate("x.yaml", map[string]any{"template": "detail"}, pi)
+	pi := &pageInfo{
+		RootID: "root",
+		Widgets: map[string]pageWidgetInfo{
+			"root":    {Widget: "page", Variant: "detail"},
+			"content": {Widget: "section"},
+		},
+	}
+	c.checkPageVariant("x.yaml", pi)
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
-		t.Fatalf("detail template rejected:\n%s", errs)
+		t.Fatalf("detail page variant rejected:\n%s", errs)
 	}
 	c.errs = nil
-	c.checkPageTemplate("x.yaml", map[string]any{"template": "empty"}, pi)
-	if errs := strings.Join(c.errs, "\n"); !strings.Contains(errs, "[page-template]") || !strings.Contains(errs, "template empty forbids widget section") {
+	pi.Widgets["root"] = pageWidgetInfo{Widget: "page", Variant: "empty"}
+	c.checkPageVariant("x.yaml", pi)
+	if errs := strings.Join(c.errs, "\n"); !strings.Contains(errs, "[page-variant]") || !strings.Contains(errs, "page variant empty forbids widget section") {
 		t.Fatalf("forbidden widget not reported:\n%s", errs)
 	}
 	c.errs = nil
-	c.checkPageTemplate("x.yaml", map[string]any{"template": "unknown"}, pi)
-	if errs := strings.Join(c.errs, "\n"); !strings.Contains(errs, "[page-template]") || !strings.Contains(errs, `template "unknown" is not registered`) {
-		t.Fatalf("unknown template not reported:\n%s", errs)
+	pi.Widgets["root"] = pageWidgetInfo{Widget: "page", Variant: "unknown"}
+	c.checkPageVariant("x.yaml", pi)
+	if errs := strings.Join(c.errs, "\n"); !strings.Contains(errs, "[page-variant]") || !strings.Contains(errs, `page variant "unknown" is not registered`) {
+		t.Fatalf("unknown page variant not reported:\n%s", errs)
+	}
+	c.errs = nil
+	pi.Widgets["root"] = pageWidgetInfo{Widget: "page"}
+	c.checkPageVariant("x.yaml", pi)
+	if errs := strings.Join(c.errs, "\n"); !strings.Contains(errs, "[page-variant]") || !strings.Contains(errs, "page root variant is required") {
+		t.Fatalf("missing page variant not reported:\n%s", errs)
 	}
 }
 
-func TestPageTemplateRequires(t *testing.T) {
+func TestPageVariantRequires(t *testing.T) {
 	c := widgetTestRoot(t, widgetRegistryFixture)
 	c.loadWidgetRegistry()
-	pi := &pageInfo{Widgets: map[string]pageWidgetInfo{
-		"root":    {Widget: "page"},
-		"content": {Widget: "section"},
-	}}
-	c.checkPageTemplate("x.yaml", map[string]any{"template": "auth"}, pi)
+	pi := &pageInfo{
+		RootID: "root",
+		Widgets: map[string]pageWidgetInfo{
+			"root":    {Widget: "page", Variant: "auth"},
+			"content": {Widget: "section"},
+		},
+	}
+	c.checkPageVariant("x.yaml", pi)
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[page-template]") || !strings.Contains(errs, "template auth requires widget form") {
+	if !strings.Contains(errs, "[page-variant]") || !strings.Contains(errs, "page variant auth requires widget form") {
 		t.Fatalf("required widget not reported:\n%s", errs)
 	}
 }
 
-func TestWidgetTemplateUnknownWidget(t *testing.T) {
+func TestPageVariantUnknownWidget(t *testing.T) {
 	body := strings.Replace(widgetRegistryFixture, `      - { name: section, description: "必须有区块" }`, `      - { name: missing, description: "未知" }`, 1)
 	c := widgetTestRoot(t, body)
 	c.loadWidgetRegistry()
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "template detail requires unknown widget missing") {
-		t.Fatalf("unknown template widget not reported:\n%s", errs)
+	if !strings.Contains(errs, "page variant detail requires unknown widget missing") {
+		t.Fatalf("unknown page variant widget not reported:\n%s", errs)
 	}
 }
 
-func TestWidgetTemplateNamePattern(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, "  - name: detail", "  - name: Detail", 1)
+func TestPageVariantNamePattern(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, "          - name: detail", "          - name: Detail", 1)
 	c := widgetTestRoot(t, body)
 	c.loadWidgetRegistry()
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, `template name "Detail" must match`) {
-		t.Fatalf("invalid template name not reported:\n%s", errs)
+	if !strings.Contains(errs, `variants name "Detail" must match`) {
+		t.Fatalf("invalid page variant name not reported:\n%s", errs)
 	}
 }
 
-func TestWidgetTemplateDuplicate(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, "  - name: empty", "  - name: detail", 1)
+func TestPageVariantDuplicate(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, "          - name: empty", "          - name: detail", 1)
 	c := widgetTestRoot(t, body)
 	c.loadWidgetRegistry()
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "duplicate template detail") {
-		t.Fatalf("duplicate template not reported:\n%s", errs)
+	if !strings.Contains(errs, "duplicates variants detail") {
+		t.Fatalf("duplicate page variant not reported:\n%s", errs)
 	}
 }
 
-func TestWidgetTemplateRequiresAndForbids(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, `    forbids: [ ]
-  - name: empty`, `    forbids:
-      - { name: section, description: "禁止区块" }
-  - name: empty`, 1)
+func TestPageVariantRequiresAndForbids(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `            forbids: [ ]
+          - name: empty`, `            forbids:
+              - { name: section, description: "禁止区块" }
+          - name: empty`, 1)
 	c := widgetTestRoot(t, body)
 	c.loadWidgetRegistry()
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "template detail both requires and forbids widget section") {
+	if !strings.Contains(errs, "page variant detail both requires and forbids widget section") {
 		t.Fatalf("requires/forbids intersection not reported:\n%s", errs)
+	}
+}
+
+func TestWidgetSlotAcceptsUnknownWidget(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `          - { name: body, description: "主体区域" }`, `          - name: body
+            description: "主体区域"
+            accepts:
+              - { name: missing, description: "未知" }`, 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "slot body accepts unknown widget missing") {
+		t.Fatalf("unknown slot accept not reported:\n%s", errs)
 	}
 }
 
@@ -492,32 +518,38 @@ func TestWidgetRegistryDuplicateWidget(t *testing.T) {
 	}
 }
 
-func TestPageTemplateActivity(t *testing.T) {
+func TestPageVariantActivity(t *testing.T) {
 	c := &Checker{root: filepath.Join("..", "..", "..", "..")}
 	c.loadWidgetRegistry()
 	pi := &pageInfo{
+		RootID: "root",
 		Widgets: map[string]pageWidgetInfo{
+			"root":     {Widget: "page", Variant: "activity"},
 			"timeline": {Widget: "timeline"},
 			"sheet":    {Widget: "sheet"},
 		},
-		WidgetOrder: []string{"timeline", "sheet"},
+		WidgetOrder: []string{"root", "timeline", "sheet"},
 	}
-	c.checkPageTemplate("x.yaml", map[string]any{"template": "activity"}, pi)
+	c.checkPageVariant("x.yaml", pi)
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
-		t.Fatalf("valid activity template reported errors:\n%s", errs)
+		t.Fatalf("valid activity page variant reported errors:\n%s", errs)
 	}
 }
 
-func TestPageTemplateActivityRequiresSheet(t *testing.T) {
+func TestPageVariantActivityRequiresSheet(t *testing.T) {
 	c := &Checker{root: filepath.Join("..", "..", "..", "..")}
 	c.loadWidgetRegistry()
 	pi := &pageInfo{
-		Widgets:     map[string]pageWidgetInfo{"timeline": {Widget: "timeline"}},
-		WidgetOrder: []string{"timeline"},
+		RootID: "root",
+		Widgets: map[string]pageWidgetInfo{
+			"root":     {Widget: "page", Variant: "activity"},
+			"timeline": {Widget: "timeline"},
+		},
+		WidgetOrder: []string{"root", "timeline"},
 	}
-	c.checkPageTemplate("x.yaml", map[string]any{"template": "activity"}, pi)
+	c.checkPageVariant("x.yaml", pi)
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[page-template]") || !strings.Contains(errs, "template activity requires widget sheet") {
+	if !strings.Contains(errs, "[page-variant]") || !strings.Contains(errs, "page variant activity requires widget sheet") {
 		t.Fatalf("missing sheet not reported:\n%s", errs)
 	}
 }

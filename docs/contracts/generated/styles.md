@@ -640,7 +640,7 @@
 | `navigation` | `back_top` | true | circle, default |  |  |  |
 | `display` | `badge` | false | accent, danger, default, info, primary, secondary, success, warning |  |  |  |
 | `navigation` | `breadcrumb` | false | default |  |  | item |
-| `action` | `button` | true | accent, block, danger, default, ghost, icon, link, primary, secondary, support | lg, md, sm, xl | hover, active, focus-visible, disabled, loading |  |
+| `action` | `button` | true | accent, danger, default, ghost, link, primary, secondary, support | lg, md, sm, xl | hover, active, focus-visible, disabled, loading |  |
 | `action` | `button_group` | false | attached, default, segmented |  |  |  |
 | `display` | `carousel` | false | default, fade |  |  |  |
 | `display` | `chart` | false | area, bar, default, line, pie | fill, lg, md, screen, sm |  |  |
@@ -662,7 +662,7 @@
 | `navigation` | `menu` | true | default, horizontal |  | hover, focus-visible, selected | item, submenu |
 | `navigation` | `navbar` | false | default |  |  |  |
 | `feedback` | `notification` | false | default, error, info, success, warning |  |  |  |
-| `page` | `page` | false | default |  |  |  |
+| `page` | `page` | false | activity, auth, dashboard, detail, empty, form, list |  |  |  |
 | `navigation` | `page_header` | false | default |  |  |  |
 | `navigation` | `pagination` | true | default |  | hover, focus-visible, disabled, selected | item |
 | `feedback` | `popover` | false | confirm, default |  |  |  |
@@ -675,7 +675,7 @@
 | `layout` | `splitter` | false | default, vertical |  |  |  |
 | `navigation` | `steps` | false | default, dot, vertical |  |  | item |
 | `input` | `switch` | true | default |  |  |  |
-| `display` | `table` | true | compact, default, list, tree |  | hover, focus-visible | cell, header, row |
+| `display` | `table` | true | compact, default, list |  | hover, focus-visible | cell, header, row |
 | `navigation` | `tabs` | true | default, pills |  |  | trigger |
 | `display` | `timeline` | false | alternate, default |  |  |  |
 | `feedback` | `toast` | false | default, error, info, success, warning |  |  |  |

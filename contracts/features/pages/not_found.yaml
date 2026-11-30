@@ -8,12 +8,11 @@ do_not:
   - "不要展示原始路径（可能含敏感参数）"
 
 page: not_found
-template: empty
 route: null
 
 ui:
   widgets:
-    - { id: page_root, widget: page }
+    - { id: page_root, widget: page, variant: empty }
     - { id: title_copy, widget: copy, props: { field: title } }
     - { id: description_copy, widget: copy, props: { field: description } }
     - { id: not_found_state, widget: empty_state, variant: not_found, states: [ empty ] }

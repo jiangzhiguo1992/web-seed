@@ -107,7 +107,6 @@ type Checker struct {
 	widgetRegistry           map[string]widgetSpec
 	widgetGroup              map[string]string
 	widgetMembers            map[string][]string
-	widgetTemplates          map[string]widgetTemplateSpec
 	widgetRegistryLoaded     bool
 	widgetRegistryErr        bool
 	lifecycleStates          map[string]map[string]bool
