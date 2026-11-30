@@ -1,6 +1,7 @@
 // Package styles 解析并校验 contracts/_meta/_styles.yaml。
 //
-// 该文件是前端样式的唯一真相源：primitives -> semantics + brands -> themes -> recipe。
+// 该文件是前端样式的唯一真相源：primitives + brands -> semantics -> themes -> recipe。
+// 引用边界：primitives/brands 只能被 semantics 引用；widgets/commons/a11y 只能引用 semantics。
 // 本包只负责与具体校验器无关的解析、引用解析、主题/换色覆盖与颜色计算；
 // checker 负责把问题映射成契约规则 ID 并补齐跨契约覆盖率检查。
 package styles
@@ -62,7 +63,6 @@ type Doc struct {
 	Primitives map[string]any `yaml:"primitives"`
 	Semantics  map[string]any `yaml:"semantics"`
 	Brands     map[string]any `yaml:"brands"`
-	BrandRoles map[string]any `yaml:"brand_roles"`
 	Themes     map[string]any `yaml:"themes"`
 	Vocabulary Vocabulary     `yaml:"vocabularies"`
 	Widgets    map[string]any `yaml:"widgets"`
@@ -463,9 +463,6 @@ func Build(doc *Doc) (*Model, []Issue) {
 	}
 	flatten(doc.Primitives, "primitives", false, "")
 	flatten(doc.Semantics, "semantics", true, "")
-	if roles, ok := asMap(doc.BrandRoles); ok {
-		flatten(roles, "brand_roles", true, "color")
-	}
 
 	// 引用解析：别名与环在 flatten 之后统一解析。
 	paths := make([]string, 0, len(model.Values))
@@ -769,7 +766,7 @@ func (m *Model) paletteColor(path string) (string, error) {
 
 // ValueType 返回引用目标的类型；品牌与语义角色统一视为 color。
 func (m *Model) ValueType(path string) (string, bool) {
-	if strings.HasPrefix(path, "brand.") || strings.HasPrefix(path, "semantics.color.") || strings.HasPrefix(path, "brand_roles.") {
+	if strings.HasPrefix(path, "brand.") || strings.HasPrefix(path, "semantics.color.") {
 		return "color", true
 	}
 	v, ok := m.Values[path]
@@ -804,25 +801,50 @@ func (m *Model) ColorFor(path, theme, brand string) (string, error) {
 	return s, nil
 }
 
+// DirectTarget 返回语义角色的直接引用目标；非角色或无引用返回空。
+func (m *Model) DirectTarget(path string) string {
+	value, ok := m.Values[path]
+	if !ok || !value.Role {
+		return ""
+	}
+	target, _ := Ref(value.Value)
+	return target
+}
+
+// BrandDerived 判断语义角色是否直接引用 brand.*。
+func (m *Model) BrandDerived(path string) bool {
+	return strings.HasPrefix(m.DirectTarget(path), "brand.")
+}
+
 // BreakpointOrder 返回按最小宽度排序的断点名称。
 func (m *Model) BreakpointOrder() []string {
 	out := make([]string, 0)
 	for path := range m.Values {
-		if !strings.HasPrefix(path, "primitives.breakpoint.") {
+		if !strings.HasPrefix(path, "semantics.breakpoint.") {
 			continue
 		}
-		name := strings.TrimPrefix(path, "primitives.breakpoint.")
+		name := strings.TrimPrefix(path, "semantics.breakpoint.")
 		if strings.Contains(name, ".") {
 			continue
 		}
 		out = append(out, name)
 	}
 	sort.Slice(out, func(i, j int) bool {
-		left, _ := ParsePx(fmt.Sprint(m.Values["primitives.breakpoint."+out[i]].Value))
-		right, _ := ParsePx(fmt.Sprint(m.Values["primitives.breakpoint."+out[j]].Value))
-		return left < right
+		return m.breakpointPx(out[i]) < m.breakpointPx(out[j])
 	})
 	return out
+}
+
+func (m *Model) breakpointPx(name string) float64 {
+	resolved, err := m.Resolve("semantics.breakpoint."+name, "")
+	if err != nil {
+		return 0
+	}
+	px, err := ParsePx(fmt.Sprint(resolved))
+	if err != nil {
+		return 0
+	}
+	return px
 }
 
 // ThemesSorted 返回按名称排序的全部主题（含 default）。
@@ -965,36 +987,39 @@ func asMap(v any) (map[string]any, bool) {
 	return nil, false
 }
 
-// CSSVar 把路径映射为 Tailwind v4 主题变量名；未识别的组使用完整路径兜底。
+// CSSVar 把路径映射为 Tailwind v4 主题变量名。
+// 对外契约是 semantics/widgets/commons：只有 semantics.* 使用友好变量名；
+// primitives.* 与 brand.* 是内部层，变量名带层前缀，外部实现与 lint 禁止引用。
 func CSSVar(path string) string {
+	if strings.HasPrefix(path, "primitives.") {
+		return "--primitive-" + strings.ReplaceAll(strings.TrimPrefix(path, "primitives."), ".", "-")
+	}
+	if strings.HasPrefix(path, "brand.") {
+		return "--brand-" + strings.ReplaceAll(strings.TrimPrefix(path, "brand."), ".", "-")
+	}
 	prefixes := []struct {
 		prefix string
 		name   string
 	}{
-		{"brand_roles.", "--color-"},
 		{"semantics.color.", "--color-"},
 		{"semantics.radius.", "--radius-"},
 		{"semantics.space.", "--spacing-"},
-		{"primitives.color.", "--primitive-color-"},
-		{"brand.", "--brand-"},
-		{"primitives.font.family.", "--font-"},
-		{"primitives.font.size.", "--text-"},
-		{"primitives.font.weight.", "--font-weight-"},
-		{"primitives.font.leading.", "--leading-"},
-		{"primitives.font.tracking.", "--tracking-"},
-		{"primitives.space.", "--spacing-"},
-		{"primitives.radius.", "--radius-"},
-		{"primitives.shadow.", "--shadow-"},
-		{"primitives.breakpoint.", "--breakpoint-"},
-		{"primitives.ratio.", "--ratio-"},
-		{"primitives.size.", "--size-"},
-		{"primitives.motion.duration.", "--duration-"},
-		{"primitives.motion.easing.", "--ease-"},
-		{"primitives.z.", "--z-"},
-		{"primitives.opacity.", "--opacity-"},
-		{"primitives.focus.", "--focus-"},
-		{"primitives.border.width.", "--border-width-"},
-		{"primitives.border.style.", "--border-style-"},
+		{"semantics.font.family.", "--font-"},
+		{"semantics.font.size.", "--text-"},
+		{"semantics.font.weight.", "--font-weight-"},
+		{"semantics.font.leading.", "--leading-"},
+		{"semantics.font.tracking.", "--tracking-"},
+		{"semantics.size.", "--size-"},
+		{"semantics.ratio.", "--ratio-"},
+		{"semantics.border.width.", "--border-width-"},
+		{"semantics.border.style.", "--border-style-"},
+		{"semantics.shadow.", "--shadow-"},
+		{"semantics.motion.duration.", "--duration-"},
+		{"semantics.motion.easing.", "--ease-"},
+		{"semantics.breakpoint.", "--breakpoint-"},
+		{"semantics.z.", "--z-"},
+		{"semantics.opacity.", "--opacity-"},
+		{"semantics.focus.", "--focus-"},
 	}
 	for _, item := range prefixes {
 		if strings.HasPrefix(path, item.prefix) {

@@ -66,7 +66,6 @@ func (c *Checker) checkStyles() {
 	c.checkStyleWidgetSizes(model)
 	c.checkStyleThemes(model)
 	c.checkStyleSemantic(model)
-	c.checkStyleBrandRoles(model)
 	c.checkStyleBrand(model)
 	c.checkStyleA11y(model)
 	c.checkStyleCoverage(model)
@@ -122,6 +121,9 @@ func (c *Checker) checkStyleVocabulary(model *styles.Model) {
 	}
 	allowedVars := map[string]bool{}
 	for path := range model.Values {
+		if !strings.HasPrefix(path, "semantics.") {
+			continue
+		}
 		allowedVars[styles.CSSVar(path)] = true
 	}
 	for name, prop := range vocab.Properties {
@@ -486,7 +488,7 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 					if strings.HasPrefix(breakpoint, "$") {
 						continue
 					}
-					if _, ok := model.Values["primitives.breakpoint."+breakpoint]; !ok {
+					if _, ok := model.Values["semantics.breakpoint."+breakpoint]; !ok {
 						c.rulef("style-recipe", "%s.responsive.%s: unknown breakpoint", where, breakpoint)
 						continue
 					}
@@ -765,9 +767,13 @@ func (c *Checker) checkStyleProps(model *styles.Model, where string, props map[s
 			c.rulef("style-ref", "%s.%s: unknown value %q", where, key, path)
 			continue
 		}
+		if !strings.HasPrefix(path, "semantics.") {
+			c.rulef("style-ref", "%s.%s: recipe values must reference semantics.*, got %q", where, key, path)
+			continue
+		}
 		if prop.Kind == "color" {
-			if (!strings.HasPrefix(path, "semantics.color.") && !strings.HasPrefix(path, "brand_roles.")) || typ != "color" {
-				c.rulef("style-ref", "%s.%s: color property must reference semantics.color.* or brand_roles.*, got %q", where, key, path)
+			if !strings.HasPrefix(path, "semantics.color.") || typ != "color" {
+				c.rulef("style-ref", "%s.%s: color property must reference semantics.color.*, got %q", where, key, path)
 			}
 			continue
 		}
@@ -866,7 +872,7 @@ func (c *Checker) checkStyleThemes(model *styles.Model) {
 	// 默认主题的取值就是语义角色基线，写覆盖表只会制造第二份真相，因此不要求。
 	roleColors := make([]string, 0)
 	for path, value := range model.Values {
-		if value.Role && strings.HasPrefix(path, "semantics.color.") {
+		if value.Role && strings.HasPrefix(path, "semantics.color.") && !model.BrandDerived(path) {
 			roleColors = append(roleColors, path)
 		}
 	}
@@ -896,46 +902,54 @@ func (c *Checker) checkStyleSemantic(model *styles.Model) {
 			c.rulef("style-semantics", "%s: semantics role must be an alias", path)
 			continue
 		}
-		prefix := ""
-		switch {
-		case strings.HasPrefix(path, "semantics.color."):
-			prefix = "primitives.color."
-		case strings.HasPrefix(path, "semantics.radius."):
-			prefix = "primitives.radius."
-		case strings.HasPrefix(path, "semantics.space."):
-			prefix = "primitives.space."
-		default:
-			c.rulef("style-semantics", "%s: unsupported semantics group", path)
+		group := strings.Split(strings.TrimPrefix(path, "semantics."), ".")[0]
+		if group == "color" {
+			if strings.HasPrefix(target, "brand.") {
+				if !styleBrandVirtualRef(target) {
+					c.rulef("style-semantics", "%s: brand reference must be brand.<slot>.<virtual-stop>, got %q", path, target)
+				}
+				continue
+			}
+			if !strings.HasPrefix(target, "primitives.color.") {
+				c.rulef("style-semantics", "%s: must reference primitives.color.* or brand.*, got %q", path, target)
+			}
 			continue
 		}
-		if !strings.HasPrefix(target, prefix) {
-			c.rulef("style-semantics", "%s: must reference %s*, got %q", path, prefix, target)
+		expected := "primitives." + group + "."
+		if !strings.HasPrefix(target, expected) {
+			c.rulef("style-semantics", "%s: must reference %s*, got %q", path, expected, target)
 		}
 	}
 	for theme, overrides := range model.Overrides {
 		for path, alias := range overrides {
+			if model.BrandDerived(path) {
+				c.rulef("style-semantics", "themes.%s.semantics.%s: brand-derived role must use brand_stops, not a theme override", theme, path)
+				continue
+			}
 			target, ok := styles.Ref(alias)
 			if !ok || !strings.HasPrefix(target, "primitives.color.") {
-				c.rulef("style-semantics", "themes.%s.semanticss.%s: must reference primitives.color.*", theme, path)
+				c.rulef("style-semantics", "themes.%s.semantics.%s: must reference primitives.color.*", theme, path)
 			}
 		}
 	}
 }
 
-func (c *Checker) checkStyleBrandRoles(model *styles.Model) {
-	for path, value := range model.Values {
-		if !strings.HasPrefix(path, "brand_roles.") {
-			continue
-		}
-		target, ok := styles.Ref(value.Value)
-		if !ok {
-			c.rulef("style-brand", "%s: brand role must be an alias", path)
-			continue
-		}
-		if !strings.HasPrefix(target, "brand.") {
-			c.rulef("style-brand", "%s: must reference brand.*, got %q", path, target)
-		}
+// styleBrandVirtualRef 限制品牌引用为 brand.<slot>.<虚拟档位>，避免绕过主题换档直接钉死 ramp 档位。
+func styleBrandVirtualRef(target string) bool {
+	parts := strings.Split(target, ".")
+	if len(parts) != 3 {
+		return false
 	}
+	switch parts[1] {
+	case "primary", "secondary", "accent":
+	default:
+		return false
+	}
+	switch parts[2] {
+	case "on", "on-hover", "on-active", "soft", "soft_fg", "solid", "hover", "active", "border":
+		return true
+	}
+	return false
 }
 
 func (c *Checker) checkStyleBrand(model *styles.Model) {
@@ -1010,6 +1024,10 @@ func (c *Checker) checkStyleTargetSize(model *styles.Model, raw any) {
 	path, ok := styles.Ref(value)
 	if !ok {
 		c.rulef("style-a11y", "a11y.target_size: must be a value alias")
+		return
+	}
+	if !strings.HasPrefix(path, "semantics.") {
+		c.rulef("style-a11y", "a11y.target_size: must reference semantics.*, got %q", path)
 		return
 	}
 	typ, exists := model.ValueType(path)
@@ -1092,6 +1110,10 @@ func (c *Checker) checkStyleMotion(model *styles.Model, raw any) {
 		c.rulef("style-a11y", "a11y.motion.reduced_duration: must be a value alias")
 		return
 	}
+	if !strings.HasPrefix(path, "semantics.") {
+		c.rulef("style-a11y", "a11y.motion.reduced_duration: must reference semantics.*, got %q", path)
+		return
+	}
 	typ, exists := model.ValueType(path)
 	if !exists || typ != "duration" {
 		c.rulef("style-a11y", "a11y.motion.reduced_duration: %q must be a duration value", path)
@@ -1145,6 +1167,10 @@ func (c *Checker) checkStyleContrast(model *styles.Model, raw any) {
 		bgPath, bgOK := styles.Ref(node["background"])
 		if !fgOK || !bgOK {
 			c.rulef("style-contrast", "%s: foreground/background must be value aliases", where)
+			continue
+		}
+		if !strings.HasPrefix(fgPath, "semantics.color.") || !strings.HasPrefix(bgPath, "semantics.color.") {
+			c.rulef("style-contrast", "%s: foreground/background must reference semantics.color.*", where)
 			continue
 		}
 		fgType, fgExists := model.ValueType(fgPath)
@@ -1212,6 +1238,10 @@ func (c *Checker) styleDimensionOrColor(model *styles.Model, where string, raw a
 	path, ok := styles.Ref(value)
 	if !ok {
 		c.rulef("style-a11y", "%s: must be a value alias", where)
+		return ""
+	}
+	if !strings.HasPrefix(path, "semantics.") {
+		c.rulef("style-a11y", "%s: must reference semantics.*, got %q", where, path)
 		return ""
 	}
 	typ, exists := model.ValueType(path)
@@ -1477,17 +1507,17 @@ func (c *Checker) checkStyleRoleUsage(model *styles.Model) {
 		"semantics.color.text.default",
 		"primitives.font.family.sans",
 		"primitives.font.leading.normal",
-		"brand_roles.selection.bg",
-		"brand_roles.selection.fg",
-		"brand_roles.focus.ring",
+		"semantics.color.selection.bg",
+		"semantics.color.selection.fg",
+		"semantics.color.focus.ring",
 		"semantics.color.focus.ring-offset",
 		"primitives.focus.width",
 		"primitives.focus.offset",
 		"semantics.color.border.default",
 		"semantics.color.overlay.scrim",
-		"brand_roles.chart.1",
-		"brand_roles.chart.2",
-		"brand_roles.chart.3",
+		"semantics.color.chart.1",
+		"semantics.color.chart.2",
+		"semantics.color.chart.3",
 	}
 	closure := map[string]bool{}
 	var collect func(any)
@@ -1546,7 +1576,7 @@ func (c *Checker) checkStyleRoleUsage(model *styles.Model) {
 		collect(model.Values[path].Value)
 	}
 	for path, value := range model.Values {
-		isColorRole := strings.HasPrefix(path, "semantics.color.") || strings.HasPrefix(path, "brand_roles.")
+		isColorRole := strings.HasPrefix(path, "semantics.color.")
 		if value.Role && isColorRole && !closure[path] {
 			c.rulef("style-role-usage", "role value %q is not consumed by any recipe/control/render/text_style/a11y/theme", path)
 		}

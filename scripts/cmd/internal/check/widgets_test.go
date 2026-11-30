@@ -285,6 +285,16 @@ func TestWidgetPropSpecValidation(t *testing.T) {
 	}
 }
 
+func TestWidgetRegistryRejectsUnknownAccept(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `- { name: "*", description: "接受任意已注册 widget" }`, `- { name: missing, description: "不存在的 widget" }`, 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-widget-registry]") || !strings.Contains(errs, "accepts unknown widget missing") {
+		t.Fatalf("unknown accepts target not reported:\n%s", errs)
+	}
+}
+
 func TestWidgetRegistryOptionDescriptionRequired(t *testing.T) {
 	body := strings.Replace(widgetRegistryFixture, `- { name: body, description: "主体区域" }`, `- { name: body, description: "" }`, 1)
 	c := widgetTestRoot(t, body)

@@ -59,19 +59,21 @@ color.badge.accent.fg: "{brand.accent.soft_fg}"
 
 品牌只负责 ramp 与 `on` 策略，主题负责“这个明暗模式用哪一档”。
 
-### 4. semantics 与 brand_roles 分离
+### 4. 品牌角色收进 semantics
+
+`semantics` 是唯一公共值层；品牌角色不再单独分层，而是与固定角色同住 `semantics.color.*`。
 
 | 角色 | 来源 | 是否随品牌变化 |
 |---|---|---|
-| `action.primary.*` / `action.support.*` / `action.accent.*` / `action.ghost.*` | 品牌三色 | 是 |
-| `surface.selected` / `selection.*` | `brand.secondary` | 是 |
-| `color.badge.accent.*` | `brand.accent` | 是 |
-| `chart.1-3` | `brand.primary` / `secondary` / `accent` | 是 |
-| `surface.*` / `text.*` / `border.*` | `primitives.color.neutral` | 否 |
-| `feedback.success/warning/danger/info` | `primitives.color.green/amber/red/sky` | 否 |
-| `action.danger` | `primitives.color.red` | 否 |
-| `action.secondary` | `primitives.color.neutral` | 否 |
-| `chart.4-8` | `primitives.color.chart` | 否 |
+| `semantics.color.action.primary.*` / `action.support.*` / `action.accent.*` / `action.ghost.*` | 品牌三色 | 是 |
+| `semantics.color.surface.selected` / `selection.*` | `brand.secondary` | 是 |
+| `semantics.color.badge.accent.*` | `brand.accent` | 是 |
+| `semantics.color.chart.1-3` | `brand.primary` / `secondary` / `accent` | 是 |
+| `semantics.color.surface.*` / `text.*` / `border.*` | `primitives.color.neutral` | 否 |
+| `semantics.color.feedback.success/warning/danger/info` | `primitives.color.green/amber/red/sky` | 否 |
+| `semantics.color.action.danger` | `primitives.color.red` | 否 |
+| `semantics.color.action.secondary` | `primitives.color.neutral` | 否 |
+| `semantics.color.chart.4-8` | `primitives.color.chart` | 否 |
 
 品牌辅色（secondary）不等于次要按钮（secondary button）。次要按钮保持中性，避免“取消/返回”被染成品牌色；品牌辅色通过 `button--support` 显式使用，点缀色通过 `button--accent` / `badge--accent` 使用。
 
@@ -79,7 +81,7 @@ color.badge.accent.fg: "{brand.accent.soft_fg}"
 
 `primary` / `secondary` / `accent` 各是 11 档 ramp，不是单个颜色；`on` 也扩展为 `on` / `on-hover` / `on-active`，分别对应当前状态的 solid / hover / active 背景。
 
-品牌层新增的派生角色：
+收进 `semantics.color` 的品牌角色：
 
 - `action.primary` / `action.support` / `action.accent` / `action.ghost`
 - `text.link` / `border.focus` / `focus.ring`
@@ -94,7 +96,7 @@ color.badge.accent.fg: "{brand.accent.soft_fg}"
 - 每个品牌三组 50-950 全档位，`on` 只能 `auto|white|black`。
 - 每个主题声明完整 `brand_stops`；档位必须存在于每个品牌。
 - `on` 与当前主题 `solid` 的对比度必须 ≥ 4.5；所有主题×品牌的全组合都参与对比度闸门。
-- `theme.css` 输出 `--brand-<slot>-<stop>`、`--brand-<slot>-on`、`[data-brand]` 覆盖块与主题×品牌组合块；角色引用 `var(--brand-primary-600)`，不预解析成十六进制。
+- `theme.css` 输出 `--brand-<slot>-<stop>`、`--brand-<slot>-on`、虚拟档位 `--brand-<slot>-solid|soft|...`、`[data-brand]` 覆盖块与主题×品牌组合块；`semantics` 品牌角色引用虚拟档位，不预解析成十六进制。
 - `design-system.json` 输出 brands、`brand_stops` 与每个主题×品牌的解析值。
 - 预览提供品牌下拉框。
 

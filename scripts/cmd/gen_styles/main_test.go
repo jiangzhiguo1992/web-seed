@@ -197,12 +197,15 @@ func TestThemeJSONSections(t *testing.T) {
 	if _, ok := dark["brands"].(map[string]any); !ok {
 		t.Errorf("themes.dark.brands is missing")
 	}
-	if _, ok := payload["brand_roles"].(map[string]any); !ok {
-		t.Errorf("brand_roles is missing")
+	if _, ok := payload["brand_roles"]; ok {
+		t.Errorf("brand_roles must be merged into semantics")
 	}
 	semantics, ok := payload["semantics"].(map[string]any)
 	if !ok || semantics["semantics.radius.card"] == nil || semantics["semantics.space.card"] == nil {
 		t.Errorf("semantics radius/space is missing")
+	}
+	if semantics["semantics.color.action.primary.bg"] == nil || semantics["semantics.color.chart.1"] == nil {
+		t.Errorf("semantics color brand roles are missing")
 	}
 	mapping, ok := payload["field_mapping"].(map[string]any)
 	if !ok || mapping["text"] != "commons.controls.input" {

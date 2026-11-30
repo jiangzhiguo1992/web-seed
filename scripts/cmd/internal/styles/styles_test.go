@@ -68,16 +68,21 @@ func TestParseDurationMS(t *testing.T) {
 
 func TestCSSVarNamespaces(t *testing.T) {
 	cases := map[string]string{
-		"semantics.color.text.default":      "--color-text-default",
-		"brand_roles.action.primary.bg":     "--color-action-primary-bg",
-		"primitives.color.neutral.0":        "--primitive-color-neutral-0",
-		"brand.primary.600":                 "--brand-primary-600",
-		"primitives.ratio.video":            "--ratio-video",
-		"primitives.space.2":                "--spacing-2",
-		"primitives.radius.card":            "--radius-card",
-		"primitives.motion.easing.standard": "--ease-standard",
-		"primitives.breakpoint.2xl":         "--breakpoint-2xl",
-		"custom.group":                      "--custom-group",
+		"semantics.color.text.default":        "--color-text-default",
+		"semantics.color.action.primary.bg":   "--color-action-primary-bg",
+		"semantics.space.2":                   "--spacing-2",
+		"semantics.radius.card":               "--radius-card",
+		"semantics.motion.easing.standard":    "--ease-standard",
+		"semantics.breakpoint.2xl":            "--breakpoint-2xl",
+		"semantics.ratio.video":               "--ratio-video",
+		"primitives.color.neutral.0":          "--primitive-color-neutral-0",
+		"primitives.space.2":                  "--primitive-space-2",
+		"primitives.radius.lg":                "--primitive-radius-lg",
+		"primitives.motion.breakpoint.unused": "--primitive-motion-breakpoint-unused",
+		"primitives.ratio.video":              "--primitive-ratio-video",
+		"primitives.breakpoint.2xl":           "--primitive-breakpoint-2xl",
+		"brand.primary.600":                   "--brand-primary-600",
+		"custom.group":                        "--custom-group",
 	}
 	for path, want := range cases {
 		if got := CSSVar(path); got != want {
@@ -292,12 +297,12 @@ func TestRealContractResolvesBrands(t *testing.T) {
 	cases := []struct {
 		path, theme, brand, want string
 	}{
-		{"brand_roles.text.link", "light", "teal", "#115e59"},
-		{"brand_roles.action.primary.bg", "dark", "purple", "#c084fc"},
-		{"brand_roles.surface.selected", "light", "orange", "#eff6ff"},
-		{"brand_roles.badge.accent.fg", "light", "blue", "#9a3412"},
-		{"brand_roles.action.primary.bg", "light", "green", "#047857"},
-		{"brand_roles.action.primary.fg-hover", "light", "blue", "#ffffff"},
+		{"semantics.color.text.link", "light", "teal", "#115e59"},
+		{"semantics.color.action.primary.bg", "dark", "purple", "#c084fc"},
+		{"semantics.color.surface.selected", "light", "orange", "#eff6ff"},
+		{"semantics.color.badge.accent.fg", "light", "blue", "#9a3412"},
+		{"semantics.color.action.primary.bg", "light", "green", "#047857"},
+		{"semantics.color.action.primary.fg-hover", "light", "blue", "#ffffff"},
 		{"brand.primary.on", "light", "blue", "#ffffff"},
 		{"brand.primary.on", "dark", "blue", "#020617"},
 	}

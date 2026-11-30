@@ -3,6 +3,7 @@
 // 契约层负责基础值 / 换色方案 / 属性词汇 / recipe / 对比度；本工具负责实现层不绕过契约：
 //   - 禁止十六进制、rgb()/hsl() 字面量；
 //   - 禁止任意 Tailwind 值（bg-[#fff]、w-[13px]、text-[var(--x)] 等）；
+//   - 只允许引用 semantics 层变量；--primitive-* / --brand-* 是内部层，禁止出现在 apps/web 源码；
 //   - 允许 data-[state=open] / aria-[...] 这类行为变体。
 //
 // 用法（在 scripts/cmd 下）：
@@ -97,6 +98,9 @@ func loadAllowedVars(root string) (map[string]bool, error) {
 	}
 	out := map[string]bool{}
 	for path := range model.Values {
+		if !strings.HasPrefix(path, "semantics.") {
+			continue
+		}
 		out[styles.CSSVar(path)] = true
 	}
 	return out, nil
@@ -178,8 +182,8 @@ func scanFile(rel, path, raw string, allowedVars map[string]bool) []Issue {
 	}
 	for _, match := range cssVarRe.FindAllStringSubmatchIndex(src, -1) {
 		name := src[match[2]:match[3]]
-		if strings.HasPrefix(name, "--palette-") || strings.HasPrefix(name, "--accent-") {
-			add(match[0], fmt.Sprintf("raw color variable %q is not allowed in app code; use a color-role --color-* variable", name))
+		if strings.HasPrefix(name, "--primitive-") || strings.HasPrefix(name, "--brand-") {
+			add(match[0], fmt.Sprintf("internal layer variable %q is not allowed in app code; use a semantics token or recipe class", name))
 			continue
 		}
 		if allowedVars != nil && !allowedVars[name] {

@@ -129,7 +129,7 @@ checker 校验：
   - `commons.controls.*` → `.ui-*`
   - `commons.renders.*` → `.ui-render-*`
   - `commons.texts.*` → `.ui-text-*`
-- `design-system.json` 输出 `primitives`、`semantics`、`brands`、`brand_roles`、`themes`（每个主题×品牌的解析值）、`widgets`（分组）、`commons` 与派生的 `field_mapping`。
+- `design-system.json` 输出 `primitives`、`semantics`（含品牌角色）、`brands`、`themes`（每个主题×品牌的解析值）、`widgets`（分组）、`commons` 与派生的 `field_mapping`。
 - 仓内只有 `apps/web/admin/src/style.css` 导入 `theme.css`；`design-system.json` 没有仓内消费者，结构变化不影响仓内构建。
 
 ## 备选评审

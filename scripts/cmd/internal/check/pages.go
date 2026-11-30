@@ -545,6 +545,16 @@ func (c *Checker) loadWidgetRegistry() {
 		c.widgetMembers[group.Name] = groupMembers
 	}
 	c.widgetGroup = widgetGroup
+	for name, w := range c.widgetRegistry {
+		for _, accept := range w.Accepts {
+			if accept.Name == "*" {
+				continue
+			}
+			if _, ok := c.widgetRegistry[accept.Name]; !ok {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s accepts unknown widget %s", name, accept.Name)
+			}
+		}
+	}
 	for _, name := range widgetGroupOrder {
 		if !seenGroups[name] {
 			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: missing group %s", name)

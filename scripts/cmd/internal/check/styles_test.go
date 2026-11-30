@@ -129,12 +129,43 @@ func TestCheckStylesUnknownTokenAlias(t *testing.T) {
 	}
 }
 
-func TestCheckStylesSemanticRejectsBrandReference(t *testing.T) {
+func TestCheckStylesRecipeRejectsPrimitiveReference(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `canvas: { $value: "{primitives.color.neutral.50}" }`, `canvas: { $value: "{brand.primary.600}" }`)
+	old := "        min-height: \"{semantics.size.full}\"\n        background: \"{semantics.color.surface.canvas}\""
+	newBody := "        min-height: \"{semantics.size.full}\"\n        background: \"{primitives.color.neutral.50}\""
+	mutateStyles(t, root, body, old, newBody)
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-semantics]") || !strings.Contains(errs, "primitives.color") {
-		t.Fatalf("semantic brand reference not reported:\n%s", errs)
+	if !strings.Contains(errs, "[style-ref]") || !strings.Contains(errs, "recipe values must reference semantics.*") {
+		t.Fatalf("primitive recipe reference not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStylesSemanticsRejectsForeignReference(t *testing.T) {
+	root, body := styleTestRoot(t)
+	mutateStyles(t, root, body, `inline: { $value: "{primitives.space.2}" }`, `inline: { $value: "{semantics.space.2}" }`)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-semantics]") || !strings.Contains(errs, "primitives.space") {
+		t.Fatalf("semantics non-primitive reference not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStylesBrandReferenceMustUseVirtualStop(t *testing.T) {
+	root, body := styleTestRoot(t)
+	mutateStyles(t, root, body, `        fg: { $value: "{brand.primary.on}" }`, `        fg: { $value: "{brand.primary.600}" }`)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-semantics]") || !strings.Contains(errs, "brand.<slot>.<virtual-stop>") {
+		t.Fatalf("concrete brand ramp reference not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStylesThemeRejectsBrandOverride(t *testing.T) {
+	root, body := styleTestRoot(t)
+	mutateStyles(t, root, body,
+		`      semantics.color.surface.raised: "{primitives.color.neutral.800}"`,
+		`      semantics.color.action.primary.bg: "{primitives.color.neutral.800}"`)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-semantics]") || !strings.Contains(errs, "brand-derived role must use brand_stops") {
+		t.Fatalf("brand theme override not reported:\n%s", errs)
 	}
 }
 
@@ -180,7 +211,7 @@ func TestCheckStylesContrastGate(t *testing.T) {
 
 func TestCheckStylesTargetSizeGate(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `target_size: "{primitives.size.target.min}"`, `target_size: "{primitives.space.2}"`)
+	mutateStyles(t, root, body, `target_size: "{semantics.size.target.min}"`, `target_size: "{semantics.space.2}"`)
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-a11y]") || !strings.Contains(errs, "24px") {
 		t.Fatalf("target size failure not reported:\n%s", errs)
@@ -262,7 +293,7 @@ func TestStyleRoleUsageIgnoresThemeOverrides(t *testing.T) {
 
 func TestStyleRoleUsageReportsUnusedValue(t *testing.T) {
 	root, body := styleTestRoot(t)
-	old := "  color:\n    $type: color\n    $description: \"语义颜色角色；配方与生成器消费这一层。\"\n"
+	old := "  color:\n    $type: color\n    $description: \"语义颜色角色；固定角色引用 primitives.color.*，品牌角色引用 brand.<槽位>.*。配方与生成器只消费这一层。\"\n"
 	if strings.Count(body, old) != 1 {
 		t.Fatalf("role fixture appears %d times, want 1", strings.Count(body, old))
 	}

@@ -154,16 +154,16 @@ func TestScanFileRejectsUndeclaredVar(t *testing.T) {
 	t.Fatalf("unexpected issues: %+v", issues)
 }
 
-func TestScanFileRejectsPaletteVar(t *testing.T) {
-	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--palette-brand-600)' }"></div>`, map[string]bool{"--palette-brand-600": true})
-	if len(issues) != 1 || !strings.Contains(issues[0].Message, "raw color variable") {
+func TestScanFileRejectsPrimitiveVar(t *testing.T) {
+	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--primitive-color-neutral-0)' }"></div>`, map[string]bool{"--primitive-color-neutral-0": true})
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "internal layer variable") {
 		t.Fatalf("issues = %+v", issues)
 	}
 }
 
-func TestScanFileRejectsAccentVar(t *testing.T) {
-	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--accent-600)' }"></div>`, map[string]bool{"--accent-600": true})
-	if len(issues) != 1 || !strings.Contains(issues[0].Message, "raw color variable") {
+func TestScanFileRejectsBrandVar(t *testing.T) {
+	issues := scanFile("a.vue", "a.vue", `<div :style="{ color: 'var(--brand-primary-600)' }"></div>`, map[string]bool{"--brand-primary-600": true})
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "internal layer variable") {
 		t.Fatalf("issues = %+v", issues)
 	}
 }

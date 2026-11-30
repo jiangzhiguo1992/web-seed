@@ -1,5 +1,6 @@
 # 前端 Widget 注册表：pages.ui 只能引用这里声明的 widget、事件、变体与插槽。
 # 颜色、字体、间距等全局样式只在 _meta/_styles.yaml 与 variants 中表达；页面不得声明样式。
+# 引用边界：本文件与页面契约只引用 widgets / commons；不得引用 primitives、brands 或 themes。
 #
 # 分组以 groups 的顺序为准，widget 不再单独写 category。
 # 页面模板是页面级组合约束，登记在 templates，由 feature.pages.template 引用。

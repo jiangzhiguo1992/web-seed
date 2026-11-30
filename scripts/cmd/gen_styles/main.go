@@ -249,7 +249,7 @@ func asMap(v any) (map[string]any, bool) {
 
 func themeCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
-	b.WriteString("/* 生成物：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成，禁止手改。 */\n\n")
+	b.WriteString("/* 生成物：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成，禁止手改。\n   引用边界：外部实现只允许使用 semantics 变量（--color-* / --spacing-* 等）与 ui-* 配方类；\n   --primitive-* 与 --brand-* 是内部变量，禁止在 apps/web 源码直接引用。 */\n\n")
 	b.WriteString(variablesCSS(m, sel, true))
 	b.WriteString(baseCSS(m.ColorSchemes[m.DefaultTheme]))
 	b.WriteString(componentCSS(m, sel))
@@ -684,11 +684,11 @@ func renderResponsive(b *strings.Builder, selector string, raw any, m *styles.Mo
 		if !ok {
 			continue
 		}
-		value, ok := m.Values["primitives.breakpoint."+breakpoint]
-		if !ok {
+		value, err := m.Resolve("semantics.breakpoint."+breakpoint, "")
+		if err != nil {
 			continue
 		}
-		fmt.Fprintf(b, "  @media (min-width: %s) {\n", styles.CSSValue(value.Value))
+		fmt.Fprintf(b, "  @media (min-width: %s) {\n", styles.CSSValue(value))
 		var rule strings.Builder
 		renderRule(&rule, selector, m, props)
 		for _, line := range strings.Split(strings.TrimSuffix(rule.String(), "\n"), "\n") {
@@ -761,25 +761,20 @@ func themeJSON(m *styles.Model, sel *selection) string {
 	}
 	primitives := map[string]any{}
 	semantics := map[string]any{}
-	brandRoles := map[string]any{}
 	for _, path := range sortedPaths(m) {
 		if !sel.value(path) {
 			continue
 		}
 		value := m.Values[path]
 		entry := map[string]any{"type": value.Type, "value": value.Value}
-		switch {
-		case strings.HasPrefix(path, "semantics."):
+		if strings.HasPrefix(path, "semantics.") {
 			semantics[path] = entry
-		case strings.HasPrefix(path, "brand_roles."):
-			brandRoles[path] = entry
-		default:
-			primitives[path] = entry
+			continue
 		}
+		primitives[path] = entry
 	}
 	payload["primitives"] = primitives
 	payload["semantics"] = semantics
-	payload["brand_roles"] = brandRoles
 	brands := map[string]any{"default": m.DefaultBrand}
 	for _, name := range m.BrandNames {
 		brands[name] = map[string]any{
@@ -798,7 +793,7 @@ func themeJSON(m *styles.Model, sel *selection) string {
 		for _, brand := range m.BrandNames {
 			values := map[string]string{}
 			for _, path := range sortedPaths(m) {
-				if (!strings.HasPrefix(path, "semantics.color.") && !strings.HasPrefix(path, "brand_roles.")) || !sel.value(path) {
+				if !strings.HasPrefix(path, "semantics.color.") || !sel.value(path) {
 					continue
 				}
 				color, err := m.ColorFor(path, theme, brand)
@@ -860,7 +855,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		fmt.Fprintf(&b, "| `%s` | `%s` | `%s` |\n", path, value.Type, mdEscape(styles.CSSValueForType(value.Type, value.Value)))
 	}
 	b.WriteString("\n## 2. 品牌配色方案（brands）\n\n")
-	b.WriteString("每个品牌提供 primary/secondary/accent 三组 50-950 档位；品牌角色通过 `{brand.<槽位>.<档位>}` 引用，运行时设置 `data-brand` 即可整体换色。`on` / `on-hover` / `on-active` 表示叠加在 solid/hover/active 背景上的文字色。\n\n")
+	b.WriteString("每个品牌提供 primary/secondary/accent 三组 50-950 档位与 `on` 策略；只有 `semantics.color.*` 可以引用 `brand.<槽位>.<档位>`，运行时设置 `data-brand` 即可整体换色。`on` / `on-hover` / `on-active` 表示叠加在 solid/hover/active 背景上的文字色。\n\n")
 	b.WriteString("| 品牌 | 槽位 | on |")
 	for _, stop := range styles.BrandRampStops {
 		b.WriteString(" " + stop + " |")
@@ -888,7 +883,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 			b.WriteString("\n")
 		}
 	}
-	b.WriteString("\n## 3. 语义与品牌角色（按主题，默认品牌 `" + m.DefaultBrand + "`）\n\n")
+	b.WriteString("\n## 3. 语义值（按主题，默认品牌 `" + m.DefaultBrand + "`）\n\n")
 	b.WriteString("| 路径 | 类型 |")
 	for _, theme := range themes {
 		b.WriteString(" " + theme + " |")
@@ -1220,7 +1215,7 @@ func previewHTML(m *styles.Model, sel *selection) string {
 		if !value.Role || strings.HasSuffix(path, "transparent") {
 			continue
 		}
-		label := strings.TrimPrefix(strings.TrimPrefix(path, "semantics.color."), "brand_roles.")
+		label := strings.TrimPrefix(path, "semantics.color.")
 		fmt.Fprintf(&b, "<div class=\"swatch\"><span class=\"swatch-chip\" style=\"background: var(%s)\"></span><code>%s</code></div>\n", styles.CSSVar(path), htmlEscape(label))
 	}
 	b.WriteString("</div></section>\n")

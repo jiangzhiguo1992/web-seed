@@ -15,9 +15,9 @@
 | 邮箱认证 | auth_email | 账号绑定的邮箱记录，拆分为 username/domain/entity/tld | mail |
 | 认证令牌 | token | JWT：access/refresh 都是 JWT；token 表只存哈希用于吊销/轮换/审计，不存原文 | 旧的登录态方案（当前不保存服务端认证状态） |
 | 基础值 | primitives | 样式契约中唯一允许字面量色值与尺度的层：色板、字号、间距、尺寸、圆角、边框、阴影、动效、断点、宽高比、层级 | 在 `_styles.yaml` 之外重复定义基础值 |
-| 语义颜色 | semantics | 非品牌颜色角色（surface/text/border/action.secondary/feedback 等）；值只能引用 `primitives.color.*` | 把品牌色写进 semantics |
+| 语义值 | semantics | 唯一公共值层：基础尺度别名 + 颜色角色；固定色引用 `primitives.color.*`，品牌角色引用 `brand.*` | recipe 绕过 semantics 直接引用 primitives/brands |
 | 品牌配色 | brand | 每个品牌提供 primary/secondary/accent 三组 50-950 档位与 `on` / `on-hover` / `on-active` 策略；颜色角色用 `{brand.*}` 引用，运行时设置 `data-brand` | 把品牌色写死为单一色板 |
-| 颜色角色 | color role | 配方可消费的颜色层：`semantics.color.*`（非品牌）与 `brand_roles.*`（品牌派生） | recipe 直接引用 `primitives.color.*` 或 `brand.*` |
+| 颜色角色 | color role | 配方可消费的颜色层：`semantics.color.*`，含固定角色与 `brand.*` 派生的品牌角色 | recipe 直接引用 `primitives.*` 或 `brand.*` |
 | 配方属性词汇 | vocabularies | 配方允许的属性、CSS 落点、封闭取值与状态选择器；checker 与生成器只接受这里声明的键 | 在 checker/生成器里维护第二份属性白名单 |
 | 验证体 | verification body | 一次性验证凭证与短信/邮件消息快照，含验证码哈希、认证绑定 ID、状态与尝试次数 | verify、verifyBody、code（作为实体名） |
 | 验证动作 | verification action | 校验请求的追加日志，含结果、IP、设备、地点与提交内容哈希 | attempt（仅表示校验） |
