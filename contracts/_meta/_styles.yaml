@@ -218,7 +218,6 @@ primitives:
       green:
         "400": { $value: "#4ade80" }
         "600": { $value: "#16a34a" }
-
   font:
     $description: "字体族与排版尺度。"
     family:
@@ -259,7 +258,6 @@ primitives:
       tight: { $value: "-0.025em" }
       normal: { $value: "0em" }
       wide: { $value: "0.025em" }
-
   space:
     $type: dimension
     $description: "间距尺度；同时用于 padding、gap 与堆叠间隔。"
@@ -277,7 +275,6 @@ primitives:
     "16": { $value: "4rem" }
     "20": { $value: "5rem" }
     "24": { $value: "6rem" }
-
   size:
     $type: dimension
     $description: "控件、容器与骨架尺寸。"
@@ -338,7 +335,6 @@ primitives:
       $description: "开关尺寸；thumb 为滑块边长，travel 为选中态行程。"
       thumb: { $value: "1.25rem" }
       travel: { $value: "0.75rem" }
-
   radius:
     $type: dimension
     $description: "圆角尺度与语义圆角。"
@@ -357,7 +353,6 @@ primitives:
     video: { $value: "16 / 9" }
     photo: { $value: "4 / 3" }
     wide: { $value: "21 / 9" }
-
   border:
     $description: "边框宽度与线型。"
     width:
@@ -372,7 +367,6 @@ primitives:
       $description: "线型；只允许 CSS 标准值。"
       solid: { $value: "solid" }
       dashed: { $value: "dashed" }
-
   shadow:
     $type: shadow
     $description: "高度层级；阴影不随主题变化，暗色下由表面色对比承担层级。"
@@ -381,7 +375,6 @@ primitives:
     md: { $value: "0 4px 6px -1px rgb(0 0 0 / 0.10), 0 2px 4px -2px rgb(0 0 0 / 0.10)" }
     lg: { $value: "0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)" }
     xl: { $value: "0 20px 25px -5px rgb(0 0 0 / 0.10), 0 8px 10px -6px rgb(0 0 0 / 0.10)" }
-
   motion:
     $description: "动效时长与缓动；必须支持 reduced-motion 降级。"
     duration:
@@ -401,7 +394,6 @@ primitives:
       decelerate: { $value: [0, 0, 0.2, 1] }
       accelerate: { $value: [0.4, 0, 1, 1] }
       linear: { $value: [0, 0, 1, 1] }
-
   breakpoint:
     $type: dimension
     $description: "响应式断点（min-width）。"
@@ -410,7 +402,6 @@ primitives:
     lg: { $value: "1024px" }
     xl: { $value: "1280px" }
     "2xl": { $value: "1536px" }
-
   z:
     $type: number
     $description: "层级；只允许使用这里的层，禁止页面随手写 9999。"
@@ -422,7 +413,6 @@ primitives:
     popover: { $value: 1400 }
     toast: { $value: 1500 }
     tooltip: { $value: 1600 }
-
   opacity:
     $type: number
     $description: "透明度语义值。"
@@ -431,7 +421,6 @@ primitives:
     overlay: { $value: 0.5 }
     ghost: { $value: 0.4 }
     loading: { $value: 0.6 }
-
   focus:
     $type: dimension
     $description: "焦点环尺寸；由 semantics.focus.* 引用，与 semantics.color.focus.ring 配套。"
@@ -3561,7 +3550,6 @@ commons:
       line-height: "{semantics.font.leading.snug}"
       font-weight: "{semantics.font.weight.medium}"
       letter-spacing: "{semantics.font.tracking.normal}"
-
   controls:
     $description: "通用输入控件配方；applies_to 把 ui.fields[].widget 映射到该控件。"
     input:
@@ -3909,7 +3897,6 @@ commons:
         invalid:
           $description: "upload 控件的 invalid 态。"
           border-color: "{semantics.color.border.danger}"
-
   renders:
     $description: "通用字段展示配方；由 ui.fields[].render 引用。"
     text:
