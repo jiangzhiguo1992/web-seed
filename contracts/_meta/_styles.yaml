@@ -427,376 +427,6 @@ primitives:
     width: { $value: "2px" }
     offset: { $value: "2px" }
 
-semantics:
-  $description: "唯一公共值层；可引用 primitives.* 与 brand.*。scale 组是 primitives 同名尺度的公共别名；color 组是语义颜色角色（固定角色引用 primitives.color.*，以 themes.default 为基线、其他主题在解析时覆盖；品牌角色引用 brand.<槽位>.*，由 themes.brand_stops 换档）。"
-  radius:
-    $type: dimension
-    $description: "圆角公共别名与组件圆角语义；只引用 primitives.radius.*。"
-    none: { $value: "{primitives.radius.none}" }
-    xs: { $value: "{primitives.radius.xs}" }
-    sm: { $value: "{primitives.radius.sm}" }
-    md: { $value: "{primitives.radius.md}" }
-    lg: { $value: "{primitives.radius.lg}" }
-    xl: { $value: "{primitives.radius.xl}" }
-    "2xl": { $value: "{primitives.radius.2xl}" }
-    full: { $value: "{primitives.radius.full}" }
-    control: { $value: "{primitives.radius.lg}" }
-    input: { $value: "{primitives.radius.lg}" }
-    card: { $value: "{primitives.radius.xl}" }
-    dialog: { $value: "{primitives.radius.2xl}" }
-    badge: { $value: "{primitives.radius.full}" }
-  space:
-    $type: dimension
-    $description: "间距公共别名与页面/区块间距语义；只引用 primitives.space.*。"
-    "0": { $value: "{primitives.space.0}" }
-    "1": { $value: "{primitives.space.1}" }
-    "1-5": { $value: "{primitives.space.1-5}" }
-    "2": { $value: "{primitives.space.2}" }
-    "3": { $value: "{primitives.space.3}" }
-    "4": { $value: "{primitives.space.4}" }
-    "5": { $value: "{primitives.space.5}" }
-    "6": { $value: "{primitives.space.6}" }
-    "8": { $value: "{primitives.space.8}" }
-    "10": { $value: "{primitives.space.10}" }
-    "12": { $value: "{primitives.space.12}" }
-    "16": { $value: "{primitives.space.16}" }
-    "20": { $value: "{primitives.space.20}" }
-    "24": { $value: "{primitives.space.24}" }
-    page-x: { $value: "{primitives.space.6}" }
-    page-y: { $value: "{primitives.space.6}" }
-    section: { $value: "{primitives.space.8}" }
-    card: { $value: "{primitives.space.4}" }
-    form-gap: { $value: "{primitives.space.4}" }
-    field-gap: { $value: "{primitives.space.1-5}" }
-    inline: { $value: "{primitives.space.2}" }
-    stack-sm: { $value: "{primitives.space.2}" }
-    stack-md: { $value: "{primitives.space.4}" }
-  font:
-    $description: "排版公共别名；只引用 primitives.font.*。"
-    family:
-      $type: fontFamily
-      $description: "字体族；sans 用于界面，mono 用于代码。"
-      sans: { $value: "{primitives.font.family.sans}" }
-      mono: { $value: "{primitives.font.family.mono}" }
-    size:
-      $type: dimension
-      $description: "字号刻度。"
-      xs: { $value: "{primitives.font.size.xs}" }
-      sm: { $value: "{primitives.font.size.sm}" }
-      base: { $value: "{primitives.font.size.base}" }
-      lg: { $value: "{primitives.font.size.lg}" }
-      xl: { $value: "{primitives.font.size.xl}" }
-      "2xl": { $value: "{primitives.font.size.2xl}" }
-      "3xl": { $value: "{primitives.font.size.3xl}" }
-      "4xl": { $value: "{primitives.font.size.4xl}" }
-      "5xl": { $value: "{primitives.font.size.5xl}" }
-    weight:
-      $type: fontWeight
-      $description: "字重。"
-      regular: { $value: "{primitives.font.weight.regular}" }
-      medium: { $value: "{primitives.font.weight.medium}" }
-      semibold: { $value: "{primitives.font.weight.semibold}" }
-      bold: { $value: "{primitives.font.weight.bold}" }
-    leading:
-      $description: "行高倍数。"
-      none: { $type: number, $value: "{primitives.font.leading.none}" }
-      tight: { $type: number, $value: "{primitives.font.leading.tight}" }
-      snug: { $type: number, $value: "{primitives.font.leading.snug}" }
-      normal: { $type: number, $value: "{primitives.font.leading.normal}" }
-      relaxed: { $type: number, $value: "{primitives.font.leading.relaxed}" }
-      loose: { $type: number, $value: "{primitives.font.leading.loose}" }
-    tracking:
-      $type: dimension
-      $description: "字距。"
-      tight: { $value: "{primitives.font.tracking.tight}" }
-      normal: { $value: "{primitives.font.tracking.normal}" }
-      wide: { $value: "{primitives.font.tracking.wide}" }
-  size:
-    $type: dimension
-    $description: "控件、容器、图标、头像、行高与骨架尺寸的公共别名；只引用 primitives.size.*。"
-    full: { $value: "{primitives.size.full}" }
-    control:
-      $description: "控件高度档位；按钮与输入框共用。"
-      xs: { $value: "{primitives.size.control.xs}" }
-      sm: { $value: "{primitives.size.control.sm}" }
-      md: { $value: "{primitives.size.control.md}" }
-      lg: { $value: "{primitives.size.control.lg}" }
-      xl: { $value: "{primitives.size.control.xl}" }
-    target:
-      $description: "最小点击目标。"
-      min: { $value: "{primitives.size.target.min}" }
-    container:
-      $description: "容器宽度；表单、对话框、toast、页面。"
-      form: { $value: "{primitives.size.container.form}" }
-      toast: { $value: "{primitives.size.container.toast}" }
-      dialog: { $value: "{primitives.size.container.dialog}" }
-      page: { $value: "{primitives.size.container.page}" }
-      wide: { $value: "{primitives.size.container.wide}" }
-    measure: { $value: "{primitives.size.measure}" }
-    grid:
-      $description: "网格最小列宽。"
-      min: { $value: "{primitives.size.grid.min}" }
-    chart:
-      height: { $value: "{primitives.size.chart.height}" }
-    sidebar: { $value: "{primitives.size.sidebar}" }
-    topbar: { $value: "{primitives.size.topbar}" }
-    icon:
-      $description: "图标尺寸。"
-      sm: { $value: "{primitives.size.icon.sm}" }
-      md: { $value: "{primitives.size.icon.md}" }
-      lg: { $value: "{primitives.size.icon.lg}" }
-    avatar:
-      $description: "头像尺寸。"
-      sm: { $value: "{primitives.size.avatar.sm}" }
-      md: { $value: "{primitives.size.avatar.md}" }
-      lg: { $value: "{primitives.size.avatar.lg}" }
-    row:
-      $description: "表格行高。"
-      sm: { $value: "{primitives.size.row.sm}" }
-      md: { $value: "{primitives.size.row.md}" }
-      lg: { $value: "{primitives.size.row.lg}" }
-    textarea:
-      $description: "多行输入最小高度。"
-      min: { $value: "{primitives.size.textarea.min}" }
-    skeleton:
-      $description: "骨架屏尺寸。"
-      button: { $value: "{primitives.size.skeleton.button}" }
-      row: { $value: "{primitives.size.skeleton.row}" }
-      block: { $value: "{primitives.size.skeleton.block}" }
-    select:
-      $description: "下拉弹层尺寸。"
-      min-width: { $value: "{primitives.size.select.min-width}" }
-      max-height: { $value: "{primitives.size.select.max-height}" }
-    switch:
-      $description: "开关尺寸。"
-      thumb: { $value: "{primitives.size.switch.thumb}" }
-      travel: { $value: "{primitives.size.switch.travel}" }
-  ratio:
-    $type: ratio
-    $description: "宽高比公共别名；只引用 primitives.ratio.*。"
-    square: { $value: "{primitives.ratio.square}" }
-    video: { $value: "{primitives.ratio.video}" }
-    photo: { $value: "{primitives.ratio.photo}" }
-    wide: { $value: "{primitives.ratio.wide}" }
-  border:
-    $description: "边框宽度与线型的公共别名；只引用 primitives.border.*。"
-    width:
-      $type: dimension
-      $description: "边框宽度档位。"
-      "0": { $value: "{primitives.border.width.0}" }
-      "1": { $value: "{primitives.border.width.1}" }
-      "2": { $value: "{primitives.border.width.2}" }
-      "4": { $value: "{primitives.border.width.4}" }
-    style:
-      $type: strokeStyle
-      $description: "线型。"
-      solid: { $value: "{primitives.border.style.solid}" }
-      dashed: { $value: "{primitives.border.style.dashed}" }
-  shadow:
-    $type: shadow
-    $description: "高度层级公共别名；只引用 primitives.shadow.*。"
-    xs: { $value: "{primitives.shadow.xs}" }
-    sm: { $value: "{primitives.shadow.sm}" }
-    md: { $value: "{primitives.shadow.md}" }
-    lg: { $value: "{primitives.shadow.lg}" }
-    xl: { $value: "{primitives.shadow.xl}" }
-  motion:
-    $description: "动效公共别名；只引用 primitives.motion.*。"
-    duration:
-      $type: duration
-      $description: "动效时长档位。"
-      instant: { $value: "{primitives.motion.duration.instant}" }
-      fast: { $value: "{primitives.motion.duration.fast}" }
-      base: { $value: "{primitives.motion.duration.base}" }
-      moderate: { $value: "{primitives.motion.duration.moderate}" }
-      slow: { $value: "{primitives.motion.duration.slow}" }
-      slower: { $value: "{primitives.motion.duration.slower}" }
-    easing:
-      $type: cubicBezier
-      $description: "缓动曲线。"
-      standard: { $value: "{primitives.motion.easing.standard}" }
-      emphasized: { $value: "{primitives.motion.easing.emphasized}" }
-      decelerate: { $value: "{primitives.motion.easing.decelerate}" }
-      accelerate: { $value: "{primitives.motion.easing.accelerate}" }
-      linear: { $value: "{primitives.motion.easing.linear}" }
-  breakpoint:
-    $type: dimension
-    $description: "响应式断点公共别名；只引用 primitives.breakpoint.*。"
-    sm: { $value: "{primitives.breakpoint.sm}" }
-    md: { $value: "{primitives.breakpoint.md}" }
-    lg: { $value: "{primitives.breakpoint.lg}" }
-    xl: { $value: "{primitives.breakpoint.xl}" }
-    "2xl": { $value: "{primitives.breakpoint.2xl}" }
-  z:
-    $type: number
-    $description: "层级公共别名；只引用 primitives.z.*。"
-    base: { $value: "{primitives.z.base}" }
-    dropdown: { $value: "{primitives.z.dropdown}" }
-    sticky: { $value: "{primitives.z.sticky}" }
-    overlay: { $value: "{primitives.z.overlay}" }
-    modal: { $value: "{primitives.z.modal}" }
-    popover: { $value: "{primitives.z.popover}" }
-    toast: { $value: "{primitives.z.toast}" }
-    tooltip: { $value: "{primitives.z.tooltip}" }
-  opacity:
-    $type: number
-    $description: "透明度公共别名；只引用 primitives.opacity.*。"
-    disabled: { $value: "{primitives.opacity.disabled}" }
-    muted: { $value: "{primitives.opacity.muted}" }
-    overlay: { $value: "{primitives.opacity.overlay}" }
-    ghost: { $value: "{primitives.opacity.ghost}" }
-    loading: { $value: "{primitives.opacity.loading}" }
-  focus:
-    $type: dimension
-    $description: "焦点环尺寸公共别名；只引用 primitives.focus.*。"
-    width: { $value: "{primitives.focus.width}" }
-    offset: { $value: "{primitives.focus.offset}" }
-  color:
-    $type: color
-    $description: "语义颜色角色；固定角色引用 primitives.color.*，品牌角色引用 brand.<槽位>.*。配方与生成器只消费这一层。"
-    surface:
-      $description: "背景表面角色；页面、卡片、弹层、选中态。"
-      canvas: { $value: "{primitives.color.neutral.50}" }
-      default: { $value: "{primitives.color.neutral.0}" }
-      subtle: { $value: "{primitives.color.neutral.100}" }
-      raised: { $value: "{primitives.color.neutral.0}" }
-      overlay: { $value: "{primitives.color.neutral.0}" }
-      inverse: { $value: "{primitives.color.neutral.900}" }
-      disabled: { $value: "{primitives.color.neutral.100}" }
-      transparent: { $value: "{primitives.color.transparent}" }
-      selected: { $value: "{brand.secondary.soft}" }
-    text:
-      $description: "文字颜色角色。"
-      default: { $value: "{primitives.color.neutral.900}" }
-      muted: { $value: "{primitives.color.neutral.600}" }
-      subtle: { $value: "{primitives.color.neutral.500}" }
-      placeholder: { $value: "{primitives.color.neutral.500}" }
-      inverse: { $value: "{primitives.color.neutral.0}" }
-      disabled: { $value: "{primitives.color.neutral.400}" }
-      on-solid: { $value: "{primitives.color.neutral.0}" }
-      success: { $value: "{primitives.color.green.700}" }
-      warning: { $value: "{primitives.color.amber.700}" }
-      danger: { $value: "{primitives.color.red.700}" }
-      info: { $value: "{primitives.color.sky.700}" }
-      link: { $value: "{brand.primary.soft_fg}" }
-    border:
-      $description: "边框颜色角色。"
-      default: { $value: "{primitives.color.neutral.200}" }
-      strong: { $value: "{primitives.color.neutral.500}" }
-      subtle: { $value: "{primitives.color.neutral.100}" }
-      danger: { $value: "{primitives.color.red.600}" }
-      success: { $value: "{primitives.color.green.600}" }
-      focus: { $value: "{brand.primary.border}" }
-    action:
-      $description: "交互动作状态色；primary/support/accent/ghost 随品牌，secondary/danger/disabled 固定。"
-      primary:
-        $description: "品牌主操作；bg/hover/active/fg/border。"
-        bg: { $value: "{brand.primary.solid}" }
-        bg-hover: { $value: "{brand.primary.hover}" }
-        bg-active: { $value: "{brand.primary.active}" }
-        fg: { $value: "{brand.primary.on}" }
-        fg-hover: { $value: "{brand.primary.on-hover}" }
-        fg-active: { $value: "{brand.primary.on-active}" }
-        border: { $value: "{brand.primary.border}" }
-      support:
-        $description: "品牌辅色操作；用于次要品牌行动。"
-        bg: { $value: "{brand.secondary.solid}" }
-        bg-hover: { $value: "{brand.secondary.hover}" }
-        bg-active: { $value: "{brand.secondary.active}" }
-        fg: { $value: "{brand.secondary.on}" }
-        fg-hover: { $value: "{brand.secondary.on-hover}" }
-        fg-active: { $value: "{brand.secondary.on-active}" }
-        border: { $value: "{brand.secondary.border}" }
-      accent:
-        $description: "品牌点缀操作；用于非状态强调行动。"
-        bg: { $value: "{brand.accent.solid}" }
-        bg-hover: { $value: "{brand.accent.hover}" }
-        bg-active: { $value: "{brand.accent.active}" }
-        fg: { $value: "{brand.accent.on}" }
-        fg-hover: { $value: "{brand.accent.on-hover}" }
-        fg-active: { $value: "{brand.accent.on-active}" }
-        border: { $value: "{brand.accent.border}" }
-      ghost:
-        $description: "无背景品牌操作；背景与边框由固定表面角色提供。"
-        fg: { $value: "{brand.primary.soft_fg}" }
-      secondary:
-        $description: "次操作角色；保持中性，不随品牌漂移。"
-        bg: { $value: "{primitives.color.neutral.100}" }
-        bg-hover: { $value: "{primitives.color.neutral.200}" }
-        bg-active: { $value: "{primitives.color.neutral.300}" }
-        fg: { $value: "{primitives.color.neutral.900}" }
-        border: { $value: "{primitives.color.neutral.200}" }
-      danger:
-        $description: "危险操作角色。"
-        bg: { $value: "{primitives.color.red.600}" }
-        bg-hover: { $value: "{primitives.color.red.700}" }
-        bg-active: { $value: "{primitives.color.red.800}" }
-        fg: { $value: "{primitives.color.neutral.0}" }
-        border: { $value: "{primitives.color.red.600}" }
-      disabled:
-        $description: "禁用操作角色。"
-        bg: { $value: "{primitives.color.neutral.100}" }
-        fg: { $value: "{primitives.color.neutral.400}" }
-        border: { $value: "{primitives.color.neutral.200}" }
-    feedback:
-      $description: "反馈提示的背景/前景/边框；固定角色。"
-      success:
-        $description: "成功反馈。"
-        bg: { $value: "{primitives.color.green.50}" }
-        fg: { $value: "{primitives.color.green.700}" }
-        border: { $value: "{primitives.color.green.200}" }
-      warning:
-        $description: "警告反馈。"
-        bg: { $value: "{primitives.color.amber.50}" }
-        fg: { $value: "{primitives.color.amber.700}" }
-        border: { $value: "{primitives.color.amber.200}" }
-      danger:
-        $description: "错误反馈。"
-        bg: { $value: "{primitives.color.red.50}" }
-        fg: { $value: "{primitives.color.red.700}" }
-        border: { $value: "{primitives.color.red.200}" }
-      info:
-        $description: "信息反馈。"
-        bg: { $value: "{primitives.color.sky.50}" }
-        fg: { $value: "{primitives.color.sky.700}" }
-        border: { $value: "{primitives.color.sky.200}" }
-    focus:
-      $description: "焦点环颜色；ring 与 ring-offset。"
-      ring: { $value: "{brand.primary.border}" }
-      ring-offset: { $value: "{primitives.color.neutral.0}" }
-    overlay:
-      $description: "遮罩角色；scrim。"
-      scrim: { $value: "{primitives.color.scrim}" }
-    skeleton:
-      $description: "骨架屏角色；base 与 highlight。"
-      base: { $value: "{primitives.color.neutral.200}" }
-      highlight: { $value: "{primitives.color.neutral.100}" }
-    selection:
-      $description: "文本选中与列表选中角色；随品牌辅色。"
-      bg: { $value: "{brand.secondary.soft}" }
-      fg: { $value: "{brand.secondary.soft_fg}" }
-    badge:
-      $description: "品牌徽标角色；随品牌三色。"
-      primary:
-        bg: { $value: "{brand.primary.soft}" }
-        fg: { $value: "{brand.primary.soft_fg}" }
-      secondary:
-        bg: { $value: "{brand.secondary.soft}" }
-        fg: { $value: "{brand.secondary.soft_fg}" }
-      accent:
-        bg: { $value: "{brand.accent.soft}" }
-        fg: { $value: "{brand.accent.soft_fg}" }
-    chart:
-      $description: "图表系列色；1-3 随品牌，4-8 固定。"
-      "1": { $value: "{brand.primary.solid}" }
-      "2": { $value: "{brand.secondary.solid}" }
-      "3": { $value: "{brand.accent.solid}" }
-      "4": { $value: "{primitives.color.chart.violet.600}" }
-      "5": { $value: "{primitives.color.chart.cyan.600}" }
-      "6": { $value: "{primitives.color.chart.pink.600}" }
-      "7": { $value: "{primitives.color.chart.gray.600}" }
-      "8": { $value: "{primitives.color.chart.green.600}" }
-
 brands:
   $description: "品牌色板；每个品牌提供 primary/secondary/accent 三组 50-950 与 on 策略。只允许 semantics 引用，语义写法固定为 brand.<槽位>.<虚拟档位>。"
   default: blue
@@ -1281,6 +911,376 @@ themes:
       semantics.color.text.subtle: "{primitives.color.neutral.200}"
       semantics.color.text.success: "{primitives.color.green.300}"
       semantics.color.text.warning: "{primitives.color.amber.300}"
+
+semantics:
+  $description: "唯一公共值层；可引用 primitives.* 与 brand.*。scale 组是 primitives 同名尺度的公共别名；color 组是语义颜色角色（固定角色引用 primitives.color.*，以 themes.default 为基线、其他主题在解析时覆盖；品牌角色引用 brand.<槽位>.*，由 themes.brand_stops 换档）。"
+  radius:
+    $type: dimension
+    $description: "圆角公共别名与组件圆角语义；只引用 primitives.radius.*。"
+    none: { $value: "{primitives.radius.none}" }
+    xs: { $value: "{primitives.radius.xs}" }
+    sm: { $value: "{primitives.radius.sm}" }
+    md: { $value: "{primitives.radius.md}" }
+    lg: { $value: "{primitives.radius.lg}" }
+    xl: { $value: "{primitives.radius.xl}" }
+    "2xl": { $value: "{primitives.radius.2xl}" }
+    full: { $value: "{primitives.radius.full}" }
+    control: { $value: "{primitives.radius.lg}" }
+    input: { $value: "{primitives.radius.lg}" }
+    card: { $value: "{primitives.radius.xl}" }
+    dialog: { $value: "{primitives.radius.2xl}" }
+    badge: { $value: "{primitives.radius.full}" }
+  space:
+    $type: dimension
+    $description: "间距公共别名与页面/区块间距语义；只引用 primitives.space.*。"
+    "0": { $value: "{primitives.space.0}" }
+    "1": { $value: "{primitives.space.1}" }
+    "1-5": { $value: "{primitives.space.1-5}" }
+    "2": { $value: "{primitives.space.2}" }
+    "3": { $value: "{primitives.space.3}" }
+    "4": { $value: "{primitives.space.4}" }
+    "5": { $value: "{primitives.space.5}" }
+    "6": { $value: "{primitives.space.6}" }
+    "8": { $value: "{primitives.space.8}" }
+    "10": { $value: "{primitives.space.10}" }
+    "12": { $value: "{primitives.space.12}" }
+    "16": { $value: "{primitives.space.16}" }
+    "20": { $value: "{primitives.space.20}" }
+    "24": { $value: "{primitives.space.24}" }
+    page-x: { $value: "{primitives.space.6}" }
+    page-y: { $value: "{primitives.space.6}" }
+    section: { $value: "{primitives.space.8}" }
+    card: { $value: "{primitives.space.4}" }
+    form-gap: { $value: "{primitives.space.4}" }
+    field-gap: { $value: "{primitives.space.1-5}" }
+    inline: { $value: "{primitives.space.2}" }
+    stack-sm: { $value: "{primitives.space.2}" }
+    stack-md: { $value: "{primitives.space.4}" }
+  font:
+    $description: "排版公共别名；只引用 primitives.font.*。"
+    family:
+      $type: fontFamily
+      $description: "字体族；sans 用于界面，mono 用于代码。"
+      sans: { $value: "{primitives.font.family.sans}" }
+      mono: { $value: "{primitives.font.family.mono}" }
+    size:
+      $type: dimension
+      $description: "字号刻度。"
+      xs: { $value: "{primitives.font.size.xs}" }
+      sm: { $value: "{primitives.font.size.sm}" }
+      base: { $value: "{primitives.font.size.base}" }
+      lg: { $value: "{primitives.font.size.lg}" }
+      xl: { $value: "{primitives.font.size.xl}" }
+      "2xl": { $value: "{primitives.font.size.2xl}" }
+      "3xl": { $value: "{primitives.font.size.3xl}" }
+      "4xl": { $value: "{primitives.font.size.4xl}" }
+      "5xl": { $value: "{primitives.font.size.5xl}" }
+    weight:
+      $type: fontWeight
+      $description: "字重。"
+      regular: { $value: "{primitives.font.weight.regular}" }
+      medium: { $value: "{primitives.font.weight.medium}" }
+      semibold: { $value: "{primitives.font.weight.semibold}" }
+      bold: { $value: "{primitives.font.weight.bold}" }
+    leading:
+      $description: "行高倍数。"
+      none: { $type: number, $value: "{primitives.font.leading.none}" }
+      tight: { $type: number, $value: "{primitives.font.leading.tight}" }
+      snug: { $type: number, $value: "{primitives.font.leading.snug}" }
+      normal: { $type: number, $value: "{primitives.font.leading.normal}" }
+      relaxed: { $type: number, $value: "{primitives.font.leading.relaxed}" }
+      loose: { $type: number, $value: "{primitives.font.leading.loose}" }
+    tracking:
+      $type: dimension
+      $description: "字距。"
+      tight: { $value: "{primitives.font.tracking.tight}" }
+      normal: { $value: "{primitives.font.tracking.normal}" }
+      wide: { $value: "{primitives.font.tracking.wide}" }
+  size:
+    $type: dimension
+    $description: "控件、容器、图标、头像、行高与骨架尺寸的公共别名；只引用 primitives.size.*。"
+    full: { $value: "{primitives.size.full}" }
+    control:
+      $description: "控件高度档位；按钮与输入框共用。"
+      xs: { $value: "{primitives.size.control.xs}" }
+      sm: { $value: "{primitives.size.control.sm}" }
+      md: { $value: "{primitives.size.control.md}" }
+      lg: { $value: "{primitives.size.control.lg}" }
+      xl: { $value: "{primitives.size.control.xl}" }
+    target:
+      $description: "最小点击目标。"
+      min: { $value: "{primitives.size.target.min}" }
+    container:
+      $description: "容器宽度；表单、对话框、toast、页面。"
+      form: { $value: "{primitives.size.container.form}" }
+      toast: { $value: "{primitives.size.container.toast}" }
+      dialog: { $value: "{primitives.size.container.dialog}" }
+      page: { $value: "{primitives.size.container.page}" }
+      wide: { $value: "{primitives.size.container.wide}" }
+    measure: { $value: "{primitives.size.measure}" }
+    grid:
+      $description: "网格最小列宽。"
+      min: { $value: "{primitives.size.grid.min}" }
+    chart:
+      height: { $value: "{primitives.size.chart.height}" }
+    sidebar: { $value: "{primitives.size.sidebar}" }
+    topbar: { $value: "{primitives.size.topbar}" }
+    icon:
+      $description: "图标尺寸。"
+      sm: { $value: "{primitives.size.icon.sm}" }
+      md: { $value: "{primitives.size.icon.md}" }
+      lg: { $value: "{primitives.size.icon.lg}" }
+    avatar:
+      $description: "头像尺寸。"
+      sm: { $value: "{primitives.size.avatar.sm}" }
+      md: { $value: "{primitives.size.avatar.md}" }
+      lg: { $value: "{primitives.size.avatar.lg}" }
+    row:
+      $description: "表格行高。"
+      sm: { $value: "{primitives.size.row.sm}" }
+      md: { $value: "{primitives.size.row.md}" }
+      lg: { $value: "{primitives.size.row.lg}" }
+    textarea:
+      $description: "多行输入最小高度。"
+      min: { $value: "{primitives.size.textarea.min}" }
+    skeleton:
+      $description: "骨架屏尺寸。"
+      button: { $value: "{primitives.size.skeleton.button}" }
+      row: { $value: "{primitives.size.skeleton.row}" }
+      block: { $value: "{primitives.size.skeleton.block}" }
+    select:
+      $description: "下拉弹层尺寸。"
+      min-width: { $value: "{primitives.size.select.min-width}" }
+      max-height: { $value: "{primitives.size.select.max-height}" }
+    switch:
+      $description: "开关尺寸。"
+      thumb: { $value: "{primitives.size.switch.thumb}" }
+      travel: { $value: "{primitives.size.switch.travel}" }
+  ratio:
+    $type: ratio
+    $description: "宽高比公共别名；只引用 primitives.ratio.*。"
+    square: { $value: "{primitives.ratio.square}" }
+    video: { $value: "{primitives.ratio.video}" }
+    photo: { $value: "{primitives.ratio.photo}" }
+    wide: { $value: "{primitives.ratio.wide}" }
+  border:
+    $description: "边框宽度与线型的公共别名；只引用 primitives.border.*。"
+    width:
+      $type: dimension
+      $description: "边框宽度档位。"
+      "0": { $value: "{primitives.border.width.0}" }
+      "1": { $value: "{primitives.border.width.1}" }
+      "2": { $value: "{primitives.border.width.2}" }
+      "4": { $value: "{primitives.border.width.4}" }
+    style:
+      $type: strokeStyle
+      $description: "线型。"
+      solid: { $value: "{primitives.border.style.solid}" }
+      dashed: { $value: "{primitives.border.style.dashed}" }
+  shadow:
+    $type: shadow
+    $description: "高度层级公共别名；只引用 primitives.shadow.*。"
+    xs: { $value: "{primitives.shadow.xs}" }
+    sm: { $value: "{primitives.shadow.sm}" }
+    md: { $value: "{primitives.shadow.md}" }
+    lg: { $value: "{primitives.shadow.lg}" }
+    xl: { $value: "{primitives.shadow.xl}" }
+  motion:
+    $description: "动效公共别名；只引用 primitives.motion.*。"
+    duration:
+      $type: duration
+      $description: "动效时长档位。"
+      instant: { $value: "{primitives.motion.duration.instant}" }
+      fast: { $value: "{primitives.motion.duration.fast}" }
+      base: { $value: "{primitives.motion.duration.base}" }
+      moderate: { $value: "{primitives.motion.duration.moderate}" }
+      slow: { $value: "{primitives.motion.duration.slow}" }
+      slower: { $value: "{primitives.motion.duration.slower}" }
+    easing:
+      $type: cubicBezier
+      $description: "缓动曲线。"
+      standard: { $value: "{primitives.motion.easing.standard}" }
+      emphasized: { $value: "{primitives.motion.easing.emphasized}" }
+      decelerate: { $value: "{primitives.motion.easing.decelerate}" }
+      accelerate: { $value: "{primitives.motion.easing.accelerate}" }
+      linear: { $value: "{primitives.motion.easing.linear}" }
+  breakpoint:
+    $type: dimension
+    $description: "响应式断点公共别名；只引用 primitives.breakpoint.*。"
+    sm: { $value: "{primitives.breakpoint.sm}" }
+    md: { $value: "{primitives.breakpoint.md}" }
+    lg: { $value: "{primitives.breakpoint.lg}" }
+    xl: { $value: "{primitives.breakpoint.xl}" }
+    "2xl": { $value: "{primitives.breakpoint.2xl}" }
+  z:
+    $type: number
+    $description: "层级公共别名；只引用 primitives.z.*。"
+    base: { $value: "{primitives.z.base}" }
+    dropdown: { $value: "{primitives.z.dropdown}" }
+    sticky: { $value: "{primitives.z.sticky}" }
+    overlay: { $value: "{primitives.z.overlay}" }
+    modal: { $value: "{primitives.z.modal}" }
+    popover: { $value: "{primitives.z.popover}" }
+    toast: { $value: "{primitives.z.toast}" }
+    tooltip: { $value: "{primitives.z.tooltip}" }
+  opacity:
+    $type: number
+    $description: "透明度公共别名；只引用 primitives.opacity.*。"
+    disabled: { $value: "{primitives.opacity.disabled}" }
+    muted: { $value: "{primitives.opacity.muted}" }
+    overlay: { $value: "{primitives.opacity.overlay}" }
+    ghost: { $value: "{primitives.opacity.ghost}" }
+    loading: { $value: "{primitives.opacity.loading}" }
+  focus:
+    $type: dimension
+    $description: "焦点环尺寸公共别名；只引用 primitives.focus.*。"
+    width: { $value: "{primitives.focus.width}" }
+    offset: { $value: "{primitives.focus.offset}" }
+  color:
+    $type: color
+    $description: "语义颜色角色；固定角色引用 primitives.color.*，品牌角色引用 brand.<槽位>.*。配方与生成器只消费这一层。"
+    surface:
+      $description: "背景表面角色；页面、卡片、弹层、选中态。"
+      canvas: { $value: "{primitives.color.neutral.50}" }
+      default: { $value: "{primitives.color.neutral.0}" }
+      subtle: { $value: "{primitives.color.neutral.100}" }
+      raised: { $value: "{primitives.color.neutral.0}" }
+      overlay: { $value: "{primitives.color.neutral.0}" }
+      inverse: { $value: "{primitives.color.neutral.900}" }
+      disabled: { $value: "{primitives.color.neutral.100}" }
+      transparent: { $value: "{primitives.color.transparent}" }
+      selected: { $value: "{brand.secondary.soft}" }
+    text:
+      $description: "文字颜色角色。"
+      default: { $value: "{primitives.color.neutral.900}" }
+      muted: { $value: "{primitives.color.neutral.600}" }
+      subtle: { $value: "{primitives.color.neutral.500}" }
+      placeholder: { $value: "{primitives.color.neutral.500}" }
+      inverse: { $value: "{primitives.color.neutral.0}" }
+      disabled: { $value: "{primitives.color.neutral.400}" }
+      on-solid: { $value: "{primitives.color.neutral.0}" }
+      success: { $value: "{primitives.color.green.700}" }
+      warning: { $value: "{primitives.color.amber.700}" }
+      danger: { $value: "{primitives.color.red.700}" }
+      info: { $value: "{primitives.color.sky.700}" }
+      link: { $value: "{brand.primary.soft_fg}" }
+    border:
+      $description: "边框颜色角色。"
+      default: { $value: "{primitives.color.neutral.200}" }
+      strong: { $value: "{primitives.color.neutral.500}" }
+      subtle: { $value: "{primitives.color.neutral.100}" }
+      danger: { $value: "{primitives.color.red.600}" }
+      success: { $value: "{primitives.color.green.600}" }
+      focus: { $value: "{brand.primary.border}" }
+    action:
+      $description: "交互动作状态色；primary/support/accent/ghost 随品牌，secondary/danger/disabled 固定。"
+      primary:
+        $description: "品牌主操作；bg/hover/active/fg/border。"
+        bg: { $value: "{brand.primary.solid}" }
+        bg-hover: { $value: "{brand.primary.hover}" }
+        bg-active: { $value: "{brand.primary.active}" }
+        fg: { $value: "{brand.primary.on}" }
+        fg-hover: { $value: "{brand.primary.on-hover}" }
+        fg-active: { $value: "{brand.primary.on-active}" }
+        border: { $value: "{brand.primary.border}" }
+      support:
+        $description: "品牌辅色操作；用于次要品牌行动。"
+        bg: { $value: "{brand.secondary.solid}" }
+        bg-hover: { $value: "{brand.secondary.hover}" }
+        bg-active: { $value: "{brand.secondary.active}" }
+        fg: { $value: "{brand.secondary.on}" }
+        fg-hover: { $value: "{brand.secondary.on-hover}" }
+        fg-active: { $value: "{brand.secondary.on-active}" }
+        border: { $value: "{brand.secondary.border}" }
+      accent:
+        $description: "品牌点缀操作；用于非状态强调行动。"
+        bg: { $value: "{brand.accent.solid}" }
+        bg-hover: { $value: "{brand.accent.hover}" }
+        bg-active: { $value: "{brand.accent.active}" }
+        fg: { $value: "{brand.accent.on}" }
+        fg-hover: { $value: "{brand.accent.on-hover}" }
+        fg-active: { $value: "{brand.accent.on-active}" }
+        border: { $value: "{brand.accent.border}" }
+      ghost:
+        $description: "无背景品牌操作；背景与边框由固定表面角色提供。"
+        fg: { $value: "{brand.primary.soft_fg}" }
+      secondary:
+        $description: "次操作角色；保持中性，不随品牌漂移。"
+        bg: { $value: "{primitives.color.neutral.100}" }
+        bg-hover: { $value: "{primitives.color.neutral.200}" }
+        bg-active: { $value: "{primitives.color.neutral.300}" }
+        fg: { $value: "{primitives.color.neutral.900}" }
+        border: { $value: "{primitives.color.neutral.200}" }
+      danger:
+        $description: "危险操作角色。"
+        bg: { $value: "{primitives.color.red.600}" }
+        bg-hover: { $value: "{primitives.color.red.700}" }
+        bg-active: { $value: "{primitives.color.red.800}" }
+        fg: { $value: "{primitives.color.neutral.0}" }
+        border: { $value: "{primitives.color.red.600}" }
+      disabled:
+        $description: "禁用操作角色。"
+        bg: { $value: "{primitives.color.neutral.100}" }
+        fg: { $value: "{primitives.color.neutral.400}" }
+        border: { $value: "{primitives.color.neutral.200}" }
+    feedback:
+      $description: "反馈提示的背景/前景/边框；固定角色。"
+      success:
+        $description: "成功反馈。"
+        bg: { $value: "{primitives.color.green.50}" }
+        fg: { $value: "{primitives.color.green.700}" }
+        border: { $value: "{primitives.color.green.200}" }
+      warning:
+        $description: "警告反馈。"
+        bg: { $value: "{primitives.color.amber.50}" }
+        fg: { $value: "{primitives.color.amber.700}" }
+        border: { $value: "{primitives.color.amber.200}" }
+      danger:
+        $description: "错误反馈。"
+        bg: { $value: "{primitives.color.red.50}" }
+        fg: { $value: "{primitives.color.red.700}" }
+        border: { $value: "{primitives.color.red.200}" }
+      info:
+        $description: "信息反馈。"
+        bg: { $value: "{primitives.color.sky.50}" }
+        fg: { $value: "{primitives.color.sky.700}" }
+        border: { $value: "{primitives.color.sky.200}" }
+    focus:
+      $description: "焦点环颜色；ring 与 ring-offset。"
+      ring: { $value: "{brand.primary.border}" }
+      ring-offset: { $value: "{primitives.color.neutral.0}" }
+    overlay:
+      $description: "遮罩角色；scrim。"
+      scrim: { $value: "{primitives.color.scrim}" }
+    skeleton:
+      $description: "骨架屏角色；base 与 highlight。"
+      base: { $value: "{primitives.color.neutral.200}" }
+      highlight: { $value: "{primitives.color.neutral.100}" }
+    selection:
+      $description: "文本选中与列表选中角色；随品牌辅色。"
+      bg: { $value: "{brand.secondary.soft}" }
+      fg: { $value: "{brand.secondary.soft_fg}" }
+    badge:
+      $description: "品牌徽标角色；随品牌三色。"
+      primary:
+        bg: { $value: "{brand.primary.soft}" }
+        fg: { $value: "{brand.primary.soft_fg}" }
+      secondary:
+        bg: { $value: "{brand.secondary.soft}" }
+        fg: { $value: "{brand.secondary.soft_fg}" }
+      accent:
+        bg: { $value: "{brand.accent.soft}" }
+        fg: { $value: "{brand.accent.soft_fg}" }
+    chart:
+      $description: "图表系列色；1-3 随品牌，4-8 固定。"
+      "1": { $value: "{brand.primary.solid}" }
+      "2": { $value: "{brand.secondary.solid}" }
+      "3": { $value: "{brand.accent.solid}" }
+      "4": { $value: "{primitives.color.chart.violet.600}" }
+      "5": { $value: "{primitives.color.chart.cyan.600}" }
+      "6": { $value: "{primitives.color.chart.pink.600}" }
+      "7": { $value: "{primitives.color.chart.gray.600}" }
+      "8": { $value: "{primitives.color.chart.green.600}" }
 
 vocabularies:
   $description: "配方属性与交互状态的封闭词汇；checker 与生成器只接受这里声明的键。新增属性必须同时声明 CSS 落点与取值域。properties 的 kind=color 只能引用 semantics.color.*；非颜色属性只能引用同类型的 semantics.*；text_style=true 可用于 commons.texts；states 的 selector 用 {base} 占位。"
