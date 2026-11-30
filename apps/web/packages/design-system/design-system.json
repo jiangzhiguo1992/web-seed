@@ -2657,9 +2657,41 @@
     "url": "commons.controls.input"
   },
   "semantics": {
+    "semantics.avatar.size.lg": {
+      "type": "dimension",
+      "value": "{primitives.size.avatar.lg}"
+    },
+    "semantics.avatar.size.md": {
+      "type": "dimension",
+      "value": "{primitives.size.avatar.md}"
+    },
+    "semantics.avatar.size.sm": {
+      "type": "dimension",
+      "value": "{primitives.size.avatar.sm}"
+    },
+    "semantics.border.style.default": {
+      "type": "strokeStyle",
+      "value": "{primitives.border.style.solid}"
+    },
+    "semantics.border.style.dropzone": {
+      "type": "strokeStyle",
+      "value": "{primitives.border.style.dashed}"
+    },
     "semantics.border.width.default": {
       "type": "dimension",
       "value": "{primitives.border.width.1}"
+    },
+    "semantics.border.width.focus": {
+      "type": "dimension",
+      "value": "{primitives.border.width.4}"
+    },
+    "semantics.border.width.none": {
+      "type": "dimension",
+      "value": "{primitives.border.width.0}"
+    },
+    "semantics.border.width.strong": {
+      "type": "dimension",
+      "value": "{primitives.border.width.2}"
     },
     "semantics.breakpoint.2xl": {
       "type": "dimension",
@@ -2680,6 +2712,18 @@
     "semantics.breakpoint.xl": {
       "type": "dimension",
       "value": "{primitives.breakpoint.xl}"
+    },
+    "semantics.chart.height.lg": {
+      "type": "dimension",
+      "value": "{primitives.size.chart.lg}"
+    },
+    "semantics.chart.height.md": {
+      "type": "dimension",
+      "value": "{primitives.size.chart.md}"
+    },
+    "semantics.chart.height.sm": {
+      "type": "dimension",
+      "value": "{primitives.size.chart.sm}"
     },
     "semantics.color.action.accent.bg": {
       "type": "color",
@@ -3061,21 +3105,57 @@
       "type": "color",
       "value": "{primitives.color.amber.700}"
     },
+    "semantics.container.dialog": {
+      "type": "dimension",
+      "value": "{primitives.size.container.dialog}"
+    },
+    "semantics.container.form": {
+      "type": "dimension",
+      "value": "{primitives.size.container.form}"
+    },
+    "semantics.container.page": {
+      "type": "dimension",
+      "value": "{primitives.size.container.page}"
+    },
     "semantics.container.toast": {
       "type": "dimension",
       "value": "{primitives.size.container.toast}"
+    },
+    "semantics.control.height.lg": {
+      "type": "dimension",
+      "value": "{primitives.size.control.lg}"
+    },
+    "semantics.control.height.md": {
+      "type": "dimension",
+      "value": "{primitives.size.control.md}"
     },
     "semantics.control.height.sm": {
       "type": "dimension",
       "value": "{primitives.size.control.sm}"
     },
+    "semantics.control.height.xl": {
+      "type": "dimension",
+      "value": "{primitives.size.control.xl}"
+    },
+    "semantics.control.height.xs": {
+      "type": "dimension",
+      "value": "{primitives.size.control.xs}"
+    },
     "semantics.elevation.card": {
       "type": "shadow",
       "value": "{primitives.shadow.sm}"
     },
+    "semantics.elevation.modal": {
+      "type": "shadow",
+      "value": "{primitives.shadow.xl}"
+    },
     "semantics.elevation.overlay": {
       "type": "shadow",
       "value": "{primitives.shadow.lg}"
+    },
+    "semantics.elevation.popover": {
+      "type": "shadow",
+      "value": "{primitives.shadow.md}"
     },
     "semantics.focus.offset": {
       "type": "dimension",
@@ -3084,6 +3164,26 @@
     "semantics.focus.width": {
       "type": "dimension",
       "value": "{primitives.focus.width}"
+    },
+    "semantics.grid.min": {
+      "type": "dimension",
+      "value": "{primitives.size.grid.min}"
+    },
+    "semantics.icon.lg": {
+      "type": "dimension",
+      "value": "{primitives.size.icon.lg}"
+    },
+    "semantics.icon.md": {
+      "type": "dimension",
+      "value": "{primitives.size.icon.md}"
+    },
+    "semantics.icon.sm": {
+      "type": "dimension",
+      "value": "{primitives.size.icon.sm}"
+    },
+    "semantics.layer.dropdown": {
+      "type": "number",
+      "value": "{primitives.z.dropdown}"
     },
     "semantics.layer.modal": {
       "type": "number",
@@ -3097,9 +3197,33 @@
       "type": "number",
       "value": "{primitives.z.popover}"
     },
+    "semantics.layer.sticky": {
+      "type": "number",
+      "value": "{primitives.z.sticky}"
+    },
     "semantics.layer.toast": {
       "type": "number",
       "value": "{primitives.z.toast}"
+    },
+    "semantics.layer.tooltip": {
+      "type": "number",
+      "value": "{primitives.z.tooltip}"
+    },
+    "semantics.layout.sidebar": {
+      "type": "dimension",
+      "value": "{primitives.size.sidebar}"
+    },
+    "semantics.layout.topbar": {
+      "type": "dimension",
+      "value": "{primitives.size.topbar}"
+    },
+    "semantics.motion.animation.base": {
+      "type": "duration",
+      "value": "{primitives.motion.duration.moderate}"
+    },
+    "semantics.motion.animation.slow": {
+      "type": "duration",
+      "value": "{primitives.motion.duration.slower}"
     },
     "semantics.motion.feedback.duration": {
       "type": "duration",
@@ -3109,6 +3233,10 @@
       "type": "cubicBezier",
       "value": "{primitives.motion.easing.standard}"
     },
+    "semantics.motion.reduced.duration": {
+      "type": "duration",
+      "value": "{primitives.motion.duration.instant}"
+    },
     "semantics.motion.transition.duration": {
       "type": "duration",
       "value": "{primitives.motion.duration.fast}"
@@ -3116,6 +3244,14 @@
     "semantics.motion.transition.easing": {
       "type": "cubicBezier",
       "value": "{primitives.motion.easing.standard}"
+    },
+    "semantics.opacity.disabled": {
+      "type": "number",
+      "value": "{primitives.opacity.disabled}"
+    },
+    "semantics.opacity.loading": {
+      "type": "number",
+      "value": "{primitives.opacity.loading}"
     },
     "semantics.radius.badge": {
       "type": "dimension",
@@ -3157,6 +3293,22 @@
       "type": "dimension",
       "value": "{primitives.radius.xs}"
     },
+    "semantics.ratio.video": {
+      "type": "ratio",
+      "value": "{primitives.ratio.video}"
+    },
+    "semantics.row.height.lg": {
+      "type": "dimension",
+      "value": "{primitives.size.row.lg}"
+    },
+    "semantics.row.height.md": {
+      "type": "dimension",
+      "value": "{primitives.size.row.md}"
+    },
+    "semantics.row.height.sm": {
+      "type": "dimension",
+      "value": "{primitives.size.row.sm}"
+    },
     "semantics.select.max-height": {
       "type": "dimension",
       "value": "{primitives.size.select.max-height}"
@@ -3164,6 +3316,26 @@
     "semantics.select.min-width": {
       "type": "dimension",
       "value": "{primitives.size.select.min-width}"
+    },
+    "semantics.size.full": {
+      "type": "dimension",
+      "value": "{primitives.size.full}"
+    },
+    "semantics.size.screen": {
+      "type": "dimension",
+      "value": "{primitives.size.screen}"
+    },
+    "semantics.skeleton.height.block": {
+      "type": "dimension",
+      "value": "{primitives.size.skeleton.block}"
+    },
+    "semantics.skeleton.height.row": {
+      "type": "dimension",
+      "value": "{primitives.size.skeleton.row}"
+    },
+    "semantics.skeleton.width.button": {
+      "type": "dimension",
+      "value": "{primitives.size.skeleton.button}"
     },
     "semantics.space.card": {
       "type": "dimension",
@@ -3228,6 +3400,10 @@
     "semantics.switch.travel": {
       "type": "dimension",
       "value": "{primitives.size.switch.travel}"
+    },
+    "semantics.target.size.min": {
+      "type": "dimension",
+      "value": "{primitives.size.target.min}"
     },
     "semantics.text.family.mono": {
       "type": "fontFamily",
@@ -3308,6 +3484,10 @@
     "semantics.text.weight.strong": {
       "type": "fontWeight",
       "value": "{primitives.font.weight.semibold}"
+    },
+    "semantics.textarea.min-height": {
+      "type": "dimension",
+      "value": "{primitives.size.textarea.min}"
     }
   },
   "themes": {

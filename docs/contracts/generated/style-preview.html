@@ -204,12 +204,23 @@
   --primitive-z-sticky: 1100;
   --primitive-z-toast: 1500;
   --primitive-z-tooltip: 1600;
+  --avatar-size-lg: var(--primitive-size-avatar-lg);
+  --avatar-size-md: var(--primitive-size-avatar-md);
+  --avatar-size-sm: var(--primitive-size-avatar-sm);
+  --border-style-default: var(--primitive-border-style-solid);
+  --border-style-dropzone: var(--primitive-border-style-dashed);
   --border-width-default: var(--primitive-border-width-1);
+  --border-width-focus: var(--primitive-border-width-4);
+  --border-width-none: var(--primitive-border-width-0);
+  --border-width-strong: var(--primitive-border-width-2);
   --breakpoint-2xl: var(--primitive-breakpoint-2xl);
   --breakpoint-lg: var(--primitive-breakpoint-lg);
   --breakpoint-md: var(--primitive-breakpoint-md);
   --breakpoint-sm: var(--primitive-breakpoint-sm);
   --breakpoint-xl: var(--primitive-breakpoint-xl);
+  --chart-height-lg: var(--primitive-size-chart-lg);
+  --chart-height-md: var(--primitive-size-chart-md);
+  --chart-height-sm: var(--primitive-size-chart-sm);
   --color-action-accent-bg: var(--brand-accent-solid);
   --color-action-accent-bg-active: var(--brand-accent-active);
   --color-action-accent-bg-hover: var(--brand-accent-hover);
@@ -305,20 +316,43 @@
   --color-text-subtle: var(--primitive-color-neutral-500);
   --color-text-success: var(--primitive-color-green-700);
   --color-text-warning: var(--primitive-color-amber-700);
+  --container-dialog: var(--primitive-size-container-dialog);
+  --container-form: var(--primitive-size-container-form);
+  --container-page: var(--primitive-size-container-page);
   --container-toast: var(--primitive-size-container-toast);
+  --control-height-lg: var(--primitive-size-control-lg);
+  --control-height-md: var(--primitive-size-control-md);
   --control-height-sm: var(--primitive-size-control-sm);
+  --control-height-xl: var(--primitive-size-control-xl);
+  --control-height-xs: var(--primitive-size-control-xs);
   --shadow-card: var(--primitive-shadow-sm);
+  --shadow-modal: var(--primitive-shadow-xl);
   --shadow-overlay: var(--primitive-shadow-lg);
+  --shadow-popover: var(--primitive-shadow-md);
   --focus-offset: var(--primitive-focus-offset);
   --focus-width: var(--primitive-focus-width);
+  --grid-min: var(--primitive-size-grid-min);
+  --icon-lg: var(--primitive-size-icon-lg);
+  --icon-md: var(--primitive-size-icon-md);
+  --icon-sm: var(--primitive-size-icon-sm);
+  --z-dropdown: var(--primitive-z-dropdown);
   --z-modal: var(--primitive-z-modal);
   --z-overlay: var(--primitive-z-overlay);
   --z-popover: var(--primitive-z-popover);
+  --z-sticky: var(--primitive-z-sticky);
   --z-toast: var(--primitive-z-toast);
+  --z-tooltip: var(--primitive-z-tooltip);
+  --layout-sidebar: var(--primitive-size-sidebar);
+  --layout-topbar: var(--primitive-size-topbar);
+  --motion-animation-base: var(--primitive-motion-duration-moderate);
+  --motion-animation-slow: var(--primitive-motion-duration-slower);
   --motion-feedback-duration: var(--primitive-motion-duration-base);
   --motion-feedback-easing: var(--primitive-motion-easing-standard);
+  --motion-reduced-duration: var(--primitive-motion-duration-instant);
   --motion-transition-duration: var(--primitive-motion-duration-fast);
   --motion-transition-easing: var(--primitive-motion-easing-standard);
+  --opacity-disabled: var(--primitive-opacity-disabled);
+  --opacity-loading: var(--primitive-opacity-loading);
   --radius-badge: var(--primitive-radius-full);
   --radius-card: var(--primitive-radius-xl);
   --radius-control: var(--primitive-radius-lg);
@@ -329,8 +363,17 @@
   --radius-pill: var(--primitive-radius-full);
   --radius-selection: var(--primitive-radius-md);
   --radius-tight: var(--primitive-radius-xs);
+  --ratio-video: var(--primitive-ratio-video);
+  --row-height-lg: var(--primitive-size-row-lg);
+  --row-height-md: var(--primitive-size-row-md);
+  --row-height-sm: var(--primitive-size-row-sm);
   --select-max-height: var(--primitive-size-select-max-height);
   --select-min-width: var(--primitive-size-select-min-width);
+  --size-full: var(--primitive-size-full);
+  --size-screen: var(--primitive-size-screen);
+  --skeleton-height-block: var(--primitive-size-skeleton-block);
+  --skeleton-height-row: var(--primitive-size-skeleton-row);
+  --skeleton-width-button: var(--primitive-size-skeleton-button);
   --spacing-card: var(--primitive-space-4);
   --spacing-field: var(--primitive-space-5);
   --spacing-field-gap: var(--primitive-space-1-5);
@@ -347,6 +390,7 @@
   --spacing-tight: var(--primitive-space-1);
   --switch-thumb: var(--primitive-size-switch-thumb);
   --switch-travel: var(--primitive-size-switch-travel);
+  --target-size-min: var(--primitive-size-target-min);
   --font-mono: var(--primitive-font-family-mono);
   --font-sans: var(--primitive-font-family-sans);
   --leading-body: var(--primitive-font-leading-normal);
@@ -367,6 +411,7 @@
   --font-weight-emphasis: var(--primitive-font-weight-medium);
   --font-weight-regular: var(--primitive-font-weight-regular);
   --font-weight-strong: var(--primitive-font-weight-semibold);
+  --textarea-min-height: var(--primitive-size-textarea-min);
 }
 
 :root {
@@ -5097,12 +5142,12 @@
   }
 }
 
-.preview-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-card); padding: var(--spacing-inset) var(--spacing-page-x); border-bottom: var(--border-width-default) solid var(--color-border-default); background: var(--color-surface-default); position: sticky; top: 0; z-index: var(--primitive-z-sticky); }
-.preview-main { max-width: var(--primitive-size-container-page); margin: 0 auto; padding: var(--spacing-page-y) var(--spacing-page-x); }
-.preview-section { display: grid; gap: var(--spacing-stack-md); padding-block: var(--spacing-section); border-bottom: var(--border-width-default) solid var(--color-border-subtle); }
+.preview-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-card); padding: var(--spacing-inset) var(--primitive-space-6); border-bottom: var(--border-width-default) solid var(--color-border-default); background: var(--color-surface-default); position: sticky; top: 0; z-index: var(--primitive-z-sticky); }
+.preview-main { max-width: var(--primitive-size-container-page); margin: 0 auto; padding: var(--primitive-space-6) var(--primitive-space-6); }
+.preview-section { display: grid; gap: var(--primitive-space-4); padding-block: var(--primitive-space-8); border-bottom: var(--border-width-default) solid var(--color-border-subtle); }
 .preview-section:last-child { border-bottom: 0; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-inline); }
-.stack, .form-grid { display: grid; gap: var(--spacing-form-gap); }
+.stack, .form-grid { display: grid; gap: var(--primitive-space-4); }
 .form-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: end; }
 .swatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--spacing-inline); }
 .swatch { display: flex; align-items: center; gap: var(--spacing-inline); font-size: var(--text-caption); }
@@ -5116,12 +5161,23 @@
 <main class="ui-page preview-main">
 <section class="preview-section"><h1 class="ui-text-display">Design styles</h1><p class="ui-text-body-sm" style="color: var(--color-text-muted); max-width: 60ch;">这一页由样式契约生成：颜色、排版、按钮、输入、表格、反馈、动效与无障碍要求都来自同一份基础值、品牌配色与配方。页面本身不写样式。</p></section>
 <section class="preview-section"><h2 class="ui-text-heading-2">语义颜色</h2><div class="swatch-grid">
+<div class="swatch"><span class="swatch-chip" style="background: var(--avatar-size-lg)"></span><code>semantics.avatar.size.lg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--avatar-size-md)"></span><code>semantics.avatar.size.md</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--avatar-size-sm)"></span><code>semantics.avatar.size.sm</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--border-style-default)"></span><code>semantics.border.style.default</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--border-style-dropzone)"></span><code>semantics.border.style.dropzone</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--border-width-default)"></span><code>semantics.border.width.default</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--border-width-focus)"></span><code>semantics.border.width.focus</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--border-width-none)"></span><code>semantics.border.width.none</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--border-width-strong)"></span><code>semantics.border.width.strong</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--breakpoint-2xl)"></span><code>semantics.breakpoint.2xl</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--breakpoint-lg)"></span><code>semantics.breakpoint.lg</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--breakpoint-md)"></span><code>semantics.breakpoint.md</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--breakpoint-sm)"></span><code>semantics.breakpoint.sm</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--breakpoint-xl)"></span><code>semantics.breakpoint.xl</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--chart-height-lg)"></span><code>semantics.chart.height.lg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--chart-height-md)"></span><code>semantics.chart.height.md</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--chart-height-sm)"></span><code>semantics.chart.height.sm</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--color-action-accent-bg)"></span><code>action.accent.bg</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--color-action-accent-bg-active)"></span><code>action.accent.bg-active</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--color-action-accent-bg-hover)"></span><code>action.accent.bg-hover</code></div>
@@ -5216,20 +5272,43 @@
 <div class="swatch"><span class="swatch-chip" style="background: var(--color-text-subtle)"></span><code>text.subtle</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--color-text-success)"></span><code>text.success</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--color-text-warning)"></span><code>text.warning</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--container-dialog)"></span><code>semantics.container.dialog</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--container-form)"></span><code>semantics.container.form</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--container-page)"></span><code>semantics.container.page</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--container-toast)"></span><code>semantics.container.toast</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--control-height-lg)"></span><code>semantics.control.height.lg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--control-height-md)"></span><code>semantics.control.height.md</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--control-height-sm)"></span><code>semantics.control.height.sm</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--control-height-xl)"></span><code>semantics.control.height.xl</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--control-height-xs)"></span><code>semantics.control.height.xs</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--shadow-card)"></span><code>semantics.elevation.card</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--shadow-modal)"></span><code>semantics.elevation.modal</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--shadow-overlay)"></span><code>semantics.elevation.overlay</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--shadow-popover)"></span><code>semantics.elevation.popover</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--focus-offset)"></span><code>semantics.focus.offset</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--focus-width)"></span><code>semantics.focus.width</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--grid-min)"></span><code>semantics.grid.min</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--icon-lg)"></span><code>semantics.icon.lg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--icon-md)"></span><code>semantics.icon.md</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--icon-sm)"></span><code>semantics.icon.sm</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--z-dropdown)"></span><code>semantics.layer.dropdown</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--z-modal)"></span><code>semantics.layer.modal</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--z-overlay)"></span><code>semantics.layer.overlay</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--z-popover)"></span><code>semantics.layer.popover</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--z-sticky)"></span><code>semantics.layer.sticky</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--z-toast)"></span><code>semantics.layer.toast</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--z-tooltip)"></span><code>semantics.layer.tooltip</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--layout-sidebar)"></span><code>semantics.layout.sidebar</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--layout-topbar)"></span><code>semantics.layout.topbar</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--motion-animation-base)"></span><code>semantics.motion.animation.base</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--motion-animation-slow)"></span><code>semantics.motion.animation.slow</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--motion-feedback-duration)"></span><code>semantics.motion.feedback.duration</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--motion-feedback-easing)"></span><code>semantics.motion.feedback.easing</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--motion-reduced-duration)"></span><code>semantics.motion.reduced.duration</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--motion-transition-duration)"></span><code>semantics.motion.transition.duration</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--motion-transition-easing)"></span><code>semantics.motion.transition.easing</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--opacity-disabled)"></span><code>semantics.opacity.disabled</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--opacity-loading)"></span><code>semantics.opacity.loading</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--radius-badge)"></span><code>semantics.radius.badge</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--radius-card)"></span><code>semantics.radius.card</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--radius-control)"></span><code>semantics.radius.control</code></div>
@@ -5240,8 +5319,17 @@
 <div class="swatch"><span class="swatch-chip" style="background: var(--radius-pill)"></span><code>semantics.radius.pill</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--radius-selection)"></span><code>semantics.radius.selection</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--radius-tight)"></span><code>semantics.radius.tight</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--ratio-video)"></span><code>semantics.ratio.video</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--row-height-lg)"></span><code>semantics.row.height.lg</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--row-height-md)"></span><code>semantics.row.height.md</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--row-height-sm)"></span><code>semantics.row.height.sm</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--select-max-height)"></span><code>semantics.select.max-height</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--select-min-width)"></span><code>semantics.select.min-width</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--size-full)"></span><code>semantics.size.full</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--size-screen)"></span><code>semantics.size.screen</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--skeleton-height-block)"></span><code>semantics.skeleton.height.block</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--skeleton-height-row)"></span><code>semantics.skeleton.height.row</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--skeleton-width-button)"></span><code>semantics.skeleton.width.button</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--spacing-card)"></span><code>semantics.space.card</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--spacing-field)"></span><code>semantics.space.field</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--spacing-field-gap)"></span><code>semantics.space.field-gap</code></div>
@@ -5258,6 +5346,7 @@
 <div class="swatch"><span class="swatch-chip" style="background: var(--spacing-tight)"></span><code>semantics.space.tight</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--switch-thumb)"></span><code>semantics.switch.thumb</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--switch-travel)"></span><code>semantics.switch.travel</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--target-size-min)"></span><code>semantics.target.size.min</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--font-mono)"></span><code>semantics.text.family.mono</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--font-sans)"></span><code>semantics.text.family.sans</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--leading-body)"></span><code>semantics.text.leading.body</code></div>
@@ -5278,6 +5367,7 @@
 <div class="swatch"><span class="swatch-chip" style="background: var(--font-weight-emphasis)"></span><code>semantics.text.weight.emphasis</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--font-weight-regular)"></span><code>semantics.text.weight.regular</code></div>
 <div class="swatch"><span class="swatch-chip" style="background: var(--font-weight-strong)"></span><code>semantics.text.weight.strong</code></div>
+<div class="swatch"><span class="swatch-chip" style="background: var(--textarea-min-height)"></span><code>semantics.textarea.min-height</code></div>
 </div></section>
 <section class="preview-section"><h2 class="ui-text-heading-2">排版</h2>
 <p class="ui-text-display">display · 设计系统是产品的语法</p>
@@ -5331,7 +5421,7 @@
 <button class="ui-button ui-button--support ui-button--md" type="button">support / md</button>
 <button class="ui-button ui-button--support ui-button--sm" type="button">support / sm</button>
 <button class="ui-button ui-button--support ui-button--xl" type="button">support / xl</button>
-</div><div class="row" style="margin-top: var(--spacing-3);"><button class="ui-button ui-button--primary ui-button--md" type="button" disabled>disabled</button>
+</div><div class="row" style="margin-top: var(--primitive-space-3);"><button class="ui-button ui-button--primary ui-button--md" type="button" disabled>disabled</button>
 <button class="ui-button ui-button--primary ui-button--md" type="button" aria-disabled="true">aria-disabled</button>
 </div></section>
 <section class="preview-section"><h2 class="ui-text-heading-2">输入</h2><div class="form-grid">
@@ -5357,20 +5447,20 @@
 <section class="preview-section"><h2 class="ui-text-heading-2">数据展示</h2>
 <table class="ui-table ui-table--default"><thead><tr><th>名称</th><th>状态</th><th>更新时间</th></tr></thead><tbody><tr><td>示例条目</td><td>启用</td><td>2026-11-27</td></tr><tr><td>另一条</td><td>停用</td><td>2026-11-26</td></tr></tbody></table>
 <div class="ui-pagination ui-pagination--default"><a href="#" aria-selected="true">1</a><a href="#">2</a><a href="#">3</a></div>
-<table class="ui-table ui-table--list" style="margin-top: var(--spacing-4);"><tbody><tr><td data-label="名称">示例条目</td><td data-label="状态">启用</td><td data-label="更新时间">2026-11-27</td></tr></tbody></table>
-<div class="ui-detail ui-detail--stat" style="margin-top: var(--spacing-4);"><div><span class="ui-text-label">本月新增</span><div class="ui-text-display">1,284</div></div></div>
+<table class="ui-table ui-table--list" style="margin-top: var(--primitive-space-4);"><tbody><tr><td data-label="名称">示例条目</td><td data-label="状态">启用</td><td data-label="更新时间">2026-11-27</td></tr></tbody></table>
+<div class="ui-detail ui-detail--stat" style="margin-top: var(--primitive-space-4);"><div><span class="ui-text-label">本月新增</span><div class="ui-text-display">1,284</div></div></div>
 <div class="ui-empty_state ui-empty_state--default"><strong class="ui-text-heading-3">暂无数据</strong><span class="ui-text-body-sm">创建第一条记录后，这里会显示列表。</span></div>
 <div class="skeleton-stack"><div class="ui-skeleton ui-skeleton--default"></div><div class="ui-skeleton ui-skeleton--table"></div><div class="ui-skeleton ui-skeleton--detail"></div></div>
 </section>
 <section class="preview-section"><h2 class="ui-text-heading-2">容器与组合</h2>
-<div class="row" style="align-items: stretch;"><div class="ui-section ui-section--card" style="flex: 1; min-width: 260px;"><h3 class="ui-text-heading-3">卡片</h3><div class="ui-detail ui-detail--default" style="margin-top: var(--spacing-3);"><div><span class="ui-text-label">名称</span><div class="ui-text-body-sm">示例条目</div></div><div><span class="ui-text-label">状态</span><div class="ui-text-body-sm">启用</div></div><div><span class="ui-text-label">更新时间</span><div class="ui-text-body-sm">2026-11-27</div></div></div></div><div class="ui-section ui-section--card" style="flex: 1; min-width: 260px;"><h3 class="ui-text-heading-3">表单</h3><form class="ui-form ui-form--inline" style="margin-top: var(--spacing-3);"><label class="ui-field ui-field--default" style="flex: 1;"><span class="ui-text-label">关键词</span><input class="ui-input" placeholder="搜索"></label><button class="ui-button ui-button--secondary ui-button--md" type="button">筛选</button></form><p class="ui-copy ui-copy--muted" style="margin-top: var(--spacing-3);">Muted copy：辅助说明不抢主信息。</p></div></div>
+<div class="row" style="align-items: stretch;"><div class="ui-section ui-section--card" style="flex: 1; min-width: 260px;"><h3 class="ui-text-heading-3">卡片</h3><div class="ui-detail ui-detail--default" style="margin-top: var(--primitive-space-3);"><div><span class="ui-text-label">名称</span><div class="ui-text-body-sm">示例条目</div></div><div><span class="ui-text-label">状态</span><div class="ui-text-body-sm">启用</div></div><div><span class="ui-text-label">更新时间</span><div class="ui-text-body-sm">2026-11-27</div></div></div></div><div class="ui-section ui-section--card" style="flex: 1; min-width: 260px;"><h3 class="ui-text-heading-3">表单</h3><form class="ui-form ui-form--inline" style="margin-top: var(--primitive-space-3);"><label class="ui-field ui-field--default" style="flex: 1;"><span class="ui-text-label">关键词</span><input class="ui-input" placeholder="搜索"></label><button class="ui-button ui-button--secondary ui-button--md" type="button">筛选</button></form><p class="ui-copy ui-copy--muted" style="margin-top: var(--primitive-space-3);">Muted copy：辅助说明不抢主信息。</p></div></div>
 <div class="ui-filters ui-filters--default"><label class="ui-field ui-field--default"><span class="ui-text-label">角色</span><select class="ui-select"><option>全部</option><option>管理员</option></select></label><label class="ui-field ui-field--default"><span class="ui-text-label">状态</span><select class="ui-select"><option>全部</option><option>启用</option></select></label><button class="ui-button ui-button--primary ui-button--md" type="button">应用</button></div>
-<div class="ui-dialog ui-dialog--modal"><header><h3 class="ui-text-heading-3">确认操作</h3></header><p class="ui-text-body-sm" style="color: var(--color-text-muted); margin: var(--spacing-2) 0 var(--spacing-4);">此操作会立即生效，请确认。</p><footer><button class="ui-button ui-button--secondary ui-button--md" type="button">取消</button><button class="ui-button ui-button--danger ui-button--md" type="button">确认</button></footer></div>
+<div class="ui-dialog ui-dialog--modal"><header><h3 class="ui-text-heading-3">确认操作</h3></header><p class="ui-text-body-sm" style="color: var(--color-text-muted); margin: var(--primitive-space-2) 0 var(--primitive-space-4);">此操作会立即生效，请确认。</p><footer><button class="ui-button ui-button--secondary ui-button--md" type="button">取消</button><button class="ui-button ui-button--danger ui-button--md" type="button">确认</button></footer></div>
 </section>
 <section class="preview-section"><h2 class="ui-text-heading-2">布局容器</h2>
 <div class="ui-grid ui-grid--two"><div class="ui-section ui-section--card"><span class="ui-text-label">网格一</span><p class="ui-text-body-sm">二维网格中的单元格。</p></div><div class="ui-section ui-section--card"><span class="ui-text-label">网格二</span><p class="ui-text-body-sm">二维网格中的单元格。</p></div><div class="ui-section ui-section--card"><span class="ui-text-label">网格三</span><p class="ui-text-body-sm">二维网格中的单元格。</p></div><div class="ui-section ui-section--card"><span class="ui-text-label">网格四</span><p class="ui-text-body-sm">二维网格中的单元格。</p></div></div>
-<div class="ui-flex ui-flex--between" style="margin-top: var(--spacing-4);"><strong class="ui-text-heading-3">两端对齐</strong><button class="ui-button ui-button--secondary ui-button--md" type="button">操作</button></div>
-<div class="ui-flex ui-flex--column" style="margin-top: var(--spacing-3);"><span class="ui-text-body-sm">垂直堆叠一</span><span class="ui-text-body-sm">垂直堆叠二</span></div>
+<div class="ui-flex ui-flex--between" style="margin-top: var(--primitive-space-4);"><strong class="ui-text-heading-3">两端对齐</strong><button class="ui-button ui-button--secondary ui-button--md" type="button">操作</button></div>
+<div class="ui-flex ui-flex--column" style="margin-top: var(--primitive-space-3);"><span class="ui-text-body-sm">垂直堆叠一</span><span class="ui-text-body-sm">垂直堆叠二</span></div>
 </section>
 <section class="preview-section"><h2 class="ui-text-heading-2">反馈</h2><div class="stack">
 <div class="ui-alert ui-alert--default">提示：这是一条普通提示。</div>
@@ -5385,26 +5475,26 @@
 <div class="ui-toast ui-toast--success">成功：已保存。</div>
 <div class="ui-toast ui-toast--warning">警告：请确认后再继续。</div>
 </div></section>
-<section class="preview-section"><h2 class="ui-text-heading-2">页面原型</h2><div class="ui-page" style="border: var(--border-width-1) solid var(--color-border-default); border-radius: var(--radius-card); overflow: hidden;">
-<div class="ui-section ui-section--header" style="padding-inline: var(--spacing-page-x);"><div class="ui-section ui-section--toolbar"><strong class="ui-text-heading-2">账号列表</strong><span class="ui-text-caption" style="color: var(--color-text-muted);">32 条记录</span></div></div>
-<div style="padding: var(--spacing-page-y) var(--spacing-page-x);">
+<section class="preview-section"><h2 class="ui-text-heading-2">页面原型</h2><div class="ui-page" style="border: var(--primitive-border-width-1) solid var(--color-border-default); border-radius: var(--radius-card); overflow: hidden;">
+<div class="ui-section ui-section--header" style="padding-inline: var(--primitive-space-6);"><div class="ui-section ui-section--toolbar"><strong class="ui-text-heading-2">账号列表</strong><span class="ui-text-caption" style="color: var(--color-text-muted);">32 条记录</span></div></div>
+<div style="padding: var(--primitive-space-6) var(--primitive-space-6);">
 <div class="ui-section ui-section--toolbar"><input class="ui-input" placeholder="搜索账号" style="max-width: 240px;"><button class="ui-button ui-button--primary ui-button--md" type="button">新建</button></div>
 <table class="ui-table ui-table--compact"><thead><tr><th>账号</th><th>角色</th><th>状态</th><th>操作</th></tr></thead><tbody><tr><td>admin</td><td>管理员</td><td>启用</td><td><button class="ui-button ui-button--ghost ui-button--sm" type="button">编辑</button></td></tr></tbody></table>
 <div class="ui-pagination ui-pagination--default"><a href="#" aria-selected="true">1</a><a href="#">2</a></div>
-<div class="ui-section ui-section--footer" style="padding-inline: var(--spacing-page-x);"><span class="ui-text-caption" style="color: var(--color-text-muted);">共 32 条 · 第 1 页</span></div>
+<div class="ui-section ui-section--footer" style="padding-inline: var(--primitive-space-6);"><span class="ui-text-caption" style="color: var(--color-text-muted);">共 32 条 · 第 1 页</span></div>
 </div></div></section>
-<section class="preview-section"><h2 class="ui-text-heading-2">登录 / 详情 / 设置</h2><div class="row" style="align-items: stretch;"><div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">登录</h3><form class="ui-form ui-form--default" style="margin-top: var(--spacing-4);"><label class="ui-field ui-field--default"><span class="ui-text-label">邮箱</span><input class="ui-input" type="email" placeholder="you@example.com"></label><label class="ui-field ui-field--default"><span class="ui-text-label">密码</span><input class="ui-input" type="password" placeholder="••••••••"></label><label class="ui-field ui-field--inline"><input class="ui-checkbox" type="checkbox"><span class="ui-text-label">记住我</span></label><button class="ui-button ui-button--primary ui-button--md" type="button">登录</button></form><p class="ui-copy ui-copy--muted" style="margin-top: var(--spacing-3);">忘记密码？</p></div>
-<div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">账号详情</h3><div class="ui-detail ui-detail--default" style="margin-top: var(--spacing-4);"><div><span class="ui-text-label">邮箱</span><div class="ui-text-body-sm">admin@example.com</div></div><div><span class="ui-text-label">角色</span><span class="ui-render-badge">管理员</span></div><div><span class="ui-text-label">最近登录</span><span class="ui-render-relative_time">3 分钟前</span></div><div><span class="ui-text-label">状态</span><span class="ui-render-badge">启用</span></div></div><div class="row" style="margin-top: var(--spacing-4);"><button class="ui-button ui-button--primary ui-button--md" type="button">保存</button><button class="ui-button ui-button--secondary ui-button--md" type="button">取消</button></div></div>
-<div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">通知设置</h3><form class="ui-form ui-form--default" style="margin-top: var(--spacing-4);"><label class="ui-field ui-field--inline"><input class="ui-checkbox" type="checkbox" checked><span class="ui-text-label">邮件通知</span></label><label class="ui-field ui-field--inline"><input class="ui-checkbox" type="checkbox"><span class="ui-text-label">桌面通知</span></label><label class="ui-field ui-field--default"><span class="ui-text-label">语言</span><select class="ui-select"><option>简体中文</option><option>English</option></select></label><button class="ui-button ui-button--primary ui-button--md" type="button">保存设置</button></form></div>
+<section class="preview-section"><h2 class="ui-text-heading-2">登录 / 详情 / 设置</h2><div class="row" style="align-items: stretch;"><div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">登录</h3><form class="ui-form ui-form--default" style="margin-top: var(--primitive-space-4);"><label class="ui-field ui-field--default"><span class="ui-text-label">邮箱</span><input class="ui-input" type="email" placeholder="you@example.com"></label><label class="ui-field ui-field--default"><span class="ui-text-label">密码</span><input class="ui-input" type="password" placeholder="••••••••"></label><label class="ui-field ui-field--inline"><input class="ui-checkbox" type="checkbox"><span class="ui-text-label">记住我</span></label><button class="ui-button ui-button--primary ui-button--md" type="button">登录</button></form><p class="ui-copy ui-copy--muted" style="margin-top: var(--primitive-space-3);">忘记密码？</p></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">账号详情</h3><div class="ui-detail ui-detail--default" style="margin-top: var(--primitive-space-4);"><div><span class="ui-text-label">邮箱</span><div class="ui-text-body-sm">admin@example.com</div></div><div><span class="ui-text-label">角色</span><span class="ui-render-badge">管理员</span></div><div><span class="ui-text-label">最近登录</span><span class="ui-render-relative_time">3 分钟前</span></div><div><span class="ui-text-label">状态</span><span class="ui-render-badge">启用</span></div></div><div class="row" style="margin-top: var(--primitive-space-4);"><button class="ui-button ui-button--primary ui-button--md" type="button">保存</button><button class="ui-button ui-button--secondary ui-button--md" type="button">取消</button></div></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">通知设置</h3><form class="ui-form ui-form--default" style="margin-top: var(--primitive-space-4);"><label class="ui-field ui-field--inline"><input class="ui-checkbox" type="checkbox" checked><span class="ui-text-label">邮件通知</span></label><label class="ui-field ui-field--inline"><input class="ui-checkbox" type="checkbox"><span class="ui-text-label">桌面通知</span></label><label class="ui-field ui-field--default"><span class="ui-text-label">语言</span><select class="ui-select"><option>简体中文</option><option>English</option></select></label><button class="ui-button ui-button--primary ui-button--md" type="button">保存设置</button></form></div>
 </div></section>
-<section class="preview-section"><h2 class="ui-text-heading-2">数据概览</h2><div class="row" style="align-items: stretch;"><div class="ui-section ui-section--card" style="flex: 1; min-width: 220px;"><span class="ui-text-caption" style="color: var(--color-text-muted);">本月新增</span><strong class="ui-text-display" style="display: block; margin-top: var(--spacing-2);">1,284</strong><span class="ui-render-badge" style="margin-top: var(--spacing-2);">+12%</span></div>
-<div class="ui-section ui-section--card" style="flex: 1; min-width: 220px;"><span class="ui-text-caption" style="color: var(--color-text-muted);">活跃账号</span><strong class="ui-text-display" style="display: block; margin-top: var(--spacing-2);">8,921</strong><span class="ui-render-badge" style="margin-top: var(--spacing-2);">+4.6%</span></div>
-<div class="ui-section ui-section--card" style="flex: 1; min-width: 220px;"><span class="ui-text-caption" style="color: var(--color-text-muted);">待处理</span><strong class="ui-text-display" style="display: block; margin-top: var(--spacing-2);">36</strong><span class="ui-render-badge" style="margin-top: var(--spacing-2);">需关注</span></div>
-<div class="ui-section ui-section--card" style="flex: 1; min-width: 220px;"><span class="ui-text-caption" style="color: var(--color-text-muted);">本月停用</span><strong class="ui-text-display" style="display: block; margin-top: var(--spacing-2);">12</strong><span class="ui-render-badge" style="margin-top: var(--spacing-2);">-2.1%</span></div>
+<section class="preview-section"><h2 class="ui-text-heading-2">数据概览</h2><div class="row" style="align-items: stretch;"><div class="ui-section ui-section--card" style="flex: 1; min-width: 220px;"><span class="ui-text-caption" style="color: var(--color-text-muted);">本月新增</span><strong class="ui-text-display" style="display: block; margin-top: var(--primitive-space-2);">1,284</strong><span class="ui-render-badge" style="margin-top: var(--primitive-space-2);">+12%</span></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 220px;"><span class="ui-text-caption" style="color: var(--color-text-muted);">活跃账号</span><strong class="ui-text-display" style="display: block; margin-top: var(--primitive-space-2);">8,921</strong><span class="ui-render-badge" style="margin-top: var(--primitive-space-2);">+4.6%</span></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 220px;"><span class="ui-text-caption" style="color: var(--color-text-muted);">待处理</span><strong class="ui-text-display" style="display: block; margin-top: var(--primitive-space-2);">36</strong><span class="ui-render-badge" style="margin-top: var(--primitive-space-2);">需关注</span></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 220px;"><span class="ui-text-caption" style="color: var(--color-text-muted);">本月停用</span><strong class="ui-text-display" style="display: block; margin-top: var(--primitive-space-2);">12</strong><span class="ui-render-badge" style="margin-top: var(--primitive-space-2);">-2.1%</span></div>
 </div></section>
-<section class="preview-section"><h2 class="ui-text-heading-2">状态原型</h2><div class="row" style="align-items: stretch;"><div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">表单校验</h3><form class="ui-form ui-form--default" style="margin-top: var(--spacing-4);"><label class="ui-field ui-field--default"><span class="ui-text-label">邮箱</span><input class="ui-input" aria-invalid="true" value="not-an-email"></label><div class="ui-alert ui-alert--error">请输入有效的邮箱地址。</div><button class="ui-button ui-button--primary ui-button--md" type="button">保存</button></form></div>
-<div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">权限不足</h3><div class="ui-alert ui-alert--forbidden" style="margin-top: var(--spacing-4);">你没有查看该资源的权限，请联系管理员。</div><button class="ui-button ui-button--ghost ui-button--md" type="button" style="margin-top: var(--spacing-3);">返回列表</button></div>
-<div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">空态</h3><div class="ui-empty_state ui-empty_state--not_found" style="margin-top: var(--spacing-4);"><strong class="ui-text-heading-3">未找到记录</strong><span class="ui-text-body-sm">调整筛选条件后重试。</span><button class="ui-button ui-button--secondary ui-button--md" type="button">清除筛选</button></div></div>
+<section class="preview-section"><h2 class="ui-text-heading-2">状态原型</h2><div class="row" style="align-items: stretch;"><div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">表单校验</h3><form class="ui-form ui-form--default" style="margin-top: var(--primitive-space-4);"><label class="ui-field ui-field--default"><span class="ui-text-label">邮箱</span><input class="ui-input" aria-invalid="true" value="not-an-email"></label><div class="ui-alert ui-alert--error">请输入有效的邮箱地址。</div><button class="ui-button ui-button--primary ui-button--md" type="button">保存</button></form></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">权限不足</h3><div class="ui-alert ui-alert--forbidden" style="margin-top: var(--primitive-space-4);">你没有查看该资源的权限，请联系管理员。</div><button class="ui-button ui-button--ghost ui-button--md" type="button" style="margin-top: var(--primitive-space-3);">返回列表</button></div>
+<div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">空态</h3><div class="ui-empty_state ui-empty_state--not_found" style="margin-top: var(--primitive-space-4);"><strong class="ui-text-heading-3">未找到记录</strong><span class="ui-text-body-sm">调整筛选条件后重试。</span><button class="ui-button ui-button--secondary ui-button--md" type="button">清除筛选</button></div></div>
 </div></section>
 <section class="preview-section"><h2 class="ui-text-heading-2">无障碍对比度</h2><p class="ui-text-caption">每列取全部品牌中的最低值；checker 对每个主题×品牌组合分别校验。</p><table class="ui-table ui-table--compact"><thead><tr><th>名称</th><th>类型</th><th>最低要求</th><th>dark</th><th>high-contrast</th><th>high-contrast-dark</th><th>light</th></tr></thead><tbody><tr><td><code>body-on-canvas</code></td><td>text</td><td>4.5</td><td>18.41</td><td>20.17</td><td>20.17</td><td>17.06</td></tr><tr><td><code>body-on-surface</code></td><td>text</td><td>4.5</td><td>16.30</td><td>20.17</td><td>20.17</td><td>17.85</td></tr><tr><td><code>muted-on-surface</code></td><td>text</td><td>4.5</td><td>6.96</td><td>14.63</td><td>13.59</td><td>7.58</td></tr><tr><td><code>body-on-subtle</code></td><td>text</td><td>4.5</td><td>13.35</td><td>18.41</td><td>17.85</td><td>16.30</td></tr><tr><td><code>body-on-selected</code></td><td>text</td><td>4.5</td><td>12.23</td><td>16.37</td><td>13.40</td><td>15.97</td></tr><tr><td><code>subtle-on-surface</code></td><td>text</td><td>4.5</td><td>6.96</td><td>10.35</td><td>16.36</td><td>4.76</td></tr><tr><td><code>placeholder-on-surface</code></td><td>text</td><td>4.5</td><td>6.96</td><td>10.35</td><td>13.59</td><td>4.76</td></tr><tr><td><code>selection-on-secondary</code></td><td>text</td><td>4.5</td><td>5.36</td><td>6.37</td><td>8.02</td><td>6.62</td></tr><tr><td><code>accent-badge</code></td><td>text</td><td>4.5</td><td>5.36</td><td>6.37</td><td>8.02</td><td>6.84</td></tr><tr><td><code>primary-badge</code></td><td>text</td><td>4.5</td><td>5.36</td><td>6.37</td><td>8.02</td><td>6.62</td></tr><tr><td><code>secondary-badge</code></td><td>text</td><td>4.5</td><td>5.36</td><td>6.37</td><td>8.02</td><td>6.62</td></tr><tr><td><code>inverse-on-inverse</code></td><td>text</td><td>4.5</td><td>18.41</td><td>20.17</td><td>20.17</td><td>17.85</td></tr><tr><td><code>link-on-surface</code></td><td>text</td><td>4.5</td><td>5.98</td><td>6.85</td><td>10.12</td><td>6.85</td></tr><tr><td><code>primary-action</code></td><td>text</td><td>4.5</td><td>6.76</td><td>6.85</td><td>10.12</td><td>4.60</td></tr><tr><td><code>primary-action-hover</code></td><td>text</td><td>4.5</td><td>10.12</td><td>8.67</td><td>13.52</td><td>4.92</td></tr><tr><td><code>primary-action-active</code></td><td>text</td><td>4.5</td><td>13.52</td><td>13.40</td><td>16.37</td><td>6.85</td></tr><tr><td><code>secondary-action</code></td><td>text</td><td>4.5</td><td>13.35</td><td>16.36</td><td>14.63</td><td>16.30</td></tr><tr><td><code>secondary-action-hover</code></td><td>text</td><td>4.5</td><td>9.45</td><td>13.59</td><td>10.35</td><td>14.48</td></tr><tr><td><code>secondary-action-active</code></td><td>text</td><td>4.5</td><td>6.92</td><td>7.87</td><td>7.58</td><td>12.02</td></tr><tr><td><code>support-action</code></td><td>text</td><td>4.5</td><td>6.76</td><td>6.85</td><td>10.12</td><td>4.71</td></tr><tr><td><code>support-action-hover</code></td><td>text</td><td>4.5</td><td>10.12</td><td>8.67</td><td>13.52</td><td>4.92</td></tr><tr><td><code>support-action-active</code></td><td>text</td><td>4.5</td><td>13.52</td><td>13.40</td><td>16.37</td><td>6.85</td></tr><tr><td><code>accent-action</code></td><td>text</td><td>4.5</td><td>6.76</td><td>7.08</td><td>10.12</td><td>4.60</td></tr><tr><td><code>accent-action-hover</code></td><td>text</td><td>4.5</td><td>10.12</td><td>8.73</td><td>13.52</td><td>4.99</td></tr><tr><td><code>accent-action-active</code></td><td>text</td><td>4.5</td><td>13.52</td><td>13.40</td><td>16.37</td><td>7.08</td></tr><tr><td><code>danger-action</code></td><td>text</td><td>4.5</td><td>4.83</td><td>10.02</td><td>8.31</td><td>4.83</td></tr><tr><td><code>danger-action-hover</code></td><td>text</td><td>4.5</td><td>6.47</td><td>16.14</td><td>6.47</td><td>6.47</td></tr><tr><td><code>danger-action-active</code></td><td>text</td><td>4.5</td><td>8.31</td><td>16.14</td><td>4.83</td><td>8.31</td></tr><tr><td><code>ghost-action</code></td><td>text</td><td>4.5</td><td>5.98</td><td>6.85</td><td>10.12</td><td>6.85</td></tr><tr><td><code>ghost-action-hover</code></td><td>text</td><td>4.5</td><td>4.90</td><td>6.25</td><td>8.96</td><td>6.25</td></tr><tr><td><code>success-alert</code></td><td>text</td><td>4.5</td><td>10.62</td><td>8.70</td><td>10.62</td><td>4.79</td></tr><tr><td><code>warning-alert</code></td><td>text</td><td>4.5</td><td>10.39</td><td>8.75</td><td>10.39</td><td>4.84</td></tr><tr><td><code>danger-alert</code></td><td>text</td><td>4.5</td><td>8.51</td><td>9.16</td><td>8.51</td><td>5.91</td></tr><tr><td><code>info-alert</code></td><td>text</td><td>4.5</td><td>8.32</td><td>8.87</td><td>8.32</td><td>5.57</td></tr><tr><td><code>border-strong</code></td><td>ui</td><td>3.0</td><td>3.75</td><td>20.17</td><td>20.17</td><td>4.76</td></tr><tr><td><code>focus-on-canvas</code></td><td>ui</td><td>3.0</td><td>6.76</td><td>8.67</td><td>10.12</td><td>4.71</td></tr><tr><td><code>focus-on-surface</code></td><td>ui</td><td>3.0</td><td>5.98</td><td>8.67</td><td>10.12</td><td>4.92</td></tr></tbody></table></section>
 </main>

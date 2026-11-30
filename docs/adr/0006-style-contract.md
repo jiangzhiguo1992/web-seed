@@ -165,4 +165,5 @@
 - 对比度按主题 × 品牌全量计算；文档展示每个主题的最低值，checker 不允许用平均值掩盖单点失败。
 - `chart.1-3` 跟随品牌，`chart.4-8` 使用固定 `primitives.color.chart.*`；状态色不再兼任图表系列色。
 - 精简掉的是**无引用的重复层**：`semantics` 内的数值尺度别名、独立的 public `scales` 层；保留完整色板、字号、间距、圆角、阴影、断点与 z-index 等原始值。
+- **未消费的语义角色不删除**：`semantics.space/radius/avatar/row/chart/...` 等是公共词汇表，当前没有 `ui-kit` 或 recipe 消费不代表永远不用；只有重复层、无法解析或与外部契约冲突的角色才删除。
 - `semantics.color.*` 的角色消费检查保留；`primitives` 是内部原始值词汇表，不要求逐项被 recipe 消费。

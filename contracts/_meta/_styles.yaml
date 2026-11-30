@@ -8,6 +8,7 @@
 #   定义期：primitives/brands → semantics；primitives/semantics → commons/widgets/a11y。
 #   解析期：semantics.color + themes + data-brand → 每个主题×品牌的最终颜色。
 #   消费期：semantics.* + ui-* → 外部；primitives/brands/themes 不直接进入外部。
+#   semantics 的非颜色角色是长期公共词汇表，允许暂时未消费；不得以“未使用”为由删除。
 
 id: meta.styles
 summary: "前端设计样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段/组件配方与可计算的无障碍约束。"
@@ -1186,7 +1187,15 @@ semantics:
     width:
       $type: dimension
       $description: "边框宽度角色。"
+      none: { $value: "{primitives.border.width.0}" }
       default: { $value: "{primitives.border.width.1}" }
+      strong: { $value: "{primitives.border.width.2}" }
+      focus: { $value: "{primitives.border.width.4}" }
+    style:
+      $type: strokeStyle
+      $description: "边框线型角色。"
+      default: { $value: "{primitives.border.style.solid}" }
+      dropzone: { $value: "{primitives.border.style.dashed}" }
   focus:
     $type: dimension
     $description: "焦点环尺寸角色；引用 primitives.focus.*。"
@@ -1202,11 +1211,29 @@ semantics:
       $description: "浮层/反馈出现与消失。"
       duration: { $type: duration, $value: "{primitives.motion.duration.base}" }
       easing: { $type: cubicBezier, $value: "{primitives.motion.easing.standard}" }
+    reduced:
+      $description: "reduced-motion 降级时长。"
+      duration: { $type: duration, $value: "{primitives.motion.duration.instant}" }
+    animation:
+      $description: "关键帧动画时长。"
+      base: { $type: duration, $value: "{primitives.motion.duration.moderate}" }
+      slow: { $type: duration, $value: "{primitives.motion.duration.slower}" }
+  opacity:
+    $type: number
+    $description: "透明度语义角色；引用 primitives.opacity.*。"
+    disabled: { $value: "{primitives.opacity.disabled}" }
+    loading: { $value: "{primitives.opacity.loading}" }
+  ratio:
+    $type: ratio
+    $description: "媒体比例角色；引用 primitives.ratio.*。"
+    video: { $value: "{primitives.ratio.video}" }
   elevation:
     $type: shadow
     $description: "高度层级角色；引用 primitives.shadow.*。"
     card: { $value: "{primitives.shadow.sm}" }
+    popover: { $value: "{primitives.shadow.md}" }
     overlay: { $value: "{primitives.shadow.lg}" }
+    modal: { $value: "{primitives.shadow.xl}" }
   breakpoint:
     $type: dimension
     $description: "响应式断点角色；引用 primitives.breakpoint.*。"
@@ -1215,20 +1242,86 @@ semantics:
     lg: { $value: "{primitives.breakpoint.lg}" }
     xl: { $value: "{primitives.breakpoint.xl}" }
     "2xl": { $value: "{primitives.breakpoint.2xl}" }
+  grid:
+    $type: dimension
+    $description: "网格列宽角色；引用 primitives.size.grid.*。"
+    min: { $value: "{primitives.size.grid.min}" }
+  size:
+    $type: dimension
+    $description: "通栏与视图尺寸角色；引用 primitives.size.*。"
+    full: { $value: "{primitives.size.full}" }
+    screen: { $value: "{primitives.size.screen}" }
   control:
     $description: "控件尺寸角色；引用 primitives.size.control.*。"
     height:
       $type: dimension
+      xs: { $value: "{primitives.size.control.xs}" }
       sm: { $value: "{primitives.size.control.sm}" }
+      md: { $value: "{primitives.size.control.md}" }
+      lg: { $value: "{primitives.size.control.lg}" }
+      xl: { $value: "{primitives.size.control.xl}" }
   container:
     $type: dimension
     $description: "容器宽度角色；引用 primitives.size.container.*。"
+    form: { $value: "{primitives.size.container.form}" }
+    dialog: { $value: "{primitives.size.container.dialog}" }
+    page: { $value: "{primitives.size.container.page}" }
     toast: { $value: "{primitives.size.container.toast}" }
   select:
     $type: dimension
     $description: "下拉弹层尺寸角色；引用 primitives.size.select.*。"
     min-width: { $value: "{primitives.size.select.min-width}" }
     max-height: { $value: "{primitives.size.select.max-height}" }
+  textarea:
+    $type: dimension
+    $description: "多行输入尺寸角色；引用 primitives.size.textarea.*。"
+    min-height: { $value: "{primitives.size.textarea.min}" }
+  icon:
+    $type: dimension
+    $description: "图标尺寸角色；引用 primitives.size.icon.*。"
+    sm: { $value: "{primitives.size.icon.sm}" }
+    md: { $value: "{primitives.size.icon.md}" }
+    lg: { $value: "{primitives.size.icon.lg}" }
+  avatar:
+    $description: "头像尺寸角色；引用 primitives.size.avatar.*。"
+    size:
+      $type: dimension
+      sm: { $value: "{primitives.size.avatar.sm}" }
+      md: { $value: "{primitives.size.avatar.md}" }
+      lg: { $value: "{primitives.size.avatar.lg}" }
+  row:
+    $description: "表格行高角色；引用 primitives.size.row.*。"
+    height:
+      $type: dimension
+      sm: { $value: "{primitives.size.row.sm}" }
+      md: { $value: "{primitives.size.row.md}" }
+      lg: { $value: "{primitives.size.row.lg}" }
+  chart:
+    $description: "图表高度角色；引用 primitives.size.chart.*。"
+    height:
+      $type: dimension
+      sm: { $value: "{primitives.size.chart.sm}" }
+      md: { $value: "{primitives.size.chart.md}" }
+      lg: { $value: "{primitives.size.chart.lg}" }
+  skeleton:
+    $description: "骨架屏尺寸角色；引用 primitives.size.skeleton.*。"
+    width:
+      $type: dimension
+      button: { $value: "{primitives.size.skeleton.button}" }
+    height:
+      $type: dimension
+      row: { $value: "{primitives.size.skeleton.row}" }
+      block: { $value: "{primitives.size.skeleton.block}" }
+  layout:
+    $type: dimension
+    $description: "页面框架尺寸角色；引用 primitives.size.*。"
+    sidebar: { $value: "{primitives.size.sidebar}" }
+    topbar: { $value: "{primitives.size.topbar}" }
+  target:
+    $description: "点击目标角色；引用 primitives.size.target.*。"
+    size:
+      $type: dimension
+      min: { $value: "{primitives.size.target.min}" }
   switch:
     $type: dimension
     $description: "开关尺寸角色；引用 primitives.size.switch.*。"
@@ -1238,11 +1331,14 @@ semantics:
     $type: number
     $description: "层级角色；引用 primitives.z.*。"
     overlay: { $value: "{primitives.z.overlay}" }
+    sticky: { $value: "{primitives.z.sticky}" }
     modal: { $value: "{primitives.z.modal}" }
     popover: { $value: "{primitives.z.popover}" }
     toast: { $value: "{primitives.z.toast}" }
+    tooltip: { $value: "{primitives.z.tooltip}" }
+    dropdown: { $value: "{primitives.z.dropdown}" }
   text:
-    $description: "文本角色；被 semantics.typography 组合，并由外部实现消费。"
+    $description: "文本角色；被 semantics.typography 组合，也可被配方单独引用。"
     family:
       $type: fontFamily
       $description: "字体族角色。"

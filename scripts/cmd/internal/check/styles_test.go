@@ -187,6 +187,17 @@ func TestCheckStylesUnknownTokenAlias(t *testing.T) {
 	}
 }
 
+func TestCheckStylesRecipeRejectsThemeReference(t *testing.T) {
+	root, body := styleTestRoot(t)
+	old := `        min-width: "{primitives.size.container.toast}"`
+	newBody := `        min-width: "{themes.light}"`
+	mutateStyles(t, root, body, old, newBody)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-ref]") || !strings.Contains(errs, "themes") {
+		t.Fatalf("theme recipe reference not reported:\n%s", errs)
+	}
+}
+
 func TestCheckStylesRecipeAllowsInternalPrimitiveReference(t *testing.T) {
 	root, body := styleTestRoot(t)
 	old := "        min-height: \"{primitives.size.full}\"\n        background: \"{semantics.color.surface.canvas}\""

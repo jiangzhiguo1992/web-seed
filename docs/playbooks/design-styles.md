@@ -24,9 +24,10 @@ targets: [opencode, claude, cursor]
 1. **页面契约不声明样式**。页面只选择 widget 与 variant；视觉由 `_meta/_styles.yaml` 的 recipe 决定。
 2. **单向依赖**：`primitives`/`brands` → `semantics` → `widgets` / `commons` / `a11y`。`themes` 是 `semantics.color` 的解析上下文，不是值层，不被路径引用，由 `data-theme` 选择；`primitives`/`brands` 只允许契约内部层（`semantics` 与 `commons`/`widgets`/`a11y`）引用；`themes` 只做解析上下文，不参与路径引用；外部实现只引用 `semantics` 与 `ui-*` 类。
 3. **任何颜色、尺寸、动效值都必须先成为值层条目**；recipe / control 里禁止字面量。
-4. **生成物禁止手改**：`apps/web/packages/design-system/{theme.css,design-system.json}`、`docs/contracts/generated/styles.md`、`docs/contracts/generated/style-preview.html`。
-5. **样式表是唯一值源**：`contracts/_meta/_styles.yaml` 全量生成；每个 widget 通过 `_widgets.yaml` 的 `styles` 字段声明可用的 `widgets.*`/`semantics.typography.*`/`commons.controls.*`/`commons.renders.*` 完整 ID，不得引用未声明项。
-6. **运行时接口固定**：主题写 `data-theme`，品牌写 `data-brand`；默认值来自 `themes.default` / `brands.default`。
+4. **未消费的语义角色不删除**：`semantics` 的非颜色角色是公共词汇表，允许暂时没有 `ui-kit`/recipe 消费；不得以“未使用”为由删除，只有重复层、无法解析或与外部契约冲突的角色才删除。
+5. **生成物禁止手改**：`apps/web/packages/design-system/{theme.css,design-system.json}`、`docs/contracts/generated/styles.md`、`docs/contracts/generated/style-preview.html`。
+6. **样式表是唯一值源**：`contracts/_meta/_styles.yaml` 全量生成；每个 widget 通过 `_widgets.yaml` 的 `styles` 字段声明可用的 `widgets.*`/`semantics.typography.*`/`commons.controls.*`/`commons.renders.*` 完整 ID，不得引用未声明项。
+7. **运行时接口固定**：主题写 `data-theme`，品牌写 `data-brand`；默认值来自 `themes.default` / `brands.default`。
 
 ---
 

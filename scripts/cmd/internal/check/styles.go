@@ -961,6 +961,8 @@ func styleSemanticTargetPrefix(path string) string {
 		return "primitives.radius."
 	case strings.HasPrefix(path, "semantics.border.width."):
 		return "primitives.border.width."
+	case strings.HasPrefix(path, "semantics.border.style."):
+		return "primitives.border.style."
 	case strings.HasPrefix(path, "semantics.focus."):
 		return "primitives.focus."
 	case strings.HasPrefix(path, "semantics.motion."):
@@ -968,6 +970,10 @@ func styleSemanticTargetPrefix(path string) string {
 			return "primitives.motion.easing."
 		}
 		return "primitives.motion.duration."
+	case strings.HasPrefix(path, "semantics.opacity."):
+		return "primitives.opacity."
+	case strings.HasPrefix(path, "semantics.ratio."):
+		return "primitives.ratio."
 	case strings.HasPrefix(path, "semantics.elevation."):
 		return "primitives.shadow."
 	case strings.HasPrefix(path, "semantics.control.height."):
@@ -976,8 +982,28 @@ func styleSemanticTargetPrefix(path string) string {
 		return "primitives.size.container."
 	case strings.HasPrefix(path, "semantics.select."):
 		return "primitives.size.select."
+	case strings.HasPrefix(path, "semantics.textarea."):
+		return "primitives.size.textarea."
+	case strings.HasPrefix(path, "semantics.icon."):
+		return "primitives.size.icon."
+	case strings.HasPrefix(path, "semantics.avatar."):
+		return "primitives.size.avatar."
+	case strings.HasPrefix(path, "semantics.row."):
+		return "primitives.size.row."
+	case strings.HasPrefix(path, "semantics.chart."):
+		return "primitives.size.chart."
+	case strings.HasPrefix(path, "semantics.skeleton."):
+		return "primitives.size.skeleton."
+	case strings.HasPrefix(path, "semantics.layout."):
+		return "primitives.size."
+	case strings.HasPrefix(path, "semantics.target.size."):
+		return "primitives.size.target."
 	case strings.HasPrefix(path, "semantics.switch."):
 		return "primitives.size.switch."
+	case strings.HasPrefix(path, "semantics.grid."):
+		return "primitives.size.grid."
+	case strings.HasPrefix(path, "semantics.size."):
+		return "primitives.size."
 	case strings.HasPrefix(path, "semantics.layer."):
 		return "primitives.z."
 	case strings.HasPrefix(path, "semantics.text.family."):
