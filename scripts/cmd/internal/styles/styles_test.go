@@ -116,12 +116,12 @@ func TestBuildResolvesThemesAndRejectsRawAlias(t *testing.T) {
 			"default": "light",
 			"light": map[string]any{
 				"color_scheme": "light",
-				"brand_stops":  map[string]any{"soft": "50", "soft_fg": "700", "solid": "600", "hover": "700", "active": "800", "border": "600"},
+				"brand_stops":  map[string]any{"soft": "50", "soft_fg": "800", "solid": "600", "hover": "700", "active": "800", "border": "600", "focus": "700"},
 			},
 			"dark": map[string]any{
 				"color_scheme": "dark",
-				"brand_stops":  map[string]any{"soft": "950", "soft_fg": "400", "solid": "400", "hover": "300", "active": "200", "border": "400"},
-				"semantics": map[string]any{
+				"brand_stops":  map[string]any{"soft": "950", "soft_fg": "400", "solid": "400", "hover": "300", "active": "200", "border": "400", "focus": "400"},
+				"semantics_overrides": map[string]any{
 					"semantics.color.text.default": "{primitives.color.neutral.0}",
 				},
 			},
@@ -240,7 +240,7 @@ func TestRealContractSectionOrder(t *testing.T) {
 	}
 	for section, want := range map[string]string{
 		"texts":    "display,heading-1,heading-2,heading-3,body,body-sm,label,caption,code,button",
-		"controls": "input,textarea,select,checkbox,radio,slider,rate,transfer,upload",
+		"controls": "input,textarea,select,combobox,color,otp,checkbox,radio,slider,rate,transfer,upload",
 		"renders":  "text,badge,code,heading,relative_time,link,date,boolean,image",
 	} {
 		var got []string
@@ -278,10 +278,13 @@ func TestRealContractScalesUseRem(t *testing.T) {
 		if path == "primitives.size.measure" && strings.HasSuffix(value, "ch") {
 			continue
 		}
+		if path == "primitives.size.screen" && value == "100vh" {
+			continue
+		}
 		if value == "0px" || value == "9999px" || value == "100%" || strings.HasSuffix(value, "rem") {
 			continue
 		}
-		t.Errorf("%s = %q, want rem (0px/9999px/100%% only as sentinels)", path, value)
+		t.Errorf("%s = %q, want rem (0px/9999px/100%% only as sentinels, 100vh for screen)", path, value)
 	}
 }
 
@@ -294,14 +297,17 @@ func TestRealContractResolvesBrands(t *testing.T) {
 	if len(issues) > 0 {
 		t.Fatalf("unexpected issues: %+v", issues)
 	}
+	if len(model.Brands) != 20 {
+		t.Fatalf("brands = %d, want 20", len(model.Brands))
+	}
 	cases := []struct {
 		path, theme, brand, want string
 	}{
-		{"semantics.color.text.link", "light", "teal", "#115e59"},
+		{"semantics.color.text.link", "light", "teal", "#134e4a"},
 		{"semantics.color.action.primary.bg", "dark", "purple", "#c084fc"},
 		{"semantics.color.surface.selected", "light", "orange", "#eff6ff"},
-		{"semantics.color.badge.accent.fg", "light", "blue", "#9a3412"},
-		{"semantics.color.action.primary.bg", "light", "green", "#047857"},
+		{"semantics.color.badge.accent.fg", "light", "blue", "#7c2d12"},
+		{"semantics.color.action.primary.bg", "light", "green", "#16a34a"},
 		{"semantics.color.action.primary.fg-hover", "light", "blue", "#ffffff"},
 		{"brand.primary.on", "light", "blue", "#ffffff"},
 		{"brand.primary.on", "dark", "blue", "#020617"},

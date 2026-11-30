@@ -151,7 +151,9 @@
 | `primitives.size.avatar.lg` | `dimension` | `2.5rem` |
 | `primitives.size.avatar.md` | `dimension` | `2rem` |
 | `primitives.size.avatar.sm` | `dimension` | `1.5rem` |
-| `primitives.size.chart.height` | `dimension` | `20rem` |
+| `primitives.size.chart.lg` | `dimension` | `28rem` |
+| `primitives.size.chart.md` | `dimension` | `20rem` |
+| `primitives.size.chart.sm` | `dimension` | `12rem` |
 | `primitives.size.container.dialog` | `dimension` | `35rem` |
 | `primitives.size.container.form` | `dimension` | `30rem` |
 | `primitives.size.container.page` | `dimension` | `75rem` |
@@ -171,6 +173,7 @@
 | `primitives.size.row.lg` | `dimension` | `3rem` |
 | `primitives.size.row.md` | `dimension` | `2.5rem` |
 | `primitives.size.row.sm` | `dimension` | `2rem` |
+| `primitives.size.screen` | `dimension` | `100vh` |
 | `primitives.size.select.max-height` | `dimension` | `16rem` |
 | `primitives.size.select.min-width` | `dimension` | `8rem` |
 | `primitives.size.sidebar` | `dimension` | `15rem` |
@@ -207,28 +210,70 @@
 
 ## 2. 品牌配色方案（brands）
 
-每个品牌提供 primary/secondary/accent 三组 50-950 档位与 `on` 策略；只有 `semantics.color.*` 可以引用 `brand.<槽位>.<档位>`，运行时设置 `data-brand` 即可整体换色。`on` / `on-hover` / `on-active` 表示叠加在 solid/hover/active 背景上的文字色。
+每个品牌提供 primary/secondary/accent 三组 50-950 档位；只有 `semantics.color.*` 可以引用 `brand.<槽位>.<档位>`，运行时设置 `data-brand` 即可整体换色。`on` / `on-hover` / `on-active` 是派生值，由 solid/hover/active 档位自动选择黑/白。
 
-| 品牌 | 槽位 | on | 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 950 |
+| 品牌 | 槽位 | 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 950 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `blue` | `primary` | `auto` | `#eff6ff` | `#dbeafe` | `#bfdbfe` | `#93c5fd` | `#60a5fa` | `#3b82f6` | `#2563eb` | `#1d4ed8` | `#1e40af` | `#1e3a8a` | `#172554` |
-| `blue` | `secondary` | `auto` | `#f0f9ff` | `#e0f2fe` | `#bae6fd` | `#7dd3fc` | `#38bdf8` | `#0ea5e9` | `#0284c7` | `#0369a1` | `#075985` | `#0c4a6e` | `#082f49` |
-| `blue` | `accent` | `auto` | `#fff7ed` | `#ffedd5` | `#fed7aa` | `#fdba74` | `#fb923c` | `#f97316` | `#c2410c` | `#9a3412` | `#7c2d12` | `#5c1f0a` | `#431407` |
-| `green` | `primary` | `auto` | `#ecfdf5` | `#d1fae5` | `#a7f3d0` | `#6ee7b7` | `#34d399` | `#10b981` | `#047857` | `#065f46` | `#064e3b` | `#022c22` | `#011f18` |
-| `green` | `secondary` | `auto` | `#f0fdfa` | `#ccfbf1` | `#99f6e4` | `#5eead4` | `#2dd4bf` | `#14b8a6` | `#0f766e` | `#115e59` | `#134e4a` | `#0b3b37` | `#042f2e` |
-| `green` | `accent` | `auto` | `#fffbeb` | `#fef3c7` | `#fde68a` | `#fcd34d` | `#fbbf24` | `#f59e0b` | `#d97706` | `#b45309` | `#92400e` | `#78350f` | `#451a03` |
-| `orange` | `primary` | `auto` | `#fff7ed` | `#ffedd5` | `#fed7aa` | `#fdba74` | `#fb923c` | `#f97316` | `#c2410c` | `#9a3412` | `#7c2d12` | `#5c1f0a` | `#431407` |
-| `orange` | `secondary` | `auto` | `#eff6ff` | `#dbeafe` | `#bfdbfe` | `#93c5fd` | `#60a5fa` | `#3b82f6` | `#2563eb` | `#1d4ed8` | `#1e40af` | `#1e3a8a` | `#172554` |
-| `orange` | `accent` | `auto` | `#f0fdfa` | `#ccfbf1` | `#99f6e4` | `#5eead4` | `#2dd4bf` | `#14b8a6` | `#0f766e` | `#115e59` | `#134e4a` | `#0b3b37` | `#042f2e` |
-| `purple` | `primary` | `auto` | `#faf5ff` | `#f3e8ff` | `#e9d5ff` | `#d8b4fe` | `#c084fc` | `#a855f7` | `#9333ea` | `#7e22ce` | `#6b21a8` | `#581c87` | `#3b0764` |
-| `purple` | `secondary` | `auto` | `#f0fdfa` | `#ccfbf1` | `#99f6e4` | `#5eead4` | `#2dd4bf` | `#14b8a6` | `#0f766e` | `#115e59` | `#134e4a` | `#0b3b37` | `#042f2e` |
-| `purple` | `accent` | `auto` | `#fff7ed` | `#ffedd5` | `#fed7aa` | `#fdba74` | `#fb923c` | `#f97316` | `#c2410c` | `#9a3412` | `#7c2d12` | `#5c1f0a` | `#431407` |
-| `rose` | `primary` | `auto` | `#fff1f2` | `#ffe4e6` | `#fecdd3` | `#fda4af` | `#fb7185` | `#f43f5e` | `#be123c` | `#9f1239` | `#881337` | `#5f0d24` | `#4c0519` |
-| `rose` | `secondary` | `auto` | `#eff6ff` | `#dbeafe` | `#bfdbfe` | `#93c5fd` | `#60a5fa` | `#3b82f6` | `#2563eb` | `#1d4ed8` | `#1e40af` | `#1e3a8a` | `#172554` |
-| `rose` | `accent` | `auto` | `#fffbeb` | `#fef3c7` | `#fde68a` | `#fcd34d` | `#fbbf24` | `#f59e0b` | `#d97706` | `#b45309` | `#92400e` | `#78350f` | `#451a03` |
-| `teal` | `primary` | `auto` | `#f0fdfa` | `#ccfbf1` | `#99f6e4` | `#5eead4` | `#2dd4bf` | `#14b8a6` | `#0f766e` | `#115e59` | `#134e4a` | `#0b3b37` | `#042f2e` |
-| `teal` | `secondary` | `auto` | `#eff6ff` | `#dbeafe` | `#bfdbfe` | `#93c5fd` | `#60a5fa` | `#3b82f6` | `#2563eb` | `#1d4ed8` | `#1e40af` | `#1e3a8a` | `#172554` |
-| `teal` | `accent` | `auto` | `#fff1f2` | `#ffe4e6` | `#fecdd3` | `#fda4af` | `#fb7185` | `#f43f5e` | `#be123c` | `#9f1239` | `#881337` | `#5f0d24` | `#4c0519` |
+| `amber` | `primary` | `#fffbeb` | `#fef3c7` | `#fde68a` | `#fcd34d` | `#fbbf24` | `#f59e0b` | `#d97706` | `#b45309` | `#92400e` | `#78350f` | `#451a03` |
+| `amber` | `secondary` | `#fefce8` | `#fef9c3` | `#fef08a` | `#fde047` | `#facc15` | `#eab308` | `#ca8a04` | `#a16207` | `#854d0e` | `#713f12` | `#422006` |
+| `amber` | `accent` | `#eef2ff` | `#e0e7ff` | `#c7d2fe` | `#a5b4fc` | `#818cf8` | `#6366f1` | `#4f46e5` | `#4338ca` | `#3730a3` | `#312e81` | `#1e1b4b` |
+| `blue` | `primary` | `#eff6ff` | `#dbeafe` | `#bfdbfe` | `#93c5fd` | `#60a5fa` | `#3b82f6` | `#2563eb` | `#1d4ed8` | `#1e40af` | `#1e3a8a` | `#172554` |
+| `blue` | `secondary` | `#f0f9ff` | `#e0f2fe` | `#bae6fd` | `#7dd3fc` | `#38bdf8` | `#0ea5e9` | `#0284c7` | `#0369a1` | `#075985` | `#0c4a6e` | `#082f49` |
+| `blue` | `accent` | `#fff7ed` | `#ffedd5` | `#fed7aa` | `#fdba74` | `#fb923c` | `#f97316` | `#c2410c` | `#9a3412` | `#7c2d12` | `#5c1f0a` | `#431407` |
+| `cyan` | `primary` | `#ecfeff` | `#cffafe` | `#a5f3fc` | `#67e8f9` | `#22d3ee` | `#06b6d4` | `#0891b2` | `#0e7490` | `#155e75` | `#164e63` | `#083344` |
+| `cyan` | `secondary` | `#f0f9ff` | `#e0f2fe` | `#bae6fd` | `#7dd3fc` | `#38bdf8` | `#0ea5e9` | `#0284c7` | `#0369a1` | `#075985` | `#0c4a6e` | `#082f49` |
+| `cyan` | `accent` | `#fff7ed` | `#ffedd5` | `#fed7aa` | `#fdba74` | `#fb923c` | `#f97316` | `#ea580c` | `#c2410c` | `#9a3412` | `#7c2d12` | `#431407` |
+| `emerald` | `primary` | `#ecfdf5` | `#d1fae5` | `#a7f3d0` | `#6ee7b7` | `#34d399` | `#10b981` | `#059669` | `#047857` | `#065f46` | `#064e3b` | `#022c22` |
+| `emerald` | `secondary` | `#ecfeff` | `#cffafe` | `#a5f3fc` | `#67e8f9` | `#22d3ee` | `#06b6d4` | `#0891b2` | `#0e7490` | `#155e75` | `#164e63` | `#083344` |
+| `emerald` | `accent` | `#fff1f2` | `#ffe4e6` | `#fecdd3` | `#fda4af` | `#fb7185` | `#f43f5e` | `#e11d48` | `#be123c` | `#9f1239` | `#881337` | `#4c0519` |
+| `fuchsia` | `primary` | `#fdf4ff` | `#fae8ff` | `#f5d0fe` | `#f0abfc` | `#e879f9` | `#d946ef` | `#c026d3` | `#a21caf` | `#86198f` | `#701a75` | `#4a044e` |
+| `fuchsia` | `secondary` | `#eef2ff` | `#e0e7ff` | `#c7d2fe` | `#a5b4fc` | `#818cf8` | `#6366f1` | `#4f46e5` | `#4338ca` | `#3730a3` | `#312e81` | `#1e1b4b` |
+| `fuchsia` | `accent` | `#ecfeff` | `#cffafe` | `#a5f3fc` | `#67e8f9` | `#22d3ee` | `#06b6d4` | `#0891b2` | `#0e7490` | `#155e75` | `#164e63` | `#083344` |
+| `green` | `primary` | `#f0fdf4` | `#dcfce7` | `#bbf7d0` | `#86efac` | `#4ade80` | `#22c55e` | `#16a34a` | `#15803d` | `#166534` | `#14532d` | `#052e16` |
+| `green` | `secondary` | `#f0fdfa` | `#ccfbf1` | `#99f6e4` | `#5eead4` | `#2dd4bf` | `#14b8a6` | `#0d9488` | `#0f766e` | `#115e59` | `#134e4a` | `#042f2e` |
+| `green` | `accent` | `#fffbeb` | `#fef3c7` | `#fde68a` | `#fcd34d` | `#fbbf24` | `#f59e0b` | `#d97706` | `#b45309` | `#92400e` | `#78350f` | `#451a03` |
+| `indigo` | `primary` | `#eef2ff` | `#e0e7ff` | `#c7d2fe` | `#a5b4fc` | `#818cf8` | `#6366f1` | `#4f46e5` | `#4338ca` | `#3730a3` | `#312e81` | `#1e1b4b` |
+| `indigo` | `secondary` | `#ecfeff` | `#cffafe` | `#a5f3fc` | `#67e8f9` | `#22d3ee` | `#06b6d4` | `#0891b2` | `#0e7490` | `#155e75` | `#164e63` | `#083344` |
+| `indigo` | `accent` | `#fdf2f8` | `#fce7f3` | `#fbcfe8` | `#f9a8d4` | `#f472b6` | `#ec4899` | `#db2777` | `#be185d` | `#9d174d` | `#831843` | `#500724` |
+| `lime` | `primary` | `#f7fee7` | `#ecfccb` | `#d9f99d` | `#bef264` | `#a3e635` | `#84cc16` | `#65a30d` | `#4d7c0f` | `#3f6212` | `#365314` | `#1a2e05` |
+| `lime` | `secondary` | `#f0fdf4` | `#dcfce7` | `#bbf7d0` | `#86efac` | `#4ade80` | `#22c55e` | `#16a34a` | `#15803d` | `#166534` | `#14532d` | `#052e16` |
+| `lime` | `accent` | `#faf5ff` | `#f3e8ff` | `#e9d5ff` | `#d8b4fe` | `#c084fc` | `#a855f7` | `#9333ea` | `#7e22ce` | `#6b21a8` | `#581c87` | `#3b0764` |
+| `orange` | `primary` | `#fff7ed` | `#ffedd5` | `#fed7aa` | `#fdba74` | `#fb923c` | `#f97316` | `#c2410c` | `#9a3412` | `#7c2d12` | `#5c1f0a` | `#431407` |
+| `orange` | `secondary` | `#eff6ff` | `#dbeafe` | `#bfdbfe` | `#93c5fd` | `#60a5fa` | `#3b82f6` | `#2563eb` | `#1d4ed8` | `#1e40af` | `#1e3a8a` | `#172554` |
+| `orange` | `accent` | `#f0fdfa` | `#ccfbf1` | `#99f6e4` | `#5eead4` | `#2dd4bf` | `#14b8a6` | `#0f766e` | `#115e59` | `#134e4a` | `#0b3b37` | `#042f2e` |
+| `pink` | `primary` | `#fdf2f8` | `#fce7f3` | `#fbcfe8` | `#f9a8d4` | `#f472b6` | `#ec4899` | `#db2777` | `#be185d` | `#9d174d` | `#831843` | `#500724` |
+| `pink` | `secondary` | `#f5f3ff` | `#ede9fe` | `#ddd6fe` | `#c4b5fd` | `#a78bfa` | `#8b5cf6` | `#7c3aed` | `#6d28d9` | `#5b21b6` | `#4c1d95` | `#2e1065` |
+| `pink` | `accent` | `#f0f9ff` | `#e0f2fe` | `#bae6fd` | `#7dd3fc` | `#38bdf8` | `#0ea5e9` | `#0284c7` | `#0369a1` | `#075985` | `#0c4a6e` | `#082f49` |
+| `purple` | `primary` | `#faf5ff` | `#f3e8ff` | `#e9d5ff` | `#d8b4fe` | `#c084fc` | `#a855f7` | `#9333ea` | `#7e22ce` | `#6b21a8` | `#581c87` | `#3b0764` |
+| `purple` | `secondary` | `#f0fdfa` | `#ccfbf1` | `#99f6e4` | `#5eead4` | `#2dd4bf` | `#14b8a6` | `#0f766e` | `#115e59` | `#134e4a` | `#0b3b37` | `#042f2e` |
+| `purple` | `accent` | `#fff7ed` | `#ffedd5` | `#fed7aa` | `#fdba74` | `#fb923c` | `#f97316` | `#c2410c` | `#9a3412` | `#7c2d12` | `#5c1f0a` | `#431407` |
+| `red` | `primary` | `#fef2f2` | `#fee2e2` | `#fecaca` | `#fca5a5` | `#f87171` | `#ef4444` | `#dc2626` | `#b91c1c` | `#991b1b` | `#7f1d1d` | `#450a0a` |
+| `red` | `secondary` | `#fff7ed` | `#ffedd5` | `#fed7aa` | `#fdba74` | `#fb923c` | `#f97316` | `#ea580c` | `#c2410c` | `#9a3412` | `#7c2d12` | `#431407` |
+| `red` | `accent` | `#f8fafc` | `#f1f5f9` | `#e2e8f0` | `#cbd5e1` | `#94a3b8` | `#64748b` | `#475569` | `#334155` | `#1e293b` | `#0f172a` | `#020617` |
+| `rose` | `primary` | `#fff1f2` | `#ffe4e6` | `#fecdd3` | `#fda4af` | `#fb7185` | `#f43f5e` | `#be123c` | `#9f1239` | `#881337` | `#5f0d24` | `#4c0519` |
+| `rose` | `secondary` | `#eff6ff` | `#dbeafe` | `#bfdbfe` | `#93c5fd` | `#60a5fa` | `#3b82f6` | `#2563eb` | `#1d4ed8` | `#1e40af` | `#1e3a8a` | `#172554` |
+| `rose` | `accent` | `#fffbeb` | `#fef3c7` | `#fde68a` | `#fcd34d` | `#fbbf24` | `#f59e0b` | `#d97706` | `#b45309` | `#92400e` | `#78350f` | `#451a03` |
+| `sky` | `primary` | `#f0f9ff` | `#e0f2fe` | `#bae6fd` | `#7dd3fc` | `#38bdf8` | `#0ea5e9` | `#0284c7` | `#0369a1` | `#075985` | `#0c4a6e` | `#082f49` |
+| `sky` | `secondary` | `#eff6ff` | `#dbeafe` | `#bfdbfe` | `#93c5fd` | `#60a5fa` | `#3b82f6` | `#2563eb` | `#1d4ed8` | `#1e40af` | `#1e3a8a` | `#172554` |
+| `sky` | `accent` | `#fff1f2` | `#ffe4e6` | `#fecdd3` | `#fda4af` | `#fb7185` | `#f43f5e` | `#e11d48` | `#be123c` | `#9f1239` | `#881337` | `#4c0519` |
+| `slate` | `primary` | `#f8fafc` | `#f1f5f9` | `#e2e8f0` | `#cbd5e1` | `#94a3b8` | `#64748b` | `#475569` | `#334155` | `#1e293b` | `#0f172a` | `#020617` |
+| `slate` | `secondary` | `#eef2ff` | `#e0e7ff` | `#c7d2fe` | `#a5b4fc` | `#818cf8` | `#6366f1` | `#4f46e5` | `#4338ca` | `#3730a3` | `#312e81` | `#1e1b4b` |
+| `slate` | `accent` | `#fffbeb` | `#fef3c7` | `#fde68a` | `#fcd34d` | `#fbbf24` | `#f59e0b` | `#d97706` | `#b45309` | `#92400e` | `#78350f` | `#451a03` |
+| `stone` | `primary` | `#fafaf9` | `#f5f5f4` | `#e7e5e4` | `#d6d3d1` | `#a8a29e` | `#78716c` | `#57534e` | `#44403c` | `#292524` | `#1c1917` | `#0c0a09` |
+| `stone` | `secondary` | `#ecfdf5` | `#d1fae5` | `#a7f3d0` | `#6ee7b7` | `#34d399` | `#10b981` | `#059669` | `#047857` | `#065f46` | `#064e3b` | `#022c22` |
+| `stone` | `accent` | `#fff7ed` | `#ffedd5` | `#fed7aa` | `#fdba74` | `#fb923c` | `#f97316` | `#ea580c` | `#c2410c` | `#9a3412` | `#7c2d12` | `#431407` |
+| `teal` | `primary` | `#f0fdfa` | `#ccfbf1` | `#99f6e4` | `#5eead4` | `#2dd4bf` | `#14b8a6` | `#0f766e` | `#115e59` | `#134e4a` | `#0b3b37` | `#042f2e` |
+| `teal` | `secondary` | `#eff6ff` | `#dbeafe` | `#bfdbfe` | `#93c5fd` | `#60a5fa` | `#3b82f6` | `#2563eb` | `#1d4ed8` | `#1e40af` | `#1e3a8a` | `#172554` |
+| `teal` | `accent` | `#fff1f2` | `#ffe4e6` | `#fecdd3` | `#fda4af` | `#fb7185` | `#f43f5e` | `#be123c` | `#9f1239` | `#881337` | `#5f0d24` | `#4c0519` |
+| `violet` | `primary` | `#f5f3ff` | `#ede9fe` | `#ddd6fe` | `#c4b5fd` | `#a78bfa` | `#8b5cf6` | `#7c3aed` | `#6d28d9` | `#5b21b6` | `#4c1d95` | `#2e1065` |
+| `violet` | `secondary` | `#fdf4ff` | `#fae8ff` | `#f5d0fe` | `#f0abfc` | `#e879f9` | `#d946ef` | `#c026d3` | `#a21caf` | `#86198f` | `#701a75` | `#4a044e` |
+| `violet` | `accent` | `#f7fee7` | `#ecfccb` | `#d9f99d` | `#bef264` | `#a3e635` | `#84cc16` | `#65a30d` | `#4d7c0f` | `#3f6212` | `#365314` | `#1a2e05` |
+| `yellow` | `primary` | `#fefce8` | `#fef9c3` | `#fef08a` | `#fde047` | `#facc15` | `#eab308` | `#ca8a04` | `#a16207` | `#854d0e` | `#713f12` | `#422006` |
+| `yellow` | `secondary` | `#fffbeb` | `#fef3c7` | `#fde68a` | `#fcd34d` | `#fbbf24` | `#f59e0b` | `#d97706` | `#b45309` | `#92400e` | `#78350f` | `#451a03` |
+| `yellow` | `accent` | `#f5f3ff` | `#ede9fe` | `#ddd6fe` | `#c4b5fd` | `#a78bfa` | `#8b5cf6` | `#7c3aed` | `#6d28d9` | `#5b21b6` | `#4c1d95` | `#2e1065` |
+| `zinc` | `primary` | `#fafafa` | `#f4f4f5` | `#e4e4e7` | `#d4d4d8` | `#a1a1aa` | `#71717a` | `#52525b` | `#3f3f46` | `#27272a` | `#18181b` | `#09090b` |
+| `zinc` | `secondary` | `#f5f3ff` | `#ede9fe` | `#ddd6fe` | `#c4b5fd` | `#a78bfa` | `#8b5cf6` | `#7c3aed` | `#6d28d9` | `#5b21b6` | `#4c1d95` | `#2e1065` |
+| `zinc` | `accent` | `#f7fee7` | `#ecfccb` | `#d9f99d` | `#bef264` | `#a3e635` | `#84cc16` | `#65a30d` | `#4d7c0f` | `#3f6212` | `#365314` | `#1a2e05` |
 
 ## 3. 语义值（按主题，默认品牌 `blue`）
 
@@ -260,7 +305,7 @@
 | `semantics.color.action.disabled.bg` | `color` | `#1e293b` | `#e2e8f0` | `#1e293b` | `#f1f5f9` |
 | `semantics.color.action.disabled.border` | `color` | `#334155` | `#64748b` | `#475569` | `#e2e8f0` |
 | `semantics.color.action.disabled.fg` | `color` | `#475569` | `#475569` | `#64748b` | `#94a3b8` |
-| `semantics.color.action.ghost.fg` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#1d4ed8` |
+| `semantics.color.action.ghost.fg` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#1e40af` |
 | `semantics.color.action.primary.bg` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#2563eb` |
 | `semantics.color.action.primary.bg-active` | `color` | `#bfdbfe` | `#172554` | `#dbeafe` | `#1e40af` |
 | `semantics.color.action.primary.bg-hover` | `color` | `#93c5fd` | `#1e3a8a` | `#bfdbfe` | `#1d4ed8` |
@@ -281,14 +326,14 @@
 | `semantics.color.action.support.fg-active` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
 | `semantics.color.action.support.fg-hover` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
 | `semantics.color.badge.accent.bg` | `color` | `#431407` | `#ffedd5` | `#431407` | `#fff7ed` |
-| `semantics.color.badge.accent.fg` | `color` | `#fb923c` | `#7c2d12` | `#fdba74` | `#9a3412` |
+| `semantics.color.badge.accent.fg` | `color` | `#fb923c` | `#7c2d12` | `#fdba74` | `#7c2d12` |
 | `semantics.color.badge.primary.bg` | `color` | `#172554` | `#dbeafe` | `#172554` | `#eff6ff` |
-| `semantics.color.badge.primary.fg` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#1d4ed8` |
+| `semantics.color.badge.primary.fg` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#1e40af` |
 | `semantics.color.badge.secondary.bg` | `color` | `#082f49` | `#e0f2fe` | `#082f49` | `#f0f9ff` |
-| `semantics.color.badge.secondary.fg` | `color` | `#38bdf8` | `#075985` | `#7dd3fc` | `#0369a1` |
+| `semantics.color.badge.secondary.fg` | `color` | `#38bdf8` | `#075985` | `#7dd3fc` | `#075985` |
 | `semantics.color.border.danger` | `color` | `#f87171` | `#7f1d1d` | `#fca5a5` | `#dc2626` |
 | `semantics.color.border.default` | `color` | `#334155` | `#020617` | `#cbd5e1` | `#e2e8f0` |
-| `semantics.color.border.focus` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#2563eb` |
+| `semantics.color.border.focus` | `color` | `#60a5fa` | `#1e3a8a` | `#93c5fd` | `#1d4ed8` |
 | `semantics.color.border.strong` | `color` | `#64748b` | `#020617` | `#ffffff` | `#64748b` |
 | `semantics.color.border.subtle` | `color` | `#1e293b` | `#64748b` | `#334155` | `#f1f5f9` |
 | `semantics.color.border.success` | `color` | `#4ade80` | `#14532d` | `#86efac` | `#16a34a` |
@@ -312,11 +357,11 @@
 | `semantics.color.feedback.warning.bg` | `color` | `#451a03` | `#fffbeb` | `#451a03` | `#fffbeb` |
 | `semantics.color.feedback.warning.border` | `color` | `#92400e` | `#b45309` | `#b45309` | `#fde68a` |
 | `semantics.color.feedback.warning.fg` | `color` | `#fcd34d` | `#78350f` | `#fcd34d` | `#b45309` |
-| `semantics.color.focus.ring` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#2563eb` |
+| `semantics.color.focus.ring` | `color` | `#60a5fa` | `#1e3a8a` | `#93c5fd` | `#1d4ed8` |
 | `semantics.color.focus.ring-offset` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
 | `semantics.color.overlay.scrim` | `color` | `#000000cc` | `#000000cc` | `#000000cc` | `#000000cc` |
 | `semantics.color.selection.bg` | `color` | `#082f49` | `#e0f2fe` | `#082f49` | `#f0f9ff` |
-| `semantics.color.selection.fg` | `color` | `#38bdf8` | `#075985` | `#7dd3fc` | `#0369a1` |
+| `semantics.color.selection.fg` | `color` | `#38bdf8` | `#075985` | `#7dd3fc` | `#075985` |
 | `semantics.color.skeleton.base` | `color` | `#1e293b` | `#cbd5e1` | `#1e293b` | `#e2e8f0` |
 | `semantics.color.skeleton.highlight` | `color` | `#334155` | `#e2e8f0` | `#334155` | `#f1f5f9` |
 | `semantics.color.surface.canvas` | `color` | `#020617` | `#ffffff` | `#020617` | `#f8fafc` |
@@ -333,7 +378,7 @@
 | `semantics.color.text.disabled` | `color` | `#475569` | `#475569` | `#64748b` | `#94a3b8` |
 | `semantics.color.text.info` | `color` | `#38bdf8` | `#0c4a6e` | `#7dd3fc` | `#0369a1` |
 | `semantics.color.text.inverse` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
-| `semantics.color.text.link` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#1d4ed8` |
+| `semantics.color.text.link` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#1e40af` |
 | `semantics.color.text.muted` | `color` | `#94a3b8` | `#1e293b` | `#cbd5e1` | `#475569` |
 | `semantics.color.text.on-solid` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
 | `semantics.color.text.placeholder` | `color` | `#94a3b8` | `#334155` | `#cbd5e1` | `#64748b` |
@@ -407,7 +452,9 @@
 | `semantics.size.avatar.lg` | `dimension` | `2.5rem` | `2.5rem` | `2.5rem` | `2.5rem` |
 | `semantics.size.avatar.md` | `dimension` | `2rem` | `2rem` | `2rem` | `2rem` |
 | `semantics.size.avatar.sm` | `dimension` | `1.5rem` | `1.5rem` | `1.5rem` | `1.5rem` |
-| `semantics.size.chart.height` | `dimension` | `20rem` | `20rem` | `20rem` | `20rem` |
+| `semantics.size.chart.lg` | `dimension` | `28rem` | `28rem` | `28rem` | `28rem` |
+| `semantics.size.chart.md` | `dimension` | `20rem` | `20rem` | `20rem` | `20rem` |
+| `semantics.size.chart.sm` | `dimension` | `12rem` | `12rem` | `12rem` | `12rem` |
 | `semantics.size.container.dialog` | `dimension` | `35rem` | `35rem` | `35rem` | `35rem` |
 | `semantics.size.container.form` | `dimension` | `30rem` | `30rem` | `30rem` | `30rem` |
 | `semantics.size.container.page` | `dimension` | `75rem` | `75rem` | `75rem` | `75rem` |
@@ -427,6 +474,7 @@
 | `semantics.size.row.lg` | `dimension` | `3rem` | `3rem` | `3rem` | `3rem` |
 | `semantics.size.row.md` | `dimension` | `2.5rem` | `2.5rem` | `2.5rem` | `2.5rem` |
 | `semantics.size.row.sm` | `dimension` | `2rem` | `2rem` | `2rem` | `2rem` |
+| `semantics.size.screen` | `dimension` | `100vh` | `100vh` | `100vh` | `100vh` |
 | `semantics.size.select.max-height` | `dimension` | `16rem` | `16rem` | `16rem` | `16rem` |
 | `semantics.size.select.min-width` | `dimension` | `8rem` | `8rem` | `8rem` | `8rem` |
 | `semantics.size.sidebar` | `dimension` | `15rem` | `15rem` | `15rem` | `15rem` |
@@ -480,39 +528,39 @@
 | `body-on-surface` | text | 4.5 | 16.30 | 20.17 | 20.17 | 17.85 |
 | `muted-on-surface` | text | 4.5 | 6.96 | 14.63 | 13.59 | 7.58 |
 | `body-on-subtle` | text | 4.5 | 13.35 | 18.41 | 17.85 | 16.30 |
-| `body-on-selected` | text | 4.5 | 12.67 | 16.53 | 13.88 | 16.40 |
+| `body-on-selected` | text | 4.5 | 12.23 | 16.37 | 13.40 | 15.97 |
 | `subtle-on-surface` | text | 4.5 | 6.96 | 10.35 | 16.36 | 4.76 |
 | `placeholder-on-surface` | text | 4.5 | 6.96 | 10.35 | 13.59 | 4.76 |
-| `selection-on-secondary` | text | 4.5 | 5.78 | 6.59 | 8.15 | 5.57 |
-| `accent-badge` | text | 4.5 | 5.81 | 6.37 | 8.27 | 4.84 |
-| `primary-badge` | text | 4.5 | 5.68 | 7.15 | 8.15 | 6.16 |
-| `secondary-badge` | text | 4.5 | 5.78 | 6.59 | 8.15 | 5.57 |
+| `selection-on-secondary` | text | 4.5 | 5.36 | 6.37 | 8.02 | 6.62 |
+| `accent-badge` | text | 4.5 | 5.36 | 6.37 | 8.02 | 6.84 |
+| `primary-badge` | text | 4.5 | 5.36 | 6.37 | 8.02 | 6.62 |
+| `secondary-badge` | text | 4.5 | 5.36 | 6.37 | 8.02 | 6.62 |
 | `inverse-on-inverse` | text | 4.5 | 18.41 | 20.17 | 20.17 | 17.85 |
-| `link-on-surface` | text | 4.5 | 6.63 | 8.72 | 10.67 | 6.70 |
-| `primary-action` | text | 4.5 | 7.50 | 8.72 | 10.67 | 5.17 |
-| `primary-action-hover` | text | 4.5 | 10.67 | 10.36 | 14.20 | 6.70 |
-| `primary-action-active` | text | 4.5 | 14.20 | 14.47 | 16.53 | 8.72 |
+| `link-on-surface` | text | 4.5 | 5.98 | 6.85 | 10.12 | 6.85 |
+| `primary-action` | text | 4.5 | 6.76 | 6.85 | 10.12 | 4.60 |
+| `primary-action-hover` | text | 4.5 | 10.12 | 8.67 | 13.52 | 4.92 |
+| `primary-action-active` | text | 4.5 | 13.52 | 13.40 | 16.37 | 6.85 |
 | `secondary-action` | text | 4.5 | 13.35 | 16.36 | 14.63 | 16.30 |
 | `secondary-action-hover` | text | 4.5 | 9.45 | 13.59 | 10.35 | 14.48 |
 | `secondary-action-active` | text | 4.5 | 6.92 | 7.87 | 7.58 | 12.02 |
-| `support-action` | text | 4.5 | 7.93 | 7.56 | 11.19 | 4.93 |
-| `support-action-hover` | text | 4.5 | 11.19 | 9.46 | 14.20 | 5.93 |
-| `support-action-active` | text | 4.5 | 14.20 | 13.88 | 16.53 | 7.56 |
-| `accent-action` | text | 4.5 | 7.50 | 7.09 | 10.67 | 5.18 |
-| `accent-action-hover` | text | 4.5 | 10.67 | 9.07 | 14.30 | 5.02 |
-| `accent-action-active` | text | 4.5 | 14.30 | 14.47 | 16.80 | 7.09 |
+| `support-action` | text | 4.5 | 6.76 | 6.85 | 10.12 | 4.71 |
+| `support-action-hover` | text | 4.5 | 10.12 | 8.67 | 13.52 | 4.92 |
+| `support-action-active` | text | 4.5 | 13.52 | 13.40 | 16.37 | 6.85 |
+| `accent-action` | text | 4.5 | 6.76 | 7.08 | 10.12 | 4.60 |
+| `accent-action-hover` | text | 4.5 | 10.12 | 8.73 | 13.52 | 4.99 |
+| `accent-action-active` | text | 4.5 | 13.52 | 13.40 | 16.37 | 7.08 |
 | `danger-action` | text | 4.5 | 4.83 | 10.02 | 8.31 | 4.83 |
 | `danger-action-hover` | text | 4.5 | 6.47 | 16.14 | 6.47 | 6.47 |
 | `danger-action-active` | text | 4.5 | 8.31 | 16.14 | 4.83 | 8.31 |
-| `ghost-action` | text | 4.5 | 6.63 | 8.72 | 10.67 | 6.70 |
-| `ghost-action-hover` | text | 4.5 | 5.44 | 7.96 | 9.44 | 6.12 |
+| `ghost-action` | text | 4.5 | 5.98 | 6.85 | 10.12 | 6.85 |
+| `ghost-action-hover` | text | 4.5 | 4.90 | 6.25 | 8.96 | 6.25 |
 | `success-alert` | text | 4.5 | 10.62 | 8.70 | 10.62 | 4.79 |
 | `warning-alert` | text | 4.5 | 10.39 | 8.75 | 10.39 | 4.84 |
 | `danger-alert` | text | 4.5 | 8.51 | 9.16 | 8.51 | 5.91 |
 | `info-alert` | text | 4.5 | 8.32 | 8.87 | 8.32 | 5.57 |
 | `border-strong` | ui | 3.0 | 3.75 | 20.17 | 20.17 | 4.76 |
-| `focus-on-canvas` | ui | 3.0 | 7.50 | 8.72 | 10.67 | 4.94 |
-| `focus-on-surface` | ui | 3.0 | 6.63 | 8.72 | 10.67 | 5.17 |
+| `focus-on-canvas` | ui | 3.0 | 6.76 | 8.67 | 10.12 | 4.71 |
+| `focus-on-surface` | ui | 3.0 | 5.98 | 8.67 | 10.12 | 4.92 |
 
 ## 5. 配方属性词汇（vocabularies）
 
@@ -623,7 +671,7 @@
 | `action` | `button` | true | accent, block, danger, default, ghost, icon, link, primary, secondary, support | lg, md, sm, xl | hover, active, focus-visible, disabled, loading |  |
 | `action` | `button_group` | false | attached, default, segmented |  |  |  |
 | `display` | `carousel` | false | default, fade |  |  |  |
-| `display` | `chart` | false | area, bar, default, line, pie |  |  |  |
+| `display` | `chart` | false | area, bar, default, line, pie | fill, lg, md, screen, sm |  |  |
 | `navigation` | `command_palette` | false | default |  |  | input, item |
 | `display` | `copy` | false | default, muted |  |  |  |
 | `input` | `date_picker` | false | calendar, default, range |  |  | day |
@@ -639,6 +687,7 @@
 | `input` | `form` | false | default, dialog, inline |  |  |  |
 | `layout` | `grid` | false | default, four, three, two |  |  |  |
 | `feedback` | `hover_card` | false | default |  |  |  |
+| `navigation` | `menu` | true | default, horizontal |  | hover, focus-visible, selected | item, submenu |
 | `navigation` | `navbar` | false | default |  |  |  |
 | `feedback` | `notification` | false | default, error, info, success, warning |  |  |  |
 | `page` | `page` | false | default |  |  |  |
@@ -675,6 +724,8 @@
 | `dialog` | `footer` | `footer` |
 | `dialog` | `header` | `header` |
 | `dropdown_menu` | `item` | `[role=menuitem]` |
+| `menu` | `item` | `[role=menuitem]` |
+| `menu` | `submenu` | `[role=group] [role=menuitem]` |
 | `pagination` | `item` | `a, button` |
 | `steps` | `item` | `li` |
 | `table` | `cell` | `th, td` |
@@ -686,15 +737,19 @@
 
 | `ui.fields[].widget` | control |
 |---|---|
+| `autocomplete` | `commons.controls.combobox` |
 | `cascader` | `commons.controls.select` |
 | `checkbox` | `commons.controls.checkbox` |
 | `checkbox-group` | `commons.controls.checkbox` |
+| `color` | `commons.controls.color` |
+| `combobox` | `commons.controls.combobox` |
 | `date` | `commons.controls.input` |
 | `datetime-local` | `commons.controls.input` |
 | `email` | `commons.controls.input` |
 | `hidden` | `none` |
 | `integer` | `commons.controls.input` |
 | `number` | `commons.controls.input` |
+| `otp` | `commons.controls.otp` |
 | `password` | `commons.controls.input` |
 | `radio` | `commons.controls.radio` |
 | `radio-group` | `commons.controls.radio` |

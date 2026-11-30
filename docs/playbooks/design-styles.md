@@ -13,7 +13,7 @@ targets: [opencode, claude, cursor]
 
 - **基础值（primitives）**：内部层；色板、字号、间距、圆角等原始值，唯一允许字面量色值与尺度的层。只允许 `semantics` 引用。
 - **语义（semantics）**：唯一公共值层；基础尺度别名 + 颜色角色（固定角色引用 `primitives.color.*`，品牌角色引用 `brand.*`）。
-- **品牌配色（brands）**：每个品牌提供 primary/secondary/accent 三组 50-950 档位与 `on` / `on-hover` / `on-active` 策略；只允许 `semantics` 引用，写法固定为 `brand.<槽位>.<档位>`，运行时设置 `data-brand`。
+- **品牌配色（brands）**：每个品牌提供 primary/secondary/accent 三组 50-950 档位；`on` / `on-hover` / `on-active` 是派生角色，不手写。只允许 `semantics` 引用，写法固定为 `brand.<槽位>.<档位>`，运行时设置 `data-brand`。
 - **主题（themes）**：`semantics` 的解析上下文，不是值层；默认主题持有固定语义色基线，非默认主题只覆盖固定 `semantics.color.*`，品牌角色由 `brand_stops` 换档；由 `data-theme` 选择。
 - **配方属性词汇（vocabularies）**：允许的属性、CSS 落点、封闭取值与状态选择器；checker 与生成器只接受这里声明的键。
 
@@ -45,11 +45,11 @@ targets: [opencode, claude, cursor]
 | 要改什么 | 改哪里 |
 |---|---|
 | 基础色板 / 字号 / 间距 / 圆角 / 阴影 / 动效 / 宽高比 | `primitives.<type>.*`（色板在 `primitives.color.*`）；同时补齐 `semantics.<type>.*` 公共别名 |
-| 可切换品牌色 | `brands.<name>` 的 primary/secondary/accent 三组 50-950 档位与 `on`；不要把品牌色写回 `primitives.color` |
-| 固定语义色（surface / text / border / action.secondary / danger / disabled / feedback） | `semantics.color.*`，值必须引用 `primitives.color.*`；其他主题写 `themes.*.semantics` |
+| 可切换品牌色 | `brands.<name>` 的 primary/secondary/accent 三组 50-950 档位；`on` 自动计算，不要把品牌色写回 `primitives.color` |
+| 固定语义色（surface / text / border / action.secondary / danger / disabled / feedback） | `semantics.color.*`，值必须引用 `primitives.color.*`；其他主题写 `themes.*.semantics_overrides` |
 | 品牌角色（action.primary/support/accent/ghost、link、focus、selection、badge、chart 1-3） | `semantics.color.*`，值必须引用 `brand.<槽位>.*`；主题不写覆盖 |
 | 原生控件明暗 | `themes.<name>.color_scheme`（`light` / `dark`） |
-| 亮色 / 暗色 / 高对比度覆盖 | `themes.*.semantics` + `themes.*.brand_stops` |
+| 亮色 / 暗色 / 高对比度覆盖 | `themes.*.semantics_overrides` + `themes.*.brand_stops` |
 | 配方允许的属性 / CSS 落点 / 关键字 / 状态选择器 | `vocabularies.properties` / `vocabularies.states` |
 | 组件视觉 | `widgets.<group>.<widget>`，variant 必须与 `_widgets.yaml` 完全一致 |
 | 响应式覆盖 | `widgets.<group>.<widget>.responsive.<breakpoint>`；断点来自 `semantics.breakpoint.*` |
@@ -66,7 +66,7 @@ targets: [opencode, claude, cursor]
 
 新增配方属性的顺序：先在 `vocabularies.properties` 声明 `css` 与取值域（`kind: color` / `keywords` / `values`），再在 recipe 使用；生成器会按同一份词汇输出 CSS。新增交互状态的顺序：先在 `vocabularies.states` 声明 `{base}` selector，再在 recipe 使用。
 
-新增品牌的顺序：在 `brands` 下补 primary/secondary/accent 三组 50-950 档位与 `on`；主题的 `brand_stops` 决定每个明暗模式使用哪一档；`make contract-check` 会按全部主题×品牌重算对比度。
+新增品牌的顺序：在 `brands` 下补 primary/secondary/accent 三组 50-950 档位；`on` 自动计算；主题的 `brand_stops` 决定每个明暗模式使用哪一档；`make contract-check` 会按全部主题×品牌重算对比度。
 
 > 页面模板不是独立 widget 类型：`page` 是唯一根节点，模板在 `_widgets.yaml` 的 `templates` 登记 requires/forbids，由 `feature.pages.template` 引用。
 
@@ -81,7 +81,7 @@ targets: [opencode, claude, cursor]
 - 外部实现只消费 `semantics` 变量与 `widgets`/`commons` 生成的 `ui-*` 类；`--primitive-*` 与 `--brand-*` 是内部产物，`make lint-web-styles` 会拒绝。
 - `widgets` 的组顺序、组内 widget 顺序必须与 `_widgets.groups` 一致；`commons.texts` / `commons.controls` / `commons.renders` 的顺序由顺序稳定性测试锁定。
 - `field_styles` 已移除；字段控件映射由 `commons.controls.*.applies_to` 表达，`hidden` 不进入映射。
-- `design-system.json` 的公共面是 `semantics` / `widgets` / `commons` / `themes`；`primitives` / `brands` 在 `$internal`，外部不得消费。
+- `design-system.json` 的公共面是 `semantics` / `widgets` / `commons` / `themes`；`primitives` / `brands` 在 `$internal`，外部不得消费。`themes` 只输出 `color_scheme` 与 `brand_stops`，消费端按 `$meta.resolution` 用 `$internal` + `semantics_overrides` + `brand_stops` 解析，不在生成物里预展开每个主题×品牌的完整取值。
 
 ## 4. 校验
 
@@ -101,7 +101,7 @@ make check-docs           # 文档链接
 ## 5. 验收
 
 - [ ] 所有引用可解析，无环，无跨层引用
-- [ ] 每个品牌都有 primary/secondary/accent 三组 50-950 全档位与 `on` / `on-hover` / `on-active`；`semantics` 只引用 `primitives.*` 或 `brand.*`，`brand.*` 只被 `semantics` 引用
+- [ ] 每个品牌都有 primary/secondary/accent 三组 50-950 全档位；`on` / `on-hover` / `on-active` 由对比度派生；`semantics` 只引用 `primitives.*` 或 `brand.*`，`brand.*` 只被 `semantics` 引用
 - [ ] `widgets` / `commons` / `a11y` 只引用 `semantics.*`；外部实现不出现 `--primitive-*` / `--brand-*`
 - [ ] 每个主题都有 `color_scheme` 与完整 `brand_stops`；非默认主题完整覆盖固定颜色角色，品牌角色不写覆盖
 - [ ] 每个配方属性都在 `vocabularies.properties` 中声明；每个状态都在 `vocabularies.states` 中声明
@@ -127,7 +127,7 @@ make check-docs           # 文档链接
 | recipe 直接引用 `primitives.*` / `brand.*` | 主题与品牌层失效，契约边界被绕过 | 引用 `semantics.*`；品牌色写 `semantics.color.*` 的 `brand.<槽位>.*` 角色 |
 | 新增属性只改 recipe | checker 报 `vocabularies.properties` 未声明 | 先声明 `css` 与取值域 |
 | 新增状态只改 recipe | checker 报未知状态 | 先声明 `vocabularies.states` 的 `{base}` selector |
-| 品牌缺档位或 `on` | checker 报 `style-brand` | 补齐三组 50-950 与 `on` |
+| 品牌缺档位 | checker 报 `style-brand` | 补齐三组 50-950；`on` 自动计算 |
 | 页面里加 `class="mt-3 text-red-500"` | `make lint-web-styles` 报错；风格漂移 | 用 widget variant；缺口回到 recipe |
 | 在 Vue 里写 `bg-[#fff]` / `w-[13px]` | 实现层扫描失败 | 用语义类或基础值类 |
 | 内联 `style="width: 240px"` / `:style="{ width: '13px' }"` | 实现层扫描失败 | 用基础值间距/尺寸类或 CSS 变量 |

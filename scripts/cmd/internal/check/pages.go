@@ -55,10 +55,11 @@ type pageDataInfo struct {
 	Params     map[string]any
 }
 
-// pageTabInfo 是 tabs widget 的标签项。
+// pageTabInfo 是 tabs/steps/items 的通用 {value,label} 项；menu 额外使用 Children。
 type pageTabInfo struct {
-	Value string
-	Label string
+	Value    string
+	Label    string
+	Children []pageTabInfo
 }
 
 // pageCommandInfo 是 command_palette widget 的命令项。
@@ -148,6 +149,7 @@ type widgetPropSpec struct {
 	Pattern     string           `yaml:"pattern"`
 	MinItems    int              `yaml:"min_items"`
 	MaxItems    int              `yaml:"max_items"`
+	UniqueKey   string           `yaml:"unique_key"`
 	Default     any              `yaml:"default"`
 	ItemFields  []widgetPropSpec `yaml:"item_fields"`
 	Description string           `yaml:"description"`
@@ -255,6 +257,7 @@ func (c *Checker) checkFeaturePages() {
 		c.checkPageTabs(rel, pi)
 		c.checkPageSteps(rel, pi)
 		c.checkPageToggleGroup(rel, pi)
+		c.checkPageMenu(rel, pi)
 		c.checkPageActionEffects(rel, doc, pi, routeIDs)
 		c.checkPageLayout(rel, doc, pi)
 		c.checkPageProtocol(rel, pi)
@@ -305,6 +308,25 @@ func (c *Checker) checkWidgetPropSpecs(widget string, props []widgetPropSpec) {
 		if (prop.MinItems != 0 || prop.MaxItems != 0) && !isList {
 			c.rulef("page-widget-registry", "%s %s min_items/max_items are only supported for lists", where, prop.Name)
 		}
+		if prop.UniqueKey != "" {
+			if prop.Type != "_types.structures.list<_types.structures.object>" {
+				c.rulef("page-widget-registry", "%s %s unique_key is only supported for object lists", where, prop.Name)
+			} else {
+				found := false
+				for _, item := range prop.ItemFields {
+					if item.Name != prop.UniqueKey {
+						continue
+					}
+					found = true
+					if item.Type != "_types.basics.string" {
+						c.rulef("page-widget-registry", "%s %s unique_key %q must reference a string field", where, prop.Name, prop.UniqueKey)
+					}
+				}
+				if !found {
+					c.rulef("page-widget-registry", "%s %s unique_key %q is not an item field", where, prop.Name, prop.UniqueKey)
+				}
+			}
+		}
 		if prop.MinItems < 0 || prop.MaxItems < 0 {
 			c.rulef("page-widget-registry", "%s %s min_items/max_items must be >= 0", where, prop.Name)
 		}
@@ -325,8 +347,29 @@ func (c *Checker) checkWidgetPropSpecs(widget string, props []widgetPropSpec) {
 					c.rulef("page-widget-registry", "%s %s item name must not be empty", where, prop.Name)
 					continue
 				}
-				if item.Type != "_types.basics.string" {
-					c.rulef("page-widget-registry", "%s %s item %s only supports _types.basics.string", where, prop.Name, item.Name)
+				switch item.Type {
+				case "_types.basics.string":
+					if len(item.ItemFields) > 0 {
+						c.rulef("page-widget-registry", "%s %s item %s item_fields is only supported for object lists", where, prop.Name, item.Name)
+					}
+				case "_types.structures.list<_types.structures.object>":
+					if len(item.ItemFields) == 0 {
+						c.rulef("page-widget-registry", "%s %s item %s requires item_fields", where, prop.Name, item.Name)
+					}
+					for _, child := range item.ItemFields {
+						if strings.TrimSpace(child.Name) == "" {
+							c.rulef("page-widget-registry", "%s %s item %s child name must not be empty", where, prop.Name, item.Name)
+							continue
+						}
+						if child.Type != "_types.basics.string" {
+							c.rulef("page-widget-registry", "%s %s item %s child %s only supports _types.basics.string", where, prop.Name, item.Name, child.Name)
+						}
+						if strings.TrimSpace(child.Description) == "" {
+							c.rulef("page-widget-registry", "%s %s item %s child %s missing description", where, prop.Name, item.Name, child.Name)
+						}
+					}
+				default:
+					c.rulef("page-widget-registry", "%s %s item %s only supports _types.basics.string or one-level object list", where, prop.Name, item.Name)
 				}
 				if strings.TrimSpace(item.Description) == "" {
 					c.rulef("page-widget-registry", "%s %s item %s missing description", where, prop.Name, item.Name)
@@ -405,6 +448,23 @@ func widgetPropValueErrors(where string, spec widgetPropSpec, value any) []strin
 				if exists {
 					errs = append(errs, widgetPropValueErrors(fmt.Sprintf("%s[%d].%s", where, i, itemSpec.Name), itemSpec, value)...)
 				}
+			}
+		}
+		if spec.UniqueKey != "" {
+			seen := map[string]bool{}
+			for i, raw := range list {
+				item, ok := asMap(raw)
+				if !ok {
+					continue
+				}
+				value, _ := item[spec.UniqueKey].(string)
+				if value == "" {
+					continue
+				}
+				if seen[value] {
+					errs = append(errs, fmt.Sprintf("%s[%d].%s: duplicate value %q", where, i, spec.UniqueKey, value))
+				}
+				seen[value] = true
 			}
 		}
 	}
@@ -794,13 +854,23 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 			}
 			w.Steps = append(w.Steps, pageTabInfo{Value: stringValue(step["value"]), Label: stringValue(step["label"])})
 		}
-		for _, rawItem := range asList(props["items"]) {
-			item, _ := asMap(rawItem)
-			if item == nil {
-				continue
+		var parseItems func([]any) []pageTabInfo
+		parseItems = func(raws []any) []pageTabInfo {
+			var items []pageTabInfo
+			for _, rawItem := range raws {
+				item, _ := asMap(rawItem)
+				if item == nil {
+					continue
+				}
+				items = append(items, pageTabInfo{
+					Value:    stringValue(item["value"]),
+					Label:    stringValue(item["label"]),
+					Children: parseItems(asList(item["children"])),
+				})
 			}
-			w.Items = append(w.Items, pageTabInfo{Value: stringValue(item["value"]), Label: stringValue(item["label"])})
+			return items
 		}
+		w.Items = parseItems(asList(props["items"]))
 		w.Current = stringValue(props["current"])
 		for _, rawCommand := range asList(props["commands"]) {
 			command, _ := asMap(rawCommand)
@@ -2150,6 +2220,50 @@ func (c *Checker) checkPageToggleGroup(rel string, pi *pageInfo) {
 			seen[item.Value] = true
 			if strings.TrimSpace(item.Label) == "" {
 				c.rulef("page-toggle-group", "%s: item %q must have a non-empty label", rel, item.Value)
+			}
+		}
+	}
+}
+
+// checkPageMenu 校验 menu 的标签/选中项/子项唯一，以及 dropdown_menu 的动作绑定。
+// 顶层 value 唯一由 _widgets 的 unique_key 统一校验；这里补 children 与选中项关系。
+func (c *Checker) checkPageMenu(rel string, pi *pageInfo) {
+	for _, id := range pi.WidgetOrder {
+		w := pi.Widgets[id]
+		switch w.Widget {
+		case "menu":
+			seen := map[string]bool{}
+			var walk func([]pageTabInfo, bool)
+			walk = func(items []pageTabInfo, top bool) {
+				for _, item := range items {
+					if item.Value != "" {
+						// 顶层 value 唯一已由 unique_key 校验；children 逐层补查。
+						if !top && seen[item.Value] {
+							c.rulef("page-menu", "%s: duplicate menu value %q", rel, item.Value)
+						}
+						seen[item.Value] = true
+						if strings.TrimSpace(item.Label) == "" {
+							c.rulef("page-menu", "%s: menu %q must have a non-empty label", rel, item.Value)
+						}
+					}
+					walk(item.Children, false)
+				}
+			}
+			walk(w.Items, true)
+			if selected := stringValue(w.Props["selected"]); selected != "" && !seen[selected] {
+				c.rulef("page-menu", "%s: selected %q is not declared in menu items", rel, selected)
+			}
+		case "dropdown_menu":
+			for _, item := range w.Items {
+				if item.Value == "" {
+					continue
+				}
+				if strings.TrimSpace(item.Label) == "" {
+					c.rulef("page-menu", "%s: dropdown item %q must have a non-empty label", rel, item.Value)
+				}
+				if _, exists := pi.Actions[item.Value]; !exists {
+					c.rulef("page-menu", "%s: dropdown item %q is not declared in page actions", rel, item.Value)
+				}
 			}
 		}
 	}

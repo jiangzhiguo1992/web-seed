@@ -15,9 +15,11 @@
 #   固定颜色角色以 themes.default 为基线，其他主题在解析时覆盖；品牌角色通过 brand.* 与 themes.brand_stops 解析。
 # - themes 是 semantics 的解析上下文，依赖 primitives.color.*（固定色覆盖值）与 brands 的 ramp 档位（brand_stops）；
 #   它没有入向路径引用，由 data-theme 在运行时选择，不是遗漏。
-#   主题覆盖键是固定 semantics.color.*，值是 primitives.color.*（primitives 的唯一内部例外）；
+#   主题覆盖键是固定 semantics.color.*，值是 primitives.color.*；这是解析期覆盖，不是第二套语义定义。
 #   品牌角色只换 brand_stops，不写主题覆盖。
 # - widgets/commons 只能引用 semantics.* 与 vocabularies 关键字；不得引用 primitives、brands 或 themes。
+# - vocabularies 是配方属性的封闭词汇；删除会让 checker 与生成器各自维护白名单，契约失去可验证性。
+# - a11y 是可计算闸门；删除后对比度、焦点可见性、目标尺寸与动效降级不再有 CI 证明。
 # - 外部契约与实现只能引用 semantics、widgets、commons；不得引用 primitives 或 themes。
 # - 色值只允许出现在 primitives.color 与 brands.*；其余层只写别名。
 # - 页面契约不写样式；页面只选 _widgets.yaml 的 widget 与 variant。
@@ -48,7 +50,7 @@
 #     leading        行高；none/tight/snug/normal/relaxed/loose。
 #     tracking       字距；tight/normal/wide。
 #   space            间距尺度；padding、gap、margin、堆叠间隔。
-#   size             控件、容器、正文测量宽度与骨架尺寸；measure 用于正文最大行宽。
+#   size             控件、容器、正文测量宽度、图表高度与骨架尺寸；measure 用于正文最大行宽。
 #   radius           圆角尺度。
 #   border           边框宽度与线型。
 #   shadow           高度层级；卡片、弹层、对话框。
@@ -76,7 +78,7 @@
 #   primary          主色；主操作、链接、焦点与选中。
 #   secondary        辅色；选中态、次级强调与图表第二系列。
 #   accent           点缀色；徽标与图表第三系列等小面积强调。
-#   on               叠加在 solid/hover/active 背景上的文字色；auto/white/black。
+#   on               不存储；由 solid/hover/active 档位对比度自动选择黑/白。语义角色仍写 brand.<槽位>.on，由解析器计算。
 #
 # themes —— 解析上下文（不是独立值层）；依赖 primitives.color.*（固定色覆盖值）与 brands 的 ramp 档位（brand_stops）；
 #             不被路径引用，由 data-theme 运行时选择；默认主题给出固定语义色基线，其余主题只写固定语义色覆盖。
@@ -86,7 +88,7 @@
 #   high-contrast    高对比度亮色；低视力与强光环境。
 #   high-contrast-dark 高对比度暗色。
 #   color_scheme     原生控件与滚动条配色；light/dark。
-#   brand_stops      品牌虚拟档位；soft/soft_fg/solid/hover/active/border。
+#   brand_stops      品牌虚拟档位；soft/soft_fg/solid/hover/active/border/focus。
 #
 # vocabularies —— 配方属性与状态的封闭词汇；checker 与生成器只接受这里声明的键。
 #   properties       属性名 -> {css, kind, text_style, keywords/values}。
@@ -94,6 +96,7 @@
 #   default_required_states 交互配方默认必须覆盖的状态。
 #
 # widgets —— widget 配方；group 名与成员必须和 _widgets.yaml 的 groups 完全一致。
+#            注册表与样式配方分离：_widgets 回答“能放什么/怎么绑定”，这里回答“长什么样”；不合并。
 #   page/layout/navigation/input/display/feedback/action 七个分组；每个 widget 一个配方。
 #   variant 必须与 _widgets.yaml 的 variants 一一对应。
 #   值只能是 semantics.* 别名或 vocabularies 声明的关键字。
@@ -202,7 +205,7 @@ primitives:
       "900": { $value: "#0c4a6e" }
       "950": { $value: "#082f49" }
     chart:
-      $description: "数据可视化固定色；用于 chart.4-8，与状态色和品牌色分离。"
+      $description: "数据可视化固定色；用于 chart.4-8，与状态色和品牌色分离。分类标度上限 8，超过 8 个分类应聚合，不扩展为无限色板。"
       violet:
         "400": { $value: "#a78bfa" }
         "600": { $value: "#7c3aed" }
@@ -279,6 +282,7 @@ primitives:
     $type: dimension
     $description: "控件、容器与骨架尺寸。"
     full: { $value: "100%" }
+    screen: { $value: "100vh" }
     control:
       $description: "控件高度档位；xs/sm/md/lg/xl，按钮与输入框共用。"
       xs: { $value: "1.5rem" }
@@ -301,7 +305,10 @@ primitives:
       $description: "网格最小列宽；auto-fit 列宽下限。"
       min: { $value: "10rem" }
     chart:
-      height: { $value: "20rem" }
+      $description: "图表高度档位；sm 用于仪表盘小卡，md 为默认，lg 用于主视图。"
+      sm: { $value: "12rem" }
+      md: { $value: "20rem" }
+      lg: { $value: "28rem" }
     sidebar: { $value: "15rem" }
     topbar: { $value: "3.5rem" }
     icon:
@@ -428,13 +435,12 @@ primitives:
     offset: { $value: "2px" }
 
 brands:
-  $description: "品牌色板；每个品牌提供 primary/secondary/accent 三组 50-950 与 on 策略。只允许 semantics 引用，语义写法固定为 brand.<槽位>.<虚拟档位>。"
+  $description: "品牌色板；每个品牌提供 primary/secondary/accent 三组 50-950。on 不手写，由 solid/hover/active 档位对比度自动选择黑/白；只允许 semantics 引用，语义写法固定为 brand.<槽位>.<虚拟档位>。"
   default: blue
   blue:
-    $description: "品牌 blue。"
+    $description: "品牌 blue；冷静、可信。"
     primary:
       $description: "主色档位。"
-      "on": auto
       "50": { $value: "#eff6ff" }
       "100": { $value: "#dbeafe" }
       "200": { $value: "#bfdbfe" }
@@ -448,7 +454,6 @@ brands:
       "950": { $value: "#172554" }
     secondary:
       $description: "辅色档位。"
-      "on": auto
       "50": { $value: "#f0f9ff" }
       "100": { $value: "#e0f2fe" }
       "200": { $value: "#bae6fd" }
@@ -462,7 +467,6 @@ brands:
       "950": { $value: "#082f49" }
     accent:
       $description: "点缀色档位。"
-      "on": auto
       "50": { $value: "#fff7ed" }
       "100": { $value: "#ffedd5" }
       "200": { $value: "#fed7aa" }
@@ -475,10 +479,9 @@ brands:
       "900": { $value: "#5c1f0a" }
       "950": { $value: "#431407" }
   purple:
-    $description: "品牌 purple。"
+    $description: "品牌 purple；创意、神秘。"
     primary:
       $description: "主色档位。"
-      "on": auto
       "50": { $value: "#faf5ff" }
       "100": { $value: "#f3e8ff" }
       "200": { $value: "#e9d5ff" }
@@ -492,7 +495,6 @@ brands:
       "950": { $value: "#3b0764" }
     secondary:
       $description: "辅色档位。"
-      "on": auto
       "50": { $value: "#f0fdfa" }
       "100": { $value: "#ccfbf1" }
       "200": { $value: "#99f6e4" }
@@ -506,7 +508,6 @@ brands:
       "950": { $value: "#042f2e" }
     accent:
       $description: "点缀色档位。"
-      "on": auto
       "50": { $value: "#fff7ed" }
       "100": { $value: "#ffedd5" }
       "200": { $value: "#fed7aa" }
@@ -519,10 +520,9 @@ brands:
       "900": { $value: "#5c1f0a" }
       "950": { $value: "#431407" }
   teal:
-    $description: "品牌 teal。"
+    $description: "品牌 teal；清爽、平衡。"
     primary:
       $description: "主色档位。"
-      "on": auto
       "50": { $value: "#f0fdfa" }
       "100": { $value: "#ccfbf1" }
       "200": { $value: "#99f6e4" }
@@ -536,7 +536,6 @@ brands:
       "950": { $value: "#042f2e" }
     secondary:
       $description: "辅色档位。"
-      "on": auto
       "50": { $value: "#eff6ff" }
       "100": { $value: "#dbeafe" }
       "200": { $value: "#bfdbfe" }
@@ -550,7 +549,6 @@ brands:
       "950": { $value: "#172554" }
     accent:
       $description: "点缀色档位。"
-      "on": auto
       "50": { $value: "#fff1f2" }
       "100": { $value: "#ffe4e6" }
       "200": { $value: "#fecdd3" }
@@ -563,10 +561,9 @@ brands:
       "900": { $value: "#5f0d24" }
       "950": { $value: "#4c0519" }
   orange:
-    $description: "品牌 orange。"
+    $description: "品牌 orange；活力、温暖。"
     primary:
       $description: "主色档位。"
-      "on": auto
       "50": { $value: "#fff7ed" }
       "100": { $value: "#ffedd5" }
       "200": { $value: "#fed7aa" }
@@ -580,7 +577,6 @@ brands:
       "950": { $value: "#431407" }
     secondary:
       $description: "辅色档位。"
-      "on": auto
       "50": { $value: "#eff6ff" }
       "100": { $value: "#dbeafe" }
       "200": { $value: "#bfdbfe" }
@@ -594,7 +590,6 @@ brands:
       "950": { $value: "#172554" }
     accent:
       $description: "点缀色档位。"
-      "on": auto
       "50": { $value: "#f0fdfa" }
       "100": { $value: "#ccfbf1" }
       "200": { $value: "#99f6e4" }
@@ -607,10 +602,9 @@ brands:
       "900": { $value: "#0b3b37" }
       "950": { $value: "#042f2e" }
   rose:
-    $description: "品牌 rose。"
+    $description: "品牌 rose；柔和、浪漫。"
     primary:
       $description: "主色档位。"
-      "on": auto
       "50": { $value: "#fff1f2" }
       "100": { $value: "#ffe4e6" }
       "200": { $value: "#fecdd3" }
@@ -624,7 +618,6 @@ brands:
       "950": { $value: "#4c0519" }
     secondary:
       $description: "辅色档位。"
-      "on": auto
       "50": { $value: "#eff6ff" }
       "100": { $value: "#dbeafe" }
       "200": { $value: "#bfdbfe" }
@@ -638,7 +631,6 @@ brands:
       "950": { $value: "#172554" }
     accent:
       $description: "点缀色档位。"
-      "on": auto
       "50": { $value: "#fffbeb" }
       "100": { $value: "#fef3c7" }
       "200": { $value: "#fde68a" }
@@ -651,38 +643,35 @@ brands:
       "900": { $value: "#78350f" }
       "950": { $value: "#451a03" }
   green:
-    $description: "品牌 green。"
+    $description: "品牌 green；自然、生长。"
     primary:
       $description: "主色档位。"
-      "on": auto
-      "50": { $value: "#ecfdf5" }
-      "100": { $value: "#d1fae5" }
-      "200": { $value: "#a7f3d0" }
-      "300": { $value: "#6ee7b7" }
-      "400": { $value: "#34d399" }
-      "500": { $value: "#10b981" }
-      "600": { $value: "#047857" }
-      "700": { $value: "#065f46" }
-      "800": { $value: "#064e3b" }
-      "900": { $value: "#022c22" }
-      "950": { $value: "#011f18" }
+      "50": { $value: "#f0fdf4" }
+      "100": { $value: "#dcfce7" }
+      "200": { $value: "#bbf7d0" }
+      "300": { $value: "#86efac" }
+      "400": { $value: "#4ade80" }
+      "500": { $value: "#22c55e" }
+      "600": { $value: "#16a34a" }
+      "700": { $value: "#15803d" }
+      "800": { $value: "#166534" }
+      "900": { $value: "#14532d" }
+      "950": { $value: "#052e16" }
     secondary:
       $description: "辅色档位。"
-      "on": auto
       "50": { $value: "#f0fdfa" }
       "100": { $value: "#ccfbf1" }
       "200": { $value: "#99f6e4" }
       "300": { $value: "#5eead4" }
       "400": { $value: "#2dd4bf" }
       "500": { $value: "#14b8a6" }
-      "600": { $value: "#0f766e" }
-      "700": { $value: "#115e59" }
-      "800": { $value: "#134e4a" }
-      "900": { $value: "#0b3b37" }
+      "600": { $value: "#0d9488" }
+      "700": { $value: "#0f766e" }
+      "800": { $value: "#115e59" }
+      "900": { $value: "#134e4a" }
       "950": { $value: "#042f2e" }
     accent:
       $description: "点缀色档位。"
-      "on": auto
       "50": { $value: "#fffbeb" }
       "100": { $value: "#fef3c7" }
       "200": { $value: "#fde68a" }
@@ -694,6 +683,581 @@ brands:
       "800": { $value: "#92400e" }
       "900": { $value: "#78350f" }
       "950": { $value: "#451a03" }
+  indigo:
+    $description: "靛蓝；冷静、技术感。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#eef2ff" }
+      "100": { $value: "#e0e7ff" }
+      "200": { $value: "#c7d2fe" }
+      "300": { $value: "#a5b4fc" }
+      "400": { $value: "#818cf8" }
+      "500": { $value: "#6366f1" }
+      "600": { $value: "#4f46e5" }
+      "700": { $value: "#4338ca" }
+      "800": { $value: "#3730a3" }
+      "900": { $value: "#312e81" }
+      "950": { $value: "#1e1b4b" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#ecfeff" }
+      "100": { $value: "#cffafe" }
+      "200": { $value: "#a5f3fc" }
+      "300": { $value: "#67e8f9" }
+      "400": { $value: "#22d3ee" }
+      "500": { $value: "#06b6d4" }
+      "600": { $value: "#0891b2" }
+      "700": { $value: "#0e7490" }
+      "800": { $value: "#155e75" }
+      "900": { $value: "#164e63" }
+      "950": { $value: "#083344" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#fdf2f8" }
+      "100": { $value: "#fce7f3" }
+      "200": { $value: "#fbcfe8" }
+      "300": { $value: "#f9a8d4" }
+      "400": { $value: "#f472b6" }
+      "500": { $value: "#ec4899" }
+      "600": { $value: "#db2777" }
+      "700": { $value: "#be185d" }
+      "800": { $value: "#9d174d" }
+      "900": { $value: "#831843" }
+      "950": { $value: "#500724" }
+  violet:
+    $description: "紫罗兰；创意、奢华。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#f5f3ff" }
+      "100": { $value: "#ede9fe" }
+      "200": { $value: "#ddd6fe" }
+      "300": { $value: "#c4b5fd" }
+      "400": { $value: "#a78bfa" }
+      "500": { $value: "#8b5cf6" }
+      "600": { $value: "#7c3aed" }
+      "700": { $value: "#6d28d9" }
+      "800": { $value: "#5b21b6" }
+      "900": { $value: "#4c1d95" }
+      "950": { $value: "#2e1065" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#fdf4ff" }
+      "100": { $value: "#fae8ff" }
+      "200": { $value: "#f5d0fe" }
+      "300": { $value: "#f0abfc" }
+      "400": { $value: "#e879f9" }
+      "500": { $value: "#d946ef" }
+      "600": { $value: "#c026d3" }
+      "700": { $value: "#a21caf" }
+      "800": { $value: "#86198f" }
+      "900": { $value: "#701a75" }
+      "950": { $value: "#4a044e" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#f7fee7" }
+      "100": { $value: "#ecfccb" }
+      "200": { $value: "#d9f99d" }
+      "300": { $value: "#bef264" }
+      "400": { $value: "#a3e635" }
+      "500": { $value: "#84cc16" }
+      "600": { $value: "#65a30d" }
+      "700": { $value: "#4d7c0f" }
+      "800": { $value: "#3f6212" }
+      "900": { $value: "#365314" }
+      "950": { $value: "#1a2e05" }
+  fuchsia:
+    $description: "品红；大胆、潮流。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#fdf4ff" }
+      "100": { $value: "#fae8ff" }
+      "200": { $value: "#f5d0fe" }
+      "300": { $value: "#f0abfc" }
+      "400": { $value: "#e879f9" }
+      "500": { $value: "#d946ef" }
+      "600": { $value: "#c026d3" }
+      "700": { $value: "#a21caf" }
+      "800": { $value: "#86198f" }
+      "900": { $value: "#701a75" }
+      "950": { $value: "#4a044e" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#eef2ff" }
+      "100": { $value: "#e0e7ff" }
+      "200": { $value: "#c7d2fe" }
+      "300": { $value: "#a5b4fc" }
+      "400": { $value: "#818cf8" }
+      "500": { $value: "#6366f1" }
+      "600": { $value: "#4f46e5" }
+      "700": { $value: "#4338ca" }
+      "800": { $value: "#3730a3" }
+      "900": { $value: "#312e81" }
+      "950": { $value: "#1e1b4b" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#ecfeff" }
+      "100": { $value: "#cffafe" }
+      "200": { $value: "#a5f3fc" }
+      "300": { $value: "#67e8f9" }
+      "400": { $value: "#22d3ee" }
+      "500": { $value: "#06b6d4" }
+      "600": { $value: "#0891b2" }
+      "700": { $value: "#0e7490" }
+      "800": { $value: "#155e75" }
+      "900": { $value: "#164e63" }
+      "950": { $value: "#083344" }
+  pink:
+    $description: "粉红；柔和、亲和。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#fdf2f8" }
+      "100": { $value: "#fce7f3" }
+      "200": { $value: "#fbcfe8" }
+      "300": { $value: "#f9a8d4" }
+      "400": { $value: "#f472b6" }
+      "500": { $value: "#ec4899" }
+      "600": { $value: "#db2777" }
+      "700": { $value: "#be185d" }
+      "800": { $value: "#9d174d" }
+      "900": { $value: "#831843" }
+      "950": { $value: "#500724" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#f5f3ff" }
+      "100": { $value: "#ede9fe" }
+      "200": { $value: "#ddd6fe" }
+      "300": { $value: "#c4b5fd" }
+      "400": { $value: "#a78bfa" }
+      "500": { $value: "#8b5cf6" }
+      "600": { $value: "#7c3aed" }
+      "700": { $value: "#6d28d9" }
+      "800": { $value: "#5b21b6" }
+      "900": { $value: "#4c1d95" }
+      "950": { $value: "#2e1065" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#f0f9ff" }
+      "100": { $value: "#e0f2fe" }
+      "200": { $value: "#bae6fd" }
+      "300": { $value: "#7dd3fc" }
+      "400": { $value: "#38bdf8" }
+      "500": { $value: "#0ea5e9" }
+      "600": { $value: "#0284c7" }
+      "700": { $value: "#0369a1" }
+      "800": { $value: "#075985" }
+      "900": { $value: "#0c4a6e" }
+      "950": { $value: "#082f49" }
+  red:
+    $description: "正红；强烈、行动。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#fef2f2" }
+      "100": { $value: "#fee2e2" }
+      "200": { $value: "#fecaca" }
+      "300": { $value: "#fca5a5" }
+      "400": { $value: "#f87171" }
+      "500": { $value: "#ef4444" }
+      "600": { $value: "#dc2626" }
+      "700": { $value: "#b91c1c" }
+      "800": { $value: "#991b1b" }
+      "900": { $value: "#7f1d1d" }
+      "950": { $value: "#450a0a" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#fff7ed" }
+      "100": { $value: "#ffedd5" }
+      "200": { $value: "#fed7aa" }
+      "300": { $value: "#fdba74" }
+      "400": { $value: "#fb923c" }
+      "500": { $value: "#f97316" }
+      "600": { $value: "#ea580c" }
+      "700": { $value: "#c2410c" }
+      "800": { $value: "#9a3412" }
+      "900": { $value: "#7c2d12" }
+      "950": { $value: "#431407" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#f8fafc" }
+      "100": { $value: "#f1f5f9" }
+      "200": { $value: "#e2e8f0" }
+      "300": { $value: "#cbd5e1" }
+      "400": { $value: "#94a3b8" }
+      "500": { $value: "#64748b" }
+      "600": { $value: "#475569" }
+      "700": { $value: "#334155" }
+      "800": { $value: "#1e293b" }
+      "900": { $value: "#0f172a" }
+      "950": { $value: "#020617" }
+  amber:
+    $description: "琥珀；温暖、提示。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#fffbeb" }
+      "100": { $value: "#fef3c7" }
+      "200": { $value: "#fde68a" }
+      "300": { $value: "#fcd34d" }
+      "400": { $value: "#fbbf24" }
+      "500": { $value: "#f59e0b" }
+      "600": { $value: "#d97706" }
+      "700": { $value: "#b45309" }
+      "800": { $value: "#92400e" }
+      "900": { $value: "#78350f" }
+      "950": { $value: "#451a03" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#fefce8" }
+      "100": { $value: "#fef9c3" }
+      "200": { $value: "#fef08a" }
+      "300": { $value: "#fde047" }
+      "400": { $value: "#facc15" }
+      "500": { $value: "#eab308" }
+      "600": { $value: "#ca8a04" }
+      "700": { $value: "#a16207" }
+      "800": { $value: "#854d0e" }
+      "900": { $value: "#713f12" }
+      "950": { $value: "#422006" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#eef2ff" }
+      "100": { $value: "#e0e7ff" }
+      "200": { $value: "#c7d2fe" }
+      "300": { $value: "#a5b4fc" }
+      "400": { $value: "#818cf8" }
+      "500": { $value: "#6366f1" }
+      "600": { $value: "#4f46e5" }
+      "700": { $value: "#4338ca" }
+      "800": { $value: "#3730a3" }
+      "900": { $value: "#312e81" }
+      "950": { $value: "#1e1b4b" }
+  yellow:
+    $description: "明黄；活力、乐观。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#fefce8" }
+      "100": { $value: "#fef9c3" }
+      "200": { $value: "#fef08a" }
+      "300": { $value: "#fde047" }
+      "400": { $value: "#facc15" }
+      "500": { $value: "#eab308" }
+      "600": { $value: "#ca8a04" }
+      "700": { $value: "#a16207" }
+      "800": { $value: "#854d0e" }
+      "900": { $value: "#713f12" }
+      "950": { $value: "#422006" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#fffbeb" }
+      "100": { $value: "#fef3c7" }
+      "200": { $value: "#fde68a" }
+      "300": { $value: "#fcd34d" }
+      "400": { $value: "#fbbf24" }
+      "500": { $value: "#f59e0b" }
+      "600": { $value: "#d97706" }
+      "700": { $value: "#b45309" }
+      "800": { $value: "#92400e" }
+      "900": { $value: "#78350f" }
+      "950": { $value: "#451a03" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#f5f3ff" }
+      "100": { $value: "#ede9fe" }
+      "200": { $value: "#ddd6fe" }
+      "300": { $value: "#c4b5fd" }
+      "400": { $value: "#a78bfa" }
+      "500": { $value: "#8b5cf6" }
+      "600": { $value: "#7c3aed" }
+      "700": { $value: "#6d28d9" }
+      "800": { $value: "#5b21b6" }
+      "900": { $value: "#4c1d95" }
+      "950": { $value: "#2e1065" }
+  lime:
+    $description: "青柠；清新、生长。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#f7fee7" }
+      "100": { $value: "#ecfccb" }
+      "200": { $value: "#d9f99d" }
+      "300": { $value: "#bef264" }
+      "400": { $value: "#a3e635" }
+      "500": { $value: "#84cc16" }
+      "600": { $value: "#65a30d" }
+      "700": { $value: "#4d7c0f" }
+      "800": { $value: "#3f6212" }
+      "900": { $value: "#365314" }
+      "950": { $value: "#1a2e05" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#f0fdf4" }
+      "100": { $value: "#dcfce7" }
+      "200": { $value: "#bbf7d0" }
+      "300": { $value: "#86efac" }
+      "400": { $value: "#4ade80" }
+      "500": { $value: "#22c55e" }
+      "600": { $value: "#16a34a" }
+      "700": { $value: "#15803d" }
+      "800": { $value: "#166534" }
+      "900": { $value: "#14532d" }
+      "950": { $value: "#052e16" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#faf5ff" }
+      "100": { $value: "#f3e8ff" }
+      "200": { $value: "#e9d5ff" }
+      "300": { $value: "#d8b4fe" }
+      "400": { $value: "#c084fc" }
+      "500": { $value: "#a855f7" }
+      "600": { $value: "#9333ea" }
+      "700": { $value: "#7e22ce" }
+      "800": { $value: "#6b21a8" }
+      "900": { $value: "#581c87" }
+      "950": { $value: "#3b0764" }
+  emerald:
+    $description: "翡翠；自然、稳定。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#ecfdf5" }
+      "100": { $value: "#d1fae5" }
+      "200": { $value: "#a7f3d0" }
+      "300": { $value: "#6ee7b7" }
+      "400": { $value: "#34d399" }
+      "500": { $value: "#10b981" }
+      "600": { $value: "#059669" }
+      "700": { $value: "#047857" }
+      "800": { $value: "#065f46" }
+      "900": { $value: "#064e3b" }
+      "950": { $value: "#022c22" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#ecfeff" }
+      "100": { $value: "#cffafe" }
+      "200": { $value: "#a5f3fc" }
+      "300": { $value: "#67e8f9" }
+      "400": { $value: "#22d3ee" }
+      "500": { $value: "#06b6d4" }
+      "600": { $value: "#0891b2" }
+      "700": { $value: "#0e7490" }
+      "800": { $value: "#155e75" }
+      "900": { $value: "#164e63" }
+      "950": { $value: "#083344" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#fff1f2" }
+      "100": { $value: "#ffe4e6" }
+      "200": { $value: "#fecdd3" }
+      "300": { $value: "#fda4af" }
+      "400": { $value: "#fb7185" }
+      "500": { $value: "#f43f5e" }
+      "600": { $value: "#e11d48" }
+      "700": { $value: "#be123c" }
+      "800": { $value: "#9f1239" }
+      "900": { $value: "#881337" }
+      "950": { $value: "#4c0519" }
+  cyan:
+    $description: "青色；清爽、科技。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#ecfeff" }
+      "100": { $value: "#cffafe" }
+      "200": { $value: "#a5f3fc" }
+      "300": { $value: "#67e8f9" }
+      "400": { $value: "#22d3ee" }
+      "500": { $value: "#06b6d4" }
+      "600": { $value: "#0891b2" }
+      "700": { $value: "#0e7490" }
+      "800": { $value: "#155e75" }
+      "900": { $value: "#164e63" }
+      "950": { $value: "#083344" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#f0f9ff" }
+      "100": { $value: "#e0f2fe" }
+      "200": { $value: "#bae6fd" }
+      "300": { $value: "#7dd3fc" }
+      "400": { $value: "#38bdf8" }
+      "500": { $value: "#0ea5e9" }
+      "600": { $value: "#0284c7" }
+      "700": { $value: "#0369a1" }
+      "800": { $value: "#075985" }
+      "900": { $value: "#0c4a6e" }
+      "950": { $value: "#082f49" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#fff7ed" }
+      "100": { $value: "#ffedd5" }
+      "200": { $value: "#fed7aa" }
+      "300": { $value: "#fdba74" }
+      "400": { $value: "#fb923c" }
+      "500": { $value: "#f97316" }
+      "600": { $value: "#ea580c" }
+      "700": { $value: "#c2410c" }
+      "800": { $value: "#9a3412" }
+      "900": { $value: "#7c2d12" }
+      "950": { $value: "#431407" }
+  sky:
+    $description: "天蓝；开阔、轻快。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#f0f9ff" }
+      "100": { $value: "#e0f2fe" }
+      "200": { $value: "#bae6fd" }
+      "300": { $value: "#7dd3fc" }
+      "400": { $value: "#38bdf8" }
+      "500": { $value: "#0ea5e9" }
+      "600": { $value: "#0284c7" }
+      "700": { $value: "#0369a1" }
+      "800": { $value: "#075985" }
+      "900": { $value: "#0c4a6e" }
+      "950": { $value: "#082f49" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#eff6ff" }
+      "100": { $value: "#dbeafe" }
+      "200": { $value: "#bfdbfe" }
+      "300": { $value: "#93c5fd" }
+      "400": { $value: "#60a5fa" }
+      "500": { $value: "#3b82f6" }
+      "600": { $value: "#2563eb" }
+      "700": { $value: "#1d4ed8" }
+      "800": { $value: "#1e40af" }
+      "900": { $value: "#1e3a8a" }
+      "950": { $value: "#172554" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#fff1f2" }
+      "100": { $value: "#ffe4e6" }
+      "200": { $value: "#fecdd3" }
+      "300": { $value: "#fda4af" }
+      "400": { $value: "#fb7185" }
+      "500": { $value: "#f43f5e" }
+      "600": { $value: "#e11d48" }
+      "700": { $value: "#be123c" }
+      "800": { $value: "#9f1239" }
+      "900": { $value: "#881337" }
+      "950": { $value: "#4c0519" }
+  slate:
+    $description: "石板灰；克制、专业。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#f8fafc" }
+      "100": { $value: "#f1f5f9" }
+      "200": { $value: "#e2e8f0" }
+      "300": { $value: "#cbd5e1" }
+      "400": { $value: "#94a3b8" }
+      "500": { $value: "#64748b" }
+      "600": { $value: "#475569" }
+      "700": { $value: "#334155" }
+      "800": { $value: "#1e293b" }
+      "900": { $value: "#0f172a" }
+      "950": { $value: "#020617" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#eef2ff" }
+      "100": { $value: "#e0e7ff" }
+      "200": { $value: "#c7d2fe" }
+      "300": { $value: "#a5b4fc" }
+      "400": { $value: "#818cf8" }
+      "500": { $value: "#6366f1" }
+      "600": { $value: "#4f46e5" }
+      "700": { $value: "#4338ca" }
+      "800": { $value: "#3730a3" }
+      "900": { $value: "#312e81" }
+      "950": { $value: "#1e1b4b" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#fffbeb" }
+      "100": { $value: "#fef3c7" }
+      "200": { $value: "#fde68a" }
+      "300": { $value: "#fcd34d" }
+      "400": { $value: "#fbbf24" }
+      "500": { $value: "#f59e0b" }
+      "600": { $value: "#d97706" }
+      "700": { $value: "#b45309" }
+      "800": { $value: "#92400e" }
+      "900": { $value: "#78350f" }
+      "950": { $value: "#451a03" }
+  stone:
+    $description: "石灰；朴素、温和。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#fafaf9" }
+      "100": { $value: "#f5f5f4" }
+      "200": { $value: "#e7e5e4" }
+      "300": { $value: "#d6d3d1" }
+      "400": { $value: "#a8a29e" }
+      "500": { $value: "#78716c" }
+      "600": { $value: "#57534e" }
+      "700": { $value: "#44403c" }
+      "800": { $value: "#292524" }
+      "900": { $value: "#1c1917" }
+      "950": { $value: "#0c0a09" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#ecfdf5" }
+      "100": { $value: "#d1fae5" }
+      "200": { $value: "#a7f3d0" }
+      "300": { $value: "#6ee7b7" }
+      "400": { $value: "#34d399" }
+      "500": { $value: "#10b981" }
+      "600": { $value: "#059669" }
+      "700": { $value: "#047857" }
+      "800": { $value: "#065f46" }
+      "900": { $value: "#064e3b" }
+      "950": { $value: "#022c22" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#fff7ed" }
+      "100": { $value: "#ffedd5" }
+      "200": { $value: "#fed7aa" }
+      "300": { $value: "#fdba74" }
+      "400": { $value: "#fb923c" }
+      "500": { $value: "#f97316" }
+      "600": { $value: "#ea580c" }
+      "700": { $value: "#c2410c" }
+      "800": { $value: "#9a3412" }
+      "900": { $value: "#7c2d12" }
+      "950": { $value: "#431407" }
+  zinc:
+    $description: "锌灰；中性、现代。"
+    primary:
+      $description: "主色档位。"
+      "50": { $value: "#fafafa" }
+      "100": { $value: "#f4f4f5" }
+      "200": { $value: "#e4e4e7" }
+      "300": { $value: "#d4d4d8" }
+      "400": { $value: "#a1a1aa" }
+      "500": { $value: "#71717a" }
+      "600": { $value: "#52525b" }
+      "700": { $value: "#3f3f46" }
+      "800": { $value: "#27272a" }
+      "900": { $value: "#18181b" }
+      "950": { $value: "#09090b" }
+    secondary:
+      $description: "辅色档位。"
+      "50": { $value: "#f5f3ff" }
+      "100": { $value: "#ede9fe" }
+      "200": { $value: "#ddd6fe" }
+      "300": { $value: "#c4b5fd" }
+      "400": { $value: "#a78bfa" }
+      "500": { $value: "#8b5cf6" }
+      "600": { $value: "#7c3aed" }
+      "700": { $value: "#6d28d9" }
+      "800": { $value: "#5b21b6" }
+      "900": { $value: "#4c1d95" }
+      "950": { $value: "#2e1065" }
+    accent:
+      $description: "点缀色档位。"
+      "50": { $value: "#f7fee7" }
+      "100": { $value: "#ecfccb" }
+      "200": { $value: "#d9f99d" }
+      "300": { $value: "#bef264" }
+      "400": { $value: "#a3e635" }
+      "500": { $value: "#84cc16" }
+      "600": { $value: "#65a30d" }
+      "700": { $value: "#4d7c0f" }
+      "800": { $value: "#3f6212" }
+      "900": { $value: "#365314" }
+      "950": { $value: "#1a2e05" }
+
 
 semantics:
   $description: "唯一公共值层；可引用 primitives.* 与 brand.*。scale 组是 primitives 同名尺度的公共别名；color 组是语义颜色角色（固定角色引用 primitives.color.*，以 themes.default 为基线、其他主题在解析时覆盖；品牌角色引用 brand.<槽位>.*，由 themes.brand_stops 换档）。"
@@ -783,6 +1347,7 @@ semantics:
     $type: dimension
     $description: "控件、容器、图标、头像、行高与骨架尺寸的公共别名；只引用 primitives.size.*。"
     full: { $value: "{primitives.size.full}" }
+    screen: { $value: "{primitives.size.screen}" }
     control:
       $description: "控件高度档位；按钮与输入框共用。"
       xs: { $value: "{primitives.size.control.xs}" }
@@ -805,7 +1370,10 @@ semantics:
       $description: "网格最小列宽。"
       min: { $value: "{primitives.size.grid.min}" }
     chart:
-      height: { $value: "{primitives.size.chart.height}" }
+      $description: "图表高度档位。"
+      sm: { $value: "{primitives.size.chart.sm}" }
+      md: { $value: "{primitives.size.chart.md}" }
+      lg: { $value: "{primitives.size.chart.lg}" }
     sidebar: { $value: "{primitives.size.sidebar}" }
     topbar: { $value: "{primitives.size.topbar}" }
     icon:
@@ -954,7 +1522,7 @@ semantics:
       subtle: { $value: "{primitives.color.neutral.100}" }
       danger: { $value: "{primitives.color.red.600}" }
       success: { $value: "{primitives.color.green.600}" }
-      focus: { $value: "{brand.primary.border}" }
+      focus: { $value: "{brand.primary.focus}" }
     action:
       $description: "交互动作状态色；primary/support/accent/ghost 随品牌，secondary/danger/disabled 固定。"
       primary:
@@ -1030,7 +1598,7 @@ semantics:
         border: { $value: "{primitives.color.sky.200}" }
     focus:
       $description: "焦点环颜色；ring 与 ring-offset。"
-      ring: { $value: "{brand.primary.border}" }
+      ring: { $value: "{brand.primary.focus}" }
       ring-offset: { $value: "{primitives.color.neutral.0}" }
     overlay:
       $description: "遮罩角色；scrim。"
@@ -1055,7 +1623,7 @@ semantics:
         bg: { $value: "{brand.accent.soft}" }
         fg: { $value: "{brand.accent.soft_fg}" }
     chart:
-      $description: "图表系列色；1-3 随品牌，4-8 固定。"
+      $description: "图表系列色；1-3 随品牌，4-8 固定；分类标度上限 8，超过 8 个分类应聚合，不扩展为无限色板。"
       "1": { $value: "{brand.primary.solid}" }
       "2": { $value: "{brand.secondary.solid}" }
       "3": { $value: "{brand.accent.solid}" }
@@ -1072,11 +1640,12 @@ themes:
     color_scheme: light
     brand_stops:
       soft: "50"
-      soft_fg: "700"
+      soft_fg: "800"
       solid: "600"
       hover: "700"
       active: "800"
       border: "600"
+      focus: "700"
   dark:
     color_scheme: dark
     brand_stops:
@@ -1086,7 +1655,8 @@ themes:
       hover: "300"
       active: "200"
       border: "400"
-    semantics:
+      focus: "400"
+    semantics_overrides:
       semantics.color.action.danger.bg: "{primitives.color.red.600}"
       semantics.color.action.danger.bg-active: "{primitives.color.red.800}"
       semantics.color.action.danger.bg-hover: "{primitives.color.red.700}"
@@ -1154,7 +1724,8 @@ themes:
       hover: "900"
       active: "950"
       border: "800"
-    semantics:
+      focus: "900"
+    semantics_overrides:
       semantics.color.action.danger.bg: "{primitives.color.red.900}"
       semantics.color.action.danger.bg-active: "{primitives.color.red.950}"
       semantics.color.action.danger.bg-hover: "{primitives.color.red.950}"
@@ -1222,7 +1793,8 @@ themes:
       hover: "200"
       active: "100"
       border: "300"
-    semantics:
+      focus: "300"
+    semantics_overrides:
       semantics.color.action.danger.bg: "{primitives.color.red.800}"
       semantics.color.action.danger.bg-active: "{primitives.color.red.600}"
       semantics.color.action.danger.bg-hover: "{primitives.color.red.700}"
@@ -1735,6 +2307,68 @@ widgets:
         default:
           $description: "默认侧边菜单栏。"
           properties: { }
+    menu:
+      $description: "导航菜单；default 为垂直菜单，horizontal 为水平菜单。"
+      widget: menu
+      interactive: true
+      required_states: [hover, focus-visible, selected]
+      base:
+        $description: "menu 配方的基础属性；所有变体共享。"
+        display: flex
+        flex-direction: column
+        gap: "{semantics.space.1}"
+        width: "{semantics.size.full}"
+        padding-x: "{semantics.space.1}"
+        padding-y: "{semantics.space.1}"
+        font-size: "{semantics.font.size.sm}"
+      focus:
+        outline-color: "{semantics.color.focus.ring}"
+        outline-width: "{semantics.focus.width}"
+        outline-offset: "{semantics.focus.offset}"
+      disabled:
+        foreground: "{semantics.color.text.disabled}"
+        opacity: "{semantics.opacity.disabled}"
+        cursor: not-allowed
+      parts:
+        item:
+          $description: "菜单项；selected 对应当前项。"
+          selector: "[role=menuitem]"
+          base:
+            display: flex
+            align-items: center
+            gap: "{semantics.space.2}"
+            padding-x: "{semantics.space.3}"
+            padding-y: "{semantics.space.2}"
+            radius: "{semantics.radius.sm}"
+            foreground: "{semantics.color.text.muted}"
+            text-decoration: none
+            cursor: pointer
+          states:
+            hover:
+              background: "{semantics.color.surface.subtle}"
+              foreground: "{semantics.color.text.default}"
+            focus-visible:
+              outline-color: "{semantics.color.focus.ring}"
+              outline-width: "{semantics.focus.width}"
+              outline-offset: "{semantics.focus.offset}"
+            selected:
+              background: "{semantics.color.surface.selected}"
+              foreground: "{semantics.color.text.default}"
+              font-weight: "{semantics.font.weight.medium}"
+        submenu:
+          $description: "子菜单项；缩进表达一层层级。"
+          selector: "[role=group] [role=menuitem]"
+          base:
+            padding-x: "{semantics.space.6}"
+      variants:
+        default:
+          $description: "垂直菜单。"
+          properties: { }
+        horizontal:
+          $description: "水平菜单。"
+          properties:
+            flex-direction: row
+            align-items: center
     page_header:
       $description: "页头；面包屑、标题、说明与页面级动作分区。"
       widget: page_header
@@ -2448,7 +3082,7 @@ widgets:
             gap: "{semantics.space.2}"
             font-variant-numeric: tabular-nums
     chart:
-      $description: "图表；variant 选择折线、柱状、面积或饼图。"
+      $description: "图表；variant 选择折线、柱状、面积或饼图。系列色是 8 色分类标度，series 最多 8 个；超过 8 个分类应聚合为“其他”或改用其他图表，不扩展为无限色板。"
       widget: chart
       interactive: false
       base:
@@ -2457,7 +3091,26 @@ widgets:
         flex-direction: column
         gap: "{semantics.space.2}"
         width: "{semantics.size.full}"
-        height: "{semantics.size.chart.height}"
+        height: "{semantics.size.chart.md}"
+      sizes:
+        $description: "图表高度档位；sm 用于仪表盘小卡，md 为默认，lg 用于主视图。"
+        sm:
+          $description: "紧凑图表。"
+          height: "{semantics.size.chart.sm}"
+        md:
+          $description: "默认图表。"
+          height: "{semantics.size.chart.md}"
+        lg:
+          $description: "主视图图表。"
+          height: "{semantics.size.chart.lg}"
+        fill:
+          $description: "填充父容器高度；用于只有 chart 的全屏面板。"
+          height: "{semantics.size.full}"
+          min-height: "{semantics.space.0}"
+        screen:
+          $description: "填满视口；用于只有 chart 的全屏页面。"
+          height: "{semantics.size.screen}"
+          min-height: "{semantics.space.0}"
       variants:
         $description: "chart 配方的变体集合。"
         default:
@@ -3693,6 +4346,176 @@ commons:
           $description: "select 控件的 invalid 态。"
           border-color: "{semantics.color.border.danger}"
           outline-color: "{semantics.color.border.danger}"
+    combobox:
+      applies_to: [ combobox, autocomplete ]
+      $description: "可搜索下拉/自动完成；输入框与弹出选项共用一个控件外观。"
+      base:
+        $description: "combobox 控件的基础属性；focus/disabled/states 在其上覆盖。"
+        display: block
+        width: "{semantics.size.full}"
+        background: "{semantics.color.surface.default}"
+        foreground: "{semantics.color.text.default}"
+        border-color: "{semantics.color.border.default}"
+        border-width: "{semantics.border.width.1}"
+        border-style: "{semantics.border.style.solid}"
+        radius: "{semantics.radius.input}"
+        padding-x: "{semantics.space.3}"
+        padding-y: "{semantics.space.2}"
+        font-family: "{semantics.font.family.sans}"
+        font-size: "{semantics.font.size.sm}"
+        line-height: "{semantics.font.leading.normal}"
+        min-height: "{semantics.size.control.md}"
+        transition-duration: "{semantics.motion.duration.fast}"
+        transition-timing-function: "{semantics.motion.easing.standard}"
+        cursor: text
+      focus:
+        $description: "combobox 控件的焦点态。"
+        outline-color: "{semantics.color.focus.ring}"
+        outline-width: "{semantics.focus.width}"
+        outline-offset: "{semantics.focus.offset}"
+        border-color: "{semantics.color.border.focus}"
+      disabled:
+        $description: "combobox 控件的禁用态。"
+        background: "{semantics.color.surface.disabled}"
+        foreground: "{semantics.color.text.disabled}"
+        border-color: "{semantics.color.border.subtle}"
+        opacity: "{semantics.opacity.disabled}"
+        cursor: not-allowed
+      required_states: [hover, focus-visible, disabled, invalid]
+      states:
+        $description: "combobox 控件的交互状态。"
+        hover:
+          $description: "combobox 控件的 hover 态。"
+          border-color: "{semantics.color.border.strong}"
+        invalid:
+          $description: "combobox 控件的 invalid 态。"
+          border-color: "{semantics.color.border.danger}"
+          outline-color: "{semantics.color.border.danger}"
+        placeholder:
+          $description: "combobox 控件的占位文字。"
+          foreground: "{semantics.color.text.placeholder}"
+      parts:
+        listbox:
+          $description: "选项弹层；由实现渲染在锚点附近。"
+          selector: "[role=listbox]"
+          base:
+            background: "{semantics.color.surface.overlay}"
+            foreground: "{semantics.color.text.default}"
+            border-color: "{semantics.color.border.default}"
+            border-width: "{semantics.border.width.1}"
+            border-style: "{semantics.border.style.solid}"
+            radius: "{semantics.radius.card}"
+            shadow: "{semantics.shadow.lg}"
+            padding-x: "{semantics.space.1}"
+            padding-y: "{semantics.space.1}"
+            max-height: "{semantics.size.select.max-height}"
+            overflow-y: auto
+            z-index: "{semantics.z.popover}"
+    color:
+      applies_to: [ color ]
+      $description: "颜色选择器；以单个色块表达当前颜色。"
+      base:
+        $description: "color 控件的基础属性；focus/disabled/states 在其上覆盖。"
+        display: inline-block
+        width: "{semantics.size.control.md}"
+        height: "{semantics.size.control.md}"
+        padding-x: "{semantics.space.0}"
+        padding-y: "{semantics.space.0}"
+        background: "{semantics.color.surface.default}"
+        border-color: "{semantics.color.border.default}"
+        border-width: "{semantics.border.width.1}"
+        border-style: "{semantics.border.style.solid}"
+        radius: "{semantics.radius.sm}"
+        cursor: pointer
+      focus:
+        $description: "color 控件的焦点态。"
+        outline-color: "{semantics.color.focus.ring}"
+        outline-width: "{semantics.focus.width}"
+        outline-offset: "{semantics.focus.offset}"
+      disabled:
+        $description: "color 控件的禁用态。"
+        background: "{semantics.color.surface.disabled}"
+        opacity: "{semantics.opacity.disabled}"
+        cursor: not-allowed
+      required_states: [hover, focus-visible, disabled, invalid]
+      states:
+        $description: "color 控件的交互状态。"
+        hover:
+          $description: "color 控件的 hover 态。"
+          border-color: "{semantics.color.border.strong}"
+        invalid:
+          $description: "color 控件的 invalid 态。"
+          border-color: "{semantics.color.border.danger}"
+      parts:
+        panel:
+          $description: "取色面板；由实现渲染在锚点附近。"
+          selector: "[data-color-panel]"
+          base:
+            background: "{semantics.color.surface.overlay}"
+            foreground: "{semantics.color.text.default}"
+            border-color: "{semantics.color.border.default}"
+            border-width: "{semantics.border.width.1}"
+            border-style: "{semantics.border.style.solid}"
+            radius: "{semantics.radius.card}"
+            shadow: "{semantics.shadow.lg}"
+            padding-x: "{semantics.space.2}"
+            padding-y: "{semantics.space.2}"
+            z-index: "{semantics.z.popover}"
+    otp:
+      applies_to: [ otp ]
+      $description: "一次性验证码输入；分段数字框，容器负责布局，digit 负责单格。"
+      base:
+        $description: "otp 容器；focus/disabled/states 在其上覆盖。"
+        display: flex
+        align-items: center
+        gap: "{semantics.space.1}"
+        width: "{semantics.size.full}"
+      focus:
+        $description: "otp 容器的焦点态。"
+        outline-color: "{semantics.color.focus.ring}"
+        outline-width: "{semantics.focus.width}"
+        outline-offset: "{semantics.focus.offset}"
+      disabled:
+        $description: "otp 容器的禁用态。"
+        opacity: "{semantics.opacity.disabled}"
+        cursor: not-allowed
+      required_states: [hover, focus-visible, disabled, invalid]
+      states:
+        $description: "otp 容器的交互状态；hover/invalid 视觉细节由 digit 承载。"
+      parts:
+        digit:
+          $description: "单个数字框。"
+          selector: "input"
+          base:
+            display: inline-flex
+            align-items: center
+            justify-content: center
+            width: "{semantics.size.control.lg}"
+            height: "{semantics.size.control.lg}"
+            background: "{semantics.color.surface.default}"
+            foreground: "{semantics.color.text.default}"
+            border-color: "{semantics.color.border.default}"
+            border-width: "{semantics.border.width.1}"
+            border-style: "{semantics.border.style.solid}"
+            radius: "{semantics.radius.sm}"
+            font-family: "{semantics.font.family.mono}"
+            font-size: "{semantics.font.size.xl}"
+            font-variant-numeric: tabular-nums
+            text-align: center
+            cursor: text
+          states:
+            hover:
+              border-color: "{semantics.color.border.strong}"
+            focus-visible:
+              outline-color: "{semantics.color.focus.ring}"
+              outline-width: "{semantics.focus.width}"
+              outline-offset: "{semantics.focus.offset}"
+            invalid:
+              border-color: "{semantics.color.border.danger}"
+              outline-color: "{semantics.color.border.danger}"
+            disabled:
+              opacity: "{semantics.opacity.disabled}"
+              cursor: not-allowed
     checkbox:
       applies_to: [ checkbox, checkbox-group ]
       $description: "复选框。"
@@ -3980,7 +4803,7 @@ commons:
         overflow: hidden
 
 a11y:
-  $description: "可计算的无障碍闸门；checker 会按每个主题与品牌组合重算，不信任手写结论。"
+  $description: "可计算的无障碍闸门；checker 会按每个主题与品牌组合重算，不信任手写结论。contrast 是必须覆盖的关键组合清单，不是穷举；新增 recipe 前景/背景组合应补入。"
   target_size: "{semantics.size.target.min}"
   focus:
     $description: "焦点可见性；visible/ring/width/offset。"
@@ -4187,13 +5010,13 @@ rules:
     text: "primitive 路径必须是点分隔的小写名称；叶子必须有 $type（可继承）且 $value 必须符合该类型的值域；只允许 $type/$value/$description"
     implemented_by: [style-primitives]
   - id: style-semantics
-    text: "semantics 只能引用 primitives.* 或 brand.*；semantics.color.* 的固定角色引用 primitives.color.*，品牌角色引用 brand.<槽位>.<虚拟档位>（on/on-hover/on-active/soft/soft_fg/solid/hover/active/border）；非颜色组引用同名的 primitives.<组>.*；每个非默认主题必须完整覆盖固定 semantics.color.*，品牌角色不写覆盖"
+    text: "semantics 只能引用 primitives.* 或 brand.*；semantics.color.* 的固定角色引用 primitives.color.*，品牌角色引用 brand.<槽位>.<虚拟档位>（on/on-hover/on-active/soft/soft_fg/solid/hover/active/border/focus）；非颜色组引用同名的 primitives.<组>.*；每个非默认主题必须完整覆盖固定 semantics.color.*，品牌角色不写覆盖"
     implemented_by: [style-semantics, style-theme]
   - id: style-alias-coverage
     text: "每个非颜色 primitive 必须在 semantics 中存在同名、同类型、直接指向该 primitive 的公共别名；primitives.color.* 色板档位不做 1:1 别名，只通过语义颜色角色暴露"
     implemented_by: [style-alias-coverage]
   - id: style-brand
-    text: "brands.default 必须指向已声明品牌；每个品牌必须提供 primary/secondary/accent 三组 50-950 全档位与 on=auto|white|black；主题必须声明完整 brand_stops；brand.* 只允许被 semantics 引用，且写法统一为 brand.<槽位>.<虚拟档位>，不得出现具体品牌名；on/on-hover/on-active 与对应 solid/hover/active 的对比度必须 >= 4.5"
+    text: "brands.default 必须指向已声明品牌；每个品牌必须提供 primary/secondary/accent 三组 50-950 全档位，on 不手写、由 solid/hover/active 的对比度自动选择黑/白；主题必须声明完整 brand_stops；brand.* 只允许被 semantics 引用，且写法统一为 brand.<槽位>.<虚拟档位>，不得出现具体品牌名；on/on-hover/on-active 与对应 solid/hover/active 的对比度必须 >= 4.5"
     implemented_by: [style-brand]
   - id: style-vocabularies
     text: "vocabularies.properties/states/default_required_states 必须声明完整；每个属性必须有单个合法 css 属性名，关键字与取值不得重复且不得包含 ; { } @ 或换行；每个状态必须有含 {base} 的简单选择器列表，{base} 之外不得出现 {} ; @；默认必需状态必须已声明"
@@ -4205,10 +5028,10 @@ rules:
     text: "themes 是 semantics 的解析上下文，依赖 primitives.color.*（覆盖值）与 brands 的 ramp 档位（brand_stops），不被路径引用，由 data-theme 选择；themes.default 必须存在且指向已声明主题；每个主题必须有 color_scheme=light|dark 与完整 brand_stops；每个非默认主题必须完整覆盖所有固定 semantics.color.* 角色"
     implemented_by: [style-theme]
   - id: style-recipe
-    text: "widgets.<group>.<name> 的 group 与成员必须匹配 _widgets.yaml；widget 配方必须有 widget/$description/variants；text/control/render 配方必须有 $description；control/render 必须有 base；base 必须有 $description；variant 必须有 properties；属性键必须在 vocabularies.properties 内；interactive 配方必须覆盖 required_states；size/state 名称不得重复"
+    text: "widgets.<group>.<name> 的 group 与成员必须匹配 _widgets.yaml；widget 配方必须有 widget/$description/variants；text/control/render 配方必须有 $description；control/render 必须有 base；base 必须有 $description；variant 必须有 properties；属性键必须在 vocabularies.properties 内；interactive 配方必须覆盖 required_states；size/state 名称不得重复；recipe.sizes 必须与 _widgets.yaml 的 props.size.enum 一一对应"
     implemented_by: [style-recipe]
   - id: style-part
-    text: "widget 配方的 parts 必须有 $description/selector，可选 base/states/sizes；selector 必须是无 {}、;、@ 的简单后代选择器；part 名称不得重复"
+    text: "widget/control 配方的 parts 必须有 $description/selector，可选 base/states/sizes；selector 必须是无 {}、;、@ 的简单后代选择器；part 名称不得重复"
     implemented_by: [style-part]
   - id: style-coverage
     text: "每个 _widgets.yaml widget 必须有 styles.recipe = widgets.<name> 且 variant 集合完全一致；styles 引用的 commons.texts.*/commons.controls.*/commons.renders.* 必须存在；widgets 与 commons 各配方必须被至少一个 widget 引用；每个 feature.pages ui.fields[].widget 必须由某个 commons.controls.*.applies_to 映射一次（hidden 除外，视为 none）；每个 ui.fields[].render 必须有 commons.renders.* 配方"

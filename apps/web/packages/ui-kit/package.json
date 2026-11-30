@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test:unit": "node --experimental-strip-types --test src/chart-slices.test.mjs"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./styles.css": "./styles.css",

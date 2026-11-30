@@ -33,7 +33,7 @@ brands:
 ```
 
 - 每个品牌必须提供 `primary` / `secondary` / `accent` 三组 50-950 全档位。
-- `on` / `on-hover` / `on-active` 只能是 `auto | white | black`；`auto` 在黑白中选择与对应 `solid` / `hover` / `active` 档位对比度更高者。
+- `on` / `on-hover` / `on-active` 不手写；始终在黑白中选择与对应 `solid` / `hover` / `active` 档位对比度更高者。
 - 运行时属性是 `data-brand`。
 
 ### 3. 主题声明 `brand_stops`
@@ -42,10 +42,10 @@ brands:
 themes:
   light:
     color_scheme: light
-    brand_stops: { soft: "50", soft_fg: "700", solid: "600", hover: "700", active: "800", border: "600" }
+    brand_stops: { soft: "50", soft_fg: "800", solid: "600", hover: "700", active: "800", border: "600", focus: "700" }
   dark:
     color_scheme: dark
-    brand_stops: { soft: "950", soft_fg: "400", solid: "400", hover: "300", active: "200", border: "400" }
+    brand_stops: { soft: "950", soft_fg: "400", solid: "400", hover: "300", active: "200", border: "400", focus: "400" }
 ```
 
 颜色角色引用虚拟档位：
@@ -57,7 +57,7 @@ color.surface.selected: "{brand.secondary.soft}"
 color.badge.accent.fg: "{brand.accent.soft_fg}"
 ```
 
-品牌只负责 ramp 与 `on` 策略；主题是解析上下文（不是值层），负责“这个明暗模式用哪一档”。
+品牌只负责 ramp；`on` 是派生角色，主题是解析上下文（不是值层），负责“这个明暗模式用哪一档”。
 
 ### 4. 品牌角色收进 semantics
 
@@ -79,7 +79,7 @@ color.badge.accent.fg: "{brand.accent.soft_fg}"
 
 ### 5. 扩展的是品牌角色，不是未使用的色相
 
-`primary` / `secondary` / `accent` 各是 11 档 ramp，不是单个颜色；`on` 也扩展为 `on` / `on-hover` / `on-active`，分别对应当前状态的 solid / hover / active 背景。
+`primary` / `secondary` / `accent` 各是 11 档 ramp，不是单个颜色；`on` / `on-hover` / `on-active` 是派生角色，分别对应当前状态的 solid / hover / active 背景。
 
 收进 `semantics.color` 的品牌角色：
 
@@ -93,15 +93,20 @@ color.badge.accent.fg: "{brand.accent.soft_fg}"
 
 ### 6. 校验与生成
 
-- 每个品牌三组 50-950 全档位，`on` 只能 `auto|white|black`。
+- 每个品牌三组 50-950 全档位；`on` 不存储，由对比度计算。
 - 每个主题声明完整 `brand_stops`；档位必须存在于每个品牌。
 - `on` 与当前主题 `solid` 的对比度必须 ≥ 4.5；所有主题×品牌的全组合都参与对比度闸门。
 - `theme.css` 输出 `--brand-<slot>-<stop>`、`--brand-<slot>-on`、虚拟档位 `--brand-<slot>-solid|soft|...`、`[data-brand]` 覆盖块与主题×品牌组合块；`semantics` 品牌角色引用虚拟档位，不预解析成十六进制。
-- `design-system.json` 输出 brands、`brand_stops` 与每个主题×品牌的解析值。
+- `design-system.json` 输出 brands、`semantics_overrides`、`brand_stops` 与解析规则；消费端按 `$meta.resolution` 自行解析，不再预展开每个主题×品牌的完整取值。
 - 预览提供品牌下拉框。
+
+### 7. 品牌数量评估（2026-11-30）
+
+20 个品牌全量生成的实际成本：`theme.css` gzip 约 15.6KB，`design-system.json` gzip 约 21.4KB。这个量级不值得引入“采用清单”或按需拆包；品牌是设计词汇表的一部分，保留全部 20 个。若派生项目确实需要裁剪，应在 derive 阶段生成子集，而不是在契约里维护第二套采用清单。
 
 ## 后果
 
 - 品牌切换只改 `--brand-*`，不改 `--primitive-color-*`。
-- 新增品牌必须补齐三组 ramp 与 `on`，否则 `contract-check` 失败。
+- 新增品牌必须补齐三组 ramp，否则 `contract-check` 失败；`on` 自动计算。
 - 任意取色器仍不在静态契约范围；必须先生成完整 ramp 并重跑对比度闸门。
+- 2026-11-30 修订：品牌族扩展到 20 个；亮色主题 `soft_fg` 提升到 800，新增 `focus` 档位（light 700 / dark 400 / 高对比 900 与 300）。焦点环与焦点边框引用 `brand.<slot>.focus`，保证亮色品牌在浅色表面仍达到 3:1。

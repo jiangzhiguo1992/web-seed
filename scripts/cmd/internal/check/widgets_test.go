@@ -194,6 +194,8 @@ func TestWidgetRegistryCoversCommonElements(t *testing.T) {
 		"field":           {"field"},
 		"copy":            {"field"},
 		"tabs":            {"tabs"},
+		"menu":            {"items", "selected"},
+		"dropdown_menu":   {"items"},
 		"command_palette": {"commands"},
 		"date_picker":     {"min", "max"},
 	} {

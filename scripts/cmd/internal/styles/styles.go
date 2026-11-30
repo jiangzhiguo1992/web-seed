@@ -148,7 +148,7 @@ type State struct {
 var BrandRampStops = []string{"50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"}
 
 // BrandThemeStops 是主题必须声明的品牌虚拟档位。
-var BrandThemeStops = []string{"soft", "soft_fg", "solid", "hover", "active", "border"}
+var BrandThemeStops = []string{"soft", "soft_fg", "solid", "hover", "active", "border", "focus"}
 
 // Brand 是一套可切换的品牌配色。
 type Brand struct {
@@ -159,7 +159,6 @@ type Brand struct {
 
 // BrandSlot 是品牌中的一个颜色槽位。
 type BrandSlot struct {
-	On    string
 	Stops map[string]string
 }
 
@@ -306,14 +305,9 @@ func Build(doc *Doc) (*Model, []Issue) {
 			add("style-brand", path, "must be a mapping")
 			return BrandSlot{}, false
 		}
-		on, ok := node["on"].(string)
-		if !ok || (on != "auto" && on != "white" && on != "black") {
-			add("style-brand", path+".on", "must be auto, white or black")
-			on = "auto"
-		}
 		stops := map[string]string{}
 		for key := range node {
-			if key == "$description" || key == "on" {
+			if key == "$description" {
 				continue
 			}
 			if !rampStops[key] {
@@ -343,7 +337,7 @@ func Build(doc *Doc) (*Model, []Issue) {
 			}
 			stops[stop] = value
 		}
-		return BrandSlot{On: on, Stops: stops}, true
+		return BrandSlot{Stops: stops}, true
 	}
 	if raw, ok := doc.Brands["default"]; ok {
 		name, ok := raw.(string)
@@ -537,7 +531,7 @@ func Build(doc *Doc) (*Model, []Issue) {
 			switch key {
 			case "$description", "color_scheme", "brand_stops":
 				continue
-			case "semantics":
+			case "semantics_overrides":
 				if isDefault {
 					add("style-theme", "themes."+name, "the default theme must not declare semantics overrides")
 				}
@@ -548,14 +542,14 @@ func Build(doc *Doc) (*Model, []Issue) {
 		if isDefault {
 			continue
 		}
-		ovRaw, ok := node["semantics"]
+		ovRaw, ok := node["semantics_overrides"]
 		if !ok {
-			add("style-theme", "themes."+name, "missing semantics overrides")
+			add("style-theme", "themes."+name, "missing semantics_overrides")
 			continue
 		}
 		ov, ok := asMap(ovRaw)
 		if !ok {
-			add("style-theme", "themes."+name+".semantics", "must be a mapping")
+			add("style-theme", "themes."+name+".semantics_overrides", "must be a mapping")
 			continue
 		}
 		model.Overrides[name] = map[string]string{}
@@ -565,19 +559,19 @@ func Build(doc *Doc) (*Model, []Issue) {
 			}
 			s, ok := rawValue.(string)
 			if !ok {
-				add("style-theme", "themes."+name+".semanticss."+path, "override must be an alias string")
+				add("style-theme", "themes."+name+".semantics_overrides."+path, "override must be an alias string")
 				continue
 			}
 			tok, exists := model.Values[path]
 			if !exists {
-				add("style-theme", "themes."+name+".semanticss."+path, "unknown value")
+				add("style-theme", "themes."+name+".semantics_overrides."+path, "unknown value")
 				continue
 			}
 			if !tok.Role || !strings.HasPrefix(path, "semantics.color.") || tok.Type != "color" {
-				add("style-theme", "themes."+name+".semanticss."+path, "only semantics.color.* roles may be themed")
+				add("style-theme", "themes."+name+".semantics_overrides."+path, "only semantics.color.* roles may be themed")
 			}
 			if _, ok := Ref(s); !ok {
-				add("style-theme", "themes."+name+".semanticss."+path, "override value must be an alias")
+				add("style-theme", "themes."+name+".semantics_overrides."+path, "override value must be an alias")
 			}
 			model.Overrides[name][path] = s
 		}
@@ -726,9 +720,6 @@ func (m *Model) brandOn(slot BrandSlot, solid string) (string, error) {
 	bg, ok := slot.Stops[solid]
 	if !ok {
 		return "", fmt.Errorf("unknown brand solid stop %q", solid)
-	}
-	if slot.On == "white" || slot.On == "black" {
-		return m.paletteColor("neutral." + map[string]string{"white": "0", "black": "950"}[slot.On])
 	}
 	white, err := m.paletteColor("neutral.0")
 	if err != nil {

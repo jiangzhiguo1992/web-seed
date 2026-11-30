@@ -288,7 +288,7 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 		}
 		for key := range node {
 			switch key {
-			case "$description", "applies_to", "base", "focus", "disabled", "states", "required_states":
+			case "$description", "applies_to", "base", "focus", "disabled", "states", "required_states", "parts":
 			default:
 				c.rulef("style-recipe", "%s: unknown key %q", where, key)
 			}
@@ -316,6 +316,9 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 			c.rulef("style-recipe", "%s: missing states", where)
 		}
 		c.checkStyleStates(model, where+".states", states)
+		if _, ok := node["parts"]; ok {
+			c.checkStyleParts(model, where, node)
+		}
 		for _, shared := range []string{"focus", "disabled", "loading"} {
 			if raw, ok := node[shared]; ok {
 				m, ok := asMap(raw)
@@ -622,6 +625,9 @@ func (c *Checker) checkStyleControlRequiredStates(where string, required []strin
 			}
 		}
 		if _, ok := states[state]; !ok {
+			if parts, ok := asMap(node["parts"]); ok && styleStateInParts(parts, state) {
+				continue
+			}
 			c.rulef("style-recipe", "%s: required state %q is not covered", where, state)
 		}
 	}
@@ -844,16 +850,7 @@ func (c *Checker) checkStyleWidgetSizes(model *styles.Model) {
 		if !ok {
 			continue
 		}
-		sizes, ok := asMap(node["sizes"])
-		if !ok {
-			continue
-		}
-		recipeSizes := map[string]bool{}
-		for size := range sizes {
-			if !strings.HasPrefix(size, "$") {
-				recipeSizes[size] = true
-			}
-		}
+		sizes, hasSizes := asMap(node["sizes"])
 		spec, ok := c.widgetRegistry[name]
 		if !ok {
 			continue
@@ -866,8 +863,20 @@ func (c *Checker) checkStyleWidgetSizes(model *styles.Model) {
 			}
 		}
 		if prop == nil {
-			c.rulef("style-recipe", "widget %s: recipe.sizes requires a size prop", name)
+			if hasSizes {
+				c.rulef("style-recipe", "widget %s: recipe.sizes requires a size prop", name)
+			}
 			continue
+		}
+		if !hasSizes {
+			c.rulef("style-recipe", "widget %s: props.size.enum requires recipe.sizes", name)
+			continue
+		}
+		recipeSizes := map[string]bool{}
+		for size := range sizes {
+			if !strings.HasPrefix(size, "$") {
+				recipeSizes[size] = true
+			}
 		}
 		propSizes := map[string]bool{}
 		for _, value := range prop.Enum {
@@ -912,11 +921,11 @@ func (c *Checker) checkStyleThemes(model *styles.Model) {
 		for path, alias := range model.Overrides[theme] {
 			target, ok := styles.Ref(alias)
 			if !ok {
-				c.rulef("style-theme", "themes.%s.semanticss.%s: invalid alias", theme, path)
+				c.rulef("style-theme", "themes.%s.semantics_overrides.%s: invalid alias", theme, path)
 				continue
 			}
 			if _, err := model.Resolve(target, ""); err != nil {
-				c.rulef("style-ref", "themes.%s.semanticss.%s: %v", theme, path, err)
+				c.rulef("style-ref", "themes.%s.semantics_overrides.%s: %v", theme, path, err)
 			}
 		}
 	}
@@ -938,7 +947,7 @@ func (c *Checker) checkStyleThemes(model *styles.Model) {
 		}
 		for _, path := range roleColors {
 			if _, ok := model.Overrides[theme][path]; !ok {
-				c.rulef("style-theme", "themes.%s.semantics: missing %s", theme, path)
+				c.rulef("style-theme", "themes.%s.semantics_overrides: missing %s", theme, path)
 			}
 		}
 	}
@@ -975,12 +984,12 @@ func (c *Checker) checkStyleSemantic(model *styles.Model) {
 	for theme, overrides := range model.Overrides {
 		for path, alias := range overrides {
 			if model.BrandDerived(path) {
-				c.rulef("style-semantics", "themes.%s.semantics.%s: brand-derived role must use brand_stops, not a theme override", theme, path)
+				c.rulef("style-semantics", "themes.%s.semantics_overrides.%s: brand-derived role must use brand_stops, not a theme override", theme, path)
 				continue
 			}
 			target, ok := styles.Ref(alias)
 			if !ok || !strings.HasPrefix(target, "primitives.color.") {
-				c.rulef("style-semantics", "themes.%s.semantics.%s: must reference primitives.color.*", theme, path)
+				c.rulef("style-semantics", "themes.%s.semantics_overrides.%s: must reference primitives.color.*", theme, path)
 			}
 		}
 	}
@@ -998,7 +1007,7 @@ func styleBrandVirtualRef(target string) bool {
 		return false
 	}
 	switch parts[2] {
-	case "on", "on-hover", "on-active", "soft", "soft_fg", "solid", "hover", "active", "border":
+	case "on", "on-hover", "on-active", "soft", "soft_fg", "solid", "hover", "active", "border", "focus":
 		return true
 	}
 	return false
@@ -1605,7 +1614,7 @@ func (c *Checker) checkStyleRoleUsage(model *styles.Model) {
 		if !ok {
 			continue
 		}
-		overrides, ok := asMap(node["semantics"])
+		overrides, ok := asMap(node["semantics_overrides"])
 		if !ok {
 			continue
 		}

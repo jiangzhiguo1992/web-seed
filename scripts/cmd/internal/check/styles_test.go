@@ -59,13 +59,13 @@ func TestStyleRegistryCoversCommonControls(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"input", "textarea", "select", "checkbox", "radio", "slider", "rate", "transfer", "upload"} {
+	for _, name := range []string{"input", "textarea", "select", "combobox", "color", "otp", "checkbox", "radio", "slider", "rate", "transfer", "upload"} {
 		if _, ok := doc.Commons.Controls[name]; !ok {
 			t.Errorf("controls.%s is missing", name)
 		}
 	}
 	applies := map[string]string{}
-	for _, name := range []string{"input", "textarea", "select", "checkbox", "radio", "slider", "rate", "transfer", "upload"} {
+	for _, name := range []string{"input", "textarea", "select", "combobox", "color", "otp", "checkbox", "radio", "slider", "rate", "transfer", "upload"} {
 		node, ok := doc.Commons.Controls[name].(map[string]any)
 		if !ok {
 			t.Fatalf("controls.%s is not a mapping", name)
@@ -77,6 +77,10 @@ func TestStyleRegistryCoversCommonControls(t *testing.T) {
 	want := map[string]string{
 		"cascader":       "controls.select",
 		"tree-select":    "controls.select",
+		"combobox":       "controls.combobox",
+		"autocomplete":   "controls.combobox",
+		"color":          "controls.color",
+		"otp":            "controls.otp",
 		"checkbox-group": "controls.checkbox",
 		"radio-group":    "controls.radio",
 		"slider":         "controls.slider",
@@ -281,6 +285,24 @@ func TestCheckStylesRequiredStateCoverage(t *testing.T) {
 	}
 }
 
+func TestCheckStylesWidgetSizeRequiresRecipeSizes(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	b, err := os.ReadFile(filepath.Join(root, "contracts/_meta/_widgets.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := `          - { name: density, type: _types.basics.string, required: false, enum: [ sm, md, lg ], default: md, description: "行密度；sm/md/lg 对应 size.row.*" }`
+	if strings.Count(string(b), old) != 1 {
+		t.Fatalf("table density fixture appears %d times, want 1", strings.Count(string(b), old))
+	}
+	body := strings.Replace(string(b), old, old+"\n          - { name: size, type: _types.basics.string, required: false, enum: [sm], description: \"测试尺寸\" }", 1)
+	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", body)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "props.size.enum requires recipe.sizes") {
+		t.Fatalf("size prop without recipe sizes not reported:\n%s", errs)
+	}
+}
+
 func TestStyleCoverageRequiresWidgetStyles(t *testing.T) {
 	root, _ := styleTestRoot(t)
 	b, err := os.ReadFile(filepath.Join(root, "contracts/_meta/_widgets.yaml"))
@@ -362,8 +384,8 @@ func TestStyleCoverageRejectsDuplicateStyleRef(t *testing.T) {
 
 func TestStyleCoverageRejectsDuplicateControlRef(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	old := "        styles:\n          recipe: widgets.form\n          texts: [ commons.texts.label, commons.texts.body-sm ]\n          field:\n            controls: [ commons.controls.input, commons.controls.textarea, commons.controls.select, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]\n"
-	newBody := "        styles:\n          recipe: widgets.form\n          texts: [ commons.texts.label, commons.texts.body-sm ]\n          field:\n            controls: [ commons.controls.input, commons.controls.input, commons.controls.select, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]\n"
+	old := "        styles:\n          recipe: widgets.form\n          texts: [ commons.texts.label, commons.texts.body-sm ]\n          field:\n            controls: [ commons.controls.input, commons.controls.textarea, commons.controls.select, commons.controls.combobox, commons.controls.color, commons.controls.otp, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]\n"
+	newBody := "        styles:\n          recipe: widgets.form\n          texts: [ commons.texts.label, commons.texts.body-sm ]\n          field:\n            controls: [ commons.controls.input, commons.controls.input, commons.controls.select, commons.controls.combobox, commons.controls.color, commons.controls.otp, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]\n"
 	mutateWidgetStyles(t, root, old, newBody)
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "duplicates commons.controls \"commons.controls.input\"") {
@@ -448,7 +470,7 @@ func TestCheckStylesResponsiveUnknownBreakpoint(t *testing.T) {
 
 func TestCheckStylesBrandRequiresAllStops(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `      "950": { $value: "#3b0764" }
+	mutateStyles(t, root, body, `      "950": { $value: "#0c0a09" }
 `, "")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-brand]") || !strings.Contains(errs, `missing stop "950"`) {

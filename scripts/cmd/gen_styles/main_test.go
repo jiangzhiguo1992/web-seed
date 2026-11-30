@@ -45,7 +45,24 @@ func TestThemeCSSRendersCompositeParts(t *testing.T) {
 		`.ui-table--list`,
 		`.ui-detail--stat`,
 		`.ui-chart`,
-		`height: var(--size-chart-height)`,
+		`.ui-chart--sm`,
+		`.ui-chart--md`,
+		`.ui-chart--lg`,
+		`.ui-chart--fill`,
+		`.ui-chart--screen`,
+		`.ui-menu`,
+		`.ui-menu--horizontal`,
+		`.ui-menu [role=menuitem]`,
+		`.ui-menu [role=group] [role=menuitem]`,
+		`.ui-combobox`,
+		`.ui-combobox [role=listbox]`,
+		`.ui-color`,
+		`.ui-color [data-color-panel]`,
+		`.ui-otp`,
+		`.ui-otp input`,
+		`height: var(--size-chart-sm)`,
+		`height: var(--size-chart-md)`,
+		`height: var(--size-chart-lg)`,
 		`.ui-table--sm tbody tr`,
 		`.ui-table--md tbody tr`,
 		`.ui-table--lg tbody tr`,
@@ -55,6 +72,26 @@ func TestThemeCSSRendersCompositeParts(t *testing.T) {
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("generated CSS is missing %q", want)
+		}
+	}
+}
+
+func TestAnimationVocabularyHasKeyframes(t *testing.T) {
+	model := loadRealModel(t)
+	css := themeCSS(model, buildSelection(model))
+	prop, ok := model.Doc.Vocabulary.Properties["animation"]
+	if !ok || len(prop.Values) == 0 {
+		t.Fatal("vocabularies.properties.animation must declare keyframe values")
+	}
+	for name, value := range prop.Values {
+		fields := strings.Fields(value)
+		if len(fields) == 0 {
+			t.Errorf("animation %q has an empty value", name)
+			continue
+		}
+		keyframe := fields[0]
+		if !strings.Contains(css, "@keyframes "+keyframe) {
+			t.Errorf("animation %q references keyframe %q missing from generated CSS", name, keyframe)
 		}
 	}
 }
@@ -204,8 +241,14 @@ func TestThemeJSONSections(t *testing.T) {
 	if !ok || dark["color_scheme"] != "dark" {
 		t.Errorf("themes.dark = %v", dark)
 	}
-	if _, ok := dark["brands"].(map[string]any); !ok {
-		t.Errorf("themes.dark.brands is missing")
+	if _, ok := dark["brands"]; ok {
+		t.Error("themes.dark.brands must not pre-resolve every theme×brand combination")
+	}
+	if _, ok := dark["brand_stops"].(map[string]any); !ok {
+		t.Error("themes.dark.brand_stops is missing")
+	}
+	if _, ok := dark["semantics_overrides"].(map[string]any); !ok {
+		t.Error("themes.dark.semantics_overrides is missing")
 	}
 	if _, ok := payload["brand_roles"]; ok {
 		t.Errorf("brand_roles must be merged into semantics")
@@ -227,6 +270,9 @@ func TestThemeJSONSections(t *testing.T) {
 	}
 	if deps, _ := layers["theme_depends_on"].([]any); len(deps) != 2 || deps[0] != "primitives.color.*" || deps[1] != "brands.<slot>.<ramp>" {
 		t.Errorf("theme dependencies = %v", layers["theme_depends_on"])
+	}
+	if resolution, _ := meta["resolution"].(string); resolution == "" {
+		t.Error("$meta.resolution is missing")
 	}
 	semantics, ok := payload["semantics"].(map[string]any)
 	if !ok || semantics["semantics.radius.card"] == nil || semantics["semantics.space.card"] == nil {

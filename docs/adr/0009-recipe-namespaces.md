@@ -8,8 +8,8 @@
 
 `_styles.yaml` 曾经把四类配方合并成一个 `recipes`，键为 `<kind>.<name>`：
 
-- `widget.*`：48 个 widget 配方；
-- `control.*`：9 个输入控件配方；
+- `widget.*`：49 个 widget 配方；
+- `control.*`：12 个输入控件配方；
 - `render.*`：9 个字段展示配方；
 - `text.*`：10 个文本排版配方。
 
@@ -129,7 +129,7 @@ checker 校验：
   - `commons.controls.*` → `.ui-*`
   - `commons.renders.*` → `.ui-render-*`
   - `commons.texts.*` → `.ui-text-*`
-- `design-system.json` 输出 `semantics`（含品牌角色）、`themes`（解析上下文，含每个主题×品牌的解析值）、`widgets`（分组）、`commons` 与派生的 `field_mapping`；`primitives`/`brands` 收进 `$internal`，`$meta.reference_layers` 标明 public/internal/context 与 themes 的依赖。
+- `design-system.json` 输出 `semantics`（含品牌角色）、`themes`（解析上下文，含 `semantics_overrides` 与 `brand_stops`）、`widgets`（分组）、`commons` 与派生的 `field_mapping`；`primitives`/`brands` 收进 `$internal`，消费端用 `semantics` + `$internal` + `semantics_overrides` + `brand_stops` 解析，不再预展开每个主题×品牌的完整取值。`$meta.reference_layers` 标明 public/internal/context 与 themes 的依赖。
 - 仓内只有 `apps/web/admin/src/style.css` 导入 `theme.css`；`design-system.json` 没有仓内消费者，结构变化不影响仓内构建。
 
 ## 备选评审
@@ -148,5 +148,5 @@ checker 校验：
 
 ## 未决问题
 
-- `commons.texts`/`commons.controls`/`commons.renders` 是否还需要更细的子分组？当前数量分别是 10/9/9，扁平键已经足够。
+- `commons.texts`/`commons.controls`/`commons.renders` 是否还需要更细的子分组？当前数量分别是 10/12/9，扁平键已经足够。
 - `texts`/`controls`/`renders` 内部是否也要固定顺序？当前不强制，键为扁平映射，顺序不影响语义。

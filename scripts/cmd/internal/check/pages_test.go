@@ -297,6 +297,15 @@ func TestWidgetPropValueErrors(t *testing.T) {
 	if len(errs) != 1 || !strings.Contains(errs[0], "must be a string") {
 		t.Fatalf("wrong item type errors = %v", errs)
 	}
+	uniqueSpec := objectSpec
+	uniqueSpec.UniqueKey = "value"
+	errs = widgetPropValueErrors("x", uniqueSpec, []any{
+		map[string]any{"value": "v", "label": "a"},
+		map[string]any{"value": "v", "label": "b"},
+	})
+	if len(errs) != 1 || !strings.Contains(errs[0], "duplicate value") {
+		t.Fatalf("duplicate unique key errors = %v", errs)
+	}
 }
 
 func TestPageProtocolRules(t *testing.T) {
@@ -394,6 +403,56 @@ func TestCheckPageTabsDuplicateLabel(t *testing.T) {
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "[page-tabs]") || !strings.Contains(errs, "duplicate tab label") {
 		t.Fatalf("duplicate tab label not reported:\n%s", errs)
+	}
+}
+
+func pageWithMenu(items ...pageTabInfo) *pageInfo {
+	return &pageInfo{
+		Widgets:     map[string]pageWidgetInfo{"menu": {ID: "menu", Widget: "menu", Items: items, Props: map[string]any{}}},
+		WidgetOrder: []string{"menu"},
+		Actions:     map[string]pageActionInfo{"refresh": {}},
+	}
+}
+
+func TestCheckPageMenuSelected(t *testing.T) {
+	pi := pageWithMenu(pageTabInfo{Value: "account", Label: "账号"})
+	pi.Widgets["menu"].Props["selected"] = "missing"
+	c := &Checker{}
+	c.checkPageMenu("contracts/features/pages/x.yaml", pi)
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-menu]") || !strings.Contains(errs, "selected") {
+		t.Fatalf("missing menu selection not reported:\n%s", errs)
+	}
+}
+
+func TestCheckPageMenuChildrenDuplicate(t *testing.T) {
+	c := &Checker{}
+	c.checkPageMenu("contracts/features/pages/x.yaml", pageWithMenu(pageTabInfo{
+		Value: "account", Label: "账号",
+		Children: []pageTabInfo{
+			{Value: "detail", Label: "详情"},
+			{Value: "detail", Label: "详情"},
+		},
+	}))
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-menu]") || !strings.Contains(errs, "duplicate menu value") {
+		t.Fatalf("duplicate child menu not reported:\n%s", errs)
+	}
+}
+
+func TestCheckPageMenuDropdownAction(t *testing.T) {
+	pi := &pageInfo{
+		Widgets: map[string]pageWidgetInfo{
+			"menu": {ID: "menu", Widget: "dropdown_menu", Items: []pageTabInfo{{Value: "missing", Label: "缺失"}}},
+		},
+		WidgetOrder: []string{"menu"},
+		Actions:     map[string]pageActionInfo{"refresh": {}},
+	}
+	c := &Checker{}
+	c.checkPageMenu("contracts/features/pages/x.yaml", pi)
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "[page-menu]") || !strings.Contains(errs, "not declared in page actions") {
+		t.Fatalf("missing dropdown action not reported:\n%s", errs)
 	}
 }
 

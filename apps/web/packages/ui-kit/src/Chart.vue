@@ -16,6 +16,7 @@ import {
   Tooltip,
   type ChartConfiguration,
 } from 'chart.js'
+import { pieSlices } from './chart-slices'
 
 ChartJS.register(
   LineController,
@@ -45,9 +46,9 @@ const props = withDefaults(
     series: ChartSeries[]
     type?: ChartKind
     title?: string
-    height?: string
+    size?: 'sm' | 'md' | 'lg' | 'fill' | 'screen'
   }>(),
-  { type: 'line', title: '', height: '' },
+  { type: 'line', title: '', size: 'md' },
 )
 
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -74,14 +75,17 @@ function buildConfig(): ChartConfiguration | null {
   if (!props.labels.length || !props.series.length) return null
   if (props.type === 'pie') {
     const first = props.series[0]
+    const slices = pieSlices(props.labels, first?.values ?? [])
     return {
       type: 'pie',
       data: {
-        labels: props.labels,
+        labels: slices.labels,
         datasets: [
           {
-            data: first?.values ?? [],
-            backgroundColor: props.labels.map((_, index) => cssColor(index)),
+            data: slices.values,
+            backgroundColor: slices.labels.map((_, index) =>
+              slices.aggregated && index === slices.labels.length - 1 ? cssColor(7) : cssColor(index),
+            ),
           },
         ],
       },
@@ -156,7 +160,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <figure class="ui-chart" :style="props.height ? { height: props.height } : undefined">
+  <figure :class="['ui-chart', `ui-chart--${props.size}`]">
     <figcaption v-if="props.title" class="ui-text-caption">{{ props.title }}</figcaption>
     <div class="ui-chart-canvas">
       <canvas ref="canvas" aria-hidden="true"></canvas>

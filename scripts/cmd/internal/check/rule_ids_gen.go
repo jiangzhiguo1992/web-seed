@@ -137,6 +137,7 @@ var knownRuleIDs = map[string]bool{
 	"page-field-sensitivity":      true,
 	"page-layout":                 true,
 	"page-limits":                 true,
+	"page-menu":                   true,
 	"page-params":                 true,
 	"page-protocol":               true,
 	"page-refs":                   true,

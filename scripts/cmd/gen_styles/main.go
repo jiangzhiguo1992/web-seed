@@ -544,6 +544,47 @@ func componentCSS(m *styles.Model, sel *selection) string {
 			}
 			renderRule(&b, stateSelector(m, base, state), m, props)
 		}
+		if parts, ok := asMap(node["parts"]); ok {
+			for _, part := range sortedKeys(parts) {
+				if strings.HasPrefix(part, "$") {
+					continue
+				}
+				pnode, ok := asMap(parts[part])
+				if !ok {
+					continue
+				}
+				selector, _ := pnode["selector"].(string)
+				if strings.TrimSpace(selector) == "" {
+					continue
+				}
+				partBase := scopeSelector(base, selector)
+				if props, ok := asMap(pnode["base"]); ok {
+					renderRule(&b, partBase, m, props)
+				}
+				sizes, _ := asMap(pnode["sizes"])
+				for _, size := range sortedKeys(sizes) {
+					if strings.HasPrefix(size, "$") {
+						continue
+					}
+					props, ok := asMap(sizes[size])
+					if !ok {
+						continue
+					}
+					renderRule(&b, scopeSelector(base+"--"+size, selector), m, props)
+				}
+				partStates, _ := asMap(pnode["states"])
+				for _, state := range sortedKeys(partStates) {
+					if strings.HasPrefix(state, "$") {
+						continue
+					}
+					props, ok := asMap(partStates[state])
+					if !ok {
+						continue
+					}
+					renderRule(&b, stateSelectorList(m, partBase, state), m, props)
+				}
+			}
+		}
 	}
 	widgets := localRecipes(m, styles.SectionWidgets)
 	for _, name := range sortedKeys(widgets) {
@@ -763,7 +804,7 @@ func brandJSON(slot styles.BrandSlot) map[string]any {
 	for _, stop := range styles.BrandRampStops {
 		stops[stop] = slot.Stops[stop]
 	}
-	return map[string]any{"on": slot.On, "stops": stops}
+	return map[string]any{"stops": stops}
 }
 
 func themeJSON(m *styles.Model, sel *selection) string {
@@ -780,6 +821,7 @@ func themeJSON(m *styles.Model, sel *selection) string {
 				"context":          []string{"themes"},
 				"theme_depends_on": []string{"primitives.color.*", "brands.<slot>.<ramp>"},
 			},
+			"resolution": "semantics aliases resolve against $internal.primitives, $internal.brands, themes.<name>.semantics_overrides and themes.<name>.brand_stops; brand on/on-hover/on-active are always auto-derived from the selected solid/hover/active stop; the default theme uses semantics as its baseline; themes are contexts, not value layers",
 		},
 	}
 	primitives := map[string]any{}
@@ -814,26 +856,14 @@ func themeJSON(m *styles.Model, sel *selection) string {
 		if !sel.theme(theme) {
 			continue
 		}
-		resolved := map[string]any{}
-		for _, brand := range m.BrandNames {
-			values := map[string]string{}
-			for _, path := range sortedPaths(m) {
-				if !strings.HasPrefix(path, "semantics.color.") || !sel.value(path) {
-					continue
-				}
-				color, err := m.ColorFor(path, theme, brand)
-				if err != nil {
-					continue
-				}
-				values[path] = color
-			}
-			resolved[brand] = values
-		}
-		themes[theme] = map[string]any{
+		entry := map[string]any{
 			"color_scheme": m.ColorSchemes[theme],
 			"brand_stops":  m.BrandStops[theme],
-			"brands":       resolved,
 		}
+		if overrides := m.Overrides[theme]; len(overrides) > 0 {
+			entry["semantics_overrides"] = overrides
+		}
+		themes[theme] = entry
 	}
 	payload["themes"] = themes
 	payload["widgets"] = cleanWidgetMap(m.Doc.Widgets)
@@ -880,8 +910,8 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		fmt.Fprintf(&b, "| `%s` | `%s` | `%s` |\n", path, value.Type, mdEscape(styles.CSSValueForType(value.Type, value.Value)))
 	}
 	b.WriteString("\n## 2. 品牌配色方案（brands）\n\n")
-	b.WriteString("每个品牌提供 primary/secondary/accent 三组 50-950 档位与 `on` 策略；只有 `semantics.color.*` 可以引用 `brand.<槽位>.<档位>`，运行时设置 `data-brand` 即可整体换色。`on` / `on-hover` / `on-active` 表示叠加在 solid/hover/active 背景上的文字色。\n\n")
-	b.WriteString("| 品牌 | 槽位 | on |")
+	b.WriteString("每个品牌提供 primary/secondary/accent 三组 50-950 档位；只有 `semantics.color.*` 可以引用 `brand.<槽位>.<档位>`，运行时设置 `data-brand` 即可整体换色。`on` / `on-hover` / `on-active` 是派生值，由 solid/hover/active 档位自动选择黑/白。\n\n")
+	b.WriteString("| 品牌 | 槽位 |")
 	for _, stop := range styles.BrandRampStops {
 		b.WriteString(" " + stop + " |")
 	}
@@ -901,7 +931,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 	for _, name := range m.BrandNames {
 		for _, slot := range slots {
 			value := slot.slot(m.Brands[name])
-			fmt.Fprintf(&b, "| `%s` | `%s` | `%s` |", name, slot.name, value.On)
+			fmt.Fprintf(&b, "| `%s` | `%s` |", name, slot.name)
 			for _, stop := range styles.BrandRampStops {
 				fmt.Fprintf(&b, " `%s` |", value.Stops[stop])
 			}
