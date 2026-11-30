@@ -48,7 +48,7 @@ function onSelect(next: DateValue | undefined) {
       <button
         type="button"
         class="ui-button ui-button--secondary ui-button--md"
-        :aria-label="props.label"
+        :aria-label="props.modelValue ? `${props.label} ${props.modelValue}` : props.label"
       >
         {{ display }}
       </button>

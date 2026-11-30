@@ -249,8 +249,11 @@ func asMap(v any) (map[string]any, bool) {
 
 func themeCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
-	b.WriteString("/* 生成物：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成，禁止手改。\n   引用边界：外部实现只允许使用 semantics 变量（--color-* / --spacing-* 等）与 ui-* 配方类；\n   --primitive-* 与 --brand-* 是内部变量，禁止在 apps/web 源码直接引用。 */\n\n")
-	b.WriteString(variablesCSS(m, sel, true))
+	b.WriteString("/* 生成物：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成，禁止手改。\n   引用边界：外部实现只允许使用 semantics 变量（--color-* / --spacing-* 等）与 ui-* 配方类；\n   --primitive-* 与 --brand-* 是内部变量，禁止在 apps/web 源码直接引用。\n   生成结构：:root 放 primitives/brands 内部值；@theme 只放 semantics 公共变量。 */\n\n")
+	b.WriteString(themeVariablesCSS(m, sel, ":root", primitiveValues))
+	b.WriteString(brandCSS(m))
+	b.WriteString(themeVariablesCSS(m, sel, "@theme", roleValues))
+	b.WriteString(themeOverridesCSS(m, sel))
 	b.WriteString(baseCSS(m.ColorSchemes[m.DefaultTheme]))
 	b.WriteString(componentCSS(m, sel))
 	return b.String()
@@ -279,19 +282,30 @@ func roleCSSValue(m *styles.Model, path, theme string) string {
 	return alias
 }
 
-// variablesCSS 输出基础值、换色方案与主题覆盖；themeBlock=true 时使用 Tailwind @theme。
-func variablesCSS(m *styles.Model, sel *selection, themeBlock bool) string {
+// valueFilter 控制变量块只输出内部基础值、公共角色，或两者都输出（预览）。
+type valueFilter int
+
+const (
+	allValues valueFilter = iota
+	primitiveValues
+	roleValues
+)
+
+// themeVariablesCSS 输出单个 CSS 变量块；@theme 只放 semantics，primitives 留在 :root。
+func themeVariablesCSS(m *styles.Model, sel *selection, block string, filter valueFilter) string {
 	var b strings.Builder
-	if themeBlock {
-		b.WriteString("@theme {\n")
-	} else {
-		b.WriteString(":root {\n")
-	}
+	fmt.Fprintf(&b, "%s {\n", block)
 	for _, path := range sortedPaths(m) {
 		if !sel.value(path) {
 			continue
 		}
 		value := m.Values[path]
+		if filter == primitiveValues && value.Role {
+			continue
+		}
+		if filter == roleValues && !value.Role {
+			continue
+		}
 		if value.Role {
 			fmt.Fprintf(&b, "  %s: %s;\n", styles.CSSVar(path), roleCSSValue(m, path, m.DefaultTheme))
 			continue
@@ -299,9 +313,12 @@ func variablesCSS(m *styles.Model, sel *selection, themeBlock bool) string {
 		fmt.Fprintf(&b, "  %s: %s;\n", styles.CSSVar(path), styles.CSSValueForType(value.Type, value.Value))
 	}
 	b.WriteString("}\n\n")
+	return b.String()
+}
 
-	b.WriteString(brandCSS(m))
-
+// themeOverridesCSS 输出每个非默认主题的 semantics.color.* 覆盖。
+func themeOverridesCSS(m *styles.Model, sel *selection) string {
+	var b strings.Builder
 	for _, theme := range m.ThemesSorted() {
 		if theme == m.DefaultTheme || !sel.theme(theme) {
 			continue
@@ -757,6 +774,12 @@ func themeJSON(m *styles.Model, sel *selection) string {
 			"default_brand": m.DefaultBrand,
 			"generated_by":  "make gen-styles",
 			"source":        "contracts/_meta/_styles.yaml",
+			"reference_layers": map[string]any{
+				"public":           []string{"semantics", "widgets", "commons"},
+				"internal":         []string{"primitives", "brands"},
+				"context":          []string{"themes"},
+				"theme_depends_on": []string{"primitives.color.*", "brands.<slot>.<ramp>"},
+			},
 		},
 	}
 	primitives := map[string]any{}
@@ -773,7 +796,6 @@ func themeJSON(m *styles.Model, sel *selection) string {
 		}
 		primitives[path] = entry
 	}
-	payload["primitives"] = primitives
 	payload["semantics"] = semantics
 	brands := map[string]any{"default": m.DefaultBrand}
 	for _, name := range m.BrandNames {
@@ -783,7 +805,10 @@ func themeJSON(m *styles.Model, sel *selection) string {
 			"accent":    brandJSON(m.Brands[name].Accent),
 		}
 	}
-	payload["brands"] = brands
+	payload["$internal"] = map[string]any{
+		"primitives": primitives,
+		"brands":     brands,
+	}
 	themes := map[string]any{}
 	for _, theme := range m.ThemesSorted() {
 		if !sel.theme(theme) {
@@ -1421,7 +1446,9 @@ func previewHTML(m *styles.Model, sel *selection) string {
 func previewCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
 	b.WriteString("/* 预览内联样式：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成。 */\n")
-	b.WriteString(variablesCSS(m, sel, false))
+	b.WriteString(themeVariablesCSS(m, sel, ":root", allValues))
+	b.WriteString(brandCSS(m))
+	b.WriteString(themeOverridesCSS(m, sel))
 	b.WriteString(baseCSS(m.ColorSchemes[m.DefaultTheme]))
 	b.WriteString(componentCSS(m, sel))
 	b.WriteString(`

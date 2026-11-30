@@ -175,16 +175,26 @@ func TestThemeJSONSections(t *testing.T) {
 			t.Errorf("commons.%s.$description leaked into design-system.json", section)
 		}
 	}
-	primitive, ok := payload["primitives"].(map[string]any)
+	internal, ok := payload["$internal"].(map[string]any)
+	if !ok {
+		t.Fatal("design-system.json is missing $internal")
+	}
+	primitive, ok := internal["primitives"].(map[string]any)
 	if !ok || primitive["primitives.space.4"] == nil {
-		t.Fatal("design-system.json is missing primitives.space.4")
+		t.Fatal("design-system.json is missing $internal.primitives.space.4")
+	}
+	if _, ok := payload["primitives"]; ok {
+		t.Error("primitives must live under $internal")
+	}
+	if _, ok := payload["brands"]; ok {
+		t.Error("brands must live under $internal")
 	}
 	if _, ok := payload["tokens"]; ok {
 		t.Error("legacy tokens key leaked into design-system.json")
 	}
-	brands, ok := payload["brands"].(map[string]any)
+	brands, ok := internal["brands"].(map[string]any)
 	if !ok || brands["purple"] == nil || brands["default"] != "blue" {
-		t.Errorf("brands = %v", brands)
+		t.Errorf("$internal.brands = %v", brands)
 	}
 	themes, ok := payload["themes"].(map[string]any)
 	if !ok {
@@ -199,6 +209,24 @@ func TestThemeJSONSections(t *testing.T) {
 	}
 	if _, ok := payload["brand_roles"]; ok {
 		t.Errorf("brand_roles must be merged into semantics")
+	}
+	meta, ok := payload["$meta"].(map[string]any)
+	if !ok {
+		t.Fatal("design-system.json is missing $meta")
+	}
+	layers, ok := meta["reference_layers"].(map[string]any)
+	if !ok {
+		t.Fatal("design-system.json is missing $meta.reference_layers")
+	}
+	public, _ := layers["public"].([]any)
+	if len(public) != 3 || public[0] != "semantics" || public[1] != "widgets" || public[2] != "commons" {
+		t.Errorf("public reference layers = %v", layers["public"])
+	}
+	if context, _ := layers["context"].([]any); len(context) != 1 || context[0] != "themes" {
+		t.Errorf("context reference layers = %v", layers["context"])
+	}
+	if deps, _ := layers["theme_depends_on"].([]any); len(deps) != 2 || deps[0] != "primitives.color.*" || deps[1] != "brands.<slot>.<ramp>" {
+		t.Errorf("theme dependencies = %v", layers["theme_depends_on"])
 	}
 	semantics, ok := payload["semantics"].(map[string]any)
 	if !ok || semantics["semantics.radius.card"] == nil || semantics["semantics.space.card"] == nil {
@@ -249,6 +277,28 @@ func TestThemeCSSRendersBrandSwitching(t *testing.T) {
 		if !strings.Contains(css, want) {
 			t.Errorf("generated CSS is missing %q", want)
 		}
+	}
+}
+
+func TestThemeCSSKeepsInternalVariablesOutOfThemeBlock(t *testing.T) {
+	css := themeCSS(loadRealModel(t), loadRealSelection(t))
+	start := strings.Index(css, "@theme {")
+	if start < 0 {
+		t.Fatal("generated CSS is missing @theme")
+	}
+	end := strings.Index(css[start:], "\n}")
+	if end < 0 {
+		t.Fatal("generated @theme block is not closed")
+	}
+	block := css[start : start+end]
+	for _, line := range strings.Split(block, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "--primitive-") || strings.HasPrefix(line, "--brand-") {
+			t.Errorf("@theme must not declare internal variable %q", line)
+		}
+	}
+	if !strings.Contains(css[:start], "--primitive-color-neutral-0: #ffffff;") {
+		t.Error("internal variables must be declared in :root before @theme")
 	}
 }
 

@@ -1,313 +1,1136 @@
 {
+  "$internal": {
+    "brands": {
+      "blue": {
+        "accent": {
+          "on": "auto",
+          "stops": {
+            "100": "#ffedd5",
+            "200": "#fed7aa",
+            "300": "#fdba74",
+            "400": "#fb923c",
+            "50": "#fff7ed",
+            "500": "#f97316",
+            "600": "#c2410c",
+            "700": "#9a3412",
+            "800": "#7c2d12",
+            "900": "#5c1f0a",
+            "950": "#431407"
+          }
+        },
+        "primary": {
+          "on": "auto",
+          "stops": {
+            "100": "#dbeafe",
+            "200": "#bfdbfe",
+            "300": "#93c5fd",
+            "400": "#60a5fa",
+            "50": "#eff6ff",
+            "500": "#3b82f6",
+            "600": "#2563eb",
+            "700": "#1d4ed8",
+            "800": "#1e40af",
+            "900": "#1e3a8a",
+            "950": "#172554"
+          }
+        },
+        "secondary": {
+          "on": "auto",
+          "stops": {
+            "100": "#e0f2fe",
+            "200": "#bae6fd",
+            "300": "#7dd3fc",
+            "400": "#38bdf8",
+            "50": "#f0f9ff",
+            "500": "#0ea5e9",
+            "600": "#0284c7",
+            "700": "#0369a1",
+            "800": "#075985",
+            "900": "#0c4a6e",
+            "950": "#082f49"
+          }
+        }
+      },
+      "default": "blue",
+      "green": {
+        "accent": {
+          "on": "auto",
+          "stops": {
+            "100": "#fef3c7",
+            "200": "#fde68a",
+            "300": "#fcd34d",
+            "400": "#fbbf24",
+            "50": "#fffbeb",
+            "500": "#f59e0b",
+            "600": "#d97706",
+            "700": "#b45309",
+            "800": "#92400e",
+            "900": "#78350f",
+            "950": "#451a03"
+          }
+        },
+        "primary": {
+          "on": "auto",
+          "stops": {
+            "100": "#d1fae5",
+            "200": "#a7f3d0",
+            "300": "#6ee7b7",
+            "400": "#34d399",
+            "50": "#ecfdf5",
+            "500": "#10b981",
+            "600": "#047857",
+            "700": "#065f46",
+            "800": "#064e3b",
+            "900": "#022c22",
+            "950": "#011f18"
+          }
+        },
+        "secondary": {
+          "on": "auto",
+          "stops": {
+            "100": "#ccfbf1",
+            "200": "#99f6e4",
+            "300": "#5eead4",
+            "400": "#2dd4bf",
+            "50": "#f0fdfa",
+            "500": "#14b8a6",
+            "600": "#0f766e",
+            "700": "#115e59",
+            "800": "#134e4a",
+            "900": "#0b3b37",
+            "950": "#042f2e"
+          }
+        }
+      },
+      "orange": {
+        "accent": {
+          "on": "auto",
+          "stops": {
+            "100": "#ccfbf1",
+            "200": "#99f6e4",
+            "300": "#5eead4",
+            "400": "#2dd4bf",
+            "50": "#f0fdfa",
+            "500": "#14b8a6",
+            "600": "#0f766e",
+            "700": "#115e59",
+            "800": "#134e4a",
+            "900": "#0b3b37",
+            "950": "#042f2e"
+          }
+        },
+        "primary": {
+          "on": "auto",
+          "stops": {
+            "100": "#ffedd5",
+            "200": "#fed7aa",
+            "300": "#fdba74",
+            "400": "#fb923c",
+            "50": "#fff7ed",
+            "500": "#f97316",
+            "600": "#c2410c",
+            "700": "#9a3412",
+            "800": "#7c2d12",
+            "900": "#5c1f0a",
+            "950": "#431407"
+          }
+        },
+        "secondary": {
+          "on": "auto",
+          "stops": {
+            "100": "#dbeafe",
+            "200": "#bfdbfe",
+            "300": "#93c5fd",
+            "400": "#60a5fa",
+            "50": "#eff6ff",
+            "500": "#3b82f6",
+            "600": "#2563eb",
+            "700": "#1d4ed8",
+            "800": "#1e40af",
+            "900": "#1e3a8a",
+            "950": "#172554"
+          }
+        }
+      },
+      "purple": {
+        "accent": {
+          "on": "auto",
+          "stops": {
+            "100": "#ffedd5",
+            "200": "#fed7aa",
+            "300": "#fdba74",
+            "400": "#fb923c",
+            "50": "#fff7ed",
+            "500": "#f97316",
+            "600": "#c2410c",
+            "700": "#9a3412",
+            "800": "#7c2d12",
+            "900": "#5c1f0a",
+            "950": "#431407"
+          }
+        },
+        "primary": {
+          "on": "auto",
+          "stops": {
+            "100": "#f3e8ff",
+            "200": "#e9d5ff",
+            "300": "#d8b4fe",
+            "400": "#c084fc",
+            "50": "#faf5ff",
+            "500": "#a855f7",
+            "600": "#9333ea",
+            "700": "#7e22ce",
+            "800": "#6b21a8",
+            "900": "#581c87",
+            "950": "#3b0764"
+          }
+        },
+        "secondary": {
+          "on": "auto",
+          "stops": {
+            "100": "#ccfbf1",
+            "200": "#99f6e4",
+            "300": "#5eead4",
+            "400": "#2dd4bf",
+            "50": "#f0fdfa",
+            "500": "#14b8a6",
+            "600": "#0f766e",
+            "700": "#115e59",
+            "800": "#134e4a",
+            "900": "#0b3b37",
+            "950": "#042f2e"
+          }
+        }
+      },
+      "rose": {
+        "accent": {
+          "on": "auto",
+          "stops": {
+            "100": "#fef3c7",
+            "200": "#fde68a",
+            "300": "#fcd34d",
+            "400": "#fbbf24",
+            "50": "#fffbeb",
+            "500": "#f59e0b",
+            "600": "#d97706",
+            "700": "#b45309",
+            "800": "#92400e",
+            "900": "#78350f",
+            "950": "#451a03"
+          }
+        },
+        "primary": {
+          "on": "auto",
+          "stops": {
+            "100": "#ffe4e6",
+            "200": "#fecdd3",
+            "300": "#fda4af",
+            "400": "#fb7185",
+            "50": "#fff1f2",
+            "500": "#f43f5e",
+            "600": "#be123c",
+            "700": "#9f1239",
+            "800": "#881337",
+            "900": "#5f0d24",
+            "950": "#4c0519"
+          }
+        },
+        "secondary": {
+          "on": "auto",
+          "stops": {
+            "100": "#dbeafe",
+            "200": "#bfdbfe",
+            "300": "#93c5fd",
+            "400": "#60a5fa",
+            "50": "#eff6ff",
+            "500": "#3b82f6",
+            "600": "#2563eb",
+            "700": "#1d4ed8",
+            "800": "#1e40af",
+            "900": "#1e3a8a",
+            "950": "#172554"
+          }
+        }
+      },
+      "teal": {
+        "accent": {
+          "on": "auto",
+          "stops": {
+            "100": "#ffe4e6",
+            "200": "#fecdd3",
+            "300": "#fda4af",
+            "400": "#fb7185",
+            "50": "#fff1f2",
+            "500": "#f43f5e",
+            "600": "#be123c",
+            "700": "#9f1239",
+            "800": "#881337",
+            "900": "#5f0d24",
+            "950": "#4c0519"
+          }
+        },
+        "primary": {
+          "on": "auto",
+          "stops": {
+            "100": "#ccfbf1",
+            "200": "#99f6e4",
+            "300": "#5eead4",
+            "400": "#2dd4bf",
+            "50": "#f0fdfa",
+            "500": "#14b8a6",
+            "600": "#0f766e",
+            "700": "#115e59",
+            "800": "#134e4a",
+            "900": "#0b3b37",
+            "950": "#042f2e"
+          }
+        },
+        "secondary": {
+          "on": "auto",
+          "stops": {
+            "100": "#dbeafe",
+            "200": "#bfdbfe",
+            "300": "#93c5fd",
+            "400": "#60a5fa",
+            "50": "#eff6ff",
+            "500": "#3b82f6",
+            "600": "#2563eb",
+            "700": "#1d4ed8",
+            "800": "#1e40af",
+            "900": "#1e3a8a",
+            "950": "#172554"
+          }
+        }
+      }
+    },
+    "primitives": {
+      "primitives.border.style.dashed": {
+        "type": "strokeStyle",
+        "value": "dashed"
+      },
+      "primitives.border.style.solid": {
+        "type": "strokeStyle",
+        "value": "solid"
+      },
+      "primitives.border.width.0": {
+        "type": "dimension",
+        "value": "0px"
+      },
+      "primitives.border.width.1": {
+        "type": "dimension",
+        "value": "1px"
+      },
+      "primitives.border.width.2": {
+        "type": "dimension",
+        "value": "2px"
+      },
+      "primitives.border.width.4": {
+        "type": "dimension",
+        "value": "4px"
+      },
+      "primitives.breakpoint.2xl": {
+        "type": "dimension",
+        "value": "1536px"
+      },
+      "primitives.breakpoint.lg": {
+        "type": "dimension",
+        "value": "1024px"
+      },
+      "primitives.breakpoint.md": {
+        "type": "dimension",
+        "value": "768px"
+      },
+      "primitives.breakpoint.sm": {
+        "type": "dimension",
+        "value": "640px"
+      },
+      "primitives.breakpoint.xl": {
+        "type": "dimension",
+        "value": "1280px"
+      },
+      "primitives.color.amber.100": {
+        "type": "color",
+        "value": "#fef3c7"
+      },
+      "primitives.color.amber.200": {
+        "type": "color",
+        "value": "#fde68a"
+      },
+      "primitives.color.amber.300": {
+        "type": "color",
+        "value": "#fcd34d"
+      },
+      "primitives.color.amber.400": {
+        "type": "color",
+        "value": "#fbbf24"
+      },
+      "primitives.color.amber.50": {
+        "type": "color",
+        "value": "#fffbeb"
+      },
+      "primitives.color.amber.500": {
+        "type": "color",
+        "value": "#f59e0b"
+      },
+      "primitives.color.amber.600": {
+        "type": "color",
+        "value": "#d97706"
+      },
+      "primitives.color.amber.700": {
+        "type": "color",
+        "value": "#b45309"
+      },
+      "primitives.color.amber.800": {
+        "type": "color",
+        "value": "#92400e"
+      },
+      "primitives.color.amber.900": {
+        "type": "color",
+        "value": "#78350f"
+      },
+      "primitives.color.amber.950": {
+        "type": "color",
+        "value": "#451a03"
+      },
+      "primitives.color.chart.cyan.400": {
+        "type": "color",
+        "value": "#22d3ee"
+      },
+      "primitives.color.chart.cyan.600": {
+        "type": "color",
+        "value": "#0891b2"
+      },
+      "primitives.color.chart.gray.400": {
+        "type": "color",
+        "value": "#9ca3af"
+      },
+      "primitives.color.chart.gray.600": {
+        "type": "color",
+        "value": "#4b5563"
+      },
+      "primitives.color.chart.green.400": {
+        "type": "color",
+        "value": "#4ade80"
+      },
+      "primitives.color.chart.green.600": {
+        "type": "color",
+        "value": "#16a34a"
+      },
+      "primitives.color.chart.pink.400": {
+        "type": "color",
+        "value": "#f472b6"
+      },
+      "primitives.color.chart.pink.600": {
+        "type": "color",
+        "value": "#db2777"
+      },
+      "primitives.color.chart.violet.400": {
+        "type": "color",
+        "value": "#a78bfa"
+      },
+      "primitives.color.chart.violet.600": {
+        "type": "color",
+        "value": "#7c3aed"
+      },
+      "primitives.color.green.100": {
+        "type": "color",
+        "value": "#dcfce7"
+      },
+      "primitives.color.green.200": {
+        "type": "color",
+        "value": "#bbf7d0"
+      },
+      "primitives.color.green.300": {
+        "type": "color",
+        "value": "#86efac"
+      },
+      "primitives.color.green.400": {
+        "type": "color",
+        "value": "#4ade80"
+      },
+      "primitives.color.green.50": {
+        "type": "color",
+        "value": "#f0fdf4"
+      },
+      "primitives.color.green.500": {
+        "type": "color",
+        "value": "#22c55e"
+      },
+      "primitives.color.green.600": {
+        "type": "color",
+        "value": "#16a34a"
+      },
+      "primitives.color.green.700": {
+        "type": "color",
+        "value": "#15803d"
+      },
+      "primitives.color.green.800": {
+        "type": "color",
+        "value": "#166534"
+      },
+      "primitives.color.green.900": {
+        "type": "color",
+        "value": "#14532d"
+      },
+      "primitives.color.green.950": {
+        "type": "color",
+        "value": "#052e16"
+      },
+      "primitives.color.neutral.0": {
+        "type": "color",
+        "value": "#ffffff"
+      },
+      "primitives.color.neutral.100": {
+        "type": "color",
+        "value": "#f1f5f9"
+      },
+      "primitives.color.neutral.200": {
+        "type": "color",
+        "value": "#e2e8f0"
+      },
+      "primitives.color.neutral.300": {
+        "type": "color",
+        "value": "#cbd5e1"
+      },
+      "primitives.color.neutral.400": {
+        "type": "color",
+        "value": "#94a3b8"
+      },
+      "primitives.color.neutral.50": {
+        "type": "color",
+        "value": "#f8fafc"
+      },
+      "primitives.color.neutral.500": {
+        "type": "color",
+        "value": "#64748b"
+      },
+      "primitives.color.neutral.600": {
+        "type": "color",
+        "value": "#475569"
+      },
+      "primitives.color.neutral.700": {
+        "type": "color",
+        "value": "#334155"
+      },
+      "primitives.color.neutral.800": {
+        "type": "color",
+        "value": "#1e293b"
+      },
+      "primitives.color.neutral.900": {
+        "type": "color",
+        "value": "#0f172a"
+      },
+      "primitives.color.neutral.950": {
+        "type": "color",
+        "value": "#020617"
+      },
+      "primitives.color.red.100": {
+        "type": "color",
+        "value": "#fee2e2"
+      },
+      "primitives.color.red.200": {
+        "type": "color",
+        "value": "#fecaca"
+      },
+      "primitives.color.red.300": {
+        "type": "color",
+        "value": "#fca5a5"
+      },
+      "primitives.color.red.400": {
+        "type": "color",
+        "value": "#f87171"
+      },
+      "primitives.color.red.50": {
+        "type": "color",
+        "value": "#fef2f2"
+      },
+      "primitives.color.red.500": {
+        "type": "color",
+        "value": "#ef4444"
+      },
+      "primitives.color.red.600": {
+        "type": "color",
+        "value": "#dc2626"
+      },
+      "primitives.color.red.700": {
+        "type": "color",
+        "value": "#b91c1c"
+      },
+      "primitives.color.red.800": {
+        "type": "color",
+        "value": "#991b1b"
+      },
+      "primitives.color.red.900": {
+        "type": "color",
+        "value": "#7f1d1d"
+      },
+      "primitives.color.red.950": {
+        "type": "color",
+        "value": "#450a0a"
+      },
+      "primitives.color.scrim": {
+        "type": "color",
+        "value": "#000000cc"
+      },
+      "primitives.color.sky.100": {
+        "type": "color",
+        "value": "#e0f2fe"
+      },
+      "primitives.color.sky.200": {
+        "type": "color",
+        "value": "#bae6fd"
+      },
+      "primitives.color.sky.300": {
+        "type": "color",
+        "value": "#7dd3fc"
+      },
+      "primitives.color.sky.400": {
+        "type": "color",
+        "value": "#38bdf8"
+      },
+      "primitives.color.sky.50": {
+        "type": "color",
+        "value": "#f0f9ff"
+      },
+      "primitives.color.sky.500": {
+        "type": "color",
+        "value": "#0ea5e9"
+      },
+      "primitives.color.sky.600": {
+        "type": "color",
+        "value": "#0284c7"
+      },
+      "primitives.color.sky.700": {
+        "type": "color",
+        "value": "#0369a1"
+      },
+      "primitives.color.sky.800": {
+        "type": "color",
+        "value": "#075985"
+      },
+      "primitives.color.sky.900": {
+        "type": "color",
+        "value": "#0c4a6e"
+      },
+      "primitives.color.sky.950": {
+        "type": "color",
+        "value": "#082f49"
+      },
+      "primitives.color.transparent": {
+        "type": "color",
+        "value": "#00000000"
+      },
+      "primitives.focus.offset": {
+        "type": "dimension",
+        "value": "2px"
+      },
+      "primitives.focus.width": {
+        "type": "dimension",
+        "value": "2px"
+      },
+      "primitives.font.family.mono": {
+        "type": "fontFamily",
+        "value": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"
+      },
+      "primitives.font.family.sans": {
+        "type": "fontFamily",
+        "value": "Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif"
+      },
+      "primitives.font.leading.loose": {
+        "type": "number",
+        "value": 2
+      },
+      "primitives.font.leading.none": {
+        "type": "number",
+        "value": 1
+      },
+      "primitives.font.leading.normal": {
+        "type": "number",
+        "value": 1.5
+      },
+      "primitives.font.leading.relaxed": {
+        "type": "number",
+        "value": 1.625
+      },
+      "primitives.font.leading.snug": {
+        "type": "number",
+        "value": 1.375
+      },
+      "primitives.font.leading.tight": {
+        "type": "number",
+        "value": 1.25
+      },
+      "primitives.font.size.2xl": {
+        "type": "dimension",
+        "value": "1.5rem"
+      },
+      "primitives.font.size.3xl": {
+        "type": "dimension",
+        "value": "1.875rem"
+      },
+      "primitives.font.size.4xl": {
+        "type": "dimension",
+        "value": "2.25rem"
+      },
+      "primitives.font.size.5xl": {
+        "type": "dimension",
+        "value": "3rem"
+      },
+      "primitives.font.size.base": {
+        "type": "dimension",
+        "value": "1rem"
+      },
+      "primitives.font.size.lg": {
+        "type": "dimension",
+        "value": "1.125rem"
+      },
+      "primitives.font.size.sm": {
+        "type": "dimension",
+        "value": "0.875rem"
+      },
+      "primitives.font.size.xl": {
+        "type": "dimension",
+        "value": "1.25rem"
+      },
+      "primitives.font.size.xs": {
+        "type": "dimension",
+        "value": "0.75rem"
+      },
+      "primitives.font.tracking.normal": {
+        "type": "dimension",
+        "value": "0em"
+      },
+      "primitives.font.tracking.tight": {
+        "type": "dimension",
+        "value": "-0.025em"
+      },
+      "primitives.font.tracking.wide": {
+        "type": "dimension",
+        "value": "0.025em"
+      },
+      "primitives.font.weight.bold": {
+        "type": "fontWeight",
+        "value": 700
+      },
+      "primitives.font.weight.medium": {
+        "type": "fontWeight",
+        "value": 500
+      },
+      "primitives.font.weight.regular": {
+        "type": "fontWeight",
+        "value": 400
+      },
+      "primitives.font.weight.semibold": {
+        "type": "fontWeight",
+        "value": 600
+      },
+      "primitives.motion.duration.base": {
+        "type": "duration",
+        "value": "150ms"
+      },
+      "primitives.motion.duration.fast": {
+        "type": "duration",
+        "value": "100ms"
+      },
+      "primitives.motion.duration.instant": {
+        "type": "duration",
+        "value": "0ms"
+      },
+      "primitives.motion.duration.moderate": {
+        "type": "duration",
+        "value": "200ms"
+      },
+      "primitives.motion.duration.slow": {
+        "type": "duration",
+        "value": "300ms"
+      },
+      "primitives.motion.duration.slower": {
+        "type": "duration",
+        "value": "400ms"
+      },
+      "primitives.motion.easing.accelerate": {
+        "type": "cubicBezier",
+        "value": [
+          0.4,
+          0,
+          1,
+          1
+        ]
+      },
+      "primitives.motion.easing.decelerate": {
+        "type": "cubicBezier",
+        "value": [
+          0,
+          0,
+          0.2,
+          1
+        ]
+      },
+      "primitives.motion.easing.emphasized": {
+        "type": "cubicBezier",
+        "value": [
+          0.05,
+          0.7,
+          0.1,
+          1
+        ]
+      },
+      "primitives.motion.easing.linear": {
+        "type": "cubicBezier",
+        "value": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "primitives.motion.easing.standard": {
+        "type": "cubicBezier",
+        "value": [
+          0.2,
+          0,
+          0,
+          1
+        ]
+      },
+      "primitives.opacity.disabled": {
+        "type": "number",
+        "value": 0.5
+      },
+      "primitives.opacity.ghost": {
+        "type": "number",
+        "value": 0.4
+      },
+      "primitives.opacity.loading": {
+        "type": "number",
+        "value": 0.6
+      },
+      "primitives.opacity.muted": {
+        "type": "number",
+        "value": 0.6
+      },
+      "primitives.opacity.overlay": {
+        "type": "number",
+        "value": 0.5
+      },
+      "primitives.radius.2xl": {
+        "type": "dimension",
+        "value": "1rem"
+      },
+      "primitives.radius.full": {
+        "type": "dimension",
+        "value": "9999px"
+      },
+      "primitives.radius.lg": {
+        "type": "dimension",
+        "value": "0.5rem"
+      },
+      "primitives.radius.md": {
+        "type": "dimension",
+        "value": "0.375rem"
+      },
+      "primitives.radius.none": {
+        "type": "dimension",
+        "value": "0px"
+      },
+      "primitives.radius.sm": {
+        "type": "dimension",
+        "value": "0.25rem"
+      },
+      "primitives.radius.xl": {
+        "type": "dimension",
+        "value": "0.75rem"
+      },
+      "primitives.radius.xs": {
+        "type": "dimension",
+        "value": "0.125rem"
+      },
+      "primitives.ratio.photo": {
+        "type": "ratio",
+        "value": "4 / 3"
+      },
+      "primitives.ratio.square": {
+        "type": "ratio",
+        "value": "1 / 1"
+      },
+      "primitives.ratio.video": {
+        "type": "ratio",
+        "value": "16 / 9"
+      },
+      "primitives.ratio.wide": {
+        "type": "ratio",
+        "value": "21 / 9"
+      },
+      "primitives.shadow.lg": {
+        "type": "shadow",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)"
+      },
+      "primitives.shadow.md": {
+        "type": "shadow",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.10), 0 2px 4px -2px rgb(0 0 0 / 0.10)"
+      },
+      "primitives.shadow.sm": {
+        "type": "shadow",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10)"
+      },
+      "primitives.shadow.xl": {
+        "type": "shadow",
+        "value": "0 20px 25px -5px rgb(0 0 0 / 0.10), 0 8px 10px -6px rgb(0 0 0 / 0.10)"
+      },
+      "primitives.shadow.xs": {
+        "type": "shadow",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)"
+      },
+      "primitives.size.avatar.lg": {
+        "type": "dimension",
+        "value": "2.5rem"
+      },
+      "primitives.size.avatar.md": {
+        "type": "dimension",
+        "value": "2rem"
+      },
+      "primitives.size.avatar.sm": {
+        "type": "dimension",
+        "value": "1.5rem"
+      },
+      "primitives.size.chart.height": {
+        "type": "dimension",
+        "value": "20rem"
+      },
+      "primitives.size.container.dialog": {
+        "type": "dimension",
+        "value": "35rem"
+      },
+      "primitives.size.container.form": {
+        "type": "dimension",
+        "value": "30rem"
+      },
+      "primitives.size.container.page": {
+        "type": "dimension",
+        "value": "75rem"
+      },
+      "primitives.size.container.toast": {
+        "type": "dimension",
+        "value": "22.5rem"
+      },
+      "primitives.size.container.wide": {
+        "type": "dimension",
+        "value": "90rem"
+      },
+      "primitives.size.control.lg": {
+        "type": "dimension",
+        "value": "2.5rem"
+      },
+      "primitives.size.control.md": {
+        "type": "dimension",
+        "value": "2rem"
+      },
+      "primitives.size.control.sm": {
+        "type": "dimension",
+        "value": "1.75rem"
+      },
+      "primitives.size.control.xl": {
+        "type": "dimension",
+        "value": "3rem"
+      },
+      "primitives.size.control.xs": {
+        "type": "dimension",
+        "value": "1.5rem"
+      },
+      "primitives.size.full": {
+        "type": "dimension",
+        "value": "100%"
+      },
+      "primitives.size.grid.min": {
+        "type": "dimension",
+        "value": "10rem"
+      },
+      "primitives.size.icon.lg": {
+        "type": "dimension",
+        "value": "1.5rem"
+      },
+      "primitives.size.icon.md": {
+        "type": "dimension",
+        "value": "1.25rem"
+      },
+      "primitives.size.icon.sm": {
+        "type": "dimension",
+        "value": "1rem"
+      },
+      "primitives.size.measure": {
+        "type": "dimension",
+        "value": "65ch"
+      },
+      "primitives.size.row.lg": {
+        "type": "dimension",
+        "value": "3rem"
+      },
+      "primitives.size.row.md": {
+        "type": "dimension",
+        "value": "2.5rem"
+      },
+      "primitives.size.row.sm": {
+        "type": "dimension",
+        "value": "2rem"
+      },
+      "primitives.size.select.max-height": {
+        "type": "dimension",
+        "value": "16rem"
+      },
+      "primitives.size.select.min-width": {
+        "type": "dimension",
+        "value": "8rem"
+      },
+      "primitives.size.sidebar": {
+        "type": "dimension",
+        "value": "15rem"
+      },
+      "primitives.size.skeleton.block": {
+        "type": "dimension",
+        "value": "6rem"
+      },
+      "primitives.size.skeleton.button": {
+        "type": "dimension",
+        "value": "6rem"
+      },
+      "primitives.size.skeleton.row": {
+        "type": "dimension",
+        "value": "2.5rem"
+      },
+      "primitives.size.switch.thumb": {
+        "type": "dimension",
+        "value": "1.25rem"
+      },
+      "primitives.size.switch.travel": {
+        "type": "dimension",
+        "value": "0.75rem"
+      },
+      "primitives.size.target.min": {
+        "type": "dimension",
+        "value": "1.5rem"
+      },
+      "primitives.size.textarea.min": {
+        "type": "dimension",
+        "value": "6rem"
+      },
+      "primitives.size.topbar": {
+        "type": "dimension",
+        "value": "3.5rem"
+      },
+      "primitives.space.0": {
+        "type": "dimension",
+        "value": "0px"
+      },
+      "primitives.space.1": {
+        "type": "dimension",
+        "value": "0.25rem"
+      },
+      "primitives.space.1-5": {
+        "type": "dimension",
+        "value": "0.375rem"
+      },
+      "primitives.space.10": {
+        "type": "dimension",
+        "value": "2.5rem"
+      },
+      "primitives.space.12": {
+        "type": "dimension",
+        "value": "3rem"
+      },
+      "primitives.space.16": {
+        "type": "dimension",
+        "value": "4rem"
+      },
+      "primitives.space.2": {
+        "type": "dimension",
+        "value": "0.5rem"
+      },
+      "primitives.space.20": {
+        "type": "dimension",
+        "value": "5rem"
+      },
+      "primitives.space.24": {
+        "type": "dimension",
+        "value": "6rem"
+      },
+      "primitives.space.3": {
+        "type": "dimension",
+        "value": "0.75rem"
+      },
+      "primitives.space.4": {
+        "type": "dimension",
+        "value": "1rem"
+      },
+      "primitives.space.5": {
+        "type": "dimension",
+        "value": "1.25rem"
+      },
+      "primitives.space.6": {
+        "type": "dimension",
+        "value": "1.5rem"
+      },
+      "primitives.space.8": {
+        "type": "dimension",
+        "value": "2rem"
+      },
+      "primitives.z.base": {
+        "type": "number",
+        "value": 0
+      },
+      "primitives.z.dropdown": {
+        "type": "number",
+        "value": 1000
+      },
+      "primitives.z.modal": {
+        "type": "number",
+        "value": 1300
+      },
+      "primitives.z.overlay": {
+        "type": "number",
+        "value": 1200
+      },
+      "primitives.z.popover": {
+        "type": "number",
+        "value": 1400
+      },
+      "primitives.z.sticky": {
+        "type": "number",
+        "value": 1100
+      },
+      "primitives.z.toast": {
+        "type": "number",
+        "value": 1500
+      },
+      "primitives.z.tooltip": {
+        "type": "number",
+        "value": 1600
+      }
+    }
+  },
   "$meta": {
     "default_brand": "blue",
     "default_theme": "light",
     "generated_by": "make gen-styles",
     "id": "meta.styles",
+    "reference_layers": {
+      "context": [
+        "themes"
+      ],
+      "internal": [
+        "primitives",
+        "brands"
+      ],
+      "public": [
+        "semantics",
+        "widgets",
+        "commons"
+      ],
+      "theme_depends_on": [
+        "primitives.color.*",
+        "brands.\u003cslot\u003e.\u003cramp\u003e"
+      ]
+    },
     "source": "contracts/_meta/_styles.yaml"
-  },
-  "brands": {
-    "blue": {
-      "accent": {
-        "on": "auto",
-        "stops": {
-          "100": "#ffedd5",
-          "200": "#fed7aa",
-          "300": "#fdba74",
-          "400": "#fb923c",
-          "50": "#fff7ed",
-          "500": "#f97316",
-          "600": "#c2410c",
-          "700": "#9a3412",
-          "800": "#7c2d12",
-          "900": "#5c1f0a",
-          "950": "#431407"
-        }
-      },
-      "primary": {
-        "on": "auto",
-        "stops": {
-          "100": "#dbeafe",
-          "200": "#bfdbfe",
-          "300": "#93c5fd",
-          "400": "#60a5fa",
-          "50": "#eff6ff",
-          "500": "#3b82f6",
-          "600": "#2563eb",
-          "700": "#1d4ed8",
-          "800": "#1e40af",
-          "900": "#1e3a8a",
-          "950": "#172554"
-        }
-      },
-      "secondary": {
-        "on": "auto",
-        "stops": {
-          "100": "#e0f2fe",
-          "200": "#bae6fd",
-          "300": "#7dd3fc",
-          "400": "#38bdf8",
-          "50": "#f0f9ff",
-          "500": "#0ea5e9",
-          "600": "#0284c7",
-          "700": "#0369a1",
-          "800": "#075985",
-          "900": "#0c4a6e",
-          "950": "#082f49"
-        }
-      }
-    },
-    "default": "blue",
-    "green": {
-      "accent": {
-        "on": "auto",
-        "stops": {
-          "100": "#fef3c7",
-          "200": "#fde68a",
-          "300": "#fcd34d",
-          "400": "#fbbf24",
-          "50": "#fffbeb",
-          "500": "#f59e0b",
-          "600": "#d97706",
-          "700": "#b45309",
-          "800": "#92400e",
-          "900": "#78350f",
-          "950": "#451a03"
-        }
-      },
-      "primary": {
-        "on": "auto",
-        "stops": {
-          "100": "#d1fae5",
-          "200": "#a7f3d0",
-          "300": "#6ee7b7",
-          "400": "#34d399",
-          "50": "#ecfdf5",
-          "500": "#10b981",
-          "600": "#047857",
-          "700": "#065f46",
-          "800": "#064e3b",
-          "900": "#022c22",
-          "950": "#011f18"
-        }
-      },
-      "secondary": {
-        "on": "auto",
-        "stops": {
-          "100": "#ccfbf1",
-          "200": "#99f6e4",
-          "300": "#5eead4",
-          "400": "#2dd4bf",
-          "50": "#f0fdfa",
-          "500": "#14b8a6",
-          "600": "#0f766e",
-          "700": "#115e59",
-          "800": "#134e4a",
-          "900": "#0b3b37",
-          "950": "#042f2e"
-        }
-      }
-    },
-    "orange": {
-      "accent": {
-        "on": "auto",
-        "stops": {
-          "100": "#ccfbf1",
-          "200": "#99f6e4",
-          "300": "#5eead4",
-          "400": "#2dd4bf",
-          "50": "#f0fdfa",
-          "500": "#14b8a6",
-          "600": "#0f766e",
-          "700": "#115e59",
-          "800": "#134e4a",
-          "900": "#0b3b37",
-          "950": "#042f2e"
-        }
-      },
-      "primary": {
-        "on": "auto",
-        "stops": {
-          "100": "#ffedd5",
-          "200": "#fed7aa",
-          "300": "#fdba74",
-          "400": "#fb923c",
-          "50": "#fff7ed",
-          "500": "#f97316",
-          "600": "#c2410c",
-          "700": "#9a3412",
-          "800": "#7c2d12",
-          "900": "#5c1f0a",
-          "950": "#431407"
-        }
-      },
-      "secondary": {
-        "on": "auto",
-        "stops": {
-          "100": "#dbeafe",
-          "200": "#bfdbfe",
-          "300": "#93c5fd",
-          "400": "#60a5fa",
-          "50": "#eff6ff",
-          "500": "#3b82f6",
-          "600": "#2563eb",
-          "700": "#1d4ed8",
-          "800": "#1e40af",
-          "900": "#1e3a8a",
-          "950": "#172554"
-        }
-      }
-    },
-    "purple": {
-      "accent": {
-        "on": "auto",
-        "stops": {
-          "100": "#ffedd5",
-          "200": "#fed7aa",
-          "300": "#fdba74",
-          "400": "#fb923c",
-          "50": "#fff7ed",
-          "500": "#f97316",
-          "600": "#c2410c",
-          "700": "#9a3412",
-          "800": "#7c2d12",
-          "900": "#5c1f0a",
-          "950": "#431407"
-        }
-      },
-      "primary": {
-        "on": "auto",
-        "stops": {
-          "100": "#f3e8ff",
-          "200": "#e9d5ff",
-          "300": "#d8b4fe",
-          "400": "#c084fc",
-          "50": "#faf5ff",
-          "500": "#a855f7",
-          "600": "#9333ea",
-          "700": "#7e22ce",
-          "800": "#6b21a8",
-          "900": "#581c87",
-          "950": "#3b0764"
-        }
-      },
-      "secondary": {
-        "on": "auto",
-        "stops": {
-          "100": "#ccfbf1",
-          "200": "#99f6e4",
-          "300": "#5eead4",
-          "400": "#2dd4bf",
-          "50": "#f0fdfa",
-          "500": "#14b8a6",
-          "600": "#0f766e",
-          "700": "#115e59",
-          "800": "#134e4a",
-          "900": "#0b3b37",
-          "950": "#042f2e"
-        }
-      }
-    },
-    "rose": {
-      "accent": {
-        "on": "auto",
-        "stops": {
-          "100": "#fef3c7",
-          "200": "#fde68a",
-          "300": "#fcd34d",
-          "400": "#fbbf24",
-          "50": "#fffbeb",
-          "500": "#f59e0b",
-          "600": "#d97706",
-          "700": "#b45309",
-          "800": "#92400e",
-          "900": "#78350f",
-          "950": "#451a03"
-        }
-      },
-      "primary": {
-        "on": "auto",
-        "stops": {
-          "100": "#ffe4e6",
-          "200": "#fecdd3",
-          "300": "#fda4af",
-          "400": "#fb7185",
-          "50": "#fff1f2",
-          "500": "#f43f5e",
-          "600": "#be123c",
-          "700": "#9f1239",
-          "800": "#881337",
-          "900": "#5f0d24",
-          "950": "#4c0519"
-        }
-      },
-      "secondary": {
-        "on": "auto",
-        "stops": {
-          "100": "#dbeafe",
-          "200": "#bfdbfe",
-          "300": "#93c5fd",
-          "400": "#60a5fa",
-          "50": "#eff6ff",
-          "500": "#3b82f6",
-          "600": "#2563eb",
-          "700": "#1d4ed8",
-          "800": "#1e40af",
-          "900": "#1e3a8a",
-          "950": "#172554"
-        }
-      }
-    },
-    "teal": {
-      "accent": {
-        "on": "auto",
-        "stops": {
-          "100": "#ffe4e6",
-          "200": "#fecdd3",
-          "300": "#fda4af",
-          "400": "#fb7185",
-          "50": "#fff1f2",
-          "500": "#f43f5e",
-          "600": "#be123c",
-          "700": "#9f1239",
-          "800": "#881337",
-          "900": "#5f0d24",
-          "950": "#4c0519"
-        }
-      },
-      "primary": {
-        "on": "auto",
-        "stops": {
-          "100": "#ccfbf1",
-          "200": "#99f6e4",
-          "300": "#5eead4",
-          "400": "#2dd4bf",
-          "50": "#f0fdfa",
-          "500": "#14b8a6",
-          "600": "#0f766e",
-          "700": "#115e59",
-          "800": "#134e4a",
-          "900": "#0b3b37",
-          "950": "#042f2e"
-        }
-      },
-      "secondary": {
-        "on": "auto",
-        "stops": {
-          "100": "#dbeafe",
-          "200": "#bfdbfe",
-          "300": "#93c5fd",
-          "400": "#60a5fa",
-          "50": "#eff6ff",
-          "500": "#3b82f6",
-          "600": "#2563eb",
-          "700": "#1d4ed8",
-          "800": "#1e40af",
-          "900": "#1e3a8a",
-          "950": "#172554"
-        }
-      }
-    }
   },
   "commons": {
     "controls": {
@@ -998,809 +1821,6 @@
     "tree-select": "commons.controls.select",
     "upload": "commons.controls.upload",
     "url": "commons.controls.input"
-  },
-  "primitives": {
-    "primitives.border.style.dashed": {
-      "type": "strokeStyle",
-      "value": "dashed"
-    },
-    "primitives.border.style.solid": {
-      "type": "strokeStyle",
-      "value": "solid"
-    },
-    "primitives.border.width.0": {
-      "type": "dimension",
-      "value": "0px"
-    },
-    "primitives.border.width.1": {
-      "type": "dimension",
-      "value": "1px"
-    },
-    "primitives.border.width.2": {
-      "type": "dimension",
-      "value": "2px"
-    },
-    "primitives.border.width.4": {
-      "type": "dimension",
-      "value": "4px"
-    },
-    "primitives.breakpoint.2xl": {
-      "type": "dimension",
-      "value": "1536px"
-    },
-    "primitives.breakpoint.lg": {
-      "type": "dimension",
-      "value": "1024px"
-    },
-    "primitives.breakpoint.md": {
-      "type": "dimension",
-      "value": "768px"
-    },
-    "primitives.breakpoint.sm": {
-      "type": "dimension",
-      "value": "640px"
-    },
-    "primitives.breakpoint.xl": {
-      "type": "dimension",
-      "value": "1280px"
-    },
-    "primitives.color.amber.100": {
-      "type": "color",
-      "value": "#fef3c7"
-    },
-    "primitives.color.amber.200": {
-      "type": "color",
-      "value": "#fde68a"
-    },
-    "primitives.color.amber.300": {
-      "type": "color",
-      "value": "#fcd34d"
-    },
-    "primitives.color.amber.400": {
-      "type": "color",
-      "value": "#fbbf24"
-    },
-    "primitives.color.amber.50": {
-      "type": "color",
-      "value": "#fffbeb"
-    },
-    "primitives.color.amber.500": {
-      "type": "color",
-      "value": "#f59e0b"
-    },
-    "primitives.color.amber.600": {
-      "type": "color",
-      "value": "#d97706"
-    },
-    "primitives.color.amber.700": {
-      "type": "color",
-      "value": "#b45309"
-    },
-    "primitives.color.amber.800": {
-      "type": "color",
-      "value": "#92400e"
-    },
-    "primitives.color.amber.900": {
-      "type": "color",
-      "value": "#78350f"
-    },
-    "primitives.color.amber.950": {
-      "type": "color",
-      "value": "#451a03"
-    },
-    "primitives.color.chart.cyan.400": {
-      "type": "color",
-      "value": "#22d3ee"
-    },
-    "primitives.color.chart.cyan.600": {
-      "type": "color",
-      "value": "#0891b2"
-    },
-    "primitives.color.chart.gray.400": {
-      "type": "color",
-      "value": "#9ca3af"
-    },
-    "primitives.color.chart.gray.600": {
-      "type": "color",
-      "value": "#4b5563"
-    },
-    "primitives.color.chart.green.400": {
-      "type": "color",
-      "value": "#4ade80"
-    },
-    "primitives.color.chart.green.600": {
-      "type": "color",
-      "value": "#16a34a"
-    },
-    "primitives.color.chart.pink.400": {
-      "type": "color",
-      "value": "#f472b6"
-    },
-    "primitives.color.chart.pink.600": {
-      "type": "color",
-      "value": "#db2777"
-    },
-    "primitives.color.chart.violet.400": {
-      "type": "color",
-      "value": "#a78bfa"
-    },
-    "primitives.color.chart.violet.600": {
-      "type": "color",
-      "value": "#7c3aed"
-    },
-    "primitives.color.green.100": {
-      "type": "color",
-      "value": "#dcfce7"
-    },
-    "primitives.color.green.200": {
-      "type": "color",
-      "value": "#bbf7d0"
-    },
-    "primitives.color.green.300": {
-      "type": "color",
-      "value": "#86efac"
-    },
-    "primitives.color.green.400": {
-      "type": "color",
-      "value": "#4ade80"
-    },
-    "primitives.color.green.50": {
-      "type": "color",
-      "value": "#f0fdf4"
-    },
-    "primitives.color.green.500": {
-      "type": "color",
-      "value": "#22c55e"
-    },
-    "primitives.color.green.600": {
-      "type": "color",
-      "value": "#16a34a"
-    },
-    "primitives.color.green.700": {
-      "type": "color",
-      "value": "#15803d"
-    },
-    "primitives.color.green.800": {
-      "type": "color",
-      "value": "#166534"
-    },
-    "primitives.color.green.900": {
-      "type": "color",
-      "value": "#14532d"
-    },
-    "primitives.color.green.950": {
-      "type": "color",
-      "value": "#052e16"
-    },
-    "primitives.color.neutral.0": {
-      "type": "color",
-      "value": "#ffffff"
-    },
-    "primitives.color.neutral.100": {
-      "type": "color",
-      "value": "#f1f5f9"
-    },
-    "primitives.color.neutral.200": {
-      "type": "color",
-      "value": "#e2e8f0"
-    },
-    "primitives.color.neutral.300": {
-      "type": "color",
-      "value": "#cbd5e1"
-    },
-    "primitives.color.neutral.400": {
-      "type": "color",
-      "value": "#94a3b8"
-    },
-    "primitives.color.neutral.50": {
-      "type": "color",
-      "value": "#f8fafc"
-    },
-    "primitives.color.neutral.500": {
-      "type": "color",
-      "value": "#64748b"
-    },
-    "primitives.color.neutral.600": {
-      "type": "color",
-      "value": "#475569"
-    },
-    "primitives.color.neutral.700": {
-      "type": "color",
-      "value": "#334155"
-    },
-    "primitives.color.neutral.800": {
-      "type": "color",
-      "value": "#1e293b"
-    },
-    "primitives.color.neutral.900": {
-      "type": "color",
-      "value": "#0f172a"
-    },
-    "primitives.color.neutral.950": {
-      "type": "color",
-      "value": "#020617"
-    },
-    "primitives.color.red.100": {
-      "type": "color",
-      "value": "#fee2e2"
-    },
-    "primitives.color.red.200": {
-      "type": "color",
-      "value": "#fecaca"
-    },
-    "primitives.color.red.300": {
-      "type": "color",
-      "value": "#fca5a5"
-    },
-    "primitives.color.red.400": {
-      "type": "color",
-      "value": "#f87171"
-    },
-    "primitives.color.red.50": {
-      "type": "color",
-      "value": "#fef2f2"
-    },
-    "primitives.color.red.500": {
-      "type": "color",
-      "value": "#ef4444"
-    },
-    "primitives.color.red.600": {
-      "type": "color",
-      "value": "#dc2626"
-    },
-    "primitives.color.red.700": {
-      "type": "color",
-      "value": "#b91c1c"
-    },
-    "primitives.color.red.800": {
-      "type": "color",
-      "value": "#991b1b"
-    },
-    "primitives.color.red.900": {
-      "type": "color",
-      "value": "#7f1d1d"
-    },
-    "primitives.color.red.950": {
-      "type": "color",
-      "value": "#450a0a"
-    },
-    "primitives.color.scrim": {
-      "type": "color",
-      "value": "#000000cc"
-    },
-    "primitives.color.sky.100": {
-      "type": "color",
-      "value": "#e0f2fe"
-    },
-    "primitives.color.sky.200": {
-      "type": "color",
-      "value": "#bae6fd"
-    },
-    "primitives.color.sky.300": {
-      "type": "color",
-      "value": "#7dd3fc"
-    },
-    "primitives.color.sky.400": {
-      "type": "color",
-      "value": "#38bdf8"
-    },
-    "primitives.color.sky.50": {
-      "type": "color",
-      "value": "#f0f9ff"
-    },
-    "primitives.color.sky.500": {
-      "type": "color",
-      "value": "#0ea5e9"
-    },
-    "primitives.color.sky.600": {
-      "type": "color",
-      "value": "#0284c7"
-    },
-    "primitives.color.sky.700": {
-      "type": "color",
-      "value": "#0369a1"
-    },
-    "primitives.color.sky.800": {
-      "type": "color",
-      "value": "#075985"
-    },
-    "primitives.color.sky.900": {
-      "type": "color",
-      "value": "#0c4a6e"
-    },
-    "primitives.color.sky.950": {
-      "type": "color",
-      "value": "#082f49"
-    },
-    "primitives.color.transparent": {
-      "type": "color",
-      "value": "#00000000"
-    },
-    "primitives.focus.offset": {
-      "type": "dimension",
-      "value": "2px"
-    },
-    "primitives.focus.width": {
-      "type": "dimension",
-      "value": "2px"
-    },
-    "primitives.font.family.mono": {
-      "type": "fontFamily",
-      "value": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"
-    },
-    "primitives.font.family.sans": {
-      "type": "fontFamily",
-      "value": "Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif"
-    },
-    "primitives.font.leading.loose": {
-      "type": "number",
-      "value": 2
-    },
-    "primitives.font.leading.none": {
-      "type": "number",
-      "value": 1
-    },
-    "primitives.font.leading.normal": {
-      "type": "number",
-      "value": 1.5
-    },
-    "primitives.font.leading.relaxed": {
-      "type": "number",
-      "value": 1.625
-    },
-    "primitives.font.leading.snug": {
-      "type": "number",
-      "value": 1.375
-    },
-    "primitives.font.leading.tight": {
-      "type": "number",
-      "value": 1.25
-    },
-    "primitives.font.size.2xl": {
-      "type": "dimension",
-      "value": "1.5rem"
-    },
-    "primitives.font.size.3xl": {
-      "type": "dimension",
-      "value": "1.875rem"
-    },
-    "primitives.font.size.4xl": {
-      "type": "dimension",
-      "value": "2.25rem"
-    },
-    "primitives.font.size.5xl": {
-      "type": "dimension",
-      "value": "3rem"
-    },
-    "primitives.font.size.base": {
-      "type": "dimension",
-      "value": "1rem"
-    },
-    "primitives.font.size.lg": {
-      "type": "dimension",
-      "value": "1.125rem"
-    },
-    "primitives.font.size.sm": {
-      "type": "dimension",
-      "value": "0.875rem"
-    },
-    "primitives.font.size.xl": {
-      "type": "dimension",
-      "value": "1.25rem"
-    },
-    "primitives.font.size.xs": {
-      "type": "dimension",
-      "value": "0.75rem"
-    },
-    "primitives.font.tracking.normal": {
-      "type": "dimension",
-      "value": "0em"
-    },
-    "primitives.font.tracking.tight": {
-      "type": "dimension",
-      "value": "-0.025em"
-    },
-    "primitives.font.tracking.wide": {
-      "type": "dimension",
-      "value": "0.025em"
-    },
-    "primitives.font.weight.bold": {
-      "type": "fontWeight",
-      "value": 700
-    },
-    "primitives.font.weight.medium": {
-      "type": "fontWeight",
-      "value": 500
-    },
-    "primitives.font.weight.regular": {
-      "type": "fontWeight",
-      "value": 400
-    },
-    "primitives.font.weight.semibold": {
-      "type": "fontWeight",
-      "value": 600
-    },
-    "primitives.motion.duration.base": {
-      "type": "duration",
-      "value": "150ms"
-    },
-    "primitives.motion.duration.fast": {
-      "type": "duration",
-      "value": "100ms"
-    },
-    "primitives.motion.duration.instant": {
-      "type": "duration",
-      "value": "0ms"
-    },
-    "primitives.motion.duration.moderate": {
-      "type": "duration",
-      "value": "200ms"
-    },
-    "primitives.motion.duration.slow": {
-      "type": "duration",
-      "value": "300ms"
-    },
-    "primitives.motion.duration.slower": {
-      "type": "duration",
-      "value": "400ms"
-    },
-    "primitives.motion.easing.accelerate": {
-      "type": "cubicBezier",
-      "value": [
-        0.4,
-        0,
-        1,
-        1
-      ]
-    },
-    "primitives.motion.easing.decelerate": {
-      "type": "cubicBezier",
-      "value": [
-        0,
-        0,
-        0.2,
-        1
-      ]
-    },
-    "primitives.motion.easing.emphasized": {
-      "type": "cubicBezier",
-      "value": [
-        0.05,
-        0.7,
-        0.1,
-        1
-      ]
-    },
-    "primitives.motion.easing.linear": {
-      "type": "cubicBezier",
-      "value": [
-        0,
-        0,
-        1,
-        1
-      ]
-    },
-    "primitives.motion.easing.standard": {
-      "type": "cubicBezier",
-      "value": [
-        0.2,
-        0,
-        0,
-        1
-      ]
-    },
-    "primitives.opacity.disabled": {
-      "type": "number",
-      "value": 0.5
-    },
-    "primitives.opacity.ghost": {
-      "type": "number",
-      "value": 0.4
-    },
-    "primitives.opacity.loading": {
-      "type": "number",
-      "value": 0.6
-    },
-    "primitives.opacity.muted": {
-      "type": "number",
-      "value": 0.6
-    },
-    "primitives.opacity.overlay": {
-      "type": "number",
-      "value": 0.5
-    },
-    "primitives.radius.2xl": {
-      "type": "dimension",
-      "value": "1rem"
-    },
-    "primitives.radius.full": {
-      "type": "dimension",
-      "value": "9999px"
-    },
-    "primitives.radius.lg": {
-      "type": "dimension",
-      "value": "0.5rem"
-    },
-    "primitives.radius.md": {
-      "type": "dimension",
-      "value": "0.375rem"
-    },
-    "primitives.radius.none": {
-      "type": "dimension",
-      "value": "0px"
-    },
-    "primitives.radius.sm": {
-      "type": "dimension",
-      "value": "0.25rem"
-    },
-    "primitives.radius.xl": {
-      "type": "dimension",
-      "value": "0.75rem"
-    },
-    "primitives.radius.xs": {
-      "type": "dimension",
-      "value": "0.125rem"
-    },
-    "primitives.ratio.photo": {
-      "type": "ratio",
-      "value": "4 / 3"
-    },
-    "primitives.ratio.square": {
-      "type": "ratio",
-      "value": "1 / 1"
-    },
-    "primitives.ratio.video": {
-      "type": "ratio",
-      "value": "16 / 9"
-    },
-    "primitives.ratio.wide": {
-      "type": "ratio",
-      "value": "21 / 9"
-    },
-    "primitives.shadow.lg": {
-      "type": "shadow",
-      "value": "0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)"
-    },
-    "primitives.shadow.md": {
-      "type": "shadow",
-      "value": "0 4px 6px -1px rgb(0 0 0 / 0.10), 0 2px 4px -2px rgb(0 0 0 / 0.10)"
-    },
-    "primitives.shadow.sm": {
-      "type": "shadow",
-      "value": "0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10)"
-    },
-    "primitives.shadow.xl": {
-      "type": "shadow",
-      "value": "0 20px 25px -5px rgb(0 0 0 / 0.10), 0 8px 10px -6px rgb(0 0 0 / 0.10)"
-    },
-    "primitives.shadow.xs": {
-      "type": "shadow",
-      "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)"
-    },
-    "primitives.size.avatar.lg": {
-      "type": "dimension",
-      "value": "2.5rem"
-    },
-    "primitives.size.avatar.md": {
-      "type": "dimension",
-      "value": "2rem"
-    },
-    "primitives.size.avatar.sm": {
-      "type": "dimension",
-      "value": "1.5rem"
-    },
-    "primitives.size.chart.height": {
-      "type": "dimension",
-      "value": "20rem"
-    },
-    "primitives.size.container.dialog": {
-      "type": "dimension",
-      "value": "35rem"
-    },
-    "primitives.size.container.form": {
-      "type": "dimension",
-      "value": "30rem"
-    },
-    "primitives.size.container.page": {
-      "type": "dimension",
-      "value": "75rem"
-    },
-    "primitives.size.container.toast": {
-      "type": "dimension",
-      "value": "22.5rem"
-    },
-    "primitives.size.container.wide": {
-      "type": "dimension",
-      "value": "90rem"
-    },
-    "primitives.size.control.lg": {
-      "type": "dimension",
-      "value": "2.5rem"
-    },
-    "primitives.size.control.md": {
-      "type": "dimension",
-      "value": "2rem"
-    },
-    "primitives.size.control.sm": {
-      "type": "dimension",
-      "value": "1.75rem"
-    },
-    "primitives.size.control.xl": {
-      "type": "dimension",
-      "value": "3rem"
-    },
-    "primitives.size.control.xs": {
-      "type": "dimension",
-      "value": "1.5rem"
-    },
-    "primitives.size.full": {
-      "type": "dimension",
-      "value": "100%"
-    },
-    "primitives.size.grid.min": {
-      "type": "dimension",
-      "value": "10rem"
-    },
-    "primitives.size.icon.lg": {
-      "type": "dimension",
-      "value": "1.5rem"
-    },
-    "primitives.size.icon.md": {
-      "type": "dimension",
-      "value": "1.25rem"
-    },
-    "primitives.size.icon.sm": {
-      "type": "dimension",
-      "value": "1rem"
-    },
-    "primitives.size.measure": {
-      "type": "dimension",
-      "value": "65ch"
-    },
-    "primitives.size.row.lg": {
-      "type": "dimension",
-      "value": "3rem"
-    },
-    "primitives.size.row.md": {
-      "type": "dimension",
-      "value": "2.5rem"
-    },
-    "primitives.size.row.sm": {
-      "type": "dimension",
-      "value": "2rem"
-    },
-    "primitives.size.select.max-height": {
-      "type": "dimension",
-      "value": "16rem"
-    },
-    "primitives.size.select.min-width": {
-      "type": "dimension",
-      "value": "8rem"
-    },
-    "primitives.size.sidebar": {
-      "type": "dimension",
-      "value": "15rem"
-    },
-    "primitives.size.skeleton.block": {
-      "type": "dimension",
-      "value": "6rem"
-    },
-    "primitives.size.skeleton.button": {
-      "type": "dimension",
-      "value": "6rem"
-    },
-    "primitives.size.skeleton.row": {
-      "type": "dimension",
-      "value": "2.5rem"
-    },
-    "primitives.size.switch.thumb": {
-      "type": "dimension",
-      "value": "1.25rem"
-    },
-    "primitives.size.switch.travel": {
-      "type": "dimension",
-      "value": "0.75rem"
-    },
-    "primitives.size.target.min": {
-      "type": "dimension",
-      "value": "1.5rem"
-    },
-    "primitives.size.textarea.min": {
-      "type": "dimension",
-      "value": "6rem"
-    },
-    "primitives.size.topbar": {
-      "type": "dimension",
-      "value": "3.5rem"
-    },
-    "primitives.space.0": {
-      "type": "dimension",
-      "value": "0px"
-    },
-    "primitives.space.1": {
-      "type": "dimension",
-      "value": "0.25rem"
-    },
-    "primitives.space.1-5": {
-      "type": "dimension",
-      "value": "0.375rem"
-    },
-    "primitives.space.10": {
-      "type": "dimension",
-      "value": "2.5rem"
-    },
-    "primitives.space.12": {
-      "type": "dimension",
-      "value": "3rem"
-    },
-    "primitives.space.16": {
-      "type": "dimension",
-      "value": "4rem"
-    },
-    "primitives.space.2": {
-      "type": "dimension",
-      "value": "0.5rem"
-    },
-    "primitives.space.20": {
-      "type": "dimension",
-      "value": "5rem"
-    },
-    "primitives.space.24": {
-      "type": "dimension",
-      "value": "6rem"
-    },
-    "primitives.space.3": {
-      "type": "dimension",
-      "value": "0.75rem"
-    },
-    "primitives.space.4": {
-      "type": "dimension",
-      "value": "1rem"
-    },
-    "primitives.space.5": {
-      "type": "dimension",
-      "value": "1.25rem"
-    },
-    "primitives.space.6": {
-      "type": "dimension",
-      "value": "1.5rem"
-    },
-    "primitives.space.8": {
-      "type": "dimension",
-      "value": "2rem"
-    },
-    "primitives.z.base": {
-      "type": "number",
-      "value": 0
-    },
-    "primitives.z.dropdown": {
-      "type": "number",
-      "value": 1000
-    },
-    "primitives.z.modal": {
-      "type": "number",
-      "value": 1300
-    },
-    "primitives.z.overlay": {
-      "type": "number",
-      "value": 1200
-    },
-    "primitives.z.popover": {
-      "type": "number",
-      "value": 1400
-    },
-    "primitives.z.sticky": {
-      "type": "number",
-      "value": 1100
-    },
-    "primitives.z.toast": {
-      "type": "number",
-      "value": 1500
-    },
-    "primitives.z.tooltip": {
-      "type": "number",
-      "value": 1600
-    }
   },
   "semantics": {
     "semantics.border.style.dashed": {

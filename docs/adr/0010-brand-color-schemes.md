@@ -57,7 +57,7 @@ color.surface.selected: "{brand.secondary.soft}"
 color.badge.accent.fg: "{brand.accent.soft_fg}"
 ```
 
-品牌只负责 ramp 与 `on` 策略，主题负责“这个明暗模式用哪一档”。
+品牌只负责 ramp 与 `on` 策略；主题是解析上下文（不是值层），负责“这个明暗模式用哪一档”。
 
 ### 4. 品牌角色收进 semantics
 

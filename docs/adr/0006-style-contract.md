@@ -27,28 +27,21 @@
 ## 决策 2：primitives / semantics / brands 三层，品牌与明暗正交
 
 ```text
-primitives（内部技术值：色阶、字号、间距、尺寸、圆角、动效…）
-brands（品牌色板：三组 ramp + on 策略）
-      ↓ 只允许 semantics 引用
-semantics（唯一公共值层）
-  ├─ 基础尺度别名：radius/space/font/size/ratio/border/shadow/motion/breakpoint/z/opacity/focus
-  └─ color：固定角色（引用 primitives.color.*）+ 品牌角色（引用 brand.<槽位>.*）
-
-themes
-  ├─ semantics：非默认主题对固定 semantics.color.* 的完整覆盖
-  └─ brand_stops：每个主题决定品牌角色使用哪一档 ramp
-
-vocabularies / recipe / a11y
-  └─ 只消费 semantics.*
-
-外部契约与实现
-  └─ 只消费 semantics / widgets / commons
+[值层]
+  primitives ─┬─→ semantics ─→ widgets / commons / a11y / 外部实现
+  brands ─────┘        ▲
+                       │ 解析期
+  themes ──────────────┘
+   ├─ 依赖 primitives.color.*（固定语义色覆盖值）
+   ├─ 依赖 brands 的 ramp 档位（brand_stops 选择虚拟档位）
+   └─ 由 data-theme 选择；不被 {path} 引用
 ```
 
 - `primitives.*`：内部技术值与基础尺度，只存字面量；色值只允许出现在 `primitives.color.*` 和 `brands.*`。只允许 `semantics` 引用。
-- `brands.<name>`：每个品牌提供 `primary` / `secondary` / `accent` 三组 50-950 全档位，以及每个槽位的 `on` 策略（`auto | white | black`）。只允许 `semantics` 引用，写法固定为 `brand.<槽位>.<档位>`，与具体品牌名无关。
+- `brands.<name>`：每个品牌提供 `primary` / `secondary` / `accent` 三组 50-950 全档位，以及每个槽位的 `on` 策略（`auto | white | black`）。只允许 `semantics` 引用，写法固定为 `brand.<槽位>.<虚拟档位>`，与具体品牌名无关。
 - `semantics.*`：唯一公共值层。基础尺度组是 `primitives` 同名尺度的公共别名；`semantics.color.*` 同时容纳固定角色与品牌角色。
 - `semantics.color.*`：固定角色（`surface` / `text` / `border` / `action.secondary` / `action.danger` / `action.disabled` / `feedback` / `focus.ring-offset` / `overlay` / `skeleton` / `chart.4-8`）引用 `primitives.color.*`；品牌角色（`action.primary|support|accent|ghost` / `text.link` / `border.focus` / `focus.ring` / `surface.selected` / `selection.*` / `badge.*` / `chart.1-3`）引用 `brand.*`。
+- `themes` 是解析上下文，不是独立值层：它依赖 `primitives.color.*`（固定语义色覆盖值）与 `brands` 的 ramp 档位（`brand_stops`），不被任何 `{path}` 引用，由运行时 `data-theme` 选择；`themes.default` 是固定语义色基线。
 - `themes.<name>.semantics`：非默认主题只覆盖固定 `semantics.color.*`。默认主题持有固定语义色基线，不写覆盖。品牌角色不写覆盖。
 - `themes.<name>.brand_stops`：品牌虚拟档位（`soft` / `soft_fg` / `solid` / `hover` / `active` / `border`）。`on` / `on-hover` / `on-active` 分别对当前 `solid` / `hover` / `active` 选择黑白中对比度更高者。
 - `vocabularies.*`：配方属性、CSS 落点、封闭关键字/取值、状态选择器的唯一声明。checker 与生成器只接受这里声明的键；新增属性必须同时声明取值域。
@@ -89,9 +82,10 @@ vocabularies / recipe / a11y
 | 基础值形状 | 路径语法、`$type` 继承、按类型校验值（color / dimension / duration / cubicBezier / fontWeight / fontFamily / shadow / strokeStyle / ratio） |
 | 语义层 | `semantics` 只能引用 `primitives.*` 或 `brand.*`；固定颜色引用 `primitives.color.*`，品牌颜色引用 `brand.*`，非颜色组引用同名 `primitives.<组>.*`；非默认主题完整覆盖固定颜色角色 |
 | 品牌配色 | `brands.default` 存在；每个品牌提供 primary/secondary/accent 三组 50-950 全档位；`on` 只能是 `auto|white|black`；`brand.*` 只允许被 `semantics` 引用 |
-| 品牌角色 | `semantics.color.*` 的品牌角色只能引用 `brand.<槽位>.*`；`on` / `on-hover` / `on-active` 与对应 solid / hover / active 的对比度 ≥ 4.5 |
-| 主题档位 | 每个主题声明完整 `brand_stops`；档位必须存在于每个品牌 |
-| 属性词汇 | 每个属性有 `css`；`keywords`/`values` 不得同时出现；状态 selector 必须含 `{base}`；默认必需状态已声明 |
+| 品牌角色 | `semantics.color.*` 的品牌角色只能引用 `brand.<槽位>.<虚拟档位>`；`on` / `on-hover` / `on-active` 与对应 solid / hover / active 的对比度 ≥ 4.5 |
+| 别名完整性 | 每个非颜色 primitive 必须在 `semantics` 中有同名、同类型、直接指向它的别名；`primitives.color.*` 是内部色板，不做 1:1，只通过语义颜色角色暴露 |
+| 主题档位 | themes 依赖 `primitives.color.*`（覆盖值）与 `brands` 的 ramp 档位（`brand_stops`）；每个主题声明完整 `brand_stops`，档位必须存在于每个品牌 |
+| 属性词汇 | 每个属性有单个合法 `css` 属性名；`keywords`/`values` 不得同时出现且不得包含 `; { } @` 或换行；状态 selector 是含 `{base}` 的简单选择器列表，`{base}` 之外不得出现 `{} ; @`；默认必需状态已声明 |
 | 响应式 | `responsive.<breakpoint>` 必须命中 `semantics.breakpoint.*`；属性走与基础配方相同的取值校验 |
 | 尺寸 | 配方 `sizes` 与 `_widgets.yaml` 的 `props.size.enum` 必须一一对应 |
 | 引用 | 全部可解析、无环；semantics 叶子只能是引用；widgets/commons/a11y 只能引用 `semantics.*` 或 vocabularies 声明的关键字 |
@@ -102,7 +96,7 @@ vocabularies / recipe / a11y
 | 覆盖率 | 每个 widget 有 recipe 且 variant 完全一致；每个输入控件枚举有 control 或 `none`；每个 `render` 枚举有 `commons.renders.*` |
 | 部件 | `widgets.*.parts` 必须有 selector；selector 不允许逃逸成全局选择器；part 状态参与 required_states 覆盖 |
 | 状态覆盖 | interactive recipe 必须覆盖声明的 `required_states`；共享 focus / disabled / loading 可替代逐 variant 声明 |
-| 实现层 | `apps/web` 的 Vue/TS/CSS 禁止裸色值、任意 Tailwind 值与 `--primitive-*` / `--brand-*` 内部变量；`make lint-web-styles` 扫描 |
+| 实现层 | `apps/web` 的 Vue/TS/CSS 禁止裸色值、任意 Tailwind 值与 `--primitive-*` / `--brand-*` 内部变量；`theme.css` 的 `@theme` 只声明 semantics，内部值在 `:root`；`make lint-web-styles` 扫描 |
 
 **否决**：把像素坐标、任意 CSS 属性、页面级样式写进契约。它们不可验证，属于实现细节；ADR 0002 的“假精度”判断仍然成立。
 
@@ -126,7 +120,7 @@ vocabularies / recipe / a11y
 | 产物 | 用途 |
 |---|---|
 | `apps/web/packages/design-system/theme.css` | Tailwind v4 `@theme` 变量（`--primitive-*` 原始值 + `--color-*` 语义/品牌角色）、`--brand-*` 色阶与 `on` 变量、`[data-brand]` 品牌块、`[data-theme]` 主题块（含 `color-scheme`）、`ui-*` 组件/部件类、`ui-text-*` / `ui-render-*` |
-| `apps/web/packages/design-system/design-system.json` | 工具/第三方框架消费的 `semantics`、`widgets`、`commons`、每个主题×品牌的解析值、配方与字段映射；`primitives`/`brands` 仅作为内部输入保留，不是消费层 |
+| `apps/web/packages/design-system/design-system.json` | 工具/第三方框架消费的 `semantics`、`widgets`、`commons`、每个主题×品牌的解析值、配方与字段映射；`$meta.reference_layers` 声明 public/internal/context，`primitives`/`brands` 收进 `$internal` 仅作为内部输入保留，不是消费层 |
 | `docs/contracts/generated/styles.md` | 人读样式指南：基础值、品牌配色、语义与品牌角色、对比度最低值、属性词汇、配方覆盖 |
 | `docs/contracts/generated/style-preview.html` | 由契约生成的组件画廊与页面原型，单文件可打开；带主题与品牌切换 |
 

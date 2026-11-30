@@ -140,6 +140,24 @@ func TestCheckStylesRecipeRejectsPrimitiveReference(t *testing.T) {
 	}
 }
 
+func TestCheckStylesAliasCoverageRequiresAllScaleAliases(t *testing.T) {
+	root, body := styleTestRoot(t)
+	mutateStyles(t, root, body, `      sm: { $value: "{primitives.font.size.sm}" }`, `      smx: { $value: "{primitives.font.size.sm}" }`)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-alias-coverage]") || !strings.Contains(errs, "primitives.font.size.sm") {
+		t.Fatalf("missing scale alias not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStylesAliasCoverageRequiresExactTarget(t *testing.T) {
+	root, body := styleTestRoot(t)
+	mutateStyles(t, root, body, `    "2": { $value: "{primitives.space.2}" }`, `    "2": { $value: "{primitives.space.3}" }`)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-alias-coverage]") || !strings.Contains(errs, "primitives.space.2") {
+		t.Fatalf("wrong scale alias target not reported:\n%s", errs)
+	}
+}
+
 func TestCheckStylesSemanticsRejectsForeignReference(t *testing.T) {
 	root, body := styleTestRoot(t)
 	mutateStyles(t, root, body, `inline: { $value: "{primitives.space.2}" }`, `inline: { $value: "{semantics.space.2}" }`)
@@ -471,6 +489,35 @@ func TestCheckStylesVocabularySelectorTemplate(t *testing.T) {
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-vocabularies]") || !strings.Contains(errs, "{base}") {
 		t.Fatalf("invalid state selector not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStylesVocabularyRejectsStateSelectorInjection(t *testing.T) {
+	root, body := styleTestRoot(t)
+	mutateStyles(t, root, body, `hover: { selector: "{base}:hover" }`, `hover: { selector: "{base}:hover, body { color: red }" }`)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-vocabularies]") || !strings.Contains(errs, "simple selector list") {
+		t.Fatalf("state selector injection not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStylesVocabularyRejectsPropertyInjection(t *testing.T) {
+	root, body := styleTestRoot(t)
+	old := `display: { css: display, keywords: [ block, inline-block, flex, inline-flex, grid, table, none ], kind: keyword }`
+	newBody := `display: { css: "display; } body { color: red", keywords: [ block, inline-block, flex, inline-flex, grid, table, none ], kind: keyword }`
+	mutateStyles(t, root, body, old, newBody)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-vocabularies]") || !strings.Contains(errs, "single CSS property name") {
+		t.Fatalf("property name injection not reported:\n%s", errs)
+	}
+}
+
+func TestCheckStylesVocabularyRejectsValueInjection(t *testing.T) {
+	root, body := styleTestRoot(t)
+	mutateStyles(t, root, body, `        "-translate-x-full": "translateX(-100%)"`, `        "-translate-x-full": "translateX(-100%); } body { color: red"`)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-vocabularies]") || !strings.Contains(errs, "must not contain") {
+		t.Fatalf("vocabulary value injection not reported:\n%s", errs)
 	}
 }
 

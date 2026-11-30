@@ -283,6 +283,7 @@ var knownRuleIDs = map[string]bool{
 	"storage-retention":           true,
 	"storage-ttl-bound":           true,
 	"style-a11y":                  true,
+	"style-alias-coverage":        true,
 	"style-brand":                 true,
 	"style-contrast":              true,
 	"style-coverage":              true,

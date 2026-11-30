@@ -1,18 +1,22 @@
 # 样式契约：基础值（primitives）+ 语义（semantics）+ 品牌配色（brands）+ 主题（themes）+ 组件配方 + 无障碍闸门。
 #
-# 引用关系（单向，checker 强制）：
-#   primitives ──┐
-#                ├─→ semantics ─→ themes（只覆盖固定语义色）
-#   brands ──────┘        │
-#                         ├─→ widgets / commons / a11y
-#                         └─→ 外部契约与实现（feature.pages、_widgets、Vue/TS/CSS）
+# 引用关系（依赖方向，checker 强制）：
+#   primitives ─┬──────────────────→ semantics ─→ widgets / commons / a11y ─→ 外部
+#   brands ─────┤                          ▲
+#               └─→ themes ────────────────┘
+#
+#   定义期：primitives.* → semantics.*；brands.* → semantics.color.*
+#   解析期：semantics.* + themes.* → 每个 data-theme 的最终语义值
+#   消费期：semantics.* → widgets/commons/a11y → 外部；themes 不直接进入消费层
 #
 # - primitives 只存字面量与封闭尺度，只允许被 semantics 引用；widgets/commons/a11y 与外部实现不得直接引用。
 # - brands 只存品牌字面量，只允许被 semantics 引用；语义引用统一写 brand.primary/secondary/accent.*，与具体品牌名无关。
 # - semantics 是唯一公共值层：可引用 primitives 与 brands；品牌角色与固定角色同住 semantics.color。
-# - themes 只做主题覆盖：键必须是 semantics.color.* 中的固定角色，值只能引用 primitives.color.*；
-#   这是 primitives 的唯一内部例外（主题覆盖是语义基线的一部分，不是消费层），
-#   品牌角色由 themes.*.brand_stops 换档，不写主题覆盖。
+#   固定颜色角色以 themes.default 为基线，其他主题在解析时覆盖；品牌角色通过 brand.* 与 themes.brand_stops 解析。
+# - themes 是 semantics 的解析上下文，依赖 primitives.color.*（固定色覆盖值）与 brands 的 ramp 档位（brand_stops）；
+#   它没有入向路径引用，由 data-theme 在运行时选择，不是遗漏。
+#   主题覆盖键是固定 semantics.color.*，值是 primitives.color.*（primitives 的唯一内部例外）；
+#   品牌角色只换 brand_stops，不写主题覆盖。
 # - widgets/commons 只能引用 semantics.* 与 vocabularies 关键字；不得引用 primitives、brands 或 themes。
 # - 外部契约与实现只能引用 semantics、widgets、commons；不得引用 primitives 或 themes。
 # - 色值只允许出现在 primitives.color 与 brands.*；其余层只写别名。
@@ -74,7 +78,8 @@
 #   accent           点缀色；徽标与图表第三系列等小面积强调。
 #   on               叠加在 solid/hover/active 背景上的文字色；auto/white/black。
 #
-# themes —— 明暗/对比模式；默认主题持有固定语义色基线，其余主题只写固定语义色覆盖。
+# themes —— 解析上下文（不是独立值层）；依赖 primitives.color.*（固定色覆盖值）与 brands 的 ramp 档位（brand_stops）；
+#             不被路径引用，由 data-theme 运行时选择；默认主题给出固定语义色基线，其余主题只写固定语义色覆盖。
 #   default          默认主题指针；指向 light。
 #   light            亮色主题；color_scheme=light，不写覆盖。
 #   dark             暗色主题；color_scheme=dark，只覆盖固定 semantics.color.*。
@@ -434,7 +439,7 @@ primitives:
     offset: { $value: "2px" }
 
 semantics:
-  $description: "唯一公共值层；可引用 primitives.* 与 brand.*。scale 组是 primitives 同名尺度的公共别名；color 组是语义颜色角色（固定角色引用 primitives.color.*，品牌角色引用 brand.<槽位>.*）。"
+  $description: "唯一公共值层；可引用 primitives.* 与 brand.*。scale 组是 primitives 同名尺度的公共别名；color 组是语义颜色角色（固定角色引用 primitives.color.*，以 themes.default 为基线、其他主题在解析时覆盖；品牌角色引用 brand.<槽位>.*，由 themes.brand_stops 换档）。"
   radius:
     $type: dimension
     $description: "圆角公共别名与组件圆角语义；只引用 primitives.radius.*。"
@@ -1072,7 +1077,7 @@ brands:
       "950": { $value: "#451a03" }
 
 themes:
-  $description: "主题集合；默认主题持有固定语义色基线，其余主题只覆盖固定 semantics.color.*；品牌角色由 brand_stops 换档，不写主题覆盖。"
+  $description: "semantics 的解析上下文，不是独立值层；依赖 primitives.color.*（固定色覆盖值）与 brands 的 ramp 档位（brand_stops）；不被路径引用，由 data-theme 运行时选择。默认主题给出固定语义色基线，其余主题只覆盖固定 semantics.color.*；品牌角色不写主题覆盖。"
   default: light
   light:
     color_scheme: light
@@ -4197,17 +4202,20 @@ rules:
   - id: style-semantics
     text: "semantics 只能引用 primitives.* 或 brand.*；semantics.color.* 的固定角色引用 primitives.color.*，品牌角色引用 brand.<槽位>.<虚拟档位>（on/on-hover/on-active/soft/soft_fg/solid/hover/active/border）；非颜色组引用同名的 primitives.<组>.*；每个非默认主题必须完整覆盖固定 semantics.color.*，品牌角色不写覆盖"
     implemented_by: [style-semantics, style-theme]
+  - id: style-alias-coverage
+    text: "每个非颜色 primitive 必须在 semantics 中存在同名、同类型、直接指向该 primitive 的公共别名；primitives.color.* 色板档位不做 1:1 别名，只通过语义颜色角色暴露"
+    implemented_by: [style-alias-coverage]
   - id: style-brand
     text: "brands.default 必须指向已声明品牌；每个品牌必须提供 primary/secondary/accent 三组 50-950 全档位与 on=auto|white|black；主题必须声明完整 brand_stops；brand.* 只允许被 semantics 引用，且写法统一为 brand.<槽位>.<虚拟档位>，不得出现具体品牌名；on/on-hover/on-active 与对应 solid/hover/active 的对比度必须 >= 4.5"
     implemented_by: [style-brand]
   - id: style-vocabularies
-    text: "vocabularies.properties/states/default_required_states 必须声明完整；每个属性必须有 css，关键字与取值不得重复；每个状态必须有含 {base} 的 selector；默认必需状态必须已声明"
+    text: "vocabularies.properties/states/default_required_states 必须声明完整；每个属性必须有单个合法 css 属性名，关键字与取值不得重复且不得包含 ; { } @ 或换行；每个状态必须有含 {base} 的简单选择器列表，{base} 之外不得出现 {} ; @；默认必需状态必须已声明"
     implemented_by: [style-vocabularies]
   - id: style-ref
     text: "所有 {path} 引用必须可解析且无环；semantics 与非 semantics 角色叶子必须是引用；widgets/commons/a11y 的值只能引用 semantics.* 或 vocabularies 声明的关键字；颜色属性只能引用 semantics.color.*；widgets/commons/a11y 不得引用 primitives、brands 或 themes"
     implemented_by: [style-ref]
   - id: style-theme
-    text: "themes.default 必须存在且指向已声明主题；每个主题必须有 color_scheme=light|dark；每个非默认主题必须完整覆盖所有固定 semantics.color.* 角色"
+    text: "themes 是 semantics 的解析上下文，依赖 primitives.color.*（覆盖值）与 brands 的 ramp 档位（brand_stops），不被路径引用，由 data-theme 选择；themes.default 必须存在且指向已声明主题；每个主题必须有 color_scheme=light|dark 与完整 brand_stops；每个非默认主题必须完整覆盖所有固定 semantics.color.* 角色"
     implemented_by: [style-theme]
   - id: style-recipe
     text: "widgets.<group>.<name> 的 group 与成员必须匹配 _widgets.yaml；widget 配方必须有 widget/$description/variants；text/control/render 配方必须有 $description；control/render 必须有 base；base 必须有 $description；variant 必须有 properties；属性键必须在 vocabularies.properties 内；interactive 配方必须覆盖 required_states；size/state 名称不得重复"

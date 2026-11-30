@@ -14,7 +14,7 @@ targets: [opencode, claude, cursor]
 - **基础值（primitives）**：内部层；色板、字号、间距、圆角等原始值，唯一允许字面量色值与尺度的层。只允许 `semantics` 引用。
 - **语义（semantics）**：唯一公共值层；基础尺度别名 + 颜色角色（固定角色引用 `primitives.color.*`，品牌角色引用 `brand.*`）。
 - **品牌配色（brands）**：每个品牌提供 primary/secondary/accent 三组 50-950 档位与 `on` / `on-hover` / `on-active` 策略；只允许 `semantics` 引用，写法固定为 `brand.<槽位>.<档位>`，运行时设置 `data-brand`。
-- **颜色角色（themes）**：默认主题持有固定语义色基线；非默认主题只覆盖固定 `semantics.color.*`，品牌角色由 `brand_stops` 换档。
+- **主题（themes）**：`semantics` 的解析上下文，不是值层；默认主题持有固定语义色基线，非默认主题只覆盖固定 `semantics.color.*`，品牌角色由 `brand_stops` 换档；由 `data-theme` 选择。
 - **配方属性词汇（vocabularies）**：允许的属性、CSS 落点、封闭取值与状态选择器；checker 与生成器只接受这里声明的键。
 
 ---
@@ -22,7 +22,7 @@ targets: [opencode, claude, cursor]
 ## 0. 硬前提
 
 1. **页面契约不声明样式**。页面只选择 widget 与 variant；视觉由 `_meta/_styles.yaml` 的 recipe 决定。
-2. **单向依赖**：`primitives` / `brands` → `semantics` → `themes` / `vocabularies` / `widgets` / `commons` / `a11y`。`primitives`/`brands` 只能被 `semantics` 引用；`widgets`/`commons`/`a11y` 只能引用 `semantics.*`；外部契约与实现只能引用 `semantics`、`widgets`、`commons`。
+2. **单向依赖**：`primitives` / `brands` → `semantics` → `widgets` / `commons` / `a11y`。`themes` 是 `semantics` 的解析上下文，不是值层，不被路径引用，由 `data-theme` 选择；`primitives`/`brands` 只能被 `semantics` 引用；`widgets`/`commons`/`a11y` 只能引用 `semantics.*`；外部契约与实现只能引用 `semantics`、`widgets`、`commons`。
 3. **任何颜色、尺寸、动效值都必须先成为基础值**；recipe / control 里禁止字面量。
 4. **生成物禁止手改**：`apps/web/packages/design-system/{theme.css,design-system.json}`、`docs/contracts/generated/styles.md`、`docs/contracts/generated/style-preview.html`。
 5. **样式表是唯一值源**：`contracts/_meta/_styles.yaml` 全量生成；每个 widget 通过 `_widgets.yaml` 的 `styles` 字段声明可用的 `widgets.*`/`commons.texts.*`/`commons.controls.*`/`commons.renders.*` 完整 ID，不得引用未声明项。
@@ -77,15 +77,16 @@ targets: [opencode, claude, cursor]
 - 颜色角色必须被 `widgets` / `commons` 配方 / `a11y` 消费；**主题覆盖不算消费**。
 - `selection` / `overlay.scrim` / `focus.ring-offset` / `chart.*` 是供实现层直接消费的公共 baseline，不强制出现在 recipe 中。
 - `primitives` 是内部色板与尺度词汇表，不要求逐项被 recipe 引用；删除未引用的基础值会削弱设计系统，不视为清理。
-- `semantics` 的基础尺度别名必须覆盖配方与 a11y 实际消费的 `primitives` 取值；新增配方引用先补 `semantics` 别名，不允许 recipe 直接引用 `primitives`。
+- `semantics` 的基础尺度别名必须 1:1 覆盖所有非颜色 `primitives`，且类型一致、直接指向该 primitive；`style-alias-coverage` 会拒绝缺失或指向错误的别名。`primitives.color.*` 是内部色板，只通过语义颜色角色暴露，不做 1:1 别名。
 - 外部实现只消费 `semantics` 变量与 `widgets`/`commons` 生成的 `ui-*` 类；`--primitive-*` 与 `--brand-*` 是内部产物，`make lint-web-styles` 会拒绝。
 - `widgets` 的组顺序、组内 widget 顺序必须与 `_widgets.groups` 一致；`commons.texts` / `commons.controls` / `commons.renders` 的顺序由顺序稳定性测试锁定。
 - `field_styles` 已移除；字段控件映射由 `commons.controls.*.applies_to` 表达，`hidden` 不进入映射。
+- `design-system.json` 的公共面是 `semantics` / `widgets` / `commons` / `themes`；`primitives` / `brands` 在 `$internal`，外部不得消费。
 
 ## 4. 校验
 
 ```bash
-make contract-check       # 基础值 / 语义 / 品牌 / 属性词汇 / 引用 / 主题 / 配方 / 覆盖率 / 对比度 / a11y
+make contract-check       # 基础值 / 语义 / 品牌 / 属性词汇 / 引用 / 主题 / 配方 / 覆盖率 / 别名完整性 / 对比度 / a11y
 make lint-web-styles      # 实现层：禁止裸色值、任意 Tailwind 值与 primitives/brands 内部变量
 make gen-styles           # 生成 design-system.json / theme.css / styles.md / style-preview.html
 make gen-styles-check     # 生成物是否最新

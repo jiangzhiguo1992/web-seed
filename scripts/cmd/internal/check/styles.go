@@ -12,6 +12,7 @@ import (
 )
 
 var styleNameRe = `^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$`
+var styleCSSPropertyRe = regexp.MustCompile(`^-?[a-zA-Z][a-zA-Z0-9-]*$`)
 
 // stylePartSelectorRe 限制 part 选择器为简单后代选择器，禁止逃逸到嵌套规则或样式注入。
 var stylePartSelectorRe = regexp.MustCompile(`^[a-z0-9*\[](?:[a-z0-9* >+~.,:="#'\[\]\-_])*$`)
@@ -58,6 +59,7 @@ func (c *Checker) checkStyles() {
 	if model == nil {
 		return
 	}
+	c.checkStyleAliasCoverage(model)
 	c.checkStyleVocabulary(model)
 	c.checkStyleText(model)
 	c.checkStyleControls(model)
@@ -88,6 +90,29 @@ func (c *Checker) reportStyleIssue(issue styles.Issue) {
 	}
 }
 
+// checkStyleAliasCoverage 要求每个非颜色 primitive 都有同名同类型的 semantics 公共别名。
+// primitives.color.* 是内部色板档位，只通过语义角色暴露，不做 1:1 别名。
+func (c *Checker) checkStyleAliasCoverage(model *styles.Model) {
+	for path, value := range model.Values {
+		if !strings.HasPrefix(path, "primitives.") || strings.HasPrefix(path, "primitives.color.") {
+			continue
+		}
+		aliasPath := "semantics." + strings.TrimPrefix(path, "primitives.")
+		alias, ok := model.Values[aliasPath]
+		if !ok || !alias.Role {
+			c.rulef("style-alias-coverage", "%s: missing semantics alias %s", path, aliasPath)
+			continue
+		}
+		if target := model.DirectTarget(aliasPath); target != path {
+			c.rulef("style-alias-coverage", "%s: must be aliased by %s, got target %q", path, aliasPath, target)
+			continue
+		}
+		if alias.Type != value.Type {
+			c.rulef("style-alias-coverage", "%s: semantics alias %s has type %s, want %s", path, aliasPath, alias.Type, value.Type)
+		}
+	}
+}
+
 func (c *Checker) checkStyleVocabulary(model *styles.Model) {
 	vocab := model.Doc.Vocabulary
 	if len(vocab.Properties) == 0 {
@@ -102,6 +127,8 @@ func (c *Checker) checkStyleVocabulary(model *styles.Model) {
 		}
 		if strings.TrimSpace(prop.CSS) == "" {
 			c.rulef("style-vocabularies", "properties.%s: missing css", name)
+		} else if !styleCSSPropertyRe.MatchString(prop.CSS) {
+			c.rulef("style-vocabularies", "properties.%s: css must be a single CSS property name, got %q", name, prop.CSS)
 		}
 		switch prop.Kind {
 		case "", "color", "dimension", "number", "duration", "cubicBezier", "fontFamily", "fontWeight", "shadow", "strokeStyle", "ratio", "keyword":
@@ -117,6 +144,14 @@ func (c *Checker) checkStyleVocabulary(model *styles.Model) {
 				c.rulef("style-vocabularies", "properties.%s: duplicate keyword %q", name, keyword)
 			}
 			seen[keyword] = true
+			if styleCSSValueUnsafe(keyword) {
+				c.rulef("style-vocabularies", "properties.%s: keyword %q must not contain ; { } @ or newlines", name, keyword)
+			}
+		}
+		for key, value := range prop.Values {
+			if styleCSSValueUnsafe(value) {
+				c.rulef("style-vocabularies", "properties.%s.values.%s: value must not contain ; { } @ or newlines", name, key)
+			}
 		}
 	}
 	allowedVars := map[string]bool{}
@@ -139,8 +174,8 @@ func (c *Checker) checkStyleVocabulary(model *styles.Model) {
 		if !match(styleNameRe, name) {
 			c.rulef("style-vocabularies", "states.%s: invalid name", name)
 		}
-		if !strings.Contains(state.Selector, "{base}") {
-			c.rulef("style-vocabularies", "states.%s: selector must contain {base}", name)
+		if !styleStateSelectorValid(state.Selector) {
+			c.rulef("style-vocabularies", "states.%s: selector must be a simple selector list containing {base} and no other {} ; @", name)
 		}
 	}
 	if len(vocab.DefaultRequiredStates) == 0 {
@@ -151,6 +186,23 @@ func (c *Checker) checkStyleVocabulary(model *styles.Model) {
 			c.rulef("style-vocabularies", "default_required_states references unknown state %q", name)
 		}
 	}
+}
+
+// styleCSSValueUnsafe 拦截会提前结束声明或跳出规则块的 CSS 值片段。
+func styleCSSValueUnsafe(value string) bool {
+	return strings.ContainsAny(value, ";{}@\n\r")
+}
+
+// styleStateSelectorValid 允许 {base} 占位符，但禁止在占位符之外注入规则块。
+func styleStateSelectorValid(selector string) bool {
+	if !strings.Contains(selector, "{base}") {
+		return false
+	}
+	replaced := strings.ReplaceAll(selector, "{base}", "a")
+	if strings.ContainsAny(replaced, "{};@\n\r") {
+		return false
+	}
+	return stylePartSelectorRe.MatchString(replaced)
 }
 
 func stylePropertyAcceptsKeyword(prop styles.Property, value string) bool {
