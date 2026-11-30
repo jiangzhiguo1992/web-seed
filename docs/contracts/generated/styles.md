@@ -281,6 +281,12 @@
 
 | 路径 | 类型 | dark | high-contrast | high-contrast-dark | light |
 |---|---|---|---|---|---|
+| `semantics.border.width.default` | `dimension` | `1px` | `1px` | `1px` | `1px` |
+| `semantics.breakpoint.2xl` | `dimension` | `1536px` | `1536px` | `1536px` | `1536px` |
+| `semantics.breakpoint.lg` | `dimension` | `1024px` | `1024px` | `1024px` | `1024px` |
+| `semantics.breakpoint.md` | `dimension` | `768px` | `768px` | `768px` | `768px` |
+| `semantics.breakpoint.sm` | `dimension` | `640px` | `640px` | `640px` | `640px` |
+| `semantics.breakpoint.xl` | `dimension` | `1280px` | `1280px` | `1280px` | `1280px` |
 | `semantics.color.action.accent.bg` | `color` | `#fb923c` | `#7c2d12` | `#fdba74` | `#c2410c` |
 | `semantics.color.action.accent.bg-active` | `color` | `#fed7aa` | `#431407` | `#ffedd5` | `#7c2d12` |
 | `semantics.color.action.accent.bg-hover` | `color` | `#fdba74` | `#5c1f0a` | `#fed7aa` | `#9a3412` |
@@ -376,20 +382,68 @@
 | `semantics.color.text.subtle` | `color` | `#94a3b8` | `#334155` | `#e2e8f0` | `#64748b` |
 | `semantics.color.text.success` | `color` | `#4ade80` | `#14532d` | `#86efac` | `#15803d` |
 | `semantics.color.text.warning` | `color` | `#fbbf24` | `#78350f` | `#fcd34d` | `#b45309` |
+| `semantics.container.toast` | `dimension` | `22.5rem` | `22.5rem` | `22.5rem` | `22.5rem` |
+| `semantics.control.height.sm` | `dimension` | `1.75rem` | `1.75rem` | `1.75rem` | `1.75rem` |
+| `semantics.elevation.card` | `shadow` | `0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10)` | `0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10)` | `0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10)` | `0 1px 3px 0 rgb(0 0 0 / 0.10), 0 1px 2px -1px rgb(0 0 0 / 0.10)` |
+| `semantics.elevation.overlay` | `shadow` | `0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)` | `0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)` | `0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)` | `0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.10)` |
+| `semantics.focus.offset` | `dimension` | `2px` | `2px` | `2px` | `2px` |
+| `semantics.focus.width` | `dimension` | `2px` | `2px` | `2px` | `2px` |
+| `semantics.layer.modal` | `number` | `1300` | `1300` | `1300` | `1300` |
+| `semantics.layer.overlay` | `number` | `1200` | `1200` | `1200` | `1200` |
+| `semantics.layer.popover` | `number` | `1400` | `1400` | `1400` | `1400` |
+| `semantics.layer.toast` | `number` | `1500` | `1500` | `1500` | `1500` |
+| `semantics.motion.feedback.duration` | `duration` | `150ms` | `150ms` | `150ms` | `150ms` |
+| `semantics.motion.feedback.easing` | `cubicBezier` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` |
+| `semantics.motion.transition.duration` | `duration` | `100ms` | `100ms` | `100ms` | `100ms` |
+| `semantics.motion.transition.easing` | `cubicBezier` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` |
 | `semantics.radius.badge` | `dimension` | `9999px` | `9999px` | `9999px` | `9999px` |
 | `semantics.radius.card` | `dimension` | `0.75rem` | `0.75rem` | `0.75rem` | `0.75rem` |
 | `semantics.radius.control` | `dimension` | `0.5rem` | `0.5rem` | `0.5rem` | `0.5rem` |
 | `semantics.radius.dialog` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
 | `semantics.radius.input` | `dimension` | `0.5rem` | `0.5rem` | `0.5rem` | `0.5rem` |
+| `semantics.radius.item` | `dimension` | `0.25rem` | `0.25rem` | `0.25rem` | `0.25rem` |
+| `semantics.radius.none` | `dimension` | `0px` | `0px` | `0px` | `0px` |
+| `semantics.radius.pill` | `dimension` | `9999px` | `9999px` | `9999px` | `9999px` |
+| `semantics.radius.selection` | `dimension` | `0.375rem` | `0.375rem` | `0.375rem` | `0.375rem` |
+| `semantics.radius.tight` | `dimension` | `0.125rem` | `0.125rem` | `0.125rem` | `0.125rem` |
+| `semantics.select.max-height` | `dimension` | `16rem` | `16rem` | `16rem` | `16rem` |
+| `semantics.select.min-width` | `dimension` | `8rem` | `8rem` | `8rem` | `8rem` |
 | `semantics.space.card` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
+| `semantics.space.field` | `dimension` | `1.25rem` | `1.25rem` | `1.25rem` | `1.25rem` |
 | `semantics.space.field-gap` | `dimension` | `0.375rem` | `0.375rem` | `0.375rem` | `0.375rem` |
 | `semantics.space.form-gap` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
 | `semantics.space.inline` | `dimension` | `0.5rem` | `0.5rem` | `0.5rem` | `0.5rem` |
+| `semantics.space.inset` | `dimension` | `0.75rem` | `0.75rem` | `0.75rem` | `0.75rem` |
+| `semantics.space.none` | `dimension` | `0px` | `0px` | `0px` | `0px` |
+| `semantics.space.page` | `dimension` | `1.5rem` | `1.5rem` | `1.5rem` | `1.5rem` |
 | `semantics.space.page-x` | `dimension` | `1.5rem` | `1.5rem` | `1.5rem` | `1.5rem` |
 | `semantics.space.page-y` | `dimension` | `1.5rem` | `1.5rem` | `1.5rem` | `1.5rem` |
 | `semantics.space.section` | `dimension` | `2rem` | `2rem` | `2rem` | `2rem` |
 | `semantics.space.stack-md` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
 | `semantics.space.stack-sm` | `dimension` | `0.5rem` | `0.5rem` | `0.5rem` | `0.5rem` |
+| `semantics.space.tight` | `dimension` | `0.25rem` | `0.25rem` | `0.25rem` | `0.25rem` |
+| `semantics.switch.thumb` | `dimension` | `1.25rem` | `1.25rem` | `1.25rem` | `1.25rem` |
+| `semantics.switch.travel` | `dimension` | `0.75rem` | `0.75rem` | `0.75rem` | `0.75rem` |
+| `semantics.text.family.mono` | `fontFamily` | `"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` | `"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` | `"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` | `"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` |
+| `semantics.text.family.sans` | `fontFamily` | `Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif` | `Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif` | `Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif` | `Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif` |
+| `semantics.text.leading.body` | `number` | `1.5` | `1.5` | `1.5` | `1.5` |
+| `semantics.text.leading.heading` | `number` | `1.375` | `1.375` | `1.375` | `1.375` |
+| `semantics.text.measure` | `dimension` | `65ch` | `65ch` | `65ch` | `65ch` |
+| `semantics.text.size.body` | `dimension` | `1rem` | `1rem` | `1rem` | `1rem` |
+| `semantics.text.size.caption` | `dimension` | `0.75rem` | `0.75rem` | `0.75rem` | `0.75rem` |
+| `semantics.text.size.control` | `dimension` | `0.875rem` | `0.875rem` | `0.875rem` | `0.875rem` |
+| `semantics.text.size.display` | `dimension` | `2.25rem` | `2.25rem` | `2.25rem` | `2.25rem` |
+| `semantics.text.size.heading-1` | `dimension` | `1.875rem` | `1.875rem` | `1.875rem` | `1.875rem` |
+| `semantics.text.size.heading-2` | `dimension` | `1.125rem` | `1.125rem` | `1.125rem` | `1.125rem` |
+| `semantics.text.size.heading-3` | `dimension` | `1.25rem` | `1.25rem` | `1.25rem` | `1.25rem` |
+| `semantics.text.size.icon` | `dimension` | `1.125rem` | `1.125rem` | `1.125rem` | `1.125rem` |
+| `semantics.text.size.icon-lg` | `dimension` | `1.25rem` | `1.25rem` | `1.25rem` | `1.25rem` |
+| `semantics.text.tracking.normal` | `dimension` | `0em` | `0em` | `0em` | `0em` |
+| `semantics.text.tracking.tight` | `dimension` | `-0.025em` | `-0.025em` | `-0.025em` | `-0.025em` |
+| `semantics.text.tracking.wide` | `dimension` | `0.025em` | `0.025em` | `0.025em` | `0.025em` |
+| `semantics.text.weight.emphasis` | `fontWeight` | `500` | `500` | `500` | `500` |
+| `semantics.text.weight.regular` | `fontWeight` | `400` | `400` | `400` | `400` |
+| `semantics.text.weight.strong` | `fontWeight` | `600` | `600` | `600` | `600` |
 
 ## 4. 对比度实测
 
@@ -610,41 +664,41 @@
 
 | `ui.fields[].widget` | control |
 |---|---|
-| `autocomplete` | `fields.controls.combobox` |
-| `cascader` | `fields.controls.select` |
-| `checkbox` | `fields.controls.checkbox` |
-| `checkbox-group` | `fields.controls.checkbox` |
-| `color` | `fields.controls.color` |
-| `combobox` | `fields.controls.combobox` |
-| `date` | `fields.controls.input` |
-| `datetime-local` | `fields.controls.input` |
-| `email` | `fields.controls.input` |
+| `autocomplete` | `commons.controls.combobox` |
+| `cascader` | `commons.controls.select` |
+| `checkbox` | `commons.controls.checkbox` |
+| `checkbox-group` | `commons.controls.checkbox` |
+| `color` | `commons.controls.color` |
+| `combobox` | `commons.controls.combobox` |
+| `date` | `commons.controls.input` |
+| `datetime-local` | `commons.controls.input` |
+| `email` | `commons.controls.input` |
 | `hidden` | `none` |
-| `integer` | `fields.controls.input` |
-| `number` | `fields.controls.input` |
-| `otp` | `fields.controls.otp` |
-| `password` | `fields.controls.input` |
-| `radio` | `fields.controls.radio` |
-| `radio-group` | `fields.controls.radio` |
-| `rate` | `fields.controls.rate` |
-| `search` | `fields.controls.input` |
-| `select` | `fields.controls.select` |
-| `slider` | `fields.controls.slider` |
-| `string` | `fields.controls.input` |
-| `tel` | `fields.controls.input` |
-| `text` | `fields.controls.input` |
-| `textarea` | `fields.controls.textarea` |
-| `time` | `fields.controls.input` |
-| `transfer` | `fields.controls.transfer` |
-| `tree-select` | `fields.controls.select` |
-| `upload` | `fields.controls.upload` |
-| `url` | `fields.controls.input` |
+| `integer` | `commons.controls.input` |
+| `number` | `commons.controls.input` |
+| `otp` | `commons.controls.otp` |
+| `password` | `commons.controls.input` |
+| `radio` | `commons.controls.radio` |
+| `radio-group` | `commons.controls.radio` |
+| `rate` | `commons.controls.rate` |
+| `search` | `commons.controls.input` |
+| `select` | `commons.controls.select` |
+| `slider` | `commons.controls.slider` |
+| `string` | `commons.controls.input` |
+| `tel` | `commons.controls.input` |
+| `text` | `commons.controls.input` |
+| `textarea` | `commons.controls.textarea` |
+| `time` | `commons.controls.input` |
+| `transfer` | `commons.controls.transfer` |
+| `tree-select` | `commons.controls.select` |
+| `upload` | `commons.controls.upload` |
+| `url` | `commons.controls.input` |
 
 ## 8. 字段渲染
 
 | `ui.fields[].render` | 属性 |
 |---|---|
-| `badge` | align-items=center; background={semantics.color.surface.subtle}; display=inline-flex; font-size={primitives.font.size.xs}; font-weight={primitives.font.weight.medium}; foreground={semantics.color.text.default}; padding-x={primitives.space.2}; padding-y={primitives.space.1}; radius={semantics.radius.badge} |
+| `badge` | align-items=center; background={semantics.color.surface.subtle}; display=inline-flex; font-size={primitives.font.size.xs}; font-weight={primitives.font.weight.medium}; foreground={semantics.color.text.default}; padding-x={primitives.space.2}; padding-y={primitives.space.1}; radius={primitives.radius.full} |
 | `boolean` | align-items=center; display=inline-flex; font-size={primitives.font.size.sm}; foreground={semantics.color.text.default}; gap={primitives.space.1} |
 | `code` | background={semantics.color.surface.subtle}; display=inline-block; font-family={primitives.font.family.mono}; font-size={primitives.font.size.sm}; foreground={semantics.color.text.default}; padding-x={primitives.space.1}; padding-y={primitives.space.0}; radius={primitives.radius.xs}; user-select=all |
 | `date` | font-size={primitives.font.size.xs}; foreground={semantics.color.text.muted} |
@@ -658,16 +712,16 @@
 
 | 名称 | 属性 |
 |---|---|
-| `body` | font-family={primitives.font.family.sans}; font-size={primitives.font.size.base}; font-weight={primitives.font.weight.regular}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.normal} |
-| `body-sm` | font-size={primitives.font.size.sm}; font-weight={primitives.font.weight.regular}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.normal} |
-| `button` | font-size={primitives.font.size.sm}; font-weight={primitives.font.weight.medium}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.snug} |
-| `caption` | font-size={primitives.font.size.xs}; font-weight={primitives.font.weight.regular}; letter-spacing={primitives.font.tracking.wide}; line-height={primitives.font.leading.normal} |
-| `code` | font-family={primitives.font.family.mono}; font-size={primitives.font.size.sm}; font-weight={primitives.font.weight.regular}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.normal} |
-| `display` | font-size={primitives.font.size.4xl}; font-weight={primitives.font.weight.bold}; letter-spacing={primitives.font.tracking.tight}; line-height={primitives.font.leading.tight} |
-| `heading-1` | font-size={primitives.font.size.3xl}; font-weight={primitives.font.weight.semibold}; letter-spacing={primitives.font.tracking.tight}; line-height={primitives.font.leading.tight} |
-| `heading-2` | font-size={primitives.font.size.2xl}; font-weight={primitives.font.weight.semibold}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.snug} |
-| `heading-3` | font-size={primitives.font.size.xl}; font-weight={primitives.font.weight.semibold}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.snug} |
-| `label` | font-size={primitives.font.size.sm}; font-weight={primitives.font.weight.medium}; letter-spacing={primitives.font.tracking.normal}; line-height={primitives.font.leading.snug} |
+| `body` | font-family={semantics.text.family.sans}; font-size={semantics.text.size.body}; font-weight={semantics.text.weight.regular}; letter-spacing={semantics.text.tracking.normal}; line-height={semantics.text.leading.body} |
+| `body-sm` | font-size={semantics.text.size.control}; font-weight={semantics.text.weight.regular}; letter-spacing={semantics.text.tracking.normal}; line-height={semantics.text.leading.body} |
+| `button` | font-size={semantics.text.size.control}; font-weight={semantics.text.weight.emphasis}; letter-spacing={semantics.text.tracking.normal}; line-height={semantics.text.leading.heading} |
+| `caption` | font-size={semantics.text.size.caption}; font-weight={semantics.text.weight.regular}; letter-spacing={semantics.text.tracking.wide}; line-height={semantics.text.leading.body} |
+| `code` | font-family={semantics.text.family.mono}; font-size={semantics.text.size.control}; font-weight={semantics.text.weight.regular}; letter-spacing={semantics.text.tracking.normal}; line-height={semantics.text.leading.body} |
+| `display` | font-size={semantics.text.size.display}; font-weight={semantics.text.weight.strong}; letter-spacing={semantics.text.tracking.tight}; line-height={semantics.text.leading.heading} |
+| `heading-1` | font-size={semantics.text.size.heading-1}; font-weight={semantics.text.weight.strong}; letter-spacing={semantics.text.tracking.tight}; line-height={semantics.text.leading.heading} |
+| `heading-2` | font-size={semantics.text.size.heading-2}; font-weight={semantics.text.weight.strong}; letter-spacing={semantics.text.tracking.normal}; line-height={semantics.text.leading.heading} |
+| `heading-3` | font-size={semantics.text.size.heading-3}; font-weight={semantics.text.weight.strong}; letter-spacing={semantics.text.tracking.normal}; line-height={semantics.text.leading.heading} |
+| `label` | font-size={semantics.text.size.control}; font-weight={semantics.text.weight.emphasis}; letter-spacing={semantics.text.tracking.normal}; line-height={semantics.text.leading.heading} |
 
 ## 10. 无障碍
 

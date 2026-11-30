@@ -1,8 +1,8 @@
 // Package styles 解析并校验 contracts/_meta/_styles.yaml。
 //
-// 该文件是前端样式的唯一真相源：primitives/brands -> semantics -> themes -> recipe。
-// 引用边界：primitives.color 只能被 semantics.color 引用；非颜色 primitives 可被 semantics 与配方引用；
-// widgets/fields/a11y 只能引用 semantics 或非颜色 primitives。
+// 该文件是前端样式的唯一真相源：primitives/brands -> semantics -> recipe；themes 只做解析上下文。
+// 引用边界：primitives 可被 semantics 与契约内部配方引用；外部只能引用 semantics；
+// commons/widgets/a11y 是契约内部层，可引用 semantics/primitives/brands；外部只能引用 semantics；themes 不参与路径引用。
 // 本包只负责与具体校验器无关的解析、引用解析、主题/换色覆盖与颜色计算；
 // checker 负责把问题映射成契约规则 ID 并补齐跨契约覆盖率检查。
 package styles
@@ -25,8 +25,8 @@ import (
 const (
 	SectionWidgets  = "widgets"
 	SectionTexts    = "semantics.typography"
-	SectionControls = "fields.controls"
-	SectionRenders  = "fields.renders"
+	SectionControls = "commons.controls"
+	SectionRenders  = "commons.renders"
 )
 
 // Sections 返回所有可引用的样式区域。
@@ -48,8 +48,8 @@ func SplitRecipeID(id string) (section, name string, ok bool) {
 	return "", "", false
 }
 
-// Fields 是字段级通用配方区：输入控件与字段展示。
-type Fields struct {
+// Commons 是字段级通用配方区：输入控件与字段展示。
+type Commons struct {
 	Description string         `yaml:"$description"`
 	Controls    map[string]any `yaml:"controls"`
 	Renders     map[string]any `yaml:"renders"`
@@ -66,7 +66,7 @@ type Doc struct {
 	Themes     map[string]any `yaml:"themes"`
 	Vocabulary Vocabulary     `yaml:"vocabularies"`
 	Widgets    map[string]any `yaml:"widgets"`
-	Fields     Fields         `yaml:"fields"`
+	Commons    Commons        `yaml:"commons"`
 	Typography map[string]any `yaml:"-"`
 	A11y       map[string]any `yaml:"a11y"`
 	// 以下顺序字段保留 YAML 书写顺序；map 本身不保留顺序。
@@ -206,8 +206,8 @@ func Load(path string) (*Doc, error) {
 		doc.WidgetGroupOrder = sectionOrderFromNode(&root, "widgets")
 		doc.WidgetOrder = widgetOrderFromNode(&root)
 		doc.TextOrder = mappingKeys(sectionNodeAt(&root, "semantics", "typography"))
-		doc.ControlOrder = mappingKeys(sectionNodeAt(&root, "fields", "controls"))
-		doc.RenderOrder = mappingKeys(sectionNodeAt(&root, "fields", "renders"))
+		doc.ControlOrder = mappingKeys(sectionNodeAt(&root, "commons", "controls"))
+		doc.RenderOrder = mappingKeys(sectionNodeAt(&root, "commons", "renders"))
 	}
 	return &doc, nil
 }
@@ -831,10 +831,10 @@ func (m *Model) BrandDerived(path string) bool {
 func (m *Model) BreakpointOrder() []string {
 	out := make([]string, 0)
 	for path := range m.Values {
-		if !strings.HasPrefix(path, "primitives.breakpoint.") {
+		if !strings.HasPrefix(path, "semantics.breakpoint.") {
 			continue
 		}
-		name := strings.TrimPrefix(path, "primitives.breakpoint.")
+		name := strings.TrimPrefix(path, "semantics.breakpoint.")
 		if strings.Contains(name, ".") {
 			continue
 		}
@@ -847,7 +847,7 @@ func (m *Model) BreakpointOrder() []string {
 }
 
 func (m *Model) breakpointPx(name string) float64 {
-	resolved, err := m.Resolve("primitives.breakpoint."+name, "")
+	resolved, err := m.Resolve("semantics.breakpoint."+name, "")
 	if err != nil {
 		return 0
 	}
@@ -999,7 +999,7 @@ func asMap(v any) (map[string]any, bool) {
 }
 
 // CSSVar 把路径映射为 Tailwind v4 主题变量名。
-// 对外契约是 semantics/widgets/fields：semantics 使用友好变量名；
+// 对外契约是 semantics/widgets/commons：semantics 使用友好变量名；
 // primitives 与 brand 是内部层，变量名带层前缀，外部实现与 lint 禁止引用。
 func CSSVar(path string) string {
 	if strings.HasPrefix(path, "primitives.") {
@@ -1015,6 +1015,27 @@ func CSSVar(path string) string {
 		{"color.", "--color-"},
 		{"radius.", "--radius-"},
 		{"space.", "--spacing-"},
+		{"text.family.", "--font-"},
+		{"text.size.", "--text-"},
+		{"text.weight.", "--font-weight-"},
+		{"text.leading.", "--leading-"},
+		{"text.tracking.", "--tracking-"},
+		{"text.measure.", "--measure-"},
+		{"control.height.", "--control-height-"},
+		{"container.", "--container-"},
+		{"select.", "--select-"},
+		{"textarea.", "--textarea-"},
+		{"icon.", "--icon-"},
+		{"avatar.", "--avatar-"},
+		{"row.", "--row-"},
+		{"chart.", "--chart-"},
+		{"skeleton.", "--skeleton-"},
+		{"layout.", "--layout-"},
+		{"target.", "--target-"},
+		{"switch.", "--switch-"},
+		{"layer.", "--z-"},
+		{"elevation.", "--shadow-"},
+		{"grid.", "--grid-"},
 		{"font.family.", "--font-"},
 		{"font.size.", "--text-"},
 		{"font.weight.", "--font-weight-"},
@@ -1027,6 +1048,10 @@ func CSSVar(path string) string {
 		{"shadow.", "--shadow-"},
 		{"motion.duration.", "--duration-"},
 		{"motion.easing.", "--ease-"},
+		{"motion.transition.", "--motion-transition-"},
+		{"motion.feedback.", "--motion-feedback-"},
+		{"motion.reduced.", "--motion-reduced-"},
+		{"motion.animation.", "--motion-animation-"},
 		{"breakpoint.", "--breakpoint-"},
 		{"z.", "--z-"},
 		{"opacity.", "--opacity-"},

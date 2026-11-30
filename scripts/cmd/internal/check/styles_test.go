@@ -1,8 +1,10 @@
 package check
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -53,42 +55,42 @@ func TestStyleRegistryCoversCommonControls(t *testing.T) {
 		Semantics struct {
 			Typography map[string]any `yaml:"typography"`
 		} `yaml:"semantics"`
-		Fields struct {
+		Commons struct {
 			Controls map[string]any `yaml:"controls"`
 			Renders  map[string]any `yaml:"renders"`
-		} `yaml:"fields"`
+		} `yaml:"commons"`
 	}
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"input", "textarea", "select", "combobox", "color", "otp", "checkbox", "radio", "slider", "rate", "transfer", "upload"} {
-		if _, ok := doc.Fields.Controls[name]; !ok {
-			t.Errorf("fields.controls.%s is missing", name)
+		if _, ok := doc.Commons.Controls[name]; !ok {
+			t.Errorf("commons.controls.%s is missing", name)
 		}
 	}
 	applies := map[string]string{}
 	for _, name := range []string{"input", "textarea", "select", "combobox", "color", "otp", "checkbox", "radio", "slider", "rate", "transfer", "upload"} {
-		node, ok := doc.Fields.Controls[name].(map[string]any)
+		node, ok := doc.Commons.Controls[name].(map[string]any)
 		if !ok {
-			t.Fatalf("fields.controls.%s is not a mapping", name)
+			t.Fatalf("commons.controls.%s is not a mapping", name)
 		}
 		for _, item := range node["applies_to"].([]any) {
-			applies[item.(string)] = "fields.controls." + name
+			applies[item.(string)] = "commons.controls." + name
 		}
 	}
 	want := map[string]string{
-		"cascader":       "fields.controls.select",
-		"tree-select":    "fields.controls.select",
-		"combobox":       "fields.controls.combobox",
-		"autocomplete":   "fields.controls.combobox",
-		"color":          "fields.controls.color",
-		"otp":            "fields.controls.otp",
-		"checkbox-group": "fields.controls.checkbox",
-		"radio-group":    "fields.controls.radio",
-		"slider":         "fields.controls.slider",
-		"rate":           "fields.controls.rate",
-		"transfer":       "fields.controls.transfer",
-		"upload":         "fields.controls.upload",
+		"cascader":       "commons.controls.select",
+		"tree-select":    "commons.controls.select",
+		"combobox":       "commons.controls.combobox",
+		"autocomplete":   "commons.controls.combobox",
+		"color":          "commons.controls.color",
+		"otp":            "commons.controls.otp",
+		"checkbox-group": "commons.controls.checkbox",
+		"radio-group":    "commons.controls.radio",
+		"slider":         "commons.controls.slider",
+		"rate":           "commons.controls.rate",
+		"transfer":       "commons.controls.transfer",
+		"upload":         "commons.controls.upload",
 	}
 	for widget, control := range want {
 		if applies[widget] != control {
@@ -96,14 +98,64 @@ func TestStyleRegistryCoversCommonControls(t *testing.T) {
 		}
 	}
 	for _, name := range []string{"text", "badge", "code", "heading", "relative_time", "link", "date", "boolean", "image"} {
-		if _, ok := doc.Fields.Renders[name]; !ok {
-			t.Errorf("fields.renders.%s is missing", name)
+		if _, ok := doc.Commons.Renders[name]; !ok {
+			t.Errorf("commons.renders.%s is missing", name)
 		}
 	}
 	for _, name := range []string{"display", "heading-1", "body", "body-sm", "label", "caption", "code", "button"} {
 		if _, ok := doc.Semantics.Typography[name]; !ok {
 			t.Errorf("semantics.typography.%s is missing", name)
 		}
+	}
+}
+
+func TestStyleRecipesOnlyReferenceInternalLayers(t *testing.T) {
+	if styleInternalRef("themes.light") {
+		t.Fatal("themes must not be a recipe reference layer")
+	}
+	b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts/_meta/_styles.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Widgets map[string]any `yaml:"widgets"`
+		Commons struct {
+			Controls map[string]any `yaml:"controls"`
+			Renders  map[string]any `yaml:"renders"`
+		} `yaml:"commons"`
+		A11y map[string]any `yaml:"a11y"`
+	}
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	refRe := regexp.MustCompile(`^\{([a-z0-9_.-]+)\}$`)
+	var walk func(path string, node any)
+	walk = func(path string, node any) {
+		switch value := node.(type) {
+		case string:
+			match := refRe.FindStringSubmatch(value)
+			if match == nil {
+				return
+			}
+			if !styleInternalRef(match[1]) {
+				t.Errorf("%s: recipe reference %q must be a contract-internal layer", path, match[1])
+			}
+		case map[string]any:
+			for key, child := range value {
+				walk(path+"."+key, child)
+			}
+		case []any:
+			for i, child := range value {
+				walk(fmt.Sprintf("%s[%d]", path, i), child)
+			}
+		}
+	}
+	for section, node := range map[string]any{
+		"widgets": doc.Widgets,
+		"commons": doc.Commons,
+		"a11y":    doc.A11y,
+	} {
+		walk(section, node)
 	}
 }
 
@@ -135,14 +187,14 @@ func TestCheckStylesUnknownTokenAlias(t *testing.T) {
 	}
 }
 
-func TestCheckStylesRecipeRejectsColorPrimitiveReference(t *testing.T) {
+func TestCheckStylesRecipeAllowsInternalPrimitiveReference(t *testing.T) {
 	root, body := styleTestRoot(t)
 	old := "        min-height: \"{primitives.size.full}\"\n        background: \"{semantics.color.surface.canvas}\""
 	newBody := "        min-height: \"{primitives.size.full}\"\n        background: \"{primitives.color.neutral.50}\""
 	mutateStyles(t, root, body, old, newBody)
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-ref]") || !strings.Contains(errs, "color property must reference semantics.color.*") {
-		t.Fatalf("color primitive recipe reference not reported:\n%s", errs)
+	if strings.Contains(errs, "[style-ref]") {
+		t.Fatalf("internal primitive recipe reference must be allowed:\n%s", errs)
 	}
 }
 
@@ -157,9 +209,9 @@ func TestCheckStylesPrimitivesRejectAlias(t *testing.T) {
 
 func TestStyleTypographyRejectsNonFontScale(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `      font-size: "{primitives.font.size.4xl}"`, `      font-size: "{primitives.space.4}"`)
+	mutateStyles(t, root, body, `      font-size: "{semantics.text.size.display}"`, `      font-size: "{primitives.space.4}"`)
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-semantics]") || !strings.Contains(errs, "typography values must reference primitives.font.*") {
+	if !strings.Contains(errs, "[style-semantics]") || !strings.Contains(errs, "typography values must reference semantics.text.* or primitives.font.*") {
 		t.Fatalf("typography foreign scale not reported:\n%s", errs)
 	}
 }
@@ -263,7 +315,7 @@ func TestCheckStylesContrastGate(t *testing.T) {
 
 func TestCheckStylesTargetSizeGate(t *testing.T) {
 	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `target_size: "{primitives.size.target.min}"`, `target_size: "{primitives.space.1}"`)
+	mutateStyles(t, root, body, `target_size: "{primitives.size.target.min}"`, `target_size: "{semantics.space.card}"`)
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-a11y]") || !strings.Contains(errs, "24px") {
 		t.Fatalf("target size failure not reported:\n%s", errs)
@@ -414,11 +466,11 @@ func TestStyleCoverageRejectsDuplicateStyleRef(t *testing.T) {
 
 func TestStyleCoverageRejectsDuplicateControlRef(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	old := "        styles:\n          recipe: widgets.form\n          texts: [ semantics.typography.label, semantics.typography.body-sm ]\n          field:\n            controls: [ fields.controls.input, fields.controls.textarea, fields.controls.select, fields.controls.combobox, fields.controls.color, fields.controls.otp, fields.controls.checkbox, fields.controls.radio, fields.controls.slider, fields.controls.rate, fields.controls.transfer, fields.controls.upload ]\n"
-	newBody := "        styles:\n          recipe: widgets.form\n          texts: [ semantics.typography.label, semantics.typography.body-sm ]\n          field:\n            controls: [ fields.controls.input, fields.controls.input, fields.controls.select, fields.controls.combobox, fields.controls.color, fields.controls.otp, fields.controls.checkbox, fields.controls.radio, fields.controls.slider, fields.controls.rate, fields.controls.transfer, fields.controls.upload ]\n"
+	old := "        styles:\n          recipe: widgets.form\n          texts: [ semantics.typography.label, semantics.typography.body-sm ]\n          field:\n            controls: [ commons.controls.input, commons.controls.textarea, commons.controls.select, commons.controls.combobox, commons.controls.color, commons.controls.otp, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]\n"
+	newBody := "        styles:\n          recipe: widgets.form\n          texts: [ semantics.typography.label, semantics.typography.body-sm ]\n          field:\n            controls: [ commons.controls.input, commons.controls.input, commons.controls.select, commons.controls.combobox, commons.controls.color, commons.controls.otp, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]\n"
 	mutateWidgetStyles(t, root, old, newBody)
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "duplicates fields.controls \"fields.controls.input\"") {
+	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "duplicates commons.controls \"commons.controls.input\"") {
 		t.Fatalf("duplicate control ref not reported:\n%s", errs)
 	}
 }

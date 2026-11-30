@@ -203,20 +203,20 @@ func TestThemeJSONSections(t *testing.T) {
 	if _, ok := typography["$description"]; ok {
 		t.Error("typography.$description leaked into design-system.json")
 	}
-	fields, ok := payload["fields"].(map[string]any)
+	commons, ok := payload["commons"].(map[string]any)
 	if !ok {
-		t.Fatal("design-system.json is missing fields")
+		t.Fatal("design-system.json is missing commons")
 	}
 	for section, name := range map[string]string{
 		"controls": "input", "renders": "badge",
 	} {
-		items, ok := fields[section].(map[string]any)
+		items, ok := commons[section].(map[string]any)
 		if !ok || items[name] == nil {
-			t.Errorf("fields.%s.%s is missing", section, name)
+			t.Errorf("commons.%s.%s is missing", section, name)
 			continue
 		}
 		if _, ok := items["$description"]; ok {
-			t.Errorf("fields.%s.$description leaked into design-system.json", section)
+			t.Errorf("commons.%s.$description leaked into design-system.json", section)
 		}
 	}
 	internal, ok := payload["$internal"].(map[string]any)
@@ -272,7 +272,7 @@ func TestThemeJSONSections(t *testing.T) {
 		t.Fatal("design-system.json is missing $meta.reference_layers")
 	}
 	public, _ := layers["public"].([]any)
-	if len(public) != 4 || public[0] != "semantics" || public[1] != "typography" || public[2] != "widgets" || public[3] != "fields" {
+	if len(public) != 4 || public[0] != "semantics" || public[1] != "typography" || public[2] != "widgets" || public[3] != "commons" {
 		t.Errorf("public reference layers = %v", layers["public"])
 	}
 	if context, _ := layers["context"].([]any); len(context) != 1 || context[0] != "themes" {
@@ -292,10 +292,10 @@ func TestThemeJSONSections(t *testing.T) {
 		t.Errorf("semantics color brand roles are missing")
 	}
 	mapping, ok := payload["field_mapping"].(map[string]any)
-	if !ok || mapping["text"] != "fields.controls.input" {
+	if !ok || mapping["text"] != "commons.controls.input" {
 		t.Errorf("field_mapping[text] = %v", mapping["text"])
 	}
-	for _, old := range []string{"tokens", "recipes", "text_styles", "field_renders", "field_controls", "field_styles", "commons"} {
+	for _, old := range []string{"tokens", "recipes", "text_styles", "field_renders", "field_controls", "field_styles", "fields"} {
 		if _, ok := payload[old]; ok {
 			t.Errorf("legacy top-level key %q leaked into design-system.json", old)
 		}

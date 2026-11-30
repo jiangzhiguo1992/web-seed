@@ -9,16 +9,16 @@
   .ui-dialog-overlay {
     position: fixed;
     inset: 0;
-    z-index: var(--primitive-z-overlay);
+    z-index: var(--z-overlay);
     background-color: var(--color-overlay-scrim);
-    animation: ui-dialog-fade-in var(--primitive-motion-duration-base) var(--primitive-motion-easing-standard);
+    animation: ui-dialog-fade-in var(--motion-feedback-duration) var(--motion-transition-easing);
   }
 
   .ui-dialog {
     position: fixed;
     top: 50%;
     left: 50%;
-    z-index: var(--primitive-z-modal);
+    z-index: var(--z-modal);
     max-height: 85vh;
     overflow-y: auto;
     transform: translate(-50%, -50%);
@@ -26,19 +26,19 @@
 
   .ui-dialog-close {
     position: absolute;
-    top: var(--primitive-space-3);
-    right: var(--primitive-space-3);
+    top: var(--spacing-inset);
+    right: var(--spacing-inset);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: var(--primitive-size-control-sm);
-    min-height: var(--primitive-size-control-sm);
+    min-width: var(--control-height-sm);
+    min-height: var(--control-height-sm);
     border: 0;
-    border-radius: var(--primitive-radius-sm);
+    border-radius: var(--radius-item);
     background: transparent;
     color: var(--color-text-muted);
     cursor: pointer;
-    font-size: var(--primitive-font-size-xl);
+    font-size: var(--text-icon-lg);
     line-height: 1;
   }
 
@@ -48,8 +48,8 @@
   }
 
   .ui-dialog-close:focus-visible {
-    outline: var(--primitive-focus-width) solid var(--color-focus-ring);
-    outline-offset: var(--primitive-focus-offset);
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
   }
 
   @keyframes ui-dialog-fade-in {
@@ -72,34 +72,34 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--primitive-space-2);
+    gap: var(--spacing-inline);
   }
 
   .ui-select-icon {
     color: var(--color-text-muted);
-    font-size: var(--primitive-font-size-xs);
+    font-size: var(--text-caption);
     line-height: 1;
   }
 
   .ui-select-content {
-    z-index: var(--primitive-z-popover);
-    min-width: var(--primitive-size-select-min-width);
-    max-height: var(--primitive-size-select-max-height);
+    z-index: var(--z-popover);
+    min-width: var(--select-min-width);
+    max-height: var(--select-max-height);
     overflow: auto;
-    padding: var(--primitive-space-1);
-    border: var(--primitive-border-width-1) solid var(--color-border-default);
+    padding: var(--spacing-tight);
+    border: var(--border-width-default) solid var(--color-border-default);
     border-radius: var(--radius-input);
     background: var(--color-surface-overlay);
     color: var(--color-text-default);
-    box-shadow: var(--primitive-shadow-lg);
+    box-shadow: var(--shadow-overlay);
   }
 
   .ui-select-item {
     display: flex;
     align-items: center;
-    padding: var(--primitive-space-2) var(--primitive-space-3);
-    border-radius: var(--primitive-radius-sm);
-    font-size: var(--primitive-font-size-sm);
+    padding: var(--spacing-inline) var(--spacing-inset);
+    border-radius: var(--radius-item);
+    font-size: var(--text-control);
     cursor: pointer;
     outline: none;
     user-select: none;
@@ -117,31 +117,31 @@
 
   /* Tabs：触发条与面板是组合组件，不进入页面 widget 注册表。 */
   .ui-tabs-panel {
-    padding-top: var(--primitive-space-4);
+    padding-top: var(--spacing-card);
   }
 
   .ui-table tbody tr[data-active="true"] {
-    outline: var(--primitive-focus-width) solid var(--color-focus-ring);
-    outline-offset: calc(-1 * var(--primitive-focus-offset));
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: calc(-1 * var(--focus-offset));
   }
 
   /* Toast：轻提示视口与关闭按钮；主体 recipe 来自 widgets.feedback.toast。 */
   .ui-toast-viewport {
     position: fixed;
-    right: var(--primitive-space-4);
-    bottom: var(--primitive-space-4);
-    z-index: var(--primitive-z-toast);
+    right: var(--spacing-card);
+    bottom: var(--spacing-card);
+    z-index: var(--z-toast);
     display: flex;
     flex-direction: column;
-    gap: var(--primitive-space-2);
-    max-width: var(--primitive-size-container-toast);
+    gap: var(--spacing-inline);
+    max-width: var(--container-toast);
   }
 
   .ui-toast {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--primitive-space-3);
+    gap: var(--spacing-inset);
   }
 
   .ui-toast-close {
@@ -149,11 +149,11 @@
     align-items: center;
     justify-content: center;
     border: 0;
-    border-radius: var(--primitive-radius-sm);
+    border-radius: var(--radius-item);
     background: transparent;
     color: var(--color-text-muted);
     cursor: pointer;
-    font-size: var(--primitive-font-size-lg);
+    font-size: var(--text-icon);
     line-height: 1;
   }
 
@@ -162,8 +162,8 @@
   }
 
   .ui-toast-close:focus-visible {
-    outline: var(--primitive-focus-width) solid var(--color-focus-ring);
-    outline-offset: var(--primitive-focus-offset);
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
   }
 
   /* CommandPalette：居中面板；视觉来自 widgets.navigation.command_palette。 */
@@ -186,16 +186,16 @@
   /* Switch：滑块。 */
   .ui-switch-thumb {
     display: block;
-    width: var(--primitive-size-switch-thumb);
-    height: var(--primitive-size-switch-thumb);
-    border-radius: var(--primitive-radius-full);
+    width: var(--switch-thumb);
+    height: var(--switch-thumb);
+    border-radius: var(--radius-pill);
     background: var(--color-surface-default);
-    box-shadow: var(--primitive-shadow-sm);
-    transition: transform var(--primitive-motion-duration-fast) var(--primitive-motion-easing-standard);
+    box-shadow: var(--shadow-card);
+    transition: transform var(--motion-transition-duration) var(--motion-transition-easing);
   }
 
   .ui-switch[data-state="checked"] .ui-switch-thumb {
-    transform: translateX(var(--primitive-size-switch-travel));
+    transform: translateX(var(--switch-travel));
   }
 
   /* Progress：填充条。 */
@@ -204,7 +204,7 @@
     height: 100%;
     border-radius: inherit;
     background: currentColor;
-    transition: width var(--primitive-motion-duration-fast) var(--primitive-motion-easing-standard);
+    transition: width var(--motion-transition-duration) var(--motion-transition-easing);
   }
 
   /* Drawer：贴边定位；视觉来自 widgets.feedback.drawer。 */
@@ -241,11 +241,11 @@
   }
 
   .ui-table--list tr {
-    margin-bottom: var(--primitive-space-2);
+    margin-bottom: var(--spacing-inline);
     padding: var(--spacing-card);
-    border: var(--primitive-border-width-1) solid var(--color-border-default);
+    border: var(--border-width-default) solid var(--color-border-default);
     border-radius: var(--radius-card);
-    box-shadow: var(--primitive-shadow-sm);
+    box-shadow: var(--shadow-card);
   }
 
   .ui-table--list td {
@@ -257,11 +257,11 @@
     content: attr(data-label);
     display: block;
     color: var(--color-text-muted);
-    font-size: var(--primitive-font-size-xs);
+    font-size: var(--text-caption);
   }
 
   .ui-table--list td + td {
-    margin-top: var(--primitive-space-1);
+    margin-top: var(--spacing-tight);
   }
 
   /* Chart：画布铺满 recipe 高度；数据表回退由组件渲染为 sr-only。 */

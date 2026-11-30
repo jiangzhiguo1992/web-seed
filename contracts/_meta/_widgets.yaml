@@ -2,7 +2,7 @@
 # 颜色、字体、间距等全局样式只在 _meta/_styles.yaml 与 variants 中表达；页面不得声明样式。
 # 本文件回答“能放什么、怎么绑定”，_styles 回答“长什么样”：两边通过 styles.recipe 与 variants 双向对账；
 # 不合并，避免页面契约读取视觉值，也避免 _widgets 同时承担注册表与样式源两种职责。
-# 引用边界：本文件与页面契约只引用 widgets / semantics.typography / fields；不得引用 primitives、brands 或 themes。
+# 引用边界：本文件与页面契约只引用 widgets / semantics.typography / commons；不得引用 primitives、brands 或 themes。
 #
 # 分组以 groups 的顺序为准，widget 不再单独写 category。
 # 页面模板是页面级组合约束，登记在 templates，由 feature.pages.template 引用。
@@ -12,10 +12,10 @@
 #   variant    同一 widget 的视觉或语义替代；不改变槽位与数据契约（如 section.card、
 #              flex.row、table.list、table.tree、date_picker.calendar）。
 #   field      标量/复合输入控件；由 feature.pages 的 ui.fields[].widget 枚举表达，
-#              视觉配方在 _styles.fields.controls.*（如 radio/checkbox/select/slider/rate/
+#              视觉配方在 _styles.commons.controls.*（如 radio/checkbox/select/slider/rate/
 #              cascader/tree-select/transfer/upload），不在这里重复注册。
 #   render     标量展示模式；由 ui.fields[].render 表达（如 badge/code/image），
-#              视觉配方在 _styles.fields.renders.*，不在这里重复注册。
+#              视觉配方在 _styles.commons.renders.*，不在这里重复注册。
 #
 # 常见同义词的落点（避免把变体误当成缺失 widget）：
 #   Card=section.card / detail.card    Tag=badge        List=table.list
@@ -39,8 +39,8 @@
 #     recipe       组件配方 ID；必须是 widgets.<name>，variant 集合与 recipe 双向对账。
 #     texts        可使用的文本样式 ID；必须是 semantics.typography.*；空表示不使用文本样式。
 #     field        字段能力；以下两项均可省略。
-#       controls   可使用的输入控件配方 ID；必须是 fields.controls.*；空表示不使用输入控件。
-#       renders    可使用的字段渲染 ID；必须是 fields.renders.*；空表示不使用字段渲染。
+#       controls   可使用的输入控件配方 ID；必须是 commons.controls.*；空表示不使用输入控件。
+#       renders    可使用的字段渲染 ID；必须是 commons.renders.*；空表示不使用字段渲染。
 #   slots       可放置子 widget 的具名槽位；空 [ ] 表示叶子节点。
 #     name        槽位名；页面 ui.widgets[].slot 引用。
 #     description 该槽位应放什么。
@@ -424,7 +424,7 @@ groups:
           recipe: widgets.form
           texts: [ semantics.typography.label, semantics.typography.body-sm ]
           field:
-            controls: [ fields.controls.input, fields.controls.textarea, fields.controls.select, fields.controls.combobox, fields.controls.color, fields.controls.otp, fields.controls.checkbox, fields.controls.radio, fields.controls.slider, fields.controls.rate, fields.controls.transfer, fields.controls.upload ]
+            controls: [ commons.controls.input, commons.controls.textarea, commons.controls.select, commons.controls.combobox, commons.controls.color, commons.controls.otp, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]
         events:
           - { name: submit, description: "表单提交时触发；绑定页面动作" }
         variants:
@@ -442,8 +442,8 @@ groups:
           recipe: widgets.field
           texts: [ semantics.typography.label, semantics.typography.body-sm, semantics.typography.code ]
           field:
-            controls: [ fields.controls.input, fields.controls.textarea, fields.controls.select, fields.controls.combobox, fields.controls.color, fields.controls.otp, fields.controls.checkbox, fields.controls.radio, fields.controls.slider, fields.controls.rate, fields.controls.transfer, fields.controls.upload ]
-            renders: [ fields.renders.text, fields.renders.badge, fields.renders.code, fields.renders.heading, fields.renders.relative_time, fields.renders.link, fields.renders.date, fields.renders.boolean, fields.renders.image ]
+            controls: [ commons.controls.input, commons.controls.textarea, commons.controls.select, commons.controls.combobox, commons.controls.color, commons.controls.otp, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]
+            renders: [ commons.renders.text, commons.renders.badge, commons.renders.code, commons.renders.heading, commons.renders.relative_time, commons.renders.link, commons.renders.date, commons.renders.boolean, commons.renders.image ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -505,7 +505,7 @@ groups:
           recipe: widgets.table
           texts: [ semantics.typography.body-sm, semantics.typography.caption ]
           field:
-            renders: [ fields.renders.text, fields.renders.badge, fields.renders.code, fields.renders.heading, fields.renders.relative_time, fields.renders.link, fields.renders.date, fields.renders.boolean, fields.renders.image ]
+            renders: [ commons.renders.text, commons.renders.badge, commons.renders.code, commons.renders.heading, commons.renders.relative_time, commons.renders.link, commons.renders.date, commons.renders.boolean, commons.renders.image ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }
@@ -538,7 +538,7 @@ groups:
           recipe: widgets.detail
           texts: [ semantics.typography.heading-3, semantics.typography.body-sm ]
           field:
-            renders: [ fields.renders.text, fields.renders.badge, fields.renders.code, fields.renders.heading, fields.renders.relative_time, fields.renders.link, fields.renders.date, fields.renders.boolean, fields.renders.image ]
+            renders: [ commons.renders.text, commons.renders.badge, commons.renders.code, commons.renders.heading, commons.renders.relative_time, commons.renders.link, commons.renders.date, commons.renders.boolean, commons.renders.image ]
         events: [ ]
         variants:
           - { name: default, description: "默认样式；无额外语义修饰" }

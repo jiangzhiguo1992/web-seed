@@ -1,83 +1,14 @@
-# 样式契约：内部原始值（primitives）→ 语义角色（semantics）→ 字段/组件配方（fields/widgets）→ 外部。
+# 样式契约：内部原始值（primitives）→ 语义角色（semantics）→ 字段/组件配方（commons/widgets）→ 外部。
 #
 # 引用关系（checker 强制）：
-#   primitives.color ─┬─→ semantics.color ─────────────┐
-#   brands ───────────┘                                ├─→ fields / widgets / a11y ─→ 外部
-#   primitives.<scale> ─→ semantics.typography/space/radius ─┘
+#   primitives.color / brands ─→ semantics.color ─┐
+#   primitives.<scale> ───────→ semantics.* ──────┼─→ commons / widgets / a11y ─→ 外部
 #   themes 是 semantics.color 的解析上下文。
 #
-#   定义期：primitives/brands → semantics；semantics/primitives → fields/widgets/a11y。
+#   定义期：primitives/brands → semantics；primitives/semantics → commons/widgets/a11y。
 #   解析期：semantics.color + themes + data-brand → 每个主题×品牌的最终颜色。
-#   消费期：semantics.* → fields/widgets/a11y → 生成物；primitives 与 themes 不直接进入外部。
-#
-# - primitives 是内部原始值层：color 只允许 semantics.color 引用；非颜色尺度允许 semantics 角色
-#   与 fields/widgets/a11y 配方引用；外部实现不得直接引用。
-# - semantics 是唯一语义角色层：color 引用 primitives.color/brand；space/radius 引用 primitives；
-#   typography 是复合排版角色（font-family/font-size/line-height/font-weight/letter-spacing）。
-# - fields 是字段级通用配方（controls/renders）；widgets 是组件级配方；两者都引用 semantics、
-#   非颜色 primitives 与 vocabularies 声明的关键字；颜色属性只能引用 semantics.color.*。
-# - themes 不是值层；默认主题给出固定颜色基线，其他主题只覆盖固定 semantics.color.*，
-#   品牌角色由 themes.<name>.brand_stops 换档。
-# - 色值只允许出现在 primitives.color 与 brands.*；尺度只允许出现在 primitives 的非颜色组；
-#   其余层只写别名。
-# - 页面契约不写样式；页面只选 _widgets.yaml 的 widget 与 variant。
-# - widgets 的分组与成员必须与 _widgets.yaml 的 groups 一一对应；variant 集合双向对账。
-# - 组件内部结构用 widgets.<group>.<name>.parts 表达；selector 默认相对 base。
-#   Reka UI 的 portal 部件必须把 base 类放在 portal 根上，或等实现引入显式 portaled 部件作用域。
-# - 生成物：apps/web/packages/design-system/{theme.css,design-system.json}、
-#   docs/contracts/generated/{styles.md,style-preview.html}。
-# - primitives 兼容 DTCG 的 $type / $value / $description；
-#   semantics.typography 是复合配方，使用扁平文本属性，不是单值 token。
-# - 本文件是全量词汇表，也是唯一样式值源；生成物全量输出，不再维护采用清单。
-# - 每个 widget 通过 _widgets.yaml 的 styles 字段引用 widgets / semantics.typography / fields 的完整 ID。
-#
-# ── 字段导航 ─────────────────────────────────────────────────────────────
-#
-# primitives —— 内部原始值层；色值与尺度唯一字面量来源，外部不得直接引用。
-#   color            技术色板；固定语义色的取值来源。
-#     neutral        中性灰阶 0-950；表面、文字、边框。
-#     green/amber/red/sky  成功/警告/危险/信息色阶。
-#     chart          数据可视化固定色；图表系列 4-8。
-#     transparent    全透明；ghost 按钮等无背景场景。
-#     scrim          带 alpha 的遮罩；对话框、抽屉的背景遮罩。
-#   font             字体族与排版尺度（family/size/weight/leading/tracking）。
-#   space            间距尺度；padding、gap、margin、堆叠间隔。
-#   size             控件、容器、正文测量宽度、图表高度与骨架尺寸。
-#   radius           圆角尺度。
-#   ratio            宽高比；媒体、轮播与图片占位。
-#   border           边框宽度与线型。
-#   shadow           高度层级；卡片、弹层、对话框。
-#   motion           动效时长与缓动；必须支持 reduced-motion 降级。
-#   breakpoint       响应式断点；sm/md/lg/xl/2xl。
-#   z                层级；base/dropdown/sticky/overlay/modal/popover/toast/tooltip。
-#   opacity          透明度；disabled/muted/overlay/ghost/loading。
-#   focus            焦点环尺寸；width 与 offset。
-#
-# semantics —— 语义角色层。
-#   color            语义颜色角色；固定角色引用 primitives.color.*，品牌角色引用 brand.<槽位>.*。
-#   typography       跨组件排版角色；生成 ui-text-* 类。
-#   space            页面、区块与表单的语义间距；引用 primitives.space.*。
-#   radius           组件语义圆角；引用 primitives.radius.*。
-#
-# brands —— 品牌配色；运行时通过 data-brand 切换，与 themes 正交。
-#   default          默认品牌指针。
-#   <name>           品牌；必须提供 primary/secondary/accent 三组 50-950 档位。
-#   on               不存储；由 solid/hover/active 档位对比度自动选择黑/白。
-#
-# themes —— 解析上下文（不是独立值层）；依赖 primitives.color.*（固定色覆盖值）与 brands 的 ramp 档位（brand_stops）；
-#             不被路径引用，由 data-theme 运行时选择；默认主题给出固定语义色基线，其余主题只写固定语义色覆盖。
-#   color_scheme     原生控件与滚动条配色；light/dark。
-#   brand_stops      品牌虚拟档位；soft/soft_fg/solid/hover/active/border/focus。
-#
-# vocabularies —— 配方属性与状态的封闭词汇；checker 与生成器只接受这里声明的键。
-#
-# widgets —— 组件配方；group 名与成员必须和 _widgets.yaml 的 groups 完全一致。
-#            注册表与样式配方分离：_widgets 回答“能放什么/怎么绑定”，这里回答“长什么样”；不合并。
-#
-# fields —— 字段级通用配方；controls（输入控件）与 renders（字段展示），由 ui.fields 引用。
-#
-# a11y —— 可计算闸门；对比度、焦点可见性、目标尺寸与动效降级由 CI 证明。
-#
+#   消费期：semantics.* + ui-* → 外部；primitives/brands/themes 不直接进入外部。
+
 id: meta.styles
 summary: "前端设计样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段/组件配方与可计算的无障碍约束。"
 sources:
@@ -89,7 +20,7 @@ sources:
   - "shadcn/ui + Tailwind CSS v4: CSS 变量驱动的组件配方"
 
 primitives:
-  $description: "内部原始值层；唯一允许字面量色值与尺度的地方。只允许 semantics 角色与 fields/widgets/a11y 配方引用；外部实现不得直接引用。"
+  $description: "内部原始值层；唯一允许字面量色值与尺度的地方。只允许 semantics 角色与 commons/widgets/a11y 配方引用；外部实现不得直接引用。"
   color:
     $type: color
     $description: "原始色板；唯一允许出现十六进制色值的地方。"
@@ -395,7 +326,7 @@ primitives:
     offset: { $value: "2px" }
 
 brands:
-  $description: "品牌色板；每个品牌提供 primary/secondary/accent 三组 50-950。on 不手写，由 solid/hover/active 档位对比度自动选择黑/白；只允许 semantics 引用，语义写法固定为 brand.<槽位>.<虚拟档位>。"
+  $description: "品牌色板；每个品牌提供 primary/secondary/accent 三组 50-950。on 不手写，由 solid/hover/active 档位对比度自动选择黑/白；允许 semantics 与契约内部配方引用，语义写法固定为 brand.<槽位>.<虚拟档位>；外部实现不得引用。"
   default: blue
   blue:
     $description: "品牌 blue；冷静、可信。"
@@ -1219,91 +1150,197 @@ brands:
       "950": { $value: "#1a2e05" }
 
 semantics:
-  $description: "唯一语义角色层；颜色角色引用 primitives.color.* 或 brand.*，space/radius 角色引用 primitives.*，typography 是复合排版角色。语义层不复制数值尺度。"
+  $description: "唯一语义角色层；颜色角色引用 primitives.color.* 或 brand.*，其余角色引用 primitives.*；typography 是复合排版角色。语义层不复制数值尺度。"
   space:
     $type: dimension
     $description: "页面、区块与表单的语义间距；引用 primitives.space.*。"
+    none: { $value: "{primitives.space.0}" }
+    tight: { $value: "{primitives.space.1}" }
+    inline: { $value: "{primitives.space.2}" }
+    inset: { $value: "{primitives.space.3}" }
+    card: { $value: "{primitives.space.4}" }
+    field: { $value: "{primitives.space.5}" }
+    page: { $value: "{primitives.space.6}" }
+    section: { $value: "{primitives.space.8}" }
     page-x: { $value: "{primitives.space.6}" }
     page-y: { $value: "{primitives.space.6}" }
-    section: { $value: "{primitives.space.8}" }
-    card: { $value: "{primitives.space.4}" }
     form-gap: { $value: "{primitives.space.4}" }
     field-gap: { $value: "{primitives.space.1-5}" }
-    inline: { $value: "{primitives.space.2}" }
     stack-sm: { $value: "{primitives.space.2}" }
     stack-md: { $value: "{primitives.space.4}" }
   radius:
     $type: dimension
     $description: "组件语义圆角；引用 primitives.radius.*。"
+    none: { $value: "{primitives.radius.none}" }
+    tight: { $value: "{primitives.radius.xs}" }
+    item: { $value: "{primitives.radius.sm}" }
+    selection: { $value: "{primitives.radius.md}" }
     control: { $value: "{primitives.radius.lg}" }
     input: { $value: "{primitives.radius.lg}" }
     card: { $value: "{primitives.radius.xl}" }
     dialog: { $value: "{primitives.radius.2xl}" }
+    pill: { $value: "{primitives.radius.full}" }
     badge: { $value: "{primitives.radius.full}" }
+  border:
+    $description: "边框语义角色；引用 primitives.border.*。"
+    width:
+      $type: dimension
+      $description: "边框宽度角色。"
+      default: { $value: "{primitives.border.width.1}" }
+  focus:
+    $type: dimension
+    $description: "焦点环尺寸角色；引用 primitives.focus.*。"
+    width: { $value: "{primitives.focus.width}" }
+    offset: { $value: "{primitives.focus.offset}" }
+  motion:
+    $description: "动效语义角色；引用 primitives.motion.*。"
+    transition:
+      $description: "常规状态过渡。"
+      duration: { $type: duration, $value: "{primitives.motion.duration.fast}" }
+      easing: { $type: cubicBezier, $value: "{primitives.motion.easing.standard}" }
+    feedback:
+      $description: "浮层/反馈出现与消失。"
+      duration: { $type: duration, $value: "{primitives.motion.duration.base}" }
+      easing: { $type: cubicBezier, $value: "{primitives.motion.easing.standard}" }
+  elevation:
+    $type: shadow
+    $description: "高度层级角色；引用 primitives.shadow.*。"
+    card: { $value: "{primitives.shadow.sm}" }
+    overlay: { $value: "{primitives.shadow.lg}" }
+  breakpoint:
+    $type: dimension
+    $description: "响应式断点角色；引用 primitives.breakpoint.*。"
+    sm: { $value: "{primitives.breakpoint.sm}" }
+    md: { $value: "{primitives.breakpoint.md}" }
+    lg: { $value: "{primitives.breakpoint.lg}" }
+    xl: { $value: "{primitives.breakpoint.xl}" }
+    "2xl": { $value: "{primitives.breakpoint.2xl}" }
+  control:
+    $description: "控件尺寸角色；引用 primitives.size.control.*。"
+    height:
+      $type: dimension
+      sm: { $value: "{primitives.size.control.sm}" }
+  container:
+    $type: dimension
+    $description: "容器宽度角色；引用 primitives.size.container.*。"
+    toast: { $value: "{primitives.size.container.toast}" }
+  select:
+    $type: dimension
+    $description: "下拉弹层尺寸角色；引用 primitives.size.select.*。"
+    min-width: { $value: "{primitives.size.select.min-width}" }
+    max-height: { $value: "{primitives.size.select.max-height}" }
+  switch:
+    $type: dimension
+    $description: "开关尺寸角色；引用 primitives.size.switch.*。"
+    thumb: { $value: "{primitives.size.switch.thumb}" }
+    travel: { $value: "{primitives.size.switch.travel}" }
+  layer:
+    $type: number
+    $description: "层级角色；引用 primitives.z.*。"
+    overlay: { $value: "{primitives.z.overlay}" }
+    modal: { $value: "{primitives.z.modal}" }
+    popover: { $value: "{primitives.z.popover}" }
+    toast: { $value: "{primitives.z.toast}" }
+  text:
+    $description: "文本角色；被 semantics.typography 组合，并由外部实现消费。"
+    family:
+      $type: fontFamily
+      $description: "字体族角色。"
+      sans: { $value: "{primitives.font.family.sans}" }
+      mono: { $value: "{primitives.font.family.mono}" }
+    size:
+      $type: dimension
+      $description: "文本尺寸角色。"
+      caption: { $value: "{primitives.font.size.xs}" }
+      display: { $value: "{primitives.font.size.4xl}" }
+      heading-1: { $value: "{primitives.font.size.3xl}" }
+      control: { $value: "{primitives.font.size.sm}" }
+      body: { $value: "{primitives.font.size.base}" }
+      heading-2: { $value: "{primitives.font.size.lg}" }
+      heading-3: { $value: "{primitives.font.size.xl}" }
+      icon: { $value: "{primitives.font.size.lg}" }
+      icon-lg: { $value: "{primitives.font.size.xl}" }
+    weight:
+      $type: fontWeight
+      $description: "字重角色。"
+      emphasis: { $value: "{primitives.font.weight.medium}" }
+      strong: { $value: "{primitives.font.weight.semibold}" }
+      regular: { $value: "{primitives.font.weight.regular}" }
+    leading:
+      $description: "行高角色。"
+      body: { $type: number, $value: "{primitives.font.leading.normal}" }
+      heading: { $type: number, $value: "{primitives.font.leading.snug}" }
+    tracking:
+      $type: dimension
+      $description: "字距角色。"
+      tight: { $value: "{primitives.font.tracking.tight}" }
+      normal: { $value: "{primitives.font.tracking.normal}" }
+      wide: { $value: "{primitives.font.tracking.wide}" }
+    measure: { $type: dimension, $value: "{primitives.size.measure}" }
   typography:
     $description: "跨组件排版角色；字重/字号/行高/字距组合，生成 ui-text-* 类。"
     display:
       $description: "页面主标题。"
-      font-size: "{primitives.font.size.4xl}"
-      line-height: "{primitives.font.leading.tight}"
-      font-weight: "{primitives.font.weight.bold}"
-      letter-spacing: "{primitives.font.tracking.tight}"
+      font-size: "{semantics.text.size.display}"
+      line-height: "{semantics.text.leading.heading}"
+      font-weight: "{semantics.text.weight.strong}"
+      letter-spacing: "{semantics.text.tracking.tight}"
     heading-1:
       $description: "一级标题。"
-      font-size: "{primitives.font.size.3xl}"
-      line-height: "{primitives.font.leading.tight}"
-      font-weight: "{primitives.font.weight.semibold}"
-      letter-spacing: "{primitives.font.tracking.tight}"
+      font-size: "{semantics.text.size.heading-1}"
+      line-height: "{semantics.text.leading.heading}"
+      font-weight: "{semantics.text.weight.strong}"
+      letter-spacing: "{semantics.text.tracking.tight}"
     heading-2:
       $description: "二级标题。"
-      font-size: "{primitives.font.size.2xl}"
-      line-height: "{primitives.font.leading.snug}"
-      font-weight: "{primitives.font.weight.semibold}"
-      letter-spacing: "{primitives.font.tracking.normal}"
+      font-size: "{semantics.text.size.heading-2}"
+      line-height: "{semantics.text.leading.heading}"
+      font-weight: "{semantics.text.weight.strong}"
+      letter-spacing: "{semantics.text.tracking.normal}"
     heading-3:
       $description: "三级标题。"
-      font-size: "{primitives.font.size.xl}"
-      line-height: "{primitives.font.leading.snug}"
-      font-weight: "{primitives.font.weight.semibold}"
-      letter-spacing: "{primitives.font.tracking.normal}"
+      font-size: "{semantics.text.size.heading-3}"
+      line-height: "{semantics.text.leading.heading}"
+      font-weight: "{semantics.text.weight.strong}"
+      letter-spacing: "{semantics.text.tracking.normal}"
     body:
       $description: "正文。"
-      font-family: "{primitives.font.family.sans}"
-      font-size: "{primitives.font.size.base}"
-      line-height: "{primitives.font.leading.normal}"
-      font-weight: "{primitives.font.weight.regular}"
-      letter-spacing: "{primitives.font.tracking.normal}"
+      font-family: "{semantics.text.family.sans}"
+      font-size: "{semantics.text.size.body}"
+      line-height: "{semantics.text.leading.body}"
+      font-weight: "{semantics.text.weight.regular}"
+      letter-spacing: "{semantics.text.tracking.normal}"
     body-sm:
       $description: "次要正文。"
-      font-size: "{primitives.font.size.sm}"
-      line-height: "{primitives.font.leading.normal}"
-      font-weight: "{primitives.font.weight.regular}"
-      letter-spacing: "{primitives.font.tracking.normal}"
+      font-size: "{semantics.text.size.control}"
+      line-height: "{semantics.text.leading.body}"
+      font-weight: "{semantics.text.weight.regular}"
+      letter-spacing: "{semantics.text.tracking.normal}"
     label:
       $description: "表单标签。"
-      font-size: "{primitives.font.size.sm}"
-      line-height: "{primitives.font.leading.snug}"
-      font-weight: "{primitives.font.weight.medium}"
-      letter-spacing: "{primitives.font.tracking.normal}"
+      font-size: "{semantics.text.size.control}"
+      line-height: "{semantics.text.leading.heading}"
+      font-weight: "{semantics.text.weight.emphasis}"
+      letter-spacing: "{semantics.text.tracking.normal}"
     caption:
       $description: "辅助说明。"
-      font-size: "{primitives.font.size.xs}"
-      line-height: "{primitives.font.leading.normal}"
-      font-weight: "{primitives.font.weight.regular}"
-      letter-spacing: "{primitives.font.tracking.wide}"
+      font-size: "{semantics.text.size.caption}"
+      line-height: "{semantics.text.leading.body}"
+      font-weight: "{semantics.text.weight.regular}"
+      letter-spacing: "{semantics.text.tracking.wide}"
     code:
       $description: "行内代码与等宽文本。"
-      font-family: "{primitives.font.family.mono}"
-      font-size: "{primitives.font.size.sm}"
-      line-height: "{primitives.font.leading.normal}"
-      font-weight: "{primitives.font.weight.regular}"
-      letter-spacing: "{primitives.font.tracking.normal}"
+      font-family: "{semantics.text.family.mono}"
+      font-size: "{semantics.text.size.control}"
+      line-height: "{semantics.text.leading.body}"
+      font-weight: "{semantics.text.weight.regular}"
+      letter-spacing: "{semantics.text.tracking.normal}"
     button:
       $description: "按钮文字。"
-      font-size: "{primitives.font.size.sm}"
-      line-height: "{primitives.font.leading.snug}"
-      font-weight: "{primitives.font.weight.medium}"
-      letter-spacing: "{primitives.font.tracking.normal}"
+      font-size: "{semantics.text.size.control}"
+      line-height: "{semantics.text.leading.heading}"
+      font-weight: "{semantics.text.weight.emphasis}"
+      letter-spacing: "{semantics.text.tracking.normal}"
   color:
     $type: color
     $description: "语义颜色角色；固定角色引用 primitives.color.*，品牌角色引用 brand.<槽位>.*。配方与生成器只消费这一层。"
@@ -1672,7 +1709,7 @@ themes:
       semantics.color.text.warning: "{primitives.color.amber.300}"
 
 vocabularies:
-  $description: "配方属性与交互状态的封闭词汇；checker 与生成器只接受这里声明的键。新增属性必须同时声明 CSS 落点与取值域。properties 的 kind=color 只能引用 semantics.color.*；非颜色属性只能引用同类型的 primitives.* 或 semantics 角色；text_style=true 可用于 semantics.typography；states 的 selector 用 {base} 占位。"
+  $description: "配方属性与交互状态的封闭词汇；checker 与生成器只接受这里声明的键。新增属性必须同时声明 CSS 落点与取值域。properties 的 kind=color 只能引用 semantics.color.*；非颜色属性只能引用同类型的 semantics 角色；text_style=true 可用于 semantics.typography；states 的 selector 用 {base} 占位。"
   properties:
     display: { css: display, keywords: [ block, inline-block, flex, inline-flex, grid, table, none ], kind: keyword }
     align-items: { css: align-items, keywords: [ stretch, flex-start, center, flex-end, baseline ], kind: keyword }
@@ -1797,7 +1834,7 @@ vocabularies:
       css: animation
       values:
         spin: "ui-spin var(--primitive-motion-duration-slower) linear infinite"
-        fade-in: "ui-fade-in var(--primitive-motion-duration-base) ease-out"
+        fade-in: "ui-fade-in var(--motion-feedback-duration) ease-out"
         slide-in-left: "ui-slide-in-left var(--primitive-motion-duration-moderate) ease-out"
         slide-in-right: "ui-slide-in-right var(--primitive-motion-duration-moderate) ease-out"
         slide-in-bottom: "ui-slide-in-bottom var(--primitive-motion-duration-moderate) ease-out"
@@ -1875,9 +1912,9 @@ widgets:
             border-color: "{semantics.color.border.default}"
             border-width: "{primitives.border.width.1}"
             border-style: "{primitives.border.style.solid}"
-            radius: "{semantics.radius.card}"
-            padding-x: "{semantics.space.card}"
-            padding-y: "{semantics.space.card}"
+            radius: "{primitives.radius.xl}"
+            padding-x: "{primitives.space.4}"
+            padding-y: "{primitives.space.4}"
             shadow: "{primitives.shadow.sm}"
         header:
           $description: "页面头部。"
@@ -2221,7 +2258,7 @@ widgets:
         border-style: "{primitives.border.style.solid}"
         padding-x: "{primitives.space.1}"
         padding-y: "{primitives.space.1}"
-        radius: "{semantics.radius.control}"
+        radius: "{primitives.radius.lg}"
       focus:
         outline-color: "{semantics.color.focus.ring}"
         outline-width: "{primitives.focus.width}"
@@ -2247,7 +2284,7 @@ widgets:
             transition-duration: "{primitives.motion.duration.fast}"
             transition-timing-function: "{primitives.motion.easing.standard}"
             cursor: pointer
-            radius: "{semantics.radius.control}"
+            radius: "{primitives.radius.lg}"
           states:
             focus-visible:
               outline-color: "{semantics.color.focus.ring}"
@@ -2297,7 +2334,7 @@ widgets:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.card}"
+        radius: "{primitives.radius.xl}"
         padding-x: "{primitives.space.1}"
         padding-y: "{primitives.space.1}"
         shadow: "{primitives.shadow.lg}"
@@ -2342,7 +2379,7 @@ widgets:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.card}"
+        radius: "{primitives.radius.xl}"
         padding-x: "{primitives.space.2}"
         padding-y: "{primitives.space.2}"
         shadow: "{primitives.shadow.xl}"
@@ -2359,7 +2396,7 @@ widgets:
             border-color: "{semantics.color.border.default}"
             border-width: "{primitives.border.width.1}"
             border-style: "{primitives.border.style.solid}"
-            radius: "{semantics.radius.input}"
+            radius: "{primitives.radius.lg}"
             padding-x: "{primitives.space.3}"
             padding-y: "{primitives.space.2}"
             font-size: "{primitives.font.size.sm}"
@@ -2570,7 +2607,7 @@ widgets:
           $description: "方形返回顶部按钮。"
           properties:
             $description: "default 变体的默认属性。"
-            radius: "{semantics.radius.control}"
+            radius: "{primitives.radius.lg}"
           states:
             $description: "default 变体的状态覆盖。"
             hover:
@@ -2601,7 +2638,7 @@ widgets:
       base:
         $description: "form 配方的基础属性；所有变体共享。"
         display: grid
-        gap: "{semantics.space.form-gap}"
+        gap: "{primitives.space.4}"
         max-width: "{primitives.size.container.form}"
       variants:
         $description: "form 配方的变体集合。"
@@ -2629,7 +2666,7 @@ widgets:
       base:
         $description: "field 配方的基础属性；所有变体共享。"
         display: grid
-        gap: "{semantics.space.field-gap}"
+        gap: "{primitives.space.1-5}"
         font-size: "{primitives.font.size.sm}"
       variants:
         $description: "field 配方的变体集合。"
@@ -2642,7 +2679,7 @@ widgets:
             $description: "inline 变体的默认属性。"
             display: flex
             align-items: center
-            gap: "{semantics.space.inline}"
+            gap: "{primitives.space.2}"
     filters:
       $description: "筛选条。"
       widget: filters
@@ -2651,7 +2688,7 @@ widgets:
         $description: "filters 配方的基础属性；所有变体共享。"
         display: flex
         align-items: flex-end
-        gap: "{semantics.space.inline}"
+        gap: "{primitives.space.2}"
         padding-y: "{primitives.space.3}"
       variants:
         $description: "filters 配方的变体集合。"
@@ -2709,7 +2746,7 @@ widgets:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.card}"
+        radius: "{primitives.radius.xl}"
         padding-x: "{primitives.space.3}"
         padding-y: "{primitives.space.3}"
         shadow: "{primitives.shadow.lg}"
@@ -2772,7 +2809,7 @@ widgets:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.card}"
+        radius: "{primitives.radius.xl}"
         font-size: "{primitives.font.size.sm}"
         line-height: "{primitives.font.leading.snug}"
       focus:
@@ -2866,7 +2903,7 @@ widgets:
           properties:
             $description: "alternate 变体的默认属性。"
             background: "{semantics.color.surface.subtle}"
-            radius: "{semantics.radius.card}"
+            radius: "{primitives.radius.xl}"
             padding-x: "{primitives.space.3}"
             padding-y: "{primitives.space.2}"
     detail:
@@ -2876,7 +2913,7 @@ widgets:
       base:
         $description: "detail 配方的基础属性；所有变体共享。"
         display: grid
-        gap: "{semantics.space.stack-sm}"
+        gap: "{primitives.space.2}"
         foreground: "{semantics.color.text.default}"
         font-size: "{primitives.font.size.sm}"
       variants:
@@ -2892,9 +2929,9 @@ widgets:
             border-color: "{semantics.color.border.default}"
             border-width: "{primitives.border.width.1}"
             border-style: "{primitives.border.style.solid}"
-            radius: "{semantics.radius.card}"
-            padding-x: "{semantics.space.card}"
-            padding-y: "{semantics.space.card}"
+            radius: "{primitives.radius.xl}"
+            padding-x: "{primitives.space.4}"
+            padding-y: "{primitives.space.4}"
             shadow: "{primitives.shadow.sm}"
         stat:
           $description: "指标卡；单字段详情的强调布局。"
@@ -2904,9 +2941,9 @@ widgets:
             border-color: "{semantics.color.border.default}"
             border-width: "{primitives.border.width.1}"
             border-style: "{primitives.border.style.solid}"
-            radius: "{semantics.radius.card}"
-            padding-x: "{semantics.space.card}"
-            padding-y: "{semantics.space.card}"
+            radius: "{primitives.radius.xl}"
+            padding-x: "{primitives.space.4}"
+            padding-y: "{primitives.space.4}"
             shadow: "{primitives.shadow.sm}"
             gap: "{primitives.space.2}"
             font-variant-numeric: tabular-nums
@@ -2978,9 +3015,9 @@ widgets:
             border-color: "{semantics.color.border.default}"
             border-width: "{primitives.border.width.1}"
             border-style: "{primitives.border.style.solid}"
-            radius: "{semantics.radius.card}"
-            padding-x: "{semantics.space.card}"
-            padding-y: "{semantics.space.card}"
+            radius: "{primitives.radius.xl}"
+            padding-x: "{primitives.space.4}"
+            padding-y: "{primitives.space.4}"
             margin-y: "{primitives.space.1}"
     carousel:
       $description: "轮播。"
@@ -2996,7 +3033,7 @@ widgets:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.card}"
+        radius: "{primitives.radius.xl}"
       variants:
         default:
           $description: "水平滑动。"
@@ -3079,7 +3116,7 @@ widgets:
         align-items: center
         padding-x: "{primitives.space.2}"
         padding-y: "{primitives.space.1}"
-        radius: "{semantics.radius.badge}"
+        radius: "{primitives.radius.full}"
         background: "{semantics.color.surface.subtle}"
         foreground: "{semantics.color.text.default}"
         font-size: "{primitives.font.size.xs}"
@@ -3192,7 +3229,7 @@ widgets:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.card}"
+        radius: "{primitives.radius.xl}"
         shadow: "{primitives.shadow.lg}"
         padding-x: "{primitives.space.4}"
         padding-y: "{primitives.space.3}"
@@ -3242,7 +3279,7 @@ widgets:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.card}"
+        radius: "{primitives.radius.xl}"
         shadow: "{primitives.shadow.lg}"
         padding-x: "{primitives.space.4}"
         padding-y: "{primitives.space.3}"
@@ -3348,7 +3385,7 @@ widgets:
       base:
         $description: "skeleton 配方的基础属性；所有变体共享。"
         background: "{semantics.color.skeleton.base}"
-        radius: "{semantics.radius.control}"
+        radius: "{primitives.radius.lg}"
       variants:
         $description: "skeleton 配方的变体集合。"
         default:
@@ -3384,7 +3421,7 @@ widgets:
         display: grid
         justify-content: center
         text-align: center
-        gap: "{semantics.space.stack-sm}"
+        gap: "{primitives.space.2}"
         padding-x: "{primitives.space.8}"
         padding-y: "{primitives.space.8}"
         foreground: "{semantics.color.text.muted}"
@@ -3444,7 +3481,7 @@ widgets:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.card}"
+        radius: "{primitives.radius.xl}"
         padding-x: "{primitives.space.4}"
         padding-y: "{primitives.space.3}"
         animation: fade-in
@@ -3471,7 +3508,7 @@ widgets:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.card}"
+        radius: "{primitives.radius.xl}"
         padding-x: "{primitives.space.4}"
         padding-y: "{primitives.space.3}"
         animation: fade-in
@@ -3493,7 +3530,7 @@ widgets:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.dialog}"
+        radius: "{primitives.radius.2xl}"
         shadow: "{primitives.shadow.xl}"
         padding-x: "{primitives.space.6}"
         padding-y: "{primitives.space.6}"
@@ -3645,7 +3682,7 @@ widgets:
         gap: "{primitives.space.2}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.control}"
+        radius: "{primitives.radius.lg}"
         font-family: "{primitives.font.family.sans}"
         font-size: "{primitives.font.size.sm}"
         font-weight: "{primitives.font.weight.medium}"
@@ -3883,7 +3920,7 @@ widgets:
             background: "{semantics.color.surface.subtle}"
             padding-x: "{primitives.space.1}"
             padding-y: "{primitives.space.1}"
-            radius: "{semantics.radius.control}"
+            radius: "{primitives.radius.lg}"
     toggle:
       $description: "切换按钮。"
       widget: toggle
@@ -3898,7 +3935,7 @@ widgets:
         min-height: "{primitives.size.control.sm}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.control}"
+        radius: "{primitives.radius.lg}"
         font-size: "{primitives.font.size.sm}"
         cursor: pointer
       focus:
@@ -3964,9 +4001,9 @@ widgets:
             background: "{semantics.color.surface.subtle}"
             padding-x: "{primitives.space.1}"
             padding-y: "{primitives.space.1}"
-            radius: "{semantics.radius.control}"
+            radius: "{primitives.radius.lg}"
 
-fields:
+commons:
   $description: "字段级通用配方：controls（输入控件）与 renders（字段展示）；由 ui.fields[].widget / render 引用。文本排版已归入 semantics.typography。"
   controls:
     $description: "通用输入控件配方；applies_to 把 ui.fields[].widget 映射到该控件。"
@@ -3982,7 +4019,7 @@ fields:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.input}"
+        radius: "{primitives.radius.lg}"
         padding-x: "{primitives.space.3}"
         padding-y: "{primitives.space.2}"
         font-family: "{primitives.font.family.sans}"
@@ -4035,7 +4072,7 @@ fields:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.input}"
+        radius: "{primitives.radius.lg}"
         padding-x: "{primitives.space.3}"
         padding-y: "{primitives.space.2}"
         font-family: "{primitives.font.family.sans}"
@@ -4089,7 +4126,7 @@ fields:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.input}"
+        radius: "{primitives.radius.lg}"
         padding-x: "{primitives.space.3}"
         padding-y: "{primitives.space.2}"
         font-family: "{primitives.font.family.sans}"
@@ -4134,7 +4171,7 @@ fields:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.input}"
+        radius: "{primitives.radius.lg}"
         padding-x: "{primitives.space.3}"
         padding-y: "{primitives.space.2}"
         font-family: "{primitives.font.family.sans}"
@@ -4180,7 +4217,7 @@ fields:
             border-color: "{semantics.color.border.default}"
             border-width: "{primitives.border.width.1}"
             border-style: "{primitives.border.style.solid}"
-            radius: "{semantics.radius.card}"
+            radius: "{primitives.radius.xl}"
             shadow: "{primitives.shadow.lg}"
             padding-x: "{primitives.space.1}"
             padding-y: "{primitives.space.1}"
@@ -4232,7 +4269,7 @@ fields:
             border-color: "{semantics.color.border.default}"
             border-width: "{primitives.border.width.1}"
             border-style: "{primitives.border.style.solid}"
-            radius: "{semantics.radius.card}"
+            radius: "{primitives.radius.xl}"
             shadow: "{primitives.shadow.lg}"
             padding-x: "{primitives.space.2}"
             padding-y: "{primitives.space.2}"
@@ -4446,7 +4483,7 @@ fields:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.solid}"
-        radius: "{semantics.radius.control}"
+        radius: "{primitives.radius.lg}"
         padding-x: "{primitives.space.2}"
         padding-y: "{primitives.space.2}"
       focus:
@@ -4477,7 +4514,7 @@ fields:
         border-color: "{semantics.color.border.default}"
         border-width: "{primitives.border.width.1}"
         border-style: "{primitives.border.style.dashed}"
-        radius: "{semantics.radius.control}"
+        radius: "{primitives.radius.lg}"
         padding-x: "{primitives.space.4}"
         padding-y: "{primitives.space.4}"
         text-align: center
@@ -4521,7 +4558,7 @@ fields:
         align-items: center
         padding-x: "{primitives.space.2}"
         padding-y: "{primitives.space.1}"
-        radius: "{semantics.radius.badge}"
+        radius: "{primitives.radius.full}"
         background: "{semantics.color.surface.subtle}"
         foreground: "{semantics.color.text.default}"
         font-size: "{primitives.font.size.xs}"
@@ -4789,22 +4826,22 @@ a11y:
 
 rules:
   - id: style-registry
-    text: "id 必须是 meta.styles；primitives/semantics/brands/themes/vocabularies/widgets/fields/a11y/rules/sources 必须存在；widgets 的 group 顺序与成员必须和 _widgets.groups 一一对应；brand、theme、widget、text、control、render 名称不得重复"
+    text: "id 必须是 meta.styles；primitives/semantics/brands/themes/vocabularies/widgets/commons/a11y/rules/sources 必须存在；widgets 的 group 顺序与成员必须和 _widgets.groups 一一对应；brand、theme、widget、text、control、render 名称不得重复"
     implemented_by: [style-registry]
   - id: style-primitives
     text: "primitives 路径必须是点分隔的小写名称；叶子必须有 $type（可继承）且 $value 必须符合该类型的值域；只允许 $type/$value/$description；primitives.color 与非颜色组都只能存字面量"
     implemented_by: [style-primitives]
   - id: style-semantics
-    text: "semantics.color.* 的固定角色引用 primitives.color.*，品牌角色引用 brand.<槽位>.<虚拟档位>（on/on-hover/on-active/soft/soft_fg/solid/hover/active/border/focus）；semantics.space/radius 角色只能引用同名 primitives.<组>.*；semantics.typography 是复合排版角色，只引用 primitives.font.*；每个非默认主题必须完整覆盖固定 semantics.color.*，品牌角色不写覆盖"
+    text: "semantics.color.* 的固定角色引用 primitives.color.*，品牌角色引用 brand.<槽位>.<虚拟档位>（on/on-hover/on-active/soft/soft_fg/solid/hover/active/border/focus）；非颜色角色只能引用对应 primitives.*（如 space/radius/text/control/layer）；semantics.typography 是复合排版角色，可以引用 semantics.text.* 或 primitives.font.*；每个非默认主题必须完整覆盖固定 semantics.color.*，品牌角色不写覆盖"
     implemented_by: [style-semantics, style-theme]
   - id: style-brand
-    text: "brands.default 必须指向已声明品牌；每个品牌必须提供 primary/secondary/accent 三组 50-950 全档位，on 不手写、由 solid/hover/active 的对比度自动选择黑/白；主题必须声明完整 brand_stops；brand.* 只允许被 semantics 引用，且写法统一为 brand.<槽位>.<虚拟档位>，不得出现具体品牌名；on/on-hover/on-active 与对应 solid/hover/active 的对比度必须 >= 4.5"
+    text: "brands.default 必须指向已声明品牌；每个品牌必须提供 primary/secondary/accent 三组 50-950 全档位，on 不手写、由 solid/hover/active 的对比度自动选择黑/白；主题必须声明完整 brand_stops；brand.* 允许被 semantics 与契约内部配方引用，写法统一为 brand.<槽位>.<虚拟档位>，不得出现具体品牌名；外部实现不得引用；on/on-hover/on-active 与对应 solid/hover/active 的对比度必须 >= 4.5"
     implemented_by: [style-brand]
   - id: style-vocabularies
     text: "vocabularies.properties/states/default_required_states 必须声明完整；每个属性必须有单个合法 css 属性名，关键字与取值不得重复且不得包含 ; { } @ 或换行；每个状态必须有含 {base} 的简单选择器列表，{base} 之外不得出现 {} ; @；默认必需状态必须已声明"
     implemented_by: [style-vocabularies]
   - id: style-ref
-    text: "所有 {path} 引用必须可解析且无环；primitives 叶子必须是字面量；semantics 角色叶子必须是引用；fields/widgets/a11y 的值只能引用 semantics.*、非颜色 primitives.* 或 vocabularies 声明的关键字；颜色属性只能引用 semantics.color.*；fields/widgets/a11y 不得引用 primitives.color、brands 或 themes"
+    text: "所有 {path} 引用必须可解析且无环；primitives 叶子必须是字面量；semantics 角色叶子必须是引用；commons/widgets/a11y 是契约内部配方，可以引用 semantics.*、primitives.*、brands.* 或 vocabularies 声明的关键字；themes 是解析上下文，不得作为路径引用；外部实现（apps/web）只能引用 semantics 变量与 ui-* 类"
     implemented_by: [style-ref]
   - id: style-theme
     text: "themes 是 semantics.color 的解析上下文，依赖 primitives.color.*（覆盖值）与 brands 的 ramp 档位（brand_stops），不被路径引用，由 data-theme 选择；themes.default 必须存在且指向已声明主题；每个主题必须有 color_scheme=light|dark 与完整 brand_stops；每个非默认主题必须完整覆盖所有固定 semantics.color.* 角色"
@@ -4816,10 +4853,10 @@ rules:
     text: "widget/control 配方的 parts 必须有 $description/selector，可选 base/states/sizes；selector 必须是无 {}、;、@ 的简单后代选择器；part 名称不得重复"
     implemented_by: [style-part]
   - id: style-coverage
-    text: "每个 _widgets.yaml widget 必须有 styles.recipe = widgets.<name> 且 variant 集合完全一致；styles 引用的 semantics.typography.*/fields.controls.*/fields.renders.* 必须存在；widgets、fields 与 semantics.typography 各配方必须被至少一个 widget 引用；每个 feature.pages ui.fields[].widget 必须由某个 fields.controls.*.applies_to 映射一次（hidden 除外，视为 none）；每个 ui.fields[].render 必须有 fields.renders.* 配方"
+    text: "每个 _widgets.yaml widget 必须有 styles.recipe = widgets.<name> 且 variant 集合完全一致；styles 引用的 semantics.typography.*/commons.controls.*/commons.renders.* 必须存在；widgets、commons 与 semantics.typography 各配方必须被至少一个 widget 引用；每个 feature.pages ui.fields[].widget 必须由某个 commons.controls.*.applies_to 映射一次（hidden 除外，视为 none）；每个 ui.fields[].render 必须有 commons.renders.* 配方"
     implemented_by: [style-coverage]
   - id: style-role-usage
-    text: "所有 semantics.color.* 角色必须被 widgets/fields 配方或 a11y 消费，或列入公共 baseline（selection/overlay/focus/chart）；主题覆盖不算消费；primitives 是内部原始值词汇表，不要求逐项消费"
+    text: "所有 semantics.color.* 角色必须被 widgets/commons 配方或 a11y 消费，或列入公共 baseline（selection/overlay/focus/chart）；主题覆盖不算消费；primitives 是内部原始值词汇表，不要求逐项消费"
     implemented_by: [style-role-usage]
   - id: style-contrast
     text: "a11y.contrast 的 foreground/background 必须引用 semantics.color.*；kind=text 的 min 不得低于 4.5，kind=ui 的 min 不得低于 3.0；每个主题与品牌组合的实测对比度必须达到 min"

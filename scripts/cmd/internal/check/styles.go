@@ -44,8 +44,8 @@ func (c *Checker) checkStyles() {
 	if len(doc.Vocabulary.Properties) == 0 || len(doc.Vocabulary.States) == 0 || len(doc.Vocabulary.DefaultRequiredStates) == 0 {
 		c.rulef("style-registry", "contracts/_meta/_styles.yaml: vocabularies.properties/states/default_required_states must not be empty")
 	}
-	if len(doc.Widgets) == 0 || len(doc.Typography) == 0 || len(doc.Fields.Controls) == 0 || len(doc.Fields.Renders) == 0 {
-		c.rulef("style-registry", "contracts/_meta/_styles.yaml: widgets and semantics.typography/fields.controls/fields.renders must not be empty")
+	if len(doc.Widgets) == 0 || len(doc.Typography) == 0 || len(doc.Commons.Controls) == 0 || len(doc.Commons.Renders) == 0 {
+		c.rulef("style-registry", "contracts/_meta/_styles.yaml: widgets and semantics.typography/commons.controls/commons.renders must not be empty")
 	}
 	if len(doc.Rules) == 0 {
 		c.rulef("style-registry", "contracts/_meta/_styles.yaml: rules must not be empty")
@@ -132,7 +132,7 @@ func (c *Checker) checkStyleVocabulary(model *styles.Model) {
 	}
 	allowedVars := map[string]bool{}
 	for path := range model.Values {
-		if !strings.HasPrefix(path, "semantics.") && !strings.HasPrefix(path, "primitives.") {
+		if !styleInternalRef(path) {
 			continue
 		}
 		allowedVars[styles.CSSVar(path)] = true
@@ -230,17 +230,17 @@ func (c *Checker) checkStyleText(model *styles.Model) {
 				continue
 			}
 			c.checkStyleProps(model, where, map[string]any{key: value})
-			if path, ok := styles.Ref(value); ok && !strings.HasPrefix(path, "primitives.font.") {
-				c.rulef("style-semantics", "%s.%s: typography values must reference primitives.font.*, got %q", where, key, path)
+			if path, ok := styles.Ref(value); ok && !strings.HasPrefix(path, "semantics.text.") && !strings.HasPrefix(path, "primitives.font.") {
+				c.rulef("style-semantics", "%s.%s: typography values must reference semantics.text.* or primitives.font.*, got %q", where, key, path)
 			}
 		}
 	}
 }
 
 func (c *Checker) checkStyleControls(model *styles.Model) {
-	controls := model.Doc.Fields.Controls
+	controls := model.Doc.Commons.Controls
 	if len(controls) == 0 {
-		c.rulef("style-recipe", "contracts/_meta/_styles.yaml: fields.controls must not be empty")
+		c.rulef("style-recipe", "contracts/_meta/_styles.yaml: commons.controls must not be empty")
 		return
 	}
 	for name, raw := range controls {
@@ -248,9 +248,9 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 			continue
 		}
 		if !match(styleNameRe, name) {
-			c.rulef("style-recipe", "fields.controls.%s: invalid control name", name)
+			c.rulef("style-recipe", "commons.controls.%s: invalid control name", name)
 		}
-		where := "fields.controls." + name
+		where := "commons.controls." + name
 		node, ok := asMap(raw)
 		if !ok {
 			c.rulef("style-recipe", "%s: must be a mapping", where)
@@ -314,16 +314,16 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 
 // checkStyleFieldRenders 校验字段展示渲染模式，并与 feature.pages 的 render 枚举对账。
 func (c *Checker) checkStyleFieldRenders(model *styles.Model) {
-	renders := model.Doc.Fields.Renders
+	renders := model.Doc.Commons.Renders
 	if len(renders) == 0 {
-		c.rulef("style-recipe", "contracts/_meta/_styles.yaml: fields.renders must not be empty")
+		c.rulef("style-recipe", "contracts/_meta/_styles.yaml: commons.renders must not be empty")
 		return
 	}
 	for name, raw := range renders {
 		if strings.HasPrefix(name, "$") {
 			continue
 		}
-		where := "fields.renders." + name
+		where := "commons.renders." + name
 		if !match(styleNameRe, name) {
 			c.rulef("style-recipe", "%s: invalid render name", where)
 		}
@@ -370,7 +370,7 @@ func (c *Checker) checkStyleFieldRenders(model *styles.Model) {
 			}
 		}
 		if !found {
-			c.rulef("style-coverage", "fields.renders.%s is not a ui.fields[].render enum value", name)
+			c.rulef("style-coverage", "commons.renders.%s is not a ui.fields[].render enum value", name)
 		}
 	}
 }
@@ -522,7 +522,7 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 					if strings.HasPrefix(breakpoint, "$") {
 						continue
 					}
-					if _, ok := model.Values["primitives.breakpoint."+breakpoint]; !ok {
+					if _, ok := model.Values["semantics.breakpoint."+breakpoint]; !ok {
 						c.rulef("style-recipe", "%s.responsive.%s: unknown breakpoint", where, breakpoint)
 						continue
 					}
@@ -804,18 +804,14 @@ func (c *Checker) checkStyleProps(model *styles.Model, where string, props map[s
 			c.rulef("style-ref", "%s.%s: unknown value %q", where, key, path)
 			continue
 		}
-		if !strings.HasPrefix(path, "semantics.") && !strings.HasPrefix(path, "primitives.") {
-			c.rulef("style-ref", "%s.%s: recipe values must reference semantics.* or primitives.*, got %q", where, key, path)
+		if !styleInternalRef(path) {
+			c.rulef("style-ref", "%s.%s: recipe values must reference semantics.*, primitives.* or brands.*, got %q", where, key, path)
 			continue
 		}
 		if prop.Kind == "color" {
-			if !strings.HasPrefix(path, "semantics.color.") || typ != "color" {
-				c.rulef("style-ref", "%s.%s: color property must reference semantics.color.*, got %q", where, key, path)
+			if !styleColorRef(path) || typ != "color" {
+				c.rulef("style-ref", "%s.%s: color property must reference a color role or color primitive, got %q", where, key, path)
 			}
-			continue
-		}
-		if strings.HasPrefix(path, "primitives.color.") {
-			c.rulef("style-ref", "%s.%s: non-color property must not reference primitives.color.*, got %q", where, key, path)
 			continue
 		}
 		if prop.Kind != "" && typ != prop.Kind {
@@ -936,6 +932,70 @@ func (c *Checker) checkStyleThemes(model *styles.Model) {
 	}
 }
 
+// styleInternalRef 判断路径是否属于契约内部层（semantics/primitives/brands/themes）。
+func styleInternalRef(path string) bool {
+	for _, prefix := range []string{"semantics.", "primitives.", "brand."} {
+		if strings.HasPrefix(path, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// styleColorRef 判断路径是否是颜色角色、颜色原始值或品牌颜色。
+func styleColorRef(path string) bool {
+	return strings.HasPrefix(path, "semantics.color.") ||
+		strings.HasPrefix(path, "primitives.color.") ||
+		strings.HasPrefix(path, "brand.")
+}
+
+// styleSemanticTargetPrefix 把语义角色映射到它允许引用的原始值前缀。
+// 语义角色只允许引用 primitives.*（根值）或 semantics.text.*（排版组合）。
+func styleSemanticTargetPrefix(path string) string {
+	switch {
+	case strings.HasPrefix(path, "semantics.space."):
+		return "primitives.space."
+	case strings.HasPrefix(path, "semantics.breakpoint."):
+		return "primitives.breakpoint."
+	case strings.HasPrefix(path, "semantics.radius."):
+		return "primitives.radius."
+	case strings.HasPrefix(path, "semantics.border.width."):
+		return "primitives.border.width."
+	case strings.HasPrefix(path, "semantics.focus."):
+		return "primitives.focus."
+	case strings.HasPrefix(path, "semantics.motion."):
+		if strings.HasSuffix(path, ".easing") {
+			return "primitives.motion.easing."
+		}
+		return "primitives.motion.duration."
+	case strings.HasPrefix(path, "semantics.elevation."):
+		return "primitives.shadow."
+	case strings.HasPrefix(path, "semantics.control.height."):
+		return "primitives.size.control."
+	case strings.HasPrefix(path, "semantics.container."):
+		return "primitives.size.container."
+	case strings.HasPrefix(path, "semantics.select."):
+		return "primitives.size.select."
+	case strings.HasPrefix(path, "semantics.switch."):
+		return "primitives.size.switch."
+	case strings.HasPrefix(path, "semantics.layer."):
+		return "primitives.z."
+	case strings.HasPrefix(path, "semantics.text.family."):
+		return "primitives.font.family."
+	case strings.HasPrefix(path, "semantics.text.size."):
+		return "primitives.font.size."
+	case strings.HasPrefix(path, "semantics.text.weight."):
+		return "primitives.font.weight."
+	case strings.HasPrefix(path, "semantics.text.leading."):
+		return "primitives.font.leading."
+	case strings.HasPrefix(path, "semantics.text.tracking."):
+		return "primitives.font.tracking."
+	case strings.HasPrefix(path, "semantics.text.measure"):
+		return "primitives.size.measure"
+	}
+	return ""
+}
+
 func (c *Checker) checkStyleSemantic(model *styles.Model) {
 	for path, value := range model.Values {
 		if !strings.HasPrefix(path, "semantics.") || !value.Role {
@@ -959,7 +1019,17 @@ func (c *Checker) checkStyleSemantic(model *styles.Model) {
 			}
 			continue
 		}
-		expected := "primitives." + group + "."
+		if strings.HasPrefix(path, "semantics.typography.") {
+			if !strings.HasPrefix(target, "semantics.text.") && !strings.HasPrefix(target, "primitives.font.") {
+				c.rulef("style-semantics", "%s: typography composite must reference semantics.text.* or primitives.font.*, got %q", path, target)
+			}
+			continue
+		}
+		expected := styleSemanticTargetPrefix(path)
+		if expected == "" {
+			c.rulef("style-semantics", "%s: semantics role group has no declared primitive mapping", path)
+			continue
+		}
 		if !strings.HasPrefix(target, expected) {
 			c.rulef("style-semantics", "%s: must reference %s*, got %q", path, expected, target)
 		}
@@ -1070,8 +1140,8 @@ func (c *Checker) checkStyleTargetSize(model *styles.Model, raw any) {
 		c.rulef("style-a11y", "a11y.target_size: must be a value alias")
 		return
 	}
-	if !strings.HasPrefix(path, "semantics.") && !strings.HasPrefix(path, "primitives.") {
-		c.rulef("style-a11y", "a11y.target_size: must reference semantics.* or primitives.*, got %q", path)
+	if !styleInternalRef(path) {
+		c.rulef("style-a11y", "a11y.target_size: must reference semantics.*, primitives.* or brands.*, got %q", path)
 		return
 	}
 	typ, exists := model.ValueType(path)
@@ -1154,8 +1224,8 @@ func (c *Checker) checkStyleMotion(model *styles.Model, raw any) {
 		c.rulef("style-a11y", "a11y.motion.reduced_duration: must be a value alias")
 		return
 	}
-	if !strings.HasPrefix(path, "semantics.") && !strings.HasPrefix(path, "primitives.") {
-		c.rulef("style-a11y", "a11y.motion.reduced_duration: must reference semantics.* or primitives.*, got %q", path)
+	if !styleInternalRef(path) {
+		c.rulef("style-a11y", "a11y.motion.reduced_duration: must reference semantics.*, primitives.* or brands.*, got %q", path)
 		return
 	}
 	typ, exists := model.ValueType(path)
@@ -1284,8 +1354,8 @@ func (c *Checker) styleDimensionOrColor(model *styles.Model, where string, raw a
 		c.rulef("style-a11y", "%s: must be a value alias", where)
 		return ""
 	}
-	if !strings.HasPrefix(path, "semantics.") && !strings.HasPrefix(path, "primitives.") {
-		c.rulef("style-a11y", "%s: must reference semantics.* or primitives.*, got %q", where, path)
+	if !styleInternalRef(path) {
+		c.rulef("style-a11y", "%s: must reference semantics.*, primitives.* or brands.*, got %q", where, path)
 		return ""
 	}
 	typ, exists := model.ValueType(path)
@@ -1317,8 +1387,8 @@ func (c *Checker) checkStyleCoverage(model *styles.Model) {
 	}
 	widgetRecipes := model.Doc.WidgetRecipes()
 	texts := model.Doc.Typography
-	controls := model.Doc.Fields.Controls
-	renders := model.Doc.Fields.Renders
+	controls := model.Doc.Commons.Controls
+	renders := model.Doc.Commons.Renders
 	names := make([]string, 0, len(c.widgetRegistry))
 	for name := range c.widgetRegistry {
 		names = append(names, name)
@@ -1413,7 +1483,7 @@ func (c *Checker) checkStyleCoverage(model *styles.Model) {
 			continue
 		}
 		if !usedControls[styles.RecipeID(styles.SectionControls, name)] {
-			c.rulef("style-coverage", "fields.controls.%s is not referenced by any widget", name)
+			c.rulef("style-coverage", "commons.controls.%s is not referenced by any widget", name)
 		}
 	}
 	for name := range renders {
@@ -1421,7 +1491,7 @@ func (c *Checker) checkStyleCoverage(model *styles.Model) {
 			continue
 		}
 		if !usedRenders[styles.RecipeID(styles.SectionRenders, name)] {
-			c.rulef("style-coverage", "fields.renders.%s is not referenced by any widget", name)
+			c.rulef("style-coverage", "commons.renders.%s is not referenced by any widget", name)
 		}
 	}
 
@@ -1445,12 +1515,12 @@ func (c *Checker) checkStyleCoverage(model *styles.Model) {
 		node, _ := asMap(raw)
 		appliesTo, ok := styleStringList(node["applies_to"])
 		if !ok || len(appliesTo) == 0 {
-			c.rulef("style-coverage", "fields.controls.%s: missing applies_to", name)
+			c.rulef("style-coverage", "commons.controls.%s: missing applies_to", name)
 			continue
 		}
 		for _, widget := range appliesTo {
 			if widget == "hidden" {
-				c.rulef("style-coverage", "fields.controls.%s: hidden must not be mapped to a visual control", name)
+				c.rulef("style-coverage", "commons.controls.%s: hidden must not be mapped to a visual control", name)
 				continue
 			}
 			if previous, ok := seenWidgetControl[widget]; ok {
@@ -1459,7 +1529,7 @@ func (c *Checker) checkStyleCoverage(model *styles.Model) {
 			}
 			seenWidgetControl[widget] = name
 			if !isEnum(widget) {
-				c.rulef("style-coverage", "fields.controls.%s applies_to %q is not a ui.fields[].widget enum value", name, widget)
+				c.rulef("style-coverage", "commons.controls.%s applies_to %q is not a ui.fields[].widget enum value", name, widget)
 			}
 		}
 	}
@@ -1586,7 +1656,7 @@ func (c *Checker) checkStyleRoleUsage(model *styles.Model) {
 			}
 		}
 	}
-	for _, section := range []map[string]any{model.Doc.Widgets, model.Doc.Typography, model.Doc.Fields.Controls, model.Doc.Fields.Renders} {
+	for _, section := range []map[string]any{model.Doc.Widgets, model.Doc.Typography, model.Doc.Commons.Controls, model.Doc.Commons.Renders} {
 		for _, recipe := range section {
 			collect(recipe)
 		}

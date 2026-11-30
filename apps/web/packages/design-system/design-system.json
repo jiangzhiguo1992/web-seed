@@ -1776,7 +1776,7 @@
         "semantics",
         "typography",
         "widgets",
-        "fields"
+        "commons"
       ],
       "theme_depends_on": [
         "primitives.color.*",
@@ -1786,38 +1786,7 @@
     "resolution": "semantics roles resolve against $internal.primitives, $internal.brands, themes.\u003cname\u003e.semantics_overrides and themes.\u003cname\u003e.brand_stops; brand on/on-hover/on-active are always auto-derived from the selected solid/hover/active stop; the default theme uses semantics.color as its baseline; themes are contexts, not value layers",
     "source": "contracts/_meta/_styles.yaml"
   },
-  "field_mapping": {
-    "autocomplete": "fields.controls.combobox",
-    "cascader": "fields.controls.select",
-    "checkbox": "fields.controls.checkbox",
-    "checkbox-group": "fields.controls.checkbox",
-    "color": "fields.controls.color",
-    "combobox": "fields.controls.combobox",
-    "date": "fields.controls.input",
-    "datetime-local": "fields.controls.input",
-    "email": "fields.controls.input",
-    "hidden": "none",
-    "integer": "fields.controls.input",
-    "number": "fields.controls.input",
-    "otp": "fields.controls.otp",
-    "password": "fields.controls.input",
-    "radio": "fields.controls.radio",
-    "radio-group": "fields.controls.radio",
-    "rate": "fields.controls.rate",
-    "search": "fields.controls.input",
-    "select": "fields.controls.select",
-    "slider": "fields.controls.slider",
-    "string": "fields.controls.input",
-    "tel": "fields.controls.input",
-    "text": "fields.controls.input",
-    "textarea": "fields.controls.textarea",
-    "time": "fields.controls.input",
-    "transfer": "fields.controls.transfer",
-    "tree-select": "fields.controls.select",
-    "upload": "fields.controls.upload",
-    "url": "fields.controls.input"
-  },
-  "fields": {
+  "commons": {
     "controls": {
       "checkbox": {
         "$description": "复选框。",
@@ -1922,7 +1891,7 @@
               "foreground": "{semantics.color.text.default}",
               "padding-x": "{primitives.space.2}",
               "padding-y": "{primitives.space.2}",
-              "radius": "{semantics.radius.card}",
+              "radius": "{primitives.radius.xl}",
               "shadow": "{primitives.shadow.lg}",
               "z-index": "{primitives.z.popover}"
             },
@@ -1968,7 +1937,7 @@
           "min-height": "{primitives.size.control.md}",
           "padding-x": "{primitives.space.3}",
           "padding-y": "{primitives.space.2}",
-          "radius": "{semantics.radius.input}",
+          "radius": "{primitives.radius.lg}",
           "transition-duration": "{primitives.motion.duration.fast}",
           "transition-timing-function": "{primitives.motion.easing.standard}",
           "width": "{primitives.size.full}"
@@ -2001,7 +1970,7 @@
               "overflow-y": "auto",
               "padding-x": "{primitives.space.1}",
               "padding-y": "{primitives.space.1}",
-              "radius": "{semantics.radius.card}",
+              "radius": "{primitives.radius.xl}",
               "shadow": "{primitives.shadow.lg}",
               "z-index": "{primitives.z.popover}"
             },
@@ -2062,7 +2031,7 @@
           "min-height": "{primitives.size.control.md}",
           "padding-x": "{primitives.space.3}",
           "padding-y": "{primitives.space.2}",
-          "radius": "{semantics.radius.input}",
+          "radius": "{primitives.radius.lg}",
           "transition-duration": "{primitives.motion.duration.fast}",
           "transition-timing-function": "{primitives.motion.easing.standard}",
           "width": "{primitives.size.full}"
@@ -2306,7 +2275,7 @@
           "min-height": "{primitives.size.control.md}",
           "padding-x": "{primitives.space.3}",
           "padding-y": "{primitives.space.2}",
-          "radius": "{semantics.radius.input}",
+          "radius": "{primitives.radius.lg}",
           "transition-duration": "{primitives.motion.duration.fast}",
           "transition-timing-function": "{primitives.motion.easing.standard}",
           "width": "{primitives.size.full}"
@@ -2407,7 +2376,7 @@
           "min-height": "{primitives.size.textarea.min}",
           "padding-x": "{primitives.space.3}",
           "padding-y": "{primitives.space.2}",
-          "radius": "{semantics.radius.input}",
+          "radius": "{primitives.radius.lg}",
           "resize": "vertical",
           "transition-duration": "{primitives.motion.duration.fast}",
           "transition-timing-function": "{primitives.motion.easing.standard}",
@@ -2473,7 +2442,7 @@
           "grid-columns": "2",
           "padding-x": "{primitives.space.2}",
           "padding-y": "{primitives.space.2}",
-          "radius": "{semantics.radius.control}"
+          "radius": "{primitives.radius.lg}"
         },
         "disabled": {
           "$description": "transfer 控件的禁用态。",
@@ -2516,7 +2485,7 @@
           "foreground": "{semantics.color.text.muted}",
           "padding-x": "{primitives.space.4}",
           "padding-y": "{primitives.space.4}",
-          "radius": "{semantics.radius.control}",
+          "radius": "{primitives.radius.lg}",
           "text-align": "center",
           "width": "{primitives.size.full}"
         },
@@ -2569,7 +2538,7 @@
           "foreground": "{semantics.color.text.default}",
           "padding-x": "{primitives.space.2}",
           "padding-y": "{primitives.space.1}",
-          "radius": "{semantics.radius.badge}"
+          "radius": "{primitives.radius.full}"
         }
       },
       "boolean": {
@@ -2656,7 +2625,62 @@
       }
     }
   },
+  "field_mapping": {
+    "autocomplete": "commons.controls.combobox",
+    "cascader": "commons.controls.select",
+    "checkbox": "commons.controls.checkbox",
+    "checkbox-group": "commons.controls.checkbox",
+    "color": "commons.controls.color",
+    "combobox": "commons.controls.combobox",
+    "date": "commons.controls.input",
+    "datetime-local": "commons.controls.input",
+    "email": "commons.controls.input",
+    "hidden": "none",
+    "integer": "commons.controls.input",
+    "number": "commons.controls.input",
+    "otp": "commons.controls.otp",
+    "password": "commons.controls.input",
+    "radio": "commons.controls.radio",
+    "radio-group": "commons.controls.radio",
+    "rate": "commons.controls.rate",
+    "search": "commons.controls.input",
+    "select": "commons.controls.select",
+    "slider": "commons.controls.slider",
+    "string": "commons.controls.input",
+    "tel": "commons.controls.input",
+    "text": "commons.controls.input",
+    "textarea": "commons.controls.textarea",
+    "time": "commons.controls.input",
+    "transfer": "commons.controls.transfer",
+    "tree-select": "commons.controls.select",
+    "upload": "commons.controls.upload",
+    "url": "commons.controls.input"
+  },
   "semantics": {
+    "semantics.border.width.default": {
+      "type": "dimension",
+      "value": "{primitives.border.width.1}"
+    },
+    "semantics.breakpoint.2xl": {
+      "type": "dimension",
+      "value": "{primitives.breakpoint.2xl}"
+    },
+    "semantics.breakpoint.lg": {
+      "type": "dimension",
+      "value": "{primitives.breakpoint.lg}"
+    },
+    "semantics.breakpoint.md": {
+      "type": "dimension",
+      "value": "{primitives.breakpoint.md}"
+    },
+    "semantics.breakpoint.sm": {
+      "type": "dimension",
+      "value": "{primitives.breakpoint.sm}"
+    },
+    "semantics.breakpoint.xl": {
+      "type": "dimension",
+      "value": "{primitives.breakpoint.xl}"
+    },
     "semantics.color.action.accent.bg": {
       "type": "color",
       "value": "{brand.accent.solid}"
@@ -3037,6 +3061,62 @@
       "type": "color",
       "value": "{primitives.color.amber.700}"
     },
+    "semantics.container.toast": {
+      "type": "dimension",
+      "value": "{primitives.size.container.toast}"
+    },
+    "semantics.control.height.sm": {
+      "type": "dimension",
+      "value": "{primitives.size.control.sm}"
+    },
+    "semantics.elevation.card": {
+      "type": "shadow",
+      "value": "{primitives.shadow.sm}"
+    },
+    "semantics.elevation.overlay": {
+      "type": "shadow",
+      "value": "{primitives.shadow.lg}"
+    },
+    "semantics.focus.offset": {
+      "type": "dimension",
+      "value": "{primitives.focus.offset}"
+    },
+    "semantics.focus.width": {
+      "type": "dimension",
+      "value": "{primitives.focus.width}"
+    },
+    "semantics.layer.modal": {
+      "type": "number",
+      "value": "{primitives.z.modal}"
+    },
+    "semantics.layer.overlay": {
+      "type": "number",
+      "value": "{primitives.z.overlay}"
+    },
+    "semantics.layer.popover": {
+      "type": "number",
+      "value": "{primitives.z.popover}"
+    },
+    "semantics.layer.toast": {
+      "type": "number",
+      "value": "{primitives.z.toast}"
+    },
+    "semantics.motion.feedback.duration": {
+      "type": "duration",
+      "value": "{primitives.motion.duration.base}"
+    },
+    "semantics.motion.feedback.easing": {
+      "type": "cubicBezier",
+      "value": "{primitives.motion.easing.standard}"
+    },
+    "semantics.motion.transition.duration": {
+      "type": "duration",
+      "value": "{primitives.motion.duration.fast}"
+    },
+    "semantics.motion.transition.easing": {
+      "type": "cubicBezier",
+      "value": "{primitives.motion.easing.standard}"
+    },
     "semantics.radius.badge": {
       "type": "dimension",
       "value": "{primitives.radius.full}"
@@ -3057,9 +3137,41 @@
       "type": "dimension",
       "value": "{primitives.radius.lg}"
     },
+    "semantics.radius.item": {
+      "type": "dimension",
+      "value": "{primitives.radius.sm}"
+    },
+    "semantics.radius.none": {
+      "type": "dimension",
+      "value": "{primitives.radius.none}"
+    },
+    "semantics.radius.pill": {
+      "type": "dimension",
+      "value": "{primitives.radius.full}"
+    },
+    "semantics.radius.selection": {
+      "type": "dimension",
+      "value": "{primitives.radius.md}"
+    },
+    "semantics.radius.tight": {
+      "type": "dimension",
+      "value": "{primitives.radius.xs}"
+    },
+    "semantics.select.max-height": {
+      "type": "dimension",
+      "value": "{primitives.size.select.max-height}"
+    },
+    "semantics.select.min-width": {
+      "type": "dimension",
+      "value": "{primitives.size.select.min-width}"
+    },
     "semantics.space.card": {
       "type": "dimension",
       "value": "{primitives.space.4}"
+    },
+    "semantics.space.field": {
+      "type": "dimension",
+      "value": "{primitives.space.5}"
     },
     "semantics.space.field-gap": {
       "type": "dimension",
@@ -3072,6 +3184,18 @@
     "semantics.space.inline": {
       "type": "dimension",
       "value": "{primitives.space.2}"
+    },
+    "semantics.space.inset": {
+      "type": "dimension",
+      "value": "{primitives.space.3}"
+    },
+    "semantics.space.none": {
+      "type": "dimension",
+      "value": "{primitives.space.0}"
+    },
+    "semantics.space.page": {
+      "type": "dimension",
+      "value": "{primitives.space.6}"
     },
     "semantics.space.page-x": {
       "type": "dimension",
@@ -3092,6 +3216,98 @@
     "semantics.space.stack-sm": {
       "type": "dimension",
       "value": "{primitives.space.2}"
+    },
+    "semantics.space.tight": {
+      "type": "dimension",
+      "value": "{primitives.space.1}"
+    },
+    "semantics.switch.thumb": {
+      "type": "dimension",
+      "value": "{primitives.size.switch.thumb}"
+    },
+    "semantics.switch.travel": {
+      "type": "dimension",
+      "value": "{primitives.size.switch.travel}"
+    },
+    "semantics.text.family.mono": {
+      "type": "fontFamily",
+      "value": "{primitives.font.family.mono}"
+    },
+    "semantics.text.family.sans": {
+      "type": "fontFamily",
+      "value": "{primitives.font.family.sans}"
+    },
+    "semantics.text.leading.body": {
+      "type": "number",
+      "value": "{primitives.font.leading.normal}"
+    },
+    "semantics.text.leading.heading": {
+      "type": "number",
+      "value": "{primitives.font.leading.snug}"
+    },
+    "semantics.text.measure": {
+      "type": "dimension",
+      "value": "{primitives.size.measure}"
+    },
+    "semantics.text.size.body": {
+      "type": "dimension",
+      "value": "{primitives.font.size.base}"
+    },
+    "semantics.text.size.caption": {
+      "type": "dimension",
+      "value": "{primitives.font.size.xs}"
+    },
+    "semantics.text.size.control": {
+      "type": "dimension",
+      "value": "{primitives.font.size.sm}"
+    },
+    "semantics.text.size.display": {
+      "type": "dimension",
+      "value": "{primitives.font.size.4xl}"
+    },
+    "semantics.text.size.heading-1": {
+      "type": "dimension",
+      "value": "{primitives.font.size.3xl}"
+    },
+    "semantics.text.size.heading-2": {
+      "type": "dimension",
+      "value": "{primitives.font.size.lg}"
+    },
+    "semantics.text.size.heading-3": {
+      "type": "dimension",
+      "value": "{primitives.font.size.xl}"
+    },
+    "semantics.text.size.icon": {
+      "type": "dimension",
+      "value": "{primitives.font.size.lg}"
+    },
+    "semantics.text.size.icon-lg": {
+      "type": "dimension",
+      "value": "{primitives.font.size.xl}"
+    },
+    "semantics.text.tracking.normal": {
+      "type": "dimension",
+      "value": "{primitives.font.tracking.normal}"
+    },
+    "semantics.text.tracking.tight": {
+      "type": "dimension",
+      "value": "{primitives.font.tracking.tight}"
+    },
+    "semantics.text.tracking.wide": {
+      "type": "dimension",
+      "value": "{primitives.font.tracking.wide}"
+    },
+    "semantics.text.weight.emphasis": {
+      "type": "fontWeight",
+      "value": "{primitives.font.weight.medium}"
+    },
+    "semantics.text.weight.regular": {
+      "type": "fontWeight",
+      "value": "{primitives.font.weight.regular}"
+    },
+    "semantics.text.weight.strong": {
+      "type": "fontWeight",
+      "value": "{primitives.font.weight.semibold}"
     }
   },
   "themes": {
@@ -3327,75 +3543,75 @@
   "typography": {
     "body": {
       "$description": "正文。",
-      "font-family": "{primitives.font.family.sans}",
-      "font-size": "{primitives.font.size.base}",
-      "font-weight": "{primitives.font.weight.regular}",
-      "letter-spacing": "{primitives.font.tracking.normal}",
-      "line-height": "{primitives.font.leading.normal}"
+      "font-family": "{semantics.text.family.sans}",
+      "font-size": "{semantics.text.size.body}",
+      "font-weight": "{semantics.text.weight.regular}",
+      "letter-spacing": "{semantics.text.tracking.normal}",
+      "line-height": "{semantics.text.leading.body}"
     },
     "body-sm": {
       "$description": "次要正文。",
-      "font-size": "{primitives.font.size.sm}",
-      "font-weight": "{primitives.font.weight.regular}",
-      "letter-spacing": "{primitives.font.tracking.normal}",
-      "line-height": "{primitives.font.leading.normal}"
+      "font-size": "{semantics.text.size.control}",
+      "font-weight": "{semantics.text.weight.regular}",
+      "letter-spacing": "{semantics.text.tracking.normal}",
+      "line-height": "{semantics.text.leading.body}"
     },
     "button": {
       "$description": "按钮文字。",
-      "font-size": "{primitives.font.size.sm}",
-      "font-weight": "{primitives.font.weight.medium}",
-      "letter-spacing": "{primitives.font.tracking.normal}",
-      "line-height": "{primitives.font.leading.snug}"
+      "font-size": "{semantics.text.size.control}",
+      "font-weight": "{semantics.text.weight.emphasis}",
+      "letter-spacing": "{semantics.text.tracking.normal}",
+      "line-height": "{semantics.text.leading.heading}"
     },
     "caption": {
       "$description": "辅助说明。",
-      "font-size": "{primitives.font.size.xs}",
-      "font-weight": "{primitives.font.weight.regular}",
-      "letter-spacing": "{primitives.font.tracking.wide}",
-      "line-height": "{primitives.font.leading.normal}"
+      "font-size": "{semantics.text.size.caption}",
+      "font-weight": "{semantics.text.weight.regular}",
+      "letter-spacing": "{semantics.text.tracking.wide}",
+      "line-height": "{semantics.text.leading.body}"
     },
     "code": {
       "$description": "行内代码与等宽文本。",
-      "font-family": "{primitives.font.family.mono}",
-      "font-size": "{primitives.font.size.sm}",
-      "font-weight": "{primitives.font.weight.regular}",
-      "letter-spacing": "{primitives.font.tracking.normal}",
-      "line-height": "{primitives.font.leading.normal}"
+      "font-family": "{semantics.text.family.mono}",
+      "font-size": "{semantics.text.size.control}",
+      "font-weight": "{semantics.text.weight.regular}",
+      "letter-spacing": "{semantics.text.tracking.normal}",
+      "line-height": "{semantics.text.leading.body}"
     },
     "display": {
       "$description": "页面主标题。",
-      "font-size": "{primitives.font.size.4xl}",
-      "font-weight": "{primitives.font.weight.bold}",
-      "letter-spacing": "{primitives.font.tracking.tight}",
-      "line-height": "{primitives.font.leading.tight}"
+      "font-size": "{semantics.text.size.display}",
+      "font-weight": "{semantics.text.weight.strong}",
+      "letter-spacing": "{semantics.text.tracking.tight}",
+      "line-height": "{semantics.text.leading.heading}"
     },
     "heading-1": {
       "$description": "一级标题。",
-      "font-size": "{primitives.font.size.3xl}",
-      "font-weight": "{primitives.font.weight.semibold}",
-      "letter-spacing": "{primitives.font.tracking.tight}",
-      "line-height": "{primitives.font.leading.tight}"
+      "font-size": "{semantics.text.size.heading-1}",
+      "font-weight": "{semantics.text.weight.strong}",
+      "letter-spacing": "{semantics.text.tracking.tight}",
+      "line-height": "{semantics.text.leading.heading}"
     },
     "heading-2": {
       "$description": "二级标题。",
-      "font-size": "{primitives.font.size.2xl}",
-      "font-weight": "{primitives.font.weight.semibold}",
-      "letter-spacing": "{primitives.font.tracking.normal}",
-      "line-height": "{primitives.font.leading.snug}"
+      "font-size": "{semantics.text.size.heading-2}",
+      "font-weight": "{semantics.text.weight.strong}",
+      "letter-spacing": "{semantics.text.tracking.normal}",
+      "line-height": "{semantics.text.leading.heading}"
     },
     "heading-3": {
       "$description": "三级标题。",
-      "font-size": "{primitives.font.size.xl}",
-      "font-weight": "{primitives.font.weight.semibold}",
-      "letter-spacing": "{primitives.font.tracking.normal}",
-      "line-height": "{primitives.font.leading.snug}"
+      "font-size": "{semantics.text.size.heading-3}",
+      "font-weight": "{semantics.text.weight.strong}",
+      "letter-spacing": "{semantics.text.tracking.normal}",
+      "line-height": "{semantics.text.leading.heading}"
     },
     "label": {
       "$description": "表单标签。",
-      "font-size": "{primitives.font.size.sm}",
-      "font-weight": "{primitives.font.weight.medium}",
-      "letter-spacing": "{primitives.font.tracking.normal}",
-      "line-height": "{primitives.font.leading.snug}"
+      "font-size": "{semantics.text.size.control}",
+      "font-weight": "{semantics.text.weight.emphasis}",
+      "letter-spacing": "{semantics.text.tracking.normal}",
+      "line-height": "{semantics.text.leading.heading}"
     }
   },
   "widgets": {
@@ -3418,7 +3634,7 @@
           "min-height": "{primitives.size.control.md}",
           "padding-x": "{primitives.space.4}",
           "padding-y": "{primitives.space.2}",
-          "radius": "{semantics.radius.control}",
+          "radius": "{primitives.radius.lg}",
           "transition-duration": "{primitives.motion.duration.fast}",
           "transition-timing-function": "{primitives.motion.easing.standard}"
         },
@@ -3721,7 +3937,7 @@
               "background": "{semantics.color.surface.subtle}",
               "padding-x": "{primitives.space.1}",
               "padding-y": "{primitives.space.1}",
-              "radius": "{semantics.radius.control}"
+              "radius": "{primitives.radius.lg}"
             }
           }
         },
@@ -3741,7 +3957,7 @@
           "min-height": "{primitives.size.control.sm}",
           "padding-x": "{primitives.space.3}",
           "padding-y": "{primitives.space.1}",
-          "radius": "{semantics.radius.control}"
+          "radius": "{primitives.radius.lg}"
         },
         "disabled": {
           "$description": "toggle 配方的禁用态。",
@@ -3823,7 +4039,7 @@
               "background": "{semantics.color.surface.subtle}",
               "padding-x": "{primitives.space.1}",
               "padding-y": "{primitives.space.1}",
-              "radius": "{semantics.radius.control}"
+              "radius": "{primitives.radius.lg}"
             }
           }
         },
@@ -3854,9 +4070,9 @@
               "border-style": "{primitives.border.style.solid}",
               "border-width": "{primitives.border.width.1}",
               "margin-y": "{primitives.space.1}",
-              "padding-x": "{semantics.space.card}",
-              "padding-y": "{semantics.space.card}",
-              "radius": "{semantics.radius.card}"
+              "padding-x": "{primitives.space.4}",
+              "padding-y": "{primitives.space.4}",
+              "radius": "{primitives.radius.xl}"
             }
           }
         },
@@ -3926,7 +4142,7 @@
           "foreground": "{semantics.color.text.default}",
           "padding-x": "{primitives.space.2}",
           "padding-y": "{primitives.space.1}",
-          "radius": "{semantics.radius.badge}"
+          "radius": "{primitives.radius.full}"
         },
         "interactive": false,
         "variants": {
@@ -3998,7 +4214,7 @@
           "display": "block",
           "overflow": "hidden",
           "position": "relative",
-          "radius": "{semantics.radius.card}"
+          "radius": "{primitives.radius.xl}"
         },
         "interactive": false,
         "variants": {
@@ -4113,7 +4329,7 @@
           "display": "grid",
           "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}",
-          "gap": "{semantics.space.stack-sm}"
+          "gap": "{primitives.space.2}"
         },
         "interactive": false,
         "variants": {
@@ -4126,9 +4342,9 @@
               "border-color": "{semantics.color.border.default}",
               "border-style": "{primitives.border.style.solid}",
               "border-width": "{primitives.border.width.1}",
-              "padding-x": "{semantics.space.card}",
-              "padding-y": "{semantics.space.card}",
-              "radius": "{semantics.radius.card}",
+              "padding-x": "{primitives.space.4}",
+              "padding-y": "{primitives.space.4}",
+              "radius": "{primitives.radius.xl}",
               "shadow": "{primitives.shadow.sm}"
             }
           },
@@ -4146,9 +4362,9 @@
               "border-width": "{primitives.border.width.1}",
               "font-variant-numeric": "tabular-nums",
               "gap": "{primitives.space.2}",
-              "padding-x": "{semantics.space.card}",
-              "padding-y": "{semantics.space.card}",
-              "radius": "{semantics.radius.card}",
+              "padding-x": "{primitives.space.4}",
+              "padding-y": "{primitives.space.4}",
+              "radius": "{primitives.radius.xl}",
               "shadow": "{primitives.shadow.sm}"
             }
           }
@@ -4168,7 +4384,7 @@
           "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.default}",
           "line-height": "{primitives.font.leading.snug}",
-          "radius": "{semantics.radius.card}",
+          "radius": "{primitives.radius.xl}",
           "width": "{primitives.size.full}"
         },
         "focus": {
@@ -4290,7 +4506,7 @@
               "background": "{semantics.color.surface.subtle}",
               "padding-x": "{primitives.space.3}",
               "padding-y": "{primitives.space.2}",
-              "radius": "{semantics.radius.card}"
+              "radius": "{primitives.radius.xl}"
             }
           },
           "default": {
@@ -4384,7 +4600,7 @@
           "max-width": "{primitives.size.container.dialog}",
           "padding-x": "{primitives.space.6}",
           "padding-y": "{primitives.space.6}",
-          "radius": "{semantics.radius.dialog}",
+          "radius": "{primitives.radius.2xl}",
           "shadow": "{primitives.shadow.xl}",
           "width": "{primitives.size.full}"
         },
@@ -4512,7 +4728,7 @@
           "display": "grid",
           "font-size": "{primitives.font.size.sm}",
           "foreground": "{semantics.color.text.muted}",
-          "gap": "{semantics.space.stack-sm}",
+          "gap": "{primitives.space.2}",
           "justify-content": "center",
           "padding-x": "{primitives.space.8}",
           "padding-y": "{primitives.space.8}",
@@ -4566,7 +4782,7 @@
           "max-width": "{primitives.size.container.form}",
           "padding-x": "{primitives.space.4}",
           "padding-y": "{primitives.space.3}",
-          "radius": "{semantics.radius.card}",
+          "radius": "{primitives.radius.xl}",
           "shadow": "{primitives.shadow.lg}",
           "z-index": "{primitives.z.popover}"
         },
@@ -4595,7 +4811,7 @@
           "padding-x": "{primitives.space.4}",
           "padding-y": "{primitives.space.3}",
           "position": "fixed",
-          "radius": "{semantics.radius.card}",
+          "radius": "{primitives.radius.xl}",
           "shadow": "{primitives.shadow.lg}",
           "z-index": "{primitives.z.toast}"
         },
@@ -4657,7 +4873,7 @@
           "max-width": "{primitives.size.container.form}",
           "padding-x": "{primitives.space.4}",
           "padding-y": "{primitives.space.3}",
-          "radius": "{semantics.radius.card}",
+          "radius": "{primitives.radius.xl}",
           "shadow": "{primitives.shadow.lg}",
           "z-index": "{primitives.z.popover}"
         },
@@ -4778,7 +4994,7 @@
         "base": {
           "$description": "skeleton 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.skeleton.base}",
-          "radius": "{semantics.radius.control}"
+          "radius": "{primitives.radius.lg}"
         },
         "interactive": false,
         "variants": {
@@ -4874,7 +5090,7 @@
           "max-width": "{primitives.size.container.toast}",
           "padding-x": "{primitives.space.4}",
           "padding-y": "{primitives.space.3}",
-          "radius": "{semantics.radius.card}",
+          "radius": "{primitives.radius.xl}",
           "shadow": "{primitives.shadow.lg}"
         },
         "interactive": false,
@@ -4961,7 +5177,7 @@
           "foreground": "{semantics.color.text.default}",
           "padding-x": "{primitives.space.3}",
           "padding-y": "{primitives.space.3}",
-          "radius": "{semantics.radius.card}",
+          "radius": "{primitives.radius.xl}",
           "shadow": "{primitives.shadow.lg}",
           "z-index": "{primitives.z.popover}"
         },
@@ -5028,7 +5244,7 @@
           "$description": "field 配方的基础属性；所有变体共享。",
           "display": "grid",
           "font-size": "{primitives.font.size.sm}",
-          "gap": "{semantics.space.field-gap}"
+          "gap": "{primitives.space.1-5}"
         },
         "interactive": false,
         "variants": {
@@ -5043,7 +5259,7 @@
               "$description": "inline 变体的默认属性。",
               "align-items": "center",
               "display": "flex",
-              "gap": "{semantics.space.inline}"
+              "gap": "{primitives.space.2}"
             }
           }
         },
@@ -5055,7 +5271,7 @@
           "$description": "filters 配方的基础属性；所有变体共享。",
           "align-items": "flex-end",
           "display": "flex",
-          "gap": "{semantics.space.inline}",
+          "gap": "{primitives.space.2}",
           "padding-y": "{primitives.space.3}"
         },
         "interactive": false,
@@ -5073,7 +5289,7 @@
         "base": {
           "$description": "form 配方的基础属性；所有变体共享。",
           "display": "grid",
-          "gap": "{semantics.space.form-gap}",
+          "gap": "{primitives.space.4}",
           "max-width": "{primitives.size.container.form}"
         },
         "interactive": false,
@@ -5359,9 +5575,9 @@
               "border-color": "{semantics.color.border.default}",
               "border-style": "{primitives.border.style.solid}",
               "border-width": "{primitives.border.width.1}",
-              "padding-x": "{semantics.space.card}",
-              "padding-y": "{semantics.space.card}",
-              "radius": "{semantics.radius.card}",
+              "padding-x": "{primitives.space.4}",
+              "padding-y": "{primitives.space.4}",
+              "radius": "{primitives.radius.xl}",
               "shadow": "{primitives.shadow.sm}"
             }
           },
@@ -5540,7 +5756,7 @@
             "$description": "方形返回顶部按钮。",
             "properties": {
               "$description": "default 变体的默认属性。",
-              "radius": "{semantics.radius.control}"
+              "radius": "{primitives.radius.lg}"
             },
             "states": {
               "$description": "default 变体的状态覆盖。",
@@ -5598,7 +5814,7 @@
           "foreground": "{semantics.color.text.default}",
           "padding-x": "{primitives.space.2}",
           "padding-y": "{primitives.space.2}",
-          "radius": "{semantics.radius.card}",
+          "radius": "{primitives.radius.xl}",
           "shadow": "{primitives.shadow.xl}",
           "width": "{primitives.size.container.form}",
           "z-index": "{primitives.z.modal}"
@@ -5616,7 +5832,7 @@
               "foreground": "{semantics.color.text.default}",
               "padding-x": "{primitives.space.3}",
               "padding-y": "{primitives.space.2}",
-              "radius": "{semantics.radius.input}",
+              "radius": "{primitives.radius.lg}",
               "width": "{primitives.size.full}"
             },
             "selector": "input"
@@ -5670,7 +5886,7 @@
           "min-width": "{primitives.size.container.toast}",
           "padding-x": "{primitives.space.1}",
           "padding-y": "{primitives.space.1}",
-          "radius": "{semantics.radius.card}",
+          "radius": "{primitives.radius.xl}",
           "shadow": "{primitives.shadow.lg}",
           "z-index": "{primitives.z.popover}"
         },
@@ -6015,7 +6231,7 @@
           "gap": "{primitives.space.1}",
           "padding-x": "{primitives.space.1}",
           "padding-y": "{primitives.space.1}",
-          "radius": "{semantics.radius.control}"
+          "radius": "{primitives.radius.lg}"
         },
         "disabled": {
           "cursor": "not-allowed",
@@ -6042,7 +6258,7 @@
               "line-height": "{primitives.font.leading.snug}",
               "padding-x": "{primitives.space.3}",
               "padding-y": "{primitives.space.1}",
-              "radius": "{semantics.radius.control}",
+              "radius": "{primitives.radius.lg}",
               "transition-duration": "{primitives.motion.duration.fast}",
               "transition-timing-function": "{primitives.motion.easing.standard}"
             },

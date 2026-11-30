@@ -172,9 +172,9 @@ func localRecipes(m *styles.Model, section string) map[string]any {
 	case styles.SectionTexts:
 		source = m.Doc.Typography
 	case styles.SectionControls:
-		source = m.Doc.Fields.Controls
+		source = m.Doc.Commons.Controls
 	case styles.SectionRenders:
-		source = m.Doc.Fields.Renders
+		source = m.Doc.Commons.Renders
 	default:
 		return nil
 	}
@@ -444,16 +444,16 @@ func baseCSS(defaultScheme string) string {
     margin: 0;
     background-color: var(--color-surface-canvas);
     color: var(--color-text-default);
-    font-family: var(--primitive-font-family-sans);
-    line-height: var(--primitive-font-leading-normal);
+    font-family: var(--font-sans);
+    line-height: var(--leading-body);
   }
   ::selection {
     background-color: var(--color-selection-bg);
     color: var(--color-selection-fg);
   }
   a:focus-visible {
-    outline: var(--primitive-focus-width) solid var(--color-focus-ring);
-    outline-offset: var(--primitive-focus-offset);
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
   }
   @keyframes ui-spin {
     to { transform: rotate(360deg); }
@@ -742,7 +742,7 @@ func renderResponsive(b *strings.Builder, selector string, raw any, m *styles.Mo
 		if !ok {
 			continue
 		}
-		value, err := m.Resolve("primitives.breakpoint."+breakpoint, "")
+		value, err := m.Resolve("semantics.breakpoint."+breakpoint, "")
 		if err != nil {
 			continue
 		}
@@ -816,7 +816,7 @@ func themeJSON(m *styles.Model, sel *selection) string {
 			"generated_by":  "make gen-styles",
 			"source":        "contracts/_meta/_styles.yaml",
 			"reference_layers": map[string]any{
-				"public":           []string{"semantics", "typography", "widgets", "fields"},
+				"public":           []string{"semantics", "typography", "widgets", "commons"},
 				"internal":         []string{"primitives", "brands"},
 				"context":          []string{"themes"},
 				"theme_depends_on": []string{"primitives.color.*", "brands.<slot>.<ramp>"},
@@ -868,9 +868,9 @@ func themeJSON(m *styles.Model, sel *selection) string {
 	payload["themes"] = themes
 	payload["widgets"] = cleanWidgetMap(m.Doc.Widgets)
 	payload["typography"] = cleanRecipeMap(m.Doc.Typography)
-	payload["fields"] = map[string]any{
-		"controls": cleanRecipeMap(m.Doc.Fields.Controls),
-		"renders":  cleanRecipeMap(m.Doc.Fields.Renders),
+	payload["commons"] = map[string]any{
+		"controls": cleanRecipeMap(m.Doc.Commons.Controls),
+		"renders":  cleanRecipeMap(m.Doc.Commons.Renders),
 	}
 	payload["field_mapping"] = fieldMapping(m)
 	b, err := json.MarshalIndent(payload, "", "  ")
@@ -1057,7 +1057,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 	mapping := fieldMapping(m)
 	for _, widget := range sortedStringKeys(mapping) {
 		control := mapping[widget]
-		if control != "none" && !sel.control(strings.TrimPrefix(control, "fields.controls.")) {
+		if control != "none" && !sel.control(strings.TrimPrefix(control, "commons.controls.")) {
 			continue
 		}
 		fmt.Fprintf(&b, "| `%s` | `%s` |\n", widget, control)
@@ -1483,18 +1483,18 @@ func previewCSS(m *styles.Model, sel *selection) string {
 	b.WriteString(baseCSS(m.ColorSchemes[m.DefaultTheme]))
 	b.WriteString(componentCSS(m, sel))
 	b.WriteString(`
-.preview-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--primitive-space-4); padding: var(--primitive-space-3) var(--spacing-page-x); border-bottom: var(--primitive-border-width-1) solid var(--color-border-default); background: var(--color-surface-default); position: sticky; top: 0; z-index: var(--primitive-z-sticky); }
+.preview-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-card); padding: var(--spacing-inset) var(--spacing-page-x); border-bottom: var(--border-width-default) solid var(--color-border-default); background: var(--color-surface-default); position: sticky; top: 0; z-index: var(--primitive-z-sticky); }
 .preview-main { max-width: var(--primitive-size-container-page); margin: 0 auto; padding: var(--spacing-page-y) var(--spacing-page-x); }
-.preview-section { display: grid; gap: var(--spacing-stack-md); padding-block: var(--spacing-section); border-bottom: var(--primitive-border-width-1) solid var(--color-border-subtle); }
+.preview-section { display: grid; gap: var(--spacing-stack-md); padding-block: var(--spacing-section); border-bottom: var(--border-width-default) solid var(--color-border-subtle); }
 .preview-section:last-child { border-bottom: 0; }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-2); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-inline); }
 .stack, .form-grid { display: grid; gap: var(--spacing-form-gap); }
 .form-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: end; }
-.swatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--primitive-space-2); }
-.swatch { display: flex; align-items: center; gap: var(--primitive-space-2); font-size: var(--primitive-font-size-xs); }
-.swatch-chip { width: 28px; height: 28px; border-radius: var(--primitive-radius-sm); border: var(--primitive-border-width-1) solid var(--color-border-default); }
-.skeleton-stack { display: grid; gap: var(--primitive-space-2); max-width: 420px; }
-.ui-pagination a { padding: var(--primitive-space-1) var(--primitive-space-2); border-radius: var(--primitive-radius-sm); text-decoration: none; }
+.swatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--spacing-inline); }
+.swatch { display: flex; align-items: center; gap: var(--spacing-inline); font-size: var(--text-caption); }
+.swatch-chip { width: 28px; height: 28px; border-radius: var(--radius-item); border: var(--border-width-default) solid var(--color-border-default); }
+.skeleton-stack { display: grid; gap: var(--spacing-inline); max-width: 420px; }
+.ui-pagination a { padding: var(--spacing-tight) var(--spacing-inline); border-radius: var(--radius-item); text-decoration: none; }
 `)
 	return b.String()
 }

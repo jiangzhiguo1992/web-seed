@@ -158,7 +158,7 @@ widgets:
   page: {}
 semantics:
   typography: {}
-fields:
+commons:
   controls: {}
   renders: {}
 a11y: {}
@@ -193,7 +193,7 @@ semantics:
   typography:
     body: {}
     display: {}
-fields:
+commons:
   controls:
     input: {}
     textarea: {}
@@ -215,16 +215,16 @@ rules: []
 	}
 	for section, want := range map[string]string{
 		"semantics.typography": "body,display",
-		"fields.controls":      "input,textarea",
-		"fields.renders":       "text,badge",
+		"commons.controls":     "input,textarea",
+		"commons.renders":      "text,badge",
 	} {
 		var got []string
 		switch section {
 		case "semantics.typography":
 			got = doc.TextOrder
-		case "fields.controls":
+		case "commons.controls":
 			got = doc.ControlOrder
-		case "fields.renders":
+		case "commons.renders":
 			got = doc.RenderOrder
 		}
 		if strings.Join(got, ",") != want {
