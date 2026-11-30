@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>样式契约预览 · 前端设计样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段/组件配方与可计算的无障碍约束。</title>
+<title>样式契约预览 · 前端全局样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段控件/展示配方与可计算的无障碍约束；组件视觉配方在 _meta/_widgets.yaml 的 widget 条目。</title>
 <style>
-/* 预览内联样式：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成。 */
+/* 预览内联样式：由 make gen-styles 从 contracts/_meta/_styles.yaml 与 _widgets.yaml 组件条目生成。 */
 :root {
   --primitive-border-style-dashed: dashed;
   --primitive-border-style-solid: solid;
@@ -3518,7 +3518,7 @@
     height: var(--primitive-size-avatar-sm);
     width: var(--primitive-size-avatar-sm);
   }
-  .ui-avatar img {
+  .ui-avatar [data-part="image"] {
     height: var(--primitive-size-full);
     object-fit: cover;
     width: var(--primitive-size-full);
@@ -3629,7 +3629,7 @@
     color: var(--color-text-muted);
     gap: var(--primitive-space-1);
   }
-  .ui-breadcrumb li {
+  .ui-breadcrumb [data-part="item"] {
     align-items: center;
     display: inline-flex;
     gap: var(--primitive-space-1);
@@ -3706,6 +3706,33 @@
   .ui-button--accent:hover {
     background-color: var(--color-action-accent-bg-hover);
     color: var(--color-action-accent-fg-hover);
+  }
+  .ui-button--block {
+    display: flex;
+    width: var(--primitive-size-full);
+  }
+  .ui-button--block:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--primitive-focus-offset);
+    outline-width: var(--primitive-focus-width);
+    outline-style: solid;
+  }
+  .ui-button--block:disabled, .ui-button--block[aria-disabled="true"], .ui-button--block[data-disabled] {
+    background-color: var(--color-action-disabled-bg);
+    border-color: var(--color-action-disabled-border);
+    cursor: not-allowed;
+    color: var(--color-action-disabled-fg);
+    opacity: var(--primitive-opacity-disabled);
+  }
+  .ui-button--block[data-loading="true"] {
+    cursor: progress;
+    opacity: var(--primitive-opacity-loading);
+  }
+  .ui-button--block:active {
+    background-color: var(--color-action-primary-bg-active);
+  }
+  .ui-button--block:hover {
+    background-color: var(--color-action-primary-bg-hover);
   }
   .ui-button--danger {
     background-color: var(--color-action-danger-bg);
@@ -3789,6 +3816,34 @@
     background-color: var(--color-surface-selected);
   }
   .ui-button--ghost:hover {
+    background-color: var(--color-surface-subtle);
+  }
+  .ui-button--icon {
+    min-width: var(--primitive-size-control-md);
+    padding-inline: var(--primitive-space-2);
+    padding-block: var(--primitive-space-2);
+  }
+  .ui-button--icon:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--primitive-focus-offset);
+    outline-width: var(--primitive-focus-width);
+    outline-style: solid;
+  }
+  .ui-button--icon:disabled, .ui-button--icon[aria-disabled="true"], .ui-button--icon[data-disabled] {
+    background-color: var(--color-action-disabled-bg);
+    border-color: var(--color-action-disabled-border);
+    cursor: not-allowed;
+    color: var(--color-action-disabled-fg);
+    opacity: var(--primitive-opacity-disabled);
+  }
+  .ui-button--icon[data-loading="true"] {
+    cursor: progress;
+    opacity: var(--primitive-opacity-loading);
+  }
+  .ui-button--icon:active {
+    background-color: var(--color-surface-selected);
+  }
+  .ui-button--icon:hover {
     background-color: var(--color-surface-subtle);
   }
   .ui-button--link {
@@ -3975,7 +4030,7 @@
     width: var(--primitive-size-container-form);
     z-index: var(--primitive-z-modal);
   }
-  .ui-command_palette input {
+  .ui-command_palette [data-part="input"] {
     background-color: var(--color-surface-default);
     border-color: var(--color-border-default);
     border-style: var(--primitive-border-style-solid);
@@ -3987,7 +4042,7 @@
     border-radius: var(--primitive-radius-lg);
     width: var(--primitive-size-full);
   }
-  .ui-command_palette button {
+  .ui-command_palette [data-part="item"] {
     align-items: center;
     background-color: var(--color-surface-transparent);
     cursor: pointer;
@@ -3999,14 +4054,14 @@
     border-radius: var(--primitive-radius-sm);
     width: var(--primitive-size-full);
   }
-  .ui-command_palette button:focus-visible {
+  .ui-command_palette [data-part="item"]:focus-visible {
     background-color: var(--color-surface-selected);
   }
-  .ui-command_palette button[data-highlighted] {
+  .ui-command_palette [data-part="item"][data-highlighted] {
     background-color: var(--color-surface-selected);
     color: var(--color-text-default);
   }
-  .ui-command_palette button:hover {
+  .ui-command_palette [data-part="item"]:hover {
     background-color: var(--color-surface-subtle);
   }
   .ui-copy {
@@ -4041,7 +4096,7 @@
   .ui-date_picker--range {
     width: var(--primitive-size-container-form);
   }
-  .ui-date_picker [role=gridcell] button {
+  .ui-date_picker [data-part="day"] {
     align-items: center;
     background-color: var(--color-surface-transparent);
     cursor: pointer;
@@ -4053,15 +4108,15 @@
     border-radius: var(--primitive-radius-sm);
     width: var(--primitive-size-control-sm);
   }
-  .ui-date_picker [role=gridcell] button:disabled, .ui-date_picker [role=gridcell] button[aria-disabled="true"], .ui-date_picker [role=gridcell] button[data-disabled] {
+  .ui-date_picker [data-part="day"]:disabled, .ui-date_picker [data-part="day"][aria-disabled="true"], .ui-date_picker [data-part="day"][data-disabled] {
     cursor: not-allowed;
     color: var(--color-text-disabled);
     opacity: var(--primitive-opacity-disabled);
   }
-  .ui-date_picker [role=gridcell] button:hover {
+  .ui-date_picker [data-part="day"]:hover {
     background-color: var(--color-surface-subtle);
   }
-  .ui-date_picker [role=gridcell] button[aria-selected="true"], .ui-date_picker [role=gridcell] button[data-selected] {
+  .ui-date_picker [data-part="day"][aria-selected="true"], .ui-date_picker [data-part="day"][data-selected] {
     background-color: var(--color-action-primary-bg);
     color: var(--color-action-primary-fg);
   }
@@ -4115,13 +4170,13 @@
   .ui-dialog--modal {
     box-shadow: var(--primitive-shadow-xl);
   }
-  .ui-dialog footer {
+  .ui-dialog [data-part="footer"] {
     display: flex;
     gap: var(--primitive-space-2);
     justify-content: flex-end;
     margin-top: var(--primitive-space-4);
   }
-  .ui-dialog header {
+  .ui-dialog [data-part="header"] {
     margin-bottom: var(--primitive-space-2);
   }
   .ui-divider {
@@ -4194,7 +4249,7 @@
     box-shadow: var(--primitive-shadow-lg);
     z-index: var(--primitive-z-popover);
   }
-  .ui-dropdown_menu [role=menuitem] {
+  .ui-dropdown_menu [data-part="item"] {
     align-items: center;
     cursor: pointer;
     display: flex;
@@ -4203,19 +4258,19 @@
     padding-block: var(--primitive-space-2);
     border-radius: var(--primitive-radius-sm);
   }
-  .ui-dropdown_menu [role=menuitem]:disabled, .ui-dropdown_menu [role=menuitem][aria-disabled="true"], .ui-dropdown_menu [role=menuitem][data-disabled] {
+  .ui-dropdown_menu [data-part="item"]:disabled, .ui-dropdown_menu [data-part="item"][aria-disabled="true"], .ui-dropdown_menu [data-part="item"][data-disabled] {
     cursor: not-allowed;
     color: var(--color-text-disabled);
     opacity: var(--primitive-opacity-disabled);
   }
-  .ui-dropdown_menu [role=menuitem]:focus-visible {
+  .ui-dropdown_menu [data-part="item"]:focus-visible {
     background-color: var(--color-surface-subtle);
   }
-  .ui-dropdown_menu [role=menuitem][data-highlighted] {
+  .ui-dropdown_menu [data-part="item"][data-highlighted] {
     background-color: var(--color-surface-subtle);
     color: var(--color-text-default);
   }
-  .ui-dropdown_menu [role=menuitem]:hover {
+  .ui-dropdown_menu [data-part="item"]:hover {
     background-color: var(--color-surface-subtle);
   }
   .ui-empty_state {
@@ -4815,7 +4870,18 @@
     outline-width: var(--primitive-focus-width);
     outline-style: solid;
   }
-  .ui-table th, .ui-table td {
+  .ui-table--tree {
+    border-left-color: var(--color-border-default);
+    border-left-width: var(--primitive-border-width-2);
+    border-left-style: solid;
+  }
+  .ui-table--tree:focus-visible {
+    outline-color: var(--color-focus-ring);
+    outline-offset: var(--primitive-focus-offset);
+    outline-width: var(--primitive-focus-width);
+    outline-style: solid;
+  }
+  .ui-table [data-part="cell"] {
     border-bottom-color: var(--color-border-default);
     border-bottom-width: var(--primitive-border-width-1);
     border-bottom-style: solid;
@@ -4824,24 +4890,24 @@
     padding-block: var(--primitive-space-2);
     vertical-align: middle;
   }
-  .ui-table thead th {
+  .ui-table [data-part="header"] {
     background-color: var(--color-surface-subtle);
     font-weight: var(--primitive-font-weight-medium);
     color: var(--color-text-muted);
   }
-  .ui-table--lg tbody tr {
+  .ui-table--lg [data-part="row"] {
     height: var(--primitive-size-row-lg);
   }
-  .ui-table--md tbody tr {
+  .ui-table--md [data-part="row"] {
     height: var(--primitive-size-row-md);
   }
-  .ui-table--sm tbody tr {
+  .ui-table--sm [data-part="row"] {
     height: var(--primitive-size-row-sm);
   }
-  .ui-table tbody tr:hover {
+  .ui-table [data-part="row"]:hover {
     background-color: var(--color-surface-subtle);
   }
-  .ui-table tbody tr[aria-selected="true"], .ui-table tbody tr[data-selected] {
+  .ui-table [data-part="row"][aria-selected="true"], .ui-table [data-part="row"][data-selected] {
     background-color: var(--color-surface-selected);
   }
   .ui-tabs {
@@ -4908,7 +4974,7 @@
     background-color: var(--color-action-primary-bg);
     color: var(--color-action-primary-fg);
   }
-  .ui-tabs [role=tab] {
+  .ui-tabs [data-part="trigger"] {
     align-items: center;
     cursor: pointer;
     display: inline-flex;
@@ -4923,11 +4989,11 @@
     transition-duration: var(--primitive-motion-duration-fast);
     transition-timing-function: var(--primitive-motion-easing-standard);
   }
-  .ui-tabs [role=tab]:disabled, .ui-tabs [role=tab][aria-disabled="true"], .ui-tabs [role=tab][data-disabled] {
+  .ui-tabs [data-part="trigger"]:disabled, .ui-tabs [data-part="trigger"][aria-disabled="true"], .ui-tabs [data-part="trigger"][data-disabled] {
     cursor: not-allowed;
     opacity: var(--primitive-opacity-disabled);
   }
-  .ui-tabs [role=tab]:focus-visible {
+  .ui-tabs [data-part="trigger"]:focus-visible {
     outline-color: var(--color-focus-ring);
     outline-offset: var(--primitive-focus-offset);
     outline-width: var(--primitive-focus-width);
@@ -5091,7 +5157,7 @@
 </style>
 </head>
 <body>
-<header class="preview-bar"><div><strong>样式契约预览</strong><span class="ui-text-caption"> 由 _meta/_styles.yaml 生成</span></div><div class="row"><button class="ui-button ui-button--secondary ui-button--sm" id="theme-toggle" type="button">主题：light</button><label class="ui-field ui-field--inline"><span class="ui-text-label">品牌</span><select class="ui-select" id="brand-select"><option value="amber">amber</option><option value="blue" selected>blue</option><option value="cyan">cyan</option><option value="emerald">emerald</option><option value="fuchsia">fuchsia</option><option value="green">green</option><option value="indigo">indigo</option><option value="lime">lime</option><option value="orange">orange</option><option value="pink">pink</option><option value="purple">purple</option><option value="red">red</option><option value="rose">rose</option><option value="sky">sky</option><option value="slate">slate</option><option value="stone">stone</option><option value="teal">teal</option><option value="violet">violet</option><option value="yellow">yellow</option><option value="zinc">zinc</option></select></label></div></header>
+<header class="preview-bar"><div><strong>样式契约预览</strong><span class="ui-text-caption"> 由 _meta/_styles.yaml 与 _meta/_widgets.yaml 生成</span></div><div class="row"><button class="ui-button ui-button--secondary ui-button--sm" id="theme-toggle" type="button">主题：light</button><label class="ui-field ui-field--inline"><span class="ui-text-label">品牌</span><select class="ui-select" id="brand-select"><option value="amber">amber</option><option value="blue" selected>blue</option><option value="cyan">cyan</option><option value="emerald">emerald</option><option value="fuchsia">fuchsia</option><option value="green">green</option><option value="indigo">indigo</option><option value="lime">lime</option><option value="orange">orange</option><option value="pink">pink</option><option value="purple">purple</option><option value="red">red</option><option value="rose">rose</option><option value="sky">sky</option><option value="slate">slate</option><option value="stone">stone</option><option value="teal">teal</option><option value="violet">violet</option><option value="yellow">yellow</option><option value="zinc">zinc</option></select></label></div></header>
 <main class="ui-page preview-main">
 <section class="preview-section"><h1 class="ui-text-display">Design styles</h1><p class="ui-text-body-sm" style="color: var(--color-text-muted); max-width: 60ch;">这一页由样式契约生成：颜色、排版、按钮、输入、表格、反馈、动效与无障碍要求都来自同一份基础值、品牌配色与配方。页面本身不写样式。</p></section>
 <section class="preview-section"><h2 class="ui-text-heading-2">语义颜色</h2><div class="swatch-grid">
@@ -5319,6 +5385,10 @@
 <button class="ui-button ui-button--accent ui-button--md" type="button">accent / md</button>
 <button class="ui-button ui-button--accent ui-button--sm" type="button">accent / sm</button>
 <button class="ui-button ui-button--accent ui-button--xl" type="button">accent / xl</button>
+<button class="ui-button ui-button--block ui-button--lg" type="button">block / lg</button>
+<button class="ui-button ui-button--block ui-button--md" type="button">block / md</button>
+<button class="ui-button ui-button--block ui-button--sm" type="button">block / sm</button>
+<button class="ui-button ui-button--block ui-button--xl" type="button">block / xl</button>
 <button class="ui-button ui-button--danger ui-button--lg" type="button">danger / lg</button>
 <button class="ui-button ui-button--danger ui-button--md" type="button">danger / md</button>
 <button class="ui-button ui-button--danger ui-button--sm" type="button">danger / sm</button>
@@ -5331,6 +5401,10 @@
 <button class="ui-button ui-button--ghost ui-button--md" type="button">ghost / md</button>
 <button class="ui-button ui-button--ghost ui-button--sm" type="button">ghost / sm</button>
 <button class="ui-button ui-button--ghost ui-button--xl" type="button">ghost / xl</button>
+<button class="ui-button ui-button--icon ui-button--lg" type="button">icon / lg</button>
+<button class="ui-button ui-button--icon ui-button--md" type="button">icon / md</button>
+<button class="ui-button ui-button--icon ui-button--sm" type="button">icon / sm</button>
+<button class="ui-button ui-button--icon ui-button--xl" type="button">icon / xl</button>
 <button class="ui-button ui-button--link ui-button--lg" type="button">link / lg</button>
 <button class="ui-button ui-button--link ui-button--md" type="button">link / md</button>
 <button class="ui-button ui-button--link ui-button--sm" type="button">link / sm</button>

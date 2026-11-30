@@ -7,8 +7,8 @@
 |---|---|---|
 | `errors.md` | `contracts/platform/errors/*.yaml` | ✅ `make gen-errors` |
 | `rule-tests.md` | `_meta/*.yaml` 的 `rules` | ✅ `make gen-rule-tests` |
-| `styles.md` | `contracts/_meta/_styles.yaml` | ✅ `make gen-styles` |
-| `style-preview.html` | `contracts/_meta/_styles.yaml` | ✅ `make gen-styles`（单文件预览） |
+| `styles.md` | `contracts/_meta/_styles.yaml` + `contracts/_meta/_widgets.yaml` | ✅ `make gen-styles` |
+| `style-preview.html` | `contracts/_meta/_styles.yaml` + `contracts/_meta/_widgets.yaml` | ✅ `make gen-styles`（单文件预览） |
 | `permissions.md` | `contracts/platform/security/permissions.yaml` | ⬜ P2 |
 | `data.md` | `contracts/data/tables/*.yaml` | ⬜ P2 |
 | `lineage.md` | `make gen-graph`（按需生成） | ⬜ P2 |

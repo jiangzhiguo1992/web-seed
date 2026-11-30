@@ -57,6 +57,7 @@ function choose(value: string) {
         <DialogTitle class="sr-only">{{ props.label }}</DialogTitle>
         <input
           ref="inputRef"
+          data-part="input"
           v-model="query"
           class="ui-command_palette-input"
           :placeholder="props.placeholder"
@@ -64,7 +65,7 @@ function choose(value: string) {
         />
         <ul class="mt-2">
           <li v-for="item in filtered" :key="item.value">
-            <button type="button" class="ui-command_palette-item" @click="choose(item.value)">
+            <button type="button" data-part="item" class="ui-command_palette-item" @click="choose(item.value)">
               {{ item.label }}
             </button>
           </li>

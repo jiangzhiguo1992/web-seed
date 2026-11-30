@@ -1,0 +1,59 @@
+id: meta.pages
+summary: "页面类型注册表：页面根 variant 可选值、类型说明与布局槽位。"
+slots:
+  header:
+    description: "头部区域；页面标题、状态与摘要"
+  toolbar:
+    description: "工具栏区域；筛选与主操作"
+  body:
+    description: "主体区域"
+  aside:
+    description: "侧边区域"
+  footer:
+    description: "底部区域；主/次操作与分页"
+list:
+  description: "列表页；工具栏、数据列表与分页"
+  slots:
+  - header
+  - toolbar
+  - body
+  - aside
+  - footer
+detail:
+  description: "详情页；标题、详情字段与操作区"
+  slots:
+  - header
+  - body
+  - aside
+  - footer
+form:
+  description: "表单页；标题、表单字段与提交区"
+  slots:
+  - header
+  - body
+  - footer
+dashboard:
+  description: "数据概览页；指标卡与图表"
+  slots:
+  - header
+  - toolbar
+  - body
+  - aside
+  - footer
+activity:
+  description: "动态/时间线页；时间线与详情侧栏"
+  slots:
+  - header
+  - body
+  - aside
+  - footer
+auth:
+  description: "认证页；登录/注册表单"
+  slots:
+  - body
+  - footer
+empty:
+  description: "空态/错误页；说明与恢复操作"
+  slots:
+  - body
+  - footer

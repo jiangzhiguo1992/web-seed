@@ -11,10 +11,10 @@
 | meta.styles | style-vocabularies | style-vocabularies | 4 | 0 |
 | meta.styles | style-ref | style-ref | 5 | 0 |
 | meta.styles | style-theme | style-theme | 3 | 0 |
-| meta.styles | style-recipe | style-recipe | 6 | 0 |
+| meta.styles | style-recipe | style-recipe | 3 | 0 |
 | meta.styles | style-variant | style-variant | 3 | 0 |
 | meta.styles | style-part | style-part | 1 | 0 |
-| meta.styles | style-coverage | style-coverage | 10 | 0 |
+| meta.styles | style-coverage | style-coverage | 3 | 0 |
 | meta.styles | style-role-usage | style-role-usage | 2 | 0 |
 | meta.styles | style-contrast | style-contrast | 2 | 0 |
 | meta.styles | style-a11y | style-a11y | 1 | 0 |
@@ -206,9 +206,9 @@
 | feature.flows | policy-target | policy-target | 1 | 1 |
 | feature.flows | flow-data-boundary | flow-data-boundary | 1 | 0 |
 | feature.pages | page-structure | page-structure | 0 | 1 |
-| feature.pages | page-variant | page-variant | 5 | 0 |
-| feature.pages | page-widget-registry | page-widget-registry | 4 | 1 |
-| feature.pages | page-widget-shape | page-widget-shape | 0 | 1 |
+| feature.pages | page-variant | page-variant | 3 | 1 |
+| feature.pages | page-widget-registry | page-widget-registry | 3 | 1 |
+| feature.pages | page-widget-shape | page-widget-shape | 2 | 1 |
 | feature.pages | page-widget-binding | page-widget-binding | 0 | 1 |
 | feature.pages | page-action-flow | page-action-flow | 0 | 1 |
 | feature.pages | page-action-effects | page-action-effects | 1 | 1 |

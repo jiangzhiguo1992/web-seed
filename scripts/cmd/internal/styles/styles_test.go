@@ -146,16 +146,14 @@ func TestBuildResolvesThemesAndRejectsRawAlias(t *testing.T) {
 }
 
 func TestLoadPreservesWidgetGroupOrder(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "_styles.yaml")
+	dir := t.TempDir()
+	stylesPath := filepath.Join(dir, "_styles.yaml")
+	widgetsPath := filepath.Join(dir, "_widgets.yaml")
 	body := `id: meta.styles
 summary: test
 sources: [test]
 primitives: {}
 themes: {}
-widgets:
-  $description: test
-  layout: {}
-  page: {}
 semantics:
   typography: {}
 commons:
@@ -164,10 +162,17 @@ commons:
 a11y: {}
 rules: []
 `
-	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(stylesPath, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	doc, err := Load(path)
+	widgetsBody := `id: meta.widgets
+layout: {}
+page: {}
+`
+	if err := os.WriteFile(widgetsPath, []byte(widgetsBody), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := LoadWithWidgets(stylesPath, widgetsPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,18 +182,14 @@ rules: []
 }
 
 func TestLoadPreservesWidgetMemberOrder(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "_styles.yaml")
+	dir := t.TempDir()
+	stylesPath := filepath.Join(dir, "_styles.yaml")
+	widgetsPath := filepath.Join(dir, "_widgets.yaml")
 	body := `id: meta.styles
 summary: test
 sources: [test]
 primitives: {}
 themes: {}
-widgets:
-  layout:
-    flex: {}
-    grid: {}
-  page:
-    page: {}
 semantics:
   typography:
     body: {}
@@ -203,10 +204,20 @@ commons:
 a11y: {}
 rules: []
 `
-	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(stylesPath, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	doc, err := Load(path)
+	widgetsBody := `id: meta.widgets
+layout:
+  flex: {}
+  grid: {}
+page:
+  page: {}
+`
+	if err := os.WriteFile(widgetsPath, []byte(widgetsBody), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := LoadWithWidgets(stylesPath, widgetsPath)
 	if err != nil {
 		t.Fatal(err)
 	}

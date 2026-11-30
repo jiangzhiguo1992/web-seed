@@ -16,7 +16,7 @@ func loadRealModel(t *testing.T) *styles.Model {
 	if err != nil {
 		t.Fatal(err)
 	}
-	doc, err := styles.Load(filepath.Join(root, "contracts/_meta/_styles.yaml"))
+	doc, err := styles.LoadWithWidgets(filepath.Join(root, "contracts/_meta/_styles.yaml"), filepath.Join(root, "contracts/_meta/_widgets.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,10 +35,10 @@ func loadRealSelection(t *testing.T) *selection {
 func TestThemeCSSRendersCompositeParts(t *testing.T) {
 	css := themeCSS(loadRealModel(t), loadRealSelection(t))
 	for _, want := range []string{
-		`.ui-table tbody tr:hover`,
-		`.ui-table tbody tr[aria-selected="true"]`,
+		`.ui-table [data-part="row"]:hover`,
+		`.ui-table [data-part="row"][aria-selected="true"]`,
 		`.ui-pagination a[aria-selected="true"]`,
-		`.ui-dialog footer`,
+		`.ui-dialog [data-part="footer"]`,
 		`.ui-render-badge`,
 		`border-bottom-width: var(--primitive-border-width-1)`,
 		`border-bottom-color: var(--color-border-default)`,
@@ -63,9 +63,9 @@ func TestThemeCSSRendersCompositeParts(t *testing.T) {
 		`height: var(--primitive-size-chart-sm)`,
 		`height: var(--primitive-size-chart-md)`,
 		`height: var(--primitive-size-chart-lg)`,
-		`.ui-table--sm tbody tr`,
-		`.ui-table--md tbody tr`,
-		`.ui-table--lg tbody tr`,
+		`.ui-table--sm [data-part="row"]`,
+		`.ui-table--md [data-part="row"]`,
+		`.ui-table--lg [data-part="row"]`,
 		`height: var(--primitive-size-row-sm)`,
 		`height: var(--primitive-size-row-md)`,
 		`height: var(--primitive-size-row-lg)`,

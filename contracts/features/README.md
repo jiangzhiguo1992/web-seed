@@ -10,7 +10,7 @@
 | 文件 | 内容 | 产物 |
 |---|---|---|
 | `routes.yaml` | 路由、菜单、布局、页面级权限 | Vue Router 配置、菜单数据 |
-| `pages/<page>.yaml` | `template`（模板组合约束）、`ui`（widget 树、字段、状态）、`actions`（交互与协议）、`layout`（排版变体） | 页面骨架、query 类型、表单校验、testid |
+| `pages/<page>.yaml` | `page` 根 `variant`（页面类型与组合约束）、`ui`（widget 树、字段、状态）、`actions`（交互与协议）、`layout`（排版变体） | 页面骨架、query 类型、表单校验、testid |
 | `flows/<flow>.yaml` | 多条 `journeys`、业务 `kinds`、kind 的 `input/output/steps`、内嵌规则 | 动作编排、规则校验、调用闭包 |
 | `scenarios/tables/<file>.yaml` | 从 `data.queries.*` 出发：入参 → 返回 → 表数据变化 | `contracts/generated/scenarios/tables.yaml` |
 | `scenarios/protocols/http/<file>.yaml` | 从 `cap.protocols.http.*` 出发：请求 → 响应 → 表数据变化，并引用 tables 场景 | `contracts/generated/scenarios/protocols/http/manifest.yaml` |
@@ -41,21 +41,21 @@ scenario.pages[].steps[].protocols ──────────> scenario.prot
 - **kind 的规则集合由 steps 派生**：不再手写 `kinds[].rules`；每个 step 的 `rules` 按执行顺序声明。
 - **只有 `features/scenarios/**` 允许引用 `data.*`**；pages/flows 不得引用表、查询或存储。
 
-## 3. page：template / ui / actions / layout
+## 3. page：variant / ui / actions / layout
 
 ```yaml
 id: feature.pages.login
 page: login
-template: auth
 route: feature.routes.login
 
 ui:
   widgets:
-    - { id: page_root, widget: page }
+    - { id: page_root, widget: page, variant: auth }
     - id: password_form
       widget: form
       props:
         fields: [ auth_type, identifier, password ]
+        source: page
       events: { submit: submit }
       states: [ idle, loading ]
     - { id: login_error, widget: alert, variant: error, states: [ error ] }
@@ -90,15 +90,16 @@ layout:
         - { widget: login_forbidden }
 ```
 
-### 3.1 template 与 ui
+### 3.1 variant 与 ui
 
-- `template` 必填，必须在 `_widgets.yaml` 的 `templates` 注册；模板只声明组合约束（requires/forbids），不引入第二套页面结构。
-- 组合模板示例：`list` / `detail` / `form` / `dashboard` / `auth` / `empty` / `activity`；`activity` 要求 `timeline` + `sheet`，`notification` 由动作 effects 触发。
-- `ui.widgets` 是唯一的界面结构源；`widget` 必须来自 `contracts/_meta/_widgets.yaml` 注册表（按 `groups` 分组）。
+- `page` 根节点的 `variant` 必填，必须在 `_meta/_pages.yaml` 的页面类型中注册（list/detail/form/dashboard/activity/auth/empty）；页面类型只提供标签与布局槽位，不限制组件组合。
+- 页面类型示例：`list` / `detail` / `form` / `dashboard` / `auth` / `empty` / `activity`；`activity` 要求 `timeline` + `sheet`，`notification` 由动作 effects 触发。
+- 多轴 widget 用 `variant` 选主轴、`variants: { axis: value }` 选其余轴；轴由 `_widgets.variants[].axis` 声明，同一轴只能选一个值。
+- `ui.widgets` 是唯一的界面结构源；`widget` 必须来自 `contracts/_meta/_widgets.yaml` 注册表（按一级分组 page/layout/...）。
 - 唯一根节点是 `widget: page`；没有 `parent` 的其他 widget 是顶层 widget，由 `layout` 放置；嵌套 widget 必须写 `parent` 与 `slot`。
 - `events` 的 key 必须是该 widget 在注册表中声明的事件；value 必须是本页 action。一个 action 只能被一个 widget 事件（或 table 的 `props.row_actions`、form 的 `props.aux_actions`）绑定。
 - `states` 声明该 widget 承载哪些 `view_state`；除 `when: "false"` 的不可达状态外，每个状态必须被至少一个 widget 承载。
-- widget 特有属性统一写在 `ui.widgets[].props`；key 必须由 `_widgets.yaml` 的 `props` 声明，必填、类型、枚举与模式由 checker 校验。
+- widget 特有属性统一写在 `ui.widgets[].props`；它是自由 map，由 `gen_pages`、组件 props 与 TypeScript 类型检查校验，不在契约层校验形状。
 - 字段写在 `ui.fields`；form/table/detail/field widget 通过 `props.fields`/`props.field` 放置字段。每个字段必须被至少一个 widget 放置。
 - `table` 的 props 需要 `data` + `fields`；行级动作写在 `props.row_actions`，动作必须读取 `row.*`。`timeline` 与 `detail` 需要 `data` + `fields`；`chart` 需要 `data` + `x` + `series`；`pagination` 需要 `data`。
 - `filters`/`pagination` 配置在 `ui`；`filters` 非空时必须有且仅有一个 filters widget；`pagination` 存在时必须有且仅有一个 pagination widget。

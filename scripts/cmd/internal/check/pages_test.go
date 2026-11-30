@@ -25,6 +25,11 @@ func TestCheckFeaturePages(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeCapFile(t, root, "contracts/_meta/_styles.yaml", string(stylesDoc))
+	pagesDoc, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts/_meta/_pages.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeCapFile(t, root, "contracts/_meta/_pages.yaml", string(pagesDoc))
 	writeCapFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
 states:
   values: [active, deleted]
@@ -84,7 +89,7 @@ ui:
     - { id: delete_btn, widget: button, variant: danger, events: { click: delete } }
     - { id: pager, widget: pagination, props: { data: detail } }
     - { id: loading_skeleton, widget: skeleton, states: [ loading ] }
-    - { id: empty_state, widget: empty_state, variant: default, states: [ empty ] }
+    - { id: empty_state, widget: empty_state, states: [ empty ] }
     - { id: error_panel, widget: alert, variant: error, states: [ error ] }
     - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
@@ -164,13 +169,9 @@ layout:
 		{"top-level order", strings.Replace(valid, "id: feature.pages.x\nsummary: \"x\"", "summary: \"x\"\nid: feature.pages.x", 1), "must come before", "schema.field-order"},
 		{"limits", strings.Replace(strings.Replace(valid, "limit_default: 20", "limit_default: 200", 1), "minLength: 1", "minLength: 20", 1), "must be <=", "page-limits"},
 		{"unbound action", strings.Replace(valid, "    - { id: delete_btn, widget: button, variant: danger, events: { click: delete } }\n", "", 1), "action delete must be bound", "page-widget-binding"},
-		{"unknown prop", strings.Replace(valid, "widget: button, variant: danger", "widget: button, variant: danger, props: { fields: [ status ] }", 1), "does not accept prop fields", "page-widget-shape"},
-		{"missing required prop", strings.Replace(valid, "props: { fields: [ status ], data: detail }", "props: { fields: [ status ] }", 1), "requires prop data", "page-widget-shape"},
-		{"prop type mismatch", strings.Replace(valid, "props: { fields: [ status ], data: detail }", "props: { fields: [ status ], data: [ detail ] }", 1), "must be a string", "page-widget-shape"},
 		{"unplaced field", strings.Replace(valid, "fields: [ status ]", "fields: [ ]", 1), "field status is not placed", "page-widget-shape"},
-		{"chart missing series", strings.Replace(valid, ", x: bucket, series: [ count ]", "", 1), "requires prop series", "page-widget-shape"},
+		{"chart missing series", strings.Replace(valid, ", series: [ count ]", "", 1), "requires at least one series", "page-widget-shape"},
 		{"chart x reused as series", strings.Replace(valid, "x: bucket, series: [ count ]", "x: bucket, series: [ bucket ]", 1), "must not also be a series", "page-widget-shape"},
-		{"unknown widget", strings.Replace(valid, "widget: detail", "widget: missing", 1), "is not registered", "page-widget-registry"},
 		{"unbound state", strings.Replace(valid, "states: [ loading ]", "states: [ ]", 1), "view_state loading is not bound", "page-widget-binding"},
 		{"layout missing widget", strings.Replace(valid, "        - { widget: empty_state }\n", "", 1), "top-level widget empty_state must be placed exactly once", "page-layout"},
 		{"action flow missing", strings.Replace(valid, "    flow: feature.flows.x.delete\n", "", 1), "does not declare flow", "page-action-flow"},
@@ -187,6 +188,27 @@ layout:
 			}
 		})
 	}
+
+	t.Run("unknown widget is left to generation", func(t *testing.T) {
+		got := check(strings.Replace(valid, "widget: skeleton", "widget: unknown_skeleton", 1))
+		if strings.Contains(got, "[page-widget-registry]") || strings.Contains(got, "[page-widget-shape]") {
+			t.Fatalf("unknown widget must not be a contract error: %s", got)
+		}
+	})
+
+	t.Run("free props are not contract shape", func(t *testing.T) {
+		got := check(strings.Replace(valid, "props: { fields: [ status ], data: detail }", "props: { fields: [ status ], data: detail, arbitrary: { nested: true } }", 1))
+		if strings.Contains(got, "[page-widget-shape]") {
+			t.Fatalf("free props must not be a contract shape error: %s", got)
+		}
+	})
+
+	t.Run("page variant is only a label", func(t *testing.T) {
+		got := check(strings.Replace(valid, "widget: page, variant: detail", "widget: page, variant: auth", 1))
+		if strings.Contains(got, "[page-variant]") {
+			t.Fatalf("page variant must not constrain composition: %s", got)
+		}
+	})
 }
 
 func TestPageAnalyticsRefs(t *testing.T) {
@@ -256,54 +278,6 @@ func TestPageTypeCompatibleIntegerWidth(t *testing.T) {
 	}
 	if c.pageTypeCompatible("_types.basics.page_limit", "_types.basics.id") {
 		t.Fatal("page_limit (integer.32) must not bind to id (integer.64)")
-	}
-}
-
-func TestWidgetPropValueErrors(t *testing.T) {
-	stringSpec := widgetPropSpec{Name: "value", Type: "_types.basics.string", Enum: []string{"a", "b"}, Pattern: "^[ab]$"}
-	if errs := widgetPropValueErrors("x", stringSpec, nil); len(errs) != 1 || !strings.Contains(errs[0], "must be a string") {
-		t.Fatalf("null string errors = %v", errs)
-	}
-	if errs := widgetPropValueErrors("x", stringSpec, "c"); len(errs) != 2 {
-		t.Fatalf("enum+pattern errors = %v, want 2", errs)
-	}
-	listSpec := widgetPropSpec{Name: "items", Type: "_types.structures.list<_types.basics.string>", MinItems: 1, MaxItems: 2}
-	if errs := widgetPropValueErrors("x", listSpec, []any{}); len(errs) != 1 || !strings.Contains(errs[0], "at least 1") {
-		t.Fatalf("empty list errors = %v", errs)
-	}
-	if errs := widgetPropValueErrors("x", listSpec, []any{"a", "b", "c"}); len(errs) != 1 || !strings.Contains(errs[0], "at most 2") {
-		t.Fatalf("oversized list errors = %v", errs)
-	}
-	if errs := widgetPropValueErrors("x", listSpec, []any{"a", 1}); len(errs) != 1 || !strings.Contains(errs[0], "must be a string") {
-		t.Fatalf("non-string item errors = %v", errs)
-	}
-	objectSpec := widgetPropSpec{
-		Name: "rows", Type: "_types.structures.list<_types.structures.object>", MinItems: 1,
-		ItemFields: []widgetPropSpec{
-			{Name: "value", Type: "_types.basics.string", Required: true},
-			{Name: "label", Type: "_types.basics.string", Required: true},
-		},
-	}
-	errs := widgetPropValueErrors("x", objectSpec, []any{map[string]any{"value": "v"}})
-	if len(errs) != 1 || !strings.Contains(errs[0], "requires field label") {
-		t.Fatalf("missing item field errors = %v", errs)
-	}
-	errs = widgetPropValueErrors("x", objectSpec, []any{map[string]any{"value": "v", "label": "l", "extra": true}})
-	if len(errs) != 1 || !strings.Contains(errs[0], "unknown field extra") {
-		t.Fatalf("unknown item field errors = %v", errs)
-	}
-	errs = widgetPropValueErrors("x", objectSpec, []any{map[string]any{"value": "v", "label": 1}})
-	if len(errs) != 1 || !strings.Contains(errs[0], "must be a string") {
-		t.Fatalf("wrong item type errors = %v", errs)
-	}
-	uniqueSpec := objectSpec
-	uniqueSpec.UniqueKey = "value"
-	errs = widgetPropValueErrors("x", uniqueSpec, []any{
-		map[string]any{"value": "v", "label": "a"},
-		map[string]any{"value": "v", "label": "b"},
-	})
-	if len(errs) != 1 || !strings.Contains(errs[0], "duplicate value") {
-		t.Fatalf("duplicate unique key errors = %v", errs)
 	}
 }
 

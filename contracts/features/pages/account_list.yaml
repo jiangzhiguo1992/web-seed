@@ -36,7 +36,7 @@ ui:
         row_actions: [ activate, delete ]
     - { id: pager, widget: pagination, props: { data: list } }
     - { id: loading_skeleton, widget: skeleton, variant: table, states: [ loading ] }
-    - { id: empty_state, widget: empty_state, variant: default, states: [ empty ] }
+    - { id: empty_state, widget: empty_state, states: [ empty ] }
     - { id: error_panel, widget: alert, variant: error, states: [ error ] }
     - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:

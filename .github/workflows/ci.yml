@@ -65,6 +65,7 @@ jobs:
           test -z "$(gofmt -l .)"
           go test ./...
       - run: make lint-web-styles
+      - run: make lint-web-boundaries
 
   acceptance-seed:
     runs-on: ubuntu-latest

@@ -13,7 +13,7 @@ const props = withDefaults(
 <template>
   <nav :aria-label="props.label">
     <ol class="ui-breadcrumb ui-breadcrumb--default">
-      <li v-for="(item, index) in props.items" :key="item.label">
+      <li v-for="(item, index) in props.items" data-part="item" :key="item.label">
         <a v-if="item.href" :href="item.href">{{ item.label }}</a>
         <span v-else :aria-current="index === props.items.length - 1 ? 'page' : undefined">
           {{ item.label }}

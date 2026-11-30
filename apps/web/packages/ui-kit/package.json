@@ -8,8 +8,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./styles.css": "./styles.css",
-    "./src/*": "./src/*"
+    "./styles.css": "./styles.css"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",

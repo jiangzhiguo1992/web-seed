@@ -73,9 +73,10 @@ layout:
       body: [ { widget: <top-level widget> } ]
 ```
 
-- `page_root.variant` 必须是 `_meta/_widgets.yaml` 的 `page` widget variants（list/detail/form/dashboard/activity/auth/empty），并满足该变体的 `requires`/`forbids`；它只约束组合，不替代 widget 树。
-- `ui.widgets[].widget` 必须来自 `_meta/_widgets.yaml`；颜色、间距、动画只在 `_meta/_styles.yaml` 的 widgets 与 variants 中表达，页面不得声明样式。
-- `ui.widgets[].props` 是该 widget 的特有属性；key 必须由 `_widgets.yaml` 的 `props` 声明，必填/类型/枚举/模式由 checker 校验。通用事件与状态仍写在 `events`/`states`，不放进 `props`。
+- `page_root.variant` 必须是 `_meta/_pages.yaml` 的页面类型（list/detail/form/dashboard/activity/auth/empty）；页面类型只约束布局槽位，不替代 widget 树。
+- 多轴 widget 用 `variant` 选主轴、`variants: { axis: value }` 选其余轴；轴由 `_widgets.variants[].axis` 声明，同一轴只能选一个值。
+- `ui.widgets[].widget` 必须来自 `_meta/_widgets.yaml`；颜色、间距、动画只由 `_meta/_widgets.yaml` 的组件配方表达，页面不得声明样式。
+- `ui.widgets[].props` 是该 widget 的特有属性；它是自由 map，由 `gen_pages`、组件 props 与 TypeScript 类型检查校验，不在契约层校验形状。通用事件与状态仍写在 `events`/`states`，不放进 `props`。
 - 唯一根节点是 `widget: page`；没有 `parent` 的其他 widget 是顶层 widget；嵌套 widget 必须写 `parent` + `slot`。
 - `events` 的 key 必须是注册表事件；value 必须是本页 action；每个 action 只能被一个事件（或 `props.row_actions`/`props.aux_actions`）绑定。
 - 每个字段必须被至少一个 widget 放置；每个 data key 必须被至少一个 table/detail/pagination/chart 消费。

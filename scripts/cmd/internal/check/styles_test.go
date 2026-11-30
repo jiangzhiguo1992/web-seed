@@ -203,9 +203,8 @@ func TestCheckStylesUnknownTokenAlias(t *testing.T) {
 
 func TestCheckStylesRecipeRejectsThemeReference(t *testing.T) {
 	root, body := styleTestRoot(t)
-	old := `        min-width: "{primitives.size.container.toast}"`
-	newBody := `        min-width: "{themes.light}"`
-	mutateStyles(t, root, body, old, newBody)
+	_ = body
+	mutateWidgets(t, root, `      min-width: "{primitives.size.container.toast}"`, `      min-width: "{themes.light}"`)
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-ref]") || !strings.Contains(errs, "themes") {
 		t.Fatalf("theme recipe reference not reported:\n%s", errs)
@@ -214,9 +213,8 @@ func TestCheckStylesRecipeRejectsThemeReference(t *testing.T) {
 
 func TestCheckStylesRecipeAllowsInternalPrimitiveReference(t *testing.T) {
 	root, body := styleTestRoot(t)
-	old := "        min-height: \"{primitives.size.full}\"\n        background: \"{semantics.color.surface.canvas}\""
-	newBody := "        min-height: \"{primitives.size.full}\"\n        background: \"{primitives.color.neutral.50}\""
-	mutateStyles(t, root, body, old, newBody)
+	_ = body
+	mutateWidgets(t, root, "      min-height: \"{primitives.size.full}\"\n      background: \"{semantics.color.surface.canvas}\"", "      min-height: \"{primitives.size.full}\"\n      background: \"{primitives.color.neutral.50}\"")
 	errs := runStyleCheck(t, root)
 	if strings.Contains(errs, "[style-ref]") {
 		t.Fatalf("internal primitive recipe reference must be allowed:\n%s", errs)
@@ -347,18 +345,9 @@ func TestCheckStylesTargetSizeGate(t *testing.T) {
 	}
 }
 
-func TestCheckStylesVariantCoverage(t *testing.T) {
-	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, "\n        ghost:\n          $description: \"无背景按钮。\"\n", "\n        ghostx:\n          $description: \"无背景按钮。\"\n")
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "variants") {
-		t.Fatalf("variant mismatch not reported:\n%s", errs)
-	}
-}
-
 func TestCheckStylesVariantRequiresProperties(t *testing.T) {
-	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, "        list:\n          $description: \"列表页。\"\n          properties: { }\n", "        list:\n          $description: \"列表页。\"\n")
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root, "      success:\n        $description: \"成功结果。\"\n        properties:\n          $description: \"success 变体的默认属性。\"\n          foreground: \"{semantics.color.text.success}\"\n", "      success:\n        $description: \"成功结果。\"\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-variant]") || !strings.Contains(errs, "missing properties") {
 		t.Fatalf("missing variant properties not reported:\n%s", errs)
@@ -366,8 +355,8 @@ func TestCheckStylesVariantRequiresProperties(t *testing.T) {
 }
 
 func TestCheckStylesStyleVariantRequiresStyles(t *testing.T) {
-	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, "        row:\n          $description: \"水平排列（row 别名）。\"\n          properties:\n            $description: \"row 变体的默认属性。\"\n            flex-direction: row\n            align-items: center\n", "        row:\n          $description: \"水平排列（row 别名）。\"\n          properties: { }\n")
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root, "        properties:\n          $description: \"row 变体的默认属性。\"\n          flex-direction: row\n          align-items: center\n", "        properties: { }\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-variant]") || !strings.Contains(errs, "no properties or states") {
 		t.Fatalf("empty style variant not reported:\n%s", errs)
@@ -376,16 +365,16 @@ func TestCheckStylesStyleVariantRequiresStyles(t *testing.T) {
 
 func TestCheckStylesBehaviorVariantMustBeMarked(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, "- { name: line, effect: behavior, description: \"折线图\" }", "- { name: line, description: \"折线图\" }")
+	mutateWidgets(t, root, "      line:\n        $description: \"折线图\"\n        effect: behavior\n", "      line:\n        $description: \"折线图\"\n")
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-variant]") || !strings.Contains(errs, "chart") {
+	if !strings.Contains(errs, "[style-variant]") || !strings.Contains(errs, "missing properties mapping") {
 		t.Fatalf("unmarked behavior variant not reported:\n%s", errs)
 	}
 }
 
 func TestWidgetVariantEffectMustBeKnown(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, "- { name: not_found, effect: behavior, description: \"未找到状态\" }", "- { name: not_found, effect: visual, description: \"未找到状态\" }")
+	mutateWidgets(t, root, "      not_found:\n        $description: \"未找到状态\"\n        effect: behavior\n", "      not_found:\n        $description: \"未找到状态\"\n        effect: visual\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[page-widget-registry]") || !strings.Contains(errs, "must be style or behavior") {
 		t.Fatalf("unknown effect not reported:\n%s", errs)
@@ -411,8 +400,8 @@ func TestCheckStylesFieldRenderCoverage(t *testing.T) {
 }
 
 func TestCheckStylesPartSelector(t *testing.T) {
-	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `selector: "tbody tr"`, `selector: "tbody tr { color: red }"`)
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root, `selector: '[data-part="row"]'`, `selector: '[data-part="row"] { color: red }'`)
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-part]") || !strings.Contains(errs, "selector") {
 		t.Fatalf("unsafe part selector not reported:\n%s", errs)
@@ -420,72 +409,19 @@ func TestCheckStylesPartSelector(t *testing.T) {
 }
 
 func TestCheckStylesRequiredStateCoverage(t *testing.T) {
-	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, "      required_states: [hover, focus-visible]\n", "")
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root, "  table:\n    $description: \"数据表格。\"\n    interactive: true\n    required_states:\n    - hover\n    - focus-visible\n", "  table:\n    $description: \"数据表格。\"\n    interactive: true\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "required state") {
 		t.Fatalf("required state not reported:\n%s", errs)
 	}
 }
 
-func TestCheckStylesWidgetSizeRequiresRecipeSizes(t *testing.T) {
-	root, _ := styleTestRoot(t)
-	b, err := os.ReadFile(filepath.Join(root, "contracts/_meta/_widgets.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	old := `          - { name: density, type: _types.basics.string, required: false, enum: [ sm, md, lg ], default: md, description: "行密度；sm/md/lg 对应 size.row.*" }`
-	if strings.Count(string(b), old) != 1 {
-		t.Fatalf("table density fixture appears %d times, want 1", strings.Count(string(b), old))
-	}
-	body := strings.Replace(string(b), old, old+"\n          - { name: size, type: _types.basics.string, required: false, enum: [sm], description: \"测试尺寸\" }", 1)
-	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", body)
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "props.size.enum requires recipe.sizes") {
-		t.Fatalf("size prop without recipe sizes not reported:\n%s", errs)
-	}
-}
-
-func TestCheckStylesDensityEnumCoversPartSizes(t *testing.T) {
-	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, `- { name: density, type: _types.basics.string, required: false, enum: [ sm, md, lg ], default: md, description: "行密度；sm/md/lg 对应 size.row.*" }`, `- { name: density, type: _types.basics.string, required: false, enum: [ sm, md ], default: md, description: "行密度；sm/md/lg 对应 size.row.*" }`)
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, `recipe size "lg" is missing from props.density.enum`) {
-		t.Fatalf("density enum gap not reported:\n%s", errs)
-	}
-}
-
-func TestCheckStylesPartSizesCoverDensityEnum(t *testing.T) {
-	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, "            lg:\n              $description: \"宽松行高。\"\n              height: \"{primitives.size.row.lg}\"\n", "")
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, `props.density.enum "lg" is missing from recipe sizes`) {
-		t.Fatalf("part size gap not reported:\n%s", errs)
-	}
-}
-
-func TestStyleCoverageRequiresWidgetStyles(t *testing.T) {
-	root, _ := styleTestRoot(t)
-	b, err := os.ReadFile(filepath.Join(root, "contracts/_meta/_widgets.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	body := strings.Replace(string(b), "        styles:\n          recipe: widgets.page\n", "        styles:\n          recipe: missing\n", 1)
-	if body == string(b) {
-		t.Fatal("page styles fixture not found")
-	}
-	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", body)
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, `must be "widgets.page"`) {
-		t.Fatalf("missing recipe not reported:\n%s", errs)
-	}
-}
-
 func TestStyleRoleUsageIgnoresThemeOverrides(t *testing.T) {
-	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body,
-		"        background: \"{semantics.color.surface.raised}\"",
-		"        background: \"{semantics.color.surface.overlay}\"")
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root,
+		"      background: \"{semantics.color.surface.raised}\"",
+		"      background: \"{semantics.color.surface.overlay}\"")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-role-usage]") || !strings.Contains(errs, "semantics.color.surface.raised") {
 		t.Fatalf("theme-only role not reported:\n%s", errs)
@@ -506,66 +442,6 @@ func TestStyleRoleUsageReportsUnusedValue(t *testing.T) {
 	}
 }
 
-func mutateWidgetStyles(t *testing.T, root, old, new string) {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join(root, "contracts/_meta/_widgets.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	body := string(b)
-	if count := strings.Count(body, old); count != 1 {
-		t.Fatalf("widget styles fixture appears %d times, want 1: %q", count, old)
-	}
-	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", strings.Replace(body, old, new, 1))
-}
-
-func TestStyleCoverageRejectsMetaStyleName(t *testing.T) {
-	root, _ := styleTestRoot(t)
-	mutateWidgetStyles(t, root,
-		"        styles:\n          recipe: widgets.page\n          texts: [ semantics.typography.display, semantics.typography.body ]\n",
-		"        styles:\n          recipe: widgets.page\n          texts: [ \"$description\" ]\n",
-	)
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "references invalid semantics.typography \"$description\"") {
-		t.Fatalf("meta style name not reported:\n%s", errs)
-	}
-}
-
-func TestStyleCoverageRejectsDuplicateStyleRef(t *testing.T) {
-	root, _ := styleTestRoot(t)
-	mutateWidgetStyles(t, root,
-		"        styles:\n          recipe: widgets.page\n          texts: [ semantics.typography.display, semantics.typography.body ]\n",
-		"        styles:\n          recipe: widgets.page\n          texts: [ semantics.typography.body, semantics.typography.body ]\n",
-	)
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "duplicates semantics.typography \"semantics.typography.body\"") {
-		t.Fatalf("duplicate style ref not reported:\n%s", errs)
-	}
-}
-
-func TestStyleCoverageRejectsDuplicateControlRef(t *testing.T) {
-	root, _ := styleTestRoot(t)
-	old := "        styles:\n          recipe: widgets.form\n          texts: [ semantics.typography.label, semantics.typography.body-sm ]\n          field:\n            controls: [ commons.controls.input, commons.controls.textarea, commons.controls.select, commons.controls.combobox, commons.controls.color, commons.controls.otp, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]\n"
-	newBody := "        styles:\n          recipe: widgets.form\n          texts: [ semantics.typography.label, semantics.typography.body-sm ]\n          field:\n            controls: [ commons.controls.input, commons.controls.input, commons.controls.select, commons.controls.combobox, commons.controls.color, commons.controls.otp, commons.controls.checkbox, commons.controls.radio, commons.controls.slider, commons.controls.rate, commons.controls.transfer, commons.controls.upload ]\n"
-	mutateWidgetStyles(t, root, old, newBody)
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "duplicates commons.controls \"commons.controls.input\"") {
-		t.Fatalf("duplicate control ref not reported:\n%s", errs)
-	}
-}
-
-func TestStyleCoverageRejectsMetaRecipe(t *testing.T) {
-	root, _ := styleTestRoot(t)
-	mutateWidgetStyles(t, root,
-		"        styles:\n          recipe: widgets.page\n",
-		"        styles:\n          recipe: \"$description\"\n",
-	)
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, `must be "widgets.page"`) {
-		t.Fatalf("meta recipe not reported:\n%s", errs)
-	}
-}
-
 func TestControlRequiresAppliesTo(t *testing.T) {
 	root, body := styleTestRoot(t)
 	old := "      applies_to: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n"
@@ -579,31 +455,9 @@ func TestControlRequiresAppliesTo(t *testing.T) {
 	}
 }
 
-func TestStyleWidgetsRejectMissingRecipe(t *testing.T) {
-	root, _ := styleTestRoot(t)
-	b, err := os.ReadFile(filepath.Join(root, "contracts/_meta/_widgets.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	body := strings.Replace(string(b), "      - name: splitter\n", "      - name: splitterx\n", 1)
-	if body == string(b) {
-		t.Fatal("splitter fixture not found")
-	}
-	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", body)
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "widgets.layout.splitterx: recipe is missing") {
-		t.Fatalf("missing widget recipe not reported:\n%s", errs)
-	}
-}
-
 func TestStyleWidgetsRejectExtraGroup(t *testing.T) {
-	root, body := styleTestRoot(t)
-	old := "widgets:\n  $description: \"widget 配方；分组与顺序必须与 _widgets.yaml 的 groups 完全一致。\"\n"
-	if strings.Count(body, old) != 1 {
-		t.Fatalf("widgets fixture appears %d times, want 1", strings.Count(body, old))
-	}
-	extra := old + "  unknown:\n    $description: \"fixture\"\n"
-	writeCapFile(t, root, "contracts/_meta/_styles.yaml", strings.Replace(body, old, extra, 1))
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root, "layout:\n  $description:", "layoutx:\n  $description:")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, "unknown group") {
 		t.Fatalf("extra widget group not reported:\n%s", errs)
@@ -621,8 +475,8 @@ func TestCheckStylesNonDefaultThemeMustCoverAllRoles(t *testing.T) {
 }
 
 func TestCheckStylesResponsiveUnknownBreakpoint(t *testing.T) {
-	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, "      responsive:\n        md:\n", "      responsive:\n        xxl:\n")
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root, "    responsive:\n      md:\n", "    responsive:\n      xxl:\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "unknown breakpoint") {
 		t.Fatalf("unknown responsive breakpoint not reported:\n%s", errs)

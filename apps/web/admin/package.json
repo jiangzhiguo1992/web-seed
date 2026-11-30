@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "vue-tsc --noEmit",
-    "test:ui": "playwright test e2e/ui.spec.ts e2e/a11y.spec.ts",
+    "test:ui": "playwright test e2e/ui.spec.ts e2e/a11y.spec.ts e2e/widgets.generated.spec.ts",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium"
   },

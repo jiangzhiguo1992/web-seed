@@ -12,7 +12,7 @@ const props = withDefaults(
 
 <template>
   <span :class="['ui-avatar', `ui-avatar--${props.size}`]">
-    <img v-if="props.src" :src="props.src" :alt="props.alt" class="ui-avatar-image" />
+    <img v-if="props.src" data-part="image" :src="props.src" :alt="props.alt" class="ui-avatar-image" />
     <span v-else>{{ props.fallback || props.alt.slice(0, 1) }}</span>
   </span>
 </template>

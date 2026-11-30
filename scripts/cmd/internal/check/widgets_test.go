@@ -11,124 +11,65 @@ import (
 
 const widgetRegistryFixture = `id: meta.widgets
 styles: contracts/_meta/_styles.yaml
-groups:
-  - name: page
-    description: "页面模板"
-    widgets:
-      - name: page
-        description: "页面根"
-        slots:
-          - { name: body, description: "主体区域" }
-        accepts:
-          - { name: "*", description: "接受任意已注册 widget" }
-        props: [ ]
-        styles:
-          recipe: page
-        events: [ ]
-        variants:
-          - name: detail
-            effect: behavior
-            description: "详情页"
-            requires:
-              - { name: section, description: "必须有区块" }
-            forbids: [ ]
-          - name: empty
-            effect: behavior
-            description: "空态页"
-            requires: [ ]
-            forbids:
-              - { name: section, description: "禁止区块" }
-          - name: auth
-            effect: behavior
-            description: "认证页"
-            requires:
-              - { name: form, description: "必须有表单" }
-            forbids:
-              - { name: section, description: "禁止区块" }
-  - name: layout
-    description: "布局容器"
-    widgets:
-      - name: section
-        description: "区块"
-        slots:
-          - { name: content, description: "子 widget 的放置区" }
-        accepts:
-          - { name: "*", description: "接受任意已注册 widget" }
-        props: [ ]
-        styles:
-          recipe: section
-        events: [ ]
-        variants:
-          - { name: default, description: "默认样式；无额外语义修饰" }
-  - name: navigation
-    description: "导航元素"
-    widgets:
-      - name: breadcrumb
-        description: "面包屑"
-        slots: [ ]
-        accepts: [ ]
-        props: [ ]
-        styles:
-          recipe: breadcrumb
-        events: [ ]
-        variants:
-          - { name: default, description: "默认样式；无额外语义修饰" }
-  - name: input
-    description: "输入元素"
-    widgets:
-      - name: form
-        description: "表单"
-        slots: [ ]
-        accepts: [ ]
-        props: [ ]
-        styles:
-          recipe: form
-        events:
-          - { name: submit, description: "表单提交时触发；绑定页面动作" }
-        variants:
-          - { name: default, description: "默认样式；无额外语义修饰" }
-  - name: display
-    description: "数据展示元素"
-    widgets:
-      - name: table
-        description: "表格"
-        slots: [ ]
-        accepts: [ ]
-        props: [ ]
-        styles:
-          recipe: table
-        events: [ ]
-        variants:
-          - { name: default, description: "默认样式；无额外语义修饰" }
-  - name: feedback
-    description: "反馈与浮层"
-    widgets:
-      - name: alert
-        description: "内联提示"
-        slots: [ ]
-        accepts: [ ]
-        props: [ ]
-        styles:
-          recipe: alert
-        events:
-          - { name: retry, description: "重试时触发；绑定页面动作" }
-          - { name: close, description: "关闭时触发；绑定页面动作" }
-        variants:
-          - { name: default, description: "默认样式；无额外语义修饰" }
-  - name: action
-    description: "操作元素"
-    widgets:
-      - name: button
-        description: "按钮"
-        slots: [ ]
-        accepts: [ ]
-        props: [ ]
-        styles:
-          recipe: button
-        events:
-          - { name: click, description: "点击时触发；绑定页面动作" }
-        variants:
-          - { name: default, description: "默认样式；无额外语义修饰" }
+summary: "fixture"
+page:
+  $description: "页面类型"
+  page:
+    $description: "页面根"
+    interactive: false
+    base:
+      display: block
+layout:
+  $description: "布局容器"
+  section:
+    $description: "区块"
+    slots:
+      - name: content
+        description: "子 widget 的放置区"
+    variants:
+      default:
+        $description: "默认样式；无额外语义修饰"
+        properties: { }
+navigation:
+  $description: "导航元素"
+  breadcrumb:
+    $description: "面包屑"
+    variants:
+      default:
+        $description: "默认样式；无额外语义修饰"
+        properties: { }
+input:
+  $description: "输入元素"
+  form:
+    $description: "表单"
+    variants:
+      default:
+        $description: "默认样式；无额外语义修饰"
+        properties: { }
+display:
+  $description: "数据展示元素"
+  table:
+    $description: "表格"
+    variants:
+      default:
+        $description: "默认样式；无额外语义修饰"
+        properties: { }
+feedback:
+  $description: "反馈与浮层"
+  alert:
+    $description: "内联提示"
+    variants:
+      default:
+        $description: "默认样式；无额外语义修饰"
+        properties: { }
+action:
+  $description: "操作元素"
+  button:
+    $description: "按钮"
+    variants:
+      default:
+        $description: "默认样式；无额外语义修饰"
+        properties: { }
 `
 
 func widgetTestRoot(t *testing.T, body string) *Checker {
@@ -136,6 +77,19 @@ func widgetTestRoot(t *testing.T, body string) *Checker {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", body)
 	writeCapFile(t, root, "contracts/_meta/_styles.yaml", "id: meta.styles\n")
+	writeCapFile(t, root, "contracts/_meta/_pages.yaml", `id: meta.pages
+summary: "fixture"
+slots:
+  body: { description: "主体区域" }
+  footer: { description: "底部区域" }
+list: { description: "列表页", slots: [body, footer] }
+detail: { description: "详情页", slots: [body, footer] }
+form: { description: "表单页", slots: [body, footer] }
+dashboard: { description: "概览页", slots: [body, footer] }
+activity: { description: "动态页", slots: [body, footer] }
+auth: { description: "认证页", slots: [body, footer] }
+empty: { description: "空态页", slots: [body, footer] }
+`)
 	return &Checker{root: root}
 }
 
@@ -157,52 +111,16 @@ func TestWidgetRegistryGroups(t *testing.T) {
 }
 
 func TestWidgetRegistryCoversCommonElements(t *testing.T) {
-	path := filepath.Join("..", "..", "..", "..", "contracts/_meta/_widgets.yaml")
-	b, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc widgetRegistryDoc
-	if err := yaml.Unmarshal(b, &doc); err != nil {
-		t.Fatal(err)
+	c := &Checker{root: filepath.Join("..", "..", "..", "..")}
+	c.loadWidgetRegistry()
+	if errs := strings.Join(c.errs, "\n"); errs != "" {
+		t.Fatalf("widget registry failed:\n%s", errs)
 	}
 	groups := map[string][]string{}
 	variants := map[string][]widgetVariantSpec{}
-	props := map[string][]widgetPropSpec{}
-	for _, group := range doc.Groups {
-		for _, widget := range group.Widgets {
-			groups[group.Name] = append(groups[group.Name], widget.Name)
-			variants[widget.Name] = widget.Variants
-			props[widget.Name] = widget.Props
-		}
-	}
-	hasProp := func(widget, name string) bool {
-		for _, prop := range props[widget] {
-			if prop.Name == name {
-				return true
-			}
-		}
-		return false
-	}
-	for widget, names := range map[string][]string{
-		"form":            {"fields", "source", "data", "aux_actions"},
-		"table":           {"fields", "data", "row_actions"},
-		"detail":          {"fields", "data"},
-		"chart":           {"data", "x", "series"},
-		"pagination":      {"data"},
-		"field":           {"field"},
-		"copy":            {"field"},
-		"tabs":            {"tabs"},
-		"menu":            {"items", "selected"},
-		"dropdown_menu":   {"items"},
-		"command_palette": {"commands"},
-		"date_picker":     {"min", "max"},
-	} {
-		for _, name := range names {
-			if !hasProp(widget, name) {
-				t.Errorf("widget %s is missing prop %s", widget, name)
-			}
-		}
+	for name, group := range c.widgetGroup {
+		groups[group] = append(groups[group], name)
+		variants[name] = c.widgetRegistry[name].Variants
 	}
 	hasName := func(values []string, want string) bool {
 		for _, value := range values {
@@ -233,7 +151,7 @@ func TestWidgetRegistryCoversCommonElements(t *testing.T) {
 			t.Errorf("flex is missing variant %s", variant)
 		}
 	}
-	for _, variant := range []string{"default", "compact", "list"} {
+	for _, variant := range []string{"default", "compact", "list", "tree"} {
 		if !hasVariant("table", variant) {
 			t.Errorf("table is missing variant %s", variant)
 		}
@@ -254,50 +172,28 @@ func TestWidgetGroupOrderMatchesRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var doc struct {
-		Groups []struct {
-			Name string `yaml:"name"`
-		} `yaml:"groups"`
-	}
-	if err := yaml.Unmarshal(b, &doc); err != nil {
+	var root yaml.Node
+	if err := yaml.Unmarshal(b, &root); err != nil {
 		t.Fatal(err)
 	}
-	got := make([]string, 0, len(doc.Groups))
-	for _, group := range doc.Groups {
-		got = append(got, group.Name)
+	node := root.Content[0]
+	got := []string{}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		key := node.Content[i].Value
+		if key == "id" || key == "styles" || key == "summary" || strings.HasPrefix(key, "$") {
+			continue
+		}
+		got = append(got, key)
 	}
 	if strings.Join(got, ",") != strings.Join(widgetGroupOrder, ",") {
 		t.Fatalf("registry groups %v do not match checker order %v", got, widgetGroupOrder)
 	}
 }
 
-func TestWidgetPropSpecValidation(t *testing.T) {
-	c := &Checker{}
-	c.checkWidgetPropSpecs("x", []widgetPropSpec{
-		{Name: "source", Type: "_types.basics.string", Enum: []string{"page", "row"}, Default: "bogus", Description: "source"},
-		{Name: "fields", Type: "_types.basics.string", MinItems: 1, Description: "fields"},
-	})
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "must be one of page/row") {
-		t.Fatalf("invalid default not reported:\n%s", errs)
-	}
-	if !strings.Contains(errs, "min_items/max_items are only supported for lists") {
-		t.Fatalf("string min_items not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetRegistryRejectsUnknownAccept(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, `- { name: "*", description: "接受任意已注册 widget" }`, `- { name: missing, description: "不存在的 widget" }`, 1)
-	c := widgetTestRoot(t, body)
-	c.loadWidgetRegistry()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[page-widget-registry]") || !strings.Contains(errs, "accepts unknown widget missing") {
-		t.Fatalf("unknown accepts target not reported:\n%s", errs)
-	}
-}
-
 func TestWidgetRegistryOptionDescriptionRequired(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, `- { name: body, description: "主体区域" }`, `- { name: body, description: "" }`, 1)
+	body := strings.Replace(widgetRegistryFixture, `      - name: content
+        description: "子 widget 的放置区"`, `      - name: content
+        description: ""`, 1)
 	c := widgetTestRoot(t, body)
 	c.loadWidgetRegistry()
 	errs := strings.Join(c.errs, "\n")
@@ -318,9 +214,134 @@ func TestWidgetRegistryLoadIsIdempotent(t *testing.T) {
 	}
 }
 
+func TestWidgetRegistryMissingGroup(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, "navigation:\n", "navigationx:\n", 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "unknown group navigationx") || !strings.Contains(errs, "missing group navigation") {
+		t.Fatalf("missing group not reported:\n%s", errs)
+	}
+}
+
+func TestWidgetRegistryUnknownGroup(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, "layout:\n", "layoutx:\n", 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "unknown group layoutx") || !strings.Contains(errs, "missing group layout") {
+		t.Fatalf("unknown group not reported:\n%s", errs)
+	}
+}
+
+func TestWidgetRegistryDuplicateWidgetAcrossGroups(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `  section:
+    $description: "区块"`, `  page:
+    $description: "重复页面根"
+    variants:
+      default:
+        $description: "默认"
+        properties: { }
+  section:
+    $description: "区块"`, 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "duplicate widget page") {
+		t.Fatalf("duplicate widget not reported:\n%s", errs)
+	}
+}
+
+func TestWidgetBehaviorVariantMustBeBackedByComponent(t *testing.T) {
+	old := `  button:
+    $description: "按钮"
+    variants:
+      default:
+        $description: "默认样式；无额外语义修饰"
+        properties: { }`
+	body := strings.Replace(widgetRegistryFixture, old, old+`
+      ghost:
+        $description: "伪装成行为的样式变体"
+        effect: behavior`, 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "effect=behavior is not backed by a registered component behavior") {
+		t.Fatalf("arbitrary behavior variant not reported:\n%s", errs)
+	}
+}
+
+func TestWidgetVariantMultiAxisSelection(t *testing.T) {
+	c := &Checker{root: filepath.Join("..", "..", "..", "..")}
+	c.loadWidgetRegistry()
+	if errs := strings.Join(c.errs, "\n"); errs != "" {
+		t.Fatalf("registry failed:\n%s", errs)
+	}
+	c.checkWidgetVariantSelection("x", pageWidgetInfo{
+		Widget:  "flex",
+		Variant: "row",
+		Variants: map[string]string{
+			"align": "between",
+			"wrap":  "wrap",
+		},
+	}, c.widgetRegistry["flex"])
+	if errs := strings.Join(c.errs, "\n"); errs != "" {
+		t.Fatalf("valid secondary axes rejected:\n%s", errs)
+	}
+}
+
+func TestWidgetVariantsRejectEmptyValue(t *testing.T) {
+	c := &Checker{root: filepath.Join("..", "..", "..", "..")}
+	c.loadWidgetRegistry()
+	c.checkWidgetVariantSelection("x", pageWidgetInfo{
+		Widget:  "flex",
+		Variant: "row",
+		Variants: map[string]string{
+			"align": "",
+		},
+		VariantsRaw: map[string]any{"align": ""},
+	}, c.widgetRegistry["flex"])
+	if errs := strings.Join(c.errs, "\n"); !strings.Contains(errs, "variants.align value must be a non-empty string") {
+		t.Fatalf("empty variant value not reported:\n%s", errs)
+	}
+}
+
+func TestPageTypesRejectUnknownSlot(t *testing.T) {
+	c := widgetTestRoot(t, widgetRegistryFixture)
+	body := `id: meta.pages
+summary: "fixture"
+slots:
+  body: { description: "主体区域" }
+list: { description: "列表页", slots: [body, missing] }
+`
+	writeCapFile(t, c.root, "contracts/_meta/_pages.yaml", body)
+	c.loadPageTypes()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "references unknown slot \"missing\"") {
+		t.Fatalf("unknown page slot not reported:\n%s", errs)
+	}
+}
+
+func TestPageTypesRequireSlots(t *testing.T) {
+	c := widgetTestRoot(t, widgetRegistryFixture)
+	body := `id: meta.pages
+summary: "fixture"
+slots:
+  body: { description: "主体区域" }
+list: { description: "列表页" }
+`
+	writeCapFile(t, c.root, "contracts/_meta/_pages.yaml", body)
+	c.loadPageTypes()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "page type list slots must not be empty") {
+		t.Fatalf("empty page slots not reported:\n%s", errs)
+	}
+}
+
 func TestPageVariantRules(t *testing.T) {
 	c := widgetTestRoot(t, widgetRegistryFixture)
 	c.loadWidgetRegistry()
+	c.loadPageTypes()
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
 		t.Fatalf("valid page variants reported errors:\n%s", errs)
 	}
@@ -338,8 +359,8 @@ func TestPageVariantRules(t *testing.T) {
 	c.errs = nil
 	pi.Widgets["root"] = pageWidgetInfo{Widget: "page", Variant: "empty"}
 	c.checkPageVariant("x.yaml", pi)
-	if errs := strings.Join(c.errs, "\n"); !strings.Contains(errs, "[page-variant]") || !strings.Contains(errs, "page variant empty forbids widget section") {
-		t.Fatalf("forbidden widget not reported:\n%s", errs)
+	if errs := strings.Join(c.errs, "\n"); errs != "" {
+		t.Fatalf("page variant must not constrain composition:\n%s", errs)
 	}
 	c.errs = nil
 	pi.Widgets["root"] = pageWidgetInfo{Widget: "page", Variant: "unknown"}
@@ -355,172 +376,25 @@ func TestPageVariantRules(t *testing.T) {
 	}
 }
 
-func TestPageVariantRequires(t *testing.T) {
-	c := widgetTestRoot(t, widgetRegistryFixture)
-	c.loadWidgetRegistry()
-	pi := &pageInfo{
-		RootID: "root",
-		Widgets: map[string]pageWidgetInfo{
-			"root":    {Widget: "page", Variant: "auth"},
-			"content": {Widget: "section"},
-		},
-	}
-	c.checkPageVariant("x.yaml", pi)
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[page-variant]") || !strings.Contains(errs, "page variant auth requires widget form") {
-		t.Fatalf("required widget not reported:\n%s", errs)
-	}
-}
-
-func TestPageVariantUnknownWidget(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, `      - { name: section, description: "必须有区块" }`, `      - { name: missing, description: "未知" }`, 1)
-	c := widgetTestRoot(t, body)
-	c.loadWidgetRegistry()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "page variant detail requires unknown widget missing") {
-		t.Fatalf("unknown page variant widget not reported:\n%s", errs)
-	}
-}
-
 func TestPageVariantNamePattern(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, "          - name: detail", "          - name: Detail", 1)
-	c := widgetTestRoot(t, body)
-	c.loadWidgetRegistry()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, `variants name "Detail" must match`) {
-		t.Fatalf("invalid page variant name not reported:\n%s", errs)
+	c := widgetTestRoot(t, widgetRegistryFixture)
+	path := filepath.Join(c.root, "contracts/_meta/_pages.yaml")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
 	}
-}
-
-func TestPageVariantDuplicate(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, "          - name: empty", "          - name: detail", 1)
-	c := widgetTestRoot(t, body)
-	c.loadWidgetRegistry()
+	writeCapFile(t, c.root, "contracts/_meta/_pages.yaml", strings.Replace(string(b), "detail: { description", "Detail: { description", 1))
+	c.loadPageTypes()
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "duplicates variants detail") {
-		t.Fatalf("duplicate page variant not reported:\n%s", errs)
-	}
-}
-
-func TestPageVariantRequiresAndForbids(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, `            forbids: [ ]
-          - name: empty`, `            forbids:
-              - { name: section, description: "禁止区块" }
-          - name: empty`, 1)
-	c := widgetTestRoot(t, body)
-	c.loadWidgetRegistry()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "page variant detail both requires and forbids widget section") {
-		t.Fatalf("requires/forbids intersection not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetSlotAcceptsUnknownWidget(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, `          - { name: body, description: "主体区域" }`, `          - name: body
-            description: "主体区域"
-            accepts:
-              - { name: missing, description: "未知" }`, 1)
-	c := widgetTestRoot(t, body)
-	c.loadWidgetRegistry()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "slot body accepts unknown widget missing") {
-		t.Fatalf("unknown slot accept not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetRegistryMissingGroup(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, "  - name: navigation", "  - name: navigationx", 1)
-	c := widgetTestRoot(t, body)
-	c.loadWidgetRegistry()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "unknown group navigationx") || !strings.Contains(errs, "missing group navigation") {
-		t.Fatalf("missing group not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetRegistryDuplicateGroup(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, "  - name: feedback", "  - name: display", 1)
-	c := widgetTestRoot(t, body)
-	c.loadWidgetRegistry()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "duplicate group display") || !strings.Contains(errs, "missing group feedback") {
-		t.Fatalf("duplicate group not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetRegistryRejectsFlatFormat(t *testing.T) {
-	c := widgetTestRoot(t, `id: meta.widgets
-styles: contracts/_meta/_styles.yaml
-widgets:
-  - { name: page, category: layout }
-`)
-	c.loadWidgetRegistry()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[schema.load]") {
-		t.Fatalf("flat registry format not rejected:\n%s", errs)
-	}
-}
-
-func TestWidgetRegistryUnknownGroup(t *testing.T) {
-	c := widgetTestRoot(t, strings.Replace(widgetRegistryFixture, "name: layout", "name: layoutx", 1))
-	c.loadWidgetRegistry()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[page-widget-registry]") || !strings.Contains(errs, "unknown group layoutx") {
-		t.Fatalf("unknown group not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetRegistryPageGroup(t *testing.T) {
-	c := widgetTestRoot(t, strings.Replace(widgetRegistryFixture, "  - name: page\n", "  - name: layout\n", 1))
-	c.loadWidgetRegistry()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "page widget must belong to group page") {
-		t.Fatalf("page group membership not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetRegistryEmptyGroup(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture, `  - name: action
-    description: "操作元素"
-    widgets:
-      - name: button
-        description: "按钮"
-        slots: [ ]
-        accepts: [ ]
-        props: [ ]
-        styles:
-          recipe: button
-        events:
-          - { name: click, description: "点击时触发；绑定页面动作" }
-        variants:
-          - { name: default, description: "默认样式；无额外语义修饰" }
-`, `  - name: action
-    description: "操作元素"
-    widgets: [ ]
-`, 1)
-	c := widgetTestRoot(t, body)
-	c.loadWidgetRegistry()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "group action must not be empty") {
-		t.Fatalf("empty group not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetRegistryDuplicateWidget(t *testing.T) {
-	body := strings.Replace(widgetRegistryFixture,
-		"      - name: section\n        description: \"区块\"",
-		"      - name: page\n        description: \"重复页面根\"", 1)
-	c := widgetTestRoot(t, body)
-	c.loadWidgetRegistry()
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "duplicate widget page") {
-		t.Fatalf("duplicate widget not reported:\n%s", errs)
+	if !strings.Contains(errs, `page type "Detail" must match`) {
+		t.Fatalf("invalid page type name not reported:\n%s", errs)
 	}
 }
 
 func TestPageVariantActivity(t *testing.T) {
 	c := &Checker{root: filepath.Join("..", "..", "..", "..")}
 	c.loadWidgetRegistry()
+	c.loadPageTypes()
 	pi := &pageInfo{
 		RootID: "root",
 		Widgets: map[string]pageWidgetInfo{
@@ -533,23 +407,5 @@ func TestPageVariantActivity(t *testing.T) {
 	c.checkPageVariant("x.yaml", pi)
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
 		t.Fatalf("valid activity page variant reported errors:\n%s", errs)
-	}
-}
-
-func TestPageVariantActivityRequiresSheet(t *testing.T) {
-	c := &Checker{root: filepath.Join("..", "..", "..", "..")}
-	c.loadWidgetRegistry()
-	pi := &pageInfo{
-		RootID: "root",
-		Widgets: map[string]pageWidgetInfo{
-			"root":     {Widget: "page", Variant: "activity"},
-			"timeline": {Widget: "timeline"},
-		},
-		WidgetOrder: []string{"root", "timeline"},
-	}
-	c.checkPageVariant("x.yaml", pi)
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[page-variant]") || !strings.Contains(errs, "page variant activity requires widget sheet") {
-		t.Fatalf("missing sheet not reported:\n%s", errs)
 	}
 }

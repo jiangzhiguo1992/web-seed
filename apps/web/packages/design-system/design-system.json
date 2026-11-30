@@ -1784,7 +1784,7 @@
       ]
     },
     "resolution": "semantics roles resolve against $internal.primitives, $internal.brands, themes.\u003cname\u003e.semantics_overrides and themes.\u003cname\u003e.brand_stops; brand on/on-hover/on-active are always auto-derived from the selected solid/hover/active stop; the default theme uses semantics.color as its baseline; themes are contexts, not value layers",
-    "source": "contracts/_meta/_styles.yaml"
+    "source": "contracts/_meta/_styles.yaml + contracts/_meta/_widgets.yaml 组件条目"
   },
   "commons": {
     "controls": {
@@ -3880,6 +3880,7 @@
           "$description": "button 配方的变体集合。",
           "accent": {
             "$description": "品牌点缀色按钮；用于非状态强调行动。",
+            "axis": "intent",
             "properties": {
               "$description": "accent 变体的默认属性。",
               "background": "{semantics.color.action.accent.bg}",
@@ -3900,8 +3901,29 @@
               }
             }
           },
+          "block": {
+            "$description": "通栏按钮。",
+            "axis": "width",
+            "properties": {
+              "$description": "block 变体的默认属性。",
+              "display": "flex",
+              "width": "{primitives.size.full}"
+            },
+            "states": {
+              "$description": "block 变体的状态覆盖。",
+              "active": {
+                "$description": "block 变体的 active 态。",
+                "background": "{semantics.color.action.primary.bg-active}"
+              },
+              "hover": {
+                "$description": "block 变体的 hover 态。",
+                "background": "{semantics.color.action.primary.bg-hover}"
+              }
+            }
+          },
           "danger": {
             "$description": "危险操作按钮。",
+            "axis": "intent",
             "properties": {
               "$description": "danger 变体的默认属性。",
               "background": "{semantics.color.action.danger.bg}",
@@ -3922,6 +3944,7 @@
           },
           "default": {
             "$description": "中性按钮。",
+            "axis": "intent",
             "properties": {
               "$description": "default 变体的默认属性。",
               "background": "{semantics.color.surface.default}",
@@ -3942,6 +3965,7 @@
           },
           "ghost": {
             "$description": "无背景按钮。",
+            "axis": "intent",
             "properties": {
               "$description": "ghost 变体的默认属性。",
               "background": "{semantics.color.surface.transparent}",
@@ -3960,8 +3984,30 @@
               }
             }
           },
+          "icon": {
+            "$description": "图标按钮。",
+            "axis": "shape",
+            "properties": {
+              "$description": "icon 变体的默认属性。",
+              "min-width": "{primitives.size.control.md}",
+              "padding-x": "{primitives.space.2}",
+              "padding-y": "{primitives.space.2}"
+            },
+            "states": {
+              "$description": "icon 变体的状态覆盖。",
+              "active": {
+                "$description": "icon 变体的 active 态。",
+                "background": "{semantics.color.surface.selected}"
+              },
+              "hover": {
+                "$description": "icon 变体的 hover 态。",
+                "background": "{semantics.color.surface.subtle}"
+              }
+            }
+          },
           "link": {
             "$description": "文本链接按钮；用于低强调导航或行内操作。",
+            "axis": "intent",
             "properties": {
               "$description": "link 变体的默认属性。",
               "background": "{semantics.color.surface.transparent}",
@@ -3985,6 +4031,7 @@
           },
           "primary": {
             "$description": "主操作按钮。",
+            "axis": "intent",
             "properties": {
               "$description": "primary 变体的默认属性。",
               "background": "{semantics.color.action.primary.bg}",
@@ -4007,6 +4054,7 @@
           },
           "secondary": {
             "$description": "次操作按钮。",
+            "axis": "intent",
             "properties": {
               "$description": "secondary 变体的默认属性。",
               "background": "{semantics.color.action.secondary.bg}",
@@ -4027,6 +4075,7 @@
           },
           "support": {
             "$description": "品牌辅色按钮；用于次要品牌行动。",
+            "axis": "intent",
             "properties": {
               "$description": "support 变体的默认属性。",
               "background": "{semantics.color.action.support.bg}",
@@ -4047,8 +4096,7 @@
               }
             }
           }
-        },
-        "widget": "button"
+        }
       },
       "button_group": {
         "$description": "按钮组。",
@@ -4059,6 +4107,12 @@
           "gap": "{primitives.space.1}"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "按钮放置区",
+            "name": "content"
+          }
+        ],
         "variants": {
           "attached": {
             "$description": "无间距的拼接按钮组。",
@@ -4081,8 +4135,7 @@
               "radius": "{primitives.radius.lg}"
             }
           }
-        },
-        "widget": "button_group"
+        }
       },
       "toggle": {
         "$description": "切换按钮。",
@@ -4156,8 +4209,7 @@
               }
             }
           }
-        },
-        "widget": "toggle"
+        }
       },
       "toggle_group": {
         "$description": "切换按钮组。",
@@ -4183,8 +4235,7 @@
               "radius": "{primitives.radius.lg}"
             }
           }
-        },
-        "widget": "toggle_group"
+        }
       }
     },
     "display": {
@@ -4197,6 +4248,12 @@
           "display": "block"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "面板内容区",
+            "name": "content"
+          }
+        ],
         "variants": {
           "default": {
             "$description": "连续面板。",
@@ -4216,8 +4273,7 @@
               "radius": "{primitives.radius.xl}"
             }
           }
-        },
-        "widget": "accordion"
+        }
       },
       "avatar": {
         "$description": "头像；图片或首字母占位。",
@@ -4243,7 +4299,7 @@
               "object-fit": "cover",
               "width": "{primitives.size.full}"
             },
-            "selector": "img"
+            "selector": "[data-part=\"image\"]"
           }
         },
         "sizes": {
@@ -4268,8 +4324,7 @@
             "$description": "默认头像。",
             "properties": {}
           }
-        },
-        "widget": "avatar"
+        }
       },
       "badge": {
         "$description": "状态徽标；独立展示组件。",
@@ -4340,8 +4395,7 @@
               "foreground": "{semantics.color.feedback.warning.fg}"
             }
           }
-        },
-        "widget": "badge"
+        }
       },
       "carousel": {
         "$description": "轮播。",
@@ -4358,6 +4412,12 @@
           "radius": "{primitives.radius.xl}"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "轮播内容区",
+            "name": "content"
+          }
+        ],
         "variants": {
           "default": {
             "$description": "水平滑动。",
@@ -4370,8 +4430,7 @@
               "animation": "fade-in"
             }
           }
-        },
-        "widget": "carousel"
+        }
       },
       "chart": {
         "$description": "图表；variant 选择折线、柱状、面积或饼图。系列色是 8 色分类标度，series 最多 8 个；超过 8 个分类应聚合为“其他”或改用其他图表，不扩展为无限色板。",
@@ -4410,29 +4469,27 @@
           }
         },
         "variants": {
-          "$description": "chart 配方的变体集合。",
           "area": {
-            "$description": "面积图。",
-            "properties": {}
+            "$description": "面积图",
+            "effect": "behavior"
           },
           "bar": {
-            "$description": "柱状图。",
-            "properties": {}
+            "$description": "柱状图",
+            "effect": "behavior"
           },
           "default": {
-            "$description": "折线图。",
-            "properties": {}
+            "$description": "默认折线图",
+            "effect": "behavior"
           },
           "line": {
-            "$description": "折线图。",
-            "properties": {}
+            "$description": "折线图",
+            "effect": "behavior"
           },
           "pie": {
-            "$description": "饼图。",
-            "properties": {}
+            "$description": "饼图",
+            "effect": "behavior"
           }
-        },
-        "widget": "chart"
+        }
       },
       "copy": {
         "$description": "静态文案。",
@@ -4460,8 +4517,7 @@
               "foreground": "{semantics.color.text.muted}"
             }
           }
-        },
-        "widget": "copy"
+        }
       },
       "detail": {
         "$description": "详情字段组。",
@@ -4509,8 +4565,7 @@
               "shadow": "{primitives.shadow.sm}"
             }
           }
-        },
-        "widget": "detail"
+        }
       },
       "table": {
         "$description": "数据表格。",
@@ -4548,7 +4603,7 @@
               "padding-y": "{primitives.space.2}",
               "vertical-align": "middle"
             },
-            "selector": "th, td"
+            "selector": "[data-part=\"cell\"]"
           },
           "header": {
             "$description": "表头单元格。",
@@ -4558,11 +4613,11 @@
               "font-weight": "{primitives.font.weight.medium}",
               "foreground": "{semantics.color.text.muted}"
             },
-            "selector": "thead th"
+            "selector": "[data-part=\"header\"]"
           },
           "row": {
             "$description": "数据行；hover 与 selected 是行级状态，selected 仅用于 DataGrid 的 grid 选择模型。",
-            "selector": "tbody tr",
+            "selector": "[data-part=\"row\"]",
             "sizes": {
               "$description": "行密度；sm/md/lg 对齐 size.row.*。",
               "lg": {
@@ -4599,6 +4654,7 @@
           "$description": "table 配方的变体集合。",
           "compact": {
             "$description": "紧凑表格。",
+            "axis": "size",
             "properties": {
               "$description": "compact 变体的默认属性。",
               "font-size": "{primitives.font.size.xs}"
@@ -4606,18 +4662,28 @@
           },
           "default": {
             "$description": "标准表格。",
+            "axis": "view",
             "properties": {}
           },
           "list": {
             "$description": "记录列表；隐藏表头，按行堆叠成卡片。",
+            "axis": "view",
             "properties": {
               "$description": "list 变体的默认属性。",
               "border-width": "{primitives.border.width.0}",
               "display": "block"
             }
+          },
+          "tree": {
+            "$description": "树形层级视图。",
+            "axis": "view",
+            "properties": {
+              "$description": "tree 变体的默认属性。",
+              "border-left-color": "{semantics.color.border.default}",
+              "border-left-width": "{primitives.border.width.2}"
+            }
           }
-        },
-        "widget": "table"
+        }
       },
       "timeline": {
         "$description": "时间线。",
@@ -4646,8 +4712,7 @@
             "$description": "默认时间线。",
             "properties": {}
           }
-        },
-        "widget": "timeline"
+        }
       }
     },
     "feedback": {
@@ -4718,8 +4783,7 @@
               "foreground": "{semantics.color.feedback.warning.fg}"
             }
           }
-        },
-        "widget": "alert"
+        }
       },
       "dialog": {
         "$description": "对话框容器。",
@@ -4749,7 +4813,7 @@
               "justify-content": "flex-end",
               "margin-top": "{primitives.space.4}"
             },
-            "selector": "footer"
+            "selector": "[data-part=\"footer\"]"
           },
           "header": {
             "$description": "对话框头部。",
@@ -4757,9 +4821,19 @@
               "$description": "header 部件的基础样式。",
               "margin-bottom": "{primitives.space.2}"
             },
-            "selector": "header"
+            "selector": "[data-part=\"header\"]"
           }
         },
+        "slots": [
+          {
+            "description": "子 widget 的放置区",
+            "name": "content"
+          },
+          {
+            "description": "底部区域",
+            "name": "footer"
+          }
+        ],
         "variants": {
           "$description": "dialog 配方的变体集合。",
           "alert": {
@@ -4787,8 +4861,7 @@
               "shadow": "{primitives.shadow.xl}"
             }
           }
-        },
-        "widget": "dialog"
+        }
       },
       "drawer": {
         "$description": "抽屉；从屏幕边缘滑入的侧面板。",
@@ -4807,9 +4880,24 @@
           "z-index": "{primitives.z.modal}"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "头部区域",
+            "name": "header"
+          },
+          {
+            "description": "主体区域",
+            "name": "body"
+          },
+          {
+            "description": "底部区域",
+            "name": "footer"
+          }
+        ],
         "variants": {
           "bottom": {
             "$description": "底部抽屉。",
+            "axis": "side",
             "properties": {
               "max-width": "{primitives.size.container.page}",
               "transform": "translate-y-full",
@@ -4823,12 +4911,14 @@
           },
           "default": {
             "$description": "默认抽屉。",
+            "axis": "side",
             "properties": {
               "radius": "{primitives.radius.none}"
             }
           },
           "left": {
             "$description": "左侧抽屉。",
+            "axis": "side",
             "properties": {
               "radius": "{primitives.radius.none}",
               "transform": "-translate-x-full"
@@ -4841,6 +4931,7 @@
           },
           "right": {
             "$description": "右侧抽屉。",
+            "axis": "side",
             "properties": {
               "radius": "{primitives.radius.none}",
               "transform": "translate-x-full"
@@ -4851,8 +4942,7 @@
               }
             }
           }
-        },
-        "widget": "drawer"
+        }
       },
       "empty_state": {
         "$description": "空态。",
@@ -4889,8 +4979,8 @@
             }
           },
           "not_found": {
-            "$description": "未找到。",
-            "properties": {}
+            "$description": "未找到状态",
+            "effect": "behavior"
           },
           "success": {
             "$description": "成功结果。",
@@ -4899,8 +4989,7 @@
               "foreground": "{semantics.color.text.success}"
             }
           }
-        },
-        "widget": "empty_state"
+        }
       },
       "hover_card": {
         "$description": "悬停卡片。",
@@ -4920,13 +5009,22 @@
           "z-index": "{primitives.z.popover}"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "触发悬停卡片的元素",
+            "name": "trigger"
+          },
+          {
+            "description": "卡片内容区",
+            "name": "content"
+          }
+        ],
         "variants": {
           "default": {
             "$description": "默认悬停卡片。",
             "properties": {}
           }
-        },
-        "widget": "hover_card"
+        }
       },
       "notification": {
         "$description": "角落通知。",
@@ -4990,8 +5088,7 @@
               "foreground": "{semantics.color.feedback.warning.fg}"
             }
           }
-        },
-        "widget": "notification"
+        }
       },
       "popover": {
         "$description": "浮层；可交互内容的锚点弹层。",
@@ -5011,6 +5108,16 @@
           "z-index": "{primitives.z.popover}"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "触发浮层的元素",
+            "name": "trigger"
+          },
+          {
+            "description": "子 widget 的放置区",
+            "name": "content"
+          }
+        ],
         "variants": {
           "confirm": {
             "$description": "确认气泡；带操作按钮的小浮层。",
@@ -5023,8 +5130,7 @@
             "$description": "默认浮层。",
             "properties": {}
           }
-        },
-        "widget": "popover"
+        }
       },
       "progress": {
         "$description": "进度条；轨道与填充条。",
@@ -5055,8 +5161,7 @@
               "foreground": "{semantics.color.feedback.success.fg}"
             }
           }
-        },
-        "widget": "progress"
+        }
       },
       "sheet": {
         "$description": "侧边面板；从屏幕边缘滑入。",
@@ -5075,9 +5180,24 @@
           "z-index": "{primitives.z.modal}"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "头部区域",
+            "name": "header"
+          },
+          {
+            "description": "主体区域",
+            "name": "body"
+          },
+          {
+            "description": "底部区域",
+            "name": "footer"
+          }
+        ],
         "variants": {
           "bottom": {
             "$description": "底部面板。",
+            "axis": "side",
             "properties": {
               "max-width": "{primitives.size.container.page}",
               "transform": "translate-y-full",
@@ -5091,12 +5211,14 @@
           },
           "default": {
             "$description": "默认侧边面板。",
+            "axis": "side",
             "properties": {
               "radius": "{primitives.radius.none}"
             }
           },
           "left": {
             "$description": "左侧面板。",
+            "axis": "side",
             "properties": {
               "radius": "{primitives.radius.none}",
               "transform": "-translate-x-full"
@@ -5109,6 +5231,7 @@
           },
           "right": {
             "$description": "右侧面板。",
+            "axis": "side",
             "properties": {
               "radius": "{primitives.radius.none}",
               "transform": "translate-x-full"
@@ -5119,8 +5242,7 @@
               }
             }
           }
-        },
-        "widget": "sheet"
+        }
       },
       "skeleton": {
         "$description": "骨架屏。",
@@ -5164,8 +5286,7 @@
               "radius": "{primitives.radius.sm}"
             }
           }
-        },
-        "widget": "skeleton"
+        }
       },
       "spinner": {
         "$description": "加载指示器；尺寸由 sizes 选择。",
@@ -5207,8 +5328,7 @@
               "foreground": "{semantics.color.action.primary.bg}"
             }
           }
-        },
-        "widget": "spinner"
+        }
       },
       "toast": {
         "$description": "轻提示。",
@@ -5269,8 +5389,7 @@
               "foreground": "{semantics.color.feedback.warning.fg}"
             }
           }
-        },
-        "widget": "toast"
+        }
       },
       "tooltip": {
         "$description": "工具提示；短说明浮层。",
@@ -5289,13 +5408,22 @@
           "z-index": "{primitives.z.tooltip}"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "触发提示的元素",
+            "name": "trigger"
+          },
+          {
+            "description": "提示内容区",
+            "name": "content"
+          }
+        ],
         "variants": {
           "default": {
             "$description": "默认工具提示。",
             "properties": {}
           }
-        },
-        "widget": "tooltip"
+        }
       }
     },
     "input": {
@@ -5330,7 +5458,7 @@
               "radius": "{primitives.radius.sm}",
               "width": "{primitives.size.control.sm}"
             },
-            "selector": "[role=gridcell] button",
+            "selector": "[data-part=\"day\"]",
             "states": {
               "disabled": {
                 "cursor": "not-allowed",
@@ -5368,8 +5496,7 @@
               "width": "{primitives.size.container.form}"
             }
           }
-        },
-        "widget": "date_picker"
+        }
       },
       "field": {
         "$description": "字段容器；标签、输入、提示与错误的排版。",
@@ -5395,8 +5522,7 @@
               "gap": "{primitives.space.2}"
             }
           }
-        },
-        "widget": "field"
+        }
       },
       "filters": {
         "$description": "筛选条。",
@@ -5414,8 +5540,7 @@
             "$description": "默认筛选条。",
             "properties": {}
           }
-        },
-        "widget": "filters"
+        }
       },
       "form": {
         "$description": "表单容器；字段由共享 controls 渲染。",
@@ -5450,8 +5575,7 @@
               "max-width": "{primitives.size.full}"
             }
           }
-        },
-        "widget": "form"
+        }
       },
       "switch": {
         "$description": "开关；两种互斥状态的切换控件。",
@@ -5501,8 +5625,7 @@
               }
             }
           }
-        },
-        "widget": "switch"
+        }
       }
     },
     "layout": {
@@ -5539,8 +5662,7 @@
               "height": "{primitives.size.control.lg}"
             }
           }
-        },
-        "widget": "divider"
+        }
       },
       "flex": {
         "$description": "一维排列容器；row/column 对应横向与纵向，col 是 column 的别名。",
@@ -5551,10 +5673,17 @@
           "gap": "{primitives.space.2}"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "子 widget 的放置区",
+            "name": "content"
+          }
+        ],
         "variants": {
           "$description": "flex 配方的变体集合。",
           "between": {
             "$description": "两端对齐。",
+            "axis": "align",
             "properties": {
               "$description": "between 变体的默认属性。",
               "align-items": "center",
@@ -5563,6 +5692,7 @@
           },
           "center": {
             "$description": "水平垂直居中。",
+            "axis": "align",
             "properties": {
               "$description": "center 变体的默认属性。",
               "align-items": "center",
@@ -5571,6 +5701,7 @@
           },
           "col": {
             "$description": "垂直堆叠（col 别名）。",
+            "axis": "direction",
             "properties": {
               "$description": "col 变体的默认属性。",
               "align-items": "stretch",
@@ -5580,6 +5711,7 @@
           },
           "column": {
             "$description": "垂直堆叠。",
+            "axis": "direction",
             "properties": {
               "$description": "column 变体的默认属性。",
               "align-items": "stretch",
@@ -5589,10 +5721,12 @@
           },
           "default": {
             "$description": "水平排列。",
+            "axis": "direction",
             "properties": {}
           },
           "end": {
             "$description": "末尾对齐。",
+            "axis": "align",
             "properties": {
               "$description": "end 变体的默认属性。",
               "align-items": "flex-end",
@@ -5601,6 +5735,7 @@
           },
           "row": {
             "$description": "水平排列（row 别名）。",
+            "axis": "direction",
             "properties": {
               "$description": "row 变体的默认属性。",
               "align-items": "center",
@@ -5609,6 +5744,7 @@
           },
           "start": {
             "$description": "起始对齐。",
+            "axis": "align",
             "properties": {
               "$description": "start 变体的默认属性。",
               "align-items": "flex-start",
@@ -5617,6 +5753,7 @@
           },
           "wrap": {
             "$description": "水平换行。",
+            "axis": "wrap",
             "properties": {
               "$description": "wrap 变体的默认属性。",
               "align-items": "flex-start",
@@ -5624,8 +5761,7 @@
               "gap": "{primitives.space.2}"
             }
           }
-        },
-        "widget": "flex"
+        }
       },
       "grid": {
         "$description": "网格容器；default 按容器宽度自适应列数，two/three/four 固定列数。",
@@ -5648,6 +5784,12 @@
             "grid-columns": "4"
           }
         },
+        "slots": [
+          {
+            "description": "子 widget 的放置区",
+            "name": "content"
+          }
+        ],
         "variants": {
           "$description": "grid 配方的变体集合。",
           "default": {
@@ -5675,8 +5817,7 @@
               "grid-columns": "2"
             }
           }
-        },
-        "widget": "grid"
+        }
       },
       "section": {
         "$description": "区块容器；card/header/toolbar/aside/footer 是页面骨架的语义变体。",
@@ -5687,6 +5828,12 @@
           "foreground": "{semantics.color.text.default}"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "子 widget 的放置区",
+            "name": "content"
+          }
+        ],
         "variants": {
           "$description": "section 配方的变体集合。",
           "aside": {
@@ -5748,8 +5895,7 @@
               "padding-y": "{primitives.space.2}"
             }
           }
-        },
-        "widget": "section"
+        }
       },
       "splitter": {
         "$description": "分栏布局。",
@@ -5760,6 +5906,16 @@
           "width": "{primitives.size.full}"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "起始区域",
+            "name": "start"
+          },
+          {
+            "description": "结束区域",
+            "name": "end"
+          }
+        ],
         "variants": {
           "default": {
             "$description": "水平分栏。",
@@ -5772,8 +5928,7 @@
               "flex-direction": "column"
             }
           }
-        },
-        "widget": "splitter"
+        }
       }
     },
     "navigation": {
@@ -5828,8 +5983,7 @@
               "padding-y": "{primitives.space.1}"
             }
           }
-        },
-        "widget": "anchor"
+        }
       },
       "back_top": {
         "$description": "返回顶部；固定在右下角的滚动按钮。",
@@ -5903,8 +6057,7 @@
               }
             }
           }
-        },
-        "widget": "back_top"
+        }
       },
       "breadcrumb": {
         "$description": "面包屑；层级导航。",
@@ -5925,7 +6078,7 @@
               "display": "inline-flex",
               "gap": "{primitives.space.1}"
             },
-            "selector": "li"
+            "selector": "[data-part=\"item\"]"
           }
         },
         "variants": {
@@ -5933,8 +6086,7 @@
             "$description": "默认面包屑。",
             "properties": {}
           }
-        },
-        "widget": "breadcrumb"
+        }
       },
       "command_palette": {
         "$description": "命令面板；搜索并执行命令。",
@@ -5968,7 +6120,7 @@
               "radius": "{primitives.radius.lg}",
               "width": "{primitives.size.full}"
             },
-            "selector": "input"
+            "selector": "[data-part=\"input\"]"
           },
           "item": {
             "$description": "命令项。",
@@ -5984,7 +6136,7 @@
               "radius": "{primitives.radius.sm}",
               "width": "{primitives.size.full}"
             },
-            "selector": "button",
+            "selector": "[data-part=\"item\"]",
             "states": {
               "focus-visible": {
                 "background": "{semantics.color.surface.selected}"
@@ -6004,8 +6156,7 @@
             "$description": "默认命令面板。",
             "properties": {}
           }
-        },
-        "widget": "command_palette"
+        }
       },
       "dropdown_menu": {
         "$description": "下拉菜单；动作列表。",
@@ -6036,7 +6187,7 @@
               "padding-y": "{primitives.space.2}",
               "radius": "{primitives.radius.sm}"
             },
-            "selector": "[role=menuitem]",
+            "selector": "[data-part=\"item\"]",
             "states": {
               "disabled": {
                 "cursor": "not-allowed",
@@ -6056,13 +6207,18 @@
             }
           }
         },
+        "slots": [
+          {
+            "description": "触发下拉的元素",
+            "name": "trigger"
+          }
+        ],
         "variants": {
           "default": {
             "$description": "默认下拉菜单。",
             "properties": {}
           }
-        },
-        "widget": "dropdown_menu"
+        }
       },
       "menu": {
         "$description": "导航菜单；default 为垂直菜单，horizontal 为水平菜单。",
@@ -6148,8 +6304,7 @@
               "flex-direction": "row"
             }
           }
-        },
-        "widget": "menu"
+        }
       },
       "navbar": {
         "$description": "顶部导航栏；品牌、主导航与用户动作分区。",
@@ -6167,13 +6322,26 @@
           "padding-y": "{primitives.space.2}"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "品牌标识区",
+            "name": "brand"
+          },
+          {
+            "description": "导航链接区",
+            "name": "nav"
+          },
+          {
+            "description": "页面级动作区",
+            "name": "actions"
+          }
+        ],
         "variants": {
           "default": {
             "$description": "默认顶部导航栏。",
             "properties": {}
           }
-        },
-        "widget": "navbar"
+        }
       },
       "page_header": {
         "$description": "页头；面包屑、标题、说明与页面级动作分区。",
@@ -6188,13 +6356,30 @@
           "padding-y": "{primitives.space.4}"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "面包屑区",
+            "name": "breadcrumb"
+          },
+          {
+            "description": "标题区",
+            "name": "title"
+          },
+          {
+            "description": "说明文字区",
+            "name": "description"
+          },
+          {
+            "description": "页面级动作区",
+            "name": "actions"
+          }
+        ],
         "variants": {
           "default": {
             "$description": "默认页头。",
             "properties": {}
           }
-        },
-        "widget": "page_header"
+        }
       },
       "pagination": {
         "$description": "分页器。",
@@ -6271,8 +6456,7 @@
             "$description": "默认分页器。",
             "properties": {}
           }
-        },
-        "widget": "pagination"
+        }
       },
       "sidebar": {
         "$description": "侧边菜单栏；头部、导航与底部动作分区。",
@@ -6290,13 +6474,26 @@
           "width": "{primitives.size.sidebar}"
         },
         "interactive": false,
+        "slots": [
+          {
+            "description": "头部区域",
+            "name": "header"
+          },
+          {
+            "description": "导航链接区",
+            "name": "nav"
+          },
+          {
+            "description": "底部区域",
+            "name": "footer"
+          }
+        ],
         "variants": {
           "default": {
             "$description": "默认侧边菜单栏。",
             "properties": {}
           }
-        },
-        "widget": "sidebar"
+        }
       },
       "steps": {
         "$description": "步骤条。",
@@ -6349,8 +6546,7 @@
               "flex-direction": "column"
             }
           }
-        },
-        "widget": "steps"
+        }
       },
       "tabs": {
         "$description": "标签页；default 为底线指示，pills 为胶囊指示。",
@@ -6395,7 +6591,7 @@
               "transition-duration": "{primitives.motion.duration.fast}",
               "transition-timing-function": "{primitives.motion.easing.standard}"
             },
-            "selector": "[role=tab]",
+            "selector": "[data-part=\"trigger\"]",
             "states": {
               "disabled": {
                 "cursor": "not-allowed",
@@ -6409,6 +6605,16 @@
             }
           }
         },
+        "slots": [
+          {
+            "description": "标签头区",
+            "name": "tabs"
+          },
+          {
+            "description": "标签内容区",
+            "name": "panels"
+          }
+        ],
         "variants": {
           "default": {
             "$description": "底线指示。",
@@ -6451,8 +6657,7 @@
               }
             }
           }
-        },
-        "widget": "tabs"
+        }
       }
     },
     "page": {
@@ -6469,39 +6674,7 @@
           "min-height": "{primitives.size.full}",
           "overflow-wrap": "anywhere"
         },
-        "interactive": false,
-        "variants": {
-          "$description": "page 配方的变体集合；每个变体对应一种页面类型，页面类型由 page 根节点 variant 表达。",
-          "activity": {
-            "$description": "动态/时间线页。",
-            "properties": {}
-          },
-          "auth": {
-            "$description": "认证页。",
-            "properties": {}
-          },
-          "dashboard": {
-            "$description": "数据概览页。",
-            "properties": {}
-          },
-          "detail": {
-            "$description": "详情页。",
-            "properties": {}
-          },
-          "empty": {
-            "$description": "空态/错误页。",
-            "properties": {}
-          },
-          "form": {
-            "$description": "表单页。",
-            "properties": {}
-          },
-          "list": {
-            "$description": "列表页。",
-            "properties": {}
-          }
-        },
-        "widget": "page"
+        "interactive": false
       }
     }
   }

@@ -16,4 +16,4 @@ export type TableColumn = {
   align?: TableAlign
 }
 
-export type TableRow = Record<string, unknown>
+export type TableRow = Record<string, unknown> & { children?: TableRow[] }

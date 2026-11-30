@@ -1,6 +1,6 @@
 # ADR 0009：按用途拆分 widgets / typography / commons
 
-- 状态：已采纳
+- 状态：已采纳；组件配方的归属由 ADR 0011 修订（widget recipes 移入 `_widgets.yaml`）
 - 日期：2026-11-28（2026-11-30 修订）
 - 关联：`contracts/_meta/_styles.yaml`、`contracts/_meta/_widgets.yaml`、`docs/adr/0006-style-contract.md`、`docs/adr/0008-page-widget-renderer.md`
 

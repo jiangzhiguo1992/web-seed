@@ -84,7 +84,7 @@ function onSelect(next: DateValue | undefined) {
                   :key="weekDate.toString()"
                   :date="weekDate"
                 >
-                  <CalendarCellTrigger :day="weekDate" :month="month.value" />
+                  <CalendarCellTrigger data-part="day" :day="weekDate" :month="month.value" />
                 </CalendarCell>
               </CalendarGridRow>
             </CalendarGridBody>

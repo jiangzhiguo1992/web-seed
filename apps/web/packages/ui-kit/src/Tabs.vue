@@ -23,6 +23,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
     <TabsList class="ui-tabs" :aria-label="props.label">
       <TabsTrigger
         v-for="tab in props.tabs"
+        data-part="trigger"
         :key="tab.value"
         :value="tab.value"
         :class="`ui-tabs--${props.variant}`"

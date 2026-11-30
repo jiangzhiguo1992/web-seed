@@ -55,7 +55,7 @@ type Commons struct {
 	Renders     map[string]any `yaml:"renders"`
 }
 
-// Doc 是 _styles.yaml 的严格解析结果。
+// Doc 是 _styles.yaml 与 _widgets.yaml 一级分组的解析结果。
 type Doc struct {
 	ID         string         `yaml:"id"`
 	Summary    string         `yaml:"summary"`
@@ -65,7 +65,7 @@ type Doc struct {
 	Brands     map[string]any `yaml:"brands"`
 	Themes     map[string]any `yaml:"themes"`
 	Vocabulary Vocabulary     `yaml:"vocabularies"`
-	Widgets    map[string]any `yaml:"widgets"`
+	Widgets    map[string]any `yaml:"-"`
 	Commons    Commons        `yaml:"commons"`
 	Typography map[string]any `yaml:"-"`
 	A11y       map[string]any `yaml:"a11y"`
@@ -184,7 +184,7 @@ type Model struct {
 	BrandStops   map[string]map[string]string
 }
 
-// Load 严格解析样式契约；未知顶层字段直接失败。
+// Load 严格解析 _styles.yaml；未知顶层字段直接失败。组件配方需用 LoadWithWidgets。
 func Load(path string) (*Doc, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -203,13 +203,115 @@ func Load(path string) (*Doc, error) {
 	}
 	var root yaml.Node
 	if err := yaml.Unmarshal(b, &root); err == nil {
-		doc.WidgetGroupOrder = sectionOrderFromNode(&root, "widgets")
-		doc.WidgetOrder = widgetOrderFromNode(&root)
 		doc.TextOrder = mappingKeys(sectionNodeAt(&root, "semantics", "typography"))
 		doc.ControlOrder = mappingKeys(sectionNodeAt(&root, "commons", "controls"))
 		doc.RenderOrder = mappingKeys(sectionNodeAt(&root, "commons", "renders"))
 	}
 	return &doc, nil
+}
+
+// LoadWithWidgets 解析 _styles.yaml 与 _widgets.yaml 的组件条目；组件配方与全局样式词汇分文件。
+func LoadWithWidgets(stylePath, widgetsPath string) (*Doc, error) {
+	doc, err := Load(stylePath)
+	if err != nil {
+		return nil, err
+	}
+	recipes, groupOrder, widgetOrder, err := loadWidgetRecipes(widgetsPath)
+	if err != nil {
+		return nil, err
+	}
+	doc.Widgets = recipes
+	doc.WidgetGroupOrder = groupOrder
+	doc.WidgetOrder = widgetOrder
+	return doc, nil
+}
+
+// loadWidgetRecipes 读取 _widgets.yaml 的一级分组（page/layout/...）；组内键是 widget 名。
+func loadWidgetRecipes(path string) (map[string]any, []string, map[string][]string, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	var raw map[string]any
+	if err := yaml.Unmarshal(b, &raw); err != nil {
+		return nil, nil, nil, err
+	}
+	recipes := map[string]any{}
+	for key, value := range raw {
+		if isWidgetMetaKey(key) {
+			continue
+		}
+		recipes[key] = value
+	}
+	var root yaml.Node
+	if err := yaml.Unmarshal(b, &root); err != nil {
+		return nil, nil, nil, err
+	}
+	groupOrder := widgetTopLevelKeys(&root)
+	widgetOrder := map[string][]string{}
+	for _, group := range groupOrder {
+		widgetOrder[group] = widgetOrderFromNode(&root, group)
+	}
+	return recipes, groupOrder, widgetOrder, nil
+}
+
+func isWidgetMetaKey(key string) bool {
+	switch key {
+	case "id", "styles", "summary":
+		return true
+	}
+	return strings.HasPrefix(key, "$")
+}
+
+func widgetOrderFromNode(root *yaml.Node, group string) []string {
+	node := root
+	if node.Kind == yaml.DocumentNode {
+		if len(node.Content) == 0 {
+			return nil
+		}
+		node = node.Content[0]
+	}
+	if node.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		if node.Content[i].Value != group || node.Content[i+1].Kind != yaml.MappingNode {
+			continue
+		}
+		body := node.Content[i+1]
+		out := make([]string, 0, len(body.Content)/2)
+		for j := 0; j+1 < len(body.Content); j += 2 {
+			name := body.Content[j].Value
+			if strings.HasPrefix(name, "$") {
+				continue
+			}
+			out = append(out, name)
+		}
+		return out
+	}
+	return nil
+}
+
+func widgetTopLevelKeys(root *yaml.Node) []string {
+	node := root
+	if node.Kind == yaml.DocumentNode {
+		if len(node.Content) == 0 {
+			return nil
+		}
+		node = node.Content[0]
+	}
+	if node.Kind != yaml.MappingNode {
+		return nil
+	}
+	out := make([]string, 0, len(node.Content)/2)
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		key := node.Content[i].Value
+		if isWidgetMetaKey(key) {
+			continue
+		}
+		out = append(out, key)
+	}
+	return out
 }
 
 func sectionNode(root *yaml.Node, key string) *yaml.Node {
@@ -259,22 +361,6 @@ func mappingKeys(node *yaml.Node) []string {
 
 func sectionOrderFromNode(root *yaml.Node, section string) []string {
 	return mappingKeys(sectionNode(root, section))
-}
-
-func widgetOrderFromNode(root *yaml.Node) map[string][]string {
-	widgets := sectionNode(root, "widgets")
-	if widgets == nil || widgets.Kind != yaml.MappingNode {
-		return nil
-	}
-	order := map[string][]string{}
-	for i := 0; i+1 < len(widgets.Content); i += 2 {
-		group := widgets.Content[i].Value
-		if strings.HasPrefix(group, "$") {
-			continue
-		}
-		order[group] = mappingKeys(widgets.Content[i+1])
-	}
-	return order
 }
 
 var pathSegmentRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)

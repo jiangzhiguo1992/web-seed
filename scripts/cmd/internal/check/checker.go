@@ -109,6 +109,10 @@ type Checker struct {
 	widgetMembers            map[string][]string
 	widgetRegistryLoaded     bool
 	widgetRegistryErr        bool
+	pageTypes                map[string]pageTypeSpec
+	pageSlots                map[string]widgetSlotSpec
+	pageTypesLoaded          bool
+	pageTypesErr             bool
 	lifecycleStates          map[string]map[string]bool
 	lifecycleActionStates    map[string]map[string]map[string]bool
 	lifecycleSubjectTables   map[string]map[string]bool

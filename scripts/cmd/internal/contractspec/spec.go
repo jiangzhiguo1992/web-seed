@@ -60,7 +60,7 @@ func MetaTypeFromID(id string) (string, bool) {
 
 // IsMetaVocabularyID 判断只提供词汇、不映射契约实例的 _meta 文件。
 func IsMetaVocabularyID(id string) bool {
-	return id == "meta.types" || id == "meta.widgets" || id == "meta.styles"
+	return id == "meta.types" || id == "meta.widgets" || id == "meta.pages" || id == "meta.styles"
 }
 
 // SplitTypeRef 把 `_types.<class>.<name>` 拆成命名空间与名称。

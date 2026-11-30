@@ -25,6 +25,7 @@ import {
 } from '@webseed/ui-kit'
 import type { ChartSeries, SelectOption, TabItem, TableColumn, TableRow } from '@webseed/ui-kit'
 import CurrentAccount from './pages/CurrentAccount.vue'
+import WidgetHarness from './generated/WidgetHarness.vue'
 import { useAccountActions } from './shared/useAccountActions'
 
 const isCurrentAccount = window.location.pathname === '/me'
@@ -196,6 +197,12 @@ const chartSeries: ChartSeries[] = [
         <Button intent="secondary" @click="commandOpen = true">命令面板</Button>
         <CommandPalette v-model:open="commandOpen" :items="commands" @select="onCommand" />
       </div>
+    </section>
+
+    <section class="ui-section ui-section--card mt-6">
+      <h2 class="ui-text-heading-2">生成式结构组件</h2>
+      <p class="ui-text-body-sm text-text-muted mt-2">FlexRow/FlexColumn、Icon/BlockButton、TableList/TableTree、Drawer/Sheet 侧向由契约生成，页面不再选择结构 variant。</p>
+      <WidgetHarness />
     </section>
 
     <section class="ui-section ui-section--card mt-6">

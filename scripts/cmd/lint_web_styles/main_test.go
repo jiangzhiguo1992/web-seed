@@ -122,6 +122,16 @@ func TestScanRejectsTemplateLiteralClass(t *testing.T) {
 	}
 }
 
+func TestScanArbitraryClassInArrayReportsLine(t *testing.T) {
+	issues := scanFixture(t, "<template>\n  <div\n    :class=\"['ui-avatar', 'w-[13px]']\"\n  />\n</template>")
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "arbitrary") {
+		t.Fatalf("issues = %+v, want 1 arbitrary", issues)
+	}
+	if issues[0].Line != 3 || issues[0].Column <= 0 {
+		t.Fatalf("issue position = %d:%d, want line 3 with column > 0", issues[0].Line, issues[0].Column)
+	}
+}
+
 func TestScanRejectsContainerVariant(t *testing.T) {
 	issues := scanFixture(t, `<template><div class="@[480px]:p-2">x</div></template>`)
 	if len(issues) != 1 || !strings.Contains(issues[0].Message, "arbitrary Tailwind variant") {

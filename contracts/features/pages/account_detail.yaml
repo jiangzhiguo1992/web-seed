@@ -34,13 +34,11 @@ ui:
       widget: form
       props:
         fields: [ nickname ]
-        source: page
       events: { submit: edit }
     - id: suspend_form
       widget: form
       props:
         fields: [ reason ]
-        source: page
       events: { submit: suspend }
     - { id: activate_btn, widget: button, variant: secondary, events: { click: activate } }
     - { id: delete_btn, widget: button, variant: danger, events: { click: delete } }

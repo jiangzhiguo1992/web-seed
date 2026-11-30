@@ -87,7 +87,7 @@ web-seed/
 │       └── packages/            [C] 前端共享包
 │           ├── api-client/      [C] 契约生成的客户端（P2 填充）
 │           ├── ui-kit/          [C] primitives（Button、cn、styles）
-│           ├── design-system/   [C] _meta/_styles.yaml → theme.css / design-system.json（make gen-styles）
+│           ├── design-system/   [C] _meta/_styles.yaml + _meta/_widgets.yaml → theme.css / design-system.json（make gen-styles）
 │           ├── tsconfig/        [C] 共享 TS 配置
 │           └── eslint-config/   [P] ESLint flat config（P7 接入）
 │

@@ -20,14 +20,12 @@ ui:
       widget: form
       props:
         fields: [ auth_type, identifier, password ]
-        source: page
       events: { submit: submit }
       states: [ idle, loading ]
     - id: code_form
       widget: form
       props:
         fields: [ auth_type, identifier, purpose, account_id, code ]
-        source: page
         aux_actions: [ send_code ]
       events: { submit: verify_code }
     - { id: login_error, widget: alert, variant: error, states: [ error ] }

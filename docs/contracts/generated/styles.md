@@ -1,10 +1,10 @@
 # 样式契约
 
-> 本文件由 `contracts/_meta/_styles.yaml` 全量生成；禁止手改。生成命令：`make gen-styles`。
+> 本文件由 `contracts/_meta/_styles.yaml` 与 `_widgets.yaml` 的组件条目全量生成；禁止手改。生成命令：`make gen-styles`。
 
 **ID**: `meta.styles` · **默认主题**: `light` · **默认品牌**: `blue`
 
-前端设计样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段/组件配方与可计算的无障碍约束。
+前端全局样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段控件/展示配方与可计算的无障碍约束；组件视觉配方在 _meta/_widgets.yaml 的 widget 条目。
 
 ## 1. 基础值（primitives）
 
@@ -640,7 +640,7 @@
 | `navigation` | `back_top` | true | circle, default |  |  |  |
 | `display` | `badge` | false | accent, danger, default, info, primary, secondary, success, warning |  |  |  |
 | `navigation` | `breadcrumb` | false | default |  |  | item |
-| `action` | `button` | true | accent, danger, default, ghost, link, primary, secondary, support | lg, md, sm, xl | hover, active, focus-visible, disabled, loading |  |
+| `action` | `button` | true | accent, block, danger, default, ghost, icon, link, primary, secondary, support | lg, md, sm, xl | hover, active, focus-visible, disabled, loading |  |
 | `action` | `button_group` | false | attached, default, segmented |  |  |  |
 | `display` | `carousel` | false | default, fade |  |  |  |
 | `display` | `chart` | false | area, bar, default, line, pie | fill, lg, md, screen, sm |  |  |
@@ -662,7 +662,7 @@
 | `navigation` | `menu` | true | default, horizontal |  | hover, focus-visible, selected | item, submenu |
 | `navigation` | `navbar` | false | default |  |  |  |
 | `feedback` | `notification` | false | default, error, info, success, warning |  |  |  |
-| `page` | `page` | false | activity, auth, dashboard, detail, empty, form, list |  |  |  |
+| `page` | `page` | false |  |  |  |  |
 | `navigation` | `page_header` | false | default |  |  |  |
 | `navigation` | `pagination` | true | default |  | hover, focus-visible, disabled, selected | item |
 | `feedback` | `popover` | false | confirm, default |  |  |  |
@@ -675,7 +675,7 @@
 | `layout` | `splitter` | false | default, vertical |  |  |  |
 | `navigation` | `steps` | false | default, dot, vertical |  |  | item |
 | `input` | `switch` | true | default |  |  |  |
-| `display` | `table` | true | compact, default, list |  | hover, focus-visible | cell, header, row |
+| `display` | `table` | true | compact, default, list, tree |  | hover, focus-visible | cell, header, row |
 | `navigation` | `tabs` | true | default, pills |  |  | trigger |
 | `display` | `timeline` | false | alternate, default |  |  |  |
 | `feedback` | `toast` | false | default, error, info, success, warning |  |  |  |
@@ -688,22 +688,22 @@
 | widget | part | selector |
 |---|---|---|
 | `anchor` | `item` | `a` |
-| `avatar` | `image` | `img` |
-| `breadcrumb` | `item` | `li` |
-| `command_palette` | `input` | `input` |
-| `command_palette` | `item` | `button` |
-| `date_picker` | `day` | `[role=gridcell] button` |
-| `dialog` | `footer` | `footer` |
-| `dialog` | `header` | `header` |
-| `dropdown_menu` | `item` | `[role=menuitem]` |
+| `avatar` | `image` | `[data-part="image"]` |
+| `breadcrumb` | `item` | `[data-part="item"]` |
+| `command_palette` | `input` | `[data-part="input"]` |
+| `command_palette` | `item` | `[data-part="item"]` |
+| `date_picker` | `day` | `[data-part="day"]` |
+| `dialog` | `footer` | `[data-part="footer"]` |
+| `dialog` | `header` | `[data-part="header"]` |
+| `dropdown_menu` | `item` | `[data-part="item"]` |
 | `menu` | `item` | `[role=menuitem]` |
 | `menu` | `submenu` | `[role=group] [role=menuitem]` |
 | `pagination` | `item` | `a, button` |
 | `steps` | `item` | `li` |
-| `table` | `cell` | `th, td` |
-| `table` | `header` | `thead th` |
-| `table` | `row` | `tbody tr` |
-| `tabs` | `trigger` | `[role=tab]` |
+| `table` | `cell` | `[data-part="cell"]` |
+| `table` | `header` | `[data-part="header"]` |
+| `table` | `row` | `[data-part="row"]` |
+| `tabs` | `trigger` | `[data-part="trigger"]` |
 
 ## 7. 输入控件映射
 

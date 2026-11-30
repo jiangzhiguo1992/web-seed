@@ -18,7 +18,6 @@ ui:
       widget: form
       props:
         fields: [ number, nickname, user_id ]
-        source: page
       events: { submit: submit }
       states: [ loading ]
     - { id: form_error, widget: alert, variant: error, states: [ error ] }

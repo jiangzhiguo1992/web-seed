@@ -44,7 +44,7 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
       <DialogOverlay class="ui-dialog-overlay" />
       <DialogContent class="ui-dialog ui-dialog--modal">
         <DialogClose class="ui-dialog-close" :aria-label="props.closeLabel">×</DialogClose>
-        <header>
+        <header data-part="header">
           <DialogTitle class="ui-text-heading-3">{{ props.title }}</DialogTitle>
           <DialogDescription
             :class="props.description ? 'ui-text-body-sm mt-1 text-text-muted' : 'sr-only'"
@@ -55,7 +55,7 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
         <div class="mt-4">
           <slot />
         </div>
-        <footer>
+        <footer data-part="footer">
           <slot name="footer">
             <DialogClose as-child>
               <button type="button" class="ui-button ui-button--secondary ui-button--md">

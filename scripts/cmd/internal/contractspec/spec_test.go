@@ -333,7 +333,7 @@ func loadMetaSchemas(t *testing.T) []*Schema {
 	var out []*Schema
 	for _, file := range files {
 		base := filepath.Base(file)
-		if base == "_types.yaml" || base == "_widgets.yaml" || base == "_styles.yaml" {
+		if base == "_types.yaml" || base == "_widgets.yaml" || base == "_styles.yaml" || base == "_pages.yaml" {
 			continue
 		}
 		s, err := LoadSchema(file)

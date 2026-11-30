@@ -1,4 +1,4 @@
-// gen_styles 从 contracts/_meta/_styles.yaml 生成前端样式产物与人读视图。
+// gen_styles 从 contracts/_meta/_styles.yaml 与 _widgets.yaml 的组件条目生成前端样式产物与人读视图。
 //
 // 用法（在 scripts/cmd 下）：
 //
@@ -76,7 +76,7 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	doc, err := styles.Load(filepath.Join(abs, "contracts/_meta/_styles.yaml"))
+	doc, err := styles.LoadWithWidgets(filepath.Join(abs, "contracts/_meta/_styles.yaml"), filepath.Join(abs, "contracts/_meta/_widgets.yaml"))
 	if err != nil {
 		fail(err)
 	}
@@ -249,7 +249,7 @@ func asMap(v any) (map[string]any, bool) {
 
 func themeCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
-	b.WriteString("/* 生成物：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成，禁止手改。\n   引用边界：外部实现只允许使用 semantics 变量（--color-* / --spacing-* 等）与 ui-* 配方类；\n   --primitive-* 与 --brand-* 是内部变量，禁止在 apps/web 源码直接引用。\n   生成结构：:root 放 primitives/brands 内部值；@theme 只放 semantics 公共变量。 */\n\n")
+	b.WriteString("/* 生成物：由 make gen-styles 从 contracts/_meta/_styles.yaml 与 _widgets.yaml 组件条目生成，禁止手改。\n   引用边界：外部实现只允许使用 semantics 变量（--color-* / --spacing-* 等）与 ui-* 配方类；\n   --primitive-* 与 --brand-* 是内部变量，禁止在 apps/web 源码直接引用。\n   生成结构：:root 放 primitives/brands 内部值；@theme 只放 semantics 公共变量。 */\n\n")
 	b.WriteString(themeVariablesCSS(m, sel, ":root", primitiveValues))
 	b.WriteString(brandCSS(m))
 	b.WriteString(themeVariablesCSS(m, sel, "@theme", roleValues))
@@ -814,7 +814,7 @@ func themeJSON(m *styles.Model, sel *selection) string {
 			"default_theme": m.DefaultTheme,
 			"default_brand": m.DefaultBrand,
 			"generated_by":  "make gen-styles",
-			"source":        "contracts/_meta/_styles.yaml",
+			"source":        "contracts/_meta/_styles.yaml + contracts/_meta/_widgets.yaml 组件条目",
 			"reference_layers": map[string]any{
 				"public":           []string{"semantics", "typography", "widgets", "commons"},
 				"internal":         []string{"primitives", "brands"},
@@ -894,7 +894,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 	themes := selectedThemes(m, sel)
 	var b strings.Builder
 	b.WriteString("# 样式契约\n\n")
-	b.WriteString("> 本文件由 `contracts/_meta/_styles.yaml` 全量生成；禁止手改。生成命令：`make gen-styles`。\n\n")
+	b.WriteString("> 本文件由 `contracts/_meta/_styles.yaml` 与 `_widgets.yaml` 的组件条目全量生成；禁止手改。生成命令：`make gen-styles`。\n\n")
 	b.WriteString("**ID**: `meta.styles` · **默认主题**: `" + m.DefaultTheme + "` · **默认品牌**: `" + m.DefaultBrand + "`\n\n")
 	b.WriteString(m.Doc.Summary + "\n\n")
 	b.WriteString("## 1. 基础值（primitives）\n\n")
@@ -1250,7 +1250,7 @@ func previewHTML(m *styles.Model, sel *selection) string {
 	b.WriteString("<title>样式契约预览 · " + htmlEscape(m.Doc.Summary) + "</title>\n<style>\n")
 	b.WriteString(previewCSS(m, sel))
 	b.WriteString("</style>\n</head>\n<body>\n")
-	b.WriteString("<header class=\"preview-bar\"><div><strong>样式契约预览</strong><span class=\"ui-text-caption\"> 由 _meta/_styles.yaml 生成</span></div>")
+	b.WriteString("<header class=\"preview-bar\"><div><strong>样式契约预览</strong><span class=\"ui-text-caption\"> 由 _meta/_styles.yaml 与 _meta/_widgets.yaml 生成</span></div>")
 	b.WriteString("<div class=\"row\"><button class=\"ui-button ui-button--secondary ui-button--sm\" id=\"theme-toggle\" type=\"button\">主题：" + htmlEscape(m.DefaultTheme) + "</button><label class=\"ui-field ui-field--inline\"><span class=\"ui-text-label\">品牌</span><select class=\"ui-select\" id=\"brand-select\">")
 	for _, brand := range m.BrandNames {
 		selected := ""
@@ -1476,7 +1476,7 @@ func previewHTML(m *styles.Model, sel *selection) string {
 
 func previewCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
-	b.WriteString("/* 预览内联样式：由 make gen-styles 从 contracts/_meta/_styles.yaml 生成。 */\n")
+	b.WriteString("/* 预览内联样式：由 make gen-styles 从 contracts/_meta/_styles.yaml 与 _widgets.yaml 组件条目生成。 */\n")
 	b.WriteString(themeVariablesCSS(m, sel, ":root", allValues))
 	b.WriteString(brandCSS(m))
 	b.WriteString(themeOverridesCSS(m, sel))

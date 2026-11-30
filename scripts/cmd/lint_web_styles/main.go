@@ -104,7 +104,7 @@ func fail(err error) {
 }
 
 func loadAllowedVars(root string) (map[string]bool, error) {
-	doc, err := styles.Load(filepath.Join(root, "contracts/_meta/_styles.yaml"))
+	doc, err := styles.LoadWithWidgets(filepath.Join(root, "contracts/_meta/_styles.yaml"), filepath.Join(root, "contracts/_meta/_widgets.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +125,7 @@ func loadAllowedVars(root string) (map[string]bool, error) {
 // loadClassVocabulary 从 _styles.yaml 推导实际生成的 ui-* 类：
 // widget 基础类、有样式的 variant/size 类、control/render/text 类。
 func loadClassVocabulary(root string) (*classVocabulary, error) {
-	doc, err := styles.Load(filepath.Join(root, "contracts/_meta/_styles.yaml"))
+	doc, err := styles.LoadWithWidgets(filepath.Join(root, "contracts/_meta/_styles.yaml"), filepath.Join(root, "contracts/_meta/_widgets.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -394,7 +394,9 @@ func checkArbitraryClasses(src string, start, end int, add func(int, string)) {
 	content := src[start:end]
 	if strings.ContainsAny(content, "\"'`") {
 		for _, match := range quotedRe.FindAllStringSubmatchIndex(content, -1) {
-			checkArbitraryClasses(content, match[2], match[3], add)
+			checkArbitraryClasses(content, match[2], match[3], func(idx int, message string) {
+				add(start+idx, message)
+			})
 		}
 		return
 	}

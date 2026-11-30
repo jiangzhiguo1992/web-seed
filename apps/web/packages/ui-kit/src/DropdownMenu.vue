@@ -33,6 +33,7 @@ const emit = defineEmits<{ select: [value: string] }>()
       <DropdownMenuContent class="ui-dropdown_menu ui-dropdown_menu--default">
         <DropdownMenuItem
           v-for="item in props.items"
+          data-part="item"
           :key="item.value"
           :disabled="item.disabled"
           class="ui-dropdown-menu-item"

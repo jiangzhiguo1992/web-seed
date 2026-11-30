@@ -29,7 +29,7 @@ pre-commit:
       run: make check-rule-ids && make lint-tools && make test-tools
     web-styles:
       glob: "apps/web/**/*"
-      run: make lint-web-styles
+      run: make lint-web-styles && make lint-web-boundaries
     docs:
       glob: "docs/**/*.md"
       run: ./scripts/check-docs.sh

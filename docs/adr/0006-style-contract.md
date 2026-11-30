@@ -1,6 +1,6 @@
 # ADR 0006：样式契约——内部原始值、唯一语义层、字段/组件配方
 
-- 状态：已采纳
+- 状态：已采纳；组件配方的归属由 ADR 0011 修订（widget recipes 移入 `_widgets.yaml`）
 - 日期：2026-11-27（2026-11-30 修订）
 - 关联：`contracts/_meta/_styles.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/_meta/feature.pages.yaml`、`apps/web/packages/design-system`、`docs/playbooks/design-styles.md`
 
@@ -106,7 +106,7 @@
 | 主题档位 | themes 依赖 `primitives.color.*`（覆盖值）与 `brands` 的 ramp 档位（`brand_stops`）；每个主题声明完整 `brand_stops`，档位必须存在于每个品牌 |
 | 属性词汇 | 每个属性有单个合法 `css` 属性名；`keywords`/`values` 不得同时出现且不得包含 `; { } @` 或换行；状态 selector 是含 `{base}` 的简单选择器列表；默认必需状态已声明 |
 | 响应式 | `responsive.<breakpoint>` 必须命中 `semantics.breakpoint.*`（由 `primitives.breakpoint.*` 充当角色） |
-| 尺寸 | 配方 `sizes` 与 `_widgets.yaml` 的 `props.size.enum` 必须一一对应 |
+| 尺寸 | 配方 `sizes` 是尺寸唯一来源（ADR 0011 后从 `props.size.enum` 对账改为 recipe 自身） |
 | 引用 | 全部可解析、无环；`primitives` 叶子只能是字面量；`semantics` 角色叶子只能是引用；配方层级边界见上表 |
 | 主题 | `default` 存在；每个主题有 `color_scheme=light|dark`；每个覆盖键必须是固定语义颜色角色，品牌角色不得覆盖 |
 | 对比度 | 正文 ≥ 4.5，UI 边界与焦点 ≥ 3.0（WCAG 2.2 AA）；按每个主题 × 品牌组合重算 |

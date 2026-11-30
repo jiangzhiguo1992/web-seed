@@ -22,7 +22,7 @@
 - `pages.layout`：排版变体列表，只放置顶层 widget 到区域并声明 `span`；非 default 变体必须有 `on`（state 或 action）。
 - 视觉、颜色、间距、动画只在 `_widgets.yaml` 的 variants 与 `_meta/_styles.yaml`（ADR 0006）；页面不得声明样式。
 
-> 后续修订（2026-11-30）：页面类型改由 `page` 根节点的 `variant` 表达，`requires`/`forbids` 登记在 `_widgets.yaml` 的 `page.variants`，由 checker 校验组合约束；独立 `templates` 层已删除，页面仍由唯一 `page` 根 + widget 树 + `layout` 表达。
+> 后续修订（2026-11-30）：页面类型改由 `page` 根节点的 `variant` 表达，类型与布局槽位登记在 `_pages.yaml`；`requires`/`forbids` 已移除；独立 `templates` 层已删除，页面仍由唯一 `page` 根 + widget 树 + `layout` 表达。
 
 **否决**：继续用扁平 `layout[].kind` 作为结构源；让页面自定义颜色/间距；把 action 绑定同时写在 layout 和 action 两处。
 

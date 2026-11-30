@@ -1,6 +1,6 @@
 # 契约字段规范（_meta）
 
-> **字段命名铁律**：`type` 只承载数据类型（`_types.basics.*` / `_types.structures.*` / `data.*` / `context.Context` / `error` / `time.*`）；schema 结构节点用 `kind: _types.schemas.object|array|map` 判别，引用节点用 `type` 指向 entity/enum/本地 schema；`_meta/<type>.yaml` 的契约类型由 `id: meta.<type>` 派生，不再写 `contract`；`_widgets.yaml` / `_styles.yaml` 是元层词汇表，不写 `schema_version`；`platform/http_conventions` 的 OpenAPI 原生类型用 `json_type`，由生成器还原为 `type`。任何非数据类型的值都不得占用 `type`。
+> **字段命名铁律**：`type` 只承载数据类型（`_types.basics.*` / `_types.structures.*` / `data.*` / `context.Context` / `error` / `time.*`）；schema 结构节点用 `kind: _types.schemas.object|array|map` 判别，引用节点用 `type` 指向 entity/enum/本地 schema；`_meta/<type>.yaml` 的契约类型由 `id: meta.<type>` 派生，不再写 `contract`；`_widgets.yaml` / `_pages.yaml` / `_styles.yaml` 是元层词汇表，不写 `schema_version`；`platform/http_conventions` 的 OpenAPI 原生类型用 `json_type`，由生成器还原为 `type`。任何非数据类型的值都不得占用 `type`。
 > 本目录是**契约的单一源**：字段树、值域、类型级规则与校验入口。
 > 不是业务契约：不登记 `contracts/index.yaml`，不进入 `generated/`。
 > `contracts/generated/` 只放机器生成物；人读生成视图在 `docs/contracts/generated/`。
@@ -22,8 +22,9 @@
 | `cap.events.yaml` | 异步 topic（publish/subscribe）与 crons/dispatches |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
-| `_widgets.yaml` | 前端 widget 注册表：按 `groups` 分组登记类型、事件、变体、槽位、`props` 与可用样式的 `styles` 声明；页面类型是 `page` 根节点的 variants，变体用 `effect: style|behavior` 区分样式承载与组件行为，`requires`/`forbids` 约束整页组合；pages.ui 只能从这里选 |
-| `_styles.yaml` | 前端样式契约：内部原始值（`primitives`：color 与尺度，允许 `semantics` 与 `commons`/`widgets`/`a11y` 引用；外部实现不得直接引用）、语义角色（`semantics`：`color` 颜色角色、`typography` 复合排版角色、`space`/`radius`/`text`/`control`/`layer` 等组件角色；非颜色角色允许暂时未消费，不作为删除依据）、品牌配色（`brands`）、主题（`themes`）、配方属性词汇（`vocabularies`）、组件配方（`widgets`，按 `_widgets.groups` 分组）、字段配方（`commons.controls`/`commons.renders`，control 通过 `applies_to` 映射字段 widget）、无障碍；`commons`/`widgets`/`a11y` 可以引用 `semantics.*`、`primitives.*`、`brands.*`；`themes` 只做解析上下文，不参与路径引用；外部实现只能引用 `semantics` 与 `ui-*`；`_widgets.yaml` 的 `styles` 字段引用这些能力，页面不写样式 |
+| `_widgets.yaml` | 前端 widget 契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个 widget 条目同时承载结构（`slots`、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。页面从这里选 widget/variant，页面类型从 `_pages.yaml` 选；通用 props 形状、slot accepts、widget events 已移除。 |
+| `_pages.yaml` | 页面类型注册表：`slots` 定义布局槽位，一级页面类型（list/detail/form/dashboard/activity/auth/empty）声明说明与允许槽位；`feature.pages` 的 page 根 variant 必须从这里选择。 |
+| `_styles.yaml` | 前端全局样式契约：内部原始值（`primitives`）、语义角色（`semantics`）、品牌配色（`brands`）、主题（`themes`）、配方属性词汇（`vocabularies`）、字段控件/展示配方（`commons.controls`/`commons.renders`）与无障碍；`primitives`/`semantics`/`commons`/`a11y` 可被 `_widgets` 的组件配方引用；`themes` 只做解析上下文；外部实现只能引用 `semantics` 与 `ui-*`。组件视觉配方不在本文件 |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/数据 → 表数据，并引用 protocols 场景 |
@@ -121,7 +122,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make gen-scenarios` | 把 `contracts/features/scenarios/{tables,protocols/http,pages}/*.yaml` 投影为 `contracts/generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}` |
 | `make gen-flow-closure` | 把 `contracts/features/flows/*.yaml` 的 kind 展开为 `contracts/generated/features/flow-closure.yaml` |
 | `make gen-async` | 把 `contracts/capabilities/events/*.yaml` 投影为 `contracts/generated/async/manifest.yaml`（worker 重试/并发/调度策略） |
-| `make gen-styles` | `contracts/_meta/_styles.yaml` → `theme.css` / `design-system.json` / 样式指南 / 单文件预览 |
+| `make gen-styles` | `contracts/_meta/_styles.yaml` + `_widgets.yaml` 的组件配方 → `theme.css` / `design-system.json` / 样式指南 / 单文件预览 |
 | `make gen-styles-check` | 校验样式生成物是否最新（CI `gen-check` 的一环） |
 | `make test-rules` | 运行 `feature.flows` 的 policy 行为断言骨架（`go test -tags rules`） |
 | `make test-acceptance` | 用真实 PG + 运行中的 API 执行 `scenario.protocols.http`（需 `ACCEPTANCE_*` 环境） |
@@ -130,6 +131,9 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make gen-scenarios-strict-tables` | 只检查 table 层：每个 query 有正向、每个返回被断言、每个错误有反向 |
 | `make gen-scenarios-strict-protocols` | 只检查协议层：每个 operation/状态/错误码覆盖 |
 | `make gen-scenarios-strict-pages` | 只检查页面层：每个带 flow 的动作覆盖 |
+| `make gen-pages` / `make gen-pages-check` | `feature.pages` → 本地页面入口的 `apps/web/admin/src/generated/<Page>Page.generated.ts` render function |
+| `make gen-widgets` / `make gen-widgets-check` | `_widgets` 结构性轴 → 固定组件（Flex/Button/Table/Drawer/Sheet）+ 生成式 class/computed-style 测试 |
+| `make lint-web-boundaries` | 页面只能消费生成页面，禁止直接 ui-kit/class/style/原生结构/`h()` |
 
 `contract-check` 已接入 `lefthook` pre-commit（`contracts/**/*.yaml`）与 CI；CI 额外运行 `make audit-types` 输出类型词汇报告。
 

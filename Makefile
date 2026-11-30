@@ -3,9 +3,9 @@ SHELL := /bin/bash
 
 APP_API := apps/api
 
-.PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles typecheck \
+.PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck \
         gen gen-openapi gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-check gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-async gen-async-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
-        gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check test-rules coverage-api audit-types dev api-dev web-dev compose-up compose-down doctor derive check-docs check-index
+        gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check gen-pages gen-pages-check gen-widgets gen-widgets-check test-rules coverage-api audit-types dev api-dev web-dev compose-up compose-down doctor derive check-docs check-index
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -40,7 +40,7 @@ test-web: ## 前端单元测试与组件验收（Playwright，无 DB）
 	pnpm -C apps/web/packages/ui-kit test:unit
 	pnpm -C apps/web/admin test:ui
 
-lint: lint-api lint-tools lint-web-styles typecheck ## 静态检查
+lint: lint-api lint-tools lint-web-styles lint-web-boundaries typecheck ## 静态检查
 
 lint-api: ## Go vet + 格式检查
 	cd $(APP_API) && go vet ./... && test -z "$$(gofmt -l .)"
@@ -50,6 +50,9 @@ lint-tools: ## 契约工具 vet + 格式检查
 
 lint-web-styles: ## 禁止 Vue/TS/CSS 中的裸色值与任意 Tailwind 值
 	cd scripts/cmd && go run ./lint_web_styles -root "$(CURDIR)"
+
+lint-web-boundaries: ## 页面不得绕过生成页面直接使用 ui-kit/class/style/原生结构
+	cd scripts/cmd && go run ./lint_web_boundaries -root "$(CURDIR)"
 
 typecheck: ## 前端类型检查
 	pnpm -C apps/web -r --if-present typecheck
@@ -65,6 +68,8 @@ gen: contract-check ## 重新生成契约产物
 	$(MAKE) gen-flow-closure
 	$(MAKE) gen-async
 	$(MAKE) gen-styles
+	$(MAKE) gen-pages
+	$(MAKE) gen-widgets
 
 gen-openapi: contract-check ## 合并 protocols/http/* → contracts/generated/openapi
 	cd scripts/cmd && go run ./gen_openapi -root "$(CURDIR)"
@@ -86,6 +91,8 @@ gen-check-core: ## 校验除规则测试映射外的生成物
 	$(MAKE) gen-flow-closure-check
 	$(MAKE) gen-async-check
 	$(MAKE) gen-styles-check
+	$(MAKE) gen-pages-check
+	$(MAKE) gen-widgets-check
 
 gen-db: contract-check ## data/tables/* → PostgreSQL schema + migrations
 	cd scripts/cmd && go run ./gen_db -root "$(CURDIR)"
@@ -147,11 +154,23 @@ gen-async: contract-check ## cap.events → contracts/generated/async/manifest.y
 gen-async-check: ## 校验异步任务清单是否最新
 	cd scripts/cmd && go run ./gen_async -root "$(CURDIR)" -check
 
-gen-styles: contract-check ## _meta/_styles.yaml → theme.css / design-system.json / styles.md / preview
+gen-styles: contract-check ## _meta/_styles.yaml + _widgets.recipes → theme.css / design-system.json / styles.md / preview
 	cd scripts/cmd && go run ./gen_styles -root "$(CURDIR)"
 
 gen-styles-check: contract-check ## 校验样式生成物是否最新
 	cd scripts/cmd && go run ./gen_styles -root "$(CURDIR)" -check
+
+gen-pages: contract-check ## feature.pages → apps/web/admin/src/generated/<Page>Page.generated.ts
+	cd scripts/cmd && go run ./gen_pages -root "$(CURDIR)"
+
+gen-pages-check: ## 校验页面描述生成物是否最新
+	cd scripts/cmd && go run ./gen_pages -root "$(CURDIR)" -check
+
+gen-widgets: contract-check ## 结构性轴 → 固定组件 + 生成式 computed-style/class 测试
+	cd scripts/cmd && go run ./gen_widgets -root "$(CURDIR)"
+
+gen-widgets-check: ## 校验结构性组件生成物是否最新
+	cd scripts/cmd && go run ./gen_widgets -root "$(CURDIR)" -check
 
 contract-new: ## 生成契约骨架（data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.events|cap.protocols.http）
 	@type="$(type)" name="$(name)" module="$(module)" summary="$(summary)" column_type="$(column_type)" table="$(table)" service="$(service)" path="$(path)" http_method="$(http_method)" ./scripts/contract/scaffold.sh
