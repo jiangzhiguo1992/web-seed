@@ -10,6 +10,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
+	"gopkg.in/yaml.v3"
 )
 
 func TestRenderCurrentAccountComponent(t *testing.T) {
@@ -406,5 +407,41 @@ func TestPageComponentRequiresEveryWidgetPlaced(t *testing.T) {
 	}, def)
 	if err == nil || !strings.Contains(err.Error(), "top-level widget description must be placed exactly once") {
 		t.Fatalf("missing widget placement must fail, got %v", err)
+	}
+}
+
+func TestConditionalProbeFixtureMatchesGenerator(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	raw, err := os.ReadFile(filepath.Join(root, "apps/web/admin/e2e/fixtures/conditional_probe.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file pageFile
+	if err := yaml.Unmarshal(raw, &file); err != nil {
+		t.Fatal(err)
+	}
+	def, issues, err := pagedef.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) > 0 {
+		t.Fatalf("_pages.yaml issues: %+v", issues)
+	}
+	body, err := pageComponentSource(file, def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(root, "apps/web/admin/src/e2e/conditional/ConditionalProbePage.generated.ts")
+	if os.Getenv("UPDATE_CONDITIONAL_FIXTURE") == "1" {
+		if err := os.WriteFile(target, body, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	current, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatalf("missing fixture; run UPDATE_CONDITIONAL_FIXTURE=1 go test ./gen_pages -run TestConditionalProbeFixtureMatchesGenerator: %v", err)
+	}
+	if !bytes.Equal(current, body) {
+		t.Fatal("conditional probe fixture is stale; run UPDATE_CONDITIONAL_FIXTURE=1 go test ./gen_pages -run TestConditionalProbeFixtureMatchesGenerator")
 	}
 }
