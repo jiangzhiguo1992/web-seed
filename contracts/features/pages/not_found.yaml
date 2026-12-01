@@ -2,27 +2,28 @@
 
 id: feature.pages.not_found
 summary: "404 页"
-schema_version: 2
+schema_version: 3
 stability: draft
 do_not:
   - "不要展示原始路径（可能含敏感参数）"
 
 page: not_found
+presentation: route
 route: null
+layout: empty
 
 ui:
   widgets:
-    - { id: page_root, widget: page, variant: empty }
     - { id: title_copy, widget: text, variant: body, props: { field: title } }
     - { id: description_copy, widget: text, variant: body_muted, props: { field: description } }
-    - { id: not_found_state, widget: empty_state, variant: not_found, states: [ empty ] }
-    - { id: back_home_btn, widget: button, variant: secondary, events: { click: back_home } }
+    - { id: not_found_state, widget: empty_state, variant: not_found, states: [ idle, empty ] }
+    - { id: back_home_btn, widget: button, variant: secondary, triggers: [ { on: click, action: back_home } ] }
   view_states:
-    empty:
-      when: "true"
-    loading: { when: "false" }
-    error: { when: "false" }
-    forbidden: { when: "false" }
+    idle: {}
+    empty: {}
+    loading: { enabled: false }
+    error: { enabled: false }
+    forbidden: { enabled: false }
   copy:
     title: "页面不存在"
     description: "链接可能已失效，或你没有访问权限"
@@ -33,12 +34,10 @@ actions:
     effects:
       - { effect: navigate, route: feature.routes.account_list }
 
-layout:
-  - id: default
-    regions:
-      body:
-        - { widget: title_copy }
-        - { widget: description_copy }
-        - { widget: not_found_state }
-      footer:
-        - { widget: back_home_btn }
+regions:
+  body:
+    - { widget: title_copy }
+    - { widget: description_copy }
+    - { widget: not_found_state }
+  footer:
+    - { widget: back_home_btn }

@@ -1,17 +1,19 @@
-# 账号列表页。表格、筛选、分页与行级状态动作都由 ui.widgets 与 layout 绑定。
+# 账号列表页。表格、筛选、分页与行级状态动作都由 ui.widgets、triggers 与 regions 绑定。
 
 id: feature.pages.account_list
 summary: "账号列表页"
-schema_version: 2
+schema_version: 3
 stability: draft
 do_not:
   - "状态筛选的取值必须来自 cap.lifecycles.account.states.values，不要硬编码"
   - "forbidden 态依赖 platform.security.permissions.account_read，不可省略"
 
 page: account_list
+presentation: route
 route: feature.routes.account_list
+layout: list
 
-data:
+sources:
   list:
     capability: cap.services.account.list
     operation: cap.protocols.http.account.list
@@ -19,22 +21,21 @@ data:
       status: { from: query.status, enum: cap.lifecycles.account.states.values, optional: true }
       offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
       limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
-    cache:
-      stale_time: 30s
-      refetch_on_focus: false
 
 ui:
   widgets:
-    - { id: page_root, widget: page, variant: list }
     - { id: filters, widget: filters }
-    - { id: create_btn, widget: button, variant: primary, events: { click: create } }
+    - { id: filter_drawer_btn, widget: button, variant: secondary, triggers: [ { on: click, action: open_filters_drawer } ] }
+    - { id: create_btn, widget: button, variant: primary, triggers: [ { on: click, action: create } ] }
     - id: account_table
       widget: table
       props:
+        source: list
         fields: [ number, nickname, status, created_at ]
-        data: list
-        row_actions: [ activate, delete ]
-    - { id: pager, widget: pagination, props: { data: list } }
+      triggers:
+        - { on: row, action: activate }
+        - { on: row, action: delete }
+    - { id: pager, widget: pagination, props: { source: list } }
     - { id: loading_skeleton, widget: skeleton, variant: table, states: [ loading ] }
     - { id: empty_state, widget: empty_state, states: [ empty ] }
     - { id: error_panel, widget: alert, variant: error, states: [ error ] }
@@ -57,30 +58,27 @@ ui:
     limit_default: 20
     limit_max: 100
   view_states:
-    loading:
-      when: "query.isPending"
+    loading: {}
     empty:
-      when: "query.isSuccess && items.length == 0"
       action: "create"
-    error:
-      when: "query.isError"
-      show: "problem.detail"
-      retry: true
-    forbidden:
-      when: "!hasPermission('platform.security.permissions.account_read')"
+    error: {}
+    forbidden: {}
   empty_copy:
     title: "还没有账号"
     description: "创建第一个账号开始使用"
-    action_label: 新建账号
 
 actions:
+  open_filters_drawer:
+    label: "筛选（抽屉）"
+    effects:
+      - { effect: open_page, page: feature.pages.account_filter_drawer }
   create:
     permission: platform.security.permissions.account_write
     label: "新建账号"
     effects:
       - { effect: navigate, route: feature.routes.account_create }
   activate:
-    flow: feature.flows.account.activate
+    kind: feature.flows.account.activate
     calls:
       - capability: cap.services.account.activate
         operation: cap.protocols.http.account.activate
@@ -94,7 +92,7 @@ actions:
       - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
       - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
   delete:
-    flow: feature.flows.account.delete
+    kind: feature.flows.account.delete
     calls:
       - capability: cap.services.account.delete
         operation: cap.protocols.http.account.delete
@@ -110,20 +108,19 @@ actions:
       - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
       - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
 
-layout:
-  - id: default
-    regions:
-      toolbar:
-        - { widget: filters }
-        - { widget: create_btn }
-      body:
-        - { widget: account_table }
-        - { widget: loading_skeleton }
-        - { widget: empty_state }
-        - { widget: error_panel }
-        - { widget: forbidden_panel }
-      footer:
-        - { widget: pager }
+regions:
+  toolbar:
+    - { widget: filters }
+    - { widget: filter_drawer_btn }
+    - { widget: create_btn }
+  body:
+    - { widget: account_table }
+    - { widget: loading_skeleton }
+    - { widget: empty_state }
+    - { widget: error_panel }
+    - { widget: forbidden_panel }
+  footer:
+    - { widget: pager }
 
 analytics:
   page_view: page.account_list_viewed

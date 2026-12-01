@@ -2,16 +2,18 @@
 
 id: feature.pages.account_security
 summary: "账号认证安全页"
-schema_version: 2
+schema_version: 3
 stability: draft
 do_not:
   - "认证绑定只通过 cap.services.auth.bind_*；页面不得直连 auth_* 表"
   - "密码/验证码输入必须标记 secret，不得写入页面状态或日志"
 
 page: account_security
+presentation: route
 route: feature.routes.account_security
+layout: form
 
-data:
+sources:
   account:
     capability: cap.services.account.get
     operation: cap.protocols.http.account.get
@@ -20,27 +22,29 @@ data:
 
 ui:
   widgets:
-    - { id: page_root, widget: page, variant: form }
     - id: account_info
       widget: detail
       props:
+        source: account
         fields: [ number, status ]
-        data: account
     - id: password_form
       widget: form
       props:
         fields: [ action, username, password ]
-      events: { submit: bind_password }
+      triggers:
+        - { on: submit, action: bind_password }
     - id: phone_form
       widget: form
       props:
         fields: [ action, code, phone ]
-      events: { submit: bind_phone }
+      triggers:
+        - { on: submit, action: bind_phone }
     - id: email_form
       widget: form
       props:
         fields: [ action, username, email ]
-      events: { submit: bind_email }
+      triggers:
+        - { on: submit, action: bind_email }
     - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
     - { id: security_error, widget: alert, variant: error, states: [ error ] }
     - { id: security_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
@@ -79,20 +83,16 @@ ui:
       optional: true
       label: "邮箱"
   view_states:
-    loading:
-      when: "query.isPending"
+    loading: {}
     empty:
-      when: "false"
+      enabled: false
       note: "安全页无空态"
-    error:
-      when: "query.isError"
-      show: "problem.detail"
-    forbidden:
-      when: "!hasPermission('platform.security.permissions.account_read')"
+    error: {}
+    forbidden: {}
 
 actions:
   bind_password:
-    flow: feature.flows.auth.bind_password
+    kind: feature.flows.auth.bind_password
     calls:
       - capability: cap.services.auth.bind_password
         operation: cap.protocols.http.auth.bind_password
@@ -101,7 +101,7 @@ actions:
           action: { from: form.action, type: _types.basics.string, required: true }
           username: { from: form.username, type: _types.basics.string, optional: true }
           password: { from: form.password, type: _types.basics.string, optional: true, secret: true }
-    rules: [ feature.flows.auth.password_strength ]
+    rules: [ feature.flows.rules.auth.password_strength ]
     permission: platform.security.permissions.account_write
     label: "设置密码"
     on_error:
@@ -110,7 +110,7 @@ actions:
       - { error: "platform.errors.AUTH_WEAK_PASSWORD", ui: "field" }
       - { error: "platform.errors.AUTH_USERNAME_TAKEN", ui: "field" }
   bind_phone:
-    flow: feature.flows.auth.bind_phone
+    kind: feature.flows.auth.bind_phone
     calls:
       - capability: cap.services.auth.bind_phone
         operation: cap.protocols.http.auth.bind_phone
@@ -127,7 +127,7 @@ actions:
       - { error: "platform.errors.AUTH_PHONE_TAKEN", ui: "field" }
       - { error: "platform.errors.AUTH_PHONE_INVALID", ui: "field" }
   bind_email:
-    flow: feature.flows.auth.bind_email
+    kind: feature.flows.auth.bind_email
     calls:
       - capability: cap.services.auth.bind_email
         operation: cap.protocols.http.auth.bind_email
@@ -144,18 +144,16 @@ actions:
       - { error: "platform.errors.AUTH_EMAIL_TAKEN", ui: "field" }
       - { error: "platform.errors.AUTH_EMAIL_INVALID", ui: "field" }
 
-layout:
-  - id: default
-    regions:
-      header:
-        - { widget: account_info }
-      body:
-        - { widget: password_form }
-        - { widget: phone_form }
-        - { widget: email_form }
-        - { widget: loading_skeleton }
-        - { widget: security_error }
-        - { widget: security_forbidden }
+regions:
+  header:
+    - { widget: account_info }
+  body:
+    - { widget: password_form }
+    - { widget: phone_form }
+    - { widget: email_form }
+    - { widget: loading_skeleton }
+    - { widget: security_error }
+    - { widget: security_forbidden }
 
 analytics:
   page_view: page.account_security_viewed

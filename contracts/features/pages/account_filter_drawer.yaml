@@ -1,0 +1,57 @@
+# 账号筛选抽屉。由 account_list 的 open_filters_drawer 动作打开；
+# 当前只演示非路由页的 open_page/close_page 生命周期，筛选条件后续接入 source query。
+
+id: feature.pages.account_filter_drawer
+summary: "账号筛选抽屉"
+schema_version: 3
+stability: draft
+do_not:
+  - "筛选条件必须最终写入 source query，不要只保存在抽屉组件里"
+
+page: account_filter_drawer
+presentation: drawer
+route: null
+layout: dialog
+
+ui:
+  widgets:
+    - id: title_copy
+      widget: text
+      variant: body
+      props: { field: title }
+      states: [ idle ]
+    - id: description_copy
+      widget: text
+      variant: body_muted
+      props: { field: description }
+      states: [ idle ]
+    - { id: cancel_btn, widget: button, variant: secondary, triggers: [ { on: click, action: cancel } ] }
+    - { id: apply_btn, widget: button, variant: primary, triggers: [ { on: click, action: apply } ] }
+  view_states:
+    idle: {}
+    loading: { enabled: false }
+    empty: { enabled: false }
+    error: { enabled: false }
+    forbidden: { enabled: false }
+  copy:
+    title: "筛选账号"
+    description: "抽屉中的筛选条件会在确认后写回列表 query。"
+
+actions:
+  cancel:
+    label: "取消"
+    effects:
+      - { effect: close_page }
+  apply:
+    label: "应用筛选"
+    effects:
+      - { effect: close_page }
+      - { effect: toast }
+
+regions:
+  body:
+    - { widget: title_copy }
+    - { widget: description_copy }
+  footer:
+    - { widget: cancel_btn }
+    - { widget: apply_btn }

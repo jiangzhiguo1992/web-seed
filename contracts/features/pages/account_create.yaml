@@ -2,24 +2,26 @@
 
 id: feature.pages.account_create
 summary: "新建账号页"
-schema_version: 2
+schema_version: 3
 stability: draft
 do_not:
   - "不要在本页收集密码/手机号/邮箱；认证信息由 auth 模块单独创建"
-  - "不要硬编码编号格式，引用 feature.flows.account.number_format"
+  - "不要硬编码编号格式，引用 feature.flows.rules.account.number_format"
 
 page: account_create
+presentation: route
 route: feature.routes.account_create
+layout: form
 
 ui:
   widgets:
-    - { id: page_root, widget: page, variant: form }
     - id: create_form
       widget: form
       props:
         fields: [ number, nickname, user_id ]
-      events: { submit: submit }
-      states: [ loading ]
+      triggers:
+        - { on: submit, action: submit }
+      states: [ idle, loading ]
     - { id: form_error, widget: alert, variant: error, states: [ error ] }
     - { id: form_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
@@ -39,20 +41,17 @@ ui:
       optional: true
       label: "关联用户"
   view_states:
-    loading:
-      when: "mutation.isPending"
+    idle: {}
+    loading: {}
     empty:
-      when: "false"
+      enabled: false
       note: "表单页无空态"
-    error:
-      when: "mutation.isError"
-      show: "problem.detail"
-    forbidden:
-      when: "!hasPermission('platform.security.permissions.account_write')"
+    error: {}
+    forbidden: {}
 
 actions:
   submit:
-    flow: feature.flows.account.create
+    kind: feature.flows.account.create
     calls:
       - capability: cap.services.account.create
         operation: cap.protocols.http.account.create
@@ -60,7 +59,7 @@ actions:
           number: { from: form.number, type: _types.basics.string, required: true }
           nickname: { from: form.nickname, type: _types.basics.string, required: true }
           user_id: { from: form.user_id, type: _types.basics.id, optional: true }
-    rules: [ feature.flows.account.number_format, feature.flows.account.nickname_length ]
+    rules: [ feature.flows.rules.account.number_format, feature.flows.rules.account.nickname_length ]
     permission: platform.security.permissions.account_write
     label: "创建"
     effects:
@@ -71,10 +70,8 @@ actions:
       - { error: "platform.errors.ACCOUNT_NICKNAME_INVALID", ui: "field" }
     pending: disable
 
-layout:
-  - id: default
-    regions:
-      body:
-        - { widget: create_form }
-        - { widget: form_error }
-        - { widget: form_forbidden }
+regions:
+  body:
+    - { widget: create_form }
+    - { widget: form_error }
+    - { widget: form_forbidden }

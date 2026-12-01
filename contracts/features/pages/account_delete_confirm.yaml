@@ -1,0 +1,76 @@
+# 删除账号确认弹窗。由 account_detail 的 open_delete_confirm 动作打开；
+# 确认后执行 account.delete 并关闭弹窗，取消只关闭弹窗。
+
+id: feature.pages.account_delete_confirm
+summary: "删除账号确认弹窗"
+schema_version: 3
+stability: draft
+do_not:
+  - "删除动作不可撤销；确认按钮必须是 danger"
+  - "不要从列表页直接删除，必须先打开本弹窗"
+
+page: account_delete_confirm
+presentation: dialog
+route: null
+layout: dialog
+
+ui:
+  widgets:
+    - id: title_copy
+      widget: text
+      variant: body
+      props: { field: title }
+      states: [ idle, loading ]
+    - id: description_copy
+      widget: text
+      variant: body_muted
+      props: { field: description }
+      states: [ idle, loading ]
+    - { id: dialog_error, widget: alert, variant: error, states: [ error ] }
+    - { id: dialog_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+    - { id: cancel_btn, widget: button, variant: secondary, triggers: [ { on: click, action: cancel } ] }
+    - { id: confirm_btn, widget: button, variant: danger, triggers: [ { on: click, action: confirm } ] }
+  view_states:
+    idle: {}
+    loading: {}
+    empty: { enabled: false }
+    error: {}
+    forbidden: {}
+  copy:
+    title: "删除账号"
+    description: "删除后账号与认证信息都会被吊销，且不可恢复。"
+
+actions:
+  cancel:
+    label: "取消"
+    effects:
+      - { effect: close_page }
+  confirm:
+    kind: feature.flows.account.delete
+    calls:
+      - capability: cap.services.account.delete
+        operation: cap.protocols.http.account.delete
+        params:
+          id: { from: route.params.id, type: _types.basics.id, required: true }
+    permission: platform.security.permissions.account_delete
+    label: "确认删除"
+    confirm: true
+    danger: true
+    effects:
+      - { effect: close_page }
+      - { effect: toast }
+    on_error:
+      - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "panel" }
+      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
+      - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "panel" }
+    pending: disable
+
+regions:
+  body:
+    - { widget: title_copy }
+    - { widget: description_copy }
+    - { widget: dialog_error }
+    - { widget: dialog_forbidden }
+  footer:
+    - { widget: cancel_btn }
+    - { widget: confirm_btn }

@@ -84,7 +84,7 @@ fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "步骤 ID；本场景内唯一" }
           - { name: dimension, type: _types.basics.string, required: true, enum: [ positive, negative ], description: "正向或反向用例；negative 必须期望错误码" }
           - { name: operation, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "被测 HTTP operation" }
-          - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤显式覆盖的规则；必须属于该 operation 的服务闭包且 layers 含 backend" }
+          - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.rules\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤显式覆盖的规则；必须属于该 operation 的服务闭包且 layers 含 backend" }
           - { name: faults, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_.]*$', description: "验收故障注入名；随 X-Acceptance-Faults 发送，仅 ACCEPTANCE_FAULTS=1 时生效" }
           - { name: clock, type: _types.basics.string, required: false, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$', description: "本步骤注入时钟；省略时用 given.clock" }
           - { name: tables, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^scenario\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤引用的数据层场景；其 query 必须在该 operation 的服务查询闭包内" }

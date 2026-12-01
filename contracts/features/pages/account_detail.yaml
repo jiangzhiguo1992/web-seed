@@ -2,46 +2,48 @@
 
 id: feature.pages.account_detail
 summary: "账号详情页"
-schema_version: 2
+schema_version: 3
 stability: draft
 do_not:
   - "不要在前端判断状态合法性，使用 cap.lifecycles.account 的动作表"
   - "认证信息只能通过认证接口获取，不要在本页拼装"
 
 page: account_detail
+presentation: route
 route: feature.routes.account_detail
+layout: detail
 
-data:
+sources:
   detail:
     capability: cap.services.account.get
     operation: cap.protocols.http.account.get
     params:
       id: { from: route.params.id, type: _types.basics.id, required: true }
-    cache:
-      stale_time: 10s
 
 ui:
   widgets:
-    - { id: page_root, widget: page, variant: detail }
     - { id: number_title, widget: field, props: { field: number } }
     - { id: status_badge, widget: field, props: { field: status } }
     - id: detail_fields
       widget: detail
       props:
+        source: detail
         fields: [ nickname, user_id, created_at, updated_at ]
-        data: detail
     - id: edit_form
       widget: form
       props:
         fields: [ nickname ]
-      events: { submit: edit }
+      triggers:
+        - { on: submit, action: edit }
     - id: suspend_form
       widget: form
       props:
         fields: [ reason ]
-      events: { submit: suspend }
-    - { id: activate_btn, widget: button, variant: secondary, events: { click: activate } }
-    - { id: delete_btn, widget: button, variant: danger, events: { click: delete } }
+      triggers:
+        - { on: submit, action: suspend }
+    - { id: activate_btn, widget: button, variant: secondary, triggers: [ { on: click, action: activate } ] }
+    - { id: delete_btn, widget: button, variant: danger, triggers: [ { on: click, action: delete } ] }
+    - { id: delete_confirm_btn, widget: button, variant: danger, triggers: [ { on: click, action: open_delete_confirm } ] }
     - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
     - { id: detail_error, widget: alert, variant: error, states: [ error ] }
     - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
@@ -66,29 +68,25 @@ ui:
       maxLength: 200
       label: "封禁原因"
   view_states:
-    loading:
-      when: "query.isPending"
+    loading: {}
     empty:
-      when: "false"
+      enabled: false
       note: "详情页无空态，不存在时进入 error/not_found"
-    error:
-      when: "query.isError"
-      show: "problem.detail"
-    forbidden:
-      when: "problem.code == 'COMMON_FORBIDDEN'"
+    error: {}
+    forbidden: {}
 
 actions:
   edit:
-    flow: feature.flows.account.update
+    kind: feature.flows.account.update
     calls:
       - capability: cap.services.account.update
         operation: cap.protocols.http.account.update
         params:
           id: { from: route.params.id, type: _types.basics.id, required: true }
           nickname: { from: form.nickname, type: _types.basics.string, required: true }
-    rules: [ feature.flows.account.nickname_length ]
+    rules: [ feature.flows.rules.account.nickname_length ]
     permission: platform.security.permissions.account_write
-    available_when: { state_not: [ deleted ], rules: [ feature.flows.account.self_only ] }
+    available_when: { state_not: [ deleted ], rules: [ feature.flows.rules.account.self_only ] }
     label: "保存"
     on_error:
       - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "panel" }
@@ -96,7 +94,7 @@ actions:
       - { error: "platform.errors.ACCOUNT_NICKNAME_INVALID", ui: "field" }
     pending: disable
   activate:
-    flow: feature.flows.account.activate
+    kind: feature.flows.account.activate
     calls:
       - capability: cap.services.account.activate
         operation: cap.protocols.http.account.activate
@@ -110,7 +108,7 @@ actions:
       - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
       - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
   suspend:
-    flow: feature.flows.account.suspend
+    kind: feature.flows.account.suspend
     calls:
       - capability: cap.services.account.suspend
         operation: cap.protocols.http.account.suspend
@@ -125,8 +123,12 @@ actions:
       - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "panel" }
       - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
       - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
+  open_delete_confirm:
+    label: "删除（弹窗确认）"
+    effects:
+      - { effect: open_page, page: feature.pages.account_delete_confirm, refresh_on_close: [ detail ] }
   delete:
-    flow: feature.flows.account.delete
+    kind: feature.flows.account.delete
     calls:
       - capability: cap.services.account.delete
         operation: cap.protocols.http.account.delete
@@ -144,19 +146,18 @@ actions:
       - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
       - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
 
-layout:
-  - id: default
-    regions:
-      header:
-        - { widget: number_title }
-        - { widget: status_badge }
-      body:
-        - { widget: detail_fields }
-        - { widget: edit_form }
-        - { widget: suspend_form }
-        - { widget: loading_skeleton }
-        - { widget: detail_error }
-        - { widget: detail_forbidden }
-      footer:
-        - { widget: activate_btn }
-        - { widget: delete_btn }
+regions:
+  header:
+    - { widget: number_title }
+    - { widget: status_badge }
+  body:
+    - { widget: detail_fields }
+    - { widget: edit_form }
+    - { widget: suspend_form }
+    - { widget: loading_skeleton }
+    - { widget: detail_error }
+    - { widget: detail_forbidden }
+  footer:
+    - { widget: activate_btn }
+    - { widget: delete_btn }
+    - { widget: delete_confirm_btn }

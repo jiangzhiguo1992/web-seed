@@ -2,7 +2,7 @@
 
 id: feature.pages.current_account
 summary: "当前账号页"
-schema_version: 2
+schema_version: 3
 stability: draft
 do_not:
   - "认证状态只能通过 cap.services.token.verify 获取，不要解析 JWT"
@@ -10,23 +10,25 @@ do_not:
   - "refresh JWT 只由 auth 层存储（browser localStorage / mobile Keychain），不进入页面组件状态或 URL"
 
 page: current_account
+presentation: route
 route: feature.routes.current_account
+layout: detail
 
-data:
+sources:
   current:
     capability: cap.services.token.verify
     operation: cap.protocols.http.auth.me
 
 ui:
   widgets:
-    - { id: page_root, widget: page, variant: detail }
     - id: account_info
       widget: detail
       props:
+        source: current
         fields: [ number, status ]
-        data: current
-    - { id: refresh_btn, widget: button, variant: secondary, events: { click: refresh } }
-    - { id: logout_btn, widget: button, variant: danger, events: { click: logout } }
+    - { id: refresh_btn, widget: button, variant: secondary, triggers: [ { on: click, action: refresh } ] }
+    - { id: logout_btn, widget: button, variant: danger, triggers: [ { on: click, action: logout } ] }
+    - { id: login_btn, widget: button, variant: ghost, triggers: [ { on: click, action: back_to_login } ] }
     - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
     - id: account_tabs
       widget: tabs
@@ -50,7 +52,7 @@ ui:
     - { id: notify_switch, widget: switch }
     - { id: profile_progress, widget: progress, variant: default }
     - { id: account_error, widget: alert, variant: error, states: [ error ] }
-    - { id: account_forbidden, widget: alert, variant: forbidden, events: { retry: back_to_login }, states: [ forbidden ] }
+    - { id: account_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - name: number
       render: code
@@ -58,21 +60,17 @@ ui:
       enum: cap.lifecycles.account.states.values
       render: badge
   view_states:
-    loading:
-      when: "query.isPending"
+    loading: {}
     empty:
-      when: "false"
+      enabled: false
       note: "认证页无空态"
-    error:
-      when: "query.isError"
-      show: "problem.detail"
+    error: {}
     forbidden:
-      when: "problem.code == 'COMMON_UNAUTHORIZED'"
       action: "back_to_login"
 
 actions:
   refresh:
-    flow: feature.flows.auth.refresh
+    kind: feature.flows.auth.refresh
     calls:
       - capability: cap.services.token.refresh
         operation: cap.protocols.http.auth.refresh
@@ -83,7 +81,7 @@ actions:
       - { error: "platform.errors.AUTH_TOKEN_EXPIRED", ui: "toast" }
       - { error: "platform.errors.AUTH_TOKEN_INVALID", ui: "toast" }
   logout:
-    flow: feature.flows.auth.logout
+    kind: feature.flows.auth.logout
     calls:
       - capability: cap.services.token.logout
         operation: cap.protocols.http.auth.logout
@@ -100,23 +98,22 @@ actions:
     effects:
       - { effect: navigate, route: feature.routes.login }
 
-layout:
-  - id: default
-    regions:
-      body:
-        - { widget: account_info }
-        - { widget: account_tabs }
-        - { widget: account_commands }
-        - { widget: account_since }
-        - { widget: loading_skeleton }
-        - { widget: loading_spinner }
-        - { widget: notify_switch }
-        - { widget: profile_progress }
-        - { widget: account_error }
-        - { widget: account_forbidden }
-      footer:
-        - { widget: refresh_btn }
-        - { widget: logout_btn }
+regions:
+  body:
+    - { widget: account_info }
+    - { widget: account_tabs }
+    - { widget: account_commands }
+    - { widget: account_since }
+    - { widget: loading_skeleton }
+    - { widget: loading_spinner }
+    - { widget: notify_switch }
+    - { widget: profile_progress }
+    - { widget: account_error }
+    - { widget: account_forbidden }
+  footer:
+    - { widget: refresh_btn }
+    - { widget: logout_btn }
+    - { widget: login_btn }
 
 analytics:
   page_view: page.current_account_viewed
