@@ -1,6 +1,8 @@
 # 前端 Widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组。
 # 页面只选择 widget / variant / variants（主轴/副轴），不写样式值，也不声明嵌套关系。
 # 页面类型与页面槽位在 _meta/_pages.yaml；全局样式词汇在 _meta/_styles.yaml。
+# 字段控件与字段展示也是本文件的一等条目：用 placements 声明使用面
+# （page / field_control / field_render）；字段条目不参与页面放置。
 # 本文件不声明组件 composition；页面 widget 只通过 _pages.yaml 的布局槽位放置，不支持嵌套 widget。
 #
 # variant 条目字段顺序：$description -> effect -> axis -> properties -> states。
@@ -14,6 +16,7 @@ page:
   $description: "页面根容器组；页面类型与页面槽位在 _meta/_pages.yaml"
   page:
     $description: "页面根容器：默认背景、正文颜色与字体。"
+    placements: [page]
     interactive: false
     base:
       $description: "page 配方的基础属性；所有变体共享。"
@@ -30,6 +33,7 @@ layout:
   $description: "布局容器：区块、网格、一维排列、分隔线与分栏；只组织子 widget，不承载业务字段"
   section:
     $description: "区块容器；card/header/toolbar/aside/footer 是页面骨架的语义变体。"
+    placements: [page]
     interactive: false
     base:
       $description: "section 配方的基础属性；所有变体共享。"
@@ -88,6 +92,7 @@ layout:
           border-top-color: "{semantics.color.border.default}"
   grid:
     $description: "网格容器；default 按容器宽度自适应列数，two/three/four 固定列数。"
+    placements: [page]
     interactive: false
     base:
       $description: "grid 配方的基础属性；所有变体共享。"
@@ -124,6 +129,7 @@ layout:
           grid-columns: '4'
   flex:
     $description: "一维排列容器；row/column 对应横向与纵向，col 是 column 的别名。"
+    placements: [page]
     interactive: false
     base:
       $description: "flex 配方的基础属性；所有变体共享。"
@@ -197,6 +203,7 @@ layout:
           align-items: flex-end
   divider:
     $description: "分隔线。"
+    placements: [page]
     interactive: false
     base:
       $description: "divider 配方的基础属性；所有变体共享。"
@@ -224,6 +231,7 @@ layout:
           border-style: "{primitives.border.style.dashed}"
   splitter:
     $description: "分栏布局。"
+    placements: [page]
     interactive: false
     base:
       $description: "splitter 配方的基础属性；所有变体共享。"
@@ -244,6 +252,7 @@ navigation:
   $description: "导航元素：层级、页签、菜单、步骤与分页"
   breadcrumb:
     $description: "面包屑；层级导航。"
+    placements: [page]
     interactive: false
     base:
       $description: "breadcrumb 配方的基础属性；所有变体共享。"
@@ -266,6 +275,7 @@ navigation:
         properties: {}
   navbar:
     $description: "顶部导航栏；品牌、主导航与用户动作分区。"
+    placements: [page]
     interactive: false
     base:
       $description: "navbar 配方的基础属性；所有变体共享。"
@@ -285,6 +295,7 @@ navigation:
         properties: {}
   sidebar:
     $description: "侧边菜单栏；头部、导航与底部动作分区。"
+    placements: [page]
     interactive: false
     base:
       $description: "sidebar 配方的基础属性；所有变体共享。"
@@ -304,6 +315,7 @@ navigation:
         properties: {}
   menu:
     $description: "导航菜单；default 为垂直菜单，horizontal 为水平菜单。"
+    placements: [page]
     interactive: true
     required_states:
     - hover
@@ -318,10 +330,6 @@ navigation:
       padding-x: "{primitives.space.1}"
       padding-y: "{primitives.space.1}"
       font-size: "{primitives.font.size.sm}"
-    focus:
-      outline-color: "{semantics.color.focus.ring}"
-      outline-width: "{primitives.focus.width}"
-      outline-offset: "{primitives.focus.offset}"
     disabled:
       foreground: "{semantics.color.text.disabled}"
       opacity: "{primitives.opacity.disabled}"
@@ -371,6 +379,7 @@ navigation:
           align-items: center
   page_header:
     $description: "页头；面包屑、标题、说明与页面级动作分区。"
+    placements: [page]
     interactive: false
     base:
       $description: "page_header 配方的基础属性；所有变体共享。"
@@ -387,6 +396,7 @@ navigation:
         properties: {}
   tabs:
     $description: "标签页；default 为底线指示，pills 为胶囊指示。"
+    placements: [page]
     interactive: true
     base:
       $description: "tabs 配方的基础属性；所有变体共享。"
@@ -399,10 +409,6 @@ navigation:
       padding-x: "{primitives.space.1}"
       padding-y: "{primitives.space.1}"
       radius: "{primitives.radius.lg}"
-    focus:
-      outline-color: "{semantics.color.focus.ring}"
-      outline-width: "{primitives.focus.width}"
-      outline-offset: "{primitives.focus.offset}"
     disabled:
       foreground: "{semantics.color.text.disabled}"
       opacity: "{primitives.opacity.disabled}"
@@ -465,6 +471,7 @@ navigation:
             foreground: "{semantics.color.action.primary.fg}"
   dropdown_menu:
     $description: "下拉菜单；动作列表。"
+    placements: [page]
     interactive: false
     base:
       $description: "dropdown_menu 配方的基础属性；所有变体共享。"
@@ -509,6 +516,7 @@ navigation:
         properties: {}
   command_palette:
     $description: "命令面板；搜索并执行命令。"
+    placements: [page]
     interactive: false
     base:
       $description: "command_palette 配方的基础属性；所有变体共享。"
@@ -566,6 +574,7 @@ navigation:
         properties: {}
   pagination:
     $description: "分页器。"
+    placements: [page]
     interactive: true
     required_states:
     - hover
@@ -579,11 +588,6 @@ navigation:
       gap: "{primitives.space.1}"
       font-size: "{primitives.font.size.sm}"
       foreground: "{semantics.color.text.muted}"
-    focus:
-      $description: "pagination 配方的焦点态。"
-      outline-color: "{semantics.color.focus.ring}"
-      outline-width: "{primitives.focus.width}"
-      outline-offset: "{primitives.focus.offset}"
     disabled:
       $description: "pagination 配方的禁用态。"
       foreground: "{semantics.color.text.disabled}"
@@ -629,6 +633,7 @@ navigation:
         properties: {}
   steps:
     $description: "步骤条。"
+    placements: [page]
     interactive: false
     base:
       $description: "steps 配方的基础属性；所有变体共享。"
@@ -669,6 +674,7 @@ navigation:
           gap: "{primitives.space.1}"
   anchor:
     $description: "锚点导航；跳转到当前页面的区块。"
+    placements: [page]
     interactive: false
     base:
       $description: "anchor 配方的基础属性；所有变体共享。"
@@ -710,6 +716,7 @@ navigation:
           padding-y: "{primitives.space.1}"
   back_top:
     $description: "返回顶部；固定在右下角的滚动按钮。"
+    placements: [page]
     interactive: true
     base:
       $description: "back_top 配方的基础属性；所有变体共享。"
@@ -729,11 +736,6 @@ navigation:
       inset-block-end: "{primitives.space.6}"
       inset-inline-end: "{primitives.space.6}"
       z-index: "{primitives.z.sticky}"
-    focus:
-      $description: "back_top 的焦点态。"
-      outline-color: "{semantics.color.focus.ring}"
-      outline-width: "{primitives.focus.width}"
-      outline-offset: "{primitives.focus.offset}"
     disabled:
       $description: "back_top 的禁用态。"
       background: "{semantics.color.surface.disabled}"
@@ -769,9 +771,10 @@ navigation:
             background: "{semantics.color.surface.selected}"
 
 input:
-  $description: "输入元素：表单、字段容器、筛选与日期选择；radio/checkbox/select/slider/rate/cascader/tree-select/transfer/upload 等字段控件由 ui.fields[].widget 枚举表达，不在本组重复注册"
+  $description: "输入元素：表单、字段容器、筛选、日期选择与字段控件；placements 含 field_control 的条目映射 ui.fields[].widget，不参与页面放置。"
   form:
     $description: "表单容器；字段由共享 controls 渲染。"
+    placements: [page]
     interactive: false
     base:
       $description: "form 配方的基础属性；所有变体共享。"
@@ -799,6 +802,7 @@ input:
           max-width: "{primitives.size.full}"
   field:
     $description: "字段容器；标签、输入、提示与错误的排版。"
+    placements: [page]
     interactive: false
     base:
       $description: "field 配方的基础属性；所有变体共享。"
@@ -819,6 +823,7 @@ input:
           gap: "{primitives.space.2}"
   filters:
     $description: "筛选条。"
+    placements: [page]
     interactive: false
     base:
       $description: "filters 配方的基础属性；所有变体共享。"
@@ -832,7 +837,9 @@ input:
         $description: "默认筛选条。"
         properties: {}
   switch:
-    $description: "开关；两种互斥状态的切换控件。"
+    $description: "开关；两种互斥状态的切换控件，可作为页面控件或字段控件。"
+    placements: [page, field_control]
+    applies_to: [switch]
     interactive: true
     base:
       $description: "switch 配方的基础属性；所有变体共享。"
@@ -849,29 +856,31 @@ input:
       transition-duration: "{primitives.motion.duration.fast}"
       transition-timing-function: "{primitives.motion.easing.standard}"
       cursor: pointer
-    focus:
-      outline-color: "{semantics.color.focus.ring}"
-      outline-width: "{primitives.focus.width}"
-      outline-offset: "{primitives.focus.offset}"
     disabled:
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, checked]
+    states:
+      $description: "switch 控件的交互状态。"
+      hover:
+        $description: "switch 控件的 hover 态。"
+        background: "{semantics.color.surface.subtle}"
+      active:
+        $description: "switch 控件的 active 态。"
+        background: "{semantics.color.surface.selected}"
+      checked:
+        $description: "switch 控件的选中态。"
+        background: "{semantics.color.action.primary.bg}"
+        foreground: "{semantics.color.action.primary.fg}"
     variants:
       default:
         $description: "默认开关。"
         properties:
           background: "{semantics.color.surface.disabled}"
           foreground: "{semantics.color.text.on-solid}"
-        states:
-          hover:
-            background: "{semantics.color.surface.subtle}"
-          active:
-            background: "{semantics.color.surface.selected}"
-          checked:
-            background: "{semantics.color.action.primary.bg}"
-            foreground: "{semantics.color.action.primary.fg}"
   date_picker:
-    $description: "日期选择器；按钮触发器 + 日历弹层。"
+    $description: "日期选择器；按钮触发器 + 日历弹层。仅页面放置，字段日期使用 input。"
+    placements: [page]
     interactive: false
     base:
       $description: "date_picker 配方的基础属性；所有变体共享。"
@@ -927,10 +936,506 @@ input:
           $description: "range 变体的默认属性。"
           width: "{primitives.size.container.form}"
 
+  input:
+    $description: "单行文本输入。"
+    placements: [field_control]
+    applies_to: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search ]
+    base:
+      $description: "input 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: block
+      width: "{primitives.size.full}"
+      background: "{semantics.color.surface.default}"
+      foreground: "{semantics.color.text.default}"
+      border-color: "{semantics.color.border.default}"
+      border-width: "{primitives.border.width.1}"
+      border-style: "{primitives.border.style.solid}"
+      radius: "{primitives.radius.lg}"
+      padding-x: "{primitives.space.3}"
+      padding-y: "{primitives.space.2}"
+      font-family: "{primitives.font.family.sans}"
+      font-size: "{primitives.font.size.sm}"
+      line-height: "{primitives.font.leading.normal}"
+      min-height: "{primitives.size.control.md}"
+      transition-duration: "{primitives.motion.duration.fast}"
+      transition-timing-function: "{primitives.motion.easing.standard}"
+      cursor: text
+    focus:
+      $description: "input 控件的焦点态。"
+      border-color: "{semantics.color.border.focus}"
+    disabled:
+      $description: "input 控件的禁用态。"
+      background: "{semantics.color.surface.disabled}"
+      foreground: "{semantics.color.text.disabled}"
+      border-color: "{semantics.color.border.subtle}"
+      opacity: "{primitives.opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      $description: "input 控件的交互状态。"
+      hover:
+        $description: "input 控件的 hover 态。"
+        border-color: "{semantics.color.border.strong}"
+      invalid:
+        $description: "input 控件的 invalid 态。"
+        border-color: "{semantics.color.border.danger}"
+        outline-color: "{semantics.color.border.danger}"
+      read-only:
+        $description: "input 控件的只读态。"
+        background: "{semantics.color.surface.subtle}"
+        foreground: "{semantics.color.text.muted}"
+        cursor: default
+      placeholder:
+        $description: "input 控件的占位文字。"
+        foreground: "{semantics.color.text.placeholder}"
+  textarea:
+    $description: "多行文本输入。"
+    placements: [field_control]
+    applies_to: [ textarea ]
+    base:
+      $description: "textarea 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: block
+      width: "{primitives.size.full}"
+      background: "{semantics.color.surface.default}"
+      foreground: "{semantics.color.text.default}"
+      border-color: "{semantics.color.border.default}"
+      border-width: "{primitives.border.width.1}"
+      border-style: "{primitives.border.style.solid}"
+      radius: "{primitives.radius.lg}"
+      padding-x: "{primitives.space.3}"
+      padding-y: "{primitives.space.2}"
+      font-family: "{primitives.font.family.sans}"
+      font-size: "{primitives.font.size.sm}"
+      line-height: "{primitives.font.leading.normal}"
+      min-height: "{primitives.size.textarea.min}"
+      resize: vertical
+      transition-duration: "{primitives.motion.duration.fast}"
+      transition-timing-function: "{primitives.motion.easing.standard}"
+      cursor: text
+    focus:
+      $description: "textarea 控件的焦点态。"
+      border-color: "{semantics.color.border.focus}"
+    disabled:
+      $description: "textarea 控件的禁用态。"
+      background: "{semantics.color.surface.disabled}"
+      foreground: "{semantics.color.text.disabled}"
+      border-color: "{semantics.color.border.subtle}"
+      opacity: "{primitives.opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      $description: "textarea 控件的交互状态。"
+      hover:
+        $description: "textarea 控件的 hover 态。"
+        border-color: "{semantics.color.border.strong}"
+      invalid:
+        $description: "textarea 控件的 invalid 态。"
+        border-color: "{semantics.color.border.danger}"
+        outline-color: "{semantics.color.border.danger}"
+      read-only:
+        $description: "textarea 控件的只读态。"
+        background: "{semantics.color.surface.subtle}"
+        foreground: "{semantics.color.text.muted}"
+        cursor: default
+      placeholder:
+        $description: "textarea 控件的占位文字。"
+        foreground: "{semantics.color.text.placeholder}"
+  select:
+    $description: "下拉选择。"
+    placements: [field_control]
+    applies_to: [ select, cascader, tree-select ]
+    base:
+      $description: "select 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: block
+      width: "{primitives.size.full}"
+      background: "{semantics.color.surface.default}"
+      foreground: "{semantics.color.text.default}"
+      border-color: "{semantics.color.border.default}"
+      border-width: "{primitives.border.width.1}"
+      border-style: "{primitives.border.style.solid}"
+      radius: "{primitives.radius.lg}"
+      padding-x: "{primitives.space.3}"
+      padding-y: "{primitives.space.2}"
+      font-family: "{primitives.font.family.sans}"
+      font-size: "{primitives.font.size.sm}"
+      line-height: "{primitives.font.leading.normal}"
+      min-height: "{primitives.size.control.md}"
+      transition-duration: "{primitives.motion.duration.fast}"
+      transition-timing-function: "{primitives.motion.easing.standard}"
+      cursor: pointer
+    focus:
+      $description: "select 控件的焦点态。"
+      border-color: "{semantics.color.border.focus}"
+    disabled:
+      $description: "select 控件的禁用态。"
+      background: "{semantics.color.surface.disabled}"
+      foreground: "{semantics.color.text.disabled}"
+      border-color: "{semantics.color.border.subtle}"
+      opacity: "{primitives.opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      $description: "select 控件的交互状态。"
+      hover:
+        $description: "select 控件的 hover 态。"
+        border-color: "{semantics.color.border.strong}"
+      invalid:
+        $description: "select 控件的 invalid 态。"
+        border-color: "{semantics.color.border.danger}"
+        outline-color: "{semantics.color.border.danger}"
+  combobox:
+    $description: "可搜索下拉/自动完成；输入框与弹出选项共用一个控件外观。"
+    placements: [field_control]
+    applies_to: [ combobox, autocomplete ]
+    base:
+      $description: "combobox 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: block
+      width: "{primitives.size.full}"
+      background: "{semantics.color.surface.default}"
+      foreground: "{semantics.color.text.default}"
+      border-color: "{semantics.color.border.default}"
+      border-width: "{primitives.border.width.1}"
+      border-style: "{primitives.border.style.solid}"
+      radius: "{primitives.radius.lg}"
+      padding-x: "{primitives.space.3}"
+      padding-y: "{primitives.space.2}"
+      font-family: "{primitives.font.family.sans}"
+      font-size: "{primitives.font.size.sm}"
+      line-height: "{primitives.font.leading.normal}"
+      min-height: "{primitives.size.control.md}"
+      transition-duration: "{primitives.motion.duration.fast}"
+      transition-timing-function: "{primitives.motion.easing.standard}"
+      cursor: text
+    focus:
+      $description: "combobox 控件的焦点态。"
+      border-color: "{semantics.color.border.focus}"
+    disabled:
+      $description: "combobox 控件的禁用态。"
+      background: "{semantics.color.surface.disabled}"
+      foreground: "{semantics.color.text.disabled}"
+      border-color: "{semantics.color.border.subtle}"
+      opacity: "{primitives.opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      $description: "combobox 控件的交互状态。"
+      hover:
+        $description: "combobox 控件的 hover 态。"
+        border-color: "{semantics.color.border.strong}"
+      invalid:
+        $description: "combobox 控件的 invalid 态。"
+        border-color: "{semantics.color.border.danger}"
+        outline-color: "{semantics.color.border.danger}"
+      placeholder:
+        $description: "combobox 控件的占位文字。"
+        foreground: "{semantics.color.text.placeholder}"
+    parts:
+      listbox:
+        $description: "选项弹层；由实现渲染在锚点附近。"
+        selector: "[role=listbox]"
+        base:
+          background: "{semantics.color.surface.overlay}"
+          foreground: "{semantics.color.text.default}"
+          border-color: "{semantics.color.border.default}"
+          border-width: "{primitives.border.width.1}"
+          border-style: "{primitives.border.style.solid}"
+          radius: "{primitives.radius.xl}"
+          shadow: "{primitives.shadow.lg}"
+          padding-x: "{primitives.space.1}"
+          padding-y: "{primitives.space.1}"
+          max-height: "{primitives.size.select.max-height}"
+          overflow-y: auto
+          z-index: "{primitives.z.popover}"
+  color:
+    $description: "颜色选择器；以单个色块表达当前颜色。"
+    placements: [field_control]
+    applies_to: [ color ]
+    base:
+      $description: "color 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: inline-block
+      width: "{primitives.size.control.md}"
+      height: "{primitives.size.control.md}"
+      padding-x: "{primitives.space.0}"
+      padding-y: "{primitives.space.0}"
+      background: "{semantics.color.surface.default}"
+      border-color: "{semantics.color.border.default}"
+      border-width: "{primitives.border.width.1}"
+      border-style: "{primitives.border.style.solid}"
+      radius: "{primitives.radius.sm}"
+      cursor: pointer
+    disabled:
+      $description: "color 控件的禁用态。"
+      background: "{semantics.color.surface.disabled}"
+      opacity: "{primitives.opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      $description: "color 控件的交互状态。"
+      hover:
+        $description: "color 控件的 hover 态。"
+        border-color: "{semantics.color.border.strong}"
+      invalid:
+        $description: "color 控件的 invalid 态。"
+        border-color: "{semantics.color.border.danger}"
+    parts:
+      panel:
+        $description: "取色面板；由实现渲染在锚点附近。"
+        selector: "[data-color-panel]"
+        base:
+          background: "{semantics.color.surface.overlay}"
+          foreground: "{semantics.color.text.default}"
+          border-color: "{semantics.color.border.default}"
+          border-width: "{primitives.border.width.1}"
+          border-style: "{primitives.border.style.solid}"
+          radius: "{primitives.radius.xl}"
+          shadow: "{primitives.shadow.lg}"
+          padding-x: "{primitives.space.2}"
+          padding-y: "{primitives.space.2}"
+          z-index: "{primitives.z.popover}"
+  otp:
+    $description: "一次性验证码输入；分段数字框，容器负责布局，digit 负责单格。"
+    placements: [field_control]
+    applies_to: [ otp ]
+    base:
+      $description: "otp 容器；focus/disabled/states 在其上覆盖。"
+      display: flex
+      align-items: center
+      gap: "{primitives.space.1}"
+      width: "{primitives.size.full}"
+    disabled:
+      $description: "otp 容器的禁用态。"
+      opacity: "{primitives.opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      $description: "otp 容器的交互状态；hover/invalid 视觉细节由 digit 承载。"
+    parts:
+      digit:
+        $description: "单个数字框。"
+        selector: "input"
+        base:
+          display: inline-flex
+          align-items: center
+          justify-content: center
+          width: "{primitives.size.control.lg}"
+          height: "{primitives.size.control.lg}"
+          background: "{semantics.color.surface.default}"
+          foreground: "{semantics.color.text.default}"
+          border-color: "{semantics.color.border.default}"
+          border-width: "{primitives.border.width.1}"
+          border-style: "{primitives.border.style.solid}"
+          radius: "{primitives.radius.sm}"
+          font-family: "{primitives.font.family.mono}"
+          font-size: "{primitives.font.size.xl}"
+          font-variant-numeric: tabular-nums
+          text-align: center
+          cursor: text
+        states:
+          hover:
+            border-color: "{semantics.color.border.strong}"
+          focus-visible:
+            outline-color: "{semantics.color.focus.ring}"
+            outline-width: "{primitives.focus.width}"
+            outline-offset: "{primitives.focus.offset}"
+          invalid:
+            border-color: "{semantics.color.border.danger}"
+            outline-color: "{semantics.color.border.danger}"
+          disabled:
+            opacity: "{primitives.opacity.disabled}"
+            cursor: not-allowed
+  checkbox:
+    $description: "复选框。"
+    placements: [field_control]
+    applies_to: [ checkbox, checkbox-group ]
+    base:
+      $description: "checkbox 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: inline-block
+      width: "{primitives.size.control.xs}"
+      height: "{primitives.size.control.xs}"
+      background: "{semantics.color.surface.default}"
+      foreground: "{semantics.color.text.on-solid}"
+      accent-color: "{semantics.color.action.primary.bg}"
+      border-color: "{semantics.color.border.default}"
+      border-width: "{primitives.border.width.1}"
+      border-style: "{primitives.border.style.solid}"
+      radius: "{primitives.radius.xs}"
+      transition-duration: "{primitives.motion.duration.fast}"
+      transition-timing-function: "{primitives.motion.easing.standard}"
+      cursor: pointer
+    disabled:
+      $description: "checkbox 控件的禁用态。"
+      background: "{semantics.color.surface.disabled}"
+      border-color: "{semantics.color.border.subtle}"
+      opacity: "{primitives.opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, checked]
+    states:
+      $description: "checkbox 控件的交互状态。"
+      hover:
+        $description: "checkbox 控件的 hover 态。"
+        border-color: "{semantics.color.border.strong}"
+      checked:
+        $description: "checkbox 控件的 checked 态。"
+        background: "{semantics.color.action.primary.bg}"
+        foreground: "{semantics.color.action.primary.fg}"
+        border-color: "{semantics.color.action.primary.border}"
+      indeterminate:
+        $description: "checkbox 控件的 indeterminate 态。"
+        background: "{semantics.color.action.primary.bg}"
+        foreground: "{semantics.color.action.primary.fg}"
+        border-color: "{semantics.color.action.primary.border}"
+  radio:
+    $description: "单选框。"
+    placements: [field_control]
+    applies_to: [ radio, radio-group ]
+    base:
+      $description: "radio 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: inline-block
+      width: "{primitives.size.control.xs}"
+      height: "{primitives.size.control.xs}"
+      background: "{semantics.color.surface.default}"
+      foreground: "{semantics.color.text.on-solid}"
+      accent-color: "{semantics.color.action.primary.bg}"
+      border-color: "{semantics.color.border.default}"
+      border-width: "{primitives.border.width.1}"
+      border-style: "{primitives.border.style.solid}"
+      radius: "{primitives.radius.full}"
+      transition-duration: "{primitives.motion.duration.fast}"
+      transition-timing-function: "{primitives.motion.easing.standard}"
+      cursor: pointer
+    disabled:
+      $description: "radio 控件的禁用态。"
+      background: "{semantics.color.surface.disabled}"
+      border-color: "{semantics.color.border.subtle}"
+      opacity: "{primitives.opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, checked]
+    states:
+      $description: "radio 控件的交互状态。"
+      hover:
+        $description: "radio 控件的 hover 态。"
+        border-color: "{semantics.color.border.strong}"
+      checked:
+        $description: "radio 控件的 checked 态。"
+        background: "{semantics.color.action.primary.bg}"
+        foreground: "{semantics.color.action.primary.fg}"
+        border-color: "{semantics.color.action.primary.border}"
+  slider:
+    $description: "滑块。"
+    placements: [field_control]
+    applies_to: [ slider ]
+    base:
+      $description: "slider 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: block
+      width: "{primitives.size.full}"
+      height: "{primitives.size.control.xs}"
+      accent-color: "{semantics.color.action.primary.bg}"
+      cursor: pointer
+    disabled:
+      $description: "slider 控件的禁用态。"
+      opacity: "{primitives.opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      $description: "slider 控件的交互状态。"
+      hover:
+        $description: "slider 控件的 hover 态。"
+        accent-color: "{semantics.color.action.primary.bg-hover}"
+      invalid:
+        $description: "slider 控件的 invalid 态。"
+        accent-color: "{semantics.color.border.danger}"
+  rate:
+    $description: "评分。"
+    placements: [field_control]
+    applies_to: [ rate ]
+    base:
+      $description: "rate 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: inline-flex
+      align-items: center
+      gap: "{primitives.space.1}"
+      foreground: "{semantics.color.text.muted}"
+      font-size: "{primitives.font.size.xl}"
+      cursor: pointer
+    disabled:
+      $description: "rate 控件的禁用态。"
+      opacity: "{primitives.opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, selected]
+    states:
+      $description: "rate 控件的交互状态。"
+      hover:
+        $description: "rate 控件的 hover 态。"
+        foreground: "{semantics.color.feedback.warning.fg}"
+      selected:
+        $description: "rate 控件的选中态。"
+        foreground: "{semantics.color.feedback.warning.fg}"
+  transfer:
+    $description: "穿梭框。"
+    placements: [field_control]
+    applies_to: [ transfer ]
+    base:
+      $description: "transfer 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: grid
+      grid-columns: "2"
+      gap: "{primitives.space.2}"
+      background: "{semantics.color.surface.default}"
+      border-color: "{semantics.color.border.default}"
+      border-width: "{primitives.border.width.1}"
+      border-style: "{primitives.border.style.solid}"
+      radius: "{primitives.radius.lg}"
+      padding-x: "{primitives.space.2}"
+      padding-y: "{primitives.space.2}"
+    disabled:
+      $description: "transfer 控件的禁用态。"
+      background: "{semantics.color.surface.disabled}"
+      opacity: "{primitives.opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled]
+    states:
+      $description: "transfer 控件的交互状态。"
+      hover:
+        $description: "transfer 控件的 hover 态。"
+        border-color: "{semantics.color.border.strong}"
+  upload:
+    $description: "文件上传。"
+    placements: [field_control]
+    applies_to: [ upload ]
+    base:
+      $description: "upload 控件的基础属性；focus/disabled/states 在其上覆盖。"
+      display: block
+      width: "{primitives.size.full}"
+      background: "{semantics.color.surface.default}"
+      foreground: "{semantics.color.text.muted}"
+      border-color: "{semantics.color.border.default}"
+      border-width: "{primitives.border.width.1}"
+      border-style: "{primitives.border.style.dashed}"
+      radius: "{primitives.radius.lg}"
+      padding-x: "{primitives.space.4}"
+      padding-y: "{primitives.space.4}"
+      text-align: center
+      cursor: pointer
+    disabled:
+      $description: "upload 控件的禁用态。"
+      background: "{semantics.color.surface.disabled}"
+      opacity: "{primitives.opacity.disabled}"
+      cursor: not-allowed
+    required_states: [hover, focus-visible, disabled, invalid]
+    states:
+      $description: "upload 控件的交互状态。"
+      hover:
+        $description: "upload 控件的 hover 态。"
+        border-color: "{semantics.color.border.strong}"
+      drag-over:
+        $description: "upload 控件的拖拽悬停态。"
+        border-color: "{semantics.color.border.focus}"
+        background: "{semantics.color.surface.selected}"
+      invalid:
+        $description: "upload 控件的 invalid 态。"
+        border-color: "{semantics.color.border.danger}"
 display:
-  $description: "数据展示元素：表格（list 变体即列表视图）、时间线、详情（Descriptions 与 stat=Statistic）、折叠面板、轮播、静态文案、头像、状态徽标（Tag）；Card 由 section.card/detail.card 表达，Calendar 由 date_picker.calendar 表达，Image 由 ui.fields[].render=image 表达"
+  $description: "数据展示元素：表格（list 变体即列表视图）、时间线、详情（Descriptions 与 stat=Statistic）、折叠面板、轮播、静态文案、头像、状态徽标（Tag）与字段展示模式；placements 含 field_render 的条目映射 ui.fields[].render，不参与页面放置。"
   table:
     $description: "数据表格。"
+    placements: [page]
     interactive: true
     required_states:
     - hover
@@ -948,11 +1453,6 @@ display:
       radius: "{primitives.radius.xl}"
       font-size: "{primitives.font.size.sm}"
       line-height: "{primitives.font.leading.snug}"
-    focus:
-      $description: "table 配方的焦点态。"
-      outline-color: "{semantics.color.focus.ring}"
-      outline-width: "{primitives.focus.width}"
-      outline-offset: "{primitives.focus.offset}"
     parts:
       $description: "table 配方的内部结构。"
       header:
@@ -1024,6 +1524,7 @@ display:
           border-left-color: "{semantics.color.border.default}"
   timeline:
     $description: "时间线。"
+    placements: [page]
     interactive: false
     base:
       $description: "timeline 配方的基础属性；所有变体共享。"
@@ -1047,6 +1548,7 @@ display:
           padding-y: "{primitives.space.2}"
   detail:
     $description: "详情字段组。"
+    placements: [page]
     interactive: false
     base:
       $description: "detail 配方的基础属性；所有变体共享。"
@@ -1087,6 +1589,7 @@ display:
           font-variant-numeric: tabular-nums
   chart:
     $description: "图表；variant 选择折线、柱状、面积或饼图。系列色是 8 色分类标度，series 最多 8 个；超过 8 个分类应聚合为“其他”或改用其他图表，不扩展为无限色板。"
+    placements: [page]
     interactive: false
     base:
       $description: "chart 配方的基础属性；所有变体共享。"
@@ -1132,6 +1635,7 @@ display:
         effect: behavior
   accordion:
     $description: "折叠面板。"
+    placements: [page]
     interactive: false
     base:
       $description: "accordion 配方的基础属性；所有变体共享。"
@@ -1156,6 +1660,7 @@ display:
           margin-y: "{primitives.space.1}"
   carousel:
     $description: "轮播。"
+    placements: [page]
     interactive: false
     base:
       $description: "carousel 配方的基础属性；所有变体共享。"
@@ -1177,29 +1682,9 @@ display:
         properties:
           $description: "fade 变体的默认属性。"
           animation: fade-in
-  copy:
-    $description: "静态文案。"
-    interactive: false
-    base:
-      $description: "copy 配方的基础属性；所有变体共享。"
-      max-width: "{primitives.size.measure}"
-      font-family: "{primitives.font.family.sans}"
-      font-size: "{primitives.font.size.base}"
-      line-height: "{primitives.font.leading.normal}"
-    variants:
-      $description: "copy 配方的变体集合。"
-      default:
-        $description: "正文文案。"
-        properties:
-          $description: "default 变体的默认属性。"
-          foreground: "{semantics.color.text.default}"
-      muted:
-        $description: "弱化文案。"
-        properties:
-          $description: "muted 变体的默认属性。"
-          foreground: "{semantics.color.text.muted}"
   avatar:
     $description: "头像；图片或首字母占位。"
+    placements: [page]
     interactive: false
     base:
       $description: "avatar 配方的基础属性；所有变体共享。"
@@ -1238,8 +1723,37 @@ display:
       default:
         $description: "默认头像。"
         properties: {}
+  text:
+    $description: "默认文本；页面正文与字段展示共用。"
+    placements: [page, field_render]
+    interactive: false
+    base:
+      $description: "text 展示模式的基础属性。"
+      foreground: "{semantics.color.text.default}"
+      font-size: "{primitives.font.size.sm}"
+    variants:
+      default:
+        $description: "字段展示文本。"
+        properties: {}
+      body:
+        $description: "页面正文；带测量宽度与正文字号。"
+        properties:
+          max-width: "{primitives.size.measure}"
+          font-family: "{primitives.font.family.sans}"
+          font-size: "{primitives.font.size.base}"
+          line-height: "{primitives.font.leading.normal}"
+          foreground: "{semantics.color.text.default}"
+      body_muted:
+        $description: "页面弱化正文。"
+        properties:
+          max-width: "{primitives.size.measure}"
+          font-family: "{primitives.font.family.sans}"
+          font-size: "{primitives.font.size.base}"
+          line-height: "{primitives.font.leading.normal}"
+          foreground: "{semantics.color.text.muted}"
   badge:
     $description: "状态徽标；独立展示组件。"
+    placements: [page, field_render]
     interactive: false
     base:
       $description: "badge 配方的基础属性；所有变体共享。"
@@ -1292,10 +1806,78 @@ display:
           background: "{semantics.color.badge.accent.bg}"
           foreground: "{semantics.color.badge.accent.fg}"
 
+  code:
+    $description: "行内代码。"
+    placements: [field_render]
+    base:
+      $description: "code 展示模式的基础属性。"
+      display: inline-block
+      padding-x: "{primitives.space.1}"
+      padding-y: "{primitives.space.0}"
+      radius: "{primitives.radius.xs}"
+      background: "{semantics.color.surface.subtle}"
+      foreground: "{semantics.color.text.default}"
+      font-family: "{primitives.font.family.mono}"
+      font-size: "{primitives.font.size.sm}"
+      user-select: all
+  heading:
+    $description: "字段作为小标题。"
+    placements: [field_render]
+    base:
+      $description: "heading 展示模式的基础属性。"
+      foreground: "{semantics.color.text.default}"
+      font-size: "{primitives.font.size.xl}"
+      line-height: "{primitives.font.leading.snug}"
+      font-weight: "{primitives.font.weight.semibold}"
+  relative_time:
+    $description: "相对时间。"
+    placements: [field_render]
+    base:
+      $description: "relative_time 展示模式的基础属性。"
+      foreground: "{semantics.color.text.muted}"
+      font-size: "{primitives.font.size.xs}"
+  link:
+    $description: "链接。"
+    placements: [field_render]
+    base:
+      $description: "link 展示模式的基础属性。"
+      foreground: "{semantics.color.text.link}"
+      font-size: "{primitives.font.size.sm}"
+      text-decoration: underline
+      cursor: pointer
+  date:
+    $description: "日期。"
+    placements: [field_render]
+    base:
+      $description: "date 展示模式的基础属性。"
+      foreground: "{semantics.color.text.muted}"
+      font-size: "{primitives.font.size.xs}"
+  boolean:
+    $description: "布尔值。"
+    placements: [field_render]
+    base:
+      $description: "boolean 展示模式的基础属性。"
+      display: inline-flex
+      align-items: center
+      gap: "{primitives.space.1}"
+      foreground: "{semantics.color.text.default}"
+      font-size: "{primitives.font.size.sm}"
+  image:
+    $description: "图片缩略图。"
+    placements: [field_render]
+    base:
+      $description: "image 展示模式的基础属性。"
+      display: inline-block
+      width: "{primitives.size.avatar.lg}"
+      height: "{primitives.size.avatar.lg}"
+      radius: "{primitives.radius.md}"
+      object-fit: cover
+      overflow: hidden
 feedback:
   $description: "反馈与浮层：提示、加载态、进度、对话框、抽屉、浮层与悬停卡片"
   alert:
     $description: "内联提示。"
+    placements: [page]
     interactive: false
     base:
       $description: "alert 配方的基础属性；所有变体共享。"
@@ -1351,6 +1933,7 @@ feedback:
           border-color: "{semantics.color.feedback.warning.border}"
   toast:
     $description: "轻提示。"
+    placements: [page]
     interactive: false
     base:
       $description: "toast 配方的基础属性；所有变体共享。"
@@ -1398,60 +1981,9 @@ feedback:
           background: "{semantics.color.feedback.danger.bg}"
           foreground: "{semantics.color.feedback.danger.fg}"
           border-color: "{semantics.color.feedback.danger.border}"
-  notification:
-    $description: "角落通知。"
-    interactive: false
-    base:
-      $description: "notification 配方的基础属性；所有变体共享。"
-      background: "{semantics.color.surface.overlay}"
-      foreground: "{semantics.color.text.default}"
-      border-color: "{semantics.color.border.default}"
-      border-width: "{primitives.border.width.1}"
-      border-style: "{primitives.border.style.solid}"
-      radius: "{primitives.radius.xl}"
-      shadow: "{primitives.shadow.lg}"
-      padding-x: "{primitives.space.4}"
-      padding-y: "{primitives.space.3}"
-      max-width: "{primitives.size.container.toast}"
-      font-size: "{primitives.font.size.sm}"
-      position: fixed
-      inset-block-start: "{primitives.space.4}"
-      inset-inline-end: "{primitives.space.4}"
-      z-index: "{primitives.z.toast}"
-    variants:
-      default:
-        $description: "默认通知。"
-        properties: {}
-      info:
-        $description: "信息通知。"
-        properties:
-          $description: "info 变体的默认属性。"
-          background: "{semantics.color.feedback.info.bg}"
-          foreground: "{semantics.color.text.info}"
-          border-color: "{semantics.color.feedback.info.border}"
-      success:
-        $description: "成功通知。"
-        properties:
-          $description: "success 变体的默认属性。"
-          background: "{semantics.color.feedback.success.bg}"
-          foreground: "{semantics.color.feedback.success.fg}"
-          border-color: "{semantics.color.feedback.success.border}"
-      warning:
-        $description: "警告通知。"
-        properties:
-          $description: "warning 变体的默认属性。"
-          background: "{semantics.color.feedback.warning.bg}"
-          foreground: "{semantics.color.feedback.warning.fg}"
-          border-color: "{semantics.color.feedback.warning.border}"
-      error:
-        $description: "错误通知。"
-        properties:
-          $description: "error 变体的默认属性。"
-          background: "{semantics.color.feedback.danger.bg}"
-          foreground: "{semantics.color.feedback.danger.fg}"
-          border-color: "{semantics.color.feedback.danger.border}"
   progress:
     $description: "进度条；轨道与填充条。"
+    placements: [page]
     interactive: false
     base:
       $description: "progress 配方的基础属性；所有变体共享。"
@@ -1474,6 +2006,7 @@ feedback:
           foreground: "{semantics.color.feedback.danger.fg}"
   spinner:
     $description: "加载指示器；尺寸由 sizes 选择。"
+    placements: [page]
     interactive: false
     base:
       $description: "spinner 配方的基础属性；所有变体共享。"
@@ -1507,6 +2040,7 @@ feedback:
           foreground: "{semantics.color.action.primary.bg}"
   skeleton:
     $description: "骨架屏。"
+    placements: [page]
     interactive: false
     base:
       $description: "skeleton 配方的基础属性；所有变体共享。"
@@ -1540,6 +2074,7 @@ feedback:
           width: "{primitives.size.skeleton.button}"
   empty_state:
     $description: "空态。"
+    placements: [page]
     interactive: false
     base:
       $description: "empty_state 配方的基础属性；所有变体共享。"
@@ -1576,6 +2111,7 @@ feedback:
           foreground: "{semantics.color.text.warning}"
   tooltip:
     $description: "工具提示；短说明浮层。"
+    placements: [page]
     interactive: false
     base:
       $description: "tooltip 配方的基础属性；所有变体共享。"
@@ -1596,6 +2132,7 @@ feedback:
         properties: {}
   popover:
     $description: "浮层；可交互内容的锚点弹层。"
+    placements: [page]
     interactive: false
     base:
       $description: "popover 配方的基础属性；所有变体共享。"
@@ -1622,6 +2159,7 @@ feedback:
           max-width: "{primitives.size.container.toast}"
   hover_card:
     $description: "悬停卡片。"
+    placements: [page]
     interactive: false
     base:
       $description: "hover_card 配方的基础属性；所有变体共享。"
@@ -1643,6 +2181,7 @@ feedback:
         properties: {}
   dialog:
     $description: "对话框容器。"
+    placements: [page]
     interactive: false
     base:
       $description: "dialog 配方的基础属性；所有变体共享。"
@@ -1696,6 +2235,7 @@ feedback:
           max-width: "{primitives.size.container.form}"
   drawer:
     $description: "抽屉；从屏幕边缘滑入的侧面板。"
+    placements: [page]
     interactive: false
     base:
       $description: "drawer 配方的基础属性；所有变体共享。"
@@ -1744,61 +2284,11 @@ feedback:
         states:
           open:
             transform: translate-y-0
-  sheet:
-    $description: "侧边面板；从屏幕边缘滑入。"
-    interactive: false
-    base:
-      $description: "sheet 配方的基础属性；所有变体共享。"
-      background: "{semantics.color.surface.overlay}"
-      foreground: "{semantics.color.text.default}"
-      border-color: "{semantics.color.border.default}"
-      border-width: "{primitives.border.width.1}"
-      border-style: "{primitives.border.style.solid}"
-      padding-x: "{primitives.space.6}"
-      padding-y: "{primitives.space.6}"
-      position: fixed
-      shadow: "{primitives.shadow.xl}"
-      width: "{primitives.size.container.form}"
-      z-index: "{primitives.z.modal}"
-    variants:
-      default:
-        $description: "默认侧边面板。"
-        axis: side
-        properties:
-          radius: "{primitives.radius.none}"
-      left:
-        $description: "左侧面板。"
-        axis: side
-        properties:
-          radius: "{primitives.radius.none}"
-          transform: -translate-x-full
-        states:
-          open:
-            transform: translate-x-0
-      right:
-        $description: "右侧面板。"
-        axis: side
-        properties:
-          radius: "{primitives.radius.none}"
-          transform: translate-x-full
-        states:
-          open:
-            transform: translate-x-0
-      bottom:
-        $description: "底部面板。"
-        axis: side
-        properties:
-          width: "{primitives.size.full}"
-          max-width: "{primitives.size.container.page}"
-          transform: translate-y-full
-        states:
-          open:
-            transform: translate-y-0
-
 action:
   $description: "操作元素：按钮、按钮组与切换按钮"
   button:
     $description: "动作按钮；variant 决定语义层级，size 决定密度。"
+    placements: [page]
     interactive: true
     required_states:
     - hover
@@ -1825,11 +2315,6 @@ action:
       transition-duration: "{primitives.motion.duration.fast}"
       transition-timing-function: "{primitives.motion.easing.standard}"
       cursor: pointer
-    focus:
-      $description: "button 配方的焦点态。"
-      outline-color: "{semantics.color.focus.ring}"
-      outline-width: "{primitives.focus.width}"
-      outline-offset: "{primitives.focus.offset}"
     disabled:
       $description: "button 配方的禁用态。"
       background: "{semantics.color.action.disabled.bg}"
@@ -2039,6 +2524,7 @@ action:
             background: "{semantics.color.action.primary.bg-active}"
   button_group:
     $description: "按钮组。"
+    placements: [page]
     interactive: false
     base:
       $description: "button_group 配方的基础属性；所有变体共享。"
@@ -2063,7 +2549,8 @@ action:
           padding-y: "{primitives.space.1}"
           radius: "{primitives.radius.lg}"
   toggle:
-    $description: "切换按钮。"
+    $description: "切换按钮。仅页面放置，不作为 ui.fields[].widget。"
+    placements: [page]
     interactive: true
     base:
       $description: "toggle 配方的基础属性；所有变体共享。"
@@ -2078,11 +2565,6 @@ action:
       radius: "{primitives.radius.lg}"
       font-size: "{primitives.font.size.sm}"
       cursor: pointer
-    focus:
-      $description: "toggle 配方的焦点态。"
-      outline-color: "{semantics.color.focus.ring}"
-      outline-width: "{primitives.focus.width}"
-      outline-offset: "{primitives.focus.offset}"
     disabled:
       $description: "toggle 配方的禁用态。"
       background: "{semantics.color.action.disabled.bg}"
@@ -2121,23 +2603,3 @@ action:
           active:
             $description: "outline 变体的 active 态。"
             background: "{semantics.color.surface.selected}"
-  toggle_group:
-    $description: "切换按钮组。"
-    interactive: false
-    base:
-      $description: "toggle_group 配方的基础属性；所有变体共享。"
-      display: inline-flex
-      align-items: center
-      gap: "{primitives.space.1}"
-    variants:
-      default:
-        $description: "带间距的切换按钮组。"
-        properties: {}
-      segmented:
-        $description: "分段控件外观。"
-        properties:
-          $description: "segmented 变体的默认属性。"
-          background: "{semantics.color.surface.subtle}"
-          padding-x: "{primitives.space.1}"
-          padding-y: "{primitives.space.1}"
-          radius: "{primitives.radius.lg}"

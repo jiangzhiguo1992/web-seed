@@ -1,6 +1,7 @@
 # ADR 0011：组件配方并入 `_widgets`，契约只保留硬约束
 
 - 状态：已采纳；2026-11-30 二次修订：移除 `groups`/`recipes` 包装层，一级分组直接承载 widget 条目；页面类型移入 `_pages.yaml`
+> 状态说明：本 ADR 第 2 条中的 `commons` 已由 ADR 0012 移除；字段控件/展示现在位于 `_widgets.yaml` 的 `input`/`display` 分组。
 - 日期：2026-11-30
 - 关联：`contracts/_meta/_widgets.yaml`、`contracts/_meta/_styles.yaml`、`contracts/_meta/feature.pages.yaml`、`docs/adr/0006-style-contract.md`、`docs/adr/0009-recipe-namespaces.md`
 

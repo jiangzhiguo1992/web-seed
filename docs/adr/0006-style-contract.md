@@ -1,6 +1,7 @@
 # ADR 0006：样式契约——内部原始值、唯一语义层、字段/组件配方
 
 - 状态：已采纳；组件配方的归属由 ADR 0011 修订（widget recipes 移入 `_widgets.yaml`）
+> 状态说明：本 ADR 的 `commons` 分区已由 ADR 0012 移除；字段控件/展示现在位于 `_widgets.yaml` 的 `input`/`display` 分组。
 - 日期：2026-11-27（2026-11-30 修订）
 - 关联：`contracts/_meta/_styles.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/_meta/feature.pages.yaml`、`apps/web/packages/design-system`、`docs/playbooks/design-styles.md`
 

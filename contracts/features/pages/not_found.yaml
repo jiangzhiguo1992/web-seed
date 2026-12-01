@@ -13,8 +13,8 @@ route: null
 ui:
   widgets:
     - { id: page_root, widget: page, variant: empty }
-    - { id: title_copy, widget: copy, props: { field: title } }
-    - { id: description_copy, widget: copy, props: { field: description } }
+    - { id: title_copy, widget: text, variant: body, props: { field: title } }
+    - { id: description_copy, widget: text, variant: body_muted, props: { field: description } }
     - { id: not_found_state, widget: empty_state, variant: not_found, states: [ empty ] }
     - { id: back_home_btn, widget: button, variant: secondary, events: { click: back_home } }
   view_states:

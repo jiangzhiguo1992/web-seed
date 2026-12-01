@@ -156,9 +156,6 @@ primitives: {}
 themes: {}
 semantics:
   typography: {}
-commons:
-  controls: {}
-  renders: {}
 a11y: {}
 rules: []
 `
@@ -194,13 +191,6 @@ semantics:
   typography:
     body: {}
     display: {}
-commons:
-  controls:
-    input: {}
-    textarea: {}
-  renders:
-    text: {}
-    badge: {}
 a11y: {}
 rules: []
 `
@@ -213,6 +203,28 @@ layout:
   grid: {}
 page:
   page: {}
+input:
+  $description: "输入"
+  input:
+    $description: "单行"
+    placements: [field_control]
+    applies_to: [text]
+    base: {}
+  textarea:
+    $description: "多行"
+    placements: [field_control]
+    applies_to: [textarea]
+    base: {}
+display:
+  $description: "展示"
+  text:
+    $description: "文本"
+    placements: [field_render]
+    base: {}
+  badge:
+    $description: "徽标"
+    placements: [field_render]
+    base: {}
 `
 	if err := os.WriteFile(widgetsPath, []byte(widgetsBody), 0o600); err != nil {
 		t.Fatal(err)
@@ -226,16 +238,16 @@ page:
 	}
 	for section, want := range map[string]string{
 		"semantics.typography": "body,display",
-		"commons.controls":     "input,textarea",
-		"commons.renders":      "text,badge",
+		"_widgets.input":       "input,textarea",
+		"_widgets.display":     "text,badge",
 	} {
 		var got []string
 		switch section {
 		case "semantics.typography":
 			got = doc.TextOrder
-		case "commons.controls":
+		case "_widgets.input":
 			got = doc.ControlOrder
-		case "commons.renders":
+		case "_widgets.display":
 			got = doc.RenderOrder
 		}
 		if strings.Join(got, ",") != want {
@@ -245,7 +257,8 @@ page:
 }
 
 func TestRealContractSectionOrder(t *testing.T) {
-	doc, err := Load(filepath.Join("..", "..", "..", "..", "contracts/_meta/_styles.yaml"))
+	root := filepath.Join("..", "..", "..", "..", "contracts/_meta")
+	doc, err := LoadWithWidgets(filepath.Join(root, "_styles.yaml"), filepath.Join(root, "_widgets.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}

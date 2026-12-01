@@ -5,7 +5,7 @@ APP_API := apps/api
 
 .PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck \
         gen gen-openapi gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-check gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-async gen-async-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
-        gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check gen-pages gen-pages-check gen-widgets gen-widgets-check test-rules coverage-api audit-types dev api-dev web-dev compose-up compose-down doctor derive check-docs check-index
+        gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check test-rules coverage-api audit-types dev api-dev web-dev compose-up compose-down doctor derive check-docs check-index
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -92,6 +92,7 @@ gen-check-core: ## 校验除规则测试映射外的生成物
 	$(MAKE) gen-async-check
 	$(MAKE) gen-styles-check
 	$(MAKE) gen-pages-check
+	$(MAKE) gen-pages-coverage
 	$(MAKE) gen-widgets-check
 
 gen-db: contract-check ## data/tables/* → PostgreSQL schema + migrations
@@ -162,6 +163,9 @@ gen-styles-check: contract-check ## 校验样式生成物是否最新
 
 gen-pages: contract-check ## feature.pages → apps/web/admin/src/generated/<Page>Page.generated.ts
 	cd scripts/cmd && go run ./gen_pages -root "$(CURDIR)"
+
+gen-pages-coverage: ## 列出页面契约中尚无 gen_pages renderer 的 widget
+	cd scripts/cmd && go run ./gen_pages -root "$(CURDIR)" -coverage
 
 gen-pages-check: ## 校验页面描述生成物是否最新
 	cd scripts/cmd && go run ./gen_pages -root "$(CURDIR)" -check

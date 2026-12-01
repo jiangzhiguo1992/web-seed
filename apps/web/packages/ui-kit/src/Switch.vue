@@ -13,7 +13,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
     :model-value="props.modelValue"
     :disabled="props.disabled"
     :aria-label="props.label"
-    class="ui-switch ui-switch--default"
+    class="ui-switch"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <SwitchThumb class="ui-switch-thumb" />

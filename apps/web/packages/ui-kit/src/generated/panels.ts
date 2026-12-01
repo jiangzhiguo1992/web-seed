@@ -2,8 +2,6 @@
 
 import { defineComponent, h, ref, watch, type Component, type PropType } from 'vue'
 import Drawer from '../Drawer.vue'
-import Sheet from '../Sheet.vue'
-
 export type PanelSide = 'default' | 'left' | 'right' | 'bottom'
 
 function createPanel(name: string, component: Component, side: 'left' | 'right' | 'bottom') {
@@ -28,23 +26,11 @@ export const DrawerDefault = createPanel('DrawerDefault', Drawer, 'right')
 export const DrawerLeft = createPanel('DrawerLeft', Drawer, 'left')
 export const DrawerRight = createPanel('DrawerRight', Drawer, 'right')
 export const DrawerBottom = createPanel('DrawerBottom', Drawer, 'bottom')
-export const SheetDefault = createPanel('SheetDefault', Sheet, 'right')
-export const SheetLeft = createPanel('SheetLeft', Sheet, 'left')
-export const SheetRight = createPanel('SheetRight', Sheet, 'right')
-export const SheetBottom = createPanel('SheetBottom', Sheet, 'bottom')
-
 const drawerComponents = {
   default: DrawerDefault,
   left: DrawerLeft,
   right: DrawerRight,
   bottom: DrawerBottom,
-} satisfies Record<PanelSide, ReturnType<typeof createPanel>>
-
-const sheetComponents = {
-  default: SheetDefault,
-  left: SheetLeft,
-  right: SheetRight,
-  bottom: SheetBottom,
 } satisfies Record<PanelSide, ReturnType<typeof createPanel>>
 
 export const DrawerWidget = defineComponent({
@@ -60,21 +46,5 @@ export const DrawerWidget = defineComponent({
     const open = ref(props.open)
     watch(() => props.open, (value) => (open.value = value))
     return () => h(drawerComponents[props.side], { ...attrs, ...props, open: open.value, 'onUpdate:open': (value: boolean) => { open.value = value; emit('update:open', value) } }, slots)
-  },
-})
-
-export const SheetWidget = defineComponent({
-  name: 'SheetWidget',
-  props: {
-    title: { type: String, required: true },
-    description: { type: String, default: '' },
-    open: { type: Boolean, default: false },
-    triggerLabel: { type: String, default: '打开' },
-    side: { type: String as PropType<PanelSide>, default: 'default' },
-  },
-  setup(props, { slots, attrs, emit }) {
-    const open = ref(props.open)
-    watch(() => props.open, (value) => (open.value = value))
-    return () => h(sheetComponents[props.side], { ...attrs, ...props, open: open.value, 'onUpdate:open': (value: boolean) => { open.value = value; emit('update:open', value) } }, slots)
   },
 })

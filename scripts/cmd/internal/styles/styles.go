@@ -25,8 +25,8 @@ import (
 const (
 	SectionWidgets  = "widgets"
 	SectionTexts    = "semantics.typography"
-	SectionControls = "commons.controls"
-	SectionRenders  = "commons.renders"
+	SectionControls = "widgets.input"
+	SectionRenders  = "widgets.display"
 )
 
 // Sections 返回所有可引用的样式区域。
@@ -48,13 +48,6 @@ func SplitRecipeID(id string) (section, name string, ok bool) {
 	return "", "", false
 }
 
-// Commons 是字段级通用配方区：输入控件与字段展示。
-type Commons struct {
-	Description string         `yaml:"$description"`
-	Controls    map[string]any `yaml:"controls"`
-	Renders     map[string]any `yaml:"renders"`
-}
-
 // Doc 是 _styles.yaml 与 _widgets.yaml 一级分组的解析结果。
 type Doc struct {
 	ID         string         `yaml:"id"`
@@ -66,7 +59,6 @@ type Doc struct {
 	Themes     map[string]any `yaml:"themes"`
 	Vocabulary Vocabulary     `yaml:"vocabularies"`
 	Widgets    map[string]any `yaml:"-"`
-	Commons    Commons        `yaml:"commons"`
 	Typography map[string]any `yaml:"-"`
 	A11y       map[string]any `yaml:"a11y"`
 	// 以下顺序字段保留 YAML 书写顺序；map 本身不保留顺序。
@@ -110,6 +102,114 @@ func (d *Doc) WidgetRecipes() map[string]any {
 		}
 	}
 	return out
+}
+
+// WidgetGroup 返回 widget 所在的一级分组。
+func (d *Doc) WidgetGroup(name string) string {
+	for group, items := range d.WidgetGroups() {
+		if _, ok := items[name]; ok {
+			return group
+		}
+	}
+	return ""
+}
+
+// RecipePath 返回 widget 在 _widgets.yaml 中的可读路径。
+func (d *Doc) RecipePath(name string) string {
+	group := d.WidgetGroup(name)
+	if group == "" {
+		return "_widgets." + name
+	}
+	return "_widgets." + group + "." + name
+}
+
+// Placements 返回 widget 声明的使用面；未知值由 checker 拒绝。
+func Placements(node map[string]any) []string {
+	raw, ok := node["placements"].([]any)
+	if !ok {
+		return nil
+	}
+	out := make([]string, 0, len(raw))
+	for _, item := range raw {
+		if value, ok := item.(string); ok {
+			out = append(out, value)
+		}
+	}
+	return out
+}
+
+// HasPlacement 判断 widget 是否声明了指定使用面。
+func HasPlacement(node map[string]any, placement string) bool {
+	for _, value := range Placements(node) {
+		if value == placement {
+			return true
+		}
+	}
+	return false
+}
+
+// PageWidgets 返回可参与页面放置的 widget。
+func (d *Doc) PageWidgets() map[string]any {
+	out := map[string]any{}
+	for name, raw := range d.WidgetRecipes() {
+		node, _ := asMap(raw)
+		if HasPlacement(node, "page") {
+			out[name] = raw
+		}
+	}
+	return out
+}
+
+// FieldControls 返回可被 ui.fields[].widget 选择的字段控件。
+func (d *Doc) FieldControls() map[string]any {
+	out := map[string]any{}
+	for group, items := range d.WidgetGroups() {
+		if group != "input" {
+			continue
+		}
+		for name, raw := range items {
+			node, ok := asMap(raw)
+			if ok && HasPlacement(node, "field_control") {
+				out[name] = raw
+			}
+		}
+	}
+	return out
+}
+
+// FieldRenders 返回可被 ui.fields[].render 选择的字段展示配方。
+func (d *Doc) FieldRenders() map[string]any {
+	out := map[string]any{}
+	for group, items := range d.WidgetGroups() {
+		if group != "display" {
+			continue
+		}
+		for name, raw := range items {
+			node, ok := asMap(raw)
+			if ok && HasPlacement(node, "field_render") {
+				out[name] = raw
+			}
+		}
+	}
+	return out
+}
+
+// computeFieldOrder 按 widget 的书写顺序派生控件/展示顺序。
+func (d *Doc) computeFieldOrder() {
+	d.ControlOrder = nil
+	d.RenderOrder = nil
+	controls := d.FieldControls()
+	renders := d.FieldRenders()
+	for _, group := range d.WidgetGroupOrder {
+		for _, name := range d.WidgetOrder[group] {
+			if _, ok := controls[name]; ok {
+				d.ControlOrder = append(d.ControlOrder, name)
+			}
+			if _, ok := renders[name]; ok {
+				d.RenderOrder = append(d.RenderOrder, name)
+			}
+		}
+	}
 }
 
 // Value 是 primitives、semantics 或品牌角色中的一个扁平化值。
@@ -204,8 +304,6 @@ func Load(path string) (*Doc, error) {
 	var root yaml.Node
 	if err := yaml.Unmarshal(b, &root); err == nil {
 		doc.TextOrder = mappingKeys(sectionNodeAt(&root, "semantics", "typography"))
-		doc.ControlOrder = mappingKeys(sectionNodeAt(&root, "commons", "controls"))
-		doc.RenderOrder = mappingKeys(sectionNodeAt(&root, "commons", "renders"))
 	}
 	return &doc, nil
 }
@@ -223,6 +321,7 @@ func LoadWithWidgets(stylePath, widgetsPath string) (*Doc, error) {
 	doc.Widgets = recipes
 	doc.WidgetGroupOrder = groupOrder
 	doc.WidgetOrder = widgetOrder
+	doc.computeFieldOrder()
 	return doc, nil
 }
 

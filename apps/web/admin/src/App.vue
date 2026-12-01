@@ -201,7 +201,7 @@ const chartSeries: ChartSeries[] = [
 
     <section class="ui-section ui-section--card mt-6">
       <h2 class="ui-text-heading-2">生成式结构组件</h2>
-      <p class="ui-text-body-sm text-text-muted mt-2">FlexRow/FlexColumn、Icon/BlockButton、TableList/TableTree、Drawer/Sheet 侧向由契约生成，页面不再选择结构 variant。</p>
+      <p class="ui-text-body-sm text-text-muted mt-2">FlexRow/FlexColumn、Icon/BlockButton、TableList/TableTree、Drawer 侧向由契约生成，页面不再选择结构 variant。</p>
       <WidgetHarness />
     </section>
 

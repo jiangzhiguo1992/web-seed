@@ -220,21 +220,16 @@ func TestThemeJSONSections(t *testing.T) {
 	if _, ok := typography["$description"]; ok {
 		t.Error("typography.$description leaked into design-system.json")
 	}
-	commons, ok := payload["commons"].(map[string]any)
-	if !ok {
-		t.Fatal("design-system.json is missing commons")
+	inputGroup, ok := widgets["input"].(map[string]any)
+	if !ok || inputGroup["input"] == nil {
+		t.Errorf("widgets.input.input is missing")
 	}
-	for section, name := range map[string]string{
-		"controls": "input", "renders": "badge",
-	} {
-		items, ok := commons[section].(map[string]any)
-		if !ok || items[name] == nil {
-			t.Errorf("commons.%s.%s is missing", section, name)
-			continue
-		}
-		if _, ok := items["$description"]; ok {
-			t.Errorf("commons.%s.$description leaked into design-system.json", section)
-		}
+	displayGroup, ok := widgets["display"].(map[string]any)
+	if !ok || displayGroup["badge"] == nil {
+		t.Errorf("widgets.display.badge is missing")
+	}
+	if _, ok := payload["commons"]; ok {
+		t.Error("commons namespace must not exist; field recipes live in widgets groups")
 	}
 	internal, ok := payload["$internal"].(map[string]any)
 	if !ok {
@@ -289,7 +284,7 @@ func TestThemeJSONSections(t *testing.T) {
 		t.Fatal("design-system.json is missing $meta.reference_layers")
 	}
 	public, _ := layers["public"].([]any)
-	if len(public) != 4 || public[0] != "semantics" || public[1] != "typography" || public[2] != "widgets" || public[3] != "commons" {
+	if len(public) != 4 || public[0] != "semantics" || public[1] != "typography" || public[2] != "widgets" || public[3] != "fields" {
 		t.Errorf("public reference layers = %v", layers["public"])
 	}
 	if context, _ := layers["context"].([]any); len(context) != 1 || context[0] != "themes" {
@@ -308,11 +303,22 @@ func TestThemeJSONSections(t *testing.T) {
 	if semantics["semantics.color.action.primary.bg"] == nil || semantics["semantics.color.chart.1"] == nil {
 		t.Errorf("semantics color brand roles are missing")
 	}
-	mapping, ok := payload["field_mapping"].(map[string]any)
-	if !ok || mapping["text"] != "commons.controls.input" {
-		t.Errorf("field_mapping[text] = %v", mapping["text"])
+	fields, ok := payload["fields"].(map[string]any)
+	if !ok {
+		t.Fatal("design-system.json is missing fields")
 	}
-	for _, old := range []string{"tokens", "recipes", "text_styles", "field_renders", "field_controls", "field_styles", "fields"} {
+	controlsMapping, _ := fields["controls"].(map[string]any)
+	if controlsMapping["text"] != "widgets.input.input" {
+		t.Errorf("fields.controls[text] = %v", controlsMapping["text"])
+	}
+	rendersMapping, _ := fields["renders"].(map[string]any)
+	if rendersMapping["badge"] != "widgets.display.badge" {
+		t.Errorf("fields.renders[badge] = %v", rendersMapping["badge"])
+	}
+	if _, ok := payload["field_mapping"]; ok {
+		t.Error("field_mapping must be merged into fields")
+	}
+	for _, old := range []string{"tokens", "recipes", "text_styles", "field_renders", "field_controls", "field_styles"} {
 		if _, ok := payload[old]; ok {
 			t.Errorf("legacy top-level key %q leaked into design-system.json", old)
 		}
@@ -429,6 +435,19 @@ func TestPreviewHasBrandSwitcher(t *testing.T) {
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("preview is missing %q", want)
+		}
+	}
+}
+
+func TestThemeCSSHasGlobalFocusRule(t *testing.T) {
+	css := themeCSS(loadRealModel(t), loadRealSelection(t))
+	for _, want := range []string{
+		`:where(.ui-back_top, .ui-button`,
+		`outline: var(--primitive-focus-width) solid var(--color-focus-ring);`,
+		`outline-offset: var(--primitive-focus-offset);`,
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("generated CSS is missing global focus rule fragment %q", want)
 		}
 	}
 }

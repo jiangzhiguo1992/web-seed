@@ -45,8 +45,8 @@ func (c *Checker) checkStyles() {
 	if len(doc.Vocabulary.Properties) == 0 || len(doc.Vocabulary.States) == 0 || len(doc.Vocabulary.DefaultRequiredStates) == 0 {
 		c.rulef("style-registry", "contracts/_meta/_styles.yaml: vocabularies.properties/states/default_required_states must not be empty")
 	}
-	if len(doc.Typography) == 0 || len(doc.Commons.Controls) == 0 || len(doc.Commons.Renders) == 0 {
-		c.rulef("style-registry", "contracts/_meta/_styles.yaml: semantics.typography/commons.controls/commons.renders must not be empty")
+	if len(doc.Typography) == 0 || len(doc.FieldControls()) == 0 || len(doc.FieldRenders()) == 0 {
+		c.rulef("style-registry", "contracts/_meta/_styles.yaml: semantics.typography must not be empty; _widgets.yaml: field controls (applies_to) and field renders (render: true) must not be empty")
 	}
 	if len(doc.WidgetRecipes()) == 0 {
 		c.rulef("style-registry", "contracts/_meta/_widgets.yaml: widget entries must not be empty")
@@ -241,9 +241,9 @@ func (c *Checker) checkStyleText(model *styles.Model) {
 }
 
 func (c *Checker) checkStyleControls(model *styles.Model) {
-	controls := model.Doc.Commons.Controls
+	controls := model.Doc.FieldControls()
 	if len(controls) == 0 {
-		c.rulef("style-recipe", "contracts/_meta/_styles.yaml: commons.controls must not be empty")
+		c.rulef("style-recipe", "_widgets.input: field controls must not be empty")
 		return
 	}
 	for name, raw := range controls {
@@ -251,9 +251,9 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 			continue
 		}
 		if !match(styleNameRe, name) {
-			c.rulef("style-recipe", "commons.controls.%s: invalid control name", name)
+			c.rulef("style-recipe", "%s: invalid control name", name)
 		}
-		where := "commons.controls." + name
+		where := model.Doc.RecipePath(name)
 		node, ok := asMap(raw)
 		if !ok {
 			c.rulef("style-recipe", "%s: must be a mapping", where)
@@ -270,7 +270,7 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 		}
 		for key := range node {
 			switch key {
-			case "$description", "applies_to", "base", "focus", "disabled", "states", "required_states", "parts":
+			case "$description", "placements", "applies_to", "interactive", "variants", "base", "focus", "disabled", "states", "required_states", "parts":
 			default:
 				c.rulef("style-recipe", "%s: unknown key %q", where, key)
 			}
@@ -309,6 +309,9 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 					continue
 				}
 				c.checkStyleProps(model, where+"."+shared, m)
+				if shared == "focus" {
+					c.checkStyleFocusOverride(where, m)
+				}
 			}
 		}
 		c.checkStyleControlRequiredStates(where, required, states, node)
@@ -317,16 +320,16 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 
 // checkStyleFieldRenders 校验字段展示渲染模式，并与 feature.pages 的 render 枚举对账。
 func (c *Checker) checkStyleFieldRenders(model *styles.Model) {
-	renders := model.Doc.Commons.Renders
+	renders := model.Doc.FieldRenders()
 	if len(renders) == 0 {
-		c.rulef("style-recipe", "contracts/_meta/_styles.yaml: commons.renders must not be empty")
+		c.rulef("style-recipe", "_widgets.display: field renders must not be empty")
 		return
 	}
 	for name, raw := range renders {
 		if strings.HasPrefix(name, "$") {
 			continue
 		}
-		where := "commons.renders." + name
+		where := model.Doc.RecipePath(name)
 		if !match(styleNameRe, name) {
 			c.rulef("style-recipe", "%s: invalid render name", where)
 		}
@@ -340,7 +343,7 @@ func (c *Checker) checkStyleFieldRenders(model *styles.Model) {
 		}
 		for key := range node {
 			switch key {
-			case "$description", "base":
+			case "$description", "placements", "base", "interactive", "required_states", "focus", "disabled", "loading", "sizes", "responsive", "parts", "variants":
 			default:
 				c.rulef("style-recipe", "%s: unknown key %q", where, key)
 			}
@@ -373,7 +376,7 @@ func (c *Checker) checkStyleFieldRenders(model *styles.Model) {
 			}
 		}
 		if !found {
-			c.rulef("style-coverage", "commons.renders.%s is not a ui.fields[].render enum value", name)
+			c.rulef("style-coverage", "%s is not a ui.fields[].render enum value", name)
 		}
 	}
 }
@@ -409,6 +412,12 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 		}
 		if desc, _ := node["$description"].(string); strings.TrimSpace(desc) == "" {
 			c.rulef("style-recipe", "%s: missing $description", where)
+		}
+		if styles.HasPlacement(node, "field_control") && group != "input" {
+			c.rulef("style-recipe", "%s: field_control placement must live in the input group, got %s", where, group)
+		}
+		if styles.HasPlacement(node, "field_render") && group != "display" {
+			c.rulef("style-recipe", "%s: field_render placement must live in the display group, got %s", where, group)
 		}
 		if _, ok := node["base"]; !ok {
 			c.rulef("style-recipe", "%s: missing base", where)
@@ -455,6 +464,9 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 					continue
 				}
 				c.checkStyleProps(model, where+"."+shared, m)
+				if shared == "focus" {
+					c.checkStyleFocusOverride(where, m)
+				}
 			}
 		}
 		if raw, ok := node["responsive"]; ok {
@@ -539,16 +551,38 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 			c.checkStyleStates(model, vwhere+".states", states)
 		}
 		c.checkStyleParts(model, where, node)
-		c.checkStyleRecipeRequiredStates(where, required, variants, node)
+		if !styles.HasPlacement(node, "field_control") {
+			c.checkStyleRecipeRequiredStates(where, required, variants, node)
+		}
 		if specOK {
 			c.checkStyleVariantEffects(where, spec.Variants, variants)
 		}
 	}
 }
 
+// checkStyleFocusOverride 禁止在 recipe 里重复标准 focus ring；它由 a11y.focus 全局生成。
+func (c *Checker) checkStyleFocusOverride(where string, focus map[string]any) {
+	for _, key := range []string{"outline-color", "outline-width", "outline-offset"} {
+		if _, ok := focus[key]; ok {
+			c.rulef("style-recipe", "%s.focus.%s: focus ring is generated from a11y.focus; declare only overrides", where, key)
+		}
+	}
+}
+
+// styleFocusCoveredByGlobal 判断 focus-visible 是否由全局 a11y.focus 规则覆盖。
+func styleFocusCoveredByGlobal(node map[string]any) bool {
+	if interactive, _ := node["interactive"].(bool); interactive {
+		return true
+	}
+	return styles.HasPlacement(node, "field_control")
+}
+
 // checkStyleControlRequiredStates 校验控件的必需状态是否被 states 或共享块覆盖。
 func (c *Checker) checkStyleControlRequiredStates(where string, required []string, states map[string]any, node map[string]any) {
 	for _, state := range required {
+		if state == "focus-visible" && styleFocusCoveredByGlobal(node) {
+			continue
+		}
 		switch state {
 		case "focus-visible":
 			if _, ok := node["focus"]; ok {
@@ -581,6 +615,9 @@ func (c *Checker) checkStyleRecipeRequiredStates(where string, required []string
 		states, _ := asMap(vnode["states"])
 		parts, _ := asMap(node["parts"])
 		for _, state := range required {
+			if state == "focus-visible" && styleFocusCoveredByGlobal(node) {
+				continue
+			}
 			switch state {
 			case "focus-visible":
 				if _, ok := node["focus"]; ok {
@@ -1343,9 +1380,9 @@ func widgetVariantBehavior(variants []widgetVariantSpec, name string) bool {
 	return false
 }
 
-// checkStyleControlCoverage 校验 commons.controls 与 feature.pages ui.fields[].widget 的映射。
+// checkStyleControlCoverage 校验 _widgets.input 字段控件与 feature.pages ui.fields[].widget 的映射。
 func (c *Checker) checkStyleControlCoverage(model *styles.Model) {
-	controls := model.Doc.Commons.Controls
+	controls := model.Doc.FieldControls()
 	enums, ok := c.pageFieldWidgetEnum()
 	if !ok {
 		return
@@ -1366,12 +1403,12 @@ func (c *Checker) checkStyleControlCoverage(model *styles.Model) {
 		node, _ := asMap(raw)
 		appliesTo, ok := styleStringList(node["applies_to"])
 		if !ok || len(appliesTo) == 0 {
-			c.rulef("style-coverage", "commons.controls.%s: missing applies_to", name)
+			c.rulef("style-coverage", "%s: missing applies_to", model.Doc.RecipePath(name))
 			continue
 		}
 		for _, widget := range appliesTo {
 			if widget == "hidden" {
-				c.rulef("style-coverage", "commons.controls.%s: hidden must not be mapped to a visual control", name)
+				c.rulef("style-coverage", "%s: hidden must not be mapped to a visual control", model.Doc.RecipePath(name))
 				continue
 			}
 			if previous, ok := seenWidgetControl[widget]; ok {
@@ -1380,7 +1417,7 @@ func (c *Checker) checkStyleControlCoverage(model *styles.Model) {
 			}
 			seenWidgetControl[widget] = name
 			if !isEnum(widget) {
-				c.rulef("style-coverage", "commons.controls.%s applies_to %q is not a ui.fields[].widget enum value", name, widget)
+				c.rulef("style-coverage", "%s applies_to %q is not a ui.fields[].widget enum value", model.Doc.RecipePath(name), widget)
 			}
 		}
 	}
@@ -1542,7 +1579,7 @@ func (c *Checker) checkStyleRoleUsage(model *styles.Model) {
 			}
 		}
 	}
-	for _, section := range []map[string]any{model.Doc.Widgets, model.Doc.Typography, model.Doc.Commons.Controls, model.Doc.Commons.Renders} {
+	for _, section := range []map[string]any{model.Doc.Widgets, model.Doc.Typography} {
 		for _, recipe := range section {
 			collect(recipe)
 		}

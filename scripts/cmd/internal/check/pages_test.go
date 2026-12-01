@@ -436,13 +436,6 @@ func pageWithSteps(steps ...pageTabInfo) *pageInfo {
 	}
 }
 
-func pageWithToggleGroup(items ...pageTabInfo) *pageInfo {
-	return &pageInfo{
-		Widgets:     map[string]pageWidgetInfo{"toggle": {ID: "toggle", Widget: "toggle_group", Items: items}},
-		WidgetOrder: []string{"toggle"},
-	}
-}
-
 func TestCheckPageSteps(t *testing.T) {
 	c := &Checker{}
 	c.checkPageSteps("contracts/features/pages/x.yaml", pageWithSteps(
@@ -466,14 +459,22 @@ func TestCheckPageStepsCurrent(t *testing.T) {
 	}
 }
 
-func TestCheckPageToggleGroup(t *testing.T) {
-	c := &Checker{}
-	c.checkPageToggleGroup("contracts/features/pages/x.yaml", pageWithToggleGroup(
-		pageTabInfo{Value: "active", Label: "启用"},
-		pageTabInfo{Value: "active", Label: "启用"},
-	))
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[page-toggle-group]") || !strings.Contains(errs, "duplicate item value") {
-		t.Fatalf("duplicate toggle group item not reported:\n%s", errs)
+func TestPageRendererCoverageRejectsUnsupportedGeneratedWidget(t *testing.T) {
+	root := t.TempDir()
+	pageDir := filepath.Join(root, "apps/web/admin/src/pages")
+	if err := os.MkdirAll(pageDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(pageDir, "Foo.vue"), []byte("<template />"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{root: root}
+	pi := &pageInfo{
+		Widgets:     map[string]pageWidgetInfo{"x": {ID: "x", Widget: "unknown_widget"}},
+		WidgetOrder: []string{"x"},
+	}
+	c.checkPageRendererCoverage("x.yaml", map[string]any{"page": "foo"}, pi)
+	if len(c.errs) == 0 || !strings.Contains(strings.Join(c.errs, "\n"), "[page-renderer]") {
+		t.Fatalf("unsupported generated page widget not reported: %v", c.errs)
 	}
 }

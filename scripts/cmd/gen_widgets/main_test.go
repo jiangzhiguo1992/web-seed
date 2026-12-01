@@ -29,7 +29,7 @@ func TestRenderWidgets(t *testing.T) {
 		}
 	}
 	panels := string(files[3].Body)
-	for _, want := range []string{"export type PanelSide =", "export const DrawerRight =", "export const SheetBottom =", "export const DrawerWidget ="} {
+	for _, want := range []string{"export type PanelSide =", "export const DrawerRight =", "export const DrawerWidget ="} {
 		if !strings.Contains(panels, want) {
 			t.Errorf("generated panels.ts is missing %q", want)
 		}

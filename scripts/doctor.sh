@@ -39,5 +39,6 @@ if [[ ! -f apps/web/packages/design-system/theme.css || ! -f apps/web/packages/d
   exit 1
 fi
 make gen-styles-check
+make gen-pages-coverage
 
 echo "doctor: ok"

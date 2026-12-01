@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 )
 
 // widgetIdentifierRe 与 feature.pages 的 page/variant 标识符约束保持一致。
@@ -41,6 +42,9 @@ func behaviorVariantAllowed(widget, variant string) bool {
 var widgetKeyConsumers = map[string]string{
 	"interactive":     "style-check",
 	"required_states": "style-check",
+	"applies_to":      "style-coverage",
+	"states":          "gen-styles",
+	"placements":      "page-check/style-check",
 	"base":            "gen-styles",
 	"focus":           "gen-styles",
 	"disabled":        "gen-styles",
@@ -213,6 +217,10 @@ func widgetVariantByAxis(spec widgetSpec, axis, name string) (widgetVariantSpec,
 // checkWidgetVariantSelection 校验主 variant 与多轴 variants 的选择：
 // variant 选主轴，variants 的 key 是其余轴；同一轴只能选一个值。
 func (c *Checker) checkWidgetVariantSelection(where string, w pageWidgetInfo, spec widgetSpec) {
+	if !spec.Page {
+		c.rulef("page-widget-shape", "%s: widget %s is not page-placeable (placements must include page)", where, w.Widget)
+		return
+	}
 	primary := widgetPrimaryAxis(spec)
 	for axis, raw := range w.VariantsRaw {
 		value, ok := raw.(string)
@@ -282,8 +290,11 @@ type widgetSlotSpec struct {
 
 // widgetSpec 是 _widgets.yaml 的一个 widget 条目；结构与视觉同条目。
 type widgetSpec struct {
-	Description string
-	Variants    []widgetVariantSpec
+	Description  string
+	Page         bool
+	FieldControl bool
+	FieldRender  bool
+	Variants     []widgetVariantSpec
 }
 
 // containsWidgetSlot 判断槽位是否存在，返回槽位声明。
@@ -358,11 +369,11 @@ func (c *Checker) checkFeaturePages() {
 		c.checkPageActionLifecycle(rel, doc)
 		c.checkPageFieldRefs(rel, doc)
 		c.checkPageWidgets(rel, doc, pi)
+		c.checkPageRendererCoverage(rel, doc, pi)
 		c.checkPageVariant(rel, pi)
 		c.checkPageCommands(rel, pi)
 		c.checkPageTabs(rel, pi)
 		c.checkPageSteps(rel, pi)
-		c.checkPageToggleGroup(rel, pi)
 		c.checkPageMenu(rel, pi)
 		c.checkPageActionEffects(rel, doc, pi, routeIDs)
 		c.checkPageLayout(rel, doc, pi)
@@ -438,7 +449,30 @@ func (c *Checker) loadWidgetRegistry() {
 			if strings.TrimSpace(desc) == "" {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s missing $description", name)
 			}
+			placements, ok := node["placements"].([]any)
+			if !ok || len(placements) == 0 {
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s missing placements", name)
+			}
 			spec := widgetSpec{Description: desc}
+			seenPlacement := map[string]bool{}
+			for _, rawPlacement := range placements {
+				placement, _ := rawPlacement.(string)
+				switch placement {
+				case "page":
+					spec.Page = true
+				case "field_control":
+					spec.FieldControl = true
+				case "field_render":
+					spec.FieldRender = true
+				default:
+					c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s placement %q must be page, field_control or field_render", name, placement)
+					continue
+				}
+				if seenPlacement[placement] {
+					c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s duplicate placement %q", name, placement)
+				}
+				seenPlacement[placement] = true
+			}
 			for key := range node {
 				if strings.HasPrefix(key, "$") {
 					continue
@@ -488,7 +522,7 @@ func (c *Checker) loadWidgetRegistry() {
 				}
 				spec.Variants = append(spec.Variants, widgetVariantSpec{Name: variantName, Description: variantDesc, Effect: effect, Axis: axis})
 			}
-			if name != "page" && !containsWidgetVariant(spec.Variants, "default") {
+			if name != "page" && spec.Page && !containsWidgetVariant(spec.Variants, "default") {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s variants must contain default", name)
 			}
 			if name == "page" && len(spec.Variants) > 0 {
@@ -606,6 +640,35 @@ func (c *Checker) loadPageTypes() {
 		c.pageTypesErr = true
 		c.rulef("page-variant", "contracts/_meta/_pages.yaml: page types must not be empty")
 	}
+}
+
+// checkPageRendererCoverage 只约束有本地 Vue 入口的生成页：页面 widget 必须有 gen_pages renderer。
+func (c *Checker) checkPageRendererCoverage(rel string, doc map[string]any, pi *pageInfo) {
+	pageName, _ := doc["page"].(string)
+	if pageName == "" {
+		return
+	}
+	local := filepath.Join(c.root, "apps/web/admin/src/pages", pagePascal(pageName)+".vue")
+	if _, err := os.Stat(local); err != nil {
+		return
+	}
+	for _, id := range pi.WidgetOrder {
+		widget := pi.Widgets[id]
+		if !pages.IsRenderable(widget.Widget) && !pages.IsLayoutManaged(widget.Widget) {
+			c.rulef("page-renderer", "%s: widget %s (%s) has no gen_pages renderer", rel, id, widget.Widget)
+		}
+	}
+}
+
+func pagePascal(value string) string {
+	parts := strings.Split(value, "_")
+	for i, part := range parts {
+		if part == "" {
+			continue
+		}
+		parts[i] = strings.ToUpper(part[:1]) + part[1:]
+	}
+	return strings.Join(parts, "")
 }
 
 // checkPageVariant 校验 page 根节点的 variant 是 _pages.yaml 中注册的页面类型；页面类型只作标签，不限制组合。
@@ -981,9 +1044,9 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 			fieldPlaced[w.Field] = true
 		case "filters":
 			filterCount++
-		case "copy":
+		case "text":
 			if w.Field != "title" && w.Field != "description" {
-				c.rulef("page-widget-shape", "%s: copy field must be title or description", where)
+				c.rulef("page-widget-shape", "%s: text field must be title or description", where)
 			}
 			copyDoc, _ := asMap(asMapValue(doc["ui"])["copy"])
 			if copyDoc == nil || copyDoc[w.Field] == nil {
@@ -2000,29 +2063,6 @@ func (c *Checker) checkPageSteps(rel string, pi *pageInfo) {
 		}
 		if w.Current != "" && !seen[w.Current] {
 			c.rulef("page-steps", "%s: current step %q is not declared in steps", rel, w.Current)
-		}
-	}
-}
-
-// checkPageToggleGroup 校验 toggle_group 的 items[].value 唯一且 label 非空。
-func (c *Checker) checkPageToggleGroup(rel string, pi *pageInfo) {
-	for _, id := range pi.WidgetOrder {
-		w := pi.Widgets[id]
-		if w.Widget != "toggle_group" {
-			continue
-		}
-		seen := map[string]bool{}
-		for _, item := range w.Items {
-			if item.Value == "" {
-				continue
-			}
-			if seen[item.Value] {
-				c.rulef("page-toggle-group", "%s: duplicate item value %q", rel, item.Value)
-			}
-			seen[item.Value] = true
-			if strings.TrimSpace(item.Label) == "" {
-				c.rulef("page-toggle-group", "%s: item %q must have a non-empty label", rel, item.Value)
-			}
 		}
 	}
 }

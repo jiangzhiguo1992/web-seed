@@ -7,8 +7,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 )
 
 type pageFile struct {
@@ -24,6 +28,7 @@ type pageUI struct {
 	Fields     []pageField          `yaml:"fields"`
 	ViewStates map[string]pageState `yaml:"view_states"`
 	Filters    []pageFilter         `yaml:"filters"`
+	Copy       map[string]string    `yaml:"copy"`
 	EmptyCopy  *pageEmptyCopy       `yaml:"empty_copy"`
 }
 
@@ -88,7 +93,16 @@ var regionOrder = []string{"header", "toolbar", "body", "aside", "footer", "over
 func main() {
 	root := flag.String("root", ".", "repository root")
 	check := flag.Bool("check", false, "verify generated files are current")
+	coverage := flag.Bool("coverage", false, "report page-placed widgets without a gen_pages renderer")
 	flag.Parse()
+
+	if *coverage {
+		if err := reportCoverage(*root); err != nil {
+			fmt.Fprintln(os.Stderr, "gen_pages:", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	files, err := renderPageComponents(*root)
 	if err != nil {
@@ -118,6 +132,33 @@ func main() {
 	if *check {
 		fmt.Println("pages: OK")
 	}
+}
+
+// reportCoverage 列出契约声明 page placement、但 gen_pages 仍没有 renderer 的 widget。
+func reportCoverage(root string) error {
+	doc, err := styles.LoadWithWidgets(filepath.Join(root, "contracts/_meta/_styles.yaml"), filepath.Join(root, "contracts/_meta/_widgets.yaml"))
+	if err != nil {
+		return err
+	}
+	pageWidgets := doc.PageWidgets()
+	names := make([]string, 0, len(pageWidgets))
+	for name := range pageWidgets {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	missing := 0
+	for _, name := range names {
+		if pages.IsRenderable(name) || pages.IsLayoutManaged(name) {
+			continue
+		}
+		missing++
+		fmt.Printf("missing renderer: %s\n", name)
+	}
+	fmt.Printf("page widget renderer coverage: %d/%d\n", len(names)-missing, len(names))
+	if missing > 0 {
+		return fmt.Errorf("%d page widgets have no renderer or layout-managed classification", missing)
+	}
+	return nil
 }
 
 // yamlUnmarshal 保留给 component.go 使用，避免它直接依赖 yaml 包名。

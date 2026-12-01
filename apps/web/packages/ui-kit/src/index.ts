@@ -24,7 +24,7 @@ export { BlockButton, ButtonWidget, IconBlockButton, IconButton, TextButton } fr
 export type { ButtonIntent, ButtonShape, ButtonSize, ButtonWidth } from './generated/button'
 export { TableDefault, TableList, TableTree, TableWidget } from './generated/table'
 export type { TableSize, TableTreeNode, TableView } from './generated/table'
-export { DrawerBottom, DrawerDefault, DrawerLeft, DrawerRight, DrawerWidget, SheetBottom, SheetDefault, SheetLeft, SheetRight, SheetWidget } from './generated/panels'
+export { DrawerBottom, DrawerDefault, DrawerLeft, DrawerRight, DrawerWidget } from './generated/panels'
 export type { PanelSide } from './generated/panels'
 export { cn } from './cn'
 export { toast, useToast, dismissToast } from './toast'

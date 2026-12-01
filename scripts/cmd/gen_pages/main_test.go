@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -151,23 +153,6 @@ func TestRenderWidgetFunctionConsumesDrawerSide(t *testing.T) {
 	}
 }
 
-func TestRenderWidgetFunctionConsumesSheetSide(t *testing.T) {
-	source, err := renderWidgetFunction(pageWidget{
-		ID:      "quick_view",
-		Widget:  "sheet",
-		Variant: "bottom",
-		Props:   map[string]any{"title": "快速查看", "trigger_label": "查看"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{`h(SheetWidget`, `side: "bottom"`, `triggerLabel: "查看"`} {
-		if !strings.Contains(source, want) {
-			t.Errorf("generated sheet is missing %q: %s", want, source)
-		}
-	}
-}
-
 func TestRenderWidgetFunctionRejectsUnknownVariantAxis(t *testing.T) {
 	_, err := renderWidgetFunction(pageWidget{
 		ID:       "save_btn",
@@ -176,5 +161,64 @@ func TestRenderWidgetFunctionRejectsUnknownVariantAxis(t *testing.T) {
 	})
 	if err == nil || !strings.Contains(err.Error(), "variants.tone") {
 		t.Fatalf("unknown variant axis must fail generation, got %v", err)
+	}
+}
+
+func TestPageComponentTextUsesPageCopy(t *testing.T) {
+	source, err := pageComponentSource(pageFile{
+		Page: "not_found",
+		UI: pageUI{
+			Widgets: []pageWidget{
+				{ID: "root", Widget: "page", Variant: "empty"},
+				{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}},
+			},
+			Copy: map[string]string{"title": "页面不存在"},
+		},
+		Layout: []pageLayer{{ID: "default", Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}}}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`copyTexts: Record<string, string>`, `"title": "页面不存在"`, `copyTexts["title"]`} {
+		if !strings.Contains(string(source), want) {
+			t.Errorf("generated text page is missing %q", want)
+		}
+	}
+}
+
+func TestEveryRenderablePageWidgetHasRenderer(t *testing.T) {
+	for name := range pages.Renderable {
+		if name == "page" {
+			continue
+		}
+		source, err := renderWidgetFunction(pageWidget{ID: "sample", Widget: name, Props: map[string]any{}})
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		if strings.TrimSpace(source) == "" {
+			t.Errorf("%s: empty renderer", name)
+		}
+	}
+}
+
+func TestEveryLayoutManagedPageWidgetIsExcluded(t *testing.T) {
+	for name := range pages.LayoutManaged {
+		if pages.IsRenderable(name) {
+			t.Errorf("%s is both renderable and layout-managed", name)
+		}
+	}
+}
+
+func TestEveryPageWidgetIsRenderableOrLayoutManaged(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	doc, err := styles.LoadWithWidgets(filepath.Join(root, "contracts/_meta/_styles.yaml"), filepath.Join(root, "contracts/_meta/_widgets.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range doc.PageWidgets() {
+		if !pages.IsRenderable(name) && !pages.IsLayoutManaged(name) {
+			t.Errorf("page widget %s is neither renderable nor layout-managed", name)
+		}
 	}
 }

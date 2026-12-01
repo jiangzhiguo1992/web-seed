@@ -36,7 +36,6 @@ var uiKitCases = []uiKitCase{
 	{file: "generated/table.ts", prop: "TableView", widget: "table", kind: "variants", axis: "view"},
 	{file: "generated/table.ts", prop: "TableSize", widget: "table", kind: "variants", axis: "size", allowExtraDefault: true},
 	{file: "generated/panels.ts", prop: "PanelSide", widget: "drawer", kind: "variants", axis: "side"},
-	{file: "generated/panels.ts", prop: "PanelSide", widget: "sheet", kind: "variants", axis: "side"},
 	{file: "Progress.vue", prop: "variant", widget: "progress", kind: "variants"},
 	{file: "Chart.vue", prop: "type", widget: "chart", kind: "variants", allowMissingDefault: true},
 	{file: "Chart.vue", prop: "size", widget: "chart", kind: "prop"},

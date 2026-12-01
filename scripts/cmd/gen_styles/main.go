@@ -168,13 +168,13 @@ func localRecipes(m *styles.Model, section string) map[string]any {
 	var source map[string]any
 	switch section {
 	case styles.SectionWidgets:
-		return m.Doc.WidgetRecipes()
+		return m.Doc.PageWidgets()
 	case styles.SectionTexts:
 		source = m.Doc.Typography
 	case styles.SectionControls:
-		source = m.Doc.Commons.Controls
+		source = m.Doc.FieldControls()
 	case styles.SectionRenders:
-		source = m.Doc.Commons.Renders
+		source = m.Doc.FieldRenders()
 	default:
 		return nil
 	}
@@ -281,6 +281,14 @@ func fieldMapping(m *styles.Model) map[string]string {
 		for _, widget := range stringList(node["applies_to"]) {
 			out[widget] = styles.RecipeID(styles.SectionControls, name)
 		}
+	}
+	return out
+}
+
+func renderMapping(m *styles.Model) map[string]string {
+	out := map[string]string{}
+	for name := range localRecipes(m, styles.SectionRenders) {
+		out[name] = styles.RecipeID(styles.SectionRenders, name)
 	}
 	return out
 }
@@ -543,6 +551,7 @@ func baseCSS(defaultScheme string) string {
 func componentCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
 	b.WriteString("@layer components {\n")
+	b.WriteString(focusCSS(m))
 	if textStyles := localRecipes(m, styles.SectionTexts); len(textStyles) > 0 {
 		for _, name := range sortedKeys(textStyles) {
 			if strings.HasPrefix(name, "$") || !sel.textStyle(name) {
@@ -754,6 +763,50 @@ func componentCSS(m *styles.Model, sel *selection) string {
 	return b.String()
 }
 
+// focusCSS 从 a11y.focus 生成一条公共 focus-visible 规则；recipe 只保留例外覆盖。
+func focusCSS(m *styles.Model) string {
+	seen := map[string]bool{}
+	var selectors []string
+	add := func(name string) {
+		selector := ".ui-" + name
+		if seen[selector] {
+			return
+		}
+		seen[selector] = true
+		selectors = append(selectors, selector)
+	}
+	for name, raw := range m.Doc.PageWidgets() {
+		node, _ := asMap(raw)
+		if interactive, _ := node["interactive"].(bool); interactive {
+			add(name)
+		}
+	}
+	for name := range m.Doc.FieldControls() {
+		add(name)
+	}
+	if len(selectors) == 0 {
+		return ""
+	}
+	sort.Strings(selectors)
+	a11y, _ := asMap(m.Doc.A11y)
+	focus, _ := asMap(a11y["focus"])
+	ring, _ := focus["ring"].(string)
+	width, _ := focus["width"].(string)
+	offset, _ := focus["offset"].(string)
+	if ring == "" || width == "" || offset == "" {
+		return ""
+	}
+	return fmt.Sprintf("  :where(%s):focus-visible {\n    outline: %s solid %s;\n    outline-offset: %s;\n  }\n",
+		strings.Join(selectors, ", "), cssToken(width), cssToken(ring), cssToken(offset))
+}
+
+func cssToken(raw string) string {
+	if path, ok := styles.Ref(raw); ok {
+		return "var(" + styles.CSSVar(path) + ")"
+	}
+	return raw
+}
+
 func renderRule(b *strings.Builder, selector string, m *styles.Model, props map[string]any) {
 	if len(props) == 0 {
 		return
@@ -868,9 +921,9 @@ func themeJSON(m *styles.Model, sel *selection) string {
 			"default_theme": m.DefaultTheme,
 			"default_brand": m.DefaultBrand,
 			"generated_by":  "make gen-styles",
-			"source":        "contracts/_meta/_styles.yaml + contracts/_meta/_widgets.yaml 组件条目",
+			"source":        "contracts/_meta/_styles.yaml token 层 + contracts/_meta/_widgets.yaml 组件/字段配方",
 			"reference_layers": map[string]any{
-				"public":           []string{"semantics", "typography", "widgets", "commons"},
+				"public":           []string{"semantics", "typography", "widgets", "fields"},
 				"internal":         []string{"primitives", "brands"},
 				"context":          []string{"themes"},
 				"theme_depends_on": []string{"primitives.color.*", "brands.<slot>.<ramp>"},
@@ -922,11 +975,10 @@ func themeJSON(m *styles.Model, sel *selection) string {
 	payload["themes"] = themes
 	payload["widgets"] = cleanWidgetMap(m.Doc.Widgets)
 	payload["typography"] = cleanRecipeMap(m.Doc.Typography)
-	payload["commons"] = map[string]any{
-		"controls": cleanRecipeMap(m.Doc.Commons.Controls),
-		"renders":  cleanRecipeMap(m.Doc.Commons.Renders),
+	payload["fields"] = map[string]any{
+		"controls": fieldMapping(m),
+		"renders":  renderMapping(m),
 	}
-	payload["field_mapping"] = fieldMapping(m)
 	b, err := json.MarshalIndent(payload, "", "  ")
 	if err != nil {
 		fail(err)
@@ -1060,8 +1112,8 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		fmt.Fprintf(&b, "| `%s` | `%s` | %s |\n", name, prop.CSS, mdEscape(rule))
 	}
 	b.WriteString("\n## 6. 组件配方\n\n")
-	b.WriteString("| group | widget | 交互 | variants | sizes | required states | parts |\n|---|---|---|---|---|---|---|\n")
-	widgets := localRecipes(m, styles.SectionWidgets)
+	b.WriteString("| group | widget | placements | 交互 | variants | sizes | required states | parts |\n|---|---|---|---|---|---|---|---|\n")
+	widgets := m.Doc.WidgetRecipes()
 	groupOf := map[string]string{}
 	for group, items := range m.Doc.WidgetGroups() {
 		for name := range items {
@@ -1069,7 +1121,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		}
 	}
 	for _, name := range sortedKeys(widgets) {
-		if strings.HasPrefix(name, "$") || !sel.widget(name) {
+		if strings.HasPrefix(name, "$") {
 			continue
 		}
 		node, ok := asMap(widgets[name])
@@ -1081,12 +1133,12 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		sizes := mapKeys(node["sizes"])
 		parts := mapKeys(node["parts"])
 		required := stringList(node["required_states"])
-		fmt.Fprintf(&b, "| `%s` | `%s` | %t | %s | %s | %s | %s |\n", groupOf[name], name, interactive, strings.Join(variants, ", "), strings.Join(sizes, ", "), strings.Join(required, ", "), strings.Join(parts, ", "))
+		fmt.Fprintf(&b, "| `%s` | `%s` | %s | %t | %s | %s | %s | %s |\n", groupOf[name], name, strings.Join(styles.Placements(node), ", "), interactive, strings.Join(variants, ", "), strings.Join(sizes, ", "), strings.Join(required, ", "), strings.Join(parts, ", "))
 	}
 	b.WriteString("\n### 6.1 组件内部部件\n\n")
 	b.WriteString("| widget | part | selector |\n|---|---|---|\n")
 	for _, name := range sortedKeys(widgets) {
-		if strings.HasPrefix(name, "$") || !sel.widget(name) {
+		if strings.HasPrefix(name, "$") {
 			continue
 		}
 		node, ok := asMap(widgets[name])
@@ -1111,7 +1163,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 	mapping := fieldMapping(m)
 	for _, widget := range sortedStringKeys(mapping) {
 		control := mapping[widget]
-		if control != "none" && !sel.control(strings.TrimPrefix(control, "commons.controls.")) {
+		if control != "none" && !sel.control(strings.TrimPrefix(control, "widgets.input.")) {
 			continue
 		}
 		fmt.Fprintf(&b, "| `%s` | `%s` |\n", widget, control)

@@ -384,7 +384,6 @@
 | `semantics.color.text.danger` | `color` | `#f87171` | `#7f1d1d` | `#fca5a5` | `#b91c1c` |
 | `semantics.color.text.default` | `color` | `#f1f5f9` | `#020617` | `#ffffff` | `#0f172a` |
 | `semantics.color.text.disabled` | `color` | `#475569` | `#475569` | `#64748b` | `#94a3b8` |
-| `semantics.color.text.info` | `color` | `#38bdf8` | `#0c4a6e` | `#7dd3fc` | `#0369a1` |
 | `semantics.color.text.inverse` | `color` | `#020617` | `#ffffff` | `#020617` | `#ffffff` |
 | `semantics.color.text.link` | `color` | `#60a5fa` | `#1e40af` | `#93c5fd` | `#1e40af` |
 | `semantics.color.text.muted` | `color` | `#94a3b8` | `#1e293b` | `#cbd5e1` | `#475569` |
@@ -631,57 +630,73 @@
 
 ## 6. 组件配方
 
-| group | widget | 交互 | variants | sizes | required states | parts |
-|---|---|---|---|---|---|---|
-| `display` | `accordion` | false | default, separated |  |  |  |
-| `feedback` | `alert` | false | default, error, forbidden, info, success, warning |  |  |  |
-| `navigation` | `anchor` | false | default, horizontal |  |  | item |
-| `display` | `avatar` | false | default | lg, md, sm |  | image |
-| `navigation` | `back_top` | true | circle, default |  |  |  |
-| `display` | `badge` | false | accent, danger, default, info, primary, secondary, success, warning |  |  |  |
-| `navigation` | `breadcrumb` | false | default |  |  | item |
-| `action` | `button` | true | accent, block, danger, default, ghost, icon, link, primary, secondary, support | lg, md, sm, xl | hover, active, focus-visible, disabled, loading |  |
-| `action` | `button_group` | false | attached, default, segmented |  |  |  |
-| `display` | `carousel` | false | default, fade |  |  |  |
-| `display` | `chart` | false | area, bar, default, line, pie | fill, lg, md, screen, sm |  |  |
-| `navigation` | `command_palette` | false | default |  |  | input, item |
-| `display` | `copy` | false | default, muted |  |  |  |
-| `input` | `date_picker` | false | calendar, default, range |  |  | day |
-| `display` | `detail` | false | card, default, stat |  |  |  |
-| `feedback` | `dialog` | false | alert, confirm, default, modal |  |  | footer, header |
-| `layout` | `divider` | false | dashed, default, vertical |  |  |  |
-| `feedback` | `drawer` | false | bottom, default, left, right |  |  |  |
-| `navigation` | `dropdown_menu` | false | default |  |  | item |
-| `feedback` | `empty_state` | false | default, error, forbidden, not_found, success |  |  |  |
-| `input` | `field` | false | default, inline |  |  |  |
-| `input` | `filters` | false | default |  |  |  |
-| `layout` | `flex` | false | between, center, col, column, default, end, row, start, wrap |  |  |  |
-| `input` | `form` | false | default, dialog, inline |  |  |  |
-| `layout` | `grid` | false | default, four, three, two |  |  |  |
-| `feedback` | `hover_card` | false | default |  |  |  |
-| `navigation` | `menu` | true | default, horizontal |  | hover, focus-visible, selected | item, submenu |
-| `navigation` | `navbar` | false | default |  |  |  |
-| `feedback` | `notification` | false | default, error, info, success, warning |  |  |  |
-| `page` | `page` | false |  |  |  |  |
-| `navigation` | `page_header` | false | default |  |  |  |
-| `navigation` | `pagination` | true | default |  | hover, focus-visible, disabled, selected | item |
-| `feedback` | `popover` | false | confirm, default |  |  |  |
-| `feedback` | `progress` | false | danger, default, success |  |  |  |
-| `layout` | `section` | false | aside, card, default, footer, header, toolbar |  |  |  |
-| `feedback` | `sheet` | false | bottom, default, left, right |  |  |  |
-| `navigation` | `sidebar` | false | default |  |  |  |
-| `feedback` | `skeleton` | false | button, default, detail, table |  |  |  |
-| `feedback` | `spinner` | false | default | lg, md, sm |  |  |
-| `layout` | `splitter` | false | default, vertical |  |  |  |
-| `navigation` | `steps` | false | default, dot, vertical |  |  | item |
-| `input` | `switch` | true | default |  |  |  |
-| `display` | `table` | true | compact, default, list, tree |  | hover, focus-visible | cell, header, row |
-| `navigation` | `tabs` | true | default, pills |  |  | trigger |
-| `display` | `timeline` | false | alternate, default |  |  |  |
-| `feedback` | `toast` | false | default, error, info, success, warning |  |  |  |
-| `action` | `toggle` | true | default, outline |  |  |  |
-| `action` | `toggle_group` | false | default, segmented |  |  |  |
-| `feedback` | `tooltip` | false | default |  |  |  |
+| group | widget | placements | 交互 | variants | sizes | required states | parts |
+|---|---|---|---|---|---|---|---|
+| `display` | `accordion` | page | false | default, separated |  |  |  |
+| `feedback` | `alert` | page | false | default, error, forbidden, info, success, warning |  |  |  |
+| `navigation` | `anchor` | page | false | default, horizontal |  |  | item |
+| `display` | `avatar` | page | false | default | lg, md, sm |  | image |
+| `navigation` | `back_top` | page | true | circle, default |  |  |  |
+| `display` | `badge` | page, field_render | false | accent, danger, default, info, primary, secondary, success, warning |  |  |  |
+| `display` | `boolean` | field_render | false |  |  |  |  |
+| `navigation` | `breadcrumb` | page | false | default |  |  | item |
+| `action` | `button` | page | true | accent, block, danger, default, ghost, icon, link, primary, secondary, support | lg, md, sm, xl | hover, active, focus-visible, disabled, loading |  |
+| `action` | `button_group` | page | false | attached, default, segmented |  |  |  |
+| `display` | `carousel` | page | false | default, fade |  |  |  |
+| `display` | `chart` | page | false | area, bar, default, line, pie | fill, lg, md, screen, sm |  |  |
+| `input` | `checkbox` | field_control | false |  |  | hover, focus-visible, disabled, checked |  |
+| `display` | `code` | field_render | false |  |  |  |  |
+| `input` | `color` | field_control | false |  |  | hover, focus-visible, disabled, invalid | panel |
+| `input` | `combobox` | field_control | false |  |  | hover, focus-visible, disabled, invalid | listbox |
+| `navigation` | `command_palette` | page | false | default |  |  | input, item |
+| `display` | `date` | field_render | false |  |  |  |  |
+| `input` | `date_picker` | page | false | calendar, default, range |  |  | day |
+| `display` | `detail` | page | false | card, default, stat |  |  |  |
+| `feedback` | `dialog` | page | false | alert, confirm, default, modal |  |  | footer, header |
+| `layout` | `divider` | page | false | dashed, default, vertical |  |  |  |
+| `feedback` | `drawer` | page | false | bottom, default, left, right |  |  |  |
+| `navigation` | `dropdown_menu` | page | false | default |  |  | item |
+| `feedback` | `empty_state` | page | false | default, error, forbidden, not_found, success |  |  |  |
+| `input` | `field` | page | false | default, inline |  |  |  |
+| `input` | `filters` | page | false | default |  |  |  |
+| `layout` | `flex` | page | false | between, center, col, column, default, end, row, start, wrap |  |  |  |
+| `input` | `form` | page | false | default, dialog, inline |  |  |  |
+| `layout` | `grid` | page | false | default, four, three, two |  |  |  |
+| `display` | `heading` | field_render | false |  |  |  |  |
+| `feedback` | `hover_card` | page | false | default |  |  |  |
+| `display` | `image` | field_render | false |  |  |  |  |
+| `input` | `input` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
+| `display` | `link` | field_render | false |  |  |  |  |
+| `navigation` | `menu` | page | true | default, horizontal |  | hover, focus-visible, selected | item, submenu |
+| `navigation` | `navbar` | page | false | default |  |  |  |
+| `input` | `otp` | field_control | false |  |  | hover, focus-visible, disabled, invalid | digit |
+| `page` | `page` | page | false |  |  |  |  |
+| `navigation` | `page_header` | page | false | default |  |  |  |
+| `navigation` | `pagination` | page | true | default |  | hover, focus-visible, disabled, selected | item |
+| `feedback` | `popover` | page | false | confirm, default |  |  |  |
+| `feedback` | `progress` | page | false | danger, default, success |  |  |  |
+| `input` | `radio` | field_control | false |  |  | hover, focus-visible, disabled, checked |  |
+| `input` | `rate` | field_control | false |  |  | hover, focus-visible, disabled, selected |  |
+| `display` | `relative_time` | field_render | false |  |  |  |  |
+| `layout` | `section` | page | false | aside, card, default, footer, header, toolbar |  |  |  |
+| `input` | `select` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
+| `navigation` | `sidebar` | page | false | default |  |  |  |
+| `feedback` | `skeleton` | page | false | button, default, detail, table |  |  |  |
+| `input` | `slider` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
+| `feedback` | `spinner` | page | false | default | lg, md, sm |  |  |
+| `layout` | `splitter` | page | false | default, vertical |  |  |  |
+| `navigation` | `steps` | page | false | default, dot, vertical |  |  | item |
+| `input` | `switch` | page, field_control | true | default |  | hover, focus-visible, disabled, checked |  |
+| `display` | `table` | page | true | compact, default, list, tree |  | hover, focus-visible | cell, header, row |
+| `navigation` | `tabs` | page | true | default, pills |  |  | trigger |
+| `display` | `text` | page, field_render | false | body, body_muted, default |  |  |  |
+| `input` | `textarea` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
+| `display` | `timeline` | page | false | alternate, default |  |  |  |
+| `feedback` | `toast` | page | false | default, error, info, success, warning |  |  |  |
+| `action` | `toggle` | page | true | default, outline |  |  |  |
+| `feedback` | `tooltip` | page | false | default |  |  |  |
+| `input` | `transfer` | field_control | false |  |  | hover, focus-visible, disabled |  |
+| `input` | `upload` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
 
 ### 6.1 组件内部部件
 
@@ -690,6 +705,8 @@
 | `anchor` | `item` | `a` |
 | `avatar` | `image` | `[data-part="image"]` |
 | `breadcrumb` | `item` | `[data-part="item"]` |
+| `color` | `panel` | `[data-color-panel]` |
+| `combobox` | `listbox` | `[role=listbox]` |
 | `command_palette` | `input` | `[data-part="input"]` |
 | `command_palette` | `item` | `[data-part="item"]` |
 | `date_picker` | `day` | `[data-part="day"]` |
@@ -698,6 +715,7 @@
 | `dropdown_menu` | `item` | `[data-part="item"]` |
 | `menu` | `item` | `[role=menuitem]` |
 | `menu` | `submenu` | `[role=group] [role=menuitem]` |
+| `otp` | `digit` | `input` |
 | `pagination` | `item` | `a, button` |
 | `steps` | `item` | `li` |
 | `table` | `cell` | `[data-part="cell"]` |
@@ -709,35 +727,36 @@
 
 | `ui.fields[].widget` | control |
 |---|---|
-| `autocomplete` | `commons.controls.combobox` |
-| `cascader` | `commons.controls.select` |
-| `checkbox` | `commons.controls.checkbox` |
-| `checkbox-group` | `commons.controls.checkbox` |
-| `color` | `commons.controls.color` |
-| `combobox` | `commons.controls.combobox` |
-| `date` | `commons.controls.input` |
-| `datetime-local` | `commons.controls.input` |
-| `email` | `commons.controls.input` |
+| `autocomplete` | `widgets.input.combobox` |
+| `cascader` | `widgets.input.select` |
+| `checkbox` | `widgets.input.checkbox` |
+| `checkbox-group` | `widgets.input.checkbox` |
+| `color` | `widgets.input.color` |
+| `combobox` | `widgets.input.combobox` |
+| `date` | `widgets.input.input` |
+| `datetime-local` | `widgets.input.input` |
+| `email` | `widgets.input.input` |
 | `hidden` | `none` |
-| `integer` | `commons.controls.input` |
-| `number` | `commons.controls.input` |
-| `otp` | `commons.controls.otp` |
-| `password` | `commons.controls.input` |
-| `radio` | `commons.controls.radio` |
-| `radio-group` | `commons.controls.radio` |
-| `rate` | `commons.controls.rate` |
-| `search` | `commons.controls.input` |
-| `select` | `commons.controls.select` |
-| `slider` | `commons.controls.slider` |
-| `string` | `commons.controls.input` |
-| `tel` | `commons.controls.input` |
-| `text` | `commons.controls.input` |
-| `textarea` | `commons.controls.textarea` |
-| `time` | `commons.controls.input` |
-| `transfer` | `commons.controls.transfer` |
-| `tree-select` | `commons.controls.select` |
-| `upload` | `commons.controls.upload` |
-| `url` | `commons.controls.input` |
+| `integer` | `widgets.input.input` |
+| `number` | `widgets.input.input` |
+| `otp` | `widgets.input.otp` |
+| `password` | `widgets.input.input` |
+| `radio` | `widgets.input.radio` |
+| `radio-group` | `widgets.input.radio` |
+| `rate` | `widgets.input.rate` |
+| `search` | `widgets.input.input` |
+| `select` | `widgets.input.select` |
+| `slider` | `widgets.input.slider` |
+| `string` | `widgets.input.input` |
+| `switch` | `widgets.input.switch` |
+| `tel` | `widgets.input.input` |
+| `text` | `widgets.input.input` |
+| `textarea` | `widgets.input.textarea` |
+| `time` | `widgets.input.input` |
+| `transfer` | `widgets.input.transfer` |
+| `tree-select` | `widgets.input.select` |
+| `upload` | `widgets.input.upload` |
+| `url` | `widgets.input.input` |
 
 ## 8. 字段渲染
 

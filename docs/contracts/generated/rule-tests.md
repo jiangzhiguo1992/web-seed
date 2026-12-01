@@ -11,7 +11,7 @@
 | meta.styles | style-vocabularies | style-vocabularies | 4 | 0 |
 | meta.styles | style-ref | style-ref | 5 | 0 |
 | meta.styles | style-theme | style-theme | 3 | 0 |
-| meta.styles | style-recipe | style-recipe | 3 | 0 |
+| meta.styles | style-recipe | style-recipe | 4 | 0 |
 | meta.styles | style-variant | style-variant | 3 | 0 |
 | meta.styles | style-part | style-part | 1 | 0 |
 | meta.styles | style-coverage | style-coverage | 3 | 0 |
@@ -208,6 +208,7 @@
 | feature.pages | page-structure | page-structure | 0 | 1 |
 | feature.pages | page-variant | page-variant | 3 | 1 |
 | feature.pages | page-widget-registry | page-widget-registry | 2 | 1 |
+| feature.pages | page-renderer | page-renderer | 1 | 1 |
 | feature.pages | page-widget-shape | page-widget-shape | 2 | 1 |
 | feature.pages | page-widget-binding | page-widget-binding | 0 | 1 |
 | feature.pages | page-action-flow | page-action-flow | 0 | 1 |
@@ -223,7 +224,6 @@
 | feature.pages | page-commands | page-commands | 3 | 1 |
 | feature.pages | page-tabs | page-tabs | 3 | 1 |
 | feature.pages | page-steps | page-steps | 2 | 1 |
-| feature.pages | page-toggle-group | page-toggle-group | 1 | 1 |
 | feature.pages | page-menu | page-menu, page-widget-shape | 3 | 1 |
 | feature.routes | route-structure | route-structure | 2 | 0 |
 | feature.routes | route-redirect | route-redirect | 1 | 0 |

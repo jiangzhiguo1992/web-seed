@@ -49,11 +49,6 @@ test('generated structural widgets render the contract shape', async ({ page }) 
     ['drawer-right', '.ui-drawer--right'],
     ['drawer-bottom', '.ui-drawer--bottom'],
     ['drawer-widget', '.ui-drawer--left'],
-    ['sheet-default', '.ui-sheet--right'],
-    ['sheet-left', '.ui-sheet--left'],
-    ['sheet-right', '.ui-sheet--right'],
-    ['sheet-bottom', '.ui-sheet--bottom'],
-    ['sheet-widget', '.ui-sheet--bottom'],
   ] as const
   for (const [id, panelClass] of panelCases) {
     await page.getByTestId(id).getByRole('button').click()

@@ -138,8 +138,12 @@ func loadClassVocabulary(root string) (*classVocabulary, error) {
 		renders:  map[string]bool{},
 		texts:    map[string]bool{},
 	}
+	pageWidgets := doc.PageWidgets()
 	for _, group := range doc.WidgetGroups() {
 		for name, raw := range group {
+			if pageWidgets[name] == nil {
+				continue
+			}
 			node, _ := raw.(map[string]any)
 			// default 变体始终作为显式默认标记允许，即使没有额外 CSS。
 			allowed := map[string]bool{"default": true}
@@ -171,12 +175,12 @@ func loadClassVocabulary(root string) (*classVocabulary, error) {
 			vocab.widgets[name] = allowed
 		}
 	}
-	for name := range doc.Commons.Controls {
+	for name := range doc.FieldControls() {
 		if !strings.HasPrefix(name, "$") {
 			vocab.controls[name] = true
 		}
 	}
-	for name := range doc.Commons.Renders {
+	for name := range doc.FieldRenders() {
 		if !strings.HasPrefix(name, "$") {
 			vocab.renders[name] = true
 		}
@@ -495,20 +499,20 @@ func (v *classVocabulary) violation(token string) (string, bool) {
 	}
 	if name, ok := strings.CutPrefix(rest, "render-"); ok {
 		if !v.renders[name] {
-			return fmt.Sprintf("render class %q is not declared in commons.renders", token), true
+			return fmt.Sprintf("render class %q is not declared in _widgets.display field renders", token), true
 		}
 		return "", false
 	}
 	base, suffix, hasSuffix := strings.Cut(rest, "--")
-	if allowed, ok := v.widgets[base]; ok {
-		if hasSuffix && !allowed[suffix] {
-			return fmt.Sprintf("class %q uses a variant/size not declared for widget %q", token, base), true
-		}
-		return "", false
-	}
 	if v.controls[base] {
 		if hasSuffix {
 			return fmt.Sprintf("control class %q must not carry a variant/size suffix", token), true
+		}
+		return "", false
+	}
+	if allowed, ok := v.widgets[base]; ok {
+		if hasSuffix && !allowed[suffix] {
+			return fmt.Sprintf("class %q uses a variant/size not declared for widget %q", token, base), true
 		}
 		return "", false
 	}

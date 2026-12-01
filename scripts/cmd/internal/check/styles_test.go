@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 	"gopkg.in/yaml.v3"
 )
 
@@ -61,63 +62,55 @@ func mutateWidgets(t *testing.T, root, old, new string) {
 }
 
 func TestStyleRegistryCoversCommonControls(t *testing.T) {
-	b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts/_meta/_styles.yaml"))
+	root := filepath.Join("..", "..", "..", "..")
+	doc, err := styles.LoadWithWidgets(filepath.Join(root, "contracts/_meta/_styles.yaml"), filepath.Join(root, "contracts/_meta/_widgets.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var doc struct {
-		Semantics struct {
-			Typography map[string]any `yaml:"typography"`
-		} `yaml:"semantics"`
-		Commons struct {
-			Controls map[string]any `yaml:"controls"`
-			Renders  map[string]any `yaml:"renders"`
-		} `yaml:"commons"`
-	}
-	if err := yaml.Unmarshal(b, &doc); err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range []string{"input", "textarea", "select", "combobox", "color", "otp", "checkbox", "radio", "slider", "rate", "transfer", "upload"} {
-		if _, ok := doc.Commons.Controls[name]; !ok {
-			t.Errorf("commons.controls.%s is missing", name)
+	controls := doc.FieldControls()
+	for _, name := range []string{"input", "textarea", "select", "combobox", "color", "otp", "checkbox", "radio", "slider", "rate", "transfer", "upload", "switch"} {
+		if _, ok := controls[name]; !ok {
+			t.Errorf("_widgets.input.%s is missing", name)
 		}
 	}
 	applies := map[string]string{}
-	for _, name := range []string{"input", "textarea", "select", "combobox", "color", "otp", "checkbox", "radio", "slider", "rate", "transfer", "upload"} {
-		node, ok := doc.Commons.Controls[name].(map[string]any)
+	for name, raw := range controls {
+		node, ok := raw.(map[string]any)
 		if !ok {
-			t.Fatalf("commons.controls.%s is not a mapping", name)
+			t.Fatalf("_widgets.input.%s is not a mapping", name)
 		}
 		for _, item := range node["applies_to"].([]any) {
-			applies[item.(string)] = "commons.controls." + name
+			applies[item.(string)] = "widgets.input." + name
 		}
 	}
 	want := map[string]string{
-		"cascader":       "commons.controls.select",
-		"tree-select":    "commons.controls.select",
-		"combobox":       "commons.controls.combobox",
-		"autocomplete":   "commons.controls.combobox",
-		"color":          "commons.controls.color",
-		"otp":            "commons.controls.otp",
-		"checkbox-group": "commons.controls.checkbox",
-		"radio-group":    "commons.controls.radio",
-		"slider":         "commons.controls.slider",
-		"rate":           "commons.controls.rate",
-		"transfer":       "commons.controls.transfer",
-		"upload":         "commons.controls.upload",
+		"cascader":       "widgets.input.select",
+		"tree-select":    "widgets.input.select",
+		"combobox":       "widgets.input.combobox",
+		"autocomplete":   "widgets.input.combobox",
+		"color":          "widgets.input.color",
+		"otp":            "widgets.input.otp",
+		"checkbox-group": "widgets.input.checkbox",
+		"radio-group":    "widgets.input.radio",
+		"slider":         "widgets.input.slider",
+		"rate":           "widgets.input.rate",
+		"transfer":       "widgets.input.transfer",
+		"switch":         "widgets.input.switch",
+		"upload":         "widgets.input.upload",
 	}
 	for widget, control := range want {
 		if applies[widget] != control {
 			t.Errorf("control applies_to[%s] = %q, want %q", widget, applies[widget], control)
 		}
 	}
+	renders := doc.FieldRenders()
 	for _, name := range []string{"text", "badge", "code", "heading", "relative_time", "link", "date", "boolean", "image"} {
-		if _, ok := doc.Commons.Renders[name]; !ok {
-			t.Errorf("commons.renders.%s is missing", name)
+		if _, ok := renders[name]; !ok {
+			t.Errorf("_widgets.display.%s render is missing", name)
 		}
 	}
 	for _, name := range []string{"display", "heading-1", "body", "body-sm", "label", "caption", "code", "button"} {
-		if _, ok := doc.Semantics.Typography[name]; !ok {
+		if _, ok := doc.Typography[name]; !ok {
 			t.Errorf("semantics.typography.%s is missing", name)
 		}
 	}
@@ -127,19 +120,26 @@ func TestStyleRecipesOnlyReferenceInternalLayers(t *testing.T) {
 	if styleInternalRef("themes.light") {
 		t.Fatal("themes must not be a recipe reference layer")
 	}
-	b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts/_meta/_styles.yaml"))
+	root := filepath.Join("..", "..", "..", "..", "contracts/_meta")
+	wb, err := os.ReadFile(filepath.Join(root, "_widgets.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var doc struct {
-		Widgets map[string]any `yaml:"widgets"`
-		Commons struct {
-			Controls map[string]any `yaml:"controls"`
-			Renders  map[string]any `yaml:"renders"`
-		} `yaml:"commons"`
+	var widgetsDoc map[string]any
+	if err := yaml.Unmarshal(wb, &widgetsDoc); err != nil {
+		t.Fatal(err)
+	}
+	delete(widgetsDoc, "id")
+	delete(widgetsDoc, "styles")
+	delete(widgetsDoc, "summary")
+	sb, err := os.ReadFile(filepath.Join(root, "_styles.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var styleDoc struct {
 		A11y map[string]any `yaml:"a11y"`
 	}
-	if err := yaml.Unmarshal(b, &doc); err != nil {
+	if err := yaml.Unmarshal(sb, &styleDoc); err != nil {
 		t.Fatal(err)
 	}
 	refRe := regexp.MustCompile(`^\{([a-z0-9_.-]+)\}$`)
@@ -165,9 +165,8 @@ func TestStyleRecipesOnlyReferenceInternalLayers(t *testing.T) {
 		}
 	}
 	for section, node := range map[string]any{
-		"widgets": doc.Widgets,
-		"commons": doc.Commons,
-		"a11y":    doc.A11y,
+		"widgets": widgetsDoc,
+		"a11y":    styleDoc.A11y,
 	} {
 		walk(section, node)
 	}
@@ -382,8 +381,8 @@ func TestWidgetVariantEffectMustBeKnown(t *testing.T) {
 }
 
 func TestCheckStylesFieldControlCoverage(t *testing.T) {
-	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, "      applies_to: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n", "      applies_to: [ string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n")
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root, "    applies_to: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n", "    applies_to: [ string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, `"text" has no control mapping`) {
 		t.Fatalf("missing field control not reported:\n%s", errs)
@@ -391,8 +390,8 @@ func TestCheckStylesFieldControlCoverage(t *testing.T) {
 }
 
 func TestCheckStylesFieldRenderCoverage(t *testing.T) {
-	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, "\n    badge:\n      $description: \"状态徽标。\"", "\n    badgex:\n      $description: \"状态徽标。\"")
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root, "  badge:\n    $description: \"状态徽标；独立展示组件。\"", "  badgex:\n    $description: \"状态徽标；独立展示组件。\"")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-coverage]") || !strings.Contains(errs, `"badge"`) {
 		t.Fatalf("missing field render not reported:\n%s", errs)
@@ -410,7 +409,7 @@ func TestCheckStylesPartSelector(t *testing.T) {
 
 func TestCheckStylesRequiredStateCoverage(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, "  table:\n    $description: \"数据表格。\"\n    interactive: true\n    required_states:\n    - hover\n    - focus-visible\n", "  table:\n    $description: \"数据表格。\"\n    interactive: true\n")
+	mutateWidgets(t, root, "  table:\n    $description: \"数据表格。\"\n    placements: [page]\n    interactive: true\n    required_states:\n    - hover\n    - focus-visible\n", "  table:\n    $description: \"数据表格。\"\n    placements: [page]\n    interactive: true\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "required state") {
 		t.Fatalf("required state not reported:\n%s", errs)
@@ -443,12 +442,17 @@ func TestStyleRoleUsageReportsUnusedValue(t *testing.T) {
 }
 
 func TestControlRequiresAppliesTo(t *testing.T) {
-	root, body := styleTestRoot(t)
-	old := "      applies_to: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n"
-	if strings.Count(body, old) != 1 {
-		t.Fatalf("control applies_to fixture appears %d times, want 1", strings.Count(body, old))
+	root, _ := styleTestRoot(t)
+	path := filepath.Join(root, "contracts/_meta/_widgets.yaml")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
 	}
-	writeCapFile(t, root, "contracts/_meta/_styles.yaml", strings.Replace(body, old, "", 1))
+	old := "    applies_to: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search ]\n"
+	if strings.Count(string(b), old) != 1 {
+		t.Fatalf("control applies_to fixture appears %d times, want 1", strings.Count(string(b), old))
+	}
+	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", strings.Replace(string(b), old, "", 1))
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "missing applies_to") {
 		t.Fatalf("missing applies_to not reported:\n%s", errs)
@@ -467,9 +471,9 @@ func TestStyleWidgetsRejectExtraGroup(t *testing.T) {
 func TestCheckStylesNonDefaultThemeMustCoverAllRoles(t *testing.T) {
 	root, body := styleTestRoot(t)
 	mutateStyles(t, root, body,
-		"      semantics.color.text.info: \"{primitives.color.sky.400}\"\n", "")
+		"      semantics.color.text.muted: \"{primitives.color.neutral.400}\"\n", "")
 	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-theme]") || !strings.Contains(errs, "missing semantics.color.text.info") {
+	if !strings.Contains(errs, "[style-theme]") || !strings.Contains(errs, "missing semantics.color.text.muted") {
 		t.Fatalf("theme coverage gap not reported:\n%s", errs)
 	}
 }
@@ -573,5 +577,73 @@ func TestCheckStylesVocabularyValueVarsResolve(t *testing.T) {
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "unknown CSS variable") {
 		t.Fatalf("unknown vocabulary value variable not reported:\n%s", errs)
+	}
+}
+
+func TestFieldRecipeCannotBePlacedAsPageWidget(t *testing.T) {
+	c := &Checker{}
+	c.checkWidgetVariantSelection("p.ui.widgets.x", pageWidgetInfo{ID: "x", Widget: "input"}, widgetSpec{FieldControl: true})
+	if len(c.errs) == 0 || !strings.Contains(strings.Join(c.errs, "\n"), "not page-placeable") {
+		t.Fatalf("field recipe placement not rejected: %v", c.errs)
+	}
+}
+
+func TestRecipeFocusCannotRepeatGlobalRing(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root,
+		"    focus:\n      $description: \"input 控件的焦点态。\"\n      border-color: \"{semantics.color.border.focus}\"\n",
+		"    focus:\n      $description: \"input 控件的焦点态。\"\n      border-color: \"{semantics.color.border.focus}\"\n      outline-color: \"{semantics.color.focus.ring}\"\n")
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "focus ring is generated from a11y.focus") {
+		t.Fatalf("duplicated focus ring not reported:\n%s", errs)
+	}
+}
+
+func TestFocusBlocksOnlyDeclareOverrides(t *testing.T) {
+	root := filepath.Join("..", "..", "..", "..")
+	doc, err := styles.LoadWithWidgets(filepath.Join(root, "contracts/_meta/_styles.yaml"), filepath.Join(root, "contracts/_meta/_widgets.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for group, items := range doc.WidgetGroups() {
+		for name, raw := range items {
+			node, _ := raw.(map[string]any)
+			focus, ok := node["focus"].(map[string]any)
+			if !ok {
+				continue
+			}
+			count++
+			for key := range focus {
+				if key != "$description" && key != "border-color" {
+					t.Errorf("%s.%s.focus.%s must be a global override, not a duplicated ring", group, name, key)
+				}
+			}
+		}
+	}
+	if count != 4 {
+		t.Fatalf("focus blocks = %d, want 4 border-only overrides", count)
+	}
+}
+
+func TestPageOnlyControlsAreNotFieldControls(t *testing.T) {
+	root := filepath.Join("..", "..", "..", "..")
+	doc, err := styles.LoadWithWidgets(filepath.Join(root, "contracts/_meta/_styles.yaml"), filepath.Join(root, "contracts/_meta/_widgets.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	recipes := doc.WidgetRecipes()
+	for _, name := range []string{"toggle", "date_picker"} {
+		node, ok := recipes[name].(map[string]any)
+		if !ok {
+			t.Fatalf("_widgets.%s is not a mapping", name)
+		}
+		if styles.HasPlacement(node, "field_control") {
+			t.Errorf("_widgets.%s must stay page-only", name)
+		}
+	}
+	node, ok := recipes["switch"].(map[string]any)
+	if !ok || !styles.HasPlacement(node, "field_control") {
+		t.Error("_widgets.switch must be a field control")
 	}
 }

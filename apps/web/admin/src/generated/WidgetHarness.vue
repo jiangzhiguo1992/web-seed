@@ -14,11 +14,6 @@ import {
   FlexWidget,
   IconBlockButton,
   IconButton,
-  SheetBottom,
-  SheetDefault,
-  SheetLeft,
-  SheetRight,
-  SheetWidget,
   TableDefault,
   TableList,
   TableTree,
@@ -55,10 +50,5 @@ const rows: TableTreeNode[] = [{ id: '1', name: 'root', children: [{ id: '2', na
     <div data-testid="drawer-right"><DrawerRight title="抽屉" trigger-label="生成抽屉">抽屉</DrawerRight></div>
     <div data-testid="drawer-bottom"><DrawerBottom title="抽屉" trigger-label="生成抽屉">抽屉</DrawerBottom></div>
     <div data-testid="drawer-widget"><DrawerWidget side="left" title="抽屉" trigger-label="生成抽屉">抽屉</DrawerWidget></div>
-    <div data-testid="sheet-default"><SheetDefault title="面板" trigger-label="生成面板">面板</SheetDefault></div>
-    <div data-testid="sheet-left"><SheetLeft title="面板" trigger-label="生成面板">面板</SheetLeft></div>
-    <div data-testid="sheet-right"><SheetRight title="面板" trigger-label="生成面板">面板</SheetRight></div>
-    <div data-testid="sheet-bottom"><SheetBottom title="面板" trigger-label="生成面板">面板</SheetBottom></div>
-    <div data-testid="sheet-widget"><SheetWidget side="bottom" title="面板" trigger-label="生成面板">面板</SheetWidget></div>
   </div>
 </template>

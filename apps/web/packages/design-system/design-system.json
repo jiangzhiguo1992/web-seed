@@ -1776,7 +1776,7 @@
         "semantics",
         "typography",
         "widgets",
-        "commons"
+        "fields"
       ],
       "theme_depends_on": [
         "primitives.color.*",
@@ -1784,877 +1784,52 @@
       ]
     },
     "resolution": "semantics roles resolve against $internal.primitives, $internal.brands, themes.\u003cname\u003e.semantics_overrides and themes.\u003cname\u003e.brand_stops; brand on/on-hover/on-active are always auto-derived from the selected solid/hover/active stop; the default theme uses semantics.color as its baseline; themes are contexts, not value layers",
-    "source": "contracts/_meta/_styles.yaml + contracts/_meta/_widgets.yaml 组件条目"
+    "source": "contracts/_meta/_styles.yaml token 层 + contracts/_meta/_widgets.yaml 组件/字段配方"
   },
-  "commons": {
+  "fields": {
     "controls": {
-      "checkbox": {
-        "$description": "复选框。",
-        "applies_to": [
-          "checkbox",
-          "checkbox-group"
-        ],
-        "base": {
-          "$description": "checkbox 控件的基础属性；focus/disabled/states 在其上覆盖。",
-          "accent-color": "{semantics.color.action.primary.bg}",
-          "background": "{semantics.color.surface.default}",
-          "border-color": "{semantics.color.border.default}",
-          "border-style": "{primitives.border.style.solid}",
-          "border-width": "{primitives.border.width.1}",
-          "cursor": "pointer",
-          "display": "inline-block",
-          "foreground": "{semantics.color.text.on-solid}",
-          "height": "{primitives.size.control.xs}",
-          "radius": "{primitives.radius.xs}",
-          "transition-duration": "{primitives.motion.duration.fast}",
-          "transition-timing-function": "{primitives.motion.easing.standard}",
-          "width": "{primitives.size.control.xs}"
-        },
-        "disabled": {
-          "$description": "checkbox 控件的禁用态。",
-          "background": "{semantics.color.surface.disabled}",
-          "border-color": "{semantics.color.border.subtle}",
-          "cursor": "not-allowed",
-          "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "$description": "checkbox 控件的焦点态。",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
-        "required_states": [
-          "hover",
-          "focus-visible",
-          "disabled",
-          "checked"
-        ],
-        "states": {
-          "$description": "checkbox 控件的交互状态。",
-          "checked": {
-            "$description": "checkbox 控件的 checked 态。",
-            "background": "{semantics.color.action.primary.bg}",
-            "border-color": "{semantics.color.action.primary.border}",
-            "foreground": "{semantics.color.action.primary.fg}"
-          },
-          "hover": {
-            "$description": "checkbox 控件的 hover 态。",
-            "border-color": "{semantics.color.border.strong}"
-          },
-          "indeterminate": {
-            "$description": "checkbox 控件的 indeterminate 态。",
-            "background": "{semantics.color.action.primary.bg}",
-            "border-color": "{semantics.color.action.primary.border}",
-            "foreground": "{semantics.color.action.primary.fg}"
-          }
-        }
-      },
-      "color": {
-        "$description": "颜色选择器；以单个色块表达当前颜色。",
-        "applies_to": [
-          "color"
-        ],
-        "base": {
-          "$description": "color 控件的基础属性；focus/disabled/states 在其上覆盖。",
-          "background": "{semantics.color.surface.default}",
-          "border-color": "{semantics.color.border.default}",
-          "border-style": "{primitives.border.style.solid}",
-          "border-width": "{primitives.border.width.1}",
-          "cursor": "pointer",
-          "display": "inline-block",
-          "height": "{primitives.size.control.md}",
-          "padding-x": "{primitives.space.0}",
-          "padding-y": "{primitives.space.0}",
-          "radius": "{primitives.radius.sm}",
-          "width": "{primitives.size.control.md}"
-        },
-        "disabled": {
-          "$description": "color 控件的禁用态。",
-          "background": "{semantics.color.surface.disabled}",
-          "cursor": "not-allowed",
-          "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "$description": "color 控件的焦点态。",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
-        "parts": {
-          "panel": {
-            "$description": "取色面板；由实现渲染在锚点附近。",
-            "base": {
-              "background": "{semantics.color.surface.overlay}",
-              "border-color": "{semantics.color.border.default}",
-              "border-style": "{primitives.border.style.solid}",
-              "border-width": "{primitives.border.width.1}",
-              "foreground": "{semantics.color.text.default}",
-              "padding-x": "{primitives.space.2}",
-              "padding-y": "{primitives.space.2}",
-              "radius": "{primitives.radius.xl}",
-              "shadow": "{primitives.shadow.lg}",
-              "z-index": "{primitives.z.popover}"
-            },
-            "selector": "[data-color-panel]"
-          }
-        },
-        "required_states": [
-          "hover",
-          "focus-visible",
-          "disabled",
-          "invalid"
-        ],
-        "states": {
-          "$description": "color 控件的交互状态。",
-          "hover": {
-            "$description": "color 控件的 hover 态。",
-            "border-color": "{semantics.color.border.strong}"
-          },
-          "invalid": {
-            "$description": "color 控件的 invalid 态。",
-            "border-color": "{semantics.color.border.danger}"
-          }
-        }
-      },
-      "combobox": {
-        "$description": "可搜索下拉/自动完成；输入框与弹出选项共用一个控件外观。",
-        "applies_to": [
-          "combobox",
-          "autocomplete"
-        ],
-        "base": {
-          "$description": "combobox 控件的基础属性；focus/disabled/states 在其上覆盖。",
-          "background": "{semantics.color.surface.default}",
-          "border-color": "{semantics.color.border.default}",
-          "border-style": "{primitives.border.style.solid}",
-          "border-width": "{primitives.border.width.1}",
-          "cursor": "text",
-          "display": "block",
-          "font-family": "{primitives.font.family.sans}",
-          "font-size": "{primitives.font.size.sm}",
-          "foreground": "{semantics.color.text.default}",
-          "line-height": "{primitives.font.leading.normal}",
-          "min-height": "{primitives.size.control.md}",
-          "padding-x": "{primitives.space.3}",
-          "padding-y": "{primitives.space.2}",
-          "radius": "{primitives.radius.lg}",
-          "transition-duration": "{primitives.motion.duration.fast}",
-          "transition-timing-function": "{primitives.motion.easing.standard}",
-          "width": "{primitives.size.full}"
-        },
-        "disabled": {
-          "$description": "combobox 控件的禁用态。",
-          "background": "{semantics.color.surface.disabled}",
-          "border-color": "{semantics.color.border.subtle}",
-          "cursor": "not-allowed",
-          "foreground": "{semantics.color.text.disabled}",
-          "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "$description": "combobox 控件的焦点态。",
-          "border-color": "{semantics.color.border.focus}",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
-        "parts": {
-          "listbox": {
-            "$description": "选项弹层；由实现渲染在锚点附近。",
-            "base": {
-              "background": "{semantics.color.surface.overlay}",
-              "border-color": "{semantics.color.border.default}",
-              "border-style": "{primitives.border.style.solid}",
-              "border-width": "{primitives.border.width.1}",
-              "foreground": "{semantics.color.text.default}",
-              "max-height": "{primitives.size.select.max-height}",
-              "overflow-y": "auto",
-              "padding-x": "{primitives.space.1}",
-              "padding-y": "{primitives.space.1}",
-              "radius": "{primitives.radius.xl}",
-              "shadow": "{primitives.shadow.lg}",
-              "z-index": "{primitives.z.popover}"
-            },
-            "selector": "[role=listbox]"
-          }
-        },
-        "required_states": [
-          "hover",
-          "focus-visible",
-          "disabled",
-          "invalid"
-        ],
-        "states": {
-          "$description": "combobox 控件的交互状态。",
-          "hover": {
-            "$description": "combobox 控件的 hover 态。",
-            "border-color": "{semantics.color.border.strong}"
-          },
-          "invalid": {
-            "$description": "combobox 控件的 invalid 态。",
-            "border-color": "{semantics.color.border.danger}",
-            "outline-color": "{semantics.color.border.danger}"
-          },
-          "placeholder": {
-            "$description": "combobox 控件的占位文字。",
-            "foreground": "{semantics.color.text.placeholder}"
-          }
-        }
-      },
-      "input": {
-        "$description": "单行文本输入。",
-        "applies_to": [
-          "text",
-          "string",
-          "integer",
-          "email",
-          "password",
-          "number",
-          "tel",
-          "url",
-          "date",
-          "datetime-local",
-          "time",
-          "search"
-        ],
-        "base": {
-          "$description": "input 控件的基础属性；focus/disabled/states 在其上覆盖。",
-          "background": "{semantics.color.surface.default}",
-          "border-color": "{semantics.color.border.default}",
-          "border-style": "{primitives.border.style.solid}",
-          "border-width": "{primitives.border.width.1}",
-          "cursor": "text",
-          "display": "block",
-          "font-family": "{primitives.font.family.sans}",
-          "font-size": "{primitives.font.size.sm}",
-          "foreground": "{semantics.color.text.default}",
-          "line-height": "{primitives.font.leading.normal}",
-          "min-height": "{primitives.size.control.md}",
-          "padding-x": "{primitives.space.3}",
-          "padding-y": "{primitives.space.2}",
-          "radius": "{primitives.radius.lg}",
-          "transition-duration": "{primitives.motion.duration.fast}",
-          "transition-timing-function": "{primitives.motion.easing.standard}",
-          "width": "{primitives.size.full}"
-        },
-        "disabled": {
-          "$description": "input 控件的禁用态。",
-          "background": "{semantics.color.surface.disabled}",
-          "border-color": "{semantics.color.border.subtle}",
-          "cursor": "not-allowed",
-          "foreground": "{semantics.color.text.disabled}",
-          "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "$description": "input 控件的焦点态。",
-          "border-color": "{semantics.color.border.focus}",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
-        "required_states": [
-          "hover",
-          "focus-visible",
-          "disabled",
-          "invalid"
-        ],
-        "states": {
-          "$description": "input 控件的交互状态。",
-          "hover": {
-            "$description": "input 控件的 hover 态。",
-            "border-color": "{semantics.color.border.strong}"
-          },
-          "invalid": {
-            "$description": "input 控件的 invalid 态。",
-            "border-color": "{semantics.color.border.danger}",
-            "outline-color": "{semantics.color.border.danger}"
-          },
-          "placeholder": {
-            "$description": "input 控件的占位文字。",
-            "foreground": "{semantics.color.text.placeholder}"
-          },
-          "read-only": {
-            "$description": "input 控件的只读态。",
-            "background": "{semantics.color.surface.subtle}",
-            "cursor": "default",
-            "foreground": "{semantics.color.text.muted}"
-          }
-        }
-      },
-      "otp": {
-        "$description": "一次性验证码输入；分段数字框，容器负责布局，digit 负责单格。",
-        "applies_to": [
-          "otp"
-        ],
-        "base": {
-          "$description": "otp 容器；focus/disabled/states 在其上覆盖。",
-          "align-items": "center",
-          "display": "flex",
-          "gap": "{primitives.space.1}",
-          "width": "{primitives.size.full}"
-        },
-        "disabled": {
-          "$description": "otp 容器的禁用态。",
-          "cursor": "not-allowed",
-          "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "$description": "otp 容器的焦点态。",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
-        "parts": {
-          "digit": {
-            "$description": "单个数字框。",
-            "base": {
-              "align-items": "center",
-              "background": "{semantics.color.surface.default}",
-              "border-color": "{semantics.color.border.default}",
-              "border-style": "{primitives.border.style.solid}",
-              "border-width": "{primitives.border.width.1}",
-              "cursor": "text",
-              "display": "inline-flex",
-              "font-family": "{primitives.font.family.mono}",
-              "font-size": "{primitives.font.size.xl}",
-              "font-variant-numeric": "tabular-nums",
-              "foreground": "{semantics.color.text.default}",
-              "height": "{primitives.size.control.lg}",
-              "justify-content": "center",
-              "radius": "{primitives.radius.sm}",
-              "text-align": "center",
-              "width": "{primitives.size.control.lg}"
-            },
-            "selector": "input",
-            "states": {
-              "disabled": {
-                "cursor": "not-allowed",
-                "opacity": "{primitives.opacity.disabled}"
-              },
-              "focus-visible": {
-                "outline-color": "{semantics.color.focus.ring}",
-                "outline-offset": "{primitives.focus.offset}",
-                "outline-width": "{primitives.focus.width}"
-              },
-              "hover": {
-                "border-color": "{semantics.color.border.strong}"
-              },
-              "invalid": {
-                "border-color": "{semantics.color.border.danger}",
-                "outline-color": "{semantics.color.border.danger}"
-              }
-            }
-          }
-        },
-        "required_states": [
-          "hover",
-          "focus-visible",
-          "disabled",
-          "invalid"
-        ],
-        "states": {
-          "$description": "otp 容器的交互状态；hover/invalid 视觉细节由 digit 承载。"
-        }
-      },
-      "radio": {
-        "$description": "单选框。",
-        "applies_to": [
-          "radio",
-          "radio-group"
-        ],
-        "base": {
-          "$description": "radio 控件的基础属性；focus/disabled/states 在其上覆盖。",
-          "accent-color": "{semantics.color.action.primary.bg}",
-          "background": "{semantics.color.surface.default}",
-          "border-color": "{semantics.color.border.default}",
-          "border-style": "{primitives.border.style.solid}",
-          "border-width": "{primitives.border.width.1}",
-          "cursor": "pointer",
-          "display": "inline-block",
-          "foreground": "{semantics.color.text.on-solid}",
-          "height": "{primitives.size.control.xs}",
-          "radius": "{primitives.radius.full}",
-          "transition-duration": "{primitives.motion.duration.fast}",
-          "transition-timing-function": "{primitives.motion.easing.standard}",
-          "width": "{primitives.size.control.xs}"
-        },
-        "disabled": {
-          "$description": "radio 控件的禁用态。",
-          "background": "{semantics.color.surface.disabled}",
-          "border-color": "{semantics.color.border.subtle}",
-          "cursor": "not-allowed",
-          "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "$description": "radio 控件的焦点态。",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
-        "required_states": [
-          "hover",
-          "focus-visible",
-          "disabled",
-          "checked"
-        ],
-        "states": {
-          "$description": "radio 控件的交互状态。",
-          "checked": {
-            "$description": "radio 控件的 checked 态。",
-            "background": "{semantics.color.action.primary.bg}",
-            "border-color": "{semantics.color.action.primary.border}",
-            "foreground": "{semantics.color.action.primary.fg}"
-          },
-          "hover": {
-            "$description": "radio 控件的 hover 态。",
-            "border-color": "{semantics.color.border.strong}"
-          }
-        }
-      },
-      "rate": {
-        "$description": "评分。",
-        "applies_to": [
-          "rate"
-        ],
-        "base": {
-          "$description": "rate 控件的基础属性；focus/disabled/states 在其上覆盖。",
-          "align-items": "center",
-          "cursor": "pointer",
-          "display": "inline-flex",
-          "font-size": "{primitives.font.size.xl}",
-          "foreground": "{semantics.color.text.muted}",
-          "gap": "{primitives.space.1}"
-        },
-        "disabled": {
-          "$description": "rate 控件的禁用态。",
-          "cursor": "not-allowed",
-          "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "$description": "rate 控件的焦点态。",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
-        "required_states": [
-          "hover",
-          "focus-visible",
-          "disabled",
-          "selected"
-        ],
-        "states": {
-          "$description": "rate 控件的交互状态。",
-          "hover": {
-            "$description": "rate 控件的 hover 态。",
-            "foreground": "{semantics.color.feedback.warning.fg}"
-          },
-          "selected": {
-            "$description": "rate 控件的选中态。",
-            "foreground": "{semantics.color.feedback.warning.fg}"
-          }
-        }
-      },
-      "select": {
-        "$description": "下拉选择。",
-        "applies_to": [
-          "select",
-          "cascader",
-          "tree-select"
-        ],
-        "base": {
-          "$description": "select 控件的基础属性；focus/disabled/states 在其上覆盖。",
-          "background": "{semantics.color.surface.default}",
-          "border-color": "{semantics.color.border.default}",
-          "border-style": "{primitives.border.style.solid}",
-          "border-width": "{primitives.border.width.1}",
-          "cursor": "pointer",
-          "display": "block",
-          "font-family": "{primitives.font.family.sans}",
-          "font-size": "{primitives.font.size.sm}",
-          "foreground": "{semantics.color.text.default}",
-          "line-height": "{primitives.font.leading.normal}",
-          "min-height": "{primitives.size.control.md}",
-          "padding-x": "{primitives.space.3}",
-          "padding-y": "{primitives.space.2}",
-          "radius": "{primitives.radius.lg}",
-          "transition-duration": "{primitives.motion.duration.fast}",
-          "transition-timing-function": "{primitives.motion.easing.standard}",
-          "width": "{primitives.size.full}"
-        },
-        "disabled": {
-          "$description": "select 控件的禁用态。",
-          "background": "{semantics.color.surface.disabled}",
-          "border-color": "{semantics.color.border.subtle}",
-          "cursor": "not-allowed",
-          "foreground": "{semantics.color.text.disabled}",
-          "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "$description": "select 控件的焦点态。",
-          "border-color": "{semantics.color.border.focus}",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
-        "required_states": [
-          "hover",
-          "focus-visible",
-          "disabled",
-          "invalid"
-        ],
-        "states": {
-          "$description": "select 控件的交互状态。",
-          "hover": {
-            "$description": "select 控件的 hover 态。",
-            "border-color": "{semantics.color.border.strong}"
-          },
-          "invalid": {
-            "$description": "select 控件的 invalid 态。",
-            "border-color": "{semantics.color.border.danger}",
-            "outline-color": "{semantics.color.border.danger}"
-          }
-        }
-      },
-      "slider": {
-        "$description": "滑块。",
-        "applies_to": [
-          "slider"
-        ],
-        "base": {
-          "$description": "slider 控件的基础属性；focus/disabled/states 在其上覆盖。",
-          "accent-color": "{semantics.color.action.primary.bg}",
-          "cursor": "pointer",
-          "display": "block",
-          "height": "{primitives.size.control.xs}",
-          "width": "{primitives.size.full}"
-        },
-        "disabled": {
-          "$description": "slider 控件的禁用态。",
-          "cursor": "not-allowed",
-          "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "$description": "slider 控件的焦点态。",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
-        "required_states": [
-          "hover",
-          "focus-visible",
-          "disabled",
-          "invalid"
-        ],
-        "states": {
-          "$description": "slider 控件的交互状态。",
-          "hover": {
-            "$description": "slider 控件的 hover 态。",
-            "accent-color": "{semantics.color.action.primary.bg-hover}"
-          },
-          "invalid": {
-            "$description": "slider 控件的 invalid 态。",
-            "accent-color": "{semantics.color.border.danger}"
-          }
-        }
-      },
-      "textarea": {
-        "$description": "多行文本输入。",
-        "applies_to": [
-          "textarea"
-        ],
-        "base": {
-          "$description": "textarea 控件的基础属性；focus/disabled/states 在其上覆盖。",
-          "background": "{semantics.color.surface.default}",
-          "border-color": "{semantics.color.border.default}",
-          "border-style": "{primitives.border.style.solid}",
-          "border-width": "{primitives.border.width.1}",
-          "cursor": "text",
-          "display": "block",
-          "font-family": "{primitives.font.family.sans}",
-          "font-size": "{primitives.font.size.sm}",
-          "foreground": "{semantics.color.text.default}",
-          "line-height": "{primitives.font.leading.normal}",
-          "min-height": "{primitives.size.textarea.min}",
-          "padding-x": "{primitives.space.3}",
-          "padding-y": "{primitives.space.2}",
-          "radius": "{primitives.radius.lg}",
-          "resize": "vertical",
-          "transition-duration": "{primitives.motion.duration.fast}",
-          "transition-timing-function": "{primitives.motion.easing.standard}",
-          "width": "{primitives.size.full}"
-        },
-        "disabled": {
-          "$description": "textarea 控件的禁用态。",
-          "background": "{semantics.color.surface.disabled}",
-          "border-color": "{semantics.color.border.subtle}",
-          "cursor": "not-allowed",
-          "foreground": "{semantics.color.text.disabled}",
-          "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "$description": "textarea 控件的焦点态。",
-          "border-color": "{semantics.color.border.focus}",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
-        "required_states": [
-          "hover",
-          "focus-visible",
-          "disabled",
-          "invalid"
-        ],
-        "states": {
-          "$description": "textarea 控件的交互状态。",
-          "hover": {
-            "$description": "textarea 控件的 hover 态。",
-            "border-color": "{semantics.color.border.strong}"
-          },
-          "invalid": {
-            "$description": "textarea 控件的 invalid 态。",
-            "border-color": "{semantics.color.border.danger}",
-            "outline-color": "{semantics.color.border.danger}"
-          },
-          "placeholder": {
-            "$description": "textarea 控件的占位文字。",
-            "foreground": "{semantics.color.text.placeholder}"
-          },
-          "read-only": {
-            "$description": "textarea 控件的只读态。",
-            "background": "{semantics.color.surface.subtle}",
-            "cursor": "default",
-            "foreground": "{semantics.color.text.muted}"
-          }
-        }
-      },
-      "transfer": {
-        "$description": "穿梭框。",
-        "applies_to": [
-          "transfer"
-        ],
-        "base": {
-          "$description": "transfer 控件的基础属性；focus/disabled/states 在其上覆盖。",
-          "background": "{semantics.color.surface.default}",
-          "border-color": "{semantics.color.border.default}",
-          "border-style": "{primitives.border.style.solid}",
-          "border-width": "{primitives.border.width.1}",
-          "display": "grid",
-          "gap": "{primitives.space.2}",
-          "grid-columns": "2",
-          "padding-x": "{primitives.space.2}",
-          "padding-y": "{primitives.space.2}",
-          "radius": "{primitives.radius.lg}"
-        },
-        "disabled": {
-          "$description": "transfer 控件的禁用态。",
-          "background": "{semantics.color.surface.disabled}",
-          "cursor": "not-allowed",
-          "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "$description": "transfer 控件的焦点态。",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
-        "required_states": [
-          "hover",
-          "focus-visible",
-          "disabled"
-        ],
-        "states": {
-          "$description": "transfer 控件的交互状态。",
-          "hover": {
-            "$description": "transfer 控件的 hover 态。",
-            "border-color": "{semantics.color.border.strong}"
-          }
-        }
-      },
-      "upload": {
-        "$description": "文件上传。",
-        "applies_to": [
-          "upload"
-        ],
-        "base": {
-          "$description": "upload 控件的基础属性；focus/disabled/states 在其上覆盖。",
-          "background": "{semantics.color.surface.default}",
-          "border-color": "{semantics.color.border.default}",
-          "border-style": "{primitives.border.style.dashed}",
-          "border-width": "{primitives.border.width.1}",
-          "cursor": "pointer",
-          "display": "block",
-          "foreground": "{semantics.color.text.muted}",
-          "padding-x": "{primitives.space.4}",
-          "padding-y": "{primitives.space.4}",
-          "radius": "{primitives.radius.lg}",
-          "text-align": "center",
-          "width": "{primitives.size.full}"
-        },
-        "disabled": {
-          "$description": "upload 控件的禁用态。",
-          "background": "{semantics.color.surface.disabled}",
-          "cursor": "not-allowed",
-          "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "$description": "upload 控件的焦点态。",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
-        "required_states": [
-          "hover",
-          "focus-visible",
-          "disabled",
-          "invalid"
-        ],
-        "states": {
-          "$description": "upload 控件的交互状态。",
-          "drag-over": {
-            "$description": "upload 控件的拖拽悬停态。",
-            "background": "{semantics.color.surface.selected}",
-            "border-color": "{semantics.color.border.focus}"
-          },
-          "hover": {
-            "$description": "upload 控件的 hover 态。",
-            "border-color": "{semantics.color.border.strong}"
-          },
-          "invalid": {
-            "$description": "upload 控件的 invalid 态。",
-            "border-color": "{semantics.color.border.danger}"
-          }
-        }
-      }
+      "autocomplete": "widgets.input.combobox",
+      "cascader": "widgets.input.select",
+      "checkbox": "widgets.input.checkbox",
+      "checkbox-group": "widgets.input.checkbox",
+      "color": "widgets.input.color",
+      "combobox": "widgets.input.combobox",
+      "date": "widgets.input.input",
+      "datetime-local": "widgets.input.input",
+      "email": "widgets.input.input",
+      "hidden": "none",
+      "integer": "widgets.input.input",
+      "number": "widgets.input.input",
+      "otp": "widgets.input.otp",
+      "password": "widgets.input.input",
+      "radio": "widgets.input.radio",
+      "radio-group": "widgets.input.radio",
+      "rate": "widgets.input.rate",
+      "search": "widgets.input.input",
+      "select": "widgets.input.select",
+      "slider": "widgets.input.slider",
+      "string": "widgets.input.input",
+      "switch": "widgets.input.switch",
+      "tel": "widgets.input.input",
+      "text": "widgets.input.input",
+      "textarea": "widgets.input.textarea",
+      "time": "widgets.input.input",
+      "transfer": "widgets.input.transfer",
+      "tree-select": "widgets.input.select",
+      "upload": "widgets.input.upload",
+      "url": "widgets.input.input"
     },
     "renders": {
-      "badge": {
-        "$description": "状态徽标。",
-        "base": {
-          "$description": "badge 展示模式的基础属性。",
-          "align-items": "center",
-          "background": "{semantics.color.surface.subtle}",
-          "display": "inline-flex",
-          "font-size": "{primitives.font.size.xs}",
-          "font-weight": "{primitives.font.weight.medium}",
-          "foreground": "{semantics.color.text.default}",
-          "padding-x": "{primitives.space.2}",
-          "padding-y": "{primitives.space.1}",
-          "radius": "{primitives.radius.full}"
-        }
-      },
-      "boolean": {
-        "$description": "布尔值。",
-        "base": {
-          "$description": "boolean 展示模式的基础属性。",
-          "align-items": "center",
-          "display": "inline-flex",
-          "font-size": "{primitives.font.size.sm}",
-          "foreground": "{semantics.color.text.default}",
-          "gap": "{primitives.space.1}"
-        }
-      },
-      "code": {
-        "$description": "行内代码。",
-        "base": {
-          "$description": "code 展示模式的基础属性。",
-          "background": "{semantics.color.surface.subtle}",
-          "display": "inline-block",
-          "font-family": "{primitives.font.family.mono}",
-          "font-size": "{primitives.font.size.sm}",
-          "foreground": "{semantics.color.text.default}",
-          "padding-x": "{primitives.space.1}",
-          "padding-y": "{primitives.space.0}",
-          "radius": "{primitives.radius.xs}",
-          "user-select": "all"
-        }
-      },
-      "date": {
-        "$description": "日期。",
-        "base": {
-          "$description": "date 展示模式的基础属性。",
-          "font-size": "{primitives.font.size.xs}",
-          "foreground": "{semantics.color.text.muted}"
-        }
-      },
-      "heading": {
-        "$description": "字段作为小标题。",
-        "base": {
-          "$description": "heading 展示模式的基础属性。",
-          "font-size": "{primitives.font.size.xl}",
-          "font-weight": "{primitives.font.weight.semibold}",
-          "foreground": "{semantics.color.text.default}",
-          "line-height": "{primitives.font.leading.snug}"
-        }
-      },
-      "image": {
-        "$description": "图片缩略图。",
-        "base": {
-          "$description": "image 展示模式的基础属性。",
-          "display": "inline-block",
-          "height": "{primitives.size.avatar.lg}",
-          "object-fit": "cover",
-          "overflow": "hidden",
-          "radius": "{primitives.radius.md}",
-          "width": "{primitives.size.avatar.lg}"
-        }
-      },
-      "link": {
-        "$description": "链接。",
-        "base": {
-          "$description": "link 展示模式的基础属性。",
-          "cursor": "pointer",
-          "font-size": "{primitives.font.size.sm}",
-          "foreground": "{semantics.color.text.link}",
-          "text-decoration": "underline"
-        }
-      },
-      "relative_time": {
-        "$description": "相对时间。",
-        "base": {
-          "$description": "relative_time 展示模式的基础属性。",
-          "font-size": "{primitives.font.size.xs}",
-          "foreground": "{semantics.color.text.muted}"
-        }
-      },
-      "text": {
-        "$description": "默认文本。",
-        "base": {
-          "$description": "text 展示模式的基础属性。",
-          "font-size": "{primitives.font.size.sm}",
-          "foreground": "{semantics.color.text.default}"
-        }
-      }
+      "badge": "widgets.display.badge",
+      "boolean": "widgets.display.boolean",
+      "code": "widgets.display.code",
+      "date": "widgets.display.date",
+      "heading": "widgets.display.heading",
+      "image": "widgets.display.image",
+      "link": "widgets.display.link",
+      "relative_time": "widgets.display.relative_time",
+      "text": "widgets.display.text"
     }
-  },
-  "field_mapping": {
-    "autocomplete": "commons.controls.combobox",
-    "cascader": "commons.controls.select",
-    "checkbox": "commons.controls.checkbox",
-    "checkbox-group": "commons.controls.checkbox",
-    "color": "commons.controls.color",
-    "combobox": "commons.controls.combobox",
-    "date": "commons.controls.input",
-    "datetime-local": "commons.controls.input",
-    "email": "commons.controls.input",
-    "hidden": "none",
-    "integer": "commons.controls.input",
-    "number": "commons.controls.input",
-    "otp": "commons.controls.otp",
-    "password": "commons.controls.input",
-    "radio": "commons.controls.radio",
-    "radio-group": "commons.controls.radio",
-    "rate": "commons.controls.rate",
-    "search": "commons.controls.input",
-    "select": "commons.controls.select",
-    "slider": "commons.controls.slider",
-    "string": "commons.controls.input",
-    "tel": "commons.controls.input",
-    "text": "commons.controls.input",
-    "textarea": "commons.controls.textarea",
-    "time": "commons.controls.input",
-    "transfer": "commons.controls.transfer",
-    "tree-select": "commons.controls.select",
-    "upload": "commons.controls.upload",
-    "url": "commons.controls.input"
   },
   "semantics": {
     "semantics.avatar.size.lg": {
@@ -3068,10 +2243,6 @@
     "semantics.color.text.disabled": {
       "type": "color",
       "value": "{primitives.color.neutral.400}"
-    },
-    "semantics.color.text.info": {
-      "type": "color",
-      "value": "{primitives.color.sky.700}"
     },
     "semantics.color.text.inverse": {
       "type": "color",
@@ -3553,7 +2724,6 @@
         "semantics.color.text.danger": "{primitives.color.red.400}",
         "semantics.color.text.default": "{primitives.color.neutral.100}",
         "semantics.color.text.disabled": "{primitives.color.neutral.600}",
-        "semantics.color.text.info": "{primitives.color.sky.400}",
         "semantics.color.text.inverse": "{primitives.color.neutral.950}",
         "semantics.color.text.muted": "{primitives.color.neutral.400}",
         "semantics.color.text.on-solid": "{primitives.color.neutral.950}",
@@ -3625,7 +2795,6 @@
         "semantics.color.text.danger": "{primitives.color.red.900}",
         "semantics.color.text.default": "{primitives.color.neutral.950}",
         "semantics.color.text.disabled": "{primitives.color.neutral.600}",
-        "semantics.color.text.info": "{primitives.color.sky.900}",
         "semantics.color.text.inverse": "{primitives.color.neutral.0}",
         "semantics.color.text.muted": "{primitives.color.neutral.800}",
         "semantics.color.text.on-solid": "{primitives.color.neutral.0}",
@@ -3697,7 +2866,6 @@
         "semantics.color.text.danger": "{primitives.color.red.300}",
         "semantics.color.text.default": "{primitives.color.neutral.0}",
         "semantics.color.text.disabled": "{primitives.color.neutral.500}",
-        "semantics.color.text.info": "{primitives.color.sky.300}",
         "semantics.color.text.inverse": "{primitives.color.neutral.950}",
         "semantics.color.text.muted": "{primitives.color.neutral.300}",
         "semantics.color.text.on-solid": "{primitives.color.neutral.950}",
@@ -3826,18 +2994,15 @@
           "foreground": "{semantics.color.action.disabled.fg}",
           "opacity": "{primitives.opacity.disabled}"
         },
-        "focus": {
-          "$description": "button 配方的焦点态。",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
         "interactive": true,
         "loading": {
           "$description": "button 配方的加载态；共享到所有变体。",
           "cursor": "progress",
           "opacity": "{primitives.opacity.loading}"
         },
+        "placements": [
+          "page"
+        ],
         "required_states": [
           "hover",
           "active",
@@ -4097,6 +3262,9 @@
           "gap": "{primitives.space.1}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "attached": {
             "$description": "无间距的拼接按钮组。",
@@ -4122,7 +3290,7 @@
         }
       },
       "toggle": {
-        "$description": "切换按钮。",
+        "$description": "切换按钮。仅页面放置，不作为 ui.fields[].widget。",
         "base": {
           "$description": "toggle 配方的基础属性；所有变体共享。",
           "align-items": "center",
@@ -4145,13 +3313,10 @@
           "foreground": "{semantics.color.action.disabled.fg}",
           "opacity": "{primitives.opacity.disabled}"
         },
-        "focus": {
-          "$description": "toggle 配方的焦点态。",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
         "interactive": true,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "默认切换按钮。",
@@ -4194,32 +3359,6 @@
             }
           }
         }
-      },
-      "toggle_group": {
-        "$description": "切换按钮组。",
-        "base": {
-          "$description": "toggle_group 配方的基础属性；所有变体共享。",
-          "align-items": "center",
-          "display": "inline-flex",
-          "gap": "{primitives.space.1}"
-        },
-        "interactive": false,
-        "variants": {
-          "default": {
-            "$description": "带间距的切换按钮组。",
-            "properties": {}
-          },
-          "segmented": {
-            "$description": "分段控件外观。",
-            "properties": {
-              "$description": "segmented 变体的默认属性。",
-              "background": "{semantics.color.surface.subtle}",
-              "padding-x": "{primitives.space.1}",
-              "padding-y": "{primitives.space.1}",
-              "radius": "{primitives.radius.lg}"
-            }
-          }
-        }
       }
     },
     "display": {
@@ -4232,6 +3371,9 @@
           "display": "block"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "连续面板。",
@@ -4280,6 +3422,9 @@
             "selector": "[data-part=\"image\"]"
           }
         },
+        "placements": [
+          "page"
+        ],
         "sizes": {
           "lg": {
             "$description": "大号。",
@@ -4319,6 +3464,10 @@
           "radius": "{primitives.radius.full}"
         },
         "interactive": false,
+        "placements": [
+          "page",
+          "field_render"
+        ],
         "variants": {
           "accent": {
             "$description": "点缀色徽标；用于非状态强调。",
@@ -4375,6 +3524,20 @@
           }
         }
       },
+      "boolean": {
+        "$description": "布尔值。",
+        "base": {
+          "$description": "boolean 展示模式的基础属性。",
+          "align-items": "center",
+          "display": "inline-flex",
+          "font-size": "{primitives.font.size.sm}",
+          "foreground": "{semantics.color.text.default}",
+          "gap": "{primitives.space.1}"
+        },
+        "placements": [
+          "field_render"
+        ]
+      },
       "carousel": {
         "$description": "轮播。",
         "base": {
@@ -4390,6 +3553,9 @@
           "radius": "{primitives.radius.xl}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "水平滑动。",
@@ -4415,6 +3581,9 @@
           "width": "{primitives.size.full}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "sizes": {
           "$description": "图表高度档位；sm 用于仪表盘小卡，md 为默认，lg 用于主视图。",
           "fill": {
@@ -4442,33 +3611,34 @@
         },
         "variants": {}
       },
-      "copy": {
-        "$description": "静态文案。",
+      "code": {
+        "$description": "行内代码。",
         "base": {
-          "$description": "copy 配方的基础属性；所有变体共享。",
-          "font-family": "{primitives.font.family.sans}",
-          "font-size": "{primitives.font.size.base}",
-          "line-height": "{primitives.font.leading.normal}",
-          "max-width": "{primitives.size.measure}"
+          "$description": "code 展示模式的基础属性。",
+          "background": "{semantics.color.surface.subtle}",
+          "display": "inline-block",
+          "font-family": "{primitives.font.family.mono}",
+          "font-size": "{primitives.font.size.sm}",
+          "foreground": "{semantics.color.text.default}",
+          "padding-x": "{primitives.space.1}",
+          "padding-y": "{primitives.space.0}",
+          "radius": "{primitives.radius.xs}",
+          "user-select": "all"
         },
-        "interactive": false,
-        "variants": {
-          "$description": "copy 配方的变体集合。",
-          "default": {
-            "$description": "正文文案。",
-            "properties": {
-              "$description": "default 变体的默认属性。",
-              "foreground": "{semantics.color.text.default}"
-            }
-          },
-          "muted": {
-            "$description": "弱化文案。",
-            "properties": {
-              "$description": "muted 变体的默认属性。",
-              "foreground": "{semantics.color.text.muted}"
-            }
-          }
-        }
+        "placements": [
+          "field_render"
+        ]
+      },
+      "date": {
+        "$description": "日期。",
+        "base": {
+          "$description": "date 展示模式的基础属性。",
+          "font-size": "{primitives.font.size.xs}",
+          "foreground": "{semantics.color.text.muted}"
+        },
+        "placements": [
+          "field_render"
+        ]
       },
       "detail": {
         "$description": "详情字段组。",
@@ -4480,6 +3650,9 @@
           "gap": "{primitives.space.2}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "$description": "detail 配方的变体集合。",
           "card": {
@@ -4518,6 +3691,58 @@
           }
         }
       },
+      "heading": {
+        "$description": "字段作为小标题。",
+        "base": {
+          "$description": "heading 展示模式的基础属性。",
+          "font-size": "{primitives.font.size.xl}",
+          "font-weight": "{primitives.font.weight.semibold}",
+          "foreground": "{semantics.color.text.default}",
+          "line-height": "{primitives.font.leading.snug}"
+        },
+        "placements": [
+          "field_render"
+        ]
+      },
+      "image": {
+        "$description": "图片缩略图。",
+        "base": {
+          "$description": "image 展示模式的基础属性。",
+          "display": "inline-block",
+          "height": "{primitives.size.avatar.lg}",
+          "object-fit": "cover",
+          "overflow": "hidden",
+          "radius": "{primitives.radius.md}",
+          "width": "{primitives.size.avatar.lg}"
+        },
+        "placements": [
+          "field_render"
+        ]
+      },
+      "link": {
+        "$description": "链接。",
+        "base": {
+          "$description": "link 展示模式的基础属性。",
+          "cursor": "pointer",
+          "font-size": "{primitives.font.size.sm}",
+          "foreground": "{semantics.color.text.link}",
+          "text-decoration": "underline"
+        },
+        "placements": [
+          "field_render"
+        ]
+      },
+      "relative_time": {
+        "$description": "相对时间。",
+        "base": {
+          "$description": "relative_time 展示模式的基础属性。",
+          "font-size": "{primitives.font.size.xs}",
+          "foreground": "{semantics.color.text.muted}"
+        },
+        "placements": [
+          "field_render"
+        ]
+      },
       "table": {
         "$description": "数据表格。",
         "base": {
@@ -4533,12 +3758,6 @@
           "line-height": "{primitives.font.leading.snug}",
           "radius": "{primitives.radius.xl}",
           "width": "{primitives.size.full}"
-        },
-        "focus": {
-          "$description": "table 配方的焦点态。",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
         },
         "interactive": true,
         "parts": {
@@ -4597,6 +3816,9 @@
             }
           }
         },
+        "placements": [
+          "page"
+        ],
         "required_states": [
           "hover",
           "focus-visible"
@@ -4632,6 +3854,45 @@
           }
         }
       },
+      "text": {
+        "$description": "默认文本；页面正文与字段展示共用。",
+        "base": {
+          "$description": "text 展示模式的基础属性。",
+          "font-size": "{primitives.font.size.sm}",
+          "foreground": "{semantics.color.text.default}"
+        },
+        "interactive": false,
+        "placements": [
+          "page",
+          "field_render"
+        ],
+        "variants": {
+          "body": {
+            "$description": "页面正文；带测量宽度与正文字号。",
+            "properties": {
+              "font-family": "{primitives.font.family.sans}",
+              "font-size": "{primitives.font.size.base}",
+              "foreground": "{semantics.color.text.default}",
+              "line-height": "{primitives.font.leading.normal}",
+              "max-width": "{primitives.size.measure}"
+            }
+          },
+          "body_muted": {
+            "$description": "页面弱化正文。",
+            "properties": {
+              "font-family": "{primitives.font.family.sans}",
+              "font-size": "{primitives.font.size.base}",
+              "foreground": "{semantics.color.text.muted}",
+              "line-height": "{primitives.font.leading.normal}",
+              "max-width": "{primitives.size.measure}"
+            }
+          },
+          "default": {
+            "$description": "字段展示文本。",
+            "properties": {}
+          }
+        }
+      },
       "timeline": {
         "$description": "时间线。",
         "base": {
@@ -4644,6 +3905,9 @@
           "padding-y": "{primitives.space.2}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "alternate": {
             "$description": "交错时间线。",
@@ -4679,6 +3943,9 @@
           "radius": "{primitives.radius.md}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "$description": "alert 配方的变体集合。",
           "default": {
@@ -4771,6 +4038,9 @@
             "selector": "[data-part=\"header\"]"
           }
         },
+        "placements": [
+          "page"
+        ],
         "variants": {
           "$description": "dialog 配方的变体集合。",
           "alert": {
@@ -4817,6 +4087,9 @@
           "z-index": "{primitives.z.modal}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "bottom": {
             "$description": "底部抽屉。",
@@ -4877,6 +4150,9 @@
           "text-align": "center"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "$description": "empty_state 配方的变体集合。",
           "default": {
@@ -4924,74 +4200,13 @@
           "z-index": "{primitives.z.popover}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "默认悬停卡片。",
             "properties": {}
-          }
-        }
-      },
-      "notification": {
-        "$description": "角落通知。",
-        "base": {
-          "$description": "notification 配方的基础属性；所有变体共享。",
-          "background": "{semantics.color.surface.overlay}",
-          "border-color": "{semantics.color.border.default}",
-          "border-style": "{primitives.border.style.solid}",
-          "border-width": "{primitives.border.width.1}",
-          "font-size": "{primitives.font.size.sm}",
-          "foreground": "{semantics.color.text.default}",
-          "inset-block-start": "{primitives.space.4}",
-          "inset-inline-end": "{primitives.space.4}",
-          "max-width": "{primitives.size.container.toast}",
-          "padding-x": "{primitives.space.4}",
-          "padding-y": "{primitives.space.3}",
-          "position": "fixed",
-          "radius": "{primitives.radius.xl}",
-          "shadow": "{primitives.shadow.lg}",
-          "z-index": "{primitives.z.toast}"
-        },
-        "interactive": false,
-        "variants": {
-          "default": {
-            "$description": "默认通知。",
-            "properties": {}
-          },
-          "error": {
-            "$description": "错误通知。",
-            "properties": {
-              "$description": "error 变体的默认属性。",
-              "background": "{semantics.color.feedback.danger.bg}",
-              "border-color": "{semantics.color.feedback.danger.border}",
-              "foreground": "{semantics.color.feedback.danger.fg}"
-            }
-          },
-          "info": {
-            "$description": "信息通知。",
-            "properties": {
-              "$description": "info 变体的默认属性。",
-              "background": "{semantics.color.feedback.info.bg}",
-              "border-color": "{semantics.color.feedback.info.border}",
-              "foreground": "{semantics.color.text.info}"
-            }
-          },
-          "success": {
-            "$description": "成功通知。",
-            "properties": {
-              "$description": "success 变体的默认属性。",
-              "background": "{semantics.color.feedback.success.bg}",
-              "border-color": "{semantics.color.feedback.success.border}",
-              "foreground": "{semantics.color.feedback.success.fg}"
-            }
-          },
-          "warning": {
-            "$description": "警告通知。",
-            "properties": {
-              "$description": "warning 变体的默认属性。",
-              "background": "{semantics.color.feedback.warning.bg}",
-              "border-color": "{semantics.color.feedback.warning.border}",
-              "foreground": "{semantics.color.feedback.warning.fg}"
-            }
           }
         }
       },
@@ -5013,6 +4228,9 @@
           "z-index": "{primitives.z.popover}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "confirm": {
             "$description": "确认气泡；带操作按钮的小浮层。",
@@ -5037,6 +4255,9 @@
           "width": "{primitives.size.full}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "danger": {
             "$description": "失败进度。",
@@ -5058,69 +4279,6 @@
           }
         }
       },
-      "sheet": {
-        "$description": "侧边面板；从屏幕边缘滑入。",
-        "base": {
-          "$description": "sheet 配方的基础属性；所有变体共享。",
-          "background": "{semantics.color.surface.overlay}",
-          "border-color": "{semantics.color.border.default}",
-          "border-style": "{primitives.border.style.solid}",
-          "border-width": "{primitives.border.width.1}",
-          "foreground": "{semantics.color.text.default}",
-          "padding-x": "{primitives.space.6}",
-          "padding-y": "{primitives.space.6}",
-          "position": "fixed",
-          "shadow": "{primitives.shadow.xl}",
-          "width": "{primitives.size.container.form}",
-          "z-index": "{primitives.z.modal}"
-        },
-        "interactive": false,
-        "variants": {
-          "bottom": {
-            "$description": "底部面板。",
-            "properties": {
-              "max-width": "{primitives.size.container.page}",
-              "transform": "translate-y-full",
-              "width": "{primitives.size.full}"
-            },
-            "states": {
-              "open": {
-                "transform": "translate-y-0"
-              }
-            }
-          },
-          "default": {
-            "$description": "默认侧边面板。",
-            "properties": {
-              "radius": "{primitives.radius.none}"
-            }
-          },
-          "left": {
-            "$description": "左侧面板。",
-            "properties": {
-              "radius": "{primitives.radius.none}",
-              "transform": "-translate-x-full"
-            },
-            "states": {
-              "open": {
-                "transform": "translate-x-0"
-              }
-            }
-          },
-          "right": {
-            "$description": "右侧面板。",
-            "properties": {
-              "radius": "{primitives.radius.none}",
-              "transform": "translate-x-full"
-            },
-            "states": {
-              "open": {
-                "transform": "translate-x-0"
-              }
-            }
-          }
-        }
-      },
       "skeleton": {
         "$description": "骨架屏。",
         "base": {
@@ -5129,6 +4287,9 @@
           "radius": "{primitives.radius.lg}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "$description": "skeleton 配方的变体集合。",
           "button": {
@@ -5179,6 +4340,9 @@
           "width": "{primitives.size.icon.md}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "sizes": {
           "lg": {
             "$description": "大号。",
@@ -5224,6 +4388,9 @@
           "shadow": "{primitives.shadow.lg}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "$description": "toast 配方的变体集合。",
           "default": {
@@ -5285,6 +4452,9 @@
           "z-index": "{primitives.z.tooltip}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "默认工具提示。",
@@ -5294,8 +4464,214 @@
       }
     },
     "input": {
+      "checkbox": {
+        "$description": "复选框。",
+        "applies_to": [
+          "checkbox",
+          "checkbox-group"
+        ],
+        "base": {
+          "$description": "checkbox 控件的基础属性；focus/disabled/states 在其上覆盖。",
+          "accent-color": "{semantics.color.action.primary.bg}",
+          "background": "{semantics.color.surface.default}",
+          "border-color": "{semantics.color.border.default}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
+          "cursor": "pointer",
+          "display": "inline-block",
+          "foreground": "{semantics.color.text.on-solid}",
+          "height": "{primitives.size.control.xs}",
+          "radius": "{primitives.radius.xs}",
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}",
+          "width": "{primitives.size.control.xs}"
+        },
+        "disabled": {
+          "$description": "checkbox 控件的禁用态。",
+          "background": "{semantics.color.surface.disabled}",
+          "border-color": "{semantics.color.border.subtle}",
+          "cursor": "not-allowed",
+          "opacity": "{primitives.opacity.disabled}"
+        },
+        "placements": [
+          "field_control"
+        ],
+        "required_states": [
+          "hover",
+          "focus-visible",
+          "disabled",
+          "checked"
+        ],
+        "states": {
+          "$description": "checkbox 控件的交互状态。",
+          "checked": {
+            "$description": "checkbox 控件的 checked 态。",
+            "background": "{semantics.color.action.primary.bg}",
+            "border-color": "{semantics.color.action.primary.border}",
+            "foreground": "{semantics.color.action.primary.fg}"
+          },
+          "hover": {
+            "$description": "checkbox 控件的 hover 态。",
+            "border-color": "{semantics.color.border.strong}"
+          },
+          "indeterminate": {
+            "$description": "checkbox 控件的 indeterminate 态。",
+            "background": "{semantics.color.action.primary.bg}",
+            "border-color": "{semantics.color.action.primary.border}",
+            "foreground": "{semantics.color.action.primary.fg}"
+          }
+        }
+      },
+      "color": {
+        "$description": "颜色选择器；以单个色块表达当前颜色。",
+        "applies_to": [
+          "color"
+        ],
+        "base": {
+          "$description": "color 控件的基础属性；focus/disabled/states 在其上覆盖。",
+          "background": "{semantics.color.surface.default}",
+          "border-color": "{semantics.color.border.default}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
+          "cursor": "pointer",
+          "display": "inline-block",
+          "height": "{primitives.size.control.md}",
+          "padding-x": "{primitives.space.0}",
+          "padding-y": "{primitives.space.0}",
+          "radius": "{primitives.radius.sm}",
+          "width": "{primitives.size.control.md}"
+        },
+        "disabled": {
+          "$description": "color 控件的禁用态。",
+          "background": "{semantics.color.surface.disabled}",
+          "cursor": "not-allowed",
+          "opacity": "{primitives.opacity.disabled}"
+        },
+        "parts": {
+          "panel": {
+            "$description": "取色面板；由实现渲染在锚点附近。",
+            "base": {
+              "background": "{semantics.color.surface.overlay}",
+              "border-color": "{semantics.color.border.default}",
+              "border-style": "{primitives.border.style.solid}",
+              "border-width": "{primitives.border.width.1}",
+              "foreground": "{semantics.color.text.default}",
+              "padding-x": "{primitives.space.2}",
+              "padding-y": "{primitives.space.2}",
+              "radius": "{primitives.radius.xl}",
+              "shadow": "{primitives.shadow.lg}",
+              "z-index": "{primitives.z.popover}"
+            },
+            "selector": "[data-color-panel]"
+          }
+        },
+        "placements": [
+          "field_control"
+        ],
+        "required_states": [
+          "hover",
+          "focus-visible",
+          "disabled",
+          "invalid"
+        ],
+        "states": {
+          "$description": "color 控件的交互状态。",
+          "hover": {
+            "$description": "color 控件的 hover 态。",
+            "border-color": "{semantics.color.border.strong}"
+          },
+          "invalid": {
+            "$description": "color 控件的 invalid 态。",
+            "border-color": "{semantics.color.border.danger}"
+          }
+        }
+      },
+      "combobox": {
+        "$description": "可搜索下拉/自动完成；输入框与弹出选项共用一个控件外观。",
+        "applies_to": [
+          "combobox",
+          "autocomplete"
+        ],
+        "base": {
+          "$description": "combobox 控件的基础属性；focus/disabled/states 在其上覆盖。",
+          "background": "{semantics.color.surface.default}",
+          "border-color": "{semantics.color.border.default}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
+          "cursor": "text",
+          "display": "block",
+          "font-family": "{primitives.font.family.sans}",
+          "font-size": "{primitives.font.size.sm}",
+          "foreground": "{semantics.color.text.default}",
+          "line-height": "{primitives.font.leading.normal}",
+          "min-height": "{primitives.size.control.md}",
+          "padding-x": "{primitives.space.3}",
+          "padding-y": "{primitives.space.2}",
+          "radius": "{primitives.radius.lg}",
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}",
+          "width": "{primitives.size.full}"
+        },
+        "disabled": {
+          "$description": "combobox 控件的禁用态。",
+          "background": "{semantics.color.surface.disabled}",
+          "border-color": "{semantics.color.border.subtle}",
+          "cursor": "not-allowed",
+          "foreground": "{semantics.color.text.disabled}",
+          "opacity": "{primitives.opacity.disabled}"
+        },
+        "focus": {
+          "$description": "combobox 控件的焦点态。",
+          "border-color": "{semantics.color.border.focus}"
+        },
+        "parts": {
+          "listbox": {
+            "$description": "选项弹层；由实现渲染在锚点附近。",
+            "base": {
+              "background": "{semantics.color.surface.overlay}",
+              "border-color": "{semantics.color.border.default}",
+              "border-style": "{primitives.border.style.solid}",
+              "border-width": "{primitives.border.width.1}",
+              "foreground": "{semantics.color.text.default}",
+              "max-height": "{primitives.size.select.max-height}",
+              "overflow-y": "auto",
+              "padding-x": "{primitives.space.1}",
+              "padding-y": "{primitives.space.1}",
+              "radius": "{primitives.radius.xl}",
+              "shadow": "{primitives.shadow.lg}",
+              "z-index": "{primitives.z.popover}"
+            },
+            "selector": "[role=listbox]"
+          }
+        },
+        "placements": [
+          "field_control"
+        ],
+        "required_states": [
+          "hover",
+          "focus-visible",
+          "disabled",
+          "invalid"
+        ],
+        "states": {
+          "$description": "combobox 控件的交互状态。",
+          "hover": {
+            "$description": "combobox 控件的 hover 态。",
+            "border-color": "{semantics.color.border.strong}"
+          },
+          "invalid": {
+            "$description": "combobox 控件的 invalid 态。",
+            "border-color": "{semantics.color.border.danger}",
+            "outline-color": "{semantics.color.border.danger}"
+          },
+          "placeholder": {
+            "$description": "combobox 控件的占位文字。",
+            "foreground": "{semantics.color.text.placeholder}"
+          }
+        }
+      },
       "date_picker": {
-        "$description": "日期选择器；按钮触发器 + 日历弹层。",
+        "$description": "日期选择器；按钮触发器 + 日历弹层。仅页面放置，字段日期使用 input。",
         "base": {
           "$description": "date_picker 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.overlay}",
@@ -5342,6 +4718,9 @@
             }
           }
         },
+        "placements": [
+          "page"
+        ],
         "variants": {
           "calendar": {
             "$description": "内联日历；直接展示月视图。",
@@ -5374,6 +4753,9 @@
           "gap": "{primitives.space.1-5}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "$description": "field 配方的变体集合。",
           "default": {
@@ -5401,6 +4783,9 @@
           "padding-y": "{primitives.space.3}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "$description": "filters 配方的变体集合。",
           "default": {
@@ -5418,6 +4803,9 @@
           "max-width": "{primitives.size.container.form}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "$description": "form 配方的变体集合。",
           "default": {
@@ -5444,8 +4832,355 @@
           }
         }
       },
+      "input": {
+        "$description": "单行文本输入。",
+        "applies_to": [
+          "text",
+          "string",
+          "integer",
+          "email",
+          "password",
+          "number",
+          "tel",
+          "url",
+          "date",
+          "datetime-local",
+          "time",
+          "search"
+        ],
+        "base": {
+          "$description": "input 控件的基础属性；focus/disabled/states 在其上覆盖。",
+          "background": "{semantics.color.surface.default}",
+          "border-color": "{semantics.color.border.default}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
+          "cursor": "text",
+          "display": "block",
+          "font-family": "{primitives.font.family.sans}",
+          "font-size": "{primitives.font.size.sm}",
+          "foreground": "{semantics.color.text.default}",
+          "line-height": "{primitives.font.leading.normal}",
+          "min-height": "{primitives.size.control.md}",
+          "padding-x": "{primitives.space.3}",
+          "padding-y": "{primitives.space.2}",
+          "radius": "{primitives.radius.lg}",
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}",
+          "width": "{primitives.size.full}"
+        },
+        "disabled": {
+          "$description": "input 控件的禁用态。",
+          "background": "{semantics.color.surface.disabled}",
+          "border-color": "{semantics.color.border.subtle}",
+          "cursor": "not-allowed",
+          "foreground": "{semantics.color.text.disabled}",
+          "opacity": "{primitives.opacity.disabled}"
+        },
+        "focus": {
+          "$description": "input 控件的焦点态。",
+          "border-color": "{semantics.color.border.focus}"
+        },
+        "placements": [
+          "field_control"
+        ],
+        "required_states": [
+          "hover",
+          "focus-visible",
+          "disabled",
+          "invalid"
+        ],
+        "states": {
+          "$description": "input 控件的交互状态。",
+          "hover": {
+            "$description": "input 控件的 hover 态。",
+            "border-color": "{semantics.color.border.strong}"
+          },
+          "invalid": {
+            "$description": "input 控件的 invalid 态。",
+            "border-color": "{semantics.color.border.danger}",
+            "outline-color": "{semantics.color.border.danger}"
+          },
+          "placeholder": {
+            "$description": "input 控件的占位文字。",
+            "foreground": "{semantics.color.text.placeholder}"
+          },
+          "read-only": {
+            "$description": "input 控件的只读态。",
+            "background": "{semantics.color.surface.subtle}",
+            "cursor": "default",
+            "foreground": "{semantics.color.text.muted}"
+          }
+        }
+      },
+      "otp": {
+        "$description": "一次性验证码输入；分段数字框，容器负责布局，digit 负责单格。",
+        "applies_to": [
+          "otp"
+        ],
+        "base": {
+          "$description": "otp 容器；focus/disabled/states 在其上覆盖。",
+          "align-items": "center",
+          "display": "flex",
+          "gap": "{primitives.space.1}",
+          "width": "{primitives.size.full}"
+        },
+        "disabled": {
+          "$description": "otp 容器的禁用态。",
+          "cursor": "not-allowed",
+          "opacity": "{primitives.opacity.disabled}"
+        },
+        "parts": {
+          "digit": {
+            "$description": "单个数字框。",
+            "base": {
+              "align-items": "center",
+              "background": "{semantics.color.surface.default}",
+              "border-color": "{semantics.color.border.default}",
+              "border-style": "{primitives.border.style.solid}",
+              "border-width": "{primitives.border.width.1}",
+              "cursor": "text",
+              "display": "inline-flex",
+              "font-family": "{primitives.font.family.mono}",
+              "font-size": "{primitives.font.size.xl}",
+              "font-variant-numeric": "tabular-nums",
+              "foreground": "{semantics.color.text.default}",
+              "height": "{primitives.size.control.lg}",
+              "justify-content": "center",
+              "radius": "{primitives.radius.sm}",
+              "text-align": "center",
+              "width": "{primitives.size.control.lg}"
+            },
+            "selector": "input",
+            "states": {
+              "disabled": {
+                "cursor": "not-allowed",
+                "opacity": "{primitives.opacity.disabled}"
+              },
+              "focus-visible": {
+                "outline-color": "{semantics.color.focus.ring}",
+                "outline-offset": "{primitives.focus.offset}",
+                "outline-width": "{primitives.focus.width}"
+              },
+              "hover": {
+                "border-color": "{semantics.color.border.strong}"
+              },
+              "invalid": {
+                "border-color": "{semantics.color.border.danger}",
+                "outline-color": "{semantics.color.border.danger}"
+              }
+            }
+          }
+        },
+        "placements": [
+          "field_control"
+        ],
+        "required_states": [
+          "hover",
+          "focus-visible",
+          "disabled",
+          "invalid"
+        ],
+        "states": {
+          "$description": "otp 容器的交互状态；hover/invalid 视觉细节由 digit 承载。"
+        }
+      },
+      "radio": {
+        "$description": "单选框。",
+        "applies_to": [
+          "radio",
+          "radio-group"
+        ],
+        "base": {
+          "$description": "radio 控件的基础属性；focus/disabled/states 在其上覆盖。",
+          "accent-color": "{semantics.color.action.primary.bg}",
+          "background": "{semantics.color.surface.default}",
+          "border-color": "{semantics.color.border.default}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
+          "cursor": "pointer",
+          "display": "inline-block",
+          "foreground": "{semantics.color.text.on-solid}",
+          "height": "{primitives.size.control.xs}",
+          "radius": "{primitives.radius.full}",
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}",
+          "width": "{primitives.size.control.xs}"
+        },
+        "disabled": {
+          "$description": "radio 控件的禁用态。",
+          "background": "{semantics.color.surface.disabled}",
+          "border-color": "{semantics.color.border.subtle}",
+          "cursor": "not-allowed",
+          "opacity": "{primitives.opacity.disabled}"
+        },
+        "placements": [
+          "field_control"
+        ],
+        "required_states": [
+          "hover",
+          "focus-visible",
+          "disabled",
+          "checked"
+        ],
+        "states": {
+          "$description": "radio 控件的交互状态。",
+          "checked": {
+            "$description": "radio 控件的 checked 态。",
+            "background": "{semantics.color.action.primary.bg}",
+            "border-color": "{semantics.color.action.primary.border}",
+            "foreground": "{semantics.color.action.primary.fg}"
+          },
+          "hover": {
+            "$description": "radio 控件的 hover 态。",
+            "border-color": "{semantics.color.border.strong}"
+          }
+        }
+      },
+      "rate": {
+        "$description": "评分。",
+        "applies_to": [
+          "rate"
+        ],
+        "base": {
+          "$description": "rate 控件的基础属性；focus/disabled/states 在其上覆盖。",
+          "align-items": "center",
+          "cursor": "pointer",
+          "display": "inline-flex",
+          "font-size": "{primitives.font.size.xl}",
+          "foreground": "{semantics.color.text.muted}",
+          "gap": "{primitives.space.1}"
+        },
+        "disabled": {
+          "$description": "rate 控件的禁用态。",
+          "cursor": "not-allowed",
+          "opacity": "{primitives.opacity.disabled}"
+        },
+        "placements": [
+          "field_control"
+        ],
+        "required_states": [
+          "hover",
+          "focus-visible",
+          "disabled",
+          "selected"
+        ],
+        "states": {
+          "$description": "rate 控件的交互状态。",
+          "hover": {
+            "$description": "rate 控件的 hover 态。",
+            "foreground": "{semantics.color.feedback.warning.fg}"
+          },
+          "selected": {
+            "$description": "rate 控件的选中态。",
+            "foreground": "{semantics.color.feedback.warning.fg}"
+          }
+        }
+      },
+      "select": {
+        "$description": "下拉选择。",
+        "applies_to": [
+          "select",
+          "cascader",
+          "tree-select"
+        ],
+        "base": {
+          "$description": "select 控件的基础属性；focus/disabled/states 在其上覆盖。",
+          "background": "{semantics.color.surface.default}",
+          "border-color": "{semantics.color.border.default}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
+          "cursor": "pointer",
+          "display": "block",
+          "font-family": "{primitives.font.family.sans}",
+          "font-size": "{primitives.font.size.sm}",
+          "foreground": "{semantics.color.text.default}",
+          "line-height": "{primitives.font.leading.normal}",
+          "min-height": "{primitives.size.control.md}",
+          "padding-x": "{primitives.space.3}",
+          "padding-y": "{primitives.space.2}",
+          "radius": "{primitives.radius.lg}",
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}",
+          "width": "{primitives.size.full}"
+        },
+        "disabled": {
+          "$description": "select 控件的禁用态。",
+          "background": "{semantics.color.surface.disabled}",
+          "border-color": "{semantics.color.border.subtle}",
+          "cursor": "not-allowed",
+          "foreground": "{semantics.color.text.disabled}",
+          "opacity": "{primitives.opacity.disabled}"
+        },
+        "focus": {
+          "$description": "select 控件的焦点态。",
+          "border-color": "{semantics.color.border.focus}"
+        },
+        "placements": [
+          "field_control"
+        ],
+        "required_states": [
+          "hover",
+          "focus-visible",
+          "disabled",
+          "invalid"
+        ],
+        "states": {
+          "$description": "select 控件的交互状态。",
+          "hover": {
+            "$description": "select 控件的 hover 态。",
+            "border-color": "{semantics.color.border.strong}"
+          },
+          "invalid": {
+            "$description": "select 控件的 invalid 态。",
+            "border-color": "{semantics.color.border.danger}",
+            "outline-color": "{semantics.color.border.danger}"
+          }
+        }
+      },
+      "slider": {
+        "$description": "滑块。",
+        "applies_to": [
+          "slider"
+        ],
+        "base": {
+          "$description": "slider 控件的基础属性；focus/disabled/states 在其上覆盖。",
+          "accent-color": "{semantics.color.action.primary.bg}",
+          "cursor": "pointer",
+          "display": "block",
+          "height": "{primitives.size.control.xs}",
+          "width": "{primitives.size.full}"
+        },
+        "disabled": {
+          "$description": "slider 控件的禁用态。",
+          "cursor": "not-allowed",
+          "opacity": "{primitives.opacity.disabled}"
+        },
+        "placements": [
+          "field_control"
+        ],
+        "required_states": [
+          "hover",
+          "focus-visible",
+          "disabled",
+          "invalid"
+        ],
+        "states": {
+          "$description": "slider 控件的交互状态。",
+          "hover": {
+            "$description": "slider 控件的 hover 态。",
+            "accent-color": "{semantics.color.action.primary.bg-hover}"
+          },
+          "invalid": {
+            "$description": "slider 控件的 invalid 态。",
+            "accent-color": "{semantics.color.border.danger}"
+          }
+        }
+      },
       "switch": {
-        "$description": "开关；两种互斥状态的切换控件。",
+        "$description": "开关；两种互斥状态的切换控件，可作为页面控件或字段控件。",
+        "applies_to": [
+          "switch"
+        ],
         "base": {
           "$description": "switch 配方的基础属性；所有变体共享。",
           "align-items": "center",
@@ -5466,31 +5201,202 @@
           "cursor": "not-allowed",
           "opacity": "{primitives.opacity.disabled}"
         },
-        "focus": {
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
         "interactive": true,
+        "placements": [
+          "page",
+          "field_control"
+        ],
+        "required_states": [
+          "hover",
+          "focus-visible",
+          "disabled",
+          "checked"
+        ],
+        "states": {
+          "$description": "switch 控件的交互状态。",
+          "active": {
+            "$description": "switch 控件的 active 态。",
+            "background": "{semantics.color.surface.selected}"
+          },
+          "checked": {
+            "$description": "switch 控件的选中态。",
+            "background": "{semantics.color.action.primary.bg}",
+            "foreground": "{semantics.color.action.primary.fg}"
+          },
+          "hover": {
+            "$description": "switch 控件的 hover 态。",
+            "background": "{semantics.color.surface.subtle}"
+          }
+        },
         "variants": {
           "default": {
             "$description": "默认开关。",
             "properties": {
               "background": "{semantics.color.surface.disabled}",
               "foreground": "{semantics.color.text.on-solid}"
-            },
-            "states": {
-              "active": {
-                "background": "{semantics.color.surface.selected}"
-              },
-              "checked": {
-                "background": "{semantics.color.action.primary.bg}",
-                "foreground": "{semantics.color.action.primary.fg}"
-              },
-              "hover": {
-                "background": "{semantics.color.surface.subtle}"
-              }
             }
+          }
+        }
+      },
+      "textarea": {
+        "$description": "多行文本输入。",
+        "applies_to": [
+          "textarea"
+        ],
+        "base": {
+          "$description": "textarea 控件的基础属性；focus/disabled/states 在其上覆盖。",
+          "background": "{semantics.color.surface.default}",
+          "border-color": "{semantics.color.border.default}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
+          "cursor": "text",
+          "display": "block",
+          "font-family": "{primitives.font.family.sans}",
+          "font-size": "{primitives.font.size.sm}",
+          "foreground": "{semantics.color.text.default}",
+          "line-height": "{primitives.font.leading.normal}",
+          "min-height": "{primitives.size.textarea.min}",
+          "padding-x": "{primitives.space.3}",
+          "padding-y": "{primitives.space.2}",
+          "radius": "{primitives.radius.lg}",
+          "resize": "vertical",
+          "transition-duration": "{primitives.motion.duration.fast}",
+          "transition-timing-function": "{primitives.motion.easing.standard}",
+          "width": "{primitives.size.full}"
+        },
+        "disabled": {
+          "$description": "textarea 控件的禁用态。",
+          "background": "{semantics.color.surface.disabled}",
+          "border-color": "{semantics.color.border.subtle}",
+          "cursor": "not-allowed",
+          "foreground": "{semantics.color.text.disabled}",
+          "opacity": "{primitives.opacity.disabled}"
+        },
+        "focus": {
+          "$description": "textarea 控件的焦点态。",
+          "border-color": "{semantics.color.border.focus}"
+        },
+        "placements": [
+          "field_control"
+        ],
+        "required_states": [
+          "hover",
+          "focus-visible",
+          "disabled",
+          "invalid"
+        ],
+        "states": {
+          "$description": "textarea 控件的交互状态。",
+          "hover": {
+            "$description": "textarea 控件的 hover 态。",
+            "border-color": "{semantics.color.border.strong}"
+          },
+          "invalid": {
+            "$description": "textarea 控件的 invalid 态。",
+            "border-color": "{semantics.color.border.danger}",
+            "outline-color": "{semantics.color.border.danger}"
+          },
+          "placeholder": {
+            "$description": "textarea 控件的占位文字。",
+            "foreground": "{semantics.color.text.placeholder}"
+          },
+          "read-only": {
+            "$description": "textarea 控件的只读态。",
+            "background": "{semantics.color.surface.subtle}",
+            "cursor": "default",
+            "foreground": "{semantics.color.text.muted}"
+          }
+        }
+      },
+      "transfer": {
+        "$description": "穿梭框。",
+        "applies_to": [
+          "transfer"
+        ],
+        "base": {
+          "$description": "transfer 控件的基础属性；focus/disabled/states 在其上覆盖。",
+          "background": "{semantics.color.surface.default}",
+          "border-color": "{semantics.color.border.default}",
+          "border-style": "{primitives.border.style.solid}",
+          "border-width": "{primitives.border.width.1}",
+          "display": "grid",
+          "gap": "{primitives.space.2}",
+          "grid-columns": "2",
+          "padding-x": "{primitives.space.2}",
+          "padding-y": "{primitives.space.2}",
+          "radius": "{primitives.radius.lg}"
+        },
+        "disabled": {
+          "$description": "transfer 控件的禁用态。",
+          "background": "{semantics.color.surface.disabled}",
+          "cursor": "not-allowed",
+          "opacity": "{primitives.opacity.disabled}"
+        },
+        "placements": [
+          "field_control"
+        ],
+        "required_states": [
+          "hover",
+          "focus-visible",
+          "disabled"
+        ],
+        "states": {
+          "$description": "transfer 控件的交互状态。",
+          "hover": {
+            "$description": "transfer 控件的 hover 态。",
+            "border-color": "{semantics.color.border.strong}"
+          }
+        }
+      },
+      "upload": {
+        "$description": "文件上传。",
+        "applies_to": [
+          "upload"
+        ],
+        "base": {
+          "$description": "upload 控件的基础属性；focus/disabled/states 在其上覆盖。",
+          "background": "{semantics.color.surface.default}",
+          "border-color": "{semantics.color.border.default}",
+          "border-style": "{primitives.border.style.dashed}",
+          "border-width": "{primitives.border.width.1}",
+          "cursor": "pointer",
+          "display": "block",
+          "foreground": "{semantics.color.text.muted}",
+          "padding-x": "{primitives.space.4}",
+          "padding-y": "{primitives.space.4}",
+          "radius": "{primitives.radius.lg}",
+          "text-align": "center",
+          "width": "{primitives.size.full}"
+        },
+        "disabled": {
+          "$description": "upload 控件的禁用态。",
+          "background": "{semantics.color.surface.disabled}",
+          "cursor": "not-allowed",
+          "opacity": "{primitives.opacity.disabled}"
+        },
+        "placements": [
+          "field_control"
+        ],
+        "required_states": [
+          "hover",
+          "focus-visible",
+          "disabled",
+          "invalid"
+        ],
+        "states": {
+          "$description": "upload 控件的交互状态。",
+          "drag-over": {
+            "$description": "upload 控件的拖拽悬停态。",
+            "background": "{semantics.color.surface.selected}",
+            "border-color": "{semantics.color.border.focus}"
+          },
+          "hover": {
+            "$description": "upload 控件的 hover 态。",
+            "border-color": "{semantics.color.border.strong}"
+          },
+          "invalid": {
+            "$description": "upload 控件的 invalid 态。",
+            "border-color": "{semantics.color.border.danger}"
           }
         }
       }
@@ -5506,6 +5412,9 @@
           "display": "block"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "dashed": {
             "$description": "虚线分隔线。",
@@ -5540,6 +5449,9 @@
           "gap": "{primitives.space.2}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "$description": "flex 配方的变体集合。",
           "between": {
@@ -5625,6 +5537,9 @@
           "grid-columns": "auto"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "responsive": {
           "lg": {
             "grid-columns": "3"
@@ -5674,6 +5589,9 @@
           "foreground": "{semantics.color.text.default}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "$description": "section 配方的变体集合。",
           "aside": {
@@ -5746,6 +5664,9 @@
           "width": "{primitives.size.full}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "水平分栏。",
@@ -5796,6 +5717,9 @@
             }
           }
         },
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "垂直锚点导航。",
@@ -5843,13 +5767,10 @@
           "foreground": "{semantics.color.text.disabled}",
           "opacity": "{primitives.opacity.disabled}"
         },
-        "focus": {
-          "$description": "back_top 的焦点态。",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
         "interactive": true,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "circle": {
             "$description": "圆形返回顶部按钮。",
@@ -5911,6 +5832,9 @@
             "selector": "[data-part=\"item\"]"
           }
         },
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "默认面包屑。",
@@ -5981,6 +5905,9 @@
             }
           }
         },
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "默认命令面板。",
@@ -6037,6 +5964,9 @@
             }
           }
         },
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "默认下拉菜单。",
@@ -6060,11 +5990,6 @@
           "cursor": "not-allowed",
           "foreground": "{semantics.color.text.disabled}",
           "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
         },
         "interactive": true,
         "parts": {
@@ -6111,6 +6036,9 @@
             "selector": "[role=group] [role=menuitem]"
           }
         },
+        "placements": [
+          "page"
+        ],
         "required_states": [
           "hover",
           "focus-visible",
@@ -6146,6 +6074,9 @@
           "padding-y": "{primitives.space.2}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "默认顶部导航栏。",
@@ -6166,6 +6097,9 @@
           "padding-y": "{primitives.space.4}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "默认页头。",
@@ -6188,12 +6122,6 @@
           "cursor": "not-allowed",
           "foreground": "{semantics.color.text.disabled}",
           "opacity": "{primitives.opacity.disabled}"
-        },
-        "focus": {
-          "$description": "pagination 配方的焦点态。",
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
         },
         "interactive": true,
         "parts": {
@@ -6236,6 +6164,9 @@
             }
           }
         },
+        "placements": [
+          "page"
+        ],
         "required_states": [
           "hover",
           "focus-visible",
@@ -6266,6 +6197,9 @@
           "width": "{primitives.size.sidebar}"
         },
         "interactive": false,
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "默认侧边菜单栏。",
@@ -6304,6 +6238,9 @@
             }
           }
         },
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "水平步骤条。",
@@ -6345,11 +6282,6 @@
           "foreground": "{semantics.color.text.disabled}",
           "opacity": "{primitives.opacity.disabled}"
         },
-        "focus": {
-          "outline-color": "{semantics.color.focus.ring}",
-          "outline-offset": "{primitives.focus.offset}",
-          "outline-width": "{primitives.focus.width}"
-        },
         "interactive": true,
         "parts": {
           "trigger": {
@@ -6383,6 +6315,9 @@
             }
           }
         },
+        "placements": [
+          "page"
+        ],
         "variants": {
           "default": {
             "$description": "底线指示。",
@@ -6442,7 +6377,10 @@
           "min-height": "{primitives.size.full}",
           "overflow-wrap": "anywhere"
         },
-        "interactive": false
+        "interactive": false,
+        "placements": [
+          "page"
+        ]
       }
     }
   }

@@ -16,6 +16,7 @@ page:
   $description: "页面类型"
   page:
     $description: "页面根"
+    placements: [page]
     interactive: false
     base:
       display: block
@@ -23,12 +24,14 @@ layout:
   $description: "布局容器"
   section:
     $description: "区块"
+    placements: [page]
     variants:
       default:
         $description: "默认样式；无额外语义修饰"
         properties: { }
   flex:
     $description: "一维排列"
+    placements: [page]
     variants:
       default:
         $description: "默认样式；无额外语义修饰"
@@ -37,6 +40,7 @@ navigation:
   $description: "导航元素"
   breadcrumb:
     $description: "面包屑"
+    placements: [page]
     variants:
       default:
         $description: "默认样式；无额外语义修饰"
@@ -45,6 +49,7 @@ input:
   $description: "输入元素"
   form:
     $description: "表单"
+    placements: [page]
     variants:
       default:
         $description: "默认样式；无额外语义修饰"
@@ -53,6 +58,7 @@ display:
   $description: "数据展示元素"
   table:
     $description: "表格"
+    placements: [page]
     variants:
       default:
         $description: "默认样式；无额外语义修饰"
@@ -61,6 +67,7 @@ feedback:
   $description: "反馈与浮层"
   alert:
     $description: "内联提示"
+    placements: [page]
     variants:
       default:
         $description: "默认样式；无额外语义修饰"
@@ -69,11 +76,11 @@ action:
   $description: "操作元素"
   button:
     $description: "按钮"
+    placements: [page]
     variants:
       default:
         $description: "默认样式；无额外语义修饰"
-        properties: { }
-`
+        properties: { }`
 
 func widgetTestRoot(t *testing.T, body string) *Checker {
 	t.Helper()
@@ -299,6 +306,7 @@ func TestWidgetRegistryDuplicateWidgetAcrossGroups(t *testing.T) {
 func TestWidgetBehaviorVariantMustBeBackedByComponent(t *testing.T) {
 	old := `  button:
     $description: "按钮"
+    placements: [page]
     variants:
       default:
         $description: "默认样式；无额外语义修饰"
@@ -473,9 +481,9 @@ func TestPageVariantActivity(t *testing.T) {
 		Widgets: map[string]pageWidgetInfo{
 			"root":     {Widget: "page", Variant: "activity"},
 			"timeline": {Widget: "timeline"},
-			"sheet":    {Widget: "sheet"},
+			"drawer":   {Widget: "drawer"},
 		},
-		WidgetOrder: []string{"root", "timeline", "sheet"},
+		WidgetOrder: []string{"root", "timeline", "drawer"},
 	}
 	c.checkPageVariant("x.yaml", pi)
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
