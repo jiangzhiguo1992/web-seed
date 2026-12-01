@@ -1431,6 +1431,7 @@ input:
       invalid:
         $description: "upload 控件的 invalid 态。"
         border-color: "{semantics.color.border.danger}"
+
 display:
   $description: "数据展示元素：表格（list 变体即列表视图）、时间线、详情（Descriptions 与 stat=Statistic）、折叠面板、轮播、静态文案、头像、状态徽标（Tag）与字段展示模式；placements 含 field_render 的条目映射 ui.fields[].render，不参与页面放置。"
   table:
@@ -1873,6 +1874,7 @@ display:
       radius: "{primitives.radius.md}"
       object-fit: cover
       overflow: hidden
+
 feedback:
   $description: "反馈与浮层：提示、加载态、进度、对话框、抽屉、浮层与悬停卡片"
   alert:
@@ -2284,6 +2286,7 @@ feedback:
         states:
           open:
             transform: translate-y-0
+
 action:
   $description: "操作元素：按钮、按钮组与切换按钮"
   button:
