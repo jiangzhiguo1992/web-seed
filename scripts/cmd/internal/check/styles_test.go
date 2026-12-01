@@ -647,3 +647,39 @@ func TestPageOnlyControlsAreNotFieldControls(t *testing.T) {
 		t.Error("_widgets.switch must be a field control")
 	}
 }
+
+func TestPageWidgetSharedBlockRequiresVariant(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root, `  page:
+    $description: "页面根容器：默认背景、正文颜色与字体。"
+    placements: [page]
+    interactive: false
+    base:`, `  page:
+    $description: "页面根容器：默认背景、正文颜色与字体。"
+    placements: [page]
+    interactive: false
+    focus:
+      foreground: "{semantics.color.text.default}"
+    base:`)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, "shared focus block requires at least one variant") {
+		t.Fatalf("dead shared focus block not reported:\n%s", errs)
+	}
+}
+
+func TestRenderOnlyWidgetRejectsPageField(t *testing.T) {
+	root, _ := styleTestRoot(t)
+	mutateWidgets(t, root, `  code:
+    $description: "行内代码。"
+    placements: [field_render]
+    base:`, `  code:
+    $description: "行内代码。"
+    placements: [field_render]
+    variants:
+      default: { $description: "默认", properties: { } }
+    base:`)
+	errs := runStyleCheck(t, root)
+	if !strings.Contains(errs, `widget code key "variants" is not supported for placements [field_render]`) {
+		t.Fatalf("render-only variants not reported:\n%s", errs)
+	}
+}

@@ -81,14 +81,18 @@ type pageEmptyCopy struct {
 
 type pageLayer struct {
 	ID      string                      `yaml:"id"`
+	On      *pageLayerOn                `yaml:"on"`
 	Regions map[string][]pageRegionItem `yaml:"regions"`
+}
+
+type pageLayerOn struct {
+	State  string `yaml:"state"`
+	Action string `yaml:"action"`
 }
 
 type pageRegionItem struct {
 	Widget string `yaml:"widget"`
 }
-
-var regionOrder = []string{"header", "toolbar", "body", "aside", "footer", "overlay"}
 
 func main() {
 	root := flag.String("root", ".", "repository root")

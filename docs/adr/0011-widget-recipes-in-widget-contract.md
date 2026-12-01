@@ -1,7 +1,7 @@
 # ADR 0011：组件配方并入 `_widgets`，契约只保留硬约束
 
-- 状态：已采纳；2026-11-30 二次修订：移除 `groups`/`recipes` 包装层，一级分组直接承载 widget 条目；页面类型移入 `_pages.yaml`
-> 状态说明：本 ADR 第 2 条中的 `commons` 已由 ADR 0012 移除；字段控件/展示现在位于 `_widgets.yaml` 的 `input`/`display` 分组。
+- 状态：已采纳；2026-11-30 二次修订：移除 `groups`/`recipes` 包装层，一级分组直接承载 widget 条目；页面类型移入 `_pages.yaml`；2026-12-01 三次修订：`_pages.yaml` 的页面类型升级为槽位级组件约束
+> 状态说明：本 ADR 第 2 条中的 `commons` 已由 ADR 0012 移除；字段控件/展示现在位于 `_widgets.yaml` 的 `input`/`display` 分组。页面类型不再只是标签：`_pages.yaml` 现在声明有序槽位、槽位级 widget 白名单、必填/禁用 widget 与页面级总数上限。
 - 日期：2026-11-30
 - 关联：`contracts/_meta/_widgets.yaml`、`contracts/_meta/_styles.yaml`、`contracts/_meta/feature.pages.yaml`、`docs/adr/0006-style-contract.md`、`docs/adr/0009-recipe-namespaces.md`
 
@@ -29,7 +29,7 @@
    - 一级分组固定、widget 名称唯一、slot 名唯一、variant 名/轴/effect；
    - 组件配方只引用 `_styles` 的 primitives/semantics/brands/vocabularies；
    - page 的数据/动作/字段/协议绑定、动作唯一绑定、layout 顶层放置；
-   - page 根 variant 必须在 `_pages.yaml` 注册，但不再限制组合。
+   - page 根 variant 必须在 `_pages.yaml` 注册；页面类型进一步约束槽位、槽位级 widget 白名单、必填/禁用 widget 与页面级总数上限。
 6. 页面 `ui.widgets[].props` 变为自由 map；其形状由 `gen_pages`、Vue 组件类型与 TypeScript 类型检查负责。
 
 ## 后果

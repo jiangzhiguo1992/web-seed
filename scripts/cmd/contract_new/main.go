@@ -7,7 +7,7 @@
 //	go run ./contract_new -root ../.. -type data.enums  -name note_status -module notes
 //	go run ./contract_new -root ../.. -type data.entities -name note -table note -summary "备注实体"
 //	go run ./contract_new -root ../.. -type data.queries -name note -module notes -table note -summary "备注查询"
-//	go run ./contract_new -root ../.. -type feature.pages -name note_list -summary "备注列表页"
+//	go run ./contract_new -root ../.. -type feature.pages -name note_list -page-type empty -summary "备注列表页"
 package main
 
 import (
@@ -19,6 +19,7 @@ import (
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/check"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"gopkg.in/yaml.v3"
 )
 
@@ -34,10 +35,11 @@ func main() {
 	service := flag.String("service", "", "cap.protocols.http: service item ID (cap.services.*.*)")
 	path := flag.String("path", "", "cap.protocols.http: URL path (default: /<name>)")
 	httpMethod := flag.String("http-method", "get", "cap.protocols.http: HTTP method")
+	pageType := flag.String("page-type", "empty", "feature.pages: page type from _pages.yaml (scaffold supports text/empty_state only)")
 	flag.Parse()
 
 	if *typ == "" || *name == "" {
-		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.events|cap.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <cap.services.*.*>] [-path </x>] [-http-method get]")
+		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.events|cap.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <cap.services.*.*>] [-path </x>] [-http-method get] [-page-type empty]")
 		os.Exit(2)
 	}
 	if *module == "" {
@@ -128,7 +130,17 @@ func main() {
 		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; choose constraint/invariant/policy; policy must replace the default decision; reference the rule from a service step then run make gen-graph; implemented_by must be non-empty; register in contracts/index.yaml; make contract-check")
 
 	case "feature.pages":
-		b, err := contractspec.RenderPage(schema, *name, *summary)
+		pages, issues, err := pagedef.Load(abs)
+		if err != nil {
+			fail(err)
+		}
+		if len(issues) > 0 {
+			fail(fmt.Errorf("contracts/_meta/_pages.yaml: %s", issues[0].Message))
+		}
+		if missing := pages.MissingPageTypes(); len(missing) > 0 {
+			fail(fmt.Errorf("contracts/_meta/_pages.yaml: missing required page types %v", missing))
+		}
+		b, err := contractspec.RenderPageWithPageType(schema, pages, *pageType, *name, *summary)
 		if err != nil {
 			fail(err)
 		}

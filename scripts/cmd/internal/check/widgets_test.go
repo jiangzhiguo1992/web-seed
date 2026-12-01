@@ -92,13 +92,48 @@ summary: "fixture"
 slots:
   body: { description: "主体区域" }
   footer: { description: "底部区域" }
-list: { description: "列表页", slots: [body, footer] }
-detail: { description: "详情页", slots: [body, footer] }
-form: { description: "表单页", slots: [body, footer] }
-dashboard: { description: "概览页", slots: [body, footer] }
-activity: { description: "动态页", slots: [body, footer] }
-auth: { description: "认证页", slots: [body, footer] }
-empty: { description: "空态页", slots: [body, footer] }
+list:
+  description: "列表页"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [section, breadcrumb, form, table, alert, button] }
+    - { name: footer, max: 3, accepts: [button, alert, table] }
+  max_widgets: 12
+detail:
+  description: "详情页"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [section, breadcrumb, form, table, alert, button] }
+    - { name: footer, max: 3, accepts: [button, alert, table] }
+  max_widgets: 12
+form:
+  description: "表单页"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [section, breadcrumb, form, table, alert, button] }
+    - { name: footer, max: 3, accepts: [button, alert, table] }
+  max_widgets: 12
+dashboard:
+  description: "概览页"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [section, breadcrumb, form, table, alert, button] }
+    - { name: footer, max: 3, accepts: [button, alert, table] }
+  max_widgets: 12
+activity:
+  description: "动态页"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [section, breadcrumb, form, table, alert, button] }
+    - { name: footer, max: 3, accepts: [button, alert, table] }
+  max_widgets: 12
+auth:
+  description: "认证页"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [section, breadcrumb, form, table, alert, button] }
+    - { name: footer, max: 3, accepts: [button, alert, table] }
+  max_widgets: 12
+empty:
+  description: "空态页"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [section, breadcrumb, form, table, alert, button] }
+    - { name: footer, max: 3, accepts: [button, alert, table] }
+  max_widgets: 12
 `)
 	return &Checker{root: root}
 }
@@ -227,7 +262,7 @@ func TestWidgetRegistryRejectsUnknownWidgetKey(t *testing.T) {
 	c := widgetTestRoot(t, body)
 	c.loadWidgetRegistry()
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, `widget section key "unused" has no consumer`) {
+	if !strings.Contains(errs, `widget section key "unused" is not supported for placements`) {
 		t.Fatalf("widget key without consumer not reported:\n%s", errs)
 	}
 }
@@ -364,7 +399,12 @@ func TestPageTypesRejectUnknownSlot(t *testing.T) {
 summary: "fixture"
 slots:
   body: { description: "主体区域" }
-list: { description: "列表页", slots: [body, missing] }
+list:
+  description: "列表页"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [table] }
+    - { name: missing, max: 3, accepts: [table] }
+  max_widgets: 12
 `
 	writeCapFile(t, c.root, "contracts/_meta/_pages.yaml", body)
 	c.loadPageTypes()
@@ -380,7 +420,8 @@ func TestPageTypesRequireSlots(t *testing.T) {
 summary: "fixture"
 slots:
   body: { description: "主体区域" }
-list: { description: "列表页" }
+list:
+  description: "列表页"
 `
 	writeCapFile(t, c.root, "contracts/_meta/_pages.yaml", body)
 	c.loadPageTypes()
@@ -464,7 +505,7 @@ func TestPageVariantNamePattern(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeCapFile(t, c.root, "contracts/_meta/_pages.yaml", strings.Replace(string(b), "detail: { description", "Detail: { description", 1))
+	writeCapFile(t, c.root, "contracts/_meta/_pages.yaml", strings.Replace(string(b), "detail:\n  description", "Detail:\n  description", 1))
 	c.loadPageTypes()
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, `page type "Detail" must match`) {
@@ -488,5 +529,261 @@ func TestPageVariantActivity(t *testing.T) {
 	c.checkPageVariant("x.yaml", pi)
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
 		t.Fatalf("valid activity page variant reported errors:\n%s", errs)
+	}
+}
+
+func TestWidgetRegistryRejectsKeyNotSupportedByPlacements(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `  table:
+    $description: "表格"
+    placements: [page]
+`, `  table:
+    $description: "表格"
+    placements: [page]
+    applies_to: [text]
+`, 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, `widget table key "applies_to" is not supported for placements [page]`) {
+		t.Fatalf("page-only applies_to not rejected:\n%s", errs)
+	}
+}
+
+func TestWidgetRegistryRejectsControlOnlyVariants(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `  form:
+    $description: "表单"
+    placements: [page]
+    variants:
+      default:
+        $description: "默认样式；无额外语义修饰"
+        properties: { }
+`, `  form:
+    $description: "表单"
+    placements: [field_control]
+    applies_to: [text]
+    required_states: [hover]
+    states: { hover: { } }
+    variants:
+      default:
+        $description: "默认"
+        properties: { }
+`, 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, `widget form key "variants" is not supported for placements [field_control]`) {
+		t.Fatalf("control-only variants not rejected:\n%s", errs)
+	}
+}
+
+func TestWidgetRegistryRejectsRenderOnlySizes(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `  table:
+    $description: "表格"
+    placements: [page]
+`, `  table:
+    $description: "表格"
+    placements: [field_render]
+    sizes:
+      sm: { $description: "小", width: "{primitives.size.full}" }
+`, 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, `widget table key "sizes" is not supported for placements [field_render]`) {
+		t.Fatalf("render-only sizes not rejected:\n%s", errs)
+	}
+}
+
+func pageLayoutFixture(t *testing.T) *Checker {
+	t.Helper()
+	pagesBody := `id: meta.pages
+summary: "fixture"
+slots:
+  body: { description: "主体区域" }
+form:
+  description: "表单页"
+  slots:
+    - { name: body, required: true, max: 1, accepts: [table, alert] }
+  required_widgets: [table]
+  forbidden_widgets: [alert]
+  max_widgets: 1
+`
+	c := widgetTestRoot(t, widgetRegistryFixture)
+	writeCapFile(t, c.root, "contracts/_meta/_pages.yaml", pagesBody)
+	c.loadWidgetRegistry()
+	c.loadPageTypes()
+	if errs := strings.Join(c.errs, "\n"); errs != "" {
+		t.Fatalf("page layout fixture failed:\n%s", errs)
+	}
+	return c
+}
+
+func pageLayoutInfo(widgets map[string]pageWidgetInfo, order ...string) *pageInfo {
+	widgets["root"] = pageWidgetInfo{Widget: "page", Variant: "form"}
+	return &pageInfo{
+		RootID:     "root",
+		Widgets:    widgets,
+		TopLevel:   order,
+		ViewStates: map[string]bool{},
+		Actions:    map[string]pageActionInfo{},
+	}
+}
+
+func pageLayoutDoc(items ...string) map[string]any {
+	var region []any
+	for _, item := range items {
+		region = append(region, map[string]any{"widget": item})
+	}
+	return map[string]any{
+		"layout": []any{map[string]any{
+			"id":      "default",
+			"regions": map[string]any{"body": region},
+		}},
+	}
+}
+
+func TestPageLayoutRejectsWidgetOutsideSlotWhitelist(t *testing.T) {
+	c := pageLayoutFixture(t)
+	pi := pageLayoutInfo(map[string]pageWidgetInfo{"section": {Widget: "section"}}, "section")
+	c.checkPageLayout("x.yaml", pageLayoutDoc("section"), pi)
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "is not accepted by slot body") {
+		t.Fatalf("slot whitelist not enforced:\n%s", errs)
+	}
+}
+
+func TestPageLayoutRejectsForbiddenAndMissingRequiredWidgets(t *testing.T) {
+	c := pageLayoutFixture(t)
+	pi := pageLayoutInfo(map[string]pageWidgetInfo{"alert": {Widget: "alert"}}, "alert")
+	c.checkPageLayout("x.yaml", pageLayoutDoc("alert"), pi)
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "is forbidden on page type form") || !strings.Contains(errs, "requires widget table") {
+		t.Fatalf("required/forbidden widgets not enforced:\n%s", errs)
+	}
+}
+
+func TestPageLayoutRejectsSlotMaxAndPageMax(t *testing.T) {
+	c := pageLayoutFixture(t)
+	pi := pageLayoutInfo(map[string]pageWidgetInfo{
+		"a": {Widget: "table"},
+		"b": {Widget: "table"},
+	}, "a", "b")
+	doc := map[string]any{"layout": []any{map[string]any{
+		"id":      "default",
+		"regions": map[string]any{"body": []any{map[string]any{"widget": "a"}, map[string]any{"widget": "b"}}},
+	}}}
+	c.checkPageLayout("x.yaml", doc, pi)
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "at most 1 widgets allowed") || !strings.Contains(errs, "allows at most 1 top-level widgets") {
+		t.Fatalf("slot/page max not enforced:\n%s", errs)
+	}
+}
+
+func TestPageLayoutRejectsEmptyRequiredSlot(t *testing.T) {
+	c := pageLayoutFixture(t)
+	pi := pageLayoutInfo(map[string]pageWidgetInfo{"table": {Widget: "table"}}, "table")
+	doc := map[string]any{"layout": []any{map[string]any{
+		"id":      "default",
+		"regions": map[string]any{"other": []any{}},
+	}}}
+	c.checkPageLayout("x.yaml", doc, pi)
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "requires a non-empty body slot") {
+		t.Fatalf("required slot not enforced:\n%s", errs)
+	}
+}
+
+func TestPageTypeWidgetsMustBeRegistered(t *testing.T) {
+	c := widgetTestRoot(t, widgetRegistryFixture)
+	body := `id: meta.pages
+summary: "fixture"
+slots:
+  body: { description: "主体区域" }
+form:
+  description: "表单页"
+  slots:
+    - { name: body, required: true, max: 1, accepts: [missing] }
+  required_widgets: [missing]
+  forbidden_widgets: [missing2]
+  max_widgets: 2
+`
+	writeCapFile(t, c.root, "contracts/_meta/_pages.yaml", body)
+	c.loadWidgetRegistry()
+	c.loadPageTypes()
+	c.checkPageTypeWidgets()
+	errs := strings.Join(c.errs, "\n")
+	for _, want := range []string{
+		"accepts unknown or non-page widget missing",
+		"required widget missing is unknown or not page-placeable",
+		"forbidden widget missing2 is unknown or not page-placeable",
+	} {
+		if !strings.Contains(errs, want) {
+			t.Fatalf("missing %q in:\n%s", want, errs)
+		}
+	}
+}
+
+func TestWidgetRegistryKeyOrder(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `  section:
+    $description: "区块"
+    placements: [page]
+`, `  section:
+    placements: [page]
+    $description: "区块"
+`, 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, `section: key "$description"`) || !strings.Contains(errs, "must come before") {
+		t.Fatalf("widget key order not enforced:\n%s", errs)
+	}
+}
+
+func TestWidgetVariantKeyOrder(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `      default:
+        $description: "默认样式；无额外语义修饰"
+        properties: { }`, `      default:
+        properties: { }
+        $description: "默认样式；无额外语义修饰"`, 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, `section.variants.default: key "$description"`) || !strings.Contains(errs, "must come before") {
+		t.Fatalf("variant key order not enforced:\n%s", errs)
+	}
+}
+
+func TestWidgetGroupDescriptionOrder(t *testing.T) {
+	body := strings.Replace(widgetRegistryFixture, `layout:
+  $description: "布局容器"
+`, `layout:
+`, 1)
+	body = strings.Replace(body, "navigation:\n", "  $description: \"布局容器\"\nnavigation:\n", 1)
+	c := widgetTestRoot(t, body)
+	c.loadWidgetRegistry()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "group layout: key") || !strings.Contains(errs, "must come after $description") {
+		t.Fatalf("group $description order not enforced:\n%s", errs)
+	}
+}
+
+func TestRequiredPageTypesEnforced(t *testing.T) {
+	c := widgetTestRoot(t, widgetRegistryFixture)
+	body := `id: meta.pages
+summary: "fixture"
+slots:
+  body: { description: "主体区域" }
+list:
+  description: "列表页"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [table] }
+  max_widgets: 8
+`
+	writeCapFile(t, c.root, "contracts/_meta/_pages.yaml", body)
+	c.loadPageTypes()
+	c.checkRequiredPageTypes()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "missing required page type detail") || !strings.Contains(errs, "missing required page type empty") {
+		t.Fatalf("required page types not enforced:\n%s", errs)
 	}
 }

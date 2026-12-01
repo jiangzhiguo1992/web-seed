@@ -6,8 +6,11 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 
 	"gopkg.in/yaml.v3"
 )
@@ -1387,7 +1390,6 @@ type pageLayoutScaffold struct {
 
 type pagePlacementScaffold struct {
 	Widget string `yaml:"widget"`
-	Span   string `yaml:"span,omitempty"`
 }
 
 type pageCopyScaffold struct {
@@ -1407,61 +1409,146 @@ type pageStateScaffold struct {
 	Note string `yaml:"note,omitempty"`
 }
 
-// RenderPage 生成 feature.pages 的最小合法骨架：ui 树、四态、layout 均齐全。
-func RenderPage(s *Schema, name, summary string) ([]byte, error) {
+// validatePageScaffoldInput 校验 feature.pages 模板与脚手架输入。
+func validatePageScaffoldInput(s *Schema, name, summary string) error {
 	if s == nil || s.Contract != "feature.pages" {
-		return nil, fmt.Errorf("RenderPage: want feature.pages schema")
+		return fmt.Errorf("RenderPage: want feature.pages schema")
 	}
 	if !validName(name) {
-		return nil, fmt.Errorf("RenderPage: invalid name")
+		return fmt.Errorf("RenderPage: invalid name")
 	}
 	if strings.TrimSpace(summary) == "" {
-		return nil, fmt.Errorf("RenderPage: summary must not be empty")
+		return fmt.Errorf("RenderPage: summary must not be empty")
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "schema_version": true, "stability": true,
 		"do_not": true, "page": true, "route": true, "data": true, "ui": true,
 		"actions": true, "layout": true, "analytics": true, "security": true,
 	}, "feature.pages"); err != nil {
-		return nil, err
+		return err
 	}
 	if f, ok := FindField(s.Fields, "ui"); ok {
 		if err := requireSupported(f.Fields, map[string]bool{
 			"widgets": true, "fields": true, "filters": true, "pagination": true,
 			"view_states": true, "copy": true, "empty_copy": true,
 		}, "feature.pages.ui"); err != nil {
-			return nil, err
+			return err
 		}
 		if widgets, ok := FindField(f.Fields, "widgets"); ok {
 			if err := requireSupported(widgets.ItemFields, map[string]bool{
-				"id": true, "widget": true, "parent": true, "slot": true, "variant": true,
+				"id": true, "widget": true, "variant": true, "variants": true,
 				"props": true, "events": true, "states": true,
 			}, "feature.pages.ui.widgets"); err != nil {
-				return nil, err
+				return err
 			}
 		}
 		if states, ok := FindField(f.Fields, "view_states"); ok {
 			if err := requireSupported(states.ItemFields, map[string]bool{
 				"when": true, "show": true, "action": true, "retry": true, "note": true,
 			}, "feature.pages.ui.view_states"); err != nil {
-				return nil, err
+				return err
 			}
 		}
 	}
 	if f, ok := FindField(s.Fields, "layout"); ok {
 		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "on": true, "regions": true}, "feature.pages.layout"); err != nil {
-			return nil, err
+			return err
 		}
 		if on, ok := FindField(f.ItemFields, "on"); ok {
 			if err := requireSupported(on.Fields, map[string]bool{"state": true, "action": true}, "feature.pages.layout.on"); err != nil {
-				return nil, err
+				return err
 			}
 		}
 		if regions, ok := FindField(f.ItemFields, "regions"); ok {
-			if err := requireSupported(regions.ItemFields, map[string]bool{"widget": true, "span": true}, "feature.pages.layout.regions"); err != nil {
-				return nil, err
+			if err := requireSupported(regions.ItemFields, map[string]bool{"widget": true}, "feature.pages.layout.regions"); err != nil {
+				return err
 			}
 		}
+	}
+	return nil
+}
+
+// legacyPageDoc 是 RenderPage 的兼容页面类型：固定 empty + body。
+func legacyPageDoc() *pagedef.Doc {
+	return &pagedef.Doc{Types: map[string]pagedef.PageType{
+		"empty": {
+			Slots:           []pagedef.SlotRule{{Name: "body", Required: true, Max: 5, Accepts: []string{"text", "empty_state"}}},
+			RequiredWidgets: []string{"empty_state"},
+			MaxWidgets:      5,
+		},
+	}}
+}
+
+// RenderPage 生成 feature.pages 的最小合法骨架：固定 empty 页面类型。
+func RenderPage(s *Schema, name, summary string) ([]byte, error) {
+	return RenderPageWithPageType(s, legacyPageDoc(), "empty", name, summary)
+}
+
+// RenderPageWithPageType 从 _pages.yaml 选择页面类型与槽位，生成最小合法骨架。
+func RenderPageWithPageType(s *Schema, def *pagedef.Doc, pageTypeName, name, summary string) ([]byte, error) {
+	if err := validatePageScaffoldInput(s, name, summary); err != nil {
+		return nil, err
+	}
+	if def == nil {
+		return nil, fmt.Errorf("RenderPageWithPageType: page registry is required")
+	}
+	pageType, ok := def.Types[pageTypeName]
+	if !ok {
+		return nil, fmt.Errorf("RenderPageWithPageType: page type %s is not registered in _pages.yaml", pageTypeName)
+	}
+	requiredSlots := 0
+	for _, slot := range pageType.Slots {
+		if slot.Required {
+			requiredSlots++
+		}
+	}
+	if requiredSlots > 1 {
+		return nil, fmt.Errorf("RenderPageWithPageType: page type %s has %d required slots; scaffold supports at most one", pageTypeName, requiredSlots)
+	}
+	slot, ok := scaffoldSlot(pageType)
+	if !ok {
+		return nil, fmt.Errorf("RenderPageWithPageType: page type %s has no slot accepting text", pageTypeName)
+	}
+	for _, widget := range pageType.RequiredWidgets {
+		switch widget {
+		case "text", "empty_state":
+		default:
+			return nil, fmt.Errorf("RenderPageWithPageType: page type %s requires widget %s; scaffold supports text/empty_state only", pageTypeName, widget)
+		}
+		if !slices.Contains(slot.Accepts, widget) {
+			return nil, fmt.Errorf("RenderPageWithPageType: page type %s requires widget %s but slot %s does not accept it", pageTypeName, widget, slot.Name)
+		}
+	}
+	for _, widget := range pageType.ForbiddenWidgets {
+		if widget == "text" || widget == "empty_state" {
+			return nil, fmt.Errorf("RenderPageWithPageType: page type %s forbids scaffold widget %s", pageTypeName, widget)
+		}
+	}
+	includeEmpty := slices.Contains(slot.Accepts, "empty_state")
+	for _, widget := range pageType.RequiredWidgets {
+		if widget == "empty_state" {
+			includeEmpty = true
+		}
+	}
+	widgets := []pageWidgetScaffold{
+		{ID: "page_root", Widget: "page", Variant: pageTypeName},
+		{ID: "title_copy", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}},
+	}
+	if includeEmpty {
+		widgets = append(widgets, pageWidgetScaffold{ID: "empty_state", Widget: "empty_state", Variant: "default", States: []string{"empty"}})
+	}
+	if pageType.MaxWidgets > 0 && len(widgets)-1 > pageType.MaxWidgets {
+		return nil, fmt.Errorf("RenderPageWithPageType: page type %s allows %d top-level widgets, scaffold has %d", pageTypeName, pageType.MaxWidgets, len(widgets)-1)
+	}
+	regions := map[string][]pagePlacementScaffold{
+		slot.Name: {{Widget: "title_copy"}},
+	}
+	if includeEmpty {
+		regions[slot.Name] = append(regions[slot.Name], pagePlacementScaffold{Widget: "empty_state"})
+	}
+	emptyWhen := "false"
+	if includeEmpty {
+		emptyWhen = "true"
 	}
 	fileID := s.Targets.FileID(name + ".yaml")
 	if fileID == "" {
@@ -1476,24 +1563,18 @@ func RenderPage(s *Schema, name, summary string) ([]byte, error) {
 		Page:          name,
 		Route:         nil,
 		UI: pageUIScaffold{
-			Widgets: []pageWidgetScaffold{
-				{ID: "page_root", Widget: "page", Variant: "empty"},
-				{ID: "title_copy", Widget: "copy", Props: map[string]any{"field": "title"}},
-				{ID: "empty_state", Widget: "empty_state", Variant: "default", States: []string{"empty"}},
-			},
+			Widgets: widgets,
 			ViewStates: pageViewStatesScaffold{
 				Loading:   pageStateScaffold{When: "false"},
-				Empty:     pageStateScaffold{When: "true"},
+				Empty:     pageStateScaffold{When: emptyWhen},
 				Error:     pageStateScaffold{When: "false"},
 				Forbidden: pageStateScaffold{When: "false"},
 			},
 			Copy: pageCopyScaffold{Title: "TODO: 页面标题", Description: "TODO: 页面说明"},
 		},
 		Layout: []pageLayoutScaffold{{
-			ID: "default",
-			Regions: map[string][]pagePlacementScaffold{
-				"body": {{Widget: "title_copy"}, {Widget: "empty_state"}},
-			},
+			ID:      "default",
+			Regions: regions,
 		}},
 	}
 	b, err := marshal2(doc)
@@ -1501,4 +1582,25 @@ func RenderPage(s *Schema, name, summary string) ([]byte, error) {
 		return nil, err
 	}
 	return append([]byte(fmt.Sprintf("# %s\n\n", summary)), b...), nil
+}
+
+// scaffoldSlot 选择 required 槽位；没有 required 时取第一个接受 text 的槽位。
+func scaffoldSlot(pageType pagedef.PageType) (pagedef.SlotRule, bool) {
+	var fallback *pagedef.SlotRule
+	for i := range pageType.Slots {
+		slot := pageType.Slots[i]
+		if !slices.Contains(slot.Accepts, "text") {
+			continue
+		}
+		if slot.Required {
+			return slot, true
+		}
+		if fallback == nil {
+			fallback = &pageType.Slots[i]
+		}
+	}
+	if fallback != nil {
+		return *fallback, true
+	}
+	return pagedef.SlotRule{}, false
 }

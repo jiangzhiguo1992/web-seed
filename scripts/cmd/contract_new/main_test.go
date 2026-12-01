@@ -9,6 +9,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/check"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/graph"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"gopkg.in/yaml.v3"
 )
 
@@ -420,7 +421,14 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	page, err := contractspec.RenderPage(schema, "smoke_page", "临时页面")
+	pages, issues, err := pagedef.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) > 0 {
+		t.Fatalf("_pages.yaml issues: %+v", issues)
+	}
+	page, err := contractspec.RenderPageWithPageType(schema, pages, "empty", "smoke_page", "临时页面")
 	if err != nil {
 		t.Fatal(err)
 	}

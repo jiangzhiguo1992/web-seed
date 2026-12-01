@@ -13,7 +13,9 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 )
 
 // widgetIdentifierRe 与 feature.pages 的 page/variant 标识符约束保持一致。
@@ -35,24 +37,6 @@ var behaviorVariantAllowlist = map[string]map[string]bool{
 
 func behaviorVariantAllowed(widget, variant string) bool {
 	return behaviorVariantAllowlist[widget][variant]
-}
-
-// widgetKeyConsumers 记录 _widgets widget 条目每个键的消费者；
-// 没有消费者的键不得出现，避免再次出现“声明了但没人读”的死约束。
-var widgetKeyConsumers = map[string]string{
-	"interactive":     "style-check",
-	"required_states": "style-check",
-	"applies_to":      "style-coverage",
-	"states":          "gen-styles",
-	"placements":      "page-check/style-check",
-	"base":            "gen-styles",
-	"focus":           "gen-styles",
-	"disabled":        "gen-styles",
-	"loading":         "gen-styles",
-	"sizes":           "gen-styles",
-	"responsive":      "gen-styles",
-	"parts":           "gen-styles",
-	"variants":        "page-check/gen-styles",
 }
 
 // widgetVariantKeyConsumers 记录 variant 条目每个键的消费者。
@@ -282,10 +266,51 @@ func containsWidgetVariant(items []widgetVariantSpec, name string) bool {
 	return false
 }
 
-// widgetSlotSpec 是具名槽位；子 widget 必须使用父 widget 声明的槽位。
-type widgetSlotSpec struct {
-	Name        string `yaml:"name"`
-	Description string `yaml:"description"`
+// checkRequiredPageTypes 强制 _pages.yaml 的固定页面类型集合。
+func (c *Checker) checkRequiredPageTypes() {
+	for _, name := range pagedef.RequiredPageTypes {
+		if _, ok := c.pageTypes[name]; !ok {
+			c.rulef("page-variant", "contracts/_meta/_pages.yaml: missing required page type %s", name)
+		}
+	}
+}
+
+// checkPageTypeWidgets 在 widget 注册表加载后校验页面类型里的 widget 引用：
+// accepts / required_widgets / forbidden_widgets 必须是已注册且可页面放置的 widget。
+func (c *Checker) checkPageTypeWidgets() {
+	names := make([]string, 0, len(c.pageTypes))
+	for name := range c.pageTypes {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		pageType := c.pageTypes[name]
+		for _, slot := range pageType.Slots {
+			for _, widget := range slot.Accepts {
+				if !c.pageWidgetRegistered(widget) {
+					c.rulef("page-variant", "contracts/_meta/_pages.yaml: page type %s slot %s accepts unknown or non-page widget %s", name, slot.Name, widget)
+				}
+			}
+		}
+		for _, widget := range pageType.RequiredWidgets {
+			if !c.pageWidgetRegistered(widget) {
+				c.rulef("page-variant", "contracts/_meta/_pages.yaml: page type %s required widget %s is unknown or not page-placeable", name, widget)
+			}
+		}
+		for _, widget := range pageType.ForbiddenWidgets {
+			if !c.pageWidgetRegistered(widget) {
+				c.rulef("page-variant", "contracts/_meta/_pages.yaml: page type %s forbidden widget %s is unknown or not page-placeable", name, widget)
+			}
+		}
+	}
+}
+
+func (c *Checker) pageWidgetRegistered(name string) bool {
+	if name == "page" {
+		return false
+	}
+	spec, ok := c.widgetRegistry[name]
+	return ok && spec.Page
 }
 
 // widgetSpec 是 _widgets.yaml 的一个 widget 条目；结构与视觉同条目。
@@ -295,22 +320,6 @@ type widgetSpec struct {
 	FieldControl bool
 	FieldRender  bool
 	Variants     []widgetVariantSpec
-}
-
-// containsWidgetSlot 判断槽位是否存在，返回槽位声明。
-func containsWidgetSlot(slots []widgetSlotSpec, name string) (widgetSlotSpec, bool) {
-	for _, slot := range slots {
-		if slot.Name == name {
-			return slot, true
-		}
-	}
-	return widgetSlotSpec{}, false
-}
-
-// pageTypeSpec 是 _pages.yaml 的页面类型；slots 是该类型允许的布局槽位。
-type pageTypeSpec struct {
-	Description string
-	Slots       []widgetSlotSpec
 }
 
 func (c *Checker) checkFeaturePages() {
@@ -329,6 +338,8 @@ func (c *Checker) checkFeaturePages() {
 	if c.pageTypesErr {
 		return
 	}
+	c.checkRequiredPageTypes()
+	c.checkPageTypeWidgets()
 	c.loadPageIndex()
 	lifecycleIDs, lifecycleActions, lifecycleStates := c.pageLifecycleIndex()
 	serviceIDs := c.pageServiceIndex()
@@ -473,6 +484,7 @@ func (c *Checker) loadWidgetRegistry() {
 				}
 				seenPlacement[placement] = true
 			}
+			allowedFields := styles.AllowedWidgetFields(node)
 			for key := range node {
 				if strings.HasPrefix(key, "$") {
 					continue
@@ -481,8 +493,8 @@ func (c *Checker) loadWidgetRegistry() {
 					c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s declares slots; widget composition is not part of _widgets", name)
 					continue
 				}
-				if _, ok := widgetKeyConsumers[key]; !ok {
-					c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s key %q has no consumer", name, key)
+				if !allowedFields[key] {
+					c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s key %q is not supported for placements %v", name, key, styles.Placements(node))
 				}
 			}
 			variantNames := make([]string, 0, len(asMapValue(node["variants"])))
@@ -547,98 +559,35 @@ func (c *Checker) loadWidgetRegistry() {
 	} else if c.widgetGroup["page"] != "page" {
 		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: page widget must belong to group page, got %q", c.widgetGroup["page"])
 	}
+	c.checkWidgetKeyOrder(filepath.Join(c.root, "contracts/_meta/_widgets.yaml"))
 }
 
-// loadPageTypes 解析 _meta/_pages.yaml：页面类型与每类允许的布局槽位。
+// loadPageTypes 解析 _meta/_pages.yaml：页面类型、槽位顺序与槽位级 widget 白名单。
 func (c *Checker) loadPageTypes() {
 	if c.pageTypesLoaded {
 		return
 	}
 	c.pageTypesLoaded = true
-	c.pageTypes = map[string]pageTypeSpec{}
-	c.pageSlots = map[string]widgetSlotSpec{}
-	path := filepath.Join(c.root, "contracts/_meta/_pages.yaml")
-	raw, err := loadYAML(path)
+	c.pageTypes = map[string]pagedef.PageType{}
+	doc, issues, err := pagedef.Load(c.root)
 	if err != nil {
 		c.pageTypesErr = true
 		c.rulef("page-variant", "contracts/_meta/_pages.yaml: %v", err)
 		return
 	}
-	if id, _ := raw["id"].(string); id != "meta.pages" {
-		c.rulef("page-variant", "contracts/_meta/_pages.yaml: id must be meta.pages, got %q", id)
+	for _, issue := range issues {
+		c.rulef("page-variant", "%s", issue.Message)
 	}
-	if summary, _ := raw["summary"].(string); strings.TrimSpace(summary) == "" {
-		c.rulef("page-variant", "contracts/_meta/_pages.yaml: summary must not be empty")
+	if len(issues) > 0 {
+		c.pageTypesErr = true
 	}
-	rawSlots, ok := asMap(raw["slots"])
-	if !ok || len(rawSlots) == 0 {
-		c.rulef("page-variant", "contracts/_meta/_pages.yaml: slots must not be empty")
-	} else {
-		for name, rawSlot := range rawSlots {
-			if strings.HasPrefix(name, "$") {
-				continue
-			}
-			if !widgetIdentifierRe.MatchString(name) {
-				c.rulef("page-variant", "contracts/_meta/_pages.yaml: slot %q must match ^[a-z][a-z0-9_]*$", name)
-			}
-			node, _ := asMap(rawSlot)
-			for key := range node {
-				if key != "description" {
-					c.rulef("page-variant", "contracts/_meta/_pages.yaml: slot %s has unknown key %q", name, key)
-				}
-			}
-			desc, _ := node["description"].(string)
-			if strings.TrimSpace(desc) == "" {
-				c.rulef("page-variant", "contracts/_meta/_pages.yaml: slot %s missing description", name)
-			}
-			c.pageSlots[name] = widgetSlotSpec{Name: name, Description: desc}
-		}
+	if doc == nil {
+		c.pageTypesErr = true
+		return
 	}
-	for name, rawType := range raw {
-		if name == "id" || name == "summary" || name == "slots" || strings.HasPrefix(name, "$") {
-			continue
-		}
-		if !widgetIdentifierRe.MatchString(name) {
-			c.rulef("page-variant", "contracts/_meta/_pages.yaml: page type %q must match ^[a-z][a-z0-9_]*$", name)
-		}
-		node, ok := asMap(rawType)
-		if !ok {
-			c.rulef("page-variant", "contracts/_meta/_pages.yaml: page type %s must be a mapping", name)
-			continue
-		}
-		for key := range node {
-			if key != "description" && key != "slots" {
-				c.rulef("page-variant", "contracts/_meta/_pages.yaml: page type %s has unknown key %q", name, key)
-			}
-		}
-		desc, _ := node["description"].(string)
-		if strings.TrimSpace(desc) == "" {
-			c.rulef("page-variant", "contracts/_meta/_pages.yaml: page type %s missing description", name)
-		}
-		spec := pageTypeSpec{Description: desc}
-		seenSlots := map[string]bool{}
-		rawList, ok := node["slots"].([]any)
-		if !ok || len(rawList) == 0 {
-			c.rulef("page-variant", "contracts/_meta/_pages.yaml: page type %s slots must not be empty", name)
-			continue
-		}
-		for _, rawSlotName := range rawList {
-			slotName, _ := rawSlotName.(string)
-			if _, ok := c.pageSlots[slotName]; !ok {
-				c.rulef("page-variant", "contracts/_meta/_pages.yaml: page type %s references unknown slot %q", name, slotName)
-				continue
-			}
-			if seenSlots[slotName] {
-				c.rulef("page-variant", "contracts/_meta/_pages.yaml: page type %s duplicates slot %s", name, slotName)
-			}
-			seenSlots[slotName] = true
-			spec.Slots = append(spec.Slots, c.pageSlots[slotName])
-		}
-		c.pageTypes[name] = spec
-	}
+	c.pageTypes = doc.Types
 	if len(c.pageTypes) == 0 {
 		c.pageTypesErr = true
-		c.rulef("page-variant", "contracts/_meta/_pages.yaml: page types must not be empty")
 	}
 }
 
@@ -1246,7 +1195,7 @@ func (c *Checker) checkPageActionLifecycle(rel string, doc map[string]any) {
 	}
 }
 
-// checkPageLayout 校验排版变体：default、顶层 widget 穷尽放置与触发点。
+// checkPageLayout 校验排版变体：default、槽位白名单、必填槽位/组件与顶层 widget 穷尽放置。
 func (c *Checker) checkPageLayout(rel string, doc map[string]any, pi *pageInfo) {
 	layouts := asList(doc["layout"])
 	if len(layouts) == 0 {
@@ -1261,10 +1210,26 @@ func (c *Checker) checkPageLayout(rel string, doc map[string]any, pi *pageInfo) 
 	if !ok {
 		return
 	}
+	slots := map[string]pagedef.SlotRule{}
+	for _, slot := range pageType.Slots {
+		slots[slot.Name] = slot
+	}
+	forbidden := setOf(pageType.ForbiddenWidgets)
+	if pageType.MaxWidgets > 0 && len(pi.TopLevel) > pageType.MaxWidgets {
+		c.rulef("page-layout", "%s: page type %s allows at most %d top-level widgets, got %d", rel, root.Variant, pageType.MaxWidgets, len(pi.TopLevel))
+	}
+	for _, widgetID := range pi.TopLevel {
+		widget := pi.Widgets[widgetID]
+		if forbidden[widget.Widget] {
+			c.rulef("page-layout", "%s: widget %s (%s) is forbidden on page type %s", rel, widgetID, widget.Widget, root.Variant)
+		}
+	}
 	top := setOf(pi.TopLevel)
 	seenVariant := map[string]bool{}
 	seenTrigger := map[string]bool{}
 	defaultCount := 0
+	var defaultRegions map[string]any
+	var defaultPlaced map[string]int
 	for _, raw := range layouts {
 		variant, _ := asMap(raw)
 		id := stringValue(variant["id"])
@@ -1307,11 +1272,17 @@ func (c *Checker) checkPageLayout(rel string, doc map[string]any, pi *pageInfo) 
 			}
 		}
 		placed := map[string]int{}
-		for region, rawList := range asMapValue(variant["regions"]) {
-			if _, ok := containsWidgetSlot(pageType.Slots, region); !ok {
+		regions := asMapValue(variant["regions"])
+		for region, rawList := range regions {
+			rule, slotOK := slots[region]
+			if !slotOK {
 				c.rulef("page-layout", "%s: region %s is not a slot of page type %s", where, region, root.Variant)
 			}
-			for _, rawItem := range asList(rawList) {
+			items := asList(rawList)
+			if slotOK && rule.Max > 0 && len(items) > rule.Max {
+				c.rulef("page-layout", "%s.regions.%s: at most %d widgets allowed, got %d", where, region, rule.Max, len(items))
+			}
+			for _, rawItem := range items {
 				item, _ := asMap(rawItem)
 				widgetID := stringValue(item["widget"])
 				if widgetID == "" {
@@ -1322,6 +1293,12 @@ func (c *Checker) checkPageLayout(rel string, doc map[string]any, pi *pageInfo) 
 					c.rulef("page-layout", "%s.regions.%s: widget %s is not a top-level widget", where, region, widgetID)
 					continue
 				}
+				if slotOK {
+					widget := pi.Widgets[widgetID]
+					if !containsString(rule.Accepts, widget.Widget) {
+						c.rulef("page-layout", "%s.regions.%s: widget %s (%s) is not accepted by slot %s of page type %s", where, region, widgetID, widget.Widget, region, root.Variant)
+					}
+				}
 				placed[widgetID]++
 			}
 		}
@@ -1330,9 +1307,30 @@ func (c *Checker) checkPageLayout(rel string, doc map[string]any, pi *pageInfo) 
 				c.rulef("page-layout", "%s: top-level widget %s must be placed exactly once, got %d", where, widgetID, placed[widgetID])
 			}
 		}
+		if id == "default" {
+			defaultRegions = regions
+			defaultPlaced = placed
+		}
 	}
 	if defaultCount != 1 {
 		c.rulef("page-layout", "%s: layout requires exactly one default variant, got %d", rel, defaultCount)
+	}
+	if defaultRegions == nil || defaultPlaced == nil {
+		return
+	}
+	for _, slot := range pageType.Slots {
+		if slot.Required && len(asList(defaultRegions[slot.Name])) == 0 {
+			c.rulef("page-layout", "%s: page type %s requires a non-empty %s slot in the default layout", rel, root.Variant, slot.Name)
+		}
+	}
+	defaultTypePlaced := map[string]int{}
+	for widgetID, count := range defaultPlaced {
+		defaultTypePlaced[pi.Widgets[widgetID].Widget] += count
+	}
+	for _, widget := range pageType.RequiredWidgets {
+		if defaultTypePlaced[widget] == 0 {
+			c.rulef("page-layout", "%s: page type %s requires widget %s in the default layout", rel, root.Variant, widget)
+		}
 	}
 }
 

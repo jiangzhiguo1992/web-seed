@@ -2,9 +2,11 @@ package contractspec
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"gopkg.in/yaml.v3"
 )
 
@@ -506,6 +508,15 @@ func TestRenderPage(t *testing.T) {
 	if root["variant"] != "empty" {
 		t.Fatalf("page root variant = %v, want empty", root["variant"])
 	}
+	for _, raw := range widgets {
+		widget, _ := raw.(map[string]any)
+		if widget["widget"] == "copy" {
+			t.Fatalf("scaffold must not use unregistered widget copy: %#v", widget)
+		}
+		if widget["id"] == "title_copy" && widget["widget"] != "text" {
+			t.Fatalf("title_copy widget = %v, want text", widget["widget"])
+		}
+	}
 	if v, ok := doc["route"]; !ok || v != nil {
 		t.Fatalf("route = %#v, want null", doc["route"])
 	}
@@ -664,5 +675,133 @@ func TestServiceInterfaceName(t *testing.T) {
 		if got := ServiceInterfaceName(c.owner, c.file); got != c.want {
 			t.Fatalf("ServiceInterfaceName(%q, %q) = %q, want %q", c.owner, c.file, got, c.want)
 		}
+	}
+}
+
+func TestRenderPageScaffoldMatchesPageRegistry(t *testing.T) {
+	s := loadSchemaByType(t, "feature.pages")
+	b, err := RenderPage(s, "note_list", "备注列表页")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		UI struct {
+			Widgets []struct {
+				ID      string `yaml:"id"`
+				Widget  string `yaml:"widget"`
+				Variant string `yaml:"variant"`
+			} `yaml:"widgets"`
+		} `yaml:"ui"`
+		Layout []struct {
+			ID      string `yaml:"id"`
+			Regions map[string][]struct {
+				Widget string `yaml:"widget"`
+			} `yaml:"regions"`
+		} `yaml:"layout"`
+	}
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	def, issues, err := pagedef.Load("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) > 0 {
+		t.Fatalf("_pages.yaml issues: %+v", issues)
+	}
+	widgetTypes := map[string]string{}
+	rootVariant := ""
+	for _, widget := range doc.UI.Widgets {
+		widgetTypes[widget.ID] = widget.Widget
+		if widget.Widget == "page" {
+			rootVariant = widget.Variant
+		}
+	}
+	pageType, ok := def.Types[rootVariant]
+	if !ok {
+		t.Fatalf("scaffold page variant %q is not registered", rootVariant)
+	}
+	for _, layout := range doc.Layout {
+		for region, items := range layout.Regions {
+			slot, ok := pageType.Slot(region)
+			if !ok {
+				t.Fatalf("scaffold region %s is not a slot of page type %s", region, rootVariant)
+			}
+			for _, item := range items {
+				if !slices.Contains(slot.Accepts, widgetTypes[item.Widget]) {
+					t.Fatalf("scaffold widget %s (%s) is not accepted by slot %s", item.Widget, widgetTypes[item.Widget], region)
+				}
+			}
+		}
+	}
+}
+
+func TestRenderPageWithPageTypeEmpty(t *testing.T) {
+	s := loadSchemaByType(t, "feature.pages")
+	def, issues, err := pagedef.Load("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) > 0 {
+		t.Fatalf("_pages.yaml issues: %+v", issues)
+	}
+	b, err := RenderPageWithPageType(s, def, "empty", "not_found", "空态页")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		UI struct {
+			Widgets []struct {
+				ID     string `yaml:"id"`
+				Widget string `yaml:"widget"`
+			} `yaml:"widgets"`
+		} `yaml:"ui"`
+		Layout []struct {
+			Regions map[string][]struct {
+				Widget string `yaml:"widget"`
+			} `yaml:"regions"`
+		} `yaml:"layout"`
+	}
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.UI.Widgets) == 0 || doc.UI.Widgets[0].Widget != "page" {
+		t.Fatalf("missing page root: %+v", doc.UI.Widgets)
+	}
+	for _, item := range doc.Layout[0].Regions["body"] {
+		if item.Widget == "empty_state" {
+			return
+		}
+	}
+	t.Fatalf("empty page scaffold must include empty_state in body: %+v", doc.Layout)
+}
+
+func TestRenderPageWithPageTypeRejectsUnsupportedRequiredWidget(t *testing.T) {
+	s := loadSchemaByType(t, "feature.pages")
+	def, issues, err := pagedef.Load("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) > 0 {
+		t.Fatalf("_pages.yaml issues: %+v", issues)
+	}
+	_, err = RenderPageWithPageType(s, def, "auth", "login", "登录页")
+	if err == nil || !strings.Contains(err.Error(), "requires widget form") {
+		t.Fatalf("unsupported required widget must fail, got %v", err)
+	}
+}
+
+func TestRenderPageWithPageTypeRejectsUnknownType(t *testing.T) {
+	s := loadSchemaByType(t, "feature.pages")
+	def, issues, err := pagedef.Load("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) > 0 {
+		t.Fatalf("_pages.yaml issues: %+v", issues)
+	}
+	_, err = RenderPageWithPageType(s, def, "missing", "x", "x")
+	if err == nil || !strings.Contains(err.Error(), "not registered") {
+		t.Fatalf("unknown page type must fail, got %v", err)
 	}
 }

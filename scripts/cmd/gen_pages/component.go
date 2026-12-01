@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 )
 
@@ -21,6 +23,16 @@ type pageComponentFile struct {
 }
 
 func renderPageComponents(root string) ([]pageComponentFile, error) {
+	def, issues, err := pagedef.Load(root)
+	if err != nil {
+		return nil, err
+	}
+	if len(issues) > 0 {
+		return nil, fmt.Errorf("contracts/_meta/_pages.yaml: %s", issues[0].Message)
+	}
+	if missing := def.MissingPageTypes(); len(missing) > 0 {
+		return nil, fmt.Errorf("contracts/_meta/_pages.yaml: missing required page types %v", missing)
+	}
 	dir := filepath.Join(root, "contracts/features/pages")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -43,7 +55,7 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 		if _, err := os.Stat(local); err != nil {
 			continue
 		}
-		body, err := pageComponentSource(file)
+		body, err := pageComponentSource(file, def)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", entry.Name(), err)
 		}
@@ -66,13 +78,12 @@ func pascal(value string) string {
 	return strings.Join(parts, "")
 }
 
-func pageComponentSource(file pageFile) ([]byte, error) {
+func pageComponentSource(file pageFile, def *pagedef.Doc) ([]byte, error) {
 	widgets := map[string]pageWidget{}
 	for _, widget := range file.UI.Widgets {
 		widgets[widget.ID] = widget
 	}
-	layout := file.Layout
-	if len(layout) == 0 {
+	if len(file.Layout) == 0 {
 		return nil, fmt.Errorf("page %s has no layout", file.Page)
 	}
 	rootWidget, ok := widgets[file.UI.Widgets[0].ID]
@@ -83,6 +94,84 @@ func pageComponentSource(file pageFile) ([]byte, error) {
 		if widget.Widget == "page" {
 			rootWidget = widget
 			break
+		}
+	}
+	pageType, ok := def.Types[rootWidget.Variant]
+	if !ok {
+		return nil, fmt.Errorf("page %s: page type %s is not registered in _meta/_pages.yaml", file.Page, rootWidget.Variant)
+	}
+	slotRules := map[string]pagedef.SlotRule{}
+	for _, slot := range pageType.Slots {
+		slotRules[slot.Name] = slot
+	}
+	widgetTypes := map[string]string{}
+	for _, widget := range file.UI.Widgets {
+		widgetTypes[widget.ID] = widget.Widget
+	}
+	validateLayout := func(layout pageLayer, defaultLayout bool) error {
+		for region, items := range layout.Regions {
+			rule, ok := slotRules[region]
+			if !ok {
+				return fmt.Errorf("layout %s: region %s is not a slot of page type %s", layout.ID, region, rootWidget.Variant)
+			}
+			if rule.Max > 0 && len(items) > rule.Max {
+				return fmt.Errorf("layout %s: region %s allows at most %d widgets, got %d", layout.ID, region, rule.Max, len(items))
+			}
+			for _, item := range items {
+				widget := widgetTypes[item.Widget]
+				if !slices.Contains(rule.Accepts, widget) {
+					return fmt.Errorf("layout %s: widget %s (%s) is not accepted by slot %s of page type %s", layout.ID, item.Widget, widget, region, rootWidget.Variant)
+				}
+			}
+		}
+		if defaultLayout {
+			for _, required := range pageType.RequiredWidgets {
+				found := false
+				for _, items := range layout.Regions {
+					for _, item := range items {
+						if widgetTypes[item.Widget] == required {
+							found = true
+							break
+						}
+					}
+					if found {
+						break
+					}
+				}
+				if !found {
+					return fmt.Errorf("layout %s: page type %s requires widget %s", layout.ID, rootWidget.Variant, required)
+				}
+			}
+		}
+		return nil
+	}
+	for _, layout := range file.Layout {
+		if err := validateLayout(layout, layout.ID == "default"); err != nil {
+			return nil, fmt.Errorf("page %s: %w", file.Page, err)
+		}
+	}
+	layout, err := defaultLayout(file.Layout)
+	if err != nil {
+		return nil, fmt.Errorf("page %s: %w", file.Page, err)
+	}
+	for _, forbidden := range pageType.ForbiddenWidgets {
+		for _, l := range file.Layout {
+			for _, item := range allRegionItems(l) {
+				if widgetTypes[item.Widget] == forbidden {
+					return nil, fmt.Errorf("page %s: layout %s places forbidden widget %s (%s) on page type %s", file.Page, l.ID, item.Widget, forbidden, rootWidget.Variant)
+				}
+			}
+		}
+	}
+	if pageType.MaxWidgets > 0 {
+		top := 0
+		for _, widget := range file.UI.Widgets {
+			if widget.Widget != "page" {
+				top++
+			}
+		}
+		if top > pageType.MaxWidgets {
+			return nil, fmt.Errorf("page %s: page type %s allows at most %d top-level widgets, got %d", file.Page, rootWidget.Variant, pageType.MaxWidgets, top)
 		}
 	}
 
@@ -233,6 +322,22 @@ func pageComponentSource(file pageFile) ([]byte, error) {
 	b.WriteString("    onMounted(() => window.addEventListener('keydown', onKeydown))\n")
 	b.WriteString("    onUnmounted(() => window.removeEventListener('keydown', onKeydown))\n\n")
 
+	conditional := len(file.Layout) > 1
+	stateLayouts := map[string]string{}
+	actionLayouts := map[string]string{}
+	for _, layout := range file.Layout {
+		if layout.On == nil {
+			continue
+		}
+		conditional = true
+		if layout.On.State != "" {
+			stateLayouts[layout.On.State] = layout.ID
+		}
+		if layout.On.Action != "" {
+			actionLayouts[layout.On.Action] = layout.ID
+		}
+	}
+
 	for _, id := range ids {
 		widget := widgets[id]
 		if widget.Widget == "page" || pages.IsLayoutManaged(widget.Widget) {
@@ -242,32 +347,97 @@ func pageComponentSource(file pageFile) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
+		if len(actionLayouts) > 0 {
+			source = strings.ReplaceAll(source, "emit('action', ", "emitAction(")
+		}
 		b.WriteString(source)
 	}
 
-	b.WriteString("    return () => h('main', { class: 'ui-page', 'data-page-variant': " + jsString(rootWidget.Variant) + " }, [\n")
-	for _, region := range regionOrder {
-		items := layout[0].Regions[region]
+	if conditional {
+		if len(actionLayouts) > 0 {
+			b.WriteString("    const layoutAction = ref('')\n")
+		}
+		b.WriteString("    const activeLayout = () => {\n")
+		if len(stateLayouts) > 0 {
+			b.WriteString("      switch (props.state) {\n")
+			keys := sortedMapKeys(stateLayouts)
+			for _, state := range keys {
+				fmt.Fprintf(&b, "        case %s: return %s\n", jsString(state), jsString(stateLayouts[state]))
+			}
+			b.WriteString("      }\n")
+		}
+		if len(actionLayouts) > 0 {
+			b.WriteString("      if (layoutAction.value) return layoutAction.value\n")
+		}
+		b.WriteString("      return \"default\"\n    }\n")
+		if len(actionLayouts) > 0 {
+			b.WriteString("    const emitAction = (name: string) => {\n      switch (name) {\n")
+			keys := sortedMapKeys(actionLayouts)
+			for _, action := range keys {
+				fmt.Fprintf(&b, "        case %s: layoutAction.value = %s; break\n", jsString(action), jsString(actionLayouts[action]))
+			}
+			b.WriteString("        default: layoutAction.value = \"\"\n      }\n      emit('action', name)\n    }\n")
+		}
+		b.WriteString("    const renderLayout = (id: string) => {\n      switch (id) {\n")
+		for _, l := range file.Layout {
+			fmt.Fprintf(&b, "        case %s:\n          return [\n", jsString(l.ID))
+			sections, err := layoutSections(l, pageType, "            ", "              ")
+			if err != nil {
+				return nil, fmt.Errorf("page %s: %w", file.Page, err)
+			}
+			b.WriteString(sections)
+			b.WriteString("          ]\n")
+		}
+		b.WriteString("        default:\n          return []\n      }\n    }\n")
+		b.WriteString("    return () => h('main', { class: 'ui-page', 'data-page-variant': " + jsString(rootWidget.Variant) + " }, [\n")
+		b.WriteString("      ...renderLayout(activeLayout()),\n")
+		b.WriteString("      h(Toast),\n")
+		b.WriteString("    ])\n")
+	} else {
+		sections, err := layoutSections(layout, pageType, "      ", "        ")
+		if err != nil {
+			return nil, fmt.Errorf("page %s: %w", file.Page, err)
+		}
+		b.WriteString("    return () => h('main', { class: 'ui-page', 'data-page-variant': " + jsString(rootWidget.Variant) + " }, [\n")
+		b.WriteString(sections)
+		b.WriteString("      h(Toast),\n")
+		b.WriteString("    ])\n")
+	}
+	b.WriteString("  },\n")
+	b.WriteString("})\n")
+	return b.Bytes(), nil
+}
+
+// layoutSections 按页面类型槽位顺序生成一个布局变体的区域节点。
+func layoutSections(layout pageLayer, pageType pagedef.PageType, sectionIndent, childIndent string) (string, error) {
+	var b strings.Builder
+	for _, slotName := range pageType.SlotOrder() {
+		items := layout.Regions[slotName]
 		if len(items) == 0 {
 			continue
 		}
-		fmt.Fprintf(&b, "      h('section', { 'data-region': %s }, [\n", jsString(region))
+		fmt.Fprintf(&b, "%sh('section', { 'data-region': %s }, [\n", sectionIndent, jsString(slotName))
 		for _, item := range items {
 			if item.Widget == "" {
 				continue
 			}
 			if pages.IsLayoutManaged(item.Widget) {
-				return nil, fmt.Errorf("page %s: layout widget %s cannot be placed in a region; use layout regions", file.Page, item.Widget)
+				return "", fmt.Errorf("layout %s: layout widget %s cannot be placed in a region; use layout regions", layout.ID, item.Widget)
 			}
-			fmt.Fprintf(&b, "        render_%s(),\n", item.Widget)
+			fmt.Fprintf(&b, "%srender_%s(),\n", childIndent, item.Widget)
 		}
-		b.WriteString("      ]),\n")
+		fmt.Fprintf(&b, "%s]),\n", sectionIndent)
 	}
-	b.WriteString("      h(Toast),\n")
-	b.WriteString("    ])\n")
-	b.WriteString("  },\n")
-	b.WriteString("})\n")
-	return b.Bytes(), nil
+	return b.String(), nil
+}
+
+func sortedMapKeys(values map[string]string) []string {
+	keys := make([]string, 0, len(values))
+	for key := range values {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 func renderWidgetFunction(widget pageWidget) (string, error) {
@@ -670,4 +840,22 @@ func chartKind(variant string) string {
 	default:
 		return "line"
 	}
+}
+
+// defaultLayout 只选 id=default 的排版变体；条件布局属于手写页面，不参与生成。
+func defaultLayout(layouts []pageLayer) (pageLayer, error) {
+	for _, layout := range layouts {
+		if layout.ID == "default" {
+			return layout, nil
+		}
+	}
+	return pageLayer{}, fmt.Errorf("page has no default layout")
+}
+
+func allRegionItems(layout pageLayer) []pageRegionItem {
+	var out []pageRegionItem
+	for _, items := range layout.Regions {
+		out = append(out, items...)
+	}
+	return out
 }

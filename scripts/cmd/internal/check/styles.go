@@ -250,31 +250,11 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 		if strings.HasPrefix(name, "$") {
 			continue
 		}
-		if !match(styleNameRe, name) {
-			c.rulef("style-recipe", "%s: invalid control name", name)
-		}
-		where := model.Doc.RecipePath(name)
 		node, ok := asMap(raw)
 		if !ok {
-			c.rulef("style-recipe", "%s: must be a mapping", where)
 			continue
 		}
-		if desc, _ := node["$description"].(string); strings.TrimSpace(desc) == "" {
-			c.rulef("style-recipe", "%s: missing $description", where)
-		}
-		base, ok := asMap(node["base"])
-		if !ok {
-			c.rulef("style-recipe", "%s: missing base", where)
-		} else {
-			c.checkStyleProps(model, where+".base", base)
-		}
-		for key := range node {
-			switch key {
-			case "$description", "placements", "applies_to", "interactive", "variants", "base", "focus", "disabled", "states", "required_states", "parts":
-			default:
-				c.rulef("style-recipe", "%s: unknown key %q", where, key)
-			}
-		}
+		where := model.Doc.RecipePath(name)
 		appliesTo, ok := styleStringList(node["applies_to"])
 		if !ok || len(appliesTo) == 0 {
 			c.rulef("style-recipe", "%s: missing applies_to", where)
@@ -283,37 +263,11 @@ func (c *Checker) checkStyleControls(model *styles.Model) {
 		if !ok || len(required) == 0 {
 			c.rulef("style-recipe", "%s: missing required_states", where)
 		}
-		seenStates := map[string]bool{}
-		for _, state := range required {
-			if _, ok := model.Doc.Vocabulary.States[state]; !ok {
-				c.rulef("style-recipe", "%s: unknown required state %q", where, state)
-			}
-			if seenStates[state] {
-				c.rulef("style-recipe", "%s: duplicate required state %q", where, state)
-			}
-			seenStates[state] = true
-		}
 		states, _ := asMap(node["states"])
 		if len(states) == 0 {
 			c.rulef("style-recipe", "%s: missing states", where)
 		}
 		c.checkStyleStates(model, where+".states", states)
-		if _, ok := node["parts"]; ok {
-			c.checkStyleParts(model, where, node)
-		}
-		for _, shared := range []string{"focus", "disabled", "loading"} {
-			if raw, ok := node[shared]; ok {
-				m, ok := asMap(raw)
-				if !ok {
-					c.rulef("style-recipe", "%s: %s must be a mapping", where, shared)
-					continue
-				}
-				c.checkStyleProps(model, where+"."+shared, m)
-				if shared == "focus" {
-					c.checkStyleFocusOverride(where, m)
-				}
-			}
-		}
 		c.checkStyleControlRequiredStates(where, required, states, node)
 	}
 }
@@ -324,36 +278,6 @@ func (c *Checker) checkStyleFieldRenders(model *styles.Model) {
 	if len(renders) == 0 {
 		c.rulef("style-recipe", "_widgets.display: field renders must not be empty")
 		return
-	}
-	for name, raw := range renders {
-		if strings.HasPrefix(name, "$") {
-			continue
-		}
-		where := model.Doc.RecipePath(name)
-		if !match(styleNameRe, name) {
-			c.rulef("style-recipe", "%s: invalid render name", where)
-		}
-		node, ok := asMap(raw)
-		if !ok {
-			c.rulef("style-recipe", "%s: must be a mapping", where)
-			continue
-		}
-		if desc, _ := node["$description"].(string); strings.TrimSpace(desc) == "" {
-			c.rulef("style-recipe", "%s: missing $description", where)
-		}
-		for key := range node {
-			switch key {
-			case "$description", "placements", "base", "interactive", "required_states", "focus", "disabled", "loading", "sizes", "responsive", "parts", "variants":
-			default:
-				c.rulef("style-recipe", "%s: unknown key %q", where, key)
-			}
-		}
-		base, ok := asMap(node["base"])
-		if !ok {
-			c.rulef("style-recipe", "%s: missing base", where)
-			continue
-		}
-		c.checkStyleProps(model, where+".base", base)
 	}
 	enums, ok := c.pageFieldRenderEnum()
 	if !ok {
@@ -551,6 +475,18 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 			c.checkStyleStates(model, vwhere+".states", states)
 		}
 		c.checkStyleParts(model, where, node)
+		if specOK {
+			if _, ok := node["loading"]; ok && len(spec.Variants) == 0 {
+				c.rulef("style-recipe", "%s.loading: shared loading block requires at least one variant", where)
+			}
+			if !spec.FieldControl {
+				for _, key := range []string{"focus", "disabled"} {
+					if _, ok := node[key]; ok && len(spec.Variants) == 0 {
+						c.rulef("style-recipe", "%s.%s: shared %s block requires at least one variant", where, key, key)
+					}
+				}
+			}
+		}
 		if !styles.HasPlacement(node, "field_control") {
 			c.checkStyleRecipeRequiredStates(where, required, variants, node)
 		}

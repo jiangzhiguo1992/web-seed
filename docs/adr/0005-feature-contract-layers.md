@@ -17,12 +17,13 @@
 ## 决策 1：页面 = widget 树 + 动作 + 排版
 
 - 新增 `contracts/_meta/_widgets.yaml`：widget 类型、事件、变体、槽位、字段/数据能力的唯一注册表。`pages.ui.widgets[].widget` 只能引用注册项。
-- `pages.ui`：`widgets`（唯一 `page` 根，顶层 widget 无 parent，嵌套 widget 写 `parent`/`slot`）、`fields`、`filters`、`pagination`、`view_states`、`copy`、`empty_copy`。
+- `pages.ui`：`widgets`（唯一 `page` 根，其余都是顶层 widget，不支持嵌套）、`fields`、`filters`、`pagination`、`view_states`、`copy`、`empty_copy`。
 - `pages.actions`：`flow`、`calls`、`rules`、`permission`、`available_when`、`effects`、`on_error`。动作绑定只由 widget 的 `events`、table 的 `props.row_actions`、form 的 `props.aux_actions` 产生。
-- `pages.layout`：排版变体列表，只放置顶层 widget 到区域并声明 `span`；非 default 变体必须有 `on`（state 或 action）。
+- `pages.layout`：排版变体列表，只放置顶层 widget 到区域；非 default 变体必须有 `on`（state 或 action）。区域槽位、白名单与数量由 `_pages.yaml` 的页面类型约束（ADR 0011 三次修订）。
 - 视觉、颜色、间距、动画只在 `_widgets.yaml` 的 variants 与 `_meta/_styles.yaml`（ADR 0006）；页面不得声明样式。
 
 > 后续修订（2026-11-30）：页面类型改由 `page` 根节点的 `variant` 表达，类型与布局槽位登记在 `_pages.yaml`；`requires`/`forbids` 已移除；独立 `templates` 层已删除，页面仍由唯一 `page` 根 + widget 树 + `layout` 表达。
+> 后续修订（2026-12-01）：`layout.regions[].span` 已移除；页面类型升级为槽位级组件约束（`_pages.yaml` 的 `slots[].required/max/accepts` 与页面级 `required_widgets`/`forbidden_widgets`/`max_widgets`），见 ADR 0011 三次修订。
 
 **否决**：继续用扁平 `layout[].kind` 作为结构源；让页面自定义颜色/间距；把 action 绑定同时写在 layout 和 action 两处。
 

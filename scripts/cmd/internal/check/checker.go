@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"gopkg.in/yaml.v3"
 )
 
@@ -109,8 +110,7 @@ type Checker struct {
 	widgetMembers            map[string][]string
 	widgetRegistryLoaded     bool
 	widgetRegistryErr        bool
-	pageTypes                map[string]pageTypeSpec
-	pageSlots                map[string]widgetSlotSpec
+	pageTypes                map[string]pagedef.PageType
 	pageTypesLoaded          bool
 	pageTypesErr             bool
 	lifecycleStates          map[string]map[string]bool

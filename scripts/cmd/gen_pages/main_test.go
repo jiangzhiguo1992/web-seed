@@ -2,11 +2,14 @@ package main
 
 import (
 	"bytes"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 )
 
 func TestRenderCurrentAccountComponent(t *testing.T) {
@@ -165,6 +168,9 @@ func TestRenderWidgetFunctionRejectsUnknownVariantAxis(t *testing.T) {
 }
 
 func TestPageComponentTextUsesPageCopy(t *testing.T) {
+	def := &pagedef.Doc{Types: map[string]pagedef.PageType{
+		"empty": {Slots: []pagedef.SlotRule{{Name: "body", Max: 5, Accepts: []string{"text"}}}},
+	}}
 	source, err := pageComponentSource(pageFile{
 		Page: "not_found",
 		UI: pageUI{
@@ -175,7 +181,7 @@ func TestPageComponentTextUsesPageCopy(t *testing.T) {
 			Copy: map[string]string{"title": "页面不存在"},
 		},
 		Layout: []pageLayer{{ID: "default", Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}}}},
-	})
+	}, def)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,6 +225,134 @@ func TestEveryPageWidgetIsRenderableOrLayoutManaged(t *testing.T) {
 	for name := range doc.PageWidgets() {
 		if !pages.IsRenderable(name) && !pages.IsLayoutManaged(name) {
 			t.Errorf("page widget %s is neither renderable nor layout-managed", name)
+		}
+	}
+}
+
+func TestPageComponentUsesDefaultLayout(t *testing.T) {
+	def := &pagedef.Doc{Types: map[string]pagedef.PageType{
+		"empty": {Slots: []pagedef.SlotRule{{Name: "body", Max: 5, Accepts: []string{"text"}}}},
+	}}
+	source, err := pageComponentSource(pageFile{
+		Page: "x",
+		UI: pageUI{Widgets: []pageWidget{
+			{ID: "root", Widget: "page", Variant: "empty"},
+			{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}},
+			{ID: "loading_title", Widget: "text", Variant: "body", Props: map[string]any{"field": "loading"}},
+		}},
+		Layout: []pageLayer{
+			{ID: "loading", On: &pageLayerOn{State: "loading"}, Regions: map[string][]pageRegionItem{"body": {{Widget: "loading_title"}}}},
+			{ID: "default", Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}}},
+		},
+	}, def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(source)
+	for _, want := range []string{
+		`case "default":`,
+		`case "loading":`,
+		`case "loading": return "loading"`,
+		"render_title()",
+		"render_loading_title()",
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("generated conditional layouts missing %q:\n%s", want, body)
+		}
+	}
+}
+
+func TestPageComponentUsesPageTypeSlotOrder(t *testing.T) {
+	def := &pagedef.Doc{Types: map[string]pagedef.PageType{
+		"empty": {Slots: []pagedef.SlotRule{
+			{Name: "footer", Max: 2, Accepts: []string{"button"}},
+			{Name: "body", Max: 5, Accepts: []string{"text"}},
+		}},
+	}}
+	source, err := pageComponentSource(pageFile{
+		Page: "x",
+		UI: pageUI{Widgets: []pageWidget{
+			{ID: "root", Widget: "page", Variant: "empty"},
+			{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}},
+			{ID: "back", Widget: "button", Variant: "secondary", Events: map[string]string{"click": "go"}},
+		}},
+		Layout: []pageLayer{{ID: "default", Regions: map[string][]pageRegionItem{
+			"body":   {{Widget: "title"}},
+			"footer": {{Widget: "back"}},
+		}}},
+	}, def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	footer := strings.Index(string(source), `'data-region': "footer"`)
+	body := strings.Index(string(source), `'data-region': "body"`)
+	if footer < 0 || body < 0 || footer > body {
+		t.Fatalf("slot order not taken from _pages: footer=%d body=%d\n%s", footer, body, source)
+	}
+}
+
+func TestRenderPageComponentsRequiresAllPageTypes(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "contracts/_meta")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	body := `id: meta.pages
+summary: "fixture"
+slots:
+  body: { description: "主体区域" }
+list:
+  description: "列表页"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [table] }
+  max_widgets: 8
+`
+	if err := os.WriteFile(filepath.Join(dir, "_pages.yaml"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := renderPageComponents(root)
+	if err == nil || !strings.Contains(err.Error(), "missing required page types") {
+		t.Fatalf("missing page types must fail generation, got %v", err)
+	}
+}
+
+func TestPageComponentGeneratesConditionalLayouts(t *testing.T) {
+	def := &pagedef.Doc{Types: map[string]pagedef.PageType{
+		"empty": {
+			Slots:           []pagedef.SlotRule{{Name: "body", Required: true, Max: 5, Accepts: []string{"text", "button"}}},
+			RequiredWidgets: []string{"text"},
+			MaxWidgets:      5,
+		},
+	}}
+	source, err := pageComponentSource(pageFile{
+		Page: "x",
+		UI: pageUI{Widgets: []pageWidget{
+			{ID: "root", Widget: "page", Variant: "empty"},
+			{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}},
+			{ID: "go", Widget: "button", Variant: "secondary", Events: map[string]string{"click": "expand"}},
+		}},
+		Layout: []pageLayer{
+			{ID: "default", Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}}},
+			{ID: "expanded", On: &pageLayerOn{Action: "expand"}, Regions: map[string][]pageRegionItem{"body": {{Widget: "go"}}}},
+			{ID: "loading", On: &pageLayerOn{State: "loading"}, Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}}},
+		},
+	}, def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(source)
+	for _, want := range []string{
+		"const activeLayout = () =>",
+		`case "loading": return "loading"`,
+		"if (layoutAction.value) return layoutAction.value",
+		`case "expand": layoutAction.value = "expanded"; break`,
+		`case "default":`,
+		`case "expanded":`,
+		"...renderLayout(activeLayout())",
+		"emitAction(",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("conditional component is missing %q:\n%s", want, body)
 		}
 	}
 }

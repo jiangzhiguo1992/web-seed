@@ -1,5 +1,5 @@
 id: meta.pages
-summary: "页面类型注册表：页面根 variant 可选值、类型说明与布局槽位。"
+summary: "页面类型注册表：槽位、槽位级 widget 白名单、必填/禁用 widget 与页面级数量约束。"
 slots:
   header:
     description: "头部区域；页面标题、状态与摘要"
@@ -11,49 +11,144 @@ slots:
     description: "侧边区域"
   footer:
     description: "底部区域；主/次操作与分页"
+
 list:
   description: "列表页；工具栏、数据列表与分页"
   slots:
-  - header
-  - toolbar
-  - body
-  - aside
-  - footer
+    - name: toolbar
+      required: true
+      max: 4
+      accepts: [filters, button, button_group, dropdown_menu, tabs, toggle, date_picker]
+    - name: body
+      required: true
+      max: 12
+      accepts: [table, skeleton, empty_state, alert, text, badge, button, dropdown_menu]
+    - name: footer
+      required: false
+      max: 3
+      accepts: [pagination, button, button_group, text]
+  required_widgets: [table]
+  forbidden_widgets: [chart, timeline]
+  max_widgets: 12
+
 detail:
   description: "详情页；标题、详情字段与操作区"
   slots:
-  - header
-  - body
-  - aside
-  - footer
+    - name: header
+      required: false
+      max: 4
+      accepts: [field, badge, text, button, breadcrumb, page_header, tabs, avatar]
+    - name: body
+      required: true
+      max: 12
+      accepts: [detail, form, skeleton, alert, tabs, command_palette, date_picker, switch, progress, spinner, avatar, text, badge, table, timeline, accordion, carousel, chart, divider, flex, grid, section, empty_state]
+    - name: aside
+      required: false
+      max: 4
+      accepts: [menu, sidebar, detail, text, badge, alert, button, tabs, anchor, progress]
+    - name: footer
+      required: false
+      max: 3
+      accepts: [button, button_group, pagination, text, dropdown_menu]
+  required_widgets: [detail]
+  forbidden_widgets: []
+  max_widgets: 14
+
 form:
   description: "表单页；标题、表单字段与提交区"
   slots:
-  - header
-  - body
-  - footer
+    - name: header
+      required: false
+      max: 4
+      accepts: [detail, text, badge, breadcrumb, page_header, tabs, avatar]
+    - name: body
+      required: true
+      max: 10
+      accepts: [form, skeleton, alert, text, detail, divider, flex, grid, section, empty_state]
+    - name: footer
+      required: false
+      max: 3
+      accepts: [button, button_group, text]
+  required_widgets: [form]
+  forbidden_widgets: [table, chart, timeline]
+  max_widgets: 10
+
 dashboard:
   description: "数据概览页；指标卡与图表"
   slots:
-  - header
-  - toolbar
-  - body
-  - aside
-  - footer
+    - name: header
+      required: false
+      max: 4
+      accepts: [breadcrumb, page_header, text, badge, button, tabs]
+    - name: toolbar
+      required: false
+      max: 4
+      accepts: [filters, button, button_group, dropdown_menu, tabs, toggle, date_picker]
+    - name: body
+      required: true
+      max: 12
+      accepts: [chart, detail, table, section, grid, flex, skeleton, alert, text, badge, progress, spinner, empty_state]
+    - name: aside
+      required: false
+      max: 4
+      accepts: [menu, sidebar, detail, text, badge, alert, button, tabs, anchor]
+    - name: footer
+      required: false
+      max: 3
+      accepts: [button, pagination, text]
+  required_widgets: [chart]
+  forbidden_widgets: [form, timeline]
+  max_widgets: 14
+
 activity:
   description: "动态/时间线页；时间线与详情侧栏"
   slots:
-  - header
-  - body
-  - aside
-  - footer
+    - name: header
+      required: false
+      max: 4
+      accepts: [breadcrumb, page_header, text, badge, button, tabs]
+    - name: body
+      required: true
+      max: 12
+      accepts: [timeline, detail, text, badge, alert, skeleton, empty_state, avatar, tabs, section, flex, grid]
+    - name: aside
+      required: false
+      max: 4
+      accepts: [detail, text, badge, alert, button, menu, sidebar, anchor]
+    - name: footer
+      required: false
+      max: 3
+      accepts: [button, pagination, text]
+  required_widgets: [timeline]
+  forbidden_widgets: [table, chart, form]
+  max_widgets: 12
+
 auth:
   description: "认证页；登录/注册表单"
   slots:
-  - body
-  - footer
+    - name: body
+      required: true
+      max: 6
+      accepts: [form, alert, text, divider, section, flex]
+    - name: footer
+      required: false
+      max: 2
+      accepts: [button, text]
+  required_widgets: [form]
+  forbidden_widgets: [table, detail, chart, timeline]
+  max_widgets: 6
+
 empty:
   description: "空态/错误页；说明与恢复操作"
   slots:
-  - body
-  - footer
+    - name: body
+      required: true
+      max: 5
+      accepts: [empty_state, text, avatar, alert]
+    - name: footer
+      required: false
+      max: 2
+      accepts: [button, button_group, text]
+  required_widgets: [empty_state]
+  forbidden_widgets: [form, table, chart, timeline]
+  max_widgets: 5

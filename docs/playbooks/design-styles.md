@@ -7,7 +7,7 @@ targets: [opencode, claude, cursor]
 # 修改设计样式
 
 > 适用：颜色、字体、间距、尺寸、圆角、边框、阴影、动效、断点、宽高比、层级、品牌配色、主题、组件配方、对比度。
-> 不适用：页面结构（改 `feature.pages`）、业务文案（改 `pages.copy`）、像素级布局（不属于契约）。
+> 不适用：页面结构（改 `feature.pages`）与页面类型约束（改 `_pages`）、业务文案（改 `pages.copy`）、像素级布局（不属于契约）。
 
 ## 术语
 
@@ -36,6 +36,7 @@ targets: [opencode, claude, cursor]
 - `contracts/_meta/README.md`
 - `contracts/_meta/_styles.yaml`（基础值、语义、品牌、主题、属性词汇、字段控件/展示配方、规则）
 - `contracts/_meta/_widgets.yaml`（widget、slot、variant 与组件配方的唯一注册表；一级分组 page/layout/...）
+- `contracts/_meta/_pages.yaml`（页面类型、有序槽位、槽位级 widget 白名单与必填/禁用规则）
 - `contracts/_meta/feature.pages.yaml`（`ui.fields[].widget` / `render` 枚举）
 - `docs/adr/0006-style-contract.md`（决策与否决方案）
 
@@ -64,7 +65,7 @@ targets: [opencode, claude, cursor]
 | 文本样式 | `semantics.typography.*` |
 | 对比度 / 焦点 / 目标尺寸 / 动效降级 | `a11y.*` |
 
-新增 widget 的顺序：在 `_widgets.yaml` 对应一级分组下增加 widget 条目，写 `$description`、视觉字段 `base`/`parts`/`sizes`/`responsive`，并在 `variants` 映射中声明 name/effect/axis 与样式。新增 variant 的顺序：在 widget 的 `variants` 映射中增加条目；style 变体必须有非空 `properties`/`states`，behavior 变体只写 `$description`/`effect: behavior`。checker 会校验引用存在性、悬空项与 required_states；`effect: behavior` 只允许 checker 白名单内的组件行为，新增行为变体必须同步实现并登记。
+新增 widget 的顺序：在 `_widgets.yaml` 对应一级分组下增加 widget 条目，写 `$description`、视觉字段 `base`/`parts`/`sizes`/`responsive`，并在 `variants` 映射中声明 name/effect/axis 与样式。字段必须被该条目的 `placements` 分节支持：纯 `field_render` 条目只写 `base`，`field_control` 条目不写 `variants`/`sizes`/`responsive`/`loading`；`focus`/`disabled`/`loading` 需要至少一个 variant。checker 会校验引用存在性、悬空项、required_states 与字段分节；`effect: behavior` 只允许 checker 白名单内的组件行为，新增行为变体必须同步实现并登记。
 
 新增字段配方的顺序：控件放 `_widgets.input.<name>`，写 `placements: [field_control]` 与 `applies_to`；展示放 `_widgets.display.<name>`，写 `placements: [field_render]`，键必须与 `ui.fields[].render` 一致。字段条目与页面 widget 共用 `base`/`states`/`parts`，但页面放置检查会拒绝不含 `page` placement 的条目；不要恢复 `commons` 命名空间。
 
@@ -72,7 +73,7 @@ targets: [opencode, claude, cursor]
 
 新增品牌的顺序：在 `brands` 下补 primary/secondary/accent 三组 50-950 档位；`on` 自动计算；主题的 `brand_stops` 决定每个明暗模式使用哪一档；`make contract-check` 会按全部主题×品牌重算对比度。
 
-> 页面类型不是独立 widget：`page` 是唯一根节点，页面类型在 `_meta/_pages.yaml` 注册（list/detail/form/dashboard/activity/auth/empty）；页面类型只提供标签与允许的布局槽位，不限制组件组合。页面实例在 page 根节点声明 `variant`。
+> 页面类型不是独立 widget：`page` 是唯一根节点，页面类型在 `_meta/_pages.yaml` 注册（list/detail/form/dashboard/activity/auth/empty）；页面类型提供有序槽位、槽位级 widget 白名单、槽位必填/数量上限、页面级必填/禁用 widget 与总数上限。页面实例在 page 根节点声明 `variant`；`gen_pages` 按页面类型的槽位顺序渲染 default 与 `on` 条件布局。
 
 多轴变体：`_widgets.variants[].axis` 声明变体所属轴，省略按 `style`；`default` 所在轴是该 widget 的主轴。页面实例用 `variant` 选主轴，用 `variants` 选其余轴，同一轴只能选一个值：
 
@@ -97,6 +98,8 @@ targets: [opencode, claude, cursor]
 - `ui-*` 类是封闭词汇：`ui-<widget>--<variant|size>`、`ui-text-*`、`ui-render-*` 必须能在 `_widgets`/`_styles.yaml` 中找到；`ui-flex--row/column` 与 `ui-grid--two/three/four` 的确定性结果由 recipe 生成，`apps/web/admin/src` 页面实现中的裸 `flex-col`/`grid-cols-2/3/4` 会被 `make lint-web-styles` 拒绝。
 - `_widgets` 的一级分组顺序必须固定为 page/layout/navigation/input/display/feedback/action；`semantics.typography` 与 `_widgets.input`/`_widgets.display` 的字段条目顺序由顺序稳定性测试锁定。
 - `_styles` 的 `parts.selector` 对已实现组件必须使用 `[data-part=...]`，ui-kit 组件输出对应 `data-part`，由 `TestStylePartsBindDOM` 校验。
+- `_widgets` 条目字段按使用面分节：page 条目支持 `base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`/`variants`；`field_control` 条目支持 `base`/`focus`/`disabled`/`states`/`parts`/`applies_to`；`field_render` 条目只支持 `base`；`checker` 会拒绝生成器不消费的字段，`focus`/`disabled`/`loading` 在没有 variant 时也会被拒绝。
+- `_pages.yaml` 的页面类型拥有有序槽位和槽位级 widget 白名单；`feature.pages.layout` 的每个 region、每个顶层 widget 都会按白名单、数量上限和必填/禁用规则校验。
 - `_widgets` 不声明 `slots`，widget 不支持嵌套；页面 widget 都是 layout region 的顶层实例。ui-kit 组件的 variant/size 联合类型与 `_widgets` 的变体/recipe sizes 由 `TestUIKitVariantUnionsMatchContract` 对账。
 - 多轴 widget 的 `variant` 只选主轴，其余轴写在 `variants`；主轴由 `default` 变体所在 `axis` 决定。`checkWidgetVariantSelection` 拒绝轴错位。
 - `field_styles`/`commons` 已移除；字段控件在 `_widgets.input.*`，用 `placements: [field_control]` + `applies_to` 表达映射，`hidden` 不进入映射；字段展示在 `_widgets.display.*`，用 `placements: [field_render]`。

@@ -11,7 +11,7 @@ targets: [opencode, claude, cursor]
 
 ## 0. 硬前提
 
-1. **先读** `contracts/features/README.md`、`_meta/_widgets.yaml`、`_meta/feature.pages.yaml`、`_meta/feature.flows.yaml`、`_meta/scenario.{tables,protocols.http,pages}.yaml`、`contracts/features/routes.yaml`。
+1. **先读** `contracts/features/README.md`、`_meta/_widgets.yaml`、`_meta/_pages.yaml`、`_meta/feature.pages.yaml`、`_meta/feature.flows.yaml`、`_meta/scenario.{tables,protocols.http,pages}.yaml`、`contracts/features/routes.yaml`。
 2. **一个业务主体一个 flow**：`features/flows/<feature>.yaml` 承载 journeys、kinds、steps 与规则；规则不再单独建目录。
 3. **一个 PR 闭环**：契约 + 生成物 + 实现 + 测试；禁止先合契约后补实现。
 4. **一次最多改 5 个契约文件**；超过先拆功能。
@@ -50,8 +50,7 @@ route: feature.routes.<route>
 ui:
   widgets:
     - { id: page_root, widget: page, variant: <page kind> }
-    - { id: <widget>, widget: <registered widget>, parent: page_root }
-    - { id: <nested>, widget: <registered widget>, parent: <widget>, slot: content }
+    - { id: <widget>, widget: <registered widget> }
     - { id: <data_widget>, widget: <registered widget>, props: { ... } }
   fields: [ ... ]
   filters: [ ... ]
@@ -73,15 +72,15 @@ layout:
       body: [ { widget: <top-level widget> } ]
 ```
 
-- `page_root.variant` 必须是 `_meta/_pages.yaml` 的页面类型（list/detail/form/dashboard/activity/auth/empty）；页面类型只约束布局槽位，不替代 widget 树。
+- `page_root.variant` 必须是 `_meta/_pages.yaml` 的页面类型（list/detail/form/dashboard/activity/auth/empty）；页面类型约束槽位、槽位级 widget 白名单、必填/禁用 widget 与总数上限，不替代 widget 树。
 - 多轴 widget 用 `variant` 选主轴、`variants: { axis: value }` 选其余轴；轴由 `_widgets.variants[].axis` 声明，同一轴只能选一个值。
-- `ui.widgets[].widget` 必须来自 `_meta/_widgets.yaml`；颜色、间距、动画只由 `_meta/_widgets.yaml` 的组件配方表达，页面不得声明样式。
+- `ui.widgets[].widget` 应来自 `_meta/_widgets.yaml`；未注册 widget 不在契约层报错，由生成/实现阶段处理。颜色、间距、动画只由 `_meta/_widgets.yaml` 的组件配方表达，页面不得声明样式。
 - `ui.widgets[].props` 是该 widget 的特有属性；它是自由 map，由 `gen_pages`、组件 props 与 TypeScript 类型检查校验，不在契约层校验形状。通用事件与状态仍写在 `events`/`states`，不放进 `props`。
-- 唯一根节点是 `widget: page`；没有 `parent` 的其他 widget 是顶层 widget；嵌套 widget 必须写 `parent` + `slot`。
-- `events` 的 key 必须是注册表事件；value 必须是本页 action；每个 action 只能被一个事件（或 `props.row_actions`/`props.aux_actions`）绑定。
+- 唯一根节点是 `widget: page`；其他 widget 都是顶层 widget，由 `layout.regions` 放置；widget 不支持嵌套。
+- `events` 的 value 必须是本页 action；事件名由生成器/组件解释，`_widgets` 不再声明事件注册表。
 - 每个字段必须被至少一个 widget 放置；每个 data key 必须被至少一个 table/detail/pagination/chart 消费。
 - `view_states` 必须有 loading/error/forbidden + empty 或 idle；除 `when: "false"` 外每个状态必须被一个 widget 的 `states` 承载。
-- `layout` 必须恰好一个 default；每个变体必须把每个顶层 widget 放置一次；非 default 变体必须有 `on`（state 或 action）。
+- `layout` 必须恰好一个 default；每个变体必须把每个顶层 widget 放置一次；非 default 变体必须有 `on`（state 或 action）；`gen_pages` 生成 default 与 `on` 条件布局：`on.state` 按 `props.state` 切换，`on.action` 在对应动作触发时切换；state 布局优先于 action 布局。
 - 每个 action 的 `calls[].operation` 集合必须等于其 flow kind 的 `steps[].protocols` 集合。
 - `effects` 的 route/widget/data 引用必须存在。
 - `from` 只允许 `query` / `route.params` / `form` / `row` / `device` / `user` / `page` / `auth` 前缀。

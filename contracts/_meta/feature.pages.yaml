@@ -239,7 +239,7 @@ fields:
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
-    description: "页面排版变体；只放置顶层 widget 到区域并声明跨列大小，不表达像素"
+    description: "页面排版变体；只放置顶层 widget 到区域，不表达像素"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "排版变体 ID；本页唯一" }
       - name: on
@@ -256,7 +256,6 @@ fields:
         description: "区域 → 顶层 widget 放置列表；区域必须属于 page widget 的槽位，顺序即渲染顺序"
         item_fields:
           - { name: widget, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "顶层 widget 实例 ID" }
-          - { name: span, type: _types.basics.string, required: false, enum: [ full, half, third, quarter, auto ], description: "跨列大小；默认 full" }
 
   - name: analytics
     type: _types.structures.object
@@ -276,14 +275,14 @@ fields:
 
 rules:
   - { id: page-structure, text: "id 必须由 targets 派生；page 必须等于文件 stem；ui.view_states 必须包含 loading、error、forbidden，以及 empty 或 idle 之一；ui.widgets 必须恰好一个 page 根节点且 id 唯一", implemented_by: [ page-structure ] }
-  - { id: page-variant, text: "page 根节点的 variant 必填且必须在 _pages.yaml 的页面类型中注册；page variant 只是页面类型标签，不限制组件组合", implemented_by: [ page-variant ] }
-  - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定一级分组中恰好注册一次，page 必须属于 page 组；variants 的 key 是页面可选名，value 必须有 $description；非 page widget 的 variants 必须含 default；effect 只能是 style 或 behavior，省略按 style；axis 省略按 style，default 所在轴是主轴；behavior 变体只能用于已登记组件行为（chart/empty_state）；widget 不支持嵌套，所有 widget 只通过 layout.regions 放置；variant 必须由注册表声明；未注册 widget 不在契约层报错，由生成/实现阶段处理", implemented_by: [ page-widget-registry ] }
+  - { id: page-variant, text: "page 根节点的 variant 必填且必须在 _pages.yaml 的页面类型中注册；_pages.yaml 必须包含固定页面类型 list/detail/form/dashboard/activity/auth/empty，并声明有序槽位、槽位级 widget 白名单与必填/数量上限，以及页面级必填/禁用 widget 与总数上限；白名单/必填/禁用中的 widget 必须是已注册且可页面放置的 widget；page variant 是页面类型标签", implemented_by: [ page-variant ] }
+  - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定一级分组中恰好注册一次，page 必须属于 page 组；条目字段必须被对应 placements 的生成器分节支持（page / field_control / field_render）；widget/variant/part 的 key 顺序固定；focus/disabled/loading 共享块必须至少有一个 variant；variants 的 key 是页面可选名，value 必须有 $description；非 page widget 的 variants 必须含 default；effect 只能是 style 或 behavior，省略按 style；axis 省略按 style，default 所在轴是主轴；behavior 变体只能用于已登记组件行为（chart/empty_state）；widget 不支持嵌套，所有 widget 只通过 layout.regions 放置；variant 必须由注册表声明；未注册 widget 不在契约层报错，由生成/实现阶段处理", implemented_by: [ page-widget-registry ] }
   - { id: page-renderer, text: "有本地 Vue 入口的生成页只能使用 gen_pages 支持的页面 widget", implemented_by: [ page-renderer ] }
   - { id: page-widget-shape, text: "widget 的 variant 选主轴，variants 的 key 是其余轴且 value 必须是非空变体名；主轴值不得写进 variants，副轴值不得写进 variant；默认变体为 behavior 的 widget 必须显式声明 variant 或 variants；form 需要 fields 与 submit 事件且 source 只能是 page/row，省略按 page；table 需要 data 与 fields；detail 需要 data 与 fields；chart 需要 data、x 与至少一个 series；pagination 需要 data；field/text 需要 field；button 至少绑定一个事件；filters 需要页面 filters；每个 data key 必须被 table/detail/pagination/chart 消费；每个 field 必须被至少一个 widget 放置", implemented_by: [ page-widget-shape ] }
   - { id: page-widget-binding, text: "每个 action 必须被恰好一个 widget 的 events 或 table.row_actions 绑定；events 的值必须存在于 actions；每个 view_state key 必须被至少一个 widget 的 states 承载；form.* 参数必须由绑定 form 的 fields 覆盖；row.* 参数必须来自 table 行动作或 source=row 的 form", implemented_by: [ page-widget-binding ] }
   - { id: page-action-flow, text: "有 calls 的动作必须声明 flow，且 flow kind 存在；动作的 calls.operation 集合必须等于该 kind 的 protocols 集合；动作 rules 必须属于该 kind 且 layers 含 frontend；同一页面动作只能绑定一个 kind", implemented_by: [ page-action-flow ] }
   - { id: page-action-effects, text: "effects 的 route 必须存在；widget 必须存在；data 必须是本页 data key；effect=navigate/close_and_redirect 必须有 route；open_dialog/close_dialog/show/hide 必须有 widget；refresh 必须有 data", implemented_by: [ page-action-effects ] }
-  - { id: page-layout, text: "layout 必须有唯一 default 变体；每个变体必须把每个顶层 widget 恰好放置一次；regions 的 key 必须是页面类型声明的槽位；非 default 变体必须有 on，且 state/action 只能二选一；on.state 必须是 view_state，on.action 必须是页面动作；同一触发点只能被一个变体使用", implemented_by: [ page-layout ] }
+  - { id: page-layout, text: "layout 必须有唯一 default 变体；每个变体必须把每个顶层 widget 恰好放置一次；regions 的 key 必须是页面类型声明的槽位；每个区域的 widget 必须在槽位白名单内且不超过槽位数量上限；default 布局必须满足槽位必填、必填 widget 与页面级总数上限，所有布局不得放置禁用 widget；非 default 变体必须有 on，且 state/action 只能二选一；on.state 必须是 view_state，on.action 必须是页面动作；同一触发点只能被一个变体使用", implemented_by: [ page-layout ] }
   - { id: page-params, text: "data/actions.calls.params 的 key 必须是 capability 的 service 参数或对象字段；声明了 type 时必须与 service 字段类型一致；enum 必须是引用字符串或非空字符串列表；required 与 optional 不得同时声明", implemented_by: [ page-params ] }
   - { id: page-protocol, text: "data.operation 与 actions.calls.operation 必须是存在的 cap.protocols.http.*，service 必须与 capability 一致且本页必须在 operation.used_by 中；本页在 used_by 中的每个 GET operation 必须被某个 data.operation 绑定，每个非 GET operation 必须被某个 action call 绑定；actions.on_error.error 必须是该动作某次 call 的 operation 的业务错误码", implemented_by: [ page-protocol ] }
   - { id: page-limits, text: "pagination.limit_default <= limit_max；fields.minLength <= maxLength", implemented_by: [ page-limits ] }

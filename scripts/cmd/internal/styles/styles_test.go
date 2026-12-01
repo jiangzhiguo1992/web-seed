@@ -264,7 +264,7 @@ func TestRealContractSectionOrder(t *testing.T) {
 	}
 	for section, want := range map[string]string{
 		"texts":    "display,heading-1,heading-2,heading-3,body,body-sm,label,caption,code,button",
-		"controls": "input,textarea,select,combobox,color,otp,checkbox,radio,slider,rate,transfer,upload",
+		"controls": "switch,input,textarea,select,combobox,color,otp,checkbox,radio,slider,rate,transfer,upload",
 		"renders":  "text,badge,code,heading,relative_time,link,date,boolean,image",
 	} {
 		var got []string
