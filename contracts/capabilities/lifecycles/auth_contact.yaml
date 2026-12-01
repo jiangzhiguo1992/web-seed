@@ -22,7 +22,7 @@ create:
   requires:
     - lifecycle: cap.lifecycles.account
       states: [ pending, active ]
-      rules: [ feature.flows.auth.auth_binding_rejects_suspended_account, feature.flows.auth.auth_binding_rejects_deleted_account ]
+      rules: [ feature.flows.rules.auth.auth_binding_rejects_suspended_account, feature.flows.rules.auth.auth_binding_rejects_deleted_account ]
       on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
   implemented_by:
     - cap.services.auth.bind_email.create_auth_email
@@ -33,7 +33,7 @@ destroy:
   requires:
     - lifecycle: cap.lifecycles.account
       states: [ pending, active, suspended ]
-      rules: [ feature.flows.auth.auth_binding_rejects_deleted_account ]
+      rules: [ feature.flows.rules.auth.auth_binding_rejects_deleted_account ]
       on_violation: platform.errors.ACCOUNT_ALREADY_DELETED
   implemented_by:
     - cap.services.auth.bind_email.replace_soft_delete
@@ -48,7 +48,7 @@ transitions:
     requires:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
-        rules: [ feature.flows.auth.auth_binding_rejects_suspended_account, feature.flows.auth.auth_binding_rejects_deleted_account ]
+        rules: [ feature.flows.rules.auth.auth_binding_rejects_suspended_account, feature.flows.rules.auth.auth_binding_rejects_deleted_account ]
         on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
       - cap.services.verification.verify.apply_email_verified
@@ -60,7 +60,7 @@ transitions:
     requires:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
-        rules: [ feature.flows.auth.auth_binding_rejects_suspended_account, feature.flows.auth.auth_binding_rejects_deleted_account ]
+        rules: [ feature.flows.rules.auth.auth_binding_rejects_suspended_account, feature.flows.rules.auth.auth_binding_rejects_deleted_account ]
         on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
       - cap.services.auth.bind_email.disable_email_status
@@ -72,7 +72,7 @@ transitions:
     requires:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
-        rules: [ feature.flows.auth.auth_binding_rejects_suspended_account, feature.flows.auth.auth_binding_rejects_deleted_account ]
+        rules: [ feature.flows.rules.auth.auth_binding_rejects_suspended_account, feature.flows.rules.auth.auth_binding_rejects_deleted_account ]
         on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
       - cap.services.auth.bind_email.enable_email_status

@@ -24,7 +24,7 @@ create:
   requires:
     - lifecycle: cap.lifecycles.account
       states: [ active ]
-      rules: [ feature.flows.auth.auth_token_requires_active_account ]
+      rules: [ feature.flows.rules.auth.auth_token_requires_active_account ]
       on_violation: platform.errors.AUTH_TOKEN_INVALID
   implemented_by:
     - cap.services.token.issue.create_token

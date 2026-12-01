@@ -167,6 +167,7 @@ paths:
       used_by:
         - feature.pages.account_list
         - feature.pages.account_detail
+        - feature.pages.account_delete_confirm
 
   /admin/{id}/activate:
     post:
