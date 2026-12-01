@@ -25,14 +25,24 @@ summary: "fixture"
 slots:
   body: { description: "主体区域" }
   footer: { description: "底部区域" }
-list:
-  description: "列表页"
-  slots:
-    - { name: body, required: true, max: 8, accepts: [table, alert] }
-    - { name: footer, max: 2, accepts: [pagination, button] }
-  required_widgets: [table]
-  forbidden_widgets: [chart]
-  max_widgets: 10
+presentations:
+  route:
+    description: "路由页"
+    container: page
+    route: required
+  dialog:
+    description: "弹窗页"
+    container: dialog
+    route: forbidden
+layouts:
+  list:
+    description: "列表版式"
+    slots:
+      - { name: body, required: true, max: 8, accepts: [table, alert] }
+      - { name: footer, max: 2, accepts: [pagination, button] }
+    required_widgets: [table]
+    forbidden_widgets: [chart]
+    max_widgets: 10
 `
 
 func hasIssue(issues []Issue, text string) bool {
@@ -44,7 +54,7 @@ func hasIssue(issues []Issue, text string) bool {
 	return false
 }
 
-func TestLoadValidPageTypes(t *testing.T) {
+func TestLoadValidPages(t *testing.T) {
 	doc, issues, err := Load(writePages(t, validPages))
 	if err != nil {
 		t.Fatal(err)
@@ -52,15 +62,35 @@ func TestLoadValidPageTypes(t *testing.T) {
 	if len(issues) != 0 {
 		t.Fatalf("unexpected issues: %+v", issues)
 	}
-	list, ok := doc.Types["list"]
+	if got := doc.Presentations["route"]; got.Container != "page" || !got.RequiresRoute() {
+		t.Fatalf("unexpected route presentation: %+v", got)
+	}
+	if got := doc.Presentations["dialog"]; got.Container != "dialog" || !got.ForbidsRoute() {
+		t.Fatalf("unexpected dialog presentation: %+v", got)
+	}
+	list, ok := doc.Layouts["list"]
 	if !ok {
-		t.Fatal("list page type missing")
+		t.Fatal("list layout missing")
 	}
 	if got := strings.Join(list.SlotOrder(), ","); got != "body,footer" {
 		t.Fatalf("slot order = %s, want body,footer", got)
 	}
 	if !list.Slots[0].Required || list.Slots[0].Max != 8 || len(list.Slots[0].Accepts) != 2 {
 		t.Fatalf("unexpected body slot rule: %+v", list.Slots[0])
+	}
+}
+
+func TestLoadAllowsAdditionalLayouts(t *testing.T) {
+	body := strings.Replace(validPages, "  list:\n", "  settings:\n    description: \"设置版式\"\n    slots:\n      - { name: body, required: true, max: 2, accepts: [text] }\n    required_widgets: [text]\n    forbidden_widgets: []\n    max_widgets: 4\n  list:\n", 1)
+	doc, issues, err := Load(writePages(t, body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) != 0 {
+		t.Fatalf("unexpected issues: %+v", issues)
+	}
+	if _, ok := doc.Layouts["settings"]; !ok {
+		t.Fatal("additional layout must be accepted")
 	}
 }
 
@@ -76,7 +106,7 @@ func TestLoadRejectsUnknownSlotRuleKey(t *testing.T) {
 }
 
 func TestLoadRejectsRequiredWidgetNotAccepted(t *testing.T) {
-	body := strings.Replace(validPages, "  required_widgets: [table]\n", "  required_widgets: [chart]\n", 1)
+	body := strings.Replace(validPages, "    required_widgets: [table]\n", "    required_widgets: [chart]\n", 1)
 	_, issues, err := Load(writePages(t, body))
 	if err != nil {
 		t.Fatal(err)
@@ -87,7 +117,7 @@ func TestLoadRejectsRequiredWidgetNotAccepted(t *testing.T) {
 }
 
 func TestLoadRejectsRequiredAlsoForbidden(t *testing.T) {
-	body := strings.Replace(validPages, "  forbidden_widgets: [chart]\n", "  forbidden_widgets: [table]\n", 1)
+	body := strings.Replace(validPages, "    forbidden_widgets: [chart]\n", "    forbidden_widgets: [table]\n", 1)
 	_, issues, err := Load(writePages(t, body))
 	if err != nil {
 		t.Fatal(err)
@@ -98,7 +128,7 @@ func TestLoadRejectsRequiredAlsoForbidden(t *testing.T) {
 }
 
 func TestLoadRejectsMissingMaxWidgets(t *testing.T) {
-	body := strings.Replace(validPages, "  max_widgets: 10\n", "", 1)
+	body := strings.Replace(validPages, "    max_widgets: 10\n", "", 1)
 	_, issues, err := Load(writePages(t, body))
 	if err != nil {
 		t.Fatal(err)
@@ -108,45 +138,35 @@ func TestLoadRejectsMissingMaxWidgets(t *testing.T) {
 	}
 }
 
-func TestLoadRejectsMaxBelowRequiredSlots(t *testing.T) {
-	body := strings.Replace(validPages, "    - { name: footer, max: 2, accepts: [pagination, button] }\n", "    - { name: footer, required: true, max: 2, accepts: [pagination, button] }\n", 1)
-	body = strings.Replace(body, "  max_widgets: 10\n", "  max_widgets: 1\n", 1)
+func TestLoadRejectsInvalidPresentationRoute(t *testing.T) {
+	body := strings.Replace(validPages, "    route: required\n", "    route: maybe\n", 1)
 	_, issues, err := Load(writePages(t, body))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !hasIssue(issues, "max_widgets must be >= required slots") {
-		t.Fatalf("max_widgets/required slots mismatch not reported: %+v", issues)
+	if !hasIssue(issues, "must be required or forbidden") {
+		t.Fatalf("invalid presentation route not reported: %+v", issues)
 	}
 }
 
-func TestMissingPageTypes(t *testing.T) {
-	doc, issues, err := Load(writePages(t, validPages))
+func TestLoadRejectsUnknownTopLevelKey(t *testing.T) {
+	body := strings.Replace(validPages, "presentations:\n", "pages:\n", 1)
+	_, issues, err := Load(writePages(t, body))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(issues) > 0 {
-		t.Fatalf("unexpected issues: %+v", issues)
-	}
-	missing := doc.MissingPageTypes()
-	if len(missing) != 6 || missing[0] != "detail" || missing[5] != "empty" {
-		t.Fatalf("missing page types = %v, want detail..empty", missing)
+	if !hasIssue(issues, `unknown top-level key "pages"`) {
+		t.Fatalf("unknown top-level key not reported: %+v", issues)
 	}
 }
 
-func TestExtraPageTypes(t *testing.T) {
-	doc, issues, err := Load(writePages(t, validPages))
+func TestMissingPresentationContainer(t *testing.T) {
+	body := strings.Replace(validPages, "    container: dialog\n", "    container: \"\"\n", 1)
+	_, issues, err := Load(writePages(t, body))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(issues) > 0 {
-		t.Fatalf("unexpected issues: %+v", issues)
-	}
-	if extra := doc.ExtraPageTypes(); len(extra) != 0 {
-		t.Fatalf("extra page types = %v, want none", extra)
-	}
-	doc.Types["settings"] = PageType{Slots: []SlotRule{{Name: "body", Required: true, Max: 1, Accepts: []string{"text"}}}}
-	if extra := doc.ExtraPageTypes(); len(extra) != 1 || extra[0] != "settings" {
-		t.Fatalf("extra page types = %v, want [settings]", extra)
+	if !hasIssue(issues, "container") {
+		t.Fatalf("missing container not reported: %+v", issues)
 	}
 }

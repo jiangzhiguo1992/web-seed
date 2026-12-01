@@ -235,7 +235,7 @@ func cleanWidgetNode(values map[string]any) map[string]any {
 	out := map[string]any{}
 	for name, raw := range values {
 		switch name {
-		case "slots":
+		case "slots", "props", "triggers":
 			continue
 		case "variants":
 			out[name] = cleanWidgetVariants(raw)

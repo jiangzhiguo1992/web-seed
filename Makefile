@@ -4,7 +4,7 @@ SHELL := /bin/bash
 APP_API := apps/api
 
 .PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck \
-        gen gen-openapi gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-check gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-async gen-async-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
+        gen gen-openapi gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-check gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-async gen-async-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
         gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check test-rules coverage-api audit-types dev api-dev web-dev compose-up compose-down doctor derive check-docs check-index
 
 help: ## 显示可用目标
@@ -38,6 +38,7 @@ coverage-api: ## API 覆盖率门槛（读取 platform.quality）
 
 test-web: ## 前端单元测试与组件验收（Playwright，无 DB）
 	pnpm -C apps/web/packages/ui-kit test:unit
+	pnpm -C apps/web/packages/api-client test:unit
 	pnpm -C apps/web/admin test:ui
 
 lint: lint-api lint-tools lint-web-styles lint-web-boundaries typecheck ## 静态检查
@@ -64,6 +65,8 @@ gen: contract-check ## 重新生成契约产物
 	$(MAKE) gen-errors
 	$(MAKE) gen-db
 	$(MAKE) gen-openapi
+	$(MAKE) gen-api-client
+	$(MAKE) gen-openapi-types
 	$(MAKE) gen-scenarios
 	$(MAKE) gen-flow-closure
 	$(MAKE) gen-async
@@ -77,6 +80,18 @@ gen-openapi: contract-check ## 合并 protocols/http/* → contracts/generated/o
 gen-openapi-check: ## 校验 OpenAPI spec 是否最新
 	cd scripts/cmd && go run ./gen_openapi -root "$(CURDIR)" -check
 
+gen-api-client: contract-check ## HTTP 契约 → 前端 operation 清单
+	cd scripts/cmd && go run ./gen_api_client -root "$(CURDIR)"
+
+gen-api-client-check: ## 校验前端 operation 清单是否最新
+	cd scripts/cmd && go run ./gen_api_client -root "$(CURDIR)" -check
+
+gen-openapi-types: contract-check ## OpenAPI spec → 前端 TypeScript 类型
+	cd scripts/cmd && go run ./gen_openapi_types -root "$(CURDIR)"
+
+gen-openapi-types-check: ## 校验前端 OpenAPI 类型是否最新
+	cd scripts/cmd && go run ./gen_openapi_types -root "$(CURDIR)" -check
+
 gen-check: ## 校验全部生成物最新
 	$(MAKE) gen-check-core
 	$(MAKE) gen-rule-tests-check
@@ -87,6 +102,8 @@ gen-check-core: ## 校验除规则测试映射外的生成物
 	$(MAKE) gen-errors-check
 	$(MAKE) gen-db-check
 	$(MAKE) gen-openapi-check
+	$(MAKE) gen-api-client-check
+	$(MAKE) gen-openapi-types-check
 	$(MAKE) gen-scenarios-check
 	$(MAKE) gen-flow-closure-check
 	$(MAKE) gen-async-check
@@ -177,7 +194,7 @@ gen-widgets-check: ## 校验结构性组件生成物是否最新
 	cd scripts/cmd && go run ./gen_widgets -root "$(CURDIR)" -check
 
 contract-new: ## 生成契约骨架（data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.events|cap.protocols.http）
-	@type="$(type)" name="$(name)" module="$(module)" summary="$(summary)" column_type="$(column_type)" table="$(table)" service="$(service)" path="$(path)" http_method="$(http_method)" page_type="$(page_type)" ./scripts/contract/scaffold.sh
+	@type="$(type)" name="$(name)" module="$(module)" summary="$(summary)" column_type="$(column_type)" table="$(table)" service="$(service)" path="$(path)" http_method="$(http_method)" layout="$(layout)" ./scripts/contract/scaffold.sh
 
 contract-check: ## 校验契约结构、引用与 used_by（全部类型）
 	@./scripts/contract/validate.sh

@@ -1,6 +1,6 @@
 ---
 name: add-feature
-description: 新增或修改用户功能（路由 / 页面 widget 树 / 业务 kind / 三层验收）的完整流程
+description: 新增或修改用户功能（路由 / 页面 presentation 与 layout / 业务 kind / 三层验收）的完整流程
 targets: [opencode, claude, cursor]
 ---
 
@@ -45,45 +45,53 @@ grep -n "<关键词>" contracts/features/flows/*.yaml contracts/features/pages/*
 ```yaml
 id: feature.pages.<page>
 page: <page>
-route: feature.routes.<route>
+presentation: route              # route | dialog | drawer；来自 _meta/_pages.yaml
+route: feature.routes.<page>     # route presentation 必填；dialog/drawer 不得声明
+layout: list                     # 来自 _meta/_pages.yaml 的 layouts
+
+sources:
+  list:
+    capability: cap.services.<service>.<method>
+    operation: cap.protocols.http.<file>.<operation>
+    params: { ... }
 
 ui:
   widgets:
-    - { id: page_root, widget: page, variant: <page kind> }
-    - { id: <widget>, widget: <registered widget> }
-    - { id: <data_widget>, widget: <registered widget>, props: { ... } }
+    - id: <widget>
+      widget: <registered widget>
+      props: { ... }
+      triggers:
+        - { on: <channel>, action: <action> }
   fields: [ ... ]
-  filters: [ ... ]
-  pagination: { ... }
-  view_states: { loading: {...}, empty: {...}, error: {...}, forbidden: {...} }
-  copy: { ... }
+  view_states: { ... }
 
 actions:
   <action>:
-    flow: feature.flows.<feature>.<kind>   # 有 calls 时必填
-    calls: [ ... ]
-    rules: [ feature.flows.<feature>.<frontend rule> ]
-    effects: [ { effect: navigate, route: feature.routes.<route> } ]
-    on_error: [ ... ]
+    kind: feature.flows.<feature>.<kind>   # 有 calls 时必填
+    calls:
+      - capability: cap.services.<service>.<method>
+        operation: cap.protocols.http.<file>.<operation>
+    rules: [ feature.flows.rules.<feature>.<frontend rule> ]
+    effects:
+      - { effect: navigate, route: feature.routes.<page> }
 
-layout:
-  - id: default
-    regions:
-      body: [ { widget: <top-level widget> } ]
+regions:
+  body: [ { widget: <top-level widget> } ]
 ```
 
-- `page_root.variant` 必须是 `_meta/_pages.yaml` 的页面类型，且页面类型固定为 list/detail/form/dashboard/activity/auth/empty 七个，禁止追加；页面类型约束槽位、槽位级 widget 白名单、必填/禁用 widget 与总数上限，不替代 widget 树。
-- 多轴 widget 用 `variant` 选主轴、`variants: { axis: value }` 选其余轴；轴由 `_widgets.variants[].axis` 声明，同一轴只能选一个值。
-- `ui.widgets[].widget` 应来自 `_meta/_widgets.yaml`；未注册 widget 不在契约层报错，由生成/实现阶段处理。颜色、间距、动画只由 `_meta/_widgets.yaml` 的组件配方表达，页面不得声明样式。
-- `ui.widgets[].props` 是该 widget 的特有属性；它是自由 map，由 `gen_pages`、组件 props 与 TypeScript 类型检查校验，不在契约层校验形状。通用事件与状态仍写在 `events`/`states`，不放进 `props`。
-- 唯一根节点是 `widget: page`；其他 widget 都是顶层 widget，由 `layout.regions` 放置；widget 不支持嵌套。
-- `events` 的 value 必须是本页 action；事件名由生成器/组件解释，`_widgets` 不再声明事件注册表。
-- 每个字段必须被至少一个 widget 放置；每个 data key 必须被至少一个 table/detail/pagination/chart 消费。
-- `view_states` 必须有 loading/error/forbidden + empty 或 idle；除 `when: "false"` 外每个状态必须被一个 widget 的 `states` 承载。
-- `layout` 必须恰好一个 default；每个变体必须把每个顶层 widget 放置一次；非 default 变体必须有 `on`（state 或 action）；`gen_pages` 生成 default 与 `on` 条件布局：`on.state` 按 `props.state` 切换，`on.action` 在对应动作触发时切换；state 布局优先于 action 布局。
-- 每个 action 的 `calls[].operation` 集合必须等于其 flow kind 的 `steps[].protocols` 集合。
-- `effects` 的 route/widget/data 引用必须存在。
-- `from` 只允许 `query` / `route.params` / `form` / `row` / `device` / `user` / `page` / `auth` 前缀。
+- `presentation` 必须是 `_meta/_pages.yaml` 的 `presentations` key；`route=required` 时 `route` 必填且路由回指本页；`route=forbidden` 时不得声明 `route`。`feature.routes.not_found.page` 是唯一例外。
+- `layout` 必须是 `_meta/_pages.yaml` 的 `layouts` key；版式是开放集合，新增版式只改 `_pages.yaml`，不在 checker 里硬编码。
+- `ui.widgets[].widget` 必须来自 `_meta/_widgets.yaml` 且 `placements` 含 `page`；未注册、不可页面放置或没有 gen_pages renderer 的 widget 直接报错。
+- `props` 与 `triggers` 的 key 必须是该 widget 在 `_widgets.yaml` 声明；`props` 值必须匹配声明的 kind；未声明直接报错。
+- `triggers` 的 `on` 必须由该 widget 的 `triggers` 声明；一个 action 必须被恰好一个 trigger 绑定。
+- `style` 的 key 必须是该 widget 配方已声明的属性；value 必须引用 `_styles` 或该属性声明的 keyword；`gen_pages` 生成 per-instance 样式。
+- 没有 `page` 哨兵根节点；所有 widget 都是顶层实例，由 `regions` 放置；widget 不支持嵌套。
+- `sources` 的每个 key 必须被至少一个 table/detail/timeline/chart/pagination 消费；本页 `used_by` 中的每个 GET operation 必须被一个 source 认领。
+- 每个字段必须被至少一个 widget 放置；form 通过 `props.fields`，table/detail/timeline 通过 `props.fields` + `props.source`。
+- `view_states` 必须有 loading/error/forbidden + empty 或 idle；每个 `enabled: true`（默认）状态必须被一个 widget 的 `states` 承载；`enabled: false` 表示当前页面没有对应 UI。
+- 每个 action 的 `calls[].operation` 集合必须等于其 kind 的 `steps[].protocols` 集合。
+- `effects` 只允许 `navigate` / `open_page` / `close_page` / `refresh` / `toast`；route/page/source 引用必须存在；`close_page` 只能出现在非路由页。
+- 非路由页（dialog/drawer）必须被至少一个 `open_page` 打开。
 
 ### 2.2 flow 结构
 
@@ -100,7 +108,7 @@ kinds:
       - { id: validate, summary: "...", layer: backend, rules: [ ... ] }
       - { id: call, summary: "...", layer: backend, protocols: [ cap.protocols.http.<...> ] }
 rules:
-  - id: feature.flows.<feature>.<rule>
+  - id: feature.flows.rules.<feature>.<rule>
     kind: constraint|invariant|policy
     layers: [ frontend, backend ]
     summary: "..."
@@ -114,7 +122,7 @@ rules:
 - `output` 必须命中服务返回名/返回字段；失败输出可写 `{ name: err, type: error }`。
 - `layers` 含 `backend` 的规则必须有非空 `implemented_by`（`make gen-graph` 写回），且在引用它的 kind 闭包内。
 - `layers` 含 `frontend` 的规则必须被至少一个页面动作的 `rules` 或 `available_when.rules` 引用。
-- `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.<rule>`。
+- `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.rules.<feature>.<rule>`。
 - `policy` / `invariant` 必须有 `verified_by`：指向 `scenario.protocols.http.*` / `scenario.pages.*` 的步骤 `rules`，或 `scripts/cmd/internal/check/*_test.go`（policy 用 `policyExpectations`，invariant 用 `invariantAssertions`）。
 - 非 `call` 的 `decision.target` 必须先在 `policy_targets` 注册。
 
@@ -146,7 +154,7 @@ scenarios:
       - id: <step>
         dimension: negative
         operation: cap.protocols.http.<...>
-        rules: [ feature.flows.<feature>.<backend rule> ]
+        rules: [ feature.flows.rules.<feature>.<rule> ]
         tables: [ scenario.tables.<file>.<name> ]
         when: { ... }
         then:
@@ -169,7 +177,7 @@ scenarios:
         kind: <kind>
         page: feature.pages.<page>
         action: <action>
-        rules: [ feature.flows.<feature>.<rule> ]
+        rules: [ feature.flows.rules.<feature>.<rule> ]
         protocols: [ scenario.protocols.http.<file>.<name> ]
         input: { ... }
         then:
@@ -191,7 +199,7 @@ make gen-graph
 make contract-check
 ```
 
-`contract-check` 会校验：widget 注册/树形包裹/字段-动作-数据-状态绑定/排版穷尽、flow journeys/kind I/O/steps 分层/规则分层、三层场景引用/维度/表覆盖、features 数据边界。
+`contract-check` 会校验：widget/props/trigger/style 注册表、presentation/layout/regions、字段-source-状态-动作绑定、flow journeys/kind I/O/steps 分层/规则分层、三层场景引用/维度/表覆盖、features 数据边界。
 
 ## 4. 生成
 
@@ -201,13 +209,16 @@ make gen-rule-tests
 make gen-check
 ```
 
+`gen_pages` 为每个 `feature.pages` 生成 render function、`pageMeta` 与按页动态 import 的 `page-registry.ts`；字段/筛选项的 `enum` 会被解析成 select options。`gen_api_client` 从 HTTP 契约生成 `operations.ts`，`gen_openapi_types` 生成 `openapi.ts`，前端按 operation ID 调用并获得请求/响应类型。
+
 新增/删除规则后运行 `make gen-rule-ids`。严格覆盖目标分层：`make gen-scenarios-strict-tables` / `-strict-protocols` / `-strict-pages`；`make gen-scenarios-strict` 是三层合并。
 
 ## 5. 实现
 
 - 页面只能通过生成的 API client 调用 `calls[].capability`；禁止直接写 URL 或引用 `data.*`。
 - 错误码、字段、枚举、权限必须来自契约；不要自造字符串。
-- 四态、actions 的 pending/error/effects 按 `features/pages` 实现。
+- 四态、actions 的 pending/error/effects 按 `features/pages` 实现；`view_states.enabled: false` 表示该状态没有 UI。
+- 生成页可由 `/pages/<page>` 挂载；`PageShell` 消费 `pageMeta` 的 `confirm` 与 `open_page`/`close_page`/`navigate`/`toast` effects。
 - 页面场景由 Playwright runner 执行；元素定位使用 `ui.widgets[].id`，实现侧映射为稳定 `data-testid`，禁止在契约里写 CSS 选择器。
 - 实现完成后按 `acceptance-protocols` / `acceptance-pages` 运行：`make test-acceptance`（需 `ACCEPTANCE_*`）与 `make test-e2e`（需 `E2E_PAGES_READY=1` + `ACCEPTANCE_DATABASE_URL`）。
 
@@ -218,7 +229,7 @@ make gen-check
 - [ ] `make test-tools`、`make test-rules` 通过
 - [ ] 每个 flow kind 至少出现在一条 journey；每个 kind 的 steps 非空
 - [ ] 每个带 `calls` 的页面动作都被 flow kind 认领，operation 集合完全一致
-- [ ] 每个页面 layout 完整，顶层 widget 穷尽放置，字段/动作/数据/状态都被绑定
+- [ ] 每个页面 regions 完整，顶层 widget 穷尽放置，字段/source/状态/动作都被绑定
 - [ ] 新增/修改的 query 有 tables 场景；协议层引用 tables；页面层引用 protocols
 - [ ] 正向与反向维度均有覆盖；negative 有明确错误码
 - [ ] `make gen-flow-closure-check` 通过；新增 kind 的调用闭包已更新

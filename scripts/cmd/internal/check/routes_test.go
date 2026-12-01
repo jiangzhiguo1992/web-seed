@@ -3,6 +3,8 @@ package check
 import (
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 )
 
 func TestFeatureRoutes(t *testing.T) {
@@ -58,22 +60,30 @@ permissions: []
 }
 
 func TestPageActionEffects(t *testing.T) {
-	c := &Checker{}
+	c := &Checker{
+		pages: map[string]*pageInfo{},
+		pageDoc: &pagedef.Doc{Presentations: map[string]pagedef.Presentation{
+			"route":  {Container: "page", Route: "required"},
+			"dialog": {Container: "page", Route: "forbidden"},
+		}},
+	}
 	doc := map[string]any{
+		"presentation": "route",
 		"actions": map[string]any{
 			"go": map[string]any{
 				"effects": []any{
 					map[string]any{"effect": "navigate", "route": "feature.routes.missing"},
-					map[string]any{"effect": "open_dialog", "widget": "missing"},
-					map[string]any{"effect": "refresh", "data": []any{"missing"}},
+					map[string]any{"effect": "open_page", "page": "feature.pages.missing"},
+					map[string]any{"effect": "refresh", "sources": []any{"missing"}},
+					map[string]any{"effect": "close_page"},
 				},
 			},
 		},
 	}
 	pi := buildPageInfo("feature.pages.x", doc)
-	c.checkPageActionEffects("x.yaml", doc, pi, map[string]bool{"feature.routes.account_list": true})
+	c.checkPageActionEffects("x.yaml", doc, pi, map[string]bool{"feature.routes.account_list": true}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
-	if strings.Count(got, "[page-action-effects]") != 3 {
+	if strings.Count(got, "[page-action-effects]") != 4 {
 		t.Fatalf("page action effect errors = %v", c.errs)
 	}
 }
@@ -760,5 +770,69 @@ func TestWebDepsNullAndEmpty(t *testing.T) {
 	c.checkWebDeps()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "web_deps.forbiddenModules must be a list") {
 		t.Fatalf("null forbiddenModules not reported: %s", got)
+	}
+}
+
+func TestOpenPageClosure(t *testing.T) {
+	c := &Checker{
+		pages: map[string]*pageInfo{
+			"feature.pages.dialog": {ID: "feature.pages.dialog", Presentation: "dialog"},
+		},
+		pageDoc: &pagedef.Doc{Presentations: map[string]pagedef.Presentation{
+			"route":  {Container: "page", Route: "required"},
+			"dialog": {Container: "page", Route: "forbidden"},
+		}},
+	}
+	c.checkOpenPageClosure(map[string]bool{})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "non-route page must be opened by an open_page effect") {
+		t.Fatalf("orphan dialog page not reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkOpenPageClosure(map[string]bool{"feature.pages.dialog": true})
+	if len(c.errs) != 0 {
+		t.Fatalf("opened dialog page reported: %v", c.errs)
+	}
+}
+
+func TestOpenPageDialogEffects(t *testing.T) {
+	c := &Checker{
+		pages: map[string]*pageInfo{
+			"feature.pages.dialog": {ID: "feature.pages.dialog", Presentation: "dialog"},
+		},
+		pageDoc: &pagedef.Doc{Presentations: map[string]pagedef.Presentation{
+			"route":  {Container: "page", Route: "required"},
+			"dialog": {Container: "dialog", Route: "forbidden"},
+		}},
+	}
+	host := map[string]any{
+		"presentation": "route",
+		"sources": map[string]any{
+			"detail": map[string]any{"capability": "cap.services.x.get"},
+		},
+		"actions": map[string]any{
+			"open": map[string]any{"effects": []any{
+				map[string]any{"effect": "open_page", "page": "feature.pages.dialog", "refresh_on_close": []any{"detail"}},
+			}},
+		},
+	}
+	opened := map[string]bool{}
+	c.checkPageActionEffects("host.yaml", host, buildPageInfo("feature.pages.host", host), nil, opened)
+	if !opened["feature.pages.dialog"] {
+		t.Fatalf("open_page target not recorded: %v", c.errs)
+	}
+	if len(c.errs) != 0 {
+		t.Fatalf("valid open_page reported: %v", c.errs)
+	}
+
+	dialog := map[string]any{
+		"presentation": "dialog",
+		"actions": map[string]any{
+			"cancel": map[string]any{"effects": []any{map[string]any{"effect": "close_page"}}},
+		},
+	}
+	c.errs = nil
+	c.checkPageActionEffects("dialog.yaml", dialog, buildPageInfo("feature.pages.dialog", dialog), nil, map[string]bool{})
+	if len(c.errs) != 0 {
+		t.Fatalf("valid close_page reported: %v", c.errs)
 	}
 }

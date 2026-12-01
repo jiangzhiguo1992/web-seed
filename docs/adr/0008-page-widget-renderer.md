@@ -1,6 +1,6 @@
 # ADR 0008：页面由契约生成 render function
 
-- 状态：已实施（2026-11-30 修订）
+- 状态：已实施（2026-11-30 修订）；2026-12-01 输入形状由 ADR 0013 修订（顶层 widget + regions，移除 page 根）
 - 日期：2026-11-28
 - 关联：`contracts/_meta/feature.pages.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/features/pages/*.yaml`、`apps/web/packages/ui-kit`、`apps/web/admin/src`
 
@@ -66,7 +66,7 @@ import { useAccountActions } from '../shared/useAccountActions'
 
 ## 范围与后续
 
-- 当前只为已有本地入口的页面生成；其他 `feature.pages` 契约仍由 checker 校验，但不会凭空生成未使用的 Vue 入口。
+- 2026-12-01 修订：`gen_pages` 为所有 `feature.pages` 生成 render function，不再以本地 Vue 入口为开关；本地入口只负责挂载。
 - `gen_pages` 遇到尚未支持的 widget 会直接失败，而不是生成空分支；新增页面类型时需要扩展生成器并补生成测试。
 - widget 不支持嵌套；所有 widget 都是 layout region 的顶层实例，`gen_pages` 不再生成 child slot。
 - 页面 schema 不再声明 `parent`/`slot`；所有 widget 都是顶层 layout 实例。

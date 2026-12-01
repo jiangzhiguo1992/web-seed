@@ -84,9 +84,9 @@ flows:
         services:
           - id: cap.services.account.create
             rules:
-              - feature.flows.account.nickname_length
-              - feature.flows.account.number_format
-              - feature.flows.account.number_unique
+              - feature.flows.rules.account.nickname_length
+              - feature.flows.rules.account.number_format
+              - feature.flows.rules.account.number_unique
             queries:
               - id: data.queries.account.create_account
                 tables:
@@ -105,7 +105,7 @@ flows:
               - platform.errors.ACCOUNT_NUMBER_INVALID
               - platform.errors.ACCOUNT_NUMBER_TAKEN
         rules:
-          - id: feature.flows.account.number_format
+          - id: feature.flows.rules.account.number_format
             kind: constraint
             layers:
               - frontend
@@ -115,7 +115,7 @@ flows:
               - platform.errors.ACCOUNT_NUMBER_INVALID
             implemented_by:
               - cap.services.account.create
-          - id: feature.flows.account.nickname_length
+          - id: feature.flows.rules.account.nickname_length
             kind: invariant
             layers:
               - frontend
@@ -126,7 +126,7 @@ flows:
             implemented_by:
               - cap.services.account.create
               - cap.services.account.update
-          - id: feature.flows.account.number_unique
+          - id: feature.flows.rules.account.number_unique
             kind: policy
             layers:
               - backend
@@ -145,7 +145,7 @@ flows:
         services:
           - id: cap.services.account.get
             rules:
-              - feature.flows.account.self_only
+              - feature.flows.rules.account.self_only
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -154,7 +154,7 @@ flows:
               - platform.errors.ACCOUNT_NOT_FOUND
               - platform.errors.COMMON_FORBIDDEN
         rules:
-          - id: feature.flows.account.self_only
+          - id: feature.flows.rules.account.self_only
             kind: policy
             layers:
               - backend
@@ -196,9 +196,9 @@ flows:
         services:
           - id: cap.services.account.update
             rules:
-              - feature.flows.account.deleted_cannot_modify
-              - feature.flows.account.nickname_length
-              - feature.flows.account.self_only
+              - feature.flows.rules.account.deleted_cannot_modify
+              - feature.flows.rules.account.nickname_length
+              - feature.flows.rules.account.self_only
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -214,7 +214,7 @@ flows:
               - platform.errors.ACCOUNT_NOT_FOUND
               - platform.errors.COMMON_FORBIDDEN
         rules:
-          - id: feature.flows.account.self_only
+          - id: feature.flows.rules.account.self_only
             kind: policy
             layers:
               - backend
@@ -224,7 +224,7 @@ flows:
             implemented_by:
               - cap.services.account.get
               - cap.services.account.update
-          - id: feature.flows.account.deleted_cannot_modify
+          - id: feature.flows.rules.account.deleted_cannot_modify
             kind: policy
             layers:
               - backend
@@ -234,7 +234,7 @@ flows:
             implemented_by:
               - cap.services.account.delete
               - cap.services.account.update
-          - id: feature.flows.account.nickname_length
+          - id: feature.flows.rules.account.nickname_length
             kind: invariant
             layers:
               - frontend
@@ -290,7 +290,7 @@ flows:
         services:
           - id: cap.services.account.activate
             rules:
-              - feature.flows.account.activate_requires_pending_or_suspended
+              - feature.flows.rules.account.activate_requires_pending_or_suspended
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -311,7 +311,7 @@ flows:
               - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.ACCOUNT_NOT_FOUND
         rules:
-          - id: feature.flows.account.activate_requires_pending_or_suspended
+          - id: feature.flows.rules.account.activate_requires_pending_or_suspended
             kind: policy
             layers:
               - backend
@@ -352,7 +352,7 @@ flows:
         services:
           - id: cap.services.account.suspend
             rules:
-              - feature.flows.account.suspend_requires_active
+              - feature.flows.rules.account.suspend_requires_active
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -371,7 +371,7 @@ flows:
               - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.ACCOUNT_NOT_FOUND
         rules:
-          - id: feature.flows.account.suspend_requires_active
+          - id: feature.flows.rules.account.suspend_requires_active
             kind: policy
             layers:
               - backend
@@ -383,6 +383,26 @@ flows:
       - id: delete
         summary: 软删账号
         triggers:
+          - page: feature.pages.account_delete_confirm
+            action: confirm
+            calls:
+              - capability: cap.services.account.delete
+                operation: cap.protocols.http.account.delete
+                params:
+                  - name: id
+                    from: route.params.id
+                    required: true
+                    type: _types.basics.id
+            effects:
+              - effect: close_page
+              - effect: toast
+            on_error:
+              - error: platform.errors.ACCOUNT_NOT_FOUND
+                ui: panel
+              - error: platform.errors.ACCOUNT_ALREADY_DELETED
+                ui: panel
+              - error: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+                ui: panel
           - page: feature.pages.account_detail
             action: delete
             calls:
@@ -430,9 +450,9 @@ flows:
             calls:
               - cap.services.auth.revoke_all_for_account
             rules:
-              - feature.flows.account.delete_revokes_auth
-              - feature.flows.account.deleted_cannot_modify
-              - feature.flows.account.deleted_status_consistent
+              - feature.flows.rules.account.delete_revokes_auth
+              - feature.flows.rules.account.deleted_cannot_modify
+              - feature.flows.rules.account.deleted_status_consistent
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -500,7 +520,7 @@ flows:
             errors:
               - platform.errors.COMMON_INTERNAL
         rules:
-          - id: feature.flows.account.deleted_cannot_modify
+          - id: feature.flows.rules.account.deleted_cannot_modify
             kind: policy
             layers:
               - backend
@@ -510,7 +530,7 @@ flows:
             implemented_by:
               - cap.services.account.delete
               - cap.services.account.update
-          - id: feature.flows.account.delete_revokes_auth
+          - id: feature.flows.rules.account.delete_revokes_auth
             kind: policy
             layers:
               - backend
@@ -519,7 +539,7 @@ flows:
               - platform.errors.COMMON_INTERNAL
             implemented_by:
               - cap.services.account.delete
-          - id: feature.flows.account.deleted_status_consistent
+          - id: feature.flows.rules.account.deleted_status_consistent
             kind: invariant
             layers:
               - backend
@@ -586,10 +606,10 @@ flows:
         services:
           - id: cap.services.attachment.create_upload
             rules:
-              - feature.flows.attachment.owner_table_format
-              - feature.flows.attachment.purpose_format
-              - feature.flows.attachment.sha256_format
-              - feature.flows.attachment.size_non_negative
+              - feature.flows.rules.attachment.owner_table_format
+              - feature.flows.rules.attachment.purpose_format
+              - feature.flows.rules.attachment.sha256_format
+              - feature.flows.rules.attachment.size_non_negative
             queries:
               - id: data.queries.attachment.create_attachment
                 tables:
@@ -603,7 +623,7 @@ flows:
               - platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN
               - platform.errors.ATTACHMENT_OWNER_INVALID
         rules:
-          - id: feature.flows.attachment.owner_table_format
+          - id: feature.flows.rules.attachment.owner_table_format
             kind: constraint
             layers:
               - backend
@@ -612,7 +632,7 @@ flows:
               - platform.errors.ATTACHMENT_INVALID
             implemented_by:
               - cap.services.attachment.create_upload
-          - id: feature.flows.attachment.purpose_format
+          - id: feature.flows.rules.attachment.purpose_format
             kind: constraint
             layers:
               - backend
@@ -621,7 +641,7 @@ flows:
               - platform.errors.ATTACHMENT_INVALID
             implemented_by:
               - cap.services.attachment.create_upload
-          - id: feature.flows.attachment.size_non_negative
+          - id: feature.flows.rules.attachment.size_non_negative
             kind: constraint
             layers:
               - backend
@@ -630,7 +650,7 @@ flows:
               - platform.errors.ATTACHMENT_INVALID
             implemented_by:
               - cap.services.attachment.create_upload
-          - id: feature.flows.attachment.sha256_format
+          - id: feature.flows.rules.attachment.sha256_format
             kind: constraint
             layers:
               - backend
@@ -799,13 +819,13 @@ flows:
         services:
           - id: cap.services.verification.send
             rules:
-              - feature.flows.auth.verification_account_active
-              - feature.flows.auth.verification_auth_binding
-              - feature.flows.auth.verification_no_enumeration
-              - feature.flows.auth.verification_purpose_status
-              - feature.flows.auth.verification_register_account
-              - feature.flows.auth.verification_resend
-              - feature.flows.auth.verification_target_normalization
+              - feature.flows.rules.auth.verification_account_active
+              - feature.flows.rules.auth.verification_auth_binding
+              - feature.flows.rules.auth.verification_no_enumeration
+              - feature.flows.rules.auth.verification_purpose_status
+              - feature.flows.rules.auth.verification_register_account
+              - feature.flows.rules.auth.verification_resend
+              - feature.flows.rules.auth.verification_target_normalization
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -847,7 +867,7 @@ flows:
               - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
               - platform.errors.COMMON_INTERNAL
         rules:
-          - id: feature.flows.auth.verification_target_normalization
+          - id: feature.flows.rules.auth.verification_target_normalization
             kind: policy
             layers:
               - backend
@@ -857,7 +877,7 @@ flows:
             implemented_by:
               - cap.services.verification.send
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_no_enumeration
+          - id: feature.flows.rules.auth.verification_no_enumeration
             kind: policy
             layers:
               - backend
@@ -867,7 +887,7 @@ flows:
             implemented_by:
               - cap.services.verification.send
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_register_account
+          - id: feature.flows.rules.auth.verification_register_account
             kind: policy
             layers:
               - backend
@@ -877,7 +897,7 @@ flows:
             implemented_by:
               - cap.services.verification.send
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_auth_binding
+          - id: feature.flows.rules.auth.verification_auth_binding
             kind: policy
             layers:
               - backend
@@ -887,7 +907,7 @@ flows:
             implemented_by:
               - cap.services.verification.send
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_purpose_status
+          - id: feature.flows.rules.auth.verification_purpose_status
             kind: policy
             layers:
               - backend
@@ -897,7 +917,7 @@ flows:
             implemented_by:
               - cap.services.verification.send
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_resend
+          - id: feature.flows.rules.auth.verification_resend
             kind: policy
             layers:
               - backend
@@ -906,7 +926,7 @@ flows:
               - platform.errors.COMMON_INTERNAL
             implemented_by:
               - cap.services.verification.send
-          - id: feature.flows.auth.verification_account_active
+          - id: feature.flows.rules.auth.verification_account_active
             kind: policy
             layers:
               - backend
@@ -969,19 +989,19 @@ flows:
             calls:
               - cap.services.verification.record_failure
             rules:
-              - feature.flows.auth.verification_account_active
-              - feature.flows.auth.verification_action_append_only
-              - feature.flows.auth.verification_action_recorded
-              - feature.flows.auth.verification_attempts
-              - feature.flows.auth.verification_auth_binding
-              - feature.flows.auth.verification_consumed_consistent
-              - feature.flows.auth.verification_expiry
-              - feature.flows.auth.verification_no_enumeration
-              - feature.flows.auth.verification_one_time
-              - feature.flows.auth.verification_purpose_status
-              - feature.flows.auth.verification_register_account
-              - feature.flows.auth.verification_success_sets_verified
-              - feature.flows.auth.verification_target_normalization
+              - feature.flows.rules.auth.verification_account_active
+              - feature.flows.rules.auth.verification_action_append_only
+              - feature.flows.rules.auth.verification_action_recorded
+              - feature.flows.rules.auth.verification_attempts
+              - feature.flows.rules.auth.verification_auth_binding
+              - feature.flows.rules.auth.verification_consumed_consistent
+              - feature.flows.rules.auth.verification_expiry
+              - feature.flows.rules.auth.verification_no_enumeration
+              - feature.flows.rules.auth.verification_one_time
+              - feature.flows.rules.auth.verification_purpose_status
+              - feature.flows.rules.auth.verification_register_account
+              - feature.flows.rules.auth.verification_success_sets_verified
+              - feature.flows.rules.auth.verification_target_normalization
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -1031,7 +1051,7 @@ flows:
               - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
               - platform.errors.COMMON_INTERNAL
         rules:
-          - id: feature.flows.auth.verification_one_time
+          - id: feature.flows.rules.auth.verification_one_time
             kind: policy
             layers:
               - backend
@@ -1040,7 +1060,7 @@ flows:
               - platform.errors.AUTH_VERIFICATION_INVALID
             implemented_by:
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_expiry
+          - id: feature.flows.rules.auth.verification_expiry
             kind: policy
             layers:
               - backend
@@ -1049,7 +1069,7 @@ flows:
               - platform.errors.AUTH_VERIFICATION_EXPIRED
             implemented_by:
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_attempts
+          - id: feature.flows.rules.auth.verification_attempts
             kind: policy
             layers:
               - backend
@@ -1058,7 +1078,7 @@ flows:
               - platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
             implemented_by:
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_auth_binding
+          - id: feature.flows.rules.auth.verification_auth_binding
             kind: policy
             layers:
               - backend
@@ -1068,7 +1088,7 @@ flows:
             implemented_by:
               - cap.services.verification.send
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_purpose_status
+          - id: feature.flows.rules.auth.verification_purpose_status
             kind: policy
             layers:
               - backend
@@ -1078,7 +1098,7 @@ flows:
             implemented_by:
               - cap.services.verification.send
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_no_enumeration
+          - id: feature.flows.rules.auth.verification_no_enumeration
             kind: policy
             layers:
               - backend
@@ -1088,7 +1108,7 @@ flows:
             implemented_by:
               - cap.services.verification.send
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_register_account
+          - id: feature.flows.rules.auth.verification_register_account
             kind: policy
             layers:
               - backend
@@ -1098,7 +1118,7 @@ flows:
             implemented_by:
               - cap.services.verification.send
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_account_active
+          - id: feature.flows.rules.auth.verification_account_active
             kind: policy
             layers:
               - backend
@@ -1108,7 +1128,7 @@ flows:
             implemented_by:
               - cap.services.verification.send
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_success_sets_verified
+          - id: feature.flows.rules.auth.verification_success_sets_verified
             kind: policy
             layers:
               - backend
@@ -1117,7 +1137,7 @@ flows:
               - platform.errors.COMMON_INTERNAL
             implemented_by:
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_action_recorded
+          - id: feature.flows.rules.auth.verification_action_recorded
             kind: policy
             layers:
               - backend
@@ -1126,7 +1146,7 @@ flows:
               - platform.errors.COMMON_INTERNAL
             implemented_by:
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_action_append_only
+          - id: feature.flows.rules.auth.verification_action_append_only
             kind: policy
             layers:
               - backend
@@ -1135,7 +1155,7 @@ flows:
               - platform.errors.COMMON_INTERNAL
             implemented_by:
               - cap.services.verification.verify
-          - id: feature.flows.auth.verification_consumed_consistent
+          - id: feature.flows.rules.auth.verification_consumed_consistent
             kind: invariant
             layers:
               - backend
@@ -1169,7 +1189,7 @@ flows:
                     required: true
                     type: _types.basics.string
             effects:
-              - effect: close_and_redirect
+              - effect: navigate
                 route: feature.routes.account_list
             on_error:
               - error: platform.errors.AUTH_INVALID_CREDENTIALS
@@ -1192,11 +1212,11 @@ flows:
               - cap.services.auth.record_login_success
               - cap.services.token.issue
             rules:
-              - feature.flows.auth.auth_login_rejects_deleted_account
-              - feature.flows.auth.auth_login_rejects_pending_account
-              - feature.flows.auth.auth_login_rejects_suspended_account
-              - feature.flows.auth.auth_login_requires_verified
-              - feature.flows.auth.login_lockout
+              - feature.flows.rules.auth.auth_login_rejects_deleted_account
+              - feature.flows.rules.auth.auth_login_rejects_pending_account
+              - feature.flows.rules.auth.auth_login_rejects_suspended_account
+              - feature.flows.rules.auth.auth_login_requires_verified
+              - feature.flows.rules.auth.login_lockout
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -1219,7 +1239,7 @@ flows:
               - platform.errors.COMMON_INTERNAL
           - id: cap.services.auth.record_login_failure
             rules:
-              - feature.flows.auth.login_lockout
+              - feature.flows.rules.auth.login_lockout
             queries:
               - id: data.queries.auth.record_auth_pwd_login_failure
                 tables:
@@ -1244,7 +1264,7 @@ flows:
               - platform.errors.COMMON_INTERNAL
           - id: cap.services.token.issue
             rules:
-              - feature.flows.auth.auth_token_requires_active_account
+              - feature.flows.rules.auth.auth_token_requires_active_account
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -1261,7 +1281,7 @@ flows:
             errors:
               - platform.errors.AUTH_TOKEN_INVALID
         rules:
-          - id: feature.flows.auth.auth_login_requires_verified
+          - id: feature.flows.rules.auth.auth_login_requires_verified
             kind: policy
             layers:
               - backend
@@ -1270,7 +1290,7 @@ flows:
               - platform.errors.AUTH_INVALID_CREDENTIALS
             implemented_by:
               - cap.services.auth.login
-          - id: feature.flows.auth.auth_login_rejects_pending_account
+          - id: feature.flows.rules.auth.auth_login_rejects_pending_account
             kind: policy
             layers:
               - backend
@@ -1279,7 +1299,7 @@ flows:
               - platform.errors.AUTH_INVALID_CREDENTIALS
             implemented_by:
               - cap.services.auth.login
-          - id: feature.flows.auth.auth_login_rejects_suspended_account
+          - id: feature.flows.rules.auth.auth_login_rejects_suspended_account
             kind: policy
             layers:
               - backend
@@ -1288,7 +1308,7 @@ flows:
               - platform.errors.ACCOUNT_SUSPENDED
             implemented_by:
               - cap.services.auth.login
-          - id: feature.flows.auth.auth_login_rejects_deleted_account
+          - id: feature.flows.rules.auth.auth_login_rejects_deleted_account
             kind: policy
             layers:
               - backend
@@ -1297,7 +1317,7 @@ flows:
               - platform.errors.AUTH_INVALID_CREDENTIALS
             implemented_by:
               - cap.services.auth.login
-          - id: feature.flows.auth.login_lockout
+          - id: feature.flows.rules.auth.login_lockout
             kind: policy
             layers:
               - backend
@@ -1307,7 +1327,7 @@ flows:
             implemented_by:
               - cap.services.auth.login
               - cap.services.auth.record_login_failure
-          - id: feature.flows.auth.auth_token_requires_active_account
+          - id: feature.flows.rules.auth.auth_token_requires_active_account
             kind: policy
             layers:
               - backend
@@ -1328,7 +1348,7 @@ flows:
         services:
           - id: cap.services.token.verify
             rules:
-              - feature.flows.auth.auth_token_requires_active_account
+              - feature.flows.rules.auth.auth_token_requires_active_account
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -1340,7 +1360,7 @@ flows:
               - platform.errors.AUTH_TOKEN_EXPIRED
               - platform.errors.AUTH_TOKEN_INVALID
         rules:
-          - id: feature.flows.auth.auth_token_requires_active_account
+          - id: feature.flows.rules.auth.auth_token_requires_active_account
             kind: policy
             layers:
               - backend
@@ -1379,8 +1399,8 @@ flows:
             calls:
               - cap.services.token.revoke_by_account
             rules:
-              - feature.flows.auth.auth_token_requires_active_account
-              - feature.flows.auth.refresh_reuse_detection
+              - feature.flows.rules.auth.auth_token_requires_active_account
+              - feature.flows.rules.auth.refresh_reuse_detection
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -1417,7 +1437,7 @@ flows:
             errors:
               - platform.errors.COMMON_INTERNAL
         rules:
-          - id: feature.flows.auth.auth_token_requires_active_account
+          - id: feature.flows.rules.auth.auth_token_requires_active_account
             kind: policy
             layers:
               - backend
@@ -1428,7 +1448,7 @@ flows:
               - cap.services.token.issue
               - cap.services.token.refresh
               - cap.services.token.verify
-          - id: feature.flows.auth.refresh_reuse_detection
+          - id: feature.flows.rules.auth.refresh_reuse_detection
             kind: policy
             layers:
               - backend
@@ -1482,9 +1502,9 @@ flows:
               - cap.services.token.revoke_by_account
               - cap.services.verification.revoke_by_auth
             rules:
-              - feature.flows.auth.auth_binding_rejects_deleted_account
-              - feature.flows.auth.auth_binding_rejects_suspended_account
-              - feature.flows.auth.password_strength
+              - feature.flows.rules.auth.auth_binding_rejects_deleted_account
+              - feature.flows.rules.auth.auth_binding_rejects_suspended_account
+              - feature.flows.rules.auth.password_strength
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -1530,7 +1550,7 @@ flows:
               - platform.errors.COMMON_INTERNAL
           - id: cap.services.verification.revoke_by_auth
             rules:
-              - feature.flows.auth.verification_auth_change
+              - feature.flows.rules.auth.verification_auth_change
             queries:
               - id: data.queries.verification.revoke_active_verifications_by_auth
                 tables:
@@ -1543,7 +1563,7 @@ flows:
               - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
               - platform.errors.COMMON_INTERNAL
         rules:
-          - id: feature.flows.auth.password_strength
+          - id: feature.flows.rules.auth.password_strength
             kind: policy
             layers:
               - frontend
@@ -1553,7 +1573,7 @@ flows:
               - platform.errors.AUTH_WEAK_PASSWORD
             implemented_by:
               - cap.services.auth.bind_password
-          - id: feature.flows.auth.auth_binding_rejects_suspended_account
+          - id: feature.flows.rules.auth.auth_binding_rejects_suspended_account
             kind: policy
             layers:
               - backend
@@ -1564,7 +1584,7 @@ flows:
               - cap.services.auth.bind_email
               - cap.services.auth.bind_password
               - cap.services.auth.bind_phone
-          - id: feature.flows.auth.auth_binding_rejects_deleted_account
+          - id: feature.flows.rules.auth.auth_binding_rejects_deleted_account
             kind: policy
             layers:
               - backend
@@ -1620,8 +1640,8 @@ flows:
               - cap.services.token.revoke_by_account
               - cap.services.verification.revoke_by_auth
             rules:
-              - feature.flows.auth.auth_binding_rejects_deleted_account
-              - feature.flows.auth.auth_binding_rejects_suspended_account
+              - feature.flows.rules.auth.auth_binding_rejects_deleted_account
+              - feature.flows.rules.auth.auth_binding_rejects_suspended_account
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -1667,7 +1687,7 @@ flows:
               - platform.errors.COMMON_INTERNAL
           - id: cap.services.verification.revoke_by_auth
             rules:
-              - feature.flows.auth.verification_auth_change
+              - feature.flows.rules.auth.verification_auth_change
             queries:
               - id: data.queries.verification.revoke_active_verifications_by_auth
                 tables:
@@ -1680,7 +1700,7 @@ flows:
               - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
               - platform.errors.COMMON_INTERNAL
         rules:
-          - id: feature.flows.auth.auth_binding_rejects_suspended_account
+          - id: feature.flows.rules.auth.auth_binding_rejects_suspended_account
             kind: policy
             layers:
               - backend
@@ -1691,7 +1711,7 @@ flows:
               - cap.services.auth.bind_email
               - cap.services.auth.bind_password
               - cap.services.auth.bind_phone
-          - id: feature.flows.auth.auth_binding_rejects_deleted_account
+          - id: feature.flows.rules.auth.auth_binding_rejects_deleted_account
             kind: policy
             layers:
               - backend
@@ -1702,7 +1722,7 @@ flows:
               - cap.services.auth.bind_email
               - cap.services.auth.bind_password
               - cap.services.auth.bind_phone
-          - id: feature.flows.auth.verification_auth_change
+          - id: feature.flows.rules.auth.verification_auth_change
             kind: policy
             layers:
               - backend
@@ -1756,8 +1776,8 @@ flows:
               - cap.services.token.revoke_by_account
               - cap.services.verification.revoke_by_auth
             rules:
-              - feature.flows.auth.auth_binding_rejects_deleted_account
-              - feature.flows.auth.auth_binding_rejects_suspended_account
+              - feature.flows.rules.auth.auth_binding_rejects_deleted_account
+              - feature.flows.rules.auth.auth_binding_rejects_suspended_account
             queries:
               - id: data.queries.account.get_account
                 tables:
@@ -1803,7 +1823,7 @@ flows:
               - platform.errors.COMMON_INTERNAL
           - id: cap.services.verification.revoke_by_auth
             rules:
-              - feature.flows.auth.verification_auth_change
+              - feature.flows.rules.auth.verification_auth_change
             queries:
               - id: data.queries.verification.revoke_active_verifications_by_auth
                 tables:
@@ -1816,7 +1836,7 @@ flows:
               - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
               - platform.errors.COMMON_INTERNAL
         rules:
-          - id: feature.flows.auth.auth_binding_rejects_suspended_account
+          - id: feature.flows.rules.auth.auth_binding_rejects_suspended_account
             kind: policy
             layers:
               - backend
@@ -1827,7 +1847,7 @@ flows:
               - cap.services.auth.bind_email
               - cap.services.auth.bind_password
               - cap.services.auth.bind_phone
-          - id: feature.flows.auth.auth_binding_rejects_deleted_account
+          - id: feature.flows.rules.auth.auth_binding_rejects_deleted_account
             kind: policy
             layers:
               - backend
@@ -1838,7 +1858,7 @@ flows:
               - cap.services.auth.bind_email
               - cap.services.auth.bind_password
               - cap.services.auth.bind_phone
-          - id: feature.flows.auth.verification_auth_change
+          - id: feature.flows.rules.auth.verification_auth_change
             kind: policy
             layers:
               - backend
@@ -1980,9 +2000,9 @@ flows:
         services:
           - id: cap.services.dictionary.create
             rules:
-              - feature.flows.dictionary.code_format
-              - feature.flows.dictionary.color_format
-              - feature.flows.dictionary.name_length
+              - feature.flows.rules.dictionary.code_format
+              - feature.flows.rules.dictionary.color_format
+              - feature.flows.rules.dictionary.name_length
             queries:
               - id: data.queries.dictionary.create_dictionary
                 tables:
@@ -2002,7 +2022,7 @@ flows:
               - platform.errors.DICTIONARY_INVALID
               - platform.errors.DICTIONARY_PARENT_INVALID
         rules:
-          - id: feature.flows.dictionary.code_format
+          - id: feature.flows.rules.dictionary.code_format
             kind: constraint
             layers:
               - backend
@@ -2011,7 +2031,7 @@ flows:
               - platform.errors.DICTIONARY_INVALID
             implemented_by:
               - cap.services.dictionary.create
-          - id: feature.flows.dictionary.name_length
+          - id: feature.flows.rules.dictionary.name_length
             kind: invariant
             layers:
               - backend
@@ -2021,7 +2041,7 @@ flows:
             implemented_by:
               - cap.services.dictionary.create
               - cap.services.dictionary.update
-          - id: feature.flows.dictionary.color_format
+          - id: feature.flows.rules.dictionary.color_format
             kind: constraint
             layers:
               - backend
@@ -2041,8 +2061,8 @@ flows:
         services:
           - id: cap.services.dictionary.update
             rules:
-              - feature.flows.dictionary.color_format
-              - feature.flows.dictionary.name_length
+              - feature.flows.rules.dictionary.color_format
+              - feature.flows.rules.dictionary.name_length
             queries:
               - id: data.queries.dictionary.get_dictionary_by_id
                 tables:
@@ -2056,7 +2076,7 @@ flows:
               - platform.errors.DICTIONARY_INVALID
               - platform.errors.DICTIONARY_NOT_FOUND
         rules:
-          - id: feature.flows.dictionary.name_length
+          - id: feature.flows.rules.dictionary.name_length
             kind: invariant
             layers:
               - backend
@@ -2066,7 +2086,7 @@ flows:
             implemented_by:
               - cap.services.dictionary.create
               - cap.services.dictionary.update
-          - id: feature.flows.dictionary.color_format
+          - id: feature.flows.rules.dictionary.color_format
             kind: constraint
             layers:
               - backend

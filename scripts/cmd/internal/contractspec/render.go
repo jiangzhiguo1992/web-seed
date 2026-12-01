@@ -1147,11 +1147,11 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 				Summary:   "TODO: 执行步骤",
 				Layer:     "backend",
 				Protocols: []string{"cap.protocols.http." + name + ".create"},
-				Rules:     []string{fileID + ".example"},
+				Rules:     []string{"feature.flows.rules." + name + ".example"},
 			}},
 		}},
 		Rules: []ruleScaffold{{
-			ID:            fileID + ".example",
+			ID:            "feature.flows.rules." + name + ".example",
 			Kind:          "policy",
 			Layers:        []string{"backend"},
 			Summary:       "TODO: 规则说明",
@@ -1347,19 +1347,21 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 }
 
 type pageFileScaffold struct {
-	ID            string               `yaml:"id"`
-	Summary       string               `yaml:"summary"`
-	SchemaVersion int                  `yaml:"schema_version"`
-	Stability     string               `yaml:"stability"`
-	DoNot         []string             `yaml:"do_not"`
-	Page          string               `yaml:"page"`
-	Route         any                  `yaml:"route"`
-	Data          map[string]any       `yaml:"data,omitempty"`
-	UI            pageUIScaffold       `yaml:"ui"`
-	Actions       map[string]any       `yaml:"actions,omitempty"`
-	Layout        []pageLayoutScaffold `yaml:"layout"`
-	Analytics     map[string]any       `yaml:"analytics,omitempty"`
-	Security      map[string]any       `yaml:"security,omitempty"`
+	ID            string                             `yaml:"id"`
+	Summary       string                             `yaml:"summary"`
+	SchemaVersion int                                `yaml:"schema_version"`
+	Stability     string                             `yaml:"stability"`
+	DoNot         []string                           `yaml:"do_not"`
+	Page          string                             `yaml:"page"`
+	Presentation  string                             `yaml:"presentation"`
+	Route         any                                `yaml:"route"`
+	Layout        string                             `yaml:"layout"`
+	Style         map[string]string                  `yaml:"style,omitempty"`
+	Sources       map[string]any                     `yaml:"sources,omitempty"`
+	UI            pageUIScaffold                     `yaml:"ui"`
+	Actions       map[string]any                     `yaml:"actions,omitempty"`
+	Regions       map[string][]pagePlacementScaffold `yaml:"regions"`
+	Analytics     map[string]any                     `yaml:"analytics,omitempty"`
 }
 
 type pageUIScaffold struct {
@@ -1388,18 +1390,19 @@ type pagePaginationScaffold struct {
 }
 
 type pageWidgetScaffold struct {
-	ID      string            `yaml:"id"`
-	Widget  string            `yaml:"widget"`
-	Variant string            `yaml:"variant,omitempty"`
-	Props   map[string]any    `yaml:"props,omitempty"`
-	Events  map[string]string `yaml:"events,omitempty"`
-	States  []string          `yaml:"states,omitempty"`
+	ID       string                `yaml:"id"`
+	Widget   string                `yaml:"widget"`
+	Variant  string                `yaml:"variant,omitempty"`
+	Variants map[string]string     `yaml:"variants,omitempty"`
+	Props    map[string]any        `yaml:"props,omitempty"`
+	Style    map[string]string     `yaml:"style,omitempty"`
+	Triggers []pageTriggerScaffold `yaml:"triggers,omitempty"`
+	States   []string              `yaml:"states,omitempty"`
 }
 
-type pageLayoutScaffold struct {
-	ID      string                             `yaml:"id"`
-	On      map[string]string                  `yaml:"on,omitempty"`
-	Regions map[string][]pagePlacementScaffold `yaml:"regions"`
+type pageTriggerScaffold struct {
+	On     string `yaml:"on"`
+	Action string `yaml:"action"`
 }
 
 type pagePlacementScaffold struct {
@@ -1419,8 +1422,8 @@ type pageViewStatesScaffold struct {
 }
 
 type pageStateScaffold struct {
-	When string `yaml:"when"`
-	Note string `yaml:"note,omitempty"`
+	Enabled bool   `yaml:"enabled"`
+	Note    string `yaml:"note,omitempty"`
 }
 
 // validatePageScaffoldInput 校验 feature.pages 模板与脚手架输入。
@@ -1436,8 +1439,9 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "schema_version": true, "stability": true,
-		"do_not": true, "page": true, "route": true, "data": true, "ui": true,
-		"actions": true, "layout": true, "analytics": true, "security": true,
+		"do_not": true, "page": true, "presentation": true, "route": true,
+		"layout": true, "style": true, "sources": true, "ui": true,
+		"actions": true, "regions": true, "analytics": true,
 	}, "feature.pages"); err != nil {
 		return err
 	}
@@ -1451,7 +1455,7 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 		if widgets, ok := FindField(f.Fields, "widgets"); ok {
 			if err := requireSupported(widgets.ItemFields, map[string]bool{
 				"id": true, "widget": true, "variant": true, "variants": true,
-				"props": true, "events": true, "states": true,
+				"props": true, "style": true, "triggers": true, "states": true,
 			}, "feature.pages.ui.widgets"); err != nil {
 				return err
 			}
@@ -1464,85 +1468,74 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 			}
 		}
 	}
-	if f, ok := FindField(s.Fields, "layout"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "on": true, "regions": true}, "feature.pages.layout"); err != nil {
-			return err
-		}
-		if on, ok := FindField(f.ItemFields, "on"); ok {
-			if err := requireSupported(on.Fields, map[string]bool{"state": true, "action": true}, "feature.pages.layout.on"); err != nil {
-				return err
-			}
-		}
-		if regions, ok := FindField(f.ItemFields, "regions"); ok {
-			if err := requireSupported(regions.ItemFields, map[string]bool{"widget": true}, "feature.pages.layout.regions"); err != nil {
-				return err
-			}
-		}
-	}
 	return nil
 }
 
-// legacyPageDoc 是 RenderPage 的兼容页面类型：固定 empty + body。
+// legacyPageDoc 是 RenderPage 的兼容版式：empty + body。
 func legacyPageDoc() *pagedef.Doc {
-	return &pagedef.Doc{Types: map[string]pagedef.PageType{
-		"empty": {
-			Slots:           []pagedef.SlotRule{{Name: "body", Required: true, Max: 5, Accepts: []string{"text", "empty_state"}}},
-			RequiredWidgets: []string{"empty_state"},
-			MaxWidgets:      5,
+	return &pagedef.Doc{
+		Presentations: map[string]pagedef.Presentation{
+			"route": {Container: "page", Route: "required"},
 		},
-	}}
+		Layouts: map[string]pagedef.Layout{
+			"empty": {
+				Slots:           []pagedef.SlotRule{{Name: "body", Required: true, Max: 5, Accepts: []string{"text", "empty_state"}}},
+				RequiredWidgets: []string{"empty_state"},
+				MaxWidgets:      5,
+			},
+		},
+	}
 }
 
-// RenderPage 生成 feature.pages 的最小合法骨架：固定 empty 页面类型。
+// RenderPage 生成 feature.pages 的最小合法骨架：固定 empty 版式。
 func RenderPage(s *Schema, name, summary string) ([]byte, error) {
-	return RenderPageWithPageType(s, legacyPageDoc(), "empty", name, summary)
+	return RenderPageWithLayout(s, legacyPageDoc(), "empty", name, summary)
 }
 
-// RenderPageWithPageType 从 _pages.yaml 选择页面类型与槽位，生成结构完整骨架；
-// 非 empty 页面会写入 TODO capability/operation 与字段占位，需人工替换后再 contract-check。
-func RenderPageWithPageType(s *Schema, def *pagedef.Doc, pageTypeName, name, summary string) ([]byte, error) {
+// RenderPageWithLayout 从 _pages.yaml 选择版式与槽位，生成结构完整骨架；
+// 非 empty 版式会写入 TODO capability/operation 与字段占位，需人工替换后再 contract-check。
+func RenderPageWithLayout(s *Schema, def *pagedef.Doc, layoutName, name, summary string) ([]byte, error) {
 	if err := validatePageScaffoldInput(s, name, summary); err != nil {
 		return nil, err
 	}
 	if def == nil {
-		return nil, fmt.Errorf("RenderPageWithPageType: page registry is required")
+		return nil, fmt.Errorf("RenderPageWithLayout: page registry is required")
 	}
-	if !pagedef.IsRequiredPageType(pageTypeName) {
-		return nil, fmt.Errorf("RenderPageWithPageType: page type %s is not in the fixed set %v", pageTypeName, pagedef.RequiredPageTypes)
-	}
-	pageType, ok := def.Types[pageTypeName]
+	layout, ok := def.Layouts[layoutName]
 	if !ok {
-		return nil, fmt.Errorf("RenderPageWithPageType: page type %s is not registered in _pages.yaml", pageTypeName)
+		return nil, fmt.Errorf("RenderPageWithLayout: layout %s is not registered in _pages.yaml", layoutName)
 	}
-	slot, ok := scaffoldSlot(pageType)
+	slot, ok := scaffoldSlot(layout)
 	if !ok {
-		return nil, fmt.Errorf("RenderPageWithPageType: page type %s has no slot accepting text", pageTypeName)
+		return nil, fmt.Errorf("RenderPageWithLayout: layout %s has no slot accepting text", layoutName)
 	}
-	for _, widget := range pageType.ForbiddenWidgets {
+	for _, widget := range layout.ForbiddenWidgets {
 		if widget == "text" || widget == "empty_state" {
-			return nil, fmt.Errorf("RenderPageWithPageType: page type %s forbids scaffold widget %s", pageTypeName, widget)
+			return nil, fmt.Errorf("RenderPageWithLayout: layout %s forbids scaffold widget %s", layoutName, widget)
 		}
 	}
-	content, err := pageScaffold(pageTypeName, pageType, slot)
+	content, err := pageScaffold(layoutName, layout, slot)
 	if err != nil {
 		return nil, err
 	}
-	if pageType.MaxWidgets > 0 && len(content.Widgets)-1 > pageType.MaxWidgets {
-		return nil, fmt.Errorf("RenderPageWithPageType: page type %s allows %d top-level widgets, scaffold has %d", pageTypeName, pageType.MaxWidgets, len(content.Widgets)-1)
+	if layout.MaxWidgets > 0 && len(content.Widgets) > layout.MaxWidgets {
+		return nil, fmt.Errorf("RenderPageWithLayout: layout %s allows %d top-level widgets, scaffold has %d", layoutName, layout.MaxWidgets, len(content.Widgets))
 	}
 	fileID := s.Targets.FileID(name + ".yaml")
 	if fileID == "" {
 		return nil, fmt.Errorf("RenderPage: cannot derive id from targets.id")
 	}
 	doc := pageFileScaffold{
-		SchemaVersion: intConst(s.Fields, "schema_version", 1),
+		SchemaVersion: intConst(s.Fields, "schema_version", 3),
 		ID:            fileID,
 		Summary:       summary,
 		Stability:     scaffoldStability,
 		DoNot:         []string{fmt.Sprintf("TODO: %s 实例级负向约束", name)},
 		Page:          name,
+		Presentation:  "route",
 		Route:         nil,
-		Data:          content.Data,
+		Layout:        layoutName,
+		Sources:       content.Sources,
 		UI: pageUIScaffold{
 			Widgets:    content.Widgets,
 			Fields:     content.Fields,
@@ -1551,27 +1544,24 @@ func RenderPageWithPageType(s *Schema, def *pagedef.Doc, pageTypeName, name, sum
 			Copy:       pageCopyScaffold{Title: "TODO: 页面标题", Description: "TODO: 页面说明"},
 		},
 		Actions: content.Actions,
-		Layout: []pageLayoutScaffold{{
-			ID:      "default",
-			Regions: content.Regions,
-		}},
+		Regions: content.Regions,
 	}
 	b, err := marshal2(doc)
 	if err != nil {
 		return nil, err
 	}
 	header := fmt.Sprintf("# %s\n\n", summary)
-	if pageTypeName != "empty" {
-		header += "# TODO: replace TODO capability/operation, fields and action bindings before make contract-check.\n\n"
+	if layoutName != "empty" {
+		header += "# TODO: replace TODO capability/operation, fields, triggers and route before make contract-check.\n\n"
 	}
 	return append([]byte(header), b...), nil
 }
 
 // scaffoldSlot 选择 required 槽位；没有 required 时取第一个接受 text 的槽位。
-func scaffoldSlot(pageType pagedef.PageType) (pagedef.SlotRule, bool) {
+func scaffoldSlot(layout pagedef.Layout) (pagedef.SlotRule, bool) {
 	var fallback *pagedef.SlotRule
-	for i := range pageType.Slots {
-		slot := pageType.Slots[i]
+	for i := range layout.Slots {
+		slot := layout.Slots[i]
 		if !slices.Contains(slot.Accepts, "text") {
 			continue
 		}
@@ -1579,7 +1569,7 @@ func scaffoldSlot(pageType pagedef.PageType) (pagedef.SlotRule, bool) {
 			return slot, true
 		}
 		if fallback == nil {
-			fallback = &pageType.Slots[i]
+			fallback = &layout.Slots[i]
 		}
 	}
 	if fallback != nil {
@@ -1591,38 +1581,37 @@ func scaffoldSlot(pageType pagedef.PageType) (pagedef.SlotRule, bool) {
 type pageScaffoldContent struct {
 	Widgets    []pageWidgetScaffold
 	Fields     []pageFieldScaffold
-	Data       map[string]any
+	Sources    map[string]any
 	Actions    map[string]any
 	Regions    map[string][]pagePlacementScaffold
 	Pagination *pagePaginationScaffold
 	ViewStates pageViewStatesScaffold
 }
 
-func pageScaffold(pageTypeName string, pageType pagedef.PageType, body pagedef.SlotRule) (*pageScaffoldContent, error) {
+func pageScaffold(layoutName string, layout pagedef.Layout, body pagedef.SlotRule) (*pageScaffoldContent, error) {
 	c := &pageScaffoldContent{
 		Regions: map[string][]pagePlacementScaffold{},
 		ViewStates: pageViewStatesScaffold{
-			Loading:   pageStateScaffold{When: "false"},
-			Empty:     pageStateScaffold{When: "false"},
-			Error:     pageStateScaffold{When: "false"},
-			Forbidden: pageStateScaffold{When: "false"},
+			Loading:   pageStateScaffold{Enabled: true},
+			Empty:     pageStateScaffold{Enabled: false},
+			Error:     pageStateScaffold{Enabled: true},
+			Forbidden: pageStateScaffold{Enabled: true},
 		},
 	}
-	c.Widgets = append(c.Widgets, pageWidgetScaffold{ID: "page_root", Widget: "page", Variant: pageTypeName})
 	add := func(slotName string, widget pageWidgetScaffold) error {
-		rule, ok := pageType.Slot(slotName)
+		rule, ok := layout.Slot(slotName)
 		if !ok {
-			return fmt.Errorf("page type %s has no slot %s", pageTypeName, slotName)
+			return fmt.Errorf("layout %s has no slot %s", layoutName, slotName)
 		}
 		if !slices.Contains(rule.Accepts, widget.Widget) {
-			return fmt.Errorf("page type %s slot %s does not accept widget %s", pageTypeName, slotName, widget.Widget)
+			return fmt.Errorf("layout %s slot %s does not accept widget %s", layoutName, slotName, widget.Widget)
 		}
 		c.Widgets = append(c.Widgets, widget)
 		c.Regions[slotName] = append(c.Regions[slotName], pagePlacementScaffold{Widget: widget.ID})
 		return nil
 	}
 	titleSlot := ""
-	if rule, ok := pageType.Slot("header"); ok && slices.Contains(rule.Accepts, "text") {
+	if rule, ok := layout.Slot("header"); ok && slices.Contains(rule.Accepts, "text") {
 		titleSlot = "header"
 	} else if slices.Contains(body.Accepts, "text") {
 		titleSlot = body.Name
@@ -1633,66 +1622,74 @@ func pageScaffold(pageTypeName string, pageType pagedef.PageType, body pagedef.S
 		}
 	}
 	primary := pageWidgetScaffold{}
-	switch pageTypeName {
+	switch layoutName {
 	case "list":
-		primary = pageWidgetScaffold{ID: "data_table", Widget: "table", Props: map[string]any{"data": "items", "fields": []any{"id"}}}
-		c.Data = map[string]any{"items": scaffoldData("todo.items")}
+		primary = pageWidgetScaffold{ID: "data_table", Widget: "table", Props: map[string]any{"source": "items", "fields": []any{"id"}}}
+		c.Sources = map[string]any{"items": scaffoldSource("todo.items")}
 		c.Fields = []pageFieldScaffold{{Name: "id", Render: "text"}}
 		c.Pagination = &pagePaginationScaffold{Style: "offset", Param: "offset", LimitDefault: 20, LimitMax: 100}
 		c.Actions = map[string]any{"create": map[string]any{"label": "新建"}}
-		if err := add("toolbar", pageWidgetScaffold{ID: "create_btn", Widget: "button", Variant: "primary", Events: map[string]string{"click": "create"}}); err != nil {
+		if err := add("toolbar", pageWidgetScaffold{ID: "create_btn", Widget: "button", Variant: "primary", Triggers: []pageTriggerScaffold{{On: "click", Action: "create"}}}); err != nil {
 			return nil, err
 		}
-		if err := add("footer", pageWidgetScaffold{ID: "pager", Widget: "pagination", Props: map[string]any{"data": "items"}}); err != nil {
+		if err := add("footer", pageWidgetScaffold{ID: "pager", Widget: "pagination", Props: map[string]any{"source": "items"}}); err != nil {
 			return nil, err
 		}
 		if err := add(body.Name, pageWidgetScaffold{ID: "empty_panel", Widget: "empty_state", Variant: "default", States: []string{"empty"}}); err != nil {
 			return nil, err
 		}
-		c.ViewStates.Empty = pageStateScaffold{When: "true"}
+		c.ViewStates.Empty = pageStateScaffold{Enabled: true}
 	case "detail":
-		primary = pageWidgetScaffold{ID: "detail_fields", Widget: "detail", Props: map[string]any{"data": "item", "fields": []any{"id"}}}
-		c.Data = map[string]any{"item": scaffoldData("todo.item")}
+		primary = pageWidgetScaffold{ID: "detail_fields", Widget: "detail", Props: map[string]any{"source": "item", "fields": []any{"id"}}}
+		c.Sources = map[string]any{"item": scaffoldSource("todo.item")}
 		c.Fields = []pageFieldScaffold{{Name: "id", Render: "text"}}
 	case "form":
-		primary = pageWidgetScaffold{ID: "main_form", Widget: "form", Props: map[string]any{"fields": []any{"name"}}, Events: map[string]string{"submit": "submit"}}
+		primary = pageWidgetScaffold{ID: "main_form", Widget: "form", Props: map[string]any{"fields": []any{"name"}}, Triggers: []pageTriggerScaffold{{On: "submit", Action: "submit"}}}
 		c.Fields = []pageFieldScaffold{{Name: "name", Widget: "string", Label: "名称"}}
 		c.Actions = map[string]any{"submit": map[string]any{"label": "提交"}}
 	case "dashboard":
-		primary = pageWidgetScaffold{ID: "main_chart", Widget: "chart", Props: map[string]any{"data": "metrics", "x": "label", "series": []any{"value"}}}
-		c.Data = map[string]any{"metrics": scaffoldData("todo.metrics")}
+		primary = pageWidgetScaffold{ID: "main_chart", Widget: "chart", Props: map[string]any{"source": "metrics", "x": "label", "series": []any{"value"}}}
+		c.Sources = map[string]any{"metrics": scaffoldSource("todo.metrics")}
 		c.Fields = []pageFieldScaffold{
 			{Name: "label", Render: "text"},
 			{Name: "value", Render: "text"},
 		}
 	case "activity":
-		primary = pageWidgetScaffold{ID: "activity_timeline", Widget: "timeline", Props: map[string]any{"data": "events"}}
-		c.Data = map[string]any{"events": scaffoldData("todo.events")}
+		primary = pageWidgetScaffold{ID: "activity_timeline", Widget: "timeline", Props: map[string]any{"source": "events"}}
+		c.Sources = map[string]any{"events": scaffoldSource("todo.events")}
 	case "auth":
 		primary = pageWidgetScaffold{
-			ID: "main_form", Widget: "form",
-			Props:  map[string]any{"fields": []any{"identifier", "password"}},
-			Events: map[string]string{"submit": "submit"},
-			States: []string{"loading"},
+			ID:       "main_form",
+			Widget:   "form",
+			Props:    map[string]any{"fields": []any{"identifier", "password"}},
+			Triggers: []pageTriggerScaffold{{On: "submit", Action: "submit"}},
+			States:   []string{"loading"},
 		}
 		c.Fields = []pageFieldScaffold{
 			{Name: "identifier", Widget: "string", Label: "账号"},
 			{Name: "password", Widget: "password", Label: "密码", Secret: true},
 		}
 		c.Actions = map[string]any{"submit": map[string]any{"label": "提交"}}
+	case "dialog":
+		primary = pageWidgetScaffold{ID: "dialog_title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}}
 	case "empty":
 		primary = pageWidgetScaffold{ID: "empty_state", Widget: "empty_state", Variant: "default", States: []string{"empty"}}
-		c.ViewStates.Empty = pageStateScaffold{When: "true"}
+		c.ViewStates.Empty = pageStateScaffold{Enabled: true}
 	default:
-		return nil, fmt.Errorf("unsupported page type %s", pageTypeName)
+		return nil, fmt.Errorf("unsupported layout %s", layoutName)
 	}
 	if err := add(body.Name, primary); err != nil {
 		return nil, err
 	}
-	if pageTypeName != "empty" && pageTypeName != "auth" {
-		if rule, ok := pageType.Slot(body.Name); ok && slices.Contains(rule.Accepts, "skeleton") {
+	if layoutName == "empty" || layoutName == "dialog" {
+		c.ViewStates.Loading.Enabled = false
+		c.ViewStates.Error.Enabled = false
+		c.ViewStates.Forbidden.Enabled = false
+	}
+	if layoutName != "empty" && layoutName != "auth" {
+		if rule, ok := layout.Slot(body.Name); ok && slices.Contains(rule.Accepts, "skeleton") {
 			skeletonVariant := "detail"
-			if pageTypeName == "list" {
+			if layoutName == "list" {
 				skeletonVariant = "table"
 			}
 			if err := add(body.Name, pageWidgetScaffold{ID: "loading_skeleton", Widget: "skeleton", Variant: skeletonVariant, States: []string{"loading"}}); err != nil {
@@ -1700,7 +1697,7 @@ func pageScaffold(pageTypeName string, pageType pagedef.PageType, body pagedef.S
 			}
 		}
 	}
-	if pageTypeName != "empty" {
+	if layoutName != "empty" {
 		if err := add(body.Name, pageWidgetScaffold{ID: "error_panel", Widget: "alert", Variant: "error", States: []string{"error"}}); err != nil {
 			return nil, err
 		}
@@ -1711,7 +1708,7 @@ func pageScaffold(pageTypeName string, pageType pagedef.PageType, body pagedef.S
 	return c, nil
 }
 
-func scaffoldData(operation string) map[string]any {
+func scaffoldSource(operation string) map[string]any {
 	return map[string]any{
 		"capability": "cap.services." + operation,
 		"operation":  "cap.protocols.http." + operation,

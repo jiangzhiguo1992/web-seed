@@ -19,6 +19,7 @@ func (c *Checker) checkRuleDoc(doc map[string]any, rel string, schema *Schema, s
 	if fileID != want {
 		c.rulef("flow-refs", "%s: id %q must be %q", rel, fileID, want)
 	}
+	rulePrefix := "feature.flows.rules." + strings.TrimSuffix(filepath.Base(rel), ".yaml") + "."
 	targets := c.policyTargets(doc, rel)
 	seen := map[string]bool{}
 	for _, raw := range asList(doc["rules"]) {
@@ -31,8 +32,8 @@ func (c *Checker) checkRuleDoc(doc map[string]any, rel string, schema *Schema, s
 			c.rulef("flow-refs", "%s: duplicate rule id %s", rel, id)
 		}
 		seen[id] = true
-		if !strings.HasPrefix(id, fileID+".") {
-			c.rulef("flow-refs", "%s: rule id %s must start with %s.", rel, id, fileID)
+		if !strings.HasPrefix(id, rulePrefix) {
+			c.rulef("flow-refs", "%s: rule id %s must start with %s", rel, id, rulePrefix)
 		}
 		kind, _ := item["kind"].(string)
 		var fieldInfo *entityFieldInfo

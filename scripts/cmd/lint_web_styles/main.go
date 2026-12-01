@@ -491,7 +491,7 @@ func checkContractClasses(src string, start, end int, add func(int, string), voc
 
 func (v *classVocabulary) violation(token string) (string, bool) {
 	rest := strings.TrimPrefix(token, "ui-")
-	if name, ok := strings.CutPrefix(rest, "text-"); ok {
+	if name, ok := strings.CutPrefix(rest, "text-"); ok && !strings.HasPrefix(name, "-") {
 		if !v.texts[name] {
 			return fmt.Sprintf("text style class %q is not declared in semantics.typography", token), true
 		}

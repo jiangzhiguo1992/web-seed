@@ -1,6 +1,6 @@
 # ADR 0005：feature 契约的分层、唯一权威与三层验收
 
-- 状态：已采纳
+- 状态：已采纳；2026-12-01 决策 1 由 ADR 0013 修订（presentation/layout 两轴、移除 page 根与条件布局）
 - 日期：2026-11-27
 - 取代：`docs/adr/0002-feature-contract-closure.md` 中 journey / kind.ui / flat layout / 双场景的部分
 - 关联：`contracts/_meta/_widgets.yaml`、`contracts/_meta/feature.pages.yaml`、`contracts/_meta/feature.flows.yaml`、`contracts/_meta/scenario.tables.yaml`、`contracts/_meta/scenario.protocols.http.yaml`、`contracts/_meta/scenario.pages.yaml`、`contracts/features/**`

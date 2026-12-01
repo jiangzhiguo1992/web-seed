@@ -373,7 +373,7 @@ func TestCheckStylesBehaviorVariantMustBeMarked(t *testing.T) {
 
 func TestWidgetVariantEffectMustBeKnown(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, "      not_found:\n        $description: \"未找到状态\"\n        effect: behavior\n", "      not_found:\n        $description: \"未找到状态\"\n        effect: visual\n")
+	mutateWidgets(t, root, "      line:\n        $description: \"折线图\"\n        effect: behavior\n", "      line:\n        $description: \"折线图\"\n        effect: visual\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[page-widget-registry]") || !strings.Contains(errs, "must be style or behavior") {
 		t.Fatalf("unknown effect not reported:\n%s", errs)
@@ -409,7 +409,7 @@ func TestCheckStylesPartSelector(t *testing.T) {
 
 func TestCheckStylesRequiredStateCoverage(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, "  table:\n    $description: \"数据表格。\"\n    placements: [page]\n    interactive: true\n    required_states:\n    - hover\n    - focus-visible\n", "  table:\n    $description: \"数据表格。\"\n    placements: [page]\n    interactive: true\n")
+	mutateWidgets(t, root, "    triggers: [row]\n    required_states:\n    - hover\n    - focus-visible\n", "    triggers: [row]\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "required state") {
 		t.Fatalf("required state not reported:\n%s", errs)
@@ -651,11 +651,11 @@ func TestPageOnlyControlsAreNotFieldControls(t *testing.T) {
 func TestPageWidgetSharedBlockRequiresVariant(t *testing.T) {
 	root, _ := styleTestRoot(t)
 	mutateWidgets(t, root, `  page:
-    $description: "页面根容器：默认背景、正文颜色与字体。"
+    $description: "页面容器：默认背景、正文颜色与字体。"
     placements: [page]
     interactive: false
     base:`, `  page:
-    $description: "页面根容器：默认背景、正文颜色与字体。"
+    $description: "页面容器：默认背景、正文颜色与字体。"
     placements: [page]
     interactive: false
     focus:

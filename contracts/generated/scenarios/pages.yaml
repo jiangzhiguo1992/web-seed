@@ -1,64 +1,4 @@
-coverage:
-  - kind: feature.flows.account.activate
-    page: feature.pages.account_detail
-    action: activate
-    scenarios: 1
-  - kind: feature.flows.account.activate
-    page: feature.pages.account_list
-    action: activate
-    scenarios: 1
-  - kind: feature.flows.account.create
-    page: feature.pages.account_create
-    action: submit
-    scenarios: 1
-  - kind: feature.flows.account.delete
-    page: feature.pages.account_detail
-    action: delete
-    scenarios: 1
-  - kind: feature.flows.account.delete
-    page: feature.pages.account_list
-    action: delete
-    scenarios: 1
-  - kind: feature.flows.account.suspend
-    page: feature.pages.account_detail
-    action: suspend
-    scenarios: 1
-  - kind: feature.flows.account.update
-    page: feature.pages.account_detail
-    action: edit
-    scenarios: 1
-  - kind: feature.flows.auth.bind_email
-    page: feature.pages.account_security
-    action: bind_email
-    scenarios: 1
-  - kind: feature.flows.auth.bind_password
-    page: feature.pages.account_security
-    action: bind_password
-    scenarios: 1
-  - kind: feature.flows.auth.bind_phone
-    page: feature.pages.account_security
-    action: bind_phone
-    scenarios: 1
-  - kind: feature.flows.auth.login
-    page: feature.pages.login
-    action: submit
-    scenarios: 1
-  - kind: feature.flows.auth.logout
-    page: feature.pages.current_account
-    action: logout
-    scenarios: 1
-  - kind: feature.flows.auth.refresh
-    page: feature.pages.current_account
-    action: refresh
-    scenarios: 1
-  - kind: feature.flows.auth.send_code
-    page: feature.pages.login
-    action: send_code
-    scenarios: 1
-  - kind: feature.flows.auth.verify_code
-    page: feature.pages.login
-    action: verify_code
-    scenarios: 1
+coverage: []
 generated_from: contracts/features/scenarios/pages
 scenarios:
   - id: scenario.pages.account.activate_success
@@ -90,7 +30,7 @@ scenarios:
         page: feature.pages.account_detail
         action: activate
         rules:
-          - feature.flows.account.activate_requires_pending_or_suspended
+          - feature.flows.rules.account.activate_requires_pending_or_suspended
         protocols:
           - scenario.protocols.http.account.create_then_activate
         services:
@@ -106,7 +46,7 @@ scenarios:
           protocols:
             - scenario.protocols.http.account.create_then_activate
           rules:
-            - feature.flows.account.activate_requires_pending_or_suspended
+            - feature.flows.rules.account.activate_requires_pending_or_suspended
           then:
             db:
               added: {}
@@ -141,9 +81,9 @@ scenarios:
         page: feature.pages.account_create
         action: submit
         rules:
-          - feature.flows.account.number_format
-          - feature.flows.account.number_unique
-          - feature.flows.account.nickname_length
+          - feature.flows.rules.account.number_format
+          - feature.flows.rules.account.number_unique
+          - feature.flows.rules.account.nickname_length
         protocols:
           - scenario.protocols.http.account.create_success
         services:
@@ -161,9 +101,9 @@ scenarios:
           protocols:
             - scenario.protocols.http.account.create_success
           rules:
-            - feature.flows.account.number_format
-            - feature.flows.account.number_unique
-            - feature.flows.account.nickname_length
+            - feature.flows.rules.account.number_format
+            - feature.flows.rules.account.number_unique
+            - feature.flows.rules.account.nickname_length
           then:
             db:
               added:
@@ -216,9 +156,9 @@ scenarios:
         page: feature.pages.account_detail
         action: delete
         rules:
-          - feature.flows.account.deleted_cannot_modify
-          - feature.flows.account.delete_revokes_auth
-          - feature.flows.account.deleted_status_consistent
+          - feature.flows.rules.account.deleted_cannot_modify
+          - feature.flows.rules.account.delete_revokes_auth
+          - feature.flows.rules.account.deleted_status_consistent
         protocols:
           - scenario.protocols.http.account.delete_success
         services:
@@ -234,9 +174,9 @@ scenarios:
           protocols:
             - scenario.protocols.http.account.delete_success
           rules:
-            - feature.flows.account.deleted_cannot_modify
-            - feature.flows.account.delete_revokes_auth
-            - feature.flows.account.deleted_status_consistent
+            - feature.flows.rules.account.deleted_cannot_modify
+            - feature.flows.rules.account.delete_revokes_auth
+            - feature.flows.rules.account.deleted_status_consistent
           then:
             db:
               added: {}
@@ -282,7 +222,7 @@ scenarios:
         page: feature.pages.account_list
         action: activate
         rules:
-          - feature.flows.account.activate_requires_pending_or_suspended
+          - feature.flows.rules.account.activate_requires_pending_or_suspended
         protocols:
           - scenario.protocols.http.account.create_then_activate
         services:
@@ -300,7 +240,7 @@ scenarios:
               id: 1001
             table: account_table
           rules:
-            - feature.flows.account.activate_requires_pending_or_suspended
+            - feature.flows.rules.account.activate_requires_pending_or_suspended
           then:
             db:
               added: {}
@@ -348,9 +288,9 @@ scenarios:
         page: feature.pages.account_list
         action: delete
         rules:
-          - feature.flows.account.deleted_cannot_modify
-          - feature.flows.account.delete_revokes_auth
-          - feature.flows.account.deleted_status_consistent
+          - feature.flows.rules.account.deleted_cannot_modify
+          - feature.flows.rules.account.delete_revokes_auth
+          - feature.flows.rules.account.deleted_status_consistent
         protocols:
           - scenario.protocols.http.account.delete_success
         services:
@@ -368,9 +308,9 @@ scenarios:
               id: 1001
             table: account_table
           rules:
-            - feature.flows.account.deleted_cannot_modify
-            - feature.flows.account.delete_revokes_auth
-            - feature.flows.account.deleted_status_consistent
+            - feature.flows.rules.account.deleted_cannot_modify
+            - feature.flows.rules.account.delete_revokes_auth
+            - feature.flows.rules.account.deleted_status_consistent
           then:
             db:
               added: {}
@@ -415,7 +355,7 @@ scenarios:
         page: feature.pages.account_detail
         action: suspend
         rules:
-          - feature.flows.account.suspend_requires_active
+          - feature.flows.rules.account.suspend_requires_active
         protocols:
           - scenario.protocols.http.account.suspend_success
         services:
@@ -433,7 +373,7 @@ scenarios:
           protocols:
             - scenario.protocols.http.account.suspend_success
           rules:
-            - feature.flows.account.suspend_requires_active
+            - feature.flows.rules.account.suspend_requires_active
           then:
             db:
               added: {}
@@ -476,8 +416,8 @@ scenarios:
         page: feature.pages.account_detail
         action: edit
         rules:
-          - feature.flows.account.nickname_length
-          - feature.flows.account.deleted_cannot_modify
+          - feature.flows.rules.account.nickname_length
+          - feature.flows.rules.account.deleted_cannot_modify
         protocols:
           - scenario.protocols.http.account.update_success
         services:
@@ -496,8 +436,8 @@ scenarios:
           protocols:
             - scenario.protocols.http.account.update_success
           rules:
-            - feature.flows.account.nickname_length
-            - feature.flows.account.deleted_cannot_modify
+            - feature.flows.rules.account.nickname_length
+            - feature.flows.rules.account.deleted_cannot_modify
           then:
             db:
               added: {}
@@ -670,7 +610,7 @@ scenarios:
         page: feature.pages.account_security
         action: bind_password
         rules:
-          - feature.flows.auth.password_strength
+          - feature.flows.rules.auth.password_strength
         protocols:
           - scenario.protocols.http.auth.bind_password_success
         services:
@@ -690,7 +630,7 @@ scenarios:
           protocols:
             - scenario.protocols.http.auth.bind_password_success
           rules:
-            - feature.flows.auth.password_strength
+            - feature.flows.rules.auth.password_strength
           then:
             db:
               added:

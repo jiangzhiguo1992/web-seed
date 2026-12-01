@@ -587,8 +587,8 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			continue
 		}
 		owner := flowID + "." + kind
-		if action.Flow != owner {
-			c.rulef("page-scenario-refs", "%s: page action %s.%s is bound to %s, not %s", whereStep, pageID, actionName, action.Flow, owner)
+		if action.Kind != owner {
+			c.rulef("page-scenario-refs", "%s: page action %s.%s is bound to %s, not %s", whereStep, pageID, actionName, action.Kind, owner)
 		}
 		for _, ruleID := range stringList(step["rules"]) {
 			if ruleID != "" && flowID != "" && !c.flowKindRules[flowID][kind][ruleID] {
@@ -662,7 +662,7 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			w, ok := page.Widgets[tableID]
 			if !ok || w.Widget != "table" {
 				c.rulef("page-scenario-refs", "%s: row.table %s is not a table widget of %s", whereStep, tableID, pageID)
-			} else if data, ok := page.Data[w.Data]; ok {
+			} else if data, ok := page.Sources[w.Source]; ok {
 				allowed := c.serviceResponseFields(data.Capability)
 				for key := range asMapValue(row["key"]) {
 					if len(allowed) > 0 {
@@ -717,9 +717,9 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 				}
 			}
 		}
-		for key := range asMapValue(then["data"]) {
-			if _, ok := page.Data[key]; !ok {
-				c.rulef("page-scenario-refs", "%s: then.data.%s is not a data key of %s", whereStep, key, pageID)
+		for key := range asMapValue(then["sources"]) {
+			if _, ok := page.Sources[key]; !ok {
+				c.rulef("page-scenario-refs", "%s: then.sources.%s is not a source key of %s", whereStep, key, pageID)
 			}
 		}
 		for _, rawEvent := range asList(then["events"]) {

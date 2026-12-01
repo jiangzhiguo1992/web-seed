@@ -3,6 +3,7 @@ package contractspec
 import (
 	"path/filepath"
 	"slices"
+	"sort"
 	"strings"
 	"testing"
 
@@ -504,9 +505,8 @@ func TestRenderPage(t *testing.T) {
 	if len(widgets) == 0 {
 		t.Fatalf("ui.widgets missing")
 	}
-	root, _ := widgets[0].(map[string]any)
-	if root["variant"] != "empty" {
-		t.Fatalf("page root variant = %v, want empty", root["variant"])
+	if doc["layout"] != "empty" || doc["presentation"] != "route" {
+		t.Fatalf("layout/presentation = %v/%v, want empty/route", doc["layout"], doc["presentation"])
 	}
 	for _, raw := range widgets {
 		widget, _ := raw.(map[string]any)
@@ -520,14 +520,14 @@ func TestRenderPage(t *testing.T) {
 	if v, ok := doc["route"]; !ok || v != nil {
 		t.Fatalf("route = %#v, want null", doc["route"])
 	}
-	if !strings.Contains(string(b), `when: "false"`) {
-		t.Fatalf("when must be double-quoted:\n%s", b)
+	if !strings.Contains(string(b), `enabled: false`) {
+		t.Fatalf("empty scaffold must disable unbound view states:\n%s", b)
 	}
 	states, _ := ui["view_states"].(map[string]any)
 	for _, key := range []string{"loading", "empty", "error", "forbidden"} {
 		state, _ := states[key].(map[string]any)
-		if state["when"] == "" || state["when"] == nil {
-			t.Fatalf("view_states.%s.when missing: %#v", key, states[key])
+		if _, ok := state["enabled"].(bool); !ok {
+			t.Fatalf("view_states.%s.enabled missing: %#v", key, states[key])
 		}
 	}
 }
@@ -685,98 +685,53 @@ func TestRenderPageScaffoldMatchesPageRegistry(t *testing.T) {
 		t.Fatal(err)
 	}
 	var doc struct {
-		UI struct {
-			Widgets []struct {
-				ID      string `yaml:"id"`
-				Widget  string `yaml:"widget"`
-				Variant string `yaml:"variant"`
-			} `yaml:"widgets"`
-		} `yaml:"ui"`
-		Layout []struct {
-			ID      string `yaml:"id"`
-			Regions map[string][]struct {
-				Widget string `yaml:"widget"`
-			} `yaml:"regions"`
-		} `yaml:"layout"`
-	}
-	if err := yaml.Unmarshal(b, &doc); err != nil {
-		t.Fatal(err)
-	}
-	def, issues, err := pagedef.Load("../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(issues) > 0 {
-		t.Fatalf("_pages.yaml issues: %+v", issues)
-	}
-	widgetTypes := map[string]string{}
-	rootVariant := ""
-	for _, widget := range doc.UI.Widgets {
-		widgetTypes[widget.ID] = widget.Widget
-		if widget.Widget == "page" {
-			rootVariant = widget.Variant
-		}
-	}
-	pageType, ok := def.Types[rootVariant]
-	if !ok {
-		t.Fatalf("scaffold page variant %q is not registered", rootVariant)
-	}
-	for _, layout := range doc.Layout {
-		for region, items := range layout.Regions {
-			slot, ok := pageType.Slot(region)
-			if !ok {
-				t.Fatalf("scaffold region %s is not a slot of page type %s", region, rootVariant)
-			}
-			for _, item := range items {
-				if !slices.Contains(slot.Accepts, widgetTypes[item.Widget]) {
-					t.Fatalf("scaffold widget %s (%s) is not accepted by slot %s", item.Widget, widgetTypes[item.Widget], region)
-				}
-			}
-		}
-	}
-}
-
-func TestRenderPageWithPageTypeEmpty(t *testing.T) {
-	s := loadSchemaByType(t, "feature.pages")
-	def, issues, err := pagedef.Load("../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(issues) > 0 {
-		t.Fatalf("_pages.yaml issues: %+v", issues)
-	}
-	b, err := RenderPageWithPageType(s, def, "empty", "not_found", "空态页")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc struct {
+		Presentation string `yaml:"presentation"`
+		Layout       string `yaml:"layout"`
+		Regions      map[string][]struct {
+			Widget string `yaml:"widget"`
+		} `yaml:"regions"`
 		UI struct {
 			Widgets []struct {
 				ID     string `yaml:"id"`
 				Widget string `yaml:"widget"`
 			} `yaml:"widgets"`
 		} `yaml:"ui"`
-		Layout []struct {
-			Regions map[string][]struct {
-				Widget string `yaml:"widget"`
-			} `yaml:"regions"`
-		} `yaml:"layout"`
 	}
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatal(err)
 	}
-	if len(doc.UI.Widgets) == 0 || doc.UI.Widgets[0].Widget != "page" {
-		t.Fatalf("missing page root: %+v", doc.UI.Widgets)
+	def, issues, err := pagedef.Load("../../../..")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, item := range doc.Layout[0].Regions["body"] {
-		if item.Widget == "empty_state" {
-			return
+	if len(issues) > 0 {
+		t.Fatalf("_pages.yaml issues: %+v", issues)
+	}
+	layout, ok := def.Layouts[doc.Layout]
+	if !ok {
+		t.Fatalf("scaffold layout %q is not registered", doc.Layout)
+	}
+	widgetTypes := map[string]string{}
+	for _, widget := range doc.UI.Widgets {
+		widgetTypes[widget.ID] = widget.Widget
+	}
+	for region, items := range doc.Regions {
+		slot, ok := layout.Slot(region)
+		if !ok {
+			t.Fatalf("scaffold region %s is not a slot of layout %s", region, doc.Layout)
+		}
+		for _, item := range items {
+			if !slices.Contains(slot.Accepts, widgetTypes[item.Widget]) {
+				t.Fatalf("scaffold widget %s (%s) is not accepted by slot %s", item.Widget, widgetTypes[item.Widget], region)
+			}
 		}
 	}
-	t.Fatalf("empty page scaffold must include empty_state in body: %+v", doc.Layout)
+	if doc.Presentation != "route" {
+		t.Fatalf("scaffold presentation = %q, want route", doc.Presentation)
+	}
 }
 
-func TestRenderPageWithPageTypeList(t *testing.T) {
+func TestRenderPageWithLayoutEmpty(t *testing.T) {
 	s := loadSchemaByType(t, "feature.pages")
 	def, issues, err := pagedef.Load("../../../..")
 	if err != nil {
@@ -785,7 +740,36 @@ func TestRenderPageWithPageTypeList(t *testing.T) {
 	if len(issues) > 0 {
 		t.Fatalf("_pages.yaml issues: %+v", issues)
 	}
-	b, err := RenderPageWithPageType(s, def, "list", "note_list", "备注列表")
+	b, err := RenderPageWithLayout(s, def, "empty", "not_found", "空态页")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Regions map[string][]struct {
+			Widget string `yaml:"widget"`
+		} `yaml:"regions"`
+	}
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range doc.Regions["body"] {
+		if item.Widget == "empty_state" {
+			return
+		}
+	}
+	t.Fatalf("empty page scaffold must include empty_state in body: %+v", doc.Regions)
+}
+
+func TestRenderPageWithLayoutList(t *testing.T) {
+	s := loadSchemaByType(t, "feature.pages")
+	def, issues, err := pagedef.Load("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) > 0 {
+		t.Fatalf("_pages.yaml issues: %+v", issues)
+	}
+	b, err := RenderPageWithLayout(s, def, "list", "note_list", "备注列表")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -796,9 +780,9 @@ func TestRenderPageWithPageTypeList(t *testing.T) {
 	if doc["page"] != "note_list" {
 		t.Fatalf("page = %v", doc["page"])
 	}
-	data, _ := doc["data"].(map[string]any)
-	if _, ok := data["items"]; !ok {
-		t.Fatalf("list scaffold missing data.items: %#v", doc["data"])
+	sources, _ := doc["sources"].(map[string]any)
+	if _, ok := sources["items"]; !ok {
+		t.Fatalf("list scaffold missing sources.items: %#v", doc["sources"])
 	}
 	ui, _ := doc["ui"].(map[string]any)
 	widgets, _ := ui["widgets"].([]any)
@@ -814,7 +798,7 @@ func TestRenderPageWithPageTypeList(t *testing.T) {
 	}
 }
 
-func TestRenderPageWithPageTypeRejectsUnknownType(t *testing.T) {
+func TestRenderPageWithLayoutRejectsUnknownType(t *testing.T) {
 	s := loadSchemaByType(t, "feature.pages")
 	def, issues, err := pagedef.Load("../../../..")
 	if err != nil {
@@ -823,13 +807,13 @@ func TestRenderPageWithPageTypeRejectsUnknownType(t *testing.T) {
 	if len(issues) > 0 {
 		t.Fatalf("_pages.yaml issues: %+v", issues)
 	}
-	_, err = RenderPageWithPageType(s, def, "missing", "x", "x")
-	if err == nil || !strings.Contains(err.Error(), "not in the fixed set") {
-		t.Fatalf("unknown page type must fail, got %v", err)
+	_, err = RenderPageWithLayout(s, def, "missing", "x", "x")
+	if err == nil || !strings.Contains(err.Error(), "not registered") {
+		t.Fatalf("unknown layout must fail, got %v", err)
 	}
 }
 
-func TestRenderPageWithPageTypeAllRequiredTypes(t *testing.T) {
+func TestRenderPageWithLayoutAllLayouts(t *testing.T) {
 	s := loadSchemaByType(t, "feature.pages")
 	def, issues, err := pagedef.Load("../../../..")
 	if err != nil {
@@ -838,33 +822,36 @@ func TestRenderPageWithPageTypeAllRequiredTypes(t *testing.T) {
 	if len(issues) > 0 {
 		t.Fatalf("_pages.yaml issues: %+v", issues)
 	}
-	for _, pageType := range pagedef.RequiredPageTypes {
-		t.Run(pageType, func(t *testing.T) {
-			b, err := RenderPageWithPageType(s, def, pageType, "probe_"+pageType, "probe")
+	names := make([]string, 0, len(def.Layouts))
+	for name := range def.Layouts {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, layoutName := range names {
+		t.Run(layoutName, func(t *testing.T) {
+			b, err := RenderPageWithLayout(s, def, layoutName, "probe_"+layoutName, "probe")
 			if err != nil {
-				t.Fatalf("page type %s: %v", pageType, err)
+				t.Fatalf("layout %s: %v", layoutName, err)
 			}
 			if len(b) == 0 {
-				t.Fatalf("page type %s: empty scaffold", pageType)
+				t.Fatalf("layout %s: empty scaffold", layoutName)
 			}
 			var doc map[string]any
 			if err := yaml.Unmarshal(b, &doc); err != nil {
-				t.Fatalf("page type %s: %v", pageType, err)
+				t.Fatalf("layout %s: %v", layoutName, err)
 			}
-			if doc["page"] != "probe_"+pageType {
-				t.Fatalf("page type %s: page = %v", pageType, doc["page"])
+			if doc["page"] != "probe_"+layoutName {
+				t.Fatalf("layout %s: page = %v", layoutName, doc["page"])
 			}
 		})
 	}
 }
 
-func TestRenderPageWithPageTypeRejectsExtraType(t *testing.T) {
+func TestRenderPageWithLayoutRejectsUnknownLayout(t *testing.T) {
 	s := loadSchemaByType(t, "feature.pages")
-	def := &pagedef.Doc{Types: map[string]pagedef.PageType{
-		"settings": {Slots: []pagedef.SlotRule{{Name: "body", Required: true, Max: 5, Accepts: []string{"text"}}}},
-	}}
-	_, err := RenderPageWithPageType(s, def, "settings", "x", "x")
-	if err == nil || !strings.Contains(err.Error(), "not in the fixed set") {
-		t.Fatalf("extra page type must fail, got %v", err)
+	def := &pagedef.Doc{Layouts: map[string]pagedef.Layout{}}
+	_, err := RenderPageWithLayout(s, def, "settings", "x", "x")
+	if err == nil || !strings.Contains(err.Error(), "not registered") {
+		t.Fatalf("unknown layout must fail, got %v", err)
 	}
 }

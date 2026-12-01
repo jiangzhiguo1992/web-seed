@@ -54,6 +54,8 @@ func (c *Checker) checkFeatureFlows() {
 		if want := schema.Targets.FileID(filepath.Base(file)); fileID != want {
 			c.rulef("flow-refs", "%s: id %q must be %q", rel, fileID, want)
 		}
+		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
+		rulePrefix := "feature.flows.rules." + stem + "."
 		if fileID == "" {
 			continue
 		}
@@ -73,8 +75,8 @@ func (c *Checker) checkFeatureFlows() {
 			if id == "" {
 				continue
 			}
-			if !strings.HasPrefix(id, fileID+".") {
-				c.rulef("flow-refs", "%s: rule %s must be prefixed with %s.", rel, id, fileID)
+			if !strings.HasPrefix(id, rulePrefix) {
+				c.rulef("flow-refs", "%s: rule %s must be prefixed with %s", rel, id, rulePrefix)
 			}
 			if prev := ruleOwners[id]; prev != "" && prev != rel {
 				c.rulef("flow-refs", "%s: rule %s already declared in %s", rel, id, prev)
@@ -215,22 +217,22 @@ func (c *Checker) checkFeatureFlows() {
 	// 页面动作反向认领 kind；动作的 operation 集合必须等于 kind 的协议集合。
 	for pageID, page := range pages {
 		for actionName, action := range page.Actions {
-			if action.Flow == "" {
+			if action.Kind == "" {
 				if len(action.Calls) > 0 {
 					c.rulef("flow-kind", "contracts/features/pages: action %s.%s calls an API but does not declare flow", pageID, actionName)
 				}
 				continue
 			}
-			flowID, kindID := splitFlowKind(action.Flow)
+			flowID, kindID := splitFlowKind(action.Kind)
 			if !c.flowKinds[flowID][kindID] {
-				c.rulef("flow-kind", "contracts/features/pages: action %s.%s references unknown kind %s", pageID, actionName, action.Flow)
+				c.rulef("flow-kind", "contracts/features/pages: action %s.%s references unknown kind %s", pageID, actionName, action.Kind)
 				continue
 			}
 			ownerKey := pageID + "." + actionName
-			if prev := c.pageActionOwners[ownerKey]; prev != "" && prev != action.Flow {
+			if prev := c.pageActionOwners[ownerKey]; prev != "" && prev != action.Kind {
 				c.rulef("flow-kind", "contracts/features/pages: action %s is already owned by %s", ownerKey, prev)
 			}
-			c.pageActionOwners[ownerKey] = action.Flow
+			c.pageActionOwners[ownerKey] = action.Kind
 			if c.flowKindActions[flowID][pageID] == nil {
 				c.flowKindActions[flowID][pageID] = map[string]bool{}
 			}
@@ -243,7 +245,7 @@ func (c *Checker) checkFeatureFlows() {
 			}
 			for opID := range actionOps {
 				if !c.flowKindProtocols[flowID][kindID][opID] {
-					c.rulef("flow-kind", "contracts/features/pages: action %s.%s operation %s is not in kind %s", pageID, actionName, opID, action.Flow)
+					c.rulef("flow-kind", "contracts/features/pages: action %s.%s operation %s is not in kind %s", pageID, actionName, opID, action.Kind)
 				}
 			}
 			for opID := range c.flowKindProtocols[flowID][kindID] {
@@ -253,7 +255,7 @@ func (c *Checker) checkFeatureFlows() {
 			}
 			for _, ruleID := range action.Rules {
 				if !c.flowKindRules[flowID][kindID][ruleID] {
-					c.rulef("page-action-flow", "contracts/features/pages: action %s.%s rule %s is not in kind %s", pageID, actionName, ruleID, action.Flow)
+					c.rulef("page-action-flow", "contracts/features/pages: action %s.%s rule %s is not in kind %s", pageID, actionName, ruleID, action.Kind)
 					continue
 				}
 				if !c.flowRuleLayers[flowID][ruleID]["frontend"] {
@@ -558,14 +560,14 @@ func (c *Checker) checkPageRuleGuards() {
 			if len(action.Guards) == 0 {
 				continue
 			}
-			if action.Flow == "" {
+			if action.Kind == "" {
 				c.rulef("page-action-lifecycle", "contracts/features/pages: action %s.%s available_when.rules has no owning flow kind", pageID, name)
 				continue
 			}
-			flowID, kindID := splitFlowKind(action.Flow)
+			flowID, kindID := splitFlowKind(action.Kind)
 			for _, ruleID := range action.Guards {
 				if !c.flowKindRules[flowID][kindID][ruleID] {
-					c.rulef("page-action-lifecycle", "contracts/features/pages: action %s.%s available_when.rules %s is not in kind %s", pageID, name, ruleID, action.Flow)
+					c.rulef("page-action-lifecycle", "contracts/features/pages: action %s.%s available_when.rules %s is not in kind %s", pageID, name, ruleID, action.Kind)
 				}
 			}
 		}

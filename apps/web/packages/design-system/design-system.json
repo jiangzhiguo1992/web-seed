@@ -4173,6 +4173,12 @@
               "foreground": "{semantics.color.text.warning}"
             }
           },
+          "not_found": {
+            "$description": "未找到状态",
+            "properties": {
+              "foreground": "{semantics.color.text.warning}"
+            }
+          },
           "success": {
             "$description": "成功结果。",
             "properties": {
@@ -6365,7 +6371,7 @@
     },
     "page": {
       "page": {
-        "$description": "页面根容器：默认背景、正文颜色与字体。",
+        "$description": "页面容器：默认背景、正文颜色与字体。",
         "base": {
           "$description": "page 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.canvas}",

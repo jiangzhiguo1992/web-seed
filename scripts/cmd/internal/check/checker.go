@@ -11,6 +11,7 @@ import (
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 	"gopkg.in/yaml.v3"
 )
 
@@ -110,9 +111,11 @@ type Checker struct {
 	widgetMembers            map[string][]string
 	widgetRegistryLoaded     bool
 	widgetRegistryErr        bool
-	pageTypes                map[string]pagedef.PageType
-	pageTypesLoaded          bool
-	pageTypesErr             bool
+	pageDoc                  *pagedef.Doc
+	pageDocLoaded            bool
+	pageDocErr               bool
+	pageStyleModel           *styles.Model
+	pageStyleModelLoaded     bool
 	lifecycleStates          map[string]map[string]bool
 	lifecycleActionStates    map[string]map[string]map[string]bool
 	lifecycleSubjectTables   map[string]map[string]bool

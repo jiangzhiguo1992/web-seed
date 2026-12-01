@@ -76,6 +76,6 @@ make check-docs
 
 `gen_pages` 的 renderer 清单移到 `scripts/cmd/internal/pages/renderers.go`，由生成器与 checker 共用：
 
-- 有本地 Vue 入口的生成页使用未注册 renderer 的页面 widget 时，`page-renderer` 直接报错；
+- 每个生成页使用未注册 renderer 的页面 widget 时，`page-renderer` 直接报错；
 - `pages.Renderable` 列出 33 个可生成 widget，`pages.LayoutManaged` 列出 13 个由 layout 区域/全局浮层承载的 widget：`section`、`grid`、`divider`、`splitter`、`navbar`、`sidebar`、`page_header`、`button_group`、`toast`、`tooltip`、`popover`、`hover_card`、`dialog`；
 - `make gen-pages-coverage` 对未归类条目直接失败；当前 `46/46`，已接入 `gen-check-core` 与 `make doctor`，CI 的 `contracts` job 会执行。

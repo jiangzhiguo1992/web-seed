@@ -65,7 +65,7 @@ targets: [opencode, claude, cursor]
 | 文本样式 | `semantics.typography.*` |
 | 对比度 / 焦点 / 目标尺寸 / 动效降级 | `a11y.*` |
 
-新增 widget 的顺序：在 `_widgets.yaml` 对应一级分组下增加 widget 条目，写 `$description`、视觉字段 `base`/`parts`/`sizes`/`responsive`，并在 `variants` 映射中声明 name/effect/axis 与样式。字段必须被该条目的 `placements` 分节支持：纯 `field_render` 条目只写 `base`，`field_control` 条目不写 `variants`/`sizes`/`responsive`/`loading`；`focus`/`disabled`/`loading` 需要至少一个 variant。checker 会校验引用存在性、悬空项、required_states 与字段分节；`effect: behavior` 只允许 checker 白名单内的组件行为，新增行为变体必须同步实现并登记。
+新增 widget 的顺序：在 `_widgets.yaml` 对应一级分组下增加 widget 条目，写 `$description`、视觉字段 `base`/`parts`/`sizes`/`responsive`，页面条目还要写 `props`/`triggers`，并在 `variants` 映射中声明 name/effect/axis 与样式。字段必须被该条目的 `placements` 分节支持：纯 `field_render` 条目只写 `base`，`field_control` 条目不写 `variants`/`sizes`/`responsive`/`loading`；`focus`/`disabled`/`loading` 需要至少一个 variant。checker 会校验引用存在性、悬空项、required_states 与字段分节；`effect: behavior` 只允许 checker 白名单内的组件行为，新增行为变体必须同步实现并登记。
 
 新增字段配方的顺序：控件放 `_widgets.input.<name>`，写 `placements: [field_control]` 与 `applies_to`；展示放 `_widgets.display.<name>`，写 `placements: [field_render]`，键必须与 `ui.fields[].render` 一致。字段条目与页面 widget 共用 `base`/`states`/`parts`，但页面放置检查会拒绝不含 `page` placement 的条目；不要恢复 `commons` 命名空间。
 
@@ -73,7 +73,7 @@ targets: [opencode, claude, cursor]
 
 新增品牌的顺序：在 `brands` 下补 primary/secondary/accent 三组 50-950 档位；`on` 自动计算；主题的 `brand_stops` 决定每个明暗模式使用哪一档；`make contract-check` 会按全部主题×品牌重算对比度。
 
-> 页面类型不是独立 widget：`page` 是唯一根节点，页面类型在 `_meta/_pages.yaml` 注册且固定为 list/detail/form/dashboard/activity/auth/empty 七个，禁止追加；页面类型提供有序槽位、槽位级 widget 白名单、槽位必填/数量上限、页面级必填/禁用 widget 与总数上限。页面实例在 page 根节点声明 `variant`；`gen_pages` 按页面类型的槽位顺序渲染 default 与 `on` 条件布局。
+> 页面不是独立 widget：`_meta/_pages.yaml` 用 `presentations` 声明挂载形态（route/dialog/drawer）与容器，用 `layouts` 声明开放版式集合；每个版式提供有序槽位、槽位级 widget 白名单、槽位必填/数量上限、版式级必填/禁用 widget 与总数上限。页面实例声明 `presentation` 与 `layout`，顶层 widget 由 `regions` 放置；`gen_pages` 按版式槽位顺序渲染。页面 widget 条目用 `props`/`triggers` 声明实例白名单，页面 `style`/widget `style` 只能覆盖配方已声明的属性。
 
 多轴变体：`_widgets.variants[].axis` 声明变体所属轴，省略按 `style`；`default` 所在轴是该 widget 的主轴。页面实例用 `variant` 选主轴，用 `variants` 选其余轴，同一轴只能选一个值：
 
@@ -138,7 +138,7 @@ make check-docs           # 文档链接
 - [ ] 每个 part 有 `selector`，且 selector 不逃逸成全局选择器
 - [ ] 每个 `ui.fields[].widget` 都由某个 `control.*.applies_to` 映射一次（`hidden` 例外）
 - [ ] 每个 `ui.fields[].render` 命中 `placements: [field_render]` 的条目，且非 page 条目不出现在 `ui.widgets`
-- [ ] 每个有本地 Vue 入口的生成页只使用 `gen_pages` 支持的页面 widget（`page-renderer`）；`make gen-pages-coverage` 对未归类条目直接失败（当前 46/46，已接入 `gen-check-core`/`doctor`）
+- [ ] 每个生成页只使用 `gen_pages` 支持的页面 widget（`page-renderer`）；`make gen-pages-coverage` 对未归类条目直接失败（当前 46/46，已接入 `gen-check-core`/`doctor`）
 - [ ] `switch` 作为字段控件出现在 `ui.fields[].widget`；`toggle`/`date_picker` 明确只做页面控件，不进入字段枚举
 - [ ] 所有正文对比度 ≥ 4.5，UI 边界与焦点 ≥ 3.0（WCAG AA），按每个主题×品牌组合
 - [ ] 目标尺寸 ≥ 24px，焦点可见，`prefers-reduced-motion` 时动效为 0ms

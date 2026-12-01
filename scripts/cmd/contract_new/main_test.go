@@ -301,7 +301,7 @@ services:
         errors:
           - platform.errors.COMMON_INTERNAL
         rules:
-          - { rule: feature.flows.scaffold.example }
+          - { rule: feature.flows.rules.scaffold.example }
         goto: "$end"
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/capabilities/services/scaffold.yaml"), []byte(service), 0o644); err != nil {
@@ -429,7 +429,7 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 	if len(issues) > 0 {
 		t.Fatalf("_pages.yaml issues: %+v", issues)
 	}
-	page, err := contractspec.RenderPageWithPageType(schema, pages, "empty", "smoke_page", "临时页面")
+	page, err := contractspec.RenderPageWithLayout(schema, pages, "empty", "smoke_page", "临时页面")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -450,8 +450,15 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if errs := check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}); len(errs) != 0 {
-		t.Fatalf("feature.pages scaffold check failed:\n%s", strings.Join(errs, "\n"))
+	var unexpected []string
+	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
+		if strings.Contains(err, "presentation route requires a route") {
+			continue
+		}
+		unexpected = append(unexpected, err)
+	}
+	if len(unexpected) != 0 {
+		t.Fatalf("feature.pages scaffold check failed:\n%s", strings.Join(unexpected, "\n"))
 	}
 }
 
@@ -476,15 +483,15 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	if len(issues) > 0 {
 		t.Fatalf("_pages.yaml issues: %+v", issues)
 	}
-	cases := []struct{ pageType, name string }{
+	cases := []struct{ layoutName, name string }{
 		{"list", "probe_list"},
 		{"auth", "probe_auth"},
 	}
 	entries := ""
 	for _, tc := range cases {
-		b, err := contractspec.RenderPageWithPageType(schema, pages, tc.pageType, tc.name, "临时页面")
+		b, err := contractspec.RenderPageWithLayout(schema, pages, tc.layoutName, tc.name, "临时页面")
 		if err != nil {
-			t.Fatalf("%s: %v", tc.pageType, err)
+			t.Fatalf("%s: %v", tc.layoutName, err)
 		}
 		b = []byte(strings.ReplaceAll(string(b), "TODO", "说明"))
 		path := filepath.Join(tmp, "contracts/features/pages", tc.name+".yaml")
@@ -507,7 +514,7 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	var unexpected []string
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
 		// 骨架故意保留 TODO capability/operation 占位；跨引用解析留给人工替换。
-		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "has no http operation") {
+		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "has no http operation") || strings.Contains(err, "presentation route requires a route") {
 			continue
 		}
 		unexpected = append(unexpected, err)

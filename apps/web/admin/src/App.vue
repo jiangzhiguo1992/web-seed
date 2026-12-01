@@ -24,11 +24,20 @@ import {
   toast,
 } from '@webseed/ui-kit'
 import type { ChartSeries, SelectOption, TabItem, TableColumn, TableRow } from '@webseed/ui-kit'
-import CurrentAccount from './pages/CurrentAccount.vue'
+import CurrentAccount from './shared/CurrentAccountHost.vue'
+import PageShell from './shared/PageShell.vue'
 import WidgetHarness from './generated/WidgetHarness.vue'
 import { useAccountActions } from './shared/useAccountActions'
+import { createApiClient } from '@webseed/api-client'
+import { pageFromPath } from './shared/page-route'
 
 const isCurrentAccount = window.location.pathname === '/me'
+const managedPage = pageFromPath(window.location.pathname) ?? ''
+const transport = createApiClient()
+const pageApi = {
+  call: (operation: string, params: Record<string, unknown>) => transport.call(operation as never, params as never),
+  can: () => true,
+}
 
 const open = ref(false)
 const role = ref('admin')
@@ -87,7 +96,8 @@ const chartSeries: ChartSeries[] = [
 </script>
 
 <template>
-  <CurrentAccount v-if="isCurrentAccount" />
+  <PageShell v-if="managedPage" :page="managedPage" :api="pageApi" />
+  <CurrentAccount v-else-if="isCurrentAccount" />
   <main v-else class="ui-page p-8">
     <header class="flex flex-wrap items-center justify-between gap-4">
       <div>

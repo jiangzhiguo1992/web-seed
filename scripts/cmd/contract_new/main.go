@@ -7,7 +7,7 @@
 //	go run ./contract_new -root ../.. -type data.enums  -name note_status -module notes
 //	go run ./contract_new -root ../.. -type data.entities -name note -table note -summary "备注实体"
 //	go run ./contract_new -root ../.. -type data.queries -name note -module notes -table note -summary "备注查询"
-//	go run ./contract_new -root ../.. -type feature.pages -name note_list -page-type empty -summary "备注列表页"
+//	go run ./contract_new -root ../.. -type feature.pages -name note_list -layout empty -summary "备注列表页"
 package main
 
 import (
@@ -35,11 +35,11 @@ func main() {
 	service := flag.String("service", "", "cap.protocols.http: service item ID (cap.services.*.*)")
 	path := flag.String("path", "", "cap.protocols.http: URL path (default: /<name>)")
 	httpMethod := flag.String("http-method", "get", "cap.protocols.http: HTTP method")
-	pageType := flag.String("page-type", "empty", "feature.pages: page type from _pages.yaml; non-empty scaffolds contain TODO capability/field placeholders")
+	layout := flag.String("layout", "empty", "feature.pages: layout from _pages.yaml; non-empty scaffolds contain TODO capability/field placeholders")
 	flag.Parse()
 
 	if *typ == "" || *name == "" {
-		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.events|cap.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <cap.services.*.*>] [-path </x>] [-http-method get] [-page-type empty]")
+		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.events|cap.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <cap.services.*.*>] [-path </x>] [-http-method get] [-layout empty]")
 		os.Exit(2)
 	}
 	if *module == "" {
@@ -137,17 +137,11 @@ func main() {
 		if len(issues) > 0 {
 			fail(fmt.Errorf("contracts/_meta/_pages.yaml: %s", issues[0].Message))
 		}
-		if missing := pages.MissingPageTypes(); len(missing) > 0 {
-			fail(fmt.Errorf("contracts/_meta/_pages.yaml: missing required page types %v", missing))
-		}
-		if extra := pages.ExtraPageTypes(); len(extra) > 0 {
-			fail(fmt.Errorf("contracts/_meta/_pages.yaml: unexpected page types %v", extra))
-		}
-		b, err := contractspec.RenderPageWithPageType(schema, pages, *pageType, *name, *summary)
+		b, err := contractspec.RenderPageWithLayout(schema, pages, *layout, *name, *summary)
 		if err != nil {
 			fail(err)
 		}
-		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; set route to feature.routes.<name> after adding the route, or keep null; add data/actions/fields; register in contracts/index.yaml; make contract-check")
+		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; choose presentation route/dialog/drawer; route presentation requires feature.routes.<name>; bind sources/actions/triggers/regions; register in contracts/index.yaml; make contract-check")
 
 	case "cap.lifecycles":
 		b, err := contractspec.RenderLifecycle(schema, *name, *module, *summary)

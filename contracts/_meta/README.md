@@ -22,15 +22,15 @@
 | `cap.events.yaml` | 异步 topic（publish/subscribe）与 crons/dispatches |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
-| `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目同时承载结构（`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（page / field_control / field_render）；字段控件在 `input` 分组用 `field_control` + `applies_to`，字段展示在 `display` 分组用 `field_render`；字段条目不参与页面放置。字段支持按使用面分节：page 条目支持 `base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`/`variants`，`field_control` 条目支持 `base`/`focus`/`disabled`/`states`/`parts`/`applies_to`，`field_render` 条目只支持 `base`；生成器不消费的字段会被 checker 拒绝。页面从这里选 widget/variant，页面类型从 `_pages.yaml` 选；通用 props 形状、widget 嵌套/slot composition、widget events 已移除。 |
-| `_pages.yaml` | 页面类型注册表：`slots` 定义全局槽位词汇；固定且仅包含 list/detail/form/dashboard/activity/auth/empty 七个页面类型，每个声明有序的槽位规则（`required`/`max`/`accepts` widget 白名单）与页面级 `required_widgets`/`forbidden_widgets`/`max_widgets`。`feature.pages` 的 page 根 variant 必须从这里选择；`gen_pages` 按页面类型的槽位顺序渲染 default 与 `on` 条件布局。 |
+| `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（仅 `page`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `applies_to` 保持原样；widget 嵌套/slot composition 已移除。页面只能从这里声明的 props/triggers/variants 中选择；越界直接报错。 |
+| `_pages.yaml` | 页面注册表：`slots` 定义全局槽位词汇；`presentations` 定义挂载形态（route/dialog/drawer）与容器（page/dialog/drawer）及 route 策略；`layouts` 定义开放版式集合，每个声明有序的槽位规则（`required`/`max`/`accepts` widget 白名单）与版式级 `required_widgets`/`forbidden_widgets`/`max_widgets`。`feature.pages` 的 `presentation` 与 `layout` 必须从这里选择；`gen_pages` 按版式槽位顺序渲染 `regions`。 |
 | `_styles.yaml` | 前端全局样式契约：内部原始值（`primitives`）、语义角色（`semantics`）、品牌配色（`brands`）、主题（`themes`）、配方属性词汇（`vocabularies`）与无障碍；`primitives`/`semantics` 可被 `_widgets` 的组件/字段配方引用；`themes` 只做解析上下文；外部实现只能引用 `semantics` 与 `ui-*`。组件与字段配方全部在 `_widgets.yaml` |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
-| `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/数据 → 表数据，并引用 protocols 场景 |
-| `feature.pages.yaml` | 页面契约：page 根 variant（页面类型与组合约束）、ui（widget 树/字段/状态）、actions（交互/协议/效果）、layout（排版变体） |
+| `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/sources → 表数据，并引用 protocols 场景 |
+| `feature.pages.yaml` | 页面契约：presentation（挂载形态）、layout（版式）、sources（读侧来源）、ui（顶层 widget/字段/状态）、actions（交互/协议/效果）、regions（区域放置） |
 | `feature.routes.yaml` | 路由与菜单；route/page/permission/layout 引用 |
-| `feature.flows.yaml` | 用户功能流程：多条 journey、kind 的 input/output/steps、分层规则；页面动作通过 flow 反向认领 kind |
+| `feature.flows.yaml` | 用户功能流程：多条 journey、kind 的 input/output/steps、分层规则；页面动作通过 kind 反向认领 kind；规则命名空间为 feature.flows.rules.<flow>.<name> |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |
 | `platform.http_conventions.yaml` | HTTP 信封、分页、header、状态码与平台组件 |
 | `platform.errors.yaml` | 错误码文件（全局约定 + 分域错误 + 基础设施基线） |

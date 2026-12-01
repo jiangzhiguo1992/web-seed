@@ -178,12 +178,12 @@ func TestPageScenarioRules(t *testing.T) {
 		ViewStates: map[string]bool{"idle": true},
 		Widgets: map[string]pageWidgetInfo{
 			"form":  {ID: "form", Widget: "form"},
-			"table": {ID: "table", Widget: "table", Data: "list"},
+			"table": {ID: "table", Widget: "table", Source: "list"},
 		},
-		Data: map[string]pageDataInfo{"list": {Capability: "cap.services.x.list"}},
+		Sources: map[string]pageSourceInfo{"list": {Capability: "cap.services.x.list"}},
 		Actions: map[string]pageActionInfo{
 			"submit": {
-				Flow: "feature.flows.x.create",
+				Kind: "feature.flows.x.create",
 				Calls: []pageCallInfo{{
 					Capability: "cap.services.x.create",
 					Operation:  "cap.protocols.http.x.create",
@@ -269,7 +269,7 @@ func TestPageScenarioProtocolsOptionalWithoutCalls(t *testing.T) {
 			"btn": {ID: "btn", Widget: "button"},
 		},
 		Actions: map[string]pageActionInfo{
-			"go": {Flow: "feature.flows.x.go"},
+			"go": {Kind: "feature.flows.x.go"},
 		},
 	}
 	c := &Checker{

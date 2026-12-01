@@ -65,10 +65,10 @@ type Param struct {
 }
 
 type Effect struct {
-	Effect string   `yaml:"effect"`
-	Route  string   `yaml:"route,omitempty"`
-	Widget string   `yaml:"widget,omitempty"`
-	Data   []string `yaml:"data,omitempty"`
+	Effect  string   `yaml:"effect"`
+	Route   string   `yaml:"route,omitempty"`
+	Widget  string   `yaml:"widget,omitempty"`
+	Sources []string `yaml:"sources,omitempty"`
 }
 
 type ErrorUI struct {
@@ -196,7 +196,7 @@ func Build(root string) (*Doc, error) {
 			for _, pageID := range pageIDs {
 				for _, actionName := range sortedKeys(mapKeys(asMap(idx.pages[pageID]["actions"]))) {
 					action := asMap(asMap(idx.pages[pageID]["actions"])[actionName])
-					if stringValue(action["flow"]) != kindKey {
+					if stringValue(action["kind"]) != kindKey {
 						continue
 					}
 					trigger := Trigger{Page: pageID, Action: actionName}
@@ -211,10 +211,10 @@ func Build(root string) (*Doc, error) {
 					for _, rawEffect := range asList(action["effects"]) {
 						e := asMap(rawEffect)
 						trigger.Effects = append(trigger.Effects, Effect{
-							Effect: stringValue(e["effect"]),
-							Route:  stringValue(e["route"]),
-							Widget: stringValue(e["widget"]),
-							Data:   stringList(e["data"]),
+							Effect:  stringValue(e["effect"]),
+							Route:   stringValue(e["route"]),
+							Widget:  stringValue(e["widget"]),
+							Sources: stringList(e["sources"]),
 						})
 					}
 					for _, rawErr := range asList(action["on_error"]) {

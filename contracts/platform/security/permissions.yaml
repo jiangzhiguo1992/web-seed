@@ -39,7 +39,7 @@ permissions:
 
 boundaries:
   resource_level:
-    example: "见 feature.flows.account.self_only"
+    example: "见 feature.flows.rules.account.self_only"
 
   wildcard:
     allowed_for: [ platform.security.roles.admin ]

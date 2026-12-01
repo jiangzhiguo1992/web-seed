@@ -11,9 +11,16 @@ import (
 // 页面必须消费 gen_pages 生成的 render function，结构只能来自 feature.pages 契约。
 func TestAdminPagesUseGeneratedRenderer(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "..")
-	files, err := filepath.Glob(filepath.Join(root, "apps/web/admin/src/pages/*.vue"))
-	if err != nil {
-		t.Fatal(err)
+	var files []string
+	for _, pattern := range []string{
+		filepath.Join(root, "apps/web/admin/src/pages/*.vue"),
+		filepath.Join(root, "apps/web/admin/src/shared/*Host.vue"),
+	} {
+		matches, err := filepath.Glob(pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, matches...)
 	}
 	if len(files) == 0 {
 		t.Fatal("no admin pages found")

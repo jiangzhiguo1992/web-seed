@@ -27,9 +27,9 @@ kinds:
         summary: "x"
         layer: backend
         protocols: [ cap.protocols.http.x.create ]
-        rules: [ feature.flows.x.r1 ]
+        rules: [ feature.flows.rules.x.r1 ]
 rules:
-  - id: feature.flows.x.r1
+  - id: feature.flows.rules.x.r1
     kind: constraint
     layers: [ backend ]
     summary: "x"
@@ -47,7 +47,7 @@ func validFlowPageYAML() string {
 summary: "x"
 actions:
   submit:
-    flow: feature.flows.x.create
+    kind: feature.flows.x.create
     calls:
       - capability: cap.services.x.create
         operation: cap.protocols.http.x.create
@@ -95,11 +95,11 @@ func TestFlowKindStructureAndUsageRules(t *testing.T) {
 	reload()
 	mustContainRule(t, c.errs, "flow-structure")
 
-	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "\n        rules: [ feature.flows.x.r1 ]", "", 1))
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "\n        rules: [ feature.flows.rules.x.r1 ]", "", 1))
 	reload()
 	mustContainRule(t, c.errs, "flow-rule-usage")
 
-	writeCapFile(t, root, "contracts/features/pages/x.yaml", strings.Replace(validFlowPageYAML(), "\n    flow: feature.flows.x.create", "", 1))
+	writeCapFile(t, root, "contracts/features/pages/x.yaml", strings.Replace(validFlowPageYAML(), "\n    kind: feature.flows.x.create", "", 1))
 	writeCapFile(t, root, "contracts/features/flows/x.yaml", validFlowYAML())
 	reload()
 	mustContainRule(t, c.errs, "flow-kind")
@@ -140,8 +140,8 @@ func TestPageActionAndFieldRules(t *testing.T) {
 	c.checkPageActionLifecycle("x.yaml", map[string]any{
 		"actions": map[string]any{
 			"submit": map[string]any{
-				"rules":          []any{"feature.flows.x.missing"},
-				"available_when": map[string]any{"rules": []any{"feature.flows.x.missing"}},
+				"rules":          []any{"feature.flows.rules.x.missing"},
+				"available_when": map[string]any{"rules": []any{"feature.flows.rules.x.missing"}},
 				"on_error":       []any{map[string]any{"error": "platform.errors.NOPE", "ui": "toast"}},
 			},
 		},
@@ -160,21 +160,21 @@ func TestPageActionAndFieldRules(t *testing.T) {
 		},
 	}
 	c.checkPageFieldRefs("x.yaml", map[string]any{
-		"data": map[string]any{"detail": map[string]any{"capability": "cap.services.x.get"}},
-		"ui":   map[string]any{"fields": []any{map[string]any{"name": "ghost"}}},
+		"sources": map[string]any{"detail": map[string]any{"capability": "cap.services.x.get"}},
+		"ui":      map[string]any{"fields": []any{map[string]any{"name": "ghost"}}},
 	})
 	mustContainRule(t, c.errs, "page-field-refs")
 
 	c.errs = nil
 	c.checkPageFieldRefs("x.yaml", map[string]any{
-		"data": map[string]any{"detail": map[string]any{"capability": "cap.services.x.get"}},
-		"ui":   map[string]any{"fields": []any{map[string]any{"name": "password"}}},
+		"sources": map[string]any{"detail": map[string]any{"capability": "cap.services.x.get"}},
+		"ui":      map[string]any{"fields": []any{map[string]any{"name": "password"}}},
 	})
 	mustContainRule(t, c.errs, "page-field-sensitivity")
 
 	c.errs = nil
 	c.checkPageFieldRefs("x.yaml", map[string]any{
-		"data": map[string]any{"detail": map[string]any{
+		"sources": map[string]any{"detail": map[string]any{
 			"capability": "cap.services.x.get",
 			"params":     map[string]any{"q": map[string]any{"from": "form.q"}},
 		}},

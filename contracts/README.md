@@ -159,7 +159,7 @@ contracts/
 | 组 | 示例 |
 |---|---|
 | data | `data.tables.account`、`data.tables.account.col.number`、`data.tables.account.constraint.ck_account_deleted_consistent`、`data.enums.account_status`、`data.queries.account.get_account`、`data.storage`、`data.tables.base` |
-| capabilities | `cap.services.account.get`、`cap.lifecycles.account`、`cap.events.verification.purge_expired`、`feature.flows.account.number_format`、`cap.events.account.created`、`cap.protocols.http.account.create` |
+| capabilities | `cap.services.account.get`、`cap.lifecycles.account`、`cap.events.verification.purge_expired`、`feature.flows.rules.account.number_format`、`cap.events.account.created`、`cap.protocols.http.account.create` |
 | features | `feature.routes.account_list`、`feature.pages.account_list` |
 | platform | `platform.errors.ACCOUNT_NOT_FOUND`、`platform.security.permissions.account_read`、`platform.security.roles.admin`、`platform.analytics.events.page.account_list_viewed` |
 
@@ -261,7 +261,7 @@ feature.pages.account_list
   │    └─ kind=logic → data.queries.account.list_accounts
   └─ cap.protocols.http.account.create ─service→ cap.services.account.create
        ├─ kind=logic → data.queries.account.create_account
-       └─ rules → feature.flows.account.*
+       └─ rules → feature.flows.rules.account.*
             └─ implemented_by → cap.services.account.create
 
 cap.lifecycles.account ─subjects(status)→ data.entities.account ─table→ data.tables.account

@@ -14,12 +14,15 @@ import (
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 )
 
-// pageComponentFile 是页面渲染函数的生成结果；只为已有本地入口的页面生成。
+// pageComponentFile 是页面渲染函数的生成结果；每个 feature.pages 都会生成。
 type pageComponentFile struct {
-	Path string
-	Body []byte
+	Path    string
+	PageID  string
+	RouteID string
+	Body    []byte
 }
 
 func renderPageComponents(root string) ([]pageComponentFile, error) {
@@ -30,11 +33,20 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 	if len(issues) > 0 {
 		return nil, fmt.Errorf("contracts/_meta/_pages.yaml: %s", issues[0].Message)
 	}
-	if missing := def.MissingPageTypes(); len(missing) > 0 {
-		return nil, fmt.Errorf("contracts/_meta/_pages.yaml: missing required page types %v", missing)
+	styleDoc, err := styles.LoadWithWidgets(
+		filepath.Join(root, "contracts/_meta/_styles.yaml"),
+		filepath.Join(root, "contracts/_meta/_widgets.yaml"),
+	)
+	if err != nil {
+		return nil, err
 	}
-	if extra := def.ExtraPageTypes(); len(extra) > 0 {
-		return nil, fmt.Errorf("contracts/_meta/_pages.yaml: unexpected page types %v", extra)
+	styleModel, styleIssues := styles.Build(styleDoc)
+	if len(styleIssues) > 0 {
+		return nil, fmt.Errorf("contracts/_meta/_styles.yaml: %s", styleIssues[0].Message)
+	}
+	enums, err := loadPageEnums(root)
+	if err != nil {
+		return nil, err
 	}
 	dir := filepath.Join(root, "contracts/features/pages")
 	entries, err := os.ReadDir(dir)
@@ -54,17 +66,19 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 		if err := yaml.Unmarshal(raw, &file); err != nil {
 			return nil, fmt.Errorf("%s: %w", entry.Name(), err)
 		}
-		local := filepath.Join(root, "apps/web/admin/src/pages", pascal(file.Page)+".vue")
-		if _, err := os.Stat(local); err != nil {
-			continue
-		}
-		body, err := pageComponentSource(file, def)
+		body, err := pageComponentSource(file, def, styleModel, enums)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", entry.Name(), err)
 		}
+		routeID := ""
+		if file.Route != nil {
+			routeID = *file.Route
+		}
 		out = append(out, pageComponentFile{
-			Path: filepath.Join("apps/web/admin/src/generated", pascal(file.Page)+"Page.generated.ts"),
-			Body: body,
+			Path:    filepath.Join("apps/web/admin/src/generated", pascal(file.Page)+"Page.generated.ts"),
+			PageID:  file.ID,
+			RouteID: routeID,
+			Body:    body,
 		})
 	}
 	return out, nil
@@ -81,128 +95,79 @@ func pascal(value string) string {
 	return strings.Join(parts, "")
 }
 
-func pageComponentSource(file pageFile, def *pagedef.Doc) ([]byte, error) {
+func (w pageWidget) triggerAction(on string) string {
+	for _, trigger := range w.Triggers {
+		if trigger.On == on {
+			return trigger.Action
+		}
+	}
+	return ""
+}
+
+func (w pageWidget) triggerActions(on string) []string {
+	var out []string
+	for _, trigger := range w.Triggers {
+		if trigger.On == on {
+			out = append(out, trigger.Action)
+		}
+	}
+	return out
+}
+
+func pageComponentSource(file pageFile, def *pagedef.Doc, styleModel *styles.Model, enums map[string][]pageEnumOption) ([]byte, error) {
 	widgets := map[string]pageWidget{}
 	for _, widget := range file.UI.Widgets {
 		widgets[widget.ID] = widget
 	}
-	if len(file.Layout) == 0 {
-		return nil, fmt.Errorf("page %s has no layout", file.Page)
+	if len(file.UI.Widgets) == 0 {
+		return nil, fmt.Errorf("page %s has no widgets", file.Page)
 	}
-	rootWidget, ok := widgets[file.UI.Widgets[0].ID]
+	if _, ok := def.Presentations[file.Presentation]; !ok {
+		return nil, fmt.Errorf("page %s: presentation %s is not registered", file.Page, file.Presentation)
+	}
+	layout, ok := def.Layouts[file.Layout]
 	if !ok {
-		return nil, fmt.Errorf("page %s has no root widget", file.Page)
+		return nil, fmt.Errorf("page %s: layout %s is not registered", file.Page, file.Layout)
 	}
-	for _, widget := range file.UI.Widgets {
-		if widget.Widget == "page" {
-			rootWidget = widget
-			break
-		}
-	}
-	pageType, ok := def.Types[rootWidget.Variant]
-	if !ok {
-		return nil, fmt.Errorf("page %s: page type %s is not registered in _meta/_pages.yaml", file.Page, rootWidget.Variant)
-	}
-	slotRules := map[string]pagedef.SlotRule{}
-	for _, slot := range pageType.Slots {
-		slotRules[slot.Name] = slot
-	}
-	widgetTypes := map[string]string{}
-	for _, widget := range file.UI.Widgets {
-		widgetTypes[widget.ID] = widget.Widget
-	}
-	validateLayout := func(layout pageLayer, defaultLayout bool) error {
-		placed := map[string]int{}
-		for region, items := range layout.Regions {
-			rule, ok := slotRules[region]
-			if !ok {
-				return fmt.Errorf("layout %s: region %s is not a slot of page type %s", layout.ID, region, rootWidget.Variant)
-			}
-			if rule.Max > 0 && len(items) > rule.Max {
-				return fmt.Errorf("layout %s: region %s allows at most %d widgets, got %d", layout.ID, region, rule.Max, len(items))
-			}
-			for _, item := range items {
-				widget := widgetTypes[item.Widget]
-				if !slices.Contains(rule.Accepts, widget) {
-					return fmt.Errorf("layout %s: widget %s (%s) is not accepted by slot %s of page type %s", layout.ID, item.Widget, widget, region, rootWidget.Variant)
-				}
-				placed[item.Widget]++
-			}
-		}
-		for id, widget := range widgetTypes {
-			if widget == "page" {
-				continue
-			}
-			if placed[id] != 1 {
-				return fmt.Errorf("layout %s: top-level widget %s must be placed exactly once, got %d", layout.ID, id, placed[id])
-			}
-		}
-		if defaultLayout {
-			for _, required := range pageType.RequiredWidgets {
-				found := false
-				for _, items := range layout.Regions {
-					for _, item := range items {
-						if widgetTypes[item.Widget] == required {
-							found = true
-							break
-						}
-					}
-					if found {
-						break
-					}
-				}
-				if !found {
-					return fmt.Errorf("layout %s: page type %s requires widget %s", layout.ID, rootWidget.Variant, required)
-				}
-			}
-		}
-		return nil
-	}
-	for _, layout := range file.Layout {
-		if err := validateLayout(layout, layout.ID == "default"); err != nil {
-			return nil, fmt.Errorf("page %s: %w", file.Page, err)
-		}
-	}
-	layout, err := defaultLayout(file.Layout)
-	if err != nil {
+	if err := validatePageRegions(file, layout, widgets); err != nil {
 		return nil, fmt.Errorf("page %s: %w", file.Page, err)
 	}
-	for _, forbidden := range pageType.ForbiddenWidgets {
-		for _, l := range file.Layout {
-			for _, item := range allRegionItems(l) {
-				if widgetTypes[item.Widget] == forbidden {
-					return nil, fmt.Errorf("page %s: layout %s places forbidden widget %s (%s) on page type %s", file.Page, l.ID, item.Widget, forbidden, rootWidget.Variant)
-				}
-			}
-		}
-	}
-	if pageType.MaxWidgets > 0 {
-		top := 0
-		for _, widget := range file.UI.Widgets {
-			if widget.Widget != "page" {
-				top++
-			}
-		}
-		if top > pageType.MaxWidgets {
-			return nil, fmt.Errorf("page %s: page type %s allows at most %d top-level widgets, got %d", file.Page, rootWidget.Variant, pageType.MaxWidgets, top)
+	hasStyle := len(file.Style) > 0
+	for _, widget := range file.UI.Widgets {
+		if len(widget.Style) > 0 {
+			hasStyle = true
 		}
 	}
 
 	var b bytes.Buffer
 	b.WriteString("// Code generated by gen_pages; DO NOT EDIT.\n\n")
 	b.WriteString("import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette, DatePicker, DropdownMenu, DrawerWidget, FlexWidget, Progress, Spinner, Switch, TableWidget, Tabs, Toast } from '@webseed/ui-kit'\n")
-	b.WriteString("import type { CommandItem, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'\n")
-	b.WriteString("import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'\n\n")
+	b.WriteString("import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'\n")
+	if hasStyle {
+		b.WriteString("import { cloneVNode, defineComponent, h, onMounted, onUnmounted, ref, type PropType, type VNode } from 'vue'\n\n")
+	} else {
+		b.WriteString("import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'\n\n")
+	}
 
 	// 字段与动作元数据。
-	b.WriteString("const fieldSpecs: Record<string, { label: string; render: string; widget: string }> = {\n")
+	b.WriteString("const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {\n")
 	for _, field := range file.UI.Fields {
-		fmt.Fprintf(&b, "  %s: { label: %s, render: %s, widget: %s },\n", jsString(field.Name), jsString(field.Label), jsString(field.Render), jsString(field.Widget))
+		options, err := resolveEnumOptions(enums, field.Enum)
+		if err != nil {
+			return nil, fmt.Errorf("page %s field %s: %w", file.Page, field.Name, err)
+		}
+		encodedOptions, _ := json.Marshal(options)
+		fmt.Fprintf(&b, "  %s: { label: %s, render: %s, widget: %s, required: %t, minLength: %d, maxLength: %d, autocomplete: %s, options: %s },\n", jsString(field.Name), jsString(field.Label), jsString(field.Render), jsString(field.Widget), field.Required, field.MinLength, field.MaxLength, jsString(field.Autocomplete), encodedOptions)
 	}
 	b.WriteString("}\n\n")
-	b.WriteString("const filterSpecs: { name: string; label: string }[] = [\n")
+	b.WriteString("const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [\n")
 	for _, filter := range file.UI.Filters {
-		fmt.Fprintf(&b, "  { name: %s, label: %s },\n", jsString(filter.Name), jsString(filter.Label))
+		options, err := resolveEnumOptions(enums, filter.Enum)
+		if err != nil {
+			return nil, fmt.Errorf("page %s filter %s: %w", file.Page, filter.Name, err)
+		}
+		encodedOptions, _ := json.Marshal(options)
+		fmt.Fprintf(&b, "  { name: %s, label: %s, options: %s },\n", jsString(filter.Name), jsString(filter.Label), encodedOptions)
 	}
 	b.WriteString("]\n\n")
 	b.WriteString("const copyTexts: Record<string, string> = {\n")
@@ -243,13 +208,16 @@ func pageComponentSource(file pageFile, def *pagedef.Doc) ([]byte, error) {
 	sort.Strings(ids)
 	for _, id := range ids {
 		widget := widgets[id]
-		if widget.Widget == "page" || len(widget.States) == 0 {
+		if len(widget.States) == 0 {
 			continue
 		}
 		values, _ := json.Marshal(widget.States)
 		fmt.Fprintf(&b, "  %s: %s,\n", jsString(id), values)
 	}
 	b.WriteString("}\n\n")
+	if hasStyle {
+		b.WriteString("const withStyle = (vnode: VNode, style: Record<string, string>) => cloneVNode(vnode, { style })\n\n")
+	}
 
 	// 常量留在模块级；状态必须在 setup 内创建，避免引用未定义的 props。
 	var refs bytes.Buffer
@@ -274,7 +242,7 @@ func pageComponentSource(file pageFile, def *pagedef.Doc) ([]byte, error) {
 			fmt.Fprintf(&refs, "    const open_%s = ref(false)\n", id)
 		case "table":
 			fields := stringList(widget.Props["fields"])
-			actions := stringList(widget.Props["row_actions"])
+			actions := widget.triggerActions("row")
 			fmt.Fprintf(&b, "const columns_%s: TableColumn[] = [\n", id)
 			for _, name := range fields {
 				fmt.Fprintf(&b, "  { key: %s, label: fieldSpecs[%s]?.label || %s },\n", jsString(name), jsString(name), jsString(name))
@@ -285,25 +253,40 @@ func pageComponentSource(file pageFile, def *pagedef.Doc) ([]byte, error) {
 			b.WriteString("]\n")
 		}
 	}
+	meta, err := pageMetaSource(file)
+	if err != nil {
+		return nil, err
+	}
+	b.Write(meta)
 	b.WriteString("\nexport default defineComponent({\n")
 	fmt.Fprintf(&b, "  name: %s,\n", jsString(pascal(file.Page)+"Page"))
 	b.WriteString("  props: {\n")
 	b.WriteString("    data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },\n")
 	b.WriteString("    state: { type: String, default: '' },\n")
 	b.WriteString("  },\n")
-	b.WriteString("  emits: ['action'],\n")
+	b.WriteString("  emits: ['action', 'field'],\n")
 	b.WriteString("  setup(props, { emit }) {\n")
-	b.WriteString("    const fieldValue = (name: string) => props.data[name] ?? '—'\n")
+	b.WriteString("    const fieldValue = (name: string, source = '') => {\n")
+	b.WriteString("      const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data\n")
+	b.WriteString("      return scope[name] ?? '—'\n")
+	b.WriteString("    }\n")
+	b.WriteString("    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []\n")
 	b.WriteString("    const fieldLabel = (name: string) => fieldSpecs[name]?.label || name\n")
 	b.WriteString("    const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'\n")
 	b.WriteString("    const fieldControl = (name: string) => {\n")
 	b.WriteString("      const spec = fieldSpecs[name]\n")
 	b.WriteString("      const value = String(props.data[name] ?? '')\n")
-	b.WriteString("      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value })\n")
-	b.WriteString("      if (spec?.widget === 'select') return h('select', { class: 'ui-select' }, [])\n")
+	b.WriteString("      const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)\n")
+	b.WriteString("      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField })\n")
+	b.WriteString("      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))\n")
 	b.WriteString("      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value })\n")
 	b.WriteString("      const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'\n")
-	b.WriteString("      return h('input', { class: 'ui-input', type, value })\n")
+	b.WriteString("      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField }\n")
+	b.WriteString("      if (spec?.required) attrs.required = true\n")
+	b.WriteString("      if (spec?.minLength) attrs.minlength = spec.minLength\n")
+	b.WriteString("      if (spec?.maxLength) attrs.maxlength = spec.maxLength\n")
+	b.WriteString("      if (spec?.autocomplete) attrs.autocomplete = spec.autocomplete\n")
+	b.WriteString("      return h('input', attrs)\n")
 	b.WriteString("    }\n")
 	b.WriteString("    const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])\n")
 	b.WriteString("    const actionLabel = (name: string) => actionLabels[name] || name\n")
@@ -323,7 +306,6 @@ func pageComponentSource(file pageFile, def *pagedef.Doc) ([]byte, error) {
 	b.WriteString("    function onKeydown(event: KeyboardEvent) {\n")
 	b.WriteString("      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {\n")
 	b.WriteString("        event.preventDefault()\n")
-	// 只有一个 command palette 时打开它；多实例时打开第一个。
 	for _, id := range ids {
 		if widgets[id].Widget == "command_palette" {
 			fmt.Fprintf(&b, "        open_%s.value = true\n", id)
@@ -335,97 +317,157 @@ func pageComponentSource(file pageFile, def *pagedef.Doc) ([]byte, error) {
 	b.WriteString("    onMounted(() => window.addEventListener('keydown', onKeydown))\n")
 	b.WriteString("    onUnmounted(() => window.removeEventListener('keydown', onKeydown))\n\n")
 
-	conditional := len(file.Layout) > 1
-	stateLayouts := map[string]string{}
-	actionLayouts := map[string]string{}
-	for _, layout := range file.Layout {
-		if layout.On == nil {
-			continue
-		}
-		conditional = true
-		if layout.On.State != "" {
-			stateLayouts[layout.On.State] = layout.ID
-		}
-		if layout.On.Action != "" {
-			actionLayouts[layout.On.Action] = layout.ID
-		}
+	emptyTitle, emptyDescription := "", ""
+	if file.UI.EmptyCopy != nil {
+		emptyTitle = file.UI.EmptyCopy.Title
+		emptyDescription = file.UI.EmptyCopy.Description
 	}
-
 	for _, id := range ids {
 		widget := widgets[id]
-		if widget.Widget == "page" || pages.IsLayoutManaged(widget.Widget) {
-			continue
+		if widget.Widget == "empty_state" {
+			props := map[string]any{}
+			for key, value := range widget.Props {
+				props[key] = value
+			}
+			if _, ok := props["title"]; !ok && emptyTitle != "" {
+				props["title"] = emptyTitle
+			}
+			if _, ok := props["body"]; !ok && emptyDescription != "" {
+				props["body"] = emptyDescription
+			}
+			widget.Props = props
 		}
-		source, err := renderWidgetFunction(widget)
+		source, err := renderWidgetFunction(widget, styleModel)
 		if err != nil {
 			return nil, err
-		}
-		if len(actionLayouts) > 0 {
-			source = strings.ReplaceAll(source, "emit('action', ", "emitAction(")
 		}
 		b.WriteString(source)
 	}
 
-	if conditional {
-		if len(actionLayouts) > 0 {
-			b.WriteString("    const layoutAction = ref('')\n")
-		}
-		b.WriteString("    const activeLayout = () => {\n")
-		if len(stateLayouts) > 0 {
-			b.WriteString("      switch (props.state) {\n")
-			keys := sortedMapKeys(stateLayouts)
-			for _, state := range keys {
-				fmt.Fprintf(&b, "        case %s: return %s\n", jsString(state), jsString(stateLayouts[state]))
-			}
-			b.WriteString("      }\n")
-		}
-		if len(actionLayouts) > 0 {
-			b.WriteString("      if (layoutAction.value) return layoutAction.value\n")
-		}
-		b.WriteString("      return \"default\"\n    }\n")
-		if len(actionLayouts) > 0 {
-			b.WriteString("    const emitAction = (name: string) => {\n      switch (name) {\n")
-			keys := sortedMapKeys(actionLayouts)
-			for _, action := range keys {
-				fmt.Fprintf(&b, "        case %s: layoutAction.value = %s; break\n", jsString(action), jsString(actionLayouts[action]))
-			}
-			b.WriteString("        default: layoutAction.value = \"\"\n      }\n      emit('action', name)\n    }\n")
-		}
-		b.WriteString("    const renderLayout = (id: string) => {\n      switch (id) {\n")
-		for _, l := range file.Layout {
-			fmt.Fprintf(&b, "        case %s:\n          return [\n", jsString(l.ID))
-			sections, err := layoutSections(l, pageType, "            ", "              ")
-			if err != nil {
-				return nil, fmt.Errorf("page %s: %w", file.Page, err)
-			}
-			b.WriteString(sections)
-			b.WriteString("          ]\n")
-		}
-		b.WriteString("        default:\n          return []\n      }\n    }\n")
-		b.WriteString("    return () => h('main', { class: 'ui-page', 'data-page-variant': " + jsString(rootWidget.Variant) + " }, [\n")
-		b.WriteString("      ...renderLayout(activeLayout()),\n")
-		b.WriteString("      h(Toast),\n")
-		b.WriteString("    ])\n")
-	} else {
-		sections, err := layoutSections(layout, pageType, "      ", "        ")
-		if err != nil {
-			return nil, fmt.Errorf("page %s: %w", file.Page, err)
-		}
-		b.WriteString("    return () => h('main', { class: 'ui-page', 'data-page-variant': " + jsString(rootWidget.Variant) + " }, [\n")
-		b.WriteString(sections)
-		b.WriteString("      h(Toast),\n")
-		b.WriteString("    ])\n")
+	sections, err := layoutSections(file.Regions, layout, "      ", "        ")
+	if err != nil {
+		return nil, fmt.Errorf("page %s: %w", file.Page, err)
 	}
+	tag := "main"
+	class := "ui-page"
+	if file.Presentation != "route" {
+		tag = "div"
+		class = "ui-" + file.Presentation
+	}
+	rootStyle, err := styleObject(file.Style, styleModel)
+	if err != nil {
+		return nil, fmt.Errorf("page %s: %w", file.Page, err)
+	}
+	rootProps := fmt.Sprintf("class: %s, 'data-page': %s, 'data-presentation': %s, 'data-layout': %s", jsString(class), jsString(file.Page), jsString(file.Presentation), jsString(file.Layout))
+	if rootStyle != "" {
+		rootProps += ", style: " + rootStyle
+	}
+	fmt.Fprintf(&b, "    return () => h(%s, { %s }, [\n", jsString(tag), rootProps)
+	b.WriteString(sections)
+	b.WriteString("      h(Toast),\n")
+	b.WriteString("    ])\n")
 	b.WriteString("  },\n")
 	b.WriteString("})\n")
 	return b.Bytes(), nil
 }
 
-// layoutSections 按页面类型槽位顺序生成一个布局变体的区域节点。
-func layoutSections(layout pageLayer, pageType pagedef.PageType, sectionIndent, childIndent string) (string, error) {
+func validatePageRegions(file pageFile, layout pagedef.Layout, widgets map[string]pageWidget) error {
+	for id, widget := range widgets {
+		if !pages.IsRenderable(widget.Widget) || pages.IsLayoutManaged(widget.Widget) {
+			return fmt.Errorf("widget %s (%s) has no generated renderer", id, widget.Widget)
+		}
+	}
+	if layout.MaxWidgets > 0 && len(widgets) > layout.MaxWidgets {
+		return fmt.Errorf("layout %s allows at most %d widgets, got %d", file.Layout, layout.MaxWidgets, len(widgets))
+	}
+	placed := map[string]int{}
+	for region, items := range file.Regions {
+		rule, ok := layout.Slot(region)
+		if !ok {
+			return fmt.Errorf("region %s is not a slot of layout %s", region, file.Layout)
+		}
+		if rule.Max > 0 && len(items) > rule.Max {
+			return fmt.Errorf("region %s allows at most %d widgets, got %d", region, rule.Max, len(items))
+		}
+		for _, item := range items {
+			widget, ok := widgets[item.Widget]
+			if !ok {
+				return fmt.Errorf("region %s references unknown widget %s", region, item.Widget)
+			}
+			if !slices.Contains(rule.Accepts, widget.Widget) {
+				return fmt.Errorf("region %s does not accept widget %s (%s)", region, item.Widget, widget.Widget)
+			}
+			placed[item.Widget]++
+		}
+	}
+	for id := range widgets {
+		if placed[id] != 1 {
+			return fmt.Errorf("widget %s must be placed exactly once, got %d", id, placed[id])
+		}
+	}
+	for _, slot := range layout.Slots {
+		if slot.Required && len(file.Regions[slot.Name]) == 0 {
+			return fmt.Errorf("layout %s requires a non-empty %s slot", file.Layout, slot.Name)
+		}
+	}
+	typePlaced := map[string]int{}
+	for id, count := range placed {
+		typePlaced[widgets[id].Widget] += count
+	}
+	for _, required := range layout.RequiredWidgets {
+		if typePlaced[required] == 0 {
+			return fmt.Errorf("layout %s requires widget %s", file.Layout, required)
+		}
+	}
+	for _, forbidden := range layout.ForbiddenWidgets {
+		for id, widget := range widgets {
+			if widget.Widget == forbidden {
+				return fmt.Errorf("layout %s forbids widget %s (%s)", file.Layout, id, forbidden)
+			}
+		}
+	}
+	return nil
+}
+
+// styleObject 把页面/实例样式覆盖转成 Vue style 对象；值只允许 _styles 引用或属性 keyword。
+func styleObject(style map[string]string, model *styles.Model) (string, error) {
+	if len(style) == 0 {
+		return "", nil
+	}
+	if model == nil {
+		return "", fmt.Errorf("style overrides require the styles model")
+	}
+	keys := make([]string, 0, len(style))
+	for key := range style {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, key := range keys {
+		prop, ok := model.Doc.Vocabulary.Properties[key]
+		if !ok {
+			return "", fmt.Errorf("style property %s is not declared in _styles", key)
+		}
+		css := prop.CSS
+		if css == "" {
+			css = key
+		}
+		value := style[key]
+		if path, ok := styles.Ref(value); ok {
+			value = "var(" + styles.CSSVar(path) + ")"
+		} else if mapped, ok := prop.Values[value]; ok {
+			value = mapped
+		}
+		parts = append(parts, fmt.Sprintf("%s: %s", jsString(css), jsString(value)))
+	}
+	return "{" + strings.Join(parts, ", ") + "}", nil
+}
+
+// layoutSections 按版式槽位顺序生成区域节点。
+func layoutSections(regions map[string][]pageRegionItem, layout pagedef.Layout, sectionIndent, childIndent string) (string, error) {
 	var b strings.Builder
-	for _, slotName := range pageType.SlotOrder() {
-		items := layout.Regions[slotName]
+	for _, slotName := range layout.SlotOrder() {
+		items := regions[slotName]
 		if len(items) == 0 {
 			continue
 		}
@@ -433,9 +475,6 @@ func layoutSections(layout pageLayer, pageType pagedef.PageType, sectionIndent, 
 		for _, item := range items {
 			if item.Widget == "" {
 				continue
-			}
-			if pages.IsLayoutManaged(item.Widget) {
-				return "", fmt.Errorf("layout %s: layout widget %s cannot be placed in a region; use layout regions", layout.ID, item.Widget)
 			}
 			fmt.Fprintf(&b, "%srender_%s(),\n", childIndent, item.Widget)
 		}
@@ -453,7 +492,7 @@ func sortedMapKeys(values map[string]string) []string {
 	return keys
 }
 
-func renderWidgetFunction(widget pageWidget) (string, error) {
+func renderWidgetFunction(widget pageWidget, styleModel *styles.Model) (string, error) {
 	id := widget.ID
 	allowedAxes := []string{}
 	switch widget.Widget {
@@ -467,18 +506,29 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 	if err := checkWidgetVariants(widget, allowedAxes...); err != nil {
 		return "", err
 	}
+	style, err := styleObject(widget.Style, styleModel)
+	if err != nil {
+		return "", fmt.Errorf("widget %s: %w", id, err)
+	}
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "    const render_%s = () => isVisible(%s) ? (", id, jsString(id))
+	fmt.Fprintf(&b, "    const render_%s = () => isVisible(%s) ? ", id, jsString(id))
+	if style != "" {
+		b.WriteString("withStyle(")
+	}
 	switch widget.Widget {
 	case "detail":
 		fields := stringList(widget.Props["fields"])
 		b.WriteString("h('div', { class: 'ui-detail ui-detail--default' }, [")
+		source := stringValue(widget.Props["source"])
 		for _, name := range fields {
-			fmt.Fprintf(&b, "h('div', { key: %s }, [h('span', { class: 'ui-text-label' }, fieldLabel(%s)), fieldRender(%s) === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue(%s))) : h('div', { class: `ui-render-${fieldRender(%s)}` }, String(fieldValue(%s)))]),", jsString(name), jsString(name), jsString(name), jsString(name), jsString(name), jsString(name))
+			fmt.Fprintf(&b, "h('div', { key: %s }, [h('span', { class: 'ui-text-label' }, fieldLabel(%s)), fieldRender(%s) === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue(%s, %s))) : h('div', { class: `ui-render-${fieldRender(%s)}` }, String(fieldValue(%s, %s)))]),", jsString(name), jsString(name), jsString(name), jsString(name), jsString(source), jsString(name), jsString(name), jsString(source))
 		}
 		b.WriteString("])")
 	case "button":
-		action := widget.Events["click"]
+		action := widget.triggerAction("click")
+		if action == "" {
+			return "", fmt.Errorf("button %s requires a click trigger", id)
+		}
 		shape := defaultString(widget.Variants["shape"], "default")
 		width := defaultString(widget.Variants["width"], "default")
 		sizeArg := ""
@@ -509,9 +559,13 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 	case "date_picker":
 		fmt.Fprintf(&b, "h(DatePicker, { modelValue: date_%s.value, 'onUpdate:modelValue': (value: string) => { date_%s.value = value }, label: '日期', min: %s, max: %s })", id, id, jsString(stringValue(widget.Props["min"])), jsString(stringValue(widget.Props["max"])))
 	case "switch":
-		fmt.Fprintf(&b, "h(Switch, { modelValue: enabled_%s.value, 'onUpdate:modelValue': (value: boolean) => { enabled_%s.value = value }, label: '通知' })", id, id)
+		fmt.Fprintf(&b, "h(Switch, { modelValue: enabled_%s.value, 'onUpdate:modelValue': (value: boolean) => { enabled_%s.value = value }, label: %s })", id, id, jsString(defaultString(stringValue(widget.Props["label"]), "通知")))
 	case "progress":
-		fmt.Fprintf(&b, "h(Progress, { value: Number(props.data[%s] ?? 0), variant: %s })", jsString(id+"_value"), jsString(defaultString(widget.Variant, "default")))
+		value := "0"
+		if raw := stringValue(widget.Props["value"]); raw != "" {
+			value = fmt.Sprintf("Number(%s)", jsString(raw))
+		}
+		fmt.Fprintf(&b, "h(Progress, { value: %s, variant: %s })", value, jsString(defaultString(widget.Variant, "default")))
 	case "spinner":
 		b.WriteString("h(Spinner)")
 	case "flex":
@@ -532,12 +586,20 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 		fmt.Fprintf(&b, "h(DrawerWidget, { %s })", panelArgs(widget))
 	case "form":
 		fields := stringList(widget.Props["fields"])
-		action := widget.Events["submit"]
-		fmt.Fprintf(&b, "h('form', { class: %s, onSubmit: (event: Event) => { event.preventDefault(); emit('action', %s) } }, [%s])", jsString(formClass(widget.Variant)), jsString(action), strings.Join(mapStrings(fields, "fieldBlock"), ", "))
+		action := widget.triggerAction("submit")
+		if action == "" {
+			return "", fmt.Errorf("form %s requires a submit trigger", id)
+		}
+		children := mapStrings(fields, "fieldBlock")
+		for _, aux := range widget.triggerActions("aux") {
+			children = append(children, fmt.Sprintf("h('button', { class: 'ui-button ui-button--secondary ui-button--md', type: 'button', onClick: () => emit('action', %s) }, () => actionLabel(%s))", jsString(aux), jsString(aux)))
+		}
+		fmt.Fprintf(&b, "h('form', { class: %s, onSubmit: (event: Event) => { event.preventDefault(); emit('action', %s) } }, [%s])", jsString(formClass(widget.Variant)), jsString(action), strings.Join(children, ", "))
 	case "field":
-		fmt.Fprintf(&b, "fieldBlock(%s)", jsString(stringValue(widget.Props["field"])))
+		field := stringValue(widget.Props["field"])
+		fmt.Fprintf(&b, "h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(%s)), h('div', { class: `ui-render-${fieldRender(%s)}` }, String(fieldValue(%s)))])", jsString(field), jsString(field), jsString(field))
 	case "filters":
-		b.WriteString("h('div', { class: 'ui-filters' }, filterSpecs.map((filter) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, filter.label || filter.name), h('select', { class: 'ui-select' }, [])])))")
+		b.WriteString("h('div', { class: 'ui-filters' }, filterSpecs.map((filter) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, filter.label || filter.name), h('select', { class: 'ui-select' }, filter.options.map((option) => h('option', { value: option.value }, option.label)))])))")
 	case "avatar":
 		fmt.Fprintf(&b, "h(Avatar, { src: %s, alt: %s, fallback: %s, size: %s })", jsString(stringValue(widget.Props["src"])), jsString(defaultString(stringValue(widget.Props["alt"]), widget.ID)), jsString(stringValue(widget.Props["fallback"])), jsString(avatarSize(widget.Variant)))
 	case "badge":
@@ -545,26 +607,42 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 	case "breadcrumb":
 		fmt.Fprintf(&b, "h(Breadcrumb, { items: %s })", jsonLiteral(linkItems(widget.Props["items"])))
 	case "chart":
-		fmt.Fprintf(&b, "h(Chart, { type: %s, labels: %s, series: %s })", jsString(chartKind(widget.Variant)), jsonArray(stringList(widget.Props["labels"])), jsonArray(widget.Props["series"]))
+		source := stringValue(widget.Props["source"])
+		x := stringValue(widget.Props["x"])
+		series := stringList(widget.Props["series"])
+		labels := fmt.Sprintf("chartRows(%s).map((row) => String(row[%s] ?? ''))", jsString(source), jsString(x))
+		var values []string
+		for _, name := range series {
+			values = append(values, fmt.Sprintf("{ label: %s, values: chartRows(%s).map((row) => Number(row[%s] ?? 0)) }", jsString(name), jsString(source), jsString(name)))
+		}
+		fmt.Fprintf(&b, "h(Chart, { type: %s, labels: %s, series: [%s] })", jsString(chartKind(widget.Variant)), labels, strings.Join(values, ", "))
 	case "dropdown_menu":
 		fmt.Fprintf(&b, "h(DropdownMenu, { items: %s, label: %s, onSelect: (value: string) => emit('action', value) })", jsonLiteral(namedItems(widget.Props["items"])), jsString(defaultString(stringValue(widget.Props["label"]), widget.ID)))
 	case "empty_state":
-		fmt.Fprintf(&b, "h('div', { class: %s }, [h('p', { class: 'ui-text-heading-4' }, %s), h('p', { class: 'ui-text-body-sm' }, %s)])", jsString(emptyStateClass(widget.Variant)), jsString(defaultString(stringValue(widget.Props["title"]), widget.ID)), jsString(stringValue(widget.Props["description"])))
+		fmt.Fprintf(&b, "h('div', { class: %s }, [h('p', { class: 'ui-text-heading-3' }, %s), h('p', { class: 'ui-text-body-sm' }, %s)])", jsString(emptyStateClass(widget.Variant)), jsString(defaultString(stringValue(widget.Props["title"]), widget.ID)), jsString(stringValue(widget.Props["body"])))
 	case "menu":
-		fmt.Fprintf(&b, "h('nav', { class: %s }, %s.map((item: { label: string }) => h('a', { class: 'ui-menu-item', 'data-part': 'item', href: '#' }, item.label)))", jsString(menuClass(widget.Variant)), jsonLiteral(namedItems(widget.Props["items"])))
+		selected := stringValue(widget.Props["selected"])
+		fmt.Fprintf(&b, "h('nav', { class: %s }, %s.map((item: { label: string; value: string }) => h('a', { class: item.value === %s ? 'ui-menu-item ui-menu-item--selected' : 'ui-menu-item', 'data-part': 'item', href: '#' }, item.label)))", jsString(menuClass(widget.Variant)), jsonLiteral(namedItems(widget.Props["items"])), jsString(selected))
 	case "anchor":
 		fmt.Fprintf(&b, "h('nav', { class: %s }, %s.map((item: { label: string }) => h('a', { class: 'ui-anchor-item', 'data-part': 'item', href: '#' }, item.label)))", jsString(anchorClass(widget.Variant)), jsonLiteral(namedItems(widget.Props["items"])))
 	case "pagination":
-		data := stringValue(widget.Props["data"])
+		source := stringValue(widget.Props["source"])
 		count := "0"
-		if data != "" {
-			count = fmt.Sprintf("(Array.isArray(props.data[%s]) ? (props.data[%s] as unknown[]).length : 0)", jsString(data), jsString(data))
+		if source != "" {
+			count = fmt.Sprintf("(Array.isArray(props.data[%s]) ? (props.data[%s] as unknown[]).length : 0)", jsString(source), jsString(source))
 		}
 		fmt.Fprintf(&b, "h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String(%s)), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')])", count)
 	case "steps":
-		fmt.Fprintf(&b, "h('ol', { class: %s }, %s.map((item: { label: string }) => h('li', { class: 'ui-steps-item', 'data-part': 'item' }, item.label)))", jsString(stepsClass(widget.Variant)), jsonLiteral(namedItems(widget.Props["items"])))
+		current := stringValue(widget.Props["current"])
+		fmt.Fprintf(&b, "h('ol', { class: %s }, %s.map((item: { label: string; value: string }) => h('li', { class: item.value === %s ? 'ui-steps-item ui-steps-item--current' : 'ui-steps-item', 'data-part': 'item' }, item.label)))", jsString(stepsClass(widget.Variant)), jsonLiteral(namedItems(widget.Props["items"])), jsString(current))
 	case "timeline":
-		fmt.Fprintf(&b, "h('ol', { class: %s }, %s.map((item: { label: string }) => h('li', { class: 'ui-timeline-item' }, item.label)))", jsString(timelineClass(widget.Variant)), jsonLiteral(namedItems(widget.Props["items"])))
+		source := stringValue(widget.Props["source"])
+		fields := stringList(widget.Props["fields"])
+		labelField := ""
+		if len(fields) > 0 {
+			labelField = fields[0]
+		}
+		fmt.Fprintf(&b, "h('ol', { class: %s }, chartRows(%s).map((row) => h('li', { class: 'ui-timeline-item' }, String(row[%s] ?? ''))))", jsString(timelineClass(widget.Variant)), jsString(source), jsString(labelField))
 	case "accordion":
 		fmt.Fprintf(&b, "h('div', { class: %s }, %s.map((item: { label: string; value: string }) => h('details', { class: 'ui-accordion-item' }, [h('summary', null, item.label), h('p', null, item.value)])))", jsString(accordionClass(widget.Variant)), jsonLiteral(namedItems(widget.Props["items"])))
 	case "carousel":
@@ -572,14 +650,18 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 	case "back_top":
 		fmt.Fprintf(&b, "h('button', { class: %s, type: 'button', onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) }, '↑')", jsString(backTopClass(widget.Variant)))
 	case "toggle":
-		fmt.Fprintf(&b, "h('button', { class: %s, type: 'button', 'aria-pressed': 'false', onClick: () => emit('action', %s) }, %s)", jsString(toggleClass(widget.Variant)), jsString(widget.Events["click"]), jsString(defaultString(stringValue(widget.Props["label"]), widget.ID)))
+		action := widget.triggerAction("click")
+		fmt.Fprintf(&b, "h('button', { class: %s, type: 'button', 'aria-pressed': 'false', onClick: () => emit('action', %s) }, %s)", jsString(toggleClass(widget.Variant)), jsString(action), jsString(defaultString(stringValue(widget.Props["label"]), widget.ID)))
 	default:
 		if !pages.IsRenderable(widget.Widget) {
 			return "", fmt.Errorf("widget %s (%s) has no generated renderer yet", id, widget.Widget)
 		}
 		return "", fmt.Errorf("widget %s (%s) is missing a renderer case", id, widget.Widget)
 	}
-	b.WriteString(") : null\n")
+	if style != "" {
+		fmt.Fprintf(&b, ", %s)", style)
+	}
+	b.WriteString(" : null\n")
 	return b.String(), nil
 }
 
@@ -618,15 +700,15 @@ func tableArgs(widget pageWidget) string {
 }
 
 func tableRowsExpr(widget pageWidget) string {
-	data := stringValue(widget.Props["data"])
-	if data == "" {
+	source := stringValue(widget.Props["source"])
+	if source == "" {
 		return "[]"
 	}
-	return fmt.Sprintf("(Array.isArray(props.data[%s]) ? (props.data[%s] as TableRow[]) : [])", jsString(data), jsString(data))
+	return fmt.Sprintf("(Array.isArray(props.data[%s]) ? (props.data[%s] as TableRow[]) : [])", jsString(source), jsString(source))
 }
 
 func tableSlots(widget pageWidget) string {
-	actions := stringList(widget.Props["row_actions"])
+	actions := widget.triggerActions("row")
 	if len(actions) == 0 {
 		return ""
 	}
@@ -642,7 +724,7 @@ func panelArgs(widget pageWidget) string {
 	if title == "" {
 		title = widget.ID
 	}
-	description := stringValue(widget.Props["description"])
+	description := stringValue(widget.Props["body"])
 	trigger := stringValue(widget.Props["trigger_label"])
 	if trigger == "" {
 		trigger = "打开"
@@ -855,20 +937,89 @@ func chartKind(variant string) string {
 	}
 }
 
-// defaultLayout 只选 id=default 的排版变体；条件布局属于手写页面，不参与生成。
-func defaultLayout(layouts []pageLayer) (pageLayer, error) {
-	for _, layout := range layouts {
-		if layout.ID == "default" {
-			return layout, nil
-		}
-	}
-	return pageLayer{}, fmt.Errorf("page has no default layout")
+type pageMetaAction struct {
+	Name       string       `json:"name"`
+	Label      string       `json:"label"`
+	Confirm    bool         `json:"confirm"`
+	Danger     bool         `json:"danger"`
+	Pending    string       `json:"pending"`
+	Permission string       `json:"permission"`
+	Effects    []pageEffect `json:"effects"`
+	OnError    []pageError  `json:"onError"`
+	Calls      []pageCall   `json:"calls"`
 }
 
-func allRegionItems(layout pageLayer) []pageRegionItem {
-	var out []pageRegionItem
-	for _, items := range layout.Regions {
-		out = append(out, items...)
+type pageMetaDoc struct {
+	ID           string           `json:"id"`
+	Presentation string           `json:"presentation"`
+	Route        *string          `json:"route"`
+	Layout       string           `json:"layout"`
+	Actions      []pageMetaAction `json:"actions"`
+}
+
+func pageMetaSource(file pageFile) ([]byte, error) {
+	names := make([]string, 0, len(file.Action))
+	for name := range file.Action {
+		names = append(names, name)
 	}
-	return out
+	sort.Strings(names)
+	actions := make([]pageMetaAction, 0, len(names))
+	for _, name := range names {
+		action := file.Action[name]
+		effects := action.Effects
+		if effects == nil {
+			effects = []pageEffect{}
+		}
+		calls := action.Calls
+		if calls == nil {
+			calls = []pageCall{}
+		}
+		actions = append(actions, pageMetaAction{
+			Name:       name,
+			Label:      action.Label,
+			Confirm:    action.Confirm,
+			Danger:     action.Danger,
+			Pending:    action.Pending,
+			Permission: action.Permission,
+			Effects:    effects,
+			OnError:    action.OnError,
+			Calls:      calls,
+		})
+	}
+	encoded, err := json.MarshalIndent(pageMetaDoc{
+		ID:           file.ID,
+		Presentation: file.Presentation,
+		Route:        file.Route,
+		Layout:       file.Layout,
+		Actions:      actions,
+	}, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return []byte("export const pageMeta = " + string(encoded) + " as const\n\n"), nil
+}
+
+func renderPageRegistry(files []pageComponentFile) pageComponentFile {
+	sorted := append([]pageComponentFile(nil), files...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].PageID < sorted[j].PageID })
+	var b bytes.Buffer
+	b.WriteString("// Code generated by gen_pages; DO NOT EDIT.\n\n")
+	b.WriteString("export const pageLoaders = {\n")
+	for _, file := range sorted {
+		name := strings.TrimSuffix(filepath.Base(file.Path), ".ts")
+		fmt.Fprintf(&b, "  %s: () => import('./%s'),\n", jsString(file.PageID), name)
+	}
+	b.WriteString("} as const\n\n")
+	b.WriteString("export const pageRoutes = {\n")
+	for _, file := range sorted {
+		if file.RouteID == "" {
+			continue
+		}
+		fmt.Fprintf(&b, "  %s: %s,\n", jsString(file.RouteID), jsString(file.PageID))
+	}
+	b.WriteString("} as const\n")
+	return pageComponentFile{
+		Path: "apps/web/admin/src/generated/page-registry.ts",
+		Body: b.Bytes(),
+	}
 }

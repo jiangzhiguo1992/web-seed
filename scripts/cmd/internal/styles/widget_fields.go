@@ -8,6 +8,8 @@ var widgetPageFields = map[string]bool{
 	"$description":    true,
 	"placements":      true,
 	"interactive":     true,
+	"props":           true,
+	"triggers":        true,
 	"required_states": true,
 	"base":            true,
 	"focus":           true,

@@ -157,9 +157,11 @@ entries:
       - "手写 /v1/account 而不是引用 capability"
       - "漏掉 forbidden 态"
       - "在页面里直接引用 data.*"
+  - { id: feature.pages.account_filter_drawer, path: features/pages/account_filter_drawer.yaml, summary: "账号筛选抽屉", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.account_detail, path: features/pages/account_detail.yaml, summary: "账号详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.account_create, path: features/pages/account_create.yaml, summary: "新建账号页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.account_security, path: features/pages/account_security.yaml, summary: "账号认证安全页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: feature.pages.account_delete_confirm, path: features/pages/account_delete_confirm.yaml, summary: "删除账号确认弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.current_account, path: features/pages/current_account.yaml, summary: "当前账号页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: scenario.tables.account, path: features/scenarios/tables/account.yaml, summary: "账号数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
   - { id: scenario.tables.attachment, path: features/scenarios/tables/attachment.yaml, summary: "附件数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }

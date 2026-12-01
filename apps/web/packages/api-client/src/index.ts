@@ -1,3 +1,6 @@
-// P2 起由 openapi-typescript 从 contracts/generated/openapi/admin.yaml 生成类型，
-// 本文件只保留薄封装（client 工厂、错误映射）。当前导出契约生成的模型类型。
+// 契约生成的模型类型 + 按 operation ID 调用的 fetch transport。
 export * from './generated/model'
+export * from './generated/operations'
+export * from './generated/openapi'
+export { ApiError, createApiClient } from './client'
+export type { ApiClient, ApiOptions } from './client'

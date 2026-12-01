@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import CurrentAccountPage from '../generated/CurrentAccountPage.generated'
+import { defineAsyncComponent } from 'vue'
+
+const CurrentAccountPage = defineAsyncComponent(() => import('../generated/CurrentAccountPage.generated'))
 import { useAccountActions } from '../shared/useAccountActions'
 
 const data = {

@@ -19,19 +19,19 @@ type invariantCase struct {
 }
 
 var invariantAssertions = map[string][]invariantCase{
-	"feature.flows.account.nickname_length": {
+	"feature.flows.rules.account.nickname_length": {
 		{env: rulesdsl.Env{"nickname": "Alice"}, want: true},
 		{env: rulesdsl.Env{"nickname": ""}, want: false},
 	},
-	"feature.flows.dictionary.name_length": {
+	"feature.flows.rules.dictionary.name_length": {
 		{env: rulesdsl.Env{"name": "x"}, want: true},
 		{env: rulesdsl.Env{"name": ""}, want: false},
 	},
-	"feature.flows.account.deleted_status_consistent": {
+	"feature.flows.rules.account.deleted_status_consistent": {
 		{env: rulesdsl.Env{"status": "deleted", "deleted_at": "2026-01-01"}, want: true},
 		{env: rulesdsl.Env{"status": "deleted", "deleted_at": nil}, want: false},
 	},
-	"feature.flows.auth.verification_consumed_consistent": {
+	"feature.flows.rules.auth.verification_consumed_consistent": {
 		{env: rulesdsl.Env{"status": "consumed", "consumed_at": "2026-01-01"}, want: true},
 		{env: rulesdsl.Env{"status": "consumed", "consumed_at": nil}, want: false},
 	},

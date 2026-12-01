@@ -1,6 +1,6 @@
 # ADR 0011：组件配方并入 `_widgets`，契约只保留硬约束
 
-- 状态：已采纳；2026-11-30 二次修订：移除 `groups`/`recipes` 包装层，一级分组直接承载 widget 条目；页面类型移入 `_pages.yaml`；2026-12-01 三次修订：`_pages.yaml` 的页面类型升级为槽位级组件约束
+- 状态：已采纳；2026-12-01 五次修订：`_pages.yaml` 拆为 presentations/layouts，widget 注册表新增 props/triggers，详见 ADR 0013；2026-11-30 二次修订：移除 `groups`/`recipes` 包装层，一级分组直接承载 widget 条目；页面类型移入 `_pages.yaml`；2026-12-01 三次修订：`_pages.yaml` 的页面类型升级为槽位级组件约束；2026-12-01 四次修订：页面引用的 widget 必须已注册且可页面放置，未注册重新成为契约错误
 > 状态说明：本 ADR 第 2 条中的 `commons` 已由 ADR 0012 移除；字段控件/展示现在位于 `_widgets.yaml` 的 `input`/`display` 分组。页面类型不再只是标签：`_pages.yaml` 现在声明有序槽位、槽位级 widget 白名单、必填/禁用 widget 与页面级总数上限。
 - 日期：2026-11-30
 - 关联：`contracts/_meta/_widgets.yaml`、`contracts/_meta/_styles.yaml`、`contracts/_meta/feature.pages.yaml`、`docs/adr/0006-style-contract.md`、`docs/adr/0009-recipe-namespaces.md`
@@ -39,6 +39,7 @@
 - `_widgets.yaml` 仍是单一文件、单一真相源；`_styles.yaml` 回到“全局样式词汇”职责。
 - 页面类型与页面布局槽位不再和 widget 注册表混在一起，`_pages.yaml` 成为页面层的唯一注册表。
 - 未注册 widget、错误 props、事件名拼写不再由契约层报错，分别由生成阶段/组件类型/实现层处理。
+  > 后续修订（2026-12-01）：未注册或不可页面放置的 widget 重新成为契约错误；`props` 形状与事件名仍是软区，待组件契约补齐后再收紧。
 
 ## 验证
 

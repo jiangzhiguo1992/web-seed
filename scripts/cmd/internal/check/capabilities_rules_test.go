@@ -404,7 +404,7 @@ func TestCheckRuleDoc(t *testing.T) {
 	schema := copyMeta(t, root, "feature.flows")
 	serviceIDs := map[string]bool{"cap.services.x.create": true}
 	rel := "contracts/features/flows/x.yaml"
-	writeCapFile(t, root, rel, flowRuleDoc(`  - id: feature.flows.x.r1
+	writeCapFile(t, root, rel, flowRuleDoc(`  - id: feature.flows.rules.x.r1
     kind: policy
     layers: [ backend ]
     summary: "x"
@@ -1474,7 +1474,6 @@ topics:
         name: consume
         summary: "x"
         service: cap.services.x.get
-        retry: {max_attempts: 3, backoff: exponential, dead_letter: true}
         concurrency: {key: x_consume, ttl: 1h}
 `
 	writeCapFile(t, root, rel, valid)
@@ -2863,7 +2862,7 @@ components:
     includes: [cap.protocols.http.x]
 `)
 	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
-data:
+sources:
   get:
     capability: cap.services.x.get
   page_only:

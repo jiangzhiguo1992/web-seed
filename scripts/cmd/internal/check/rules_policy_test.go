@@ -54,136 +54,136 @@ type policyExpectation struct {
 // policyExpectations 只列可执行断言所需的最小契约锚点（表列/枚举/do_not），
 // 不复制 _meta/feature.flows.yaml 的 decision 业务语义；语义以规则 YAML 为准。
 var policyExpectations = map[string]policyExpectation{
-	"feature.flows.account.number_unique": {
+	"feature.flows.rules.account.number_unique": {
 		tables: map[string][]string{"data.tables.account": {"number"}},
 	},
-	"feature.flows.account.self_only": {
+	"feature.flows.rules.account.self_only": {
 		tables: map[string][]string{"data.tables.account": {"user_id"}},
 	},
-	"feature.flows.account.deleted_cannot_modify": {
+	"feature.flows.rules.account.deleted_cannot_modify": {
 		tables: map[string][]string{"data.tables.account": {"deleted_at"}},
 	},
-	"feature.flows.account.delete_revokes_auth": {
+	"feature.flows.rules.account.delete_revokes_auth": {
 		tables: map[string][]string{
 			"data.tables.verification_body": {"status"},
 		},
 	},
-	"feature.flows.account.activate_requires_pending_or_suspended": {
+	"feature.flows.rules.account.activate_requires_pending_or_suspended": {
 		tables: map[string][]string{"data.tables.account": {"status"}},
 		enums:  map[string][]string{"data.enums.account_status": {"pending", "suspended"}},
 	},
-	"feature.flows.account.suspend_requires_active": {
+	"feature.flows.rules.account.suspend_requires_active": {
 		tables: map[string][]string{"data.tables.account": {"status"}},
 		enums:  map[string][]string{"data.enums.account_status": {"active"}},
 	},
-	"feature.flows.auth.verification_one_time": {
+	"feature.flows.rules.auth.verification_one_time": {
 		tables: map[string][]string{"data.tables.verification_body": {"consumed_at", "status"}},
 	},
-	"feature.flows.auth.verification_expiry": {
+	"feature.flows.rules.auth.verification_expiry": {
 		tables: map[string][]string{"data.tables.verification_body": {"expire_at"}},
 	},
-	"feature.flows.auth.verification_attempts": {
+	"feature.flows.rules.auth.verification_attempts": {
 		tables: map[string][]string{"data.tables.verification_body": {"attempt_count"}},
 	},
-	"feature.flows.auth.verification_auth_binding": {
+	"feature.flows.rules.auth.verification_auth_binding": {
 		tables: map[string][]string{
 			"data.tables.auth_phone":        {"account_id"},
 			"data.tables.auth_email":        {"account_id"},
 			"data.tables.verification_body": {"account_id"},
 		},
 	},
-	"feature.flows.auth.auth_login_requires_verified": {
+	"feature.flows.rules.auth.auth_login_requires_verified": {
 		tables: map[string][]string{
 			"data.tables.auth_pwd":   {"status"},
 			"data.tables.auth_phone": {"status"},
 			"data.tables.auth_email": {"status"},
 		},
 	},
-	"feature.flows.auth.auth_login_rejects_pending_account": {
+	"feature.flows.rules.auth.auth_login_rejects_pending_account": {
 		tables: map[string][]string{"data.tables.account": {"status"}},
 		enums:  map[string][]string{"data.enums.account_status": {"pending"}},
 	},
-	"feature.flows.auth.auth_login_rejects_suspended_account": {
+	"feature.flows.rules.auth.auth_login_rejects_suspended_account": {
 		tables: map[string][]string{"data.tables.account": {"status"}},
 		enums:  map[string][]string{"data.enums.account_status": {"suspended"}},
 	},
-	"feature.flows.auth.auth_login_rejects_deleted_account": {
+	"feature.flows.rules.auth.auth_login_rejects_deleted_account": {
 		tables: map[string][]string{"data.tables.account": {"status"}},
 		enums:  map[string][]string{"data.enums.account_status": {"deleted"}},
 	},
-	"feature.flows.auth.auth_binding_rejects_suspended_account": {
+	"feature.flows.rules.auth.auth_binding_rejects_suspended_account": {
 		tables: map[string][]string{"data.tables.account": {"status"}},
 		enums:  map[string][]string{"data.enums.account_status": {"suspended"}},
 	},
-	"feature.flows.auth.auth_binding_rejects_deleted_account": {
+	"feature.flows.rules.auth.auth_binding_rejects_deleted_account": {
 		tables: map[string][]string{"data.tables.account": {"status"}},
 		enums:  map[string][]string{"data.enums.account_status": {"deleted"}},
 	},
-	"feature.flows.auth.auth_token_requires_active_account": {
+	"feature.flows.rules.auth.auth_token_requires_active_account": {
 		tables: map[string][]string{
 			"data.tables.account": {"status"},
 		},
 		enums: map[string][]string{"data.enums.account_status": {"active"}},
 	},
-	"feature.flows.auth.refresh_reuse_detection": {
+	"feature.flows.rules.auth.refresh_reuse_detection": {
 		tables: map[string][]string{"data.tables.token": {"account_id", "revoked_at"}},
 	},
-	"feature.flows.auth.verification_purpose_status": {
+	"feature.flows.rules.auth.verification_purpose_status": {
 		tables: map[string][]string{"data.tables.verification_body": {"purpose"}},
 		enums: map[string][]string{
 			"data.enums.verification_purpose": {"login", "reset_password", "unbind_phone", "unbind_email", "delete_account"},
 			"data.enums.auth_status":          {"verified", "disabled"},
 		},
 	},
-	"feature.flows.auth.verification_auth_change": {
+	"feature.flows.rules.auth.verification_auth_change": {
 		tables: map[string][]string{
 			"data.tables.verification_body": {"auth_id"},
 			"data.tables.auth_phone":        {"status"},
 			"data.tables.auth_email":        {"status"},
 		},
 	},
-	"feature.flows.auth.verification_resend": {
+	"feature.flows.rules.auth.verification_resend": {
 		tables: map[string][]string{"data.tables.verification_body": {"status", "auth_id", "purpose"}},
 		enums:  map[string][]string{"data.enums.verification_status": {"pending", "sent"}},
 	},
-	"feature.flows.auth.verification_target_normalization": {
+	"feature.flows.rules.auth.verification_target_normalization": {
 		tables: map[string][]string{
 			"data.tables.auth_phone": {"number"},
 			"data.tables.auth_email": {"username"},
 		},
 	},
-	"feature.flows.auth.verification_no_enumeration": {
+	"feature.flows.rules.auth.verification_no_enumeration": {
 		tables: map[string][]string{"data.tables.verification_body": {"auth_id"}},
 	},
-	"feature.flows.auth.verification_account_active": {
+	"feature.flows.rules.auth.verification_account_active": {
 		tables: map[string][]string{"data.tables.account": {"status"}},
 		enums:  map[string][]string{"data.enums.account_status": {"deleted", "suspended"}},
 	},
-	"feature.flows.auth.verification_register_account": {
+	"feature.flows.rules.auth.verification_register_account": {
 		tables: map[string][]string{"data.tables.verification_body": {"account_id", "purpose"}},
 		enums:  map[string][]string{"data.enums.verification_purpose": {"register"}},
 	},
-	"feature.flows.auth.verification_success_sets_verified": {
+	"feature.flows.rules.auth.verification_success_sets_verified": {
 		tables: map[string][]string{
 			"data.tables.auth_phone": {"status"},
 			"data.tables.auth_email": {"status"},
 		},
 		enums: map[string][]string{"data.enums.auth_status": {"verified"}},
 	},
-	"feature.flows.auth.verification_action_recorded": {
+	"feature.flows.rules.auth.verification_action_recorded": {
 		tables: map[string][]string{"data.tables.verification_action": {"result", "account_id", "verification_id"}},
 		enums: map[string][]string{"data.enums.verification_result": {
 			"success", "mismatch", "expired", "attempts_exceeded", "invalid",
 		}},
 	},
-	"feature.flows.auth.verification_action_append_only": {
+	"feature.flows.rules.auth.verification_action_append_only": {
 		tables: map[string][]string{"data.tables.verification_action": {"id"}},
 		doNot:  []string{"追加日志类表不提供更新或软删"},
 	},
-	"feature.flows.auth.login_lockout": {
+	"feature.flows.rules.auth.login_lockout": {
 		tables: map[string][]string{"data.tables.auth_pwd": {"failed_login_count", "locked_until"}},
 	},
-	"feature.flows.auth.password_strength": {
+	"feature.flows.rules.auth.password_strength": {
 		tables: map[string][]string{"data.tables.auth_pwd": {"password_hash"}},
 	},
 }
@@ -660,23 +660,23 @@ func TestPolicyDecisionTruthTables(t *testing.T) {
 		want  bool
 	}
 	cases := map[string][]evalCase{
-		"feature.flows.account.activate_requires_pending_or_suspended": {
+		"feature.flows.rules.account.activate_requires_pending_or_suspended": {
 			{0, rulesdsl.Env{"target_account": map[string]any{"status": "pending"}}, false},
 			{0, rulesdsl.Env{"target_account": map[string]any{"status": "active"}}, true},
 		},
-		"feature.flows.account.suspend_requires_active": {
+		"feature.flows.rules.account.suspend_requires_active": {
 			{0, rulesdsl.Env{"target_account": map[string]any{"status": "active"}}, false},
 			{0, rulesdsl.Env{"target_account": map[string]any{"status": "suspended"}}, true},
 		},
-		"feature.flows.auth.password_strength": {
+		"feature.flows.rules.auth.password_strength": {
 			{0, rulesdsl.Env{"password": "short", "auth_policy": map[string]any{"password": map[string]any{"min_length": 12}}}, true},
 			{0, rulesdsl.Env{"password": "long-enough-password", "auth_policy": map[string]any{"password": map[string]any{"min_length": 12}}}, false},
 		},
-		"feature.flows.auth.verification_purpose_status": {
+		"feature.flows.rules.auth.verification_purpose_status": {
 			{0, rulesdsl.Env{"verification": map[string]any{"purpose": "login"}, "auth": map[string]any{"status": "pending"}}, true},
 			{0, rulesdsl.Env{"verification": map[string]any{"purpose": "bind_phone"}, "auth": map[string]any{"status": "pending"}}, false},
 		},
-		"feature.flows.auth.verification_one_time": {
+		"feature.flows.rules.auth.verification_one_time": {
 			{0, rulesdsl.Env{"verification": map[string]any{"status": "pending", "consumed_at": nil}}, false},
 			{0, rulesdsl.Env{"verification": map[string]any{"status": "consumed", "consumed_at": "2026-01-01"}}, true},
 		},
@@ -808,65 +808,65 @@ func TestPolicyDecisionTruthTablesAll(t *testing.T) {
 		want  bool
 	}
 	cases := []tc{
-		{"feature.flows.account.number_unique", "request.number", "ACC-9999", false},
-		{"feature.flows.account.self_only", "current_user.id", "u2", false},
-		{"feature.flows.account.deleted_cannot_modify", "", nil, false},
-		{"feature.flows.account.delete_revokes_auth", "", nil, true},
-		{"feature.flows.account.activate_requires_pending_or_suspended", "target_account.status", "pending", false},
-		{"feature.flows.account.suspend_requires_active", "", nil, false},
-		{"feature.flows.auth.verification_one_time", "", nil, false},
-		{"feature.flows.auth.verification_expiry", "", nil, false},
-		{"feature.flows.auth.verification_attempts", "", nil, false},
-		{"feature.flows.auth.verification_auth_binding", "", nil, false},
-		{"feature.flows.auth.auth_login_requires_verified", "", nil, false},
-		{"feature.flows.auth.auth_login_rejects_pending_account", "", nil, false},
-		{"feature.flows.auth.auth_login_rejects_suspended_account", "", nil, false},
-		{"feature.flows.auth.auth_login_rejects_deleted_account", "", nil, false},
-		{"feature.flows.auth.auth_binding_rejects_suspended_account", "", nil, false},
-		{"feature.flows.auth.auth_binding_rejects_deleted_account", "", nil, false},
-		{"feature.flows.auth.auth_token_requires_active_account", "", nil, false},
-		{"feature.flows.auth.refresh_reuse_detection", "", nil, false},
-		{"feature.flows.auth.verification_purpose_status", "", nil, false},
-		{"feature.flows.auth.verification_auth_change", "", nil, false},
-		{"feature.flows.auth.verification_resend", "", nil, false},
-		{"feature.flows.auth.verification_target_normalization", "", nil, false},
-		{"feature.flows.auth.verification_no_enumeration", "", nil, false},
-		{"feature.flows.auth.verification_account_active", "", nil, false},
-		{"feature.flows.auth.verification_register_account", "", nil, false},
-		{"feature.flows.auth.verification_success_sets_verified", "", nil, false},
-		{"feature.flows.auth.verification_action_recorded", "", nil, false},
-		{"feature.flows.auth.verification_action_append_only", "", nil, false},
-		{"feature.flows.auth.login_lockout", "", nil, false},
-		{"feature.flows.auth.password_strength", "", nil, false},
-		{"feature.flows.account.number_unique", "", nil, true},
-		{"feature.flows.account.self_only", "", nil, true},
-		{"feature.flows.account.deleted_cannot_modify", "target_account.deleted_at", "2026-01-01", true},
-		{"feature.flows.account.activate_requires_pending_or_suspended", "", nil, true},
-		{"feature.flows.account.suspend_requires_active", "target_account.status", "suspended", true},
-		{"feature.flows.auth.verification_one_time", "verification.consumed_at", "2026-01-01", true},
-		{"feature.flows.auth.verification_expiry", "verification.expire_at", "2025-01-01", true},
-		{"feature.flows.auth.verification_attempts", "verification.attempt_count", 5, true},
-		{"feature.flows.auth.verification_auth_binding", "auth.account_id", "a2", true},
-		{"feature.flows.auth.auth_login_requires_verified", "auth_pwd.status", "pending", true},
-		{"feature.flows.auth.auth_login_rejects_pending_account", "target_account.status", "pending", true},
-		{"feature.flows.auth.auth_login_rejects_suspended_account", "target_account.status", "suspended", true},
-		{"feature.flows.auth.auth_login_rejects_deleted_account", "target_account.status", "deleted", true},
-		{"feature.flows.auth.auth_binding_rejects_suspended_account", "target_account.status", "suspended", true},
-		{"feature.flows.auth.auth_binding_rejects_deleted_account", "target_account.status", "deleted", true},
-		{"feature.flows.auth.auth_token_requires_active_account", "target_account.status", "pending", true},
-		{"feature.flows.auth.refresh_reuse_detection", "old_token.revoked_at", "2026-01-01", true},
-		{"feature.flows.auth.verification_purpose_status", "auth.status", "pending", true},
-		{"feature.flows.auth.verification_auth_change", "auth.changed", true, true},
-		{"feature.flows.auth.verification_resend", "verification.pending_exists", true, true},
-		{"feature.flows.auth.verification_target_normalization", "phone.is_e164", false, true},
-		{"feature.flows.auth.verification_no_enumeration", "target.missing", true, true},
-		{"feature.flows.auth.verification_account_active", "target_account.missing", true, true},
-		{"feature.flows.auth.verification_register_account", "verification", map[string]any{"purpose": "register", "account_id": nil}, true},
-		{"feature.flows.auth.verification_success_sets_verified", "verification.purpose", "register", true},
-		{"feature.flows.auth.verification_action_recorded", "verification.result", "success", true},
-		{"feature.flows.auth.verification_action_append_only", "verification_action.exists", true, true},
-		{"feature.flows.auth.login_lockout", "auth_pwd.failed_login_count", 5, true},
-		{"feature.flows.auth.password_strength", "password", "short", true},
+		{"feature.flows.rules.account.number_unique", "request.number", "ACC-9999", false},
+		{"feature.flows.rules.account.self_only", "current_user.id", "u2", false},
+		{"feature.flows.rules.account.deleted_cannot_modify", "", nil, false},
+		{"feature.flows.rules.account.delete_revokes_auth", "", nil, true},
+		{"feature.flows.rules.account.activate_requires_pending_or_suspended", "target_account.status", "pending", false},
+		{"feature.flows.rules.account.suspend_requires_active", "", nil, false},
+		{"feature.flows.rules.auth.verification_one_time", "", nil, false},
+		{"feature.flows.rules.auth.verification_expiry", "", nil, false},
+		{"feature.flows.rules.auth.verification_attempts", "", nil, false},
+		{"feature.flows.rules.auth.verification_auth_binding", "", nil, false},
+		{"feature.flows.rules.auth.auth_login_requires_verified", "", nil, false},
+		{"feature.flows.rules.auth.auth_login_rejects_pending_account", "", nil, false},
+		{"feature.flows.rules.auth.auth_login_rejects_suspended_account", "", nil, false},
+		{"feature.flows.rules.auth.auth_login_rejects_deleted_account", "", nil, false},
+		{"feature.flows.rules.auth.auth_binding_rejects_suspended_account", "", nil, false},
+		{"feature.flows.rules.auth.auth_binding_rejects_deleted_account", "", nil, false},
+		{"feature.flows.rules.auth.auth_token_requires_active_account", "", nil, false},
+		{"feature.flows.rules.auth.refresh_reuse_detection", "", nil, false},
+		{"feature.flows.rules.auth.verification_purpose_status", "", nil, false},
+		{"feature.flows.rules.auth.verification_auth_change", "", nil, false},
+		{"feature.flows.rules.auth.verification_resend", "", nil, false},
+		{"feature.flows.rules.auth.verification_target_normalization", "", nil, false},
+		{"feature.flows.rules.auth.verification_no_enumeration", "", nil, false},
+		{"feature.flows.rules.auth.verification_account_active", "", nil, false},
+		{"feature.flows.rules.auth.verification_register_account", "", nil, false},
+		{"feature.flows.rules.auth.verification_success_sets_verified", "", nil, false},
+		{"feature.flows.rules.auth.verification_action_recorded", "", nil, false},
+		{"feature.flows.rules.auth.verification_action_append_only", "", nil, false},
+		{"feature.flows.rules.auth.login_lockout", "", nil, false},
+		{"feature.flows.rules.auth.password_strength", "", nil, false},
+		{"feature.flows.rules.account.number_unique", "", nil, true},
+		{"feature.flows.rules.account.self_only", "", nil, true},
+		{"feature.flows.rules.account.deleted_cannot_modify", "target_account.deleted_at", "2026-01-01", true},
+		{"feature.flows.rules.account.activate_requires_pending_or_suspended", "", nil, true},
+		{"feature.flows.rules.account.suspend_requires_active", "target_account.status", "suspended", true},
+		{"feature.flows.rules.auth.verification_one_time", "verification.consumed_at", "2026-01-01", true},
+		{"feature.flows.rules.auth.verification_expiry", "verification.expire_at", "2025-01-01", true},
+		{"feature.flows.rules.auth.verification_attempts", "verification.attempt_count", 5, true},
+		{"feature.flows.rules.auth.verification_auth_binding", "auth.account_id", "a2", true},
+		{"feature.flows.rules.auth.auth_login_requires_verified", "auth_pwd.status", "pending", true},
+		{"feature.flows.rules.auth.auth_login_rejects_pending_account", "target_account.status", "pending", true},
+		{"feature.flows.rules.auth.auth_login_rejects_suspended_account", "target_account.status", "suspended", true},
+		{"feature.flows.rules.auth.auth_login_rejects_deleted_account", "target_account.status", "deleted", true},
+		{"feature.flows.rules.auth.auth_binding_rejects_suspended_account", "target_account.status", "suspended", true},
+		{"feature.flows.rules.auth.auth_binding_rejects_deleted_account", "target_account.status", "deleted", true},
+		{"feature.flows.rules.auth.auth_token_requires_active_account", "target_account.status", "pending", true},
+		{"feature.flows.rules.auth.refresh_reuse_detection", "old_token.revoked_at", "2026-01-01", true},
+		{"feature.flows.rules.auth.verification_purpose_status", "auth.status", "pending", true},
+		{"feature.flows.rules.auth.verification_auth_change", "auth.changed", true, true},
+		{"feature.flows.rules.auth.verification_resend", "verification.pending_exists", true, true},
+		{"feature.flows.rules.auth.verification_target_normalization", "phone.is_e164", false, true},
+		{"feature.flows.rules.auth.verification_no_enumeration", "target.missing", true, true},
+		{"feature.flows.rules.auth.verification_account_active", "target_account.missing", true, true},
+		{"feature.flows.rules.auth.verification_register_account", "verification", map[string]any{"purpose": "register", "account_id": nil}, true},
+		{"feature.flows.rules.auth.verification_success_sets_verified", "verification.purpose", "register", true},
+		{"feature.flows.rules.auth.verification_action_recorded", "verification.result", "success", true},
+		{"feature.flows.rules.auth.verification_action_append_only", "verification_action.exists", true, true},
+		{"feature.flows.rules.auth.login_lockout", "auth_pwd.failed_login_count", 5, true},
+		{"feature.flows.rules.auth.password_strength", "password", "short", true},
 	}
 	for _, tc := range cases {
 		tc := tc

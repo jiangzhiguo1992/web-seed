@@ -46,7 +46,7 @@ rules:
 	write("contracts/features/pages/x.yaml", `id: feature.pages.x
 actions:
   submit:
-    flow: feature.flows.x.create
+    kind: feature.flows.x.create
     calls:
       - capability: cap.services.x.create
         operation: cap.protocols.http.x.create

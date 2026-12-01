@@ -1,4 +1,4 @@
-// gen_pages 为已有本地入口的页面生成 render function；页面结构只来自 feature.pages 契约。
+// gen_pages 为每个 feature.pages 生成 render function；页面结构只来自 feature.pages 契约。
 package main
 
 import (
@@ -16,11 +16,15 @@ import (
 )
 
 type pageFile struct {
-	Page   string                `yaml:"page"`
-	Route  *string               `yaml:"route"`
-	UI     pageUI                `yaml:"ui"`
-	Layout []pageLayer           `yaml:"layout"`
-	Action map[string]pageAction `yaml:"actions"`
+	ID           string                      `yaml:"id"`
+	Page         string                      `yaml:"page"`
+	Presentation string                      `yaml:"presentation"`
+	Route        *string                     `yaml:"route"`
+	Layout       string                      `yaml:"layout"`
+	Style        map[string]string           `yaml:"style"`
+	UI           pageUI                      `yaml:"ui"`
+	Action       map[string]pageAction       `yaml:"actions"`
+	Regions      map[string][]pageRegionItem `yaml:"regions"`
 }
 
 type pageUI struct {
@@ -38,32 +42,62 @@ type pageWidget struct {
 	Variant  string            `yaml:"variant"`
 	Variants map[string]string `yaml:"variants"`
 	Props    map[string]any    `yaml:"props"`
-	Events   map[string]string `yaml:"events"`
+	Style    map[string]string `yaml:"style"`
+	Triggers []pageTrigger     `yaml:"triggers"`
 	States   []string          `yaml:"states"`
-	Fields   []string          `yaml:"fields"`
+}
+
+type pageTrigger struct {
+	On     string `yaml:"on"`
+	Action string `yaml:"action"`
 }
 
 type pageField struct {
-	Name      string `yaml:"name"`
-	Render    string `yaml:"render"`
-	Widget    string `yaml:"widget"`
-	Label     string `yaml:"label"`
-	Enum      string `yaml:"enum"`
-	Required  bool   `yaml:"required"`
-	Optional  bool   `yaml:"optional"`
-	MaxLength int    `yaml:"maxLength"`
+	Name         string `yaml:"name"`
+	Render       string `yaml:"render"`
+	Widget       string `yaml:"widget"`
+	Label        string `yaml:"label"`
+	Enum         string `yaml:"enum"`
+	Required     bool   `yaml:"required"`
+	Optional     bool   `yaml:"optional"`
+	MinLength    int    `yaml:"minLength"`
+	MaxLength    int    `yaml:"maxLength"`
+	Autocomplete string `yaml:"autocomplete"`
+	Secret       bool   `yaml:"secret"`
 }
 
 type pageState struct {
-	When   string `yaml:"when"`
-	Note   string `yaml:"note"`
-	Show   string `yaml:"show"`
-	Action string `yaml:"action"`
-	Retry  bool   `yaml:"retry"`
+	Note string `yaml:"note"`
 }
 
 type pageAction struct {
-	Label string `yaml:"label"`
+	Label      string       `yaml:"label"`
+	Confirm    bool         `yaml:"confirm"`
+	Danger     bool         `yaml:"danger"`
+	Pending    string       `yaml:"pending"`
+	Permission string       `yaml:"permission"`
+	Effects    []pageEffect `yaml:"effects"`
+	OnError    []pageError  `yaml:"on_error"`
+	Calls      []pageCall   `yaml:"calls"`
+}
+
+type pageCall struct {
+	Capability string         `yaml:"capability" json:"capability"`
+	Operation  string         `yaml:"operation" json:"operation"`
+	Params     map[string]any `yaml:"params" json:"params"`
+}
+
+type pageError struct {
+	Error string `yaml:"error" json:"error"`
+	UI    string `yaml:"ui" json:"ui"`
+}
+
+type pageEffect struct {
+	Effect         string   `yaml:"effect" json:"effect"`
+	Route          string   `yaml:"route" json:"route,omitempty"`
+	Page           string   `yaml:"page" json:"page,omitempty"`
+	Sources        []string `yaml:"sources" json:"sources,omitempty"`
+	RefreshOnClose []string `yaml:"refresh_on_close" json:"refreshOnClose,omitempty"`
 }
 
 type pageFilter struct {
@@ -76,18 +110,6 @@ type pageFilter struct {
 type pageEmptyCopy struct {
 	Title       string `yaml:"title"`
 	Description string `yaml:"description"`
-	ActionLabel string `yaml:"action_label"`
-}
-
-type pageLayer struct {
-	ID      string                      `yaml:"id"`
-	On      *pageLayerOn                `yaml:"on"`
-	Regions map[string][]pageRegionItem `yaml:"regions"`
-}
-
-type pageLayerOn struct {
-	State  string `yaml:"state"`
-	Action string `yaml:"action"`
 }
 
 type pageRegionItem struct {
@@ -113,6 +135,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "gen_pages:", err)
 		os.Exit(1)
 	}
+	files = append(files, renderPageRegistry(files))
 	for _, file := range files {
 		path := filepath.Join(*root, file.Path)
 		if *check {

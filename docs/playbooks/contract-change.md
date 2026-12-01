@@ -92,7 +92,7 @@ make contract-impact id=<被修改的 ID>
 make contract-new type=data.tables name=note module=notes summary="备注表"
 make contract-new type=data.tables name=account_balance module=account summary="账户余额" column_type=decimal
 make contract-new type=data.enums name=note_status module=notes
-make contract-new type=feature.pages name=note_list summary="备注列表页" page_type=list
+make contract-new type=feature.pages name=note_list summary="备注列表页" layout=list
 ```
 
 `column_type` 可选；指定后第一列使用该类型族（生成 `_types.basics.<name>`），并自动带出该族的 required/default 扩展字段（例如 `decimal` 带 `precision` / `scale`）。
