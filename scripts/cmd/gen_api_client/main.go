@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"os"
 	"path/filepath"
 	"sort"
@@ -25,7 +26,6 @@ type protocolDoc struct {
 }
 
 type operation struct {
-	ID      string  `yaml:"id"`
 	Name    string  `yaml:"name"`
 	Request request `yaml:"request"`
 }
@@ -114,7 +114,7 @@ func build(root string) ([]byte, error) {
 		}
 		for path, methods := range doc.Paths {
 			for method, op := range methods {
-				if op.ID == "" || !isMethod(method) {
+				if op.Name == "" || !isMethod(method) {
 					continue
 				}
 				pathParams := paramNames(op.Request.Path)
@@ -123,8 +123,9 @@ func build(root string) ([]byte, error) {
 				if op.Request.Body != nil {
 					bodyKey = lastSegment(op.Request.Body.To)
 				}
-				specs[op.ID] = operationSpec{
-					ID:          op.ID,
+				fullID := contractid.HTTPOperationID(doc.ID, op.Name)
+				specs[fullID] = operationSpec{
+					ID:          fullID,
 					Method:      method,
 					Path:        base + "/" + strings.Trim(path, "/"),
 					PathParams:  pathParams,

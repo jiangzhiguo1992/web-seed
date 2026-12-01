@@ -404,7 +404,7 @@ func TestCheckRuleDoc(t *testing.T) {
 	schema := copyMeta(t, root, "feature.flows")
 	serviceIDs := map[string]bool{"cap.services.x.create": true}
 	rel := "contracts/features/flows/x.yaml"
-	writeCapFile(t, root, rel, flowRuleDoc(`  - id: feature.flows.rules.x.r1
+	writeCapFile(t, root, rel, flowRuleDoc(`  - name: r1
     kind: policy
     layers: [ backend ]
     summary: "x"
@@ -425,7 +425,7 @@ func TestCheckRuleDoc(t *testing.T) {
 		t.Fatalf("valid rule reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, flowRuleDoc(`  - id: feature.flows.x.r2
+	writeCapFile(t, root, rel, flowRuleDoc(`  - name: r2
     kind: constraint
     layers: [ backend ]
     summary: "x"
@@ -441,7 +441,7 @@ func TestCheckRuleDoc(t *testing.T) {
 		t.Fatalf("constraint without field/op/value not reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, flowRuleDoc(`  - id: feature.flows.x.r3
+	writeCapFile(t, root, rel, flowRuleDoc(`  - name: r3
     kind: policy
     layers: [ backend ]
     summary: "x"
@@ -988,7 +988,7 @@ mount: { api_version: v1, path: /, audience: [admin] }
 paths:
   /x:
     get:
-      id: cap.protocols.http.x.get
+      id: get
       name: getX
       service: cap.services.x.get
       summary: "x"
@@ -1418,8 +1418,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - id: cap.events.x.created
-    name: x.created
+  - name: created
     summary: "x"
     version: 1
     idempotent: false
@@ -1458,8 +1457,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - id: cap.events.x.created
-    name: x.created
+  - name: created
     summary: "x"
     version: 1
     idempotent: false
@@ -1470,8 +1468,7 @@ topics:
           - { name: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
       emitted_by: [cap.services.x.emit]
     subscribe:
-      - id: cap.events.x.consume
-        name: consume
+      - name: consume
         summary: "x"
         service: cap.services.x.get
         concurrency: {key: x_consume, ttl: 1h}
@@ -1528,8 +1525,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - id: cap.events.x.created
-    name: x.created
+  - name: created
     summary: "x"
     version: 1
     idempotent: false
@@ -1541,12 +1537,10 @@ topics:
           - { name: extra, schema: { type: _types.basics.string }, description: "payload 可多出未被消费的字段" }
       emitted_by: [ cap.services.x.emit ]
     subscribe:
-      - id: cap.events.x.consume
-        name: consume
+      - name: consume
         summary: "x"
         service: cap.services.x.get
-      - id: cap.events.x.consume_second
-        name: consume_second
+      - name: consume_second
         summary: "x"
         service: cap.services.x.get2
 `
@@ -1594,8 +1588,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - id: cap.events.x.changed
-    name: x.changed
+  - name: changed
     summary: "x"
     version: 1
     idempotent: false
@@ -1603,8 +1596,7 @@ topics:
       payload: { type: data.entities.account }
       emitted_by: [ cap.services.x.emit ]
     subscribe:
-      - id: cap.events.x.consume
-        name: consume
+      - name: consume
         summary: "x"
         service: cap.services.x.get
 `)
@@ -1634,8 +1626,7 @@ schema_version: 1
 stability: draft
 do_not: []
 dispatches:
-  - id: cap.events.x.send
-    name: send
+  - name: send
     summary: "x"
     payload:
       kind: _types.schemas.object
@@ -1726,8 +1717,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - id: cap.events.x.created
-    name: x.created
+  - name: created
     summary: "x"
     version: 1
     idempotent: false
@@ -1764,8 +1754,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - id: cap.events.x.created
-    name: x.created
+  - name: created
     summary: "x"
     version: 1
     idempotent: false
@@ -1773,8 +1762,7 @@ topics:
       payload: { type: _types.basics.integer }
       emitted_by: [cap.services.x.get]
 crons:
-  - id: cap.events.x.created
-    name: created
+  - name: created
     summary: "x"
     service: cap.services.x.get
     schedule: "0 3 * * *"
@@ -1793,8 +1781,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - id: cap.events.x.created
-    name: x.created
+  - name: created
     summary: "x"
     version: 1
     idempotent: false
@@ -1820,8 +1807,7 @@ schema_version: 1
 stability: draft
 do_not: []
 crons:
-  - id: cap.events.x.cleanup
-    name: cleanup
+  - name: cleanup
     summary: "x"
     service: cap.services.x.get
     schedule: "*/15 0-6 1,15 * 1-5"
@@ -2882,7 +2868,7 @@ paths:
     get:
       name: getOk
       summary: "x"
-      id: cap.protocols.http.x.ok
+      id: ok
       service: cap.services.x.get
       used_by: [feature.pages.x]
       request: {}
@@ -2893,7 +2879,7 @@ paths:
     get:
       name: getOpen
       summary: "x"
-      id: cap.protocols.http.x.open
+      id: open
       service: cap.services.x.open
       request: {}
       response:
@@ -2903,7 +2889,7 @@ paths:
     get:
       name: getOrphan
       summary: "x"
-      id: cap.protocols.http.x.orphan
+      id: orphan
       service: cap.services.x.orphan
       request: {}
       response:
@@ -2913,7 +2899,7 @@ paths:
     get:
       name: getMissing
       summary: "x"
-      id: cap.protocols.http.x.missing
+      id: missing
       service: cap.services.x.get
       request: {}
       response:
@@ -2963,7 +2949,7 @@ mount: { api_version: v1, path: /, audience: [admin] }
 paths:
   /x:
     get:
-      id: cap.protocols.http.x.get
+      id: get
       name: getX
       service: cap.services.x.get
       summary: "x"
@@ -3059,7 +3045,7 @@ mount: { api_version: v1, path: /, audience: [admin] }
 paths:
   /x:
     post:
-      id: cap.protocols.http.x.create
+      id: create
       name: createX
       service: cap.services.x.create
       summary: "x"
@@ -3105,7 +3091,7 @@ mount: { api_version: v1, path: /, audience: [admin] }
 paths:
   /x:
     post:
-      id: cap.protocols.http.x.create
+      id: create
       name: createX
       service: cap.services.x.create
       summary: "x"
@@ -3151,7 +3137,7 @@ mount: { api_version: v1, path: /, audience: [admin] }
 paths:
   /x:
     post:
-      id: cap.protocols.http.x.post
+      id: post
       name: postX
       service: cap.services.x.post
       summary: "x"
@@ -3190,7 +3176,7 @@ mount: { api_version: v1, path: /, audience: [admin] }
 paths:
   /x:
     get:
-      id: cap.protocols.http.x.get
+      id: get
       name: getX
       service: cap.services.x.get
       summary: "x"
@@ -3228,7 +3214,7 @@ mount: { api_version: v1, path: /, audience: [admin] }
 paths:
   /x:
     post:
-      id: cap.protocols.http.x.create
+      id: create
       name: createX
       service: cap.services.x.create
       summary: "x"
@@ -3271,7 +3257,7 @@ mount: { api_version: v1, path: /x, audience: [admin] }
 paths:
   /a:
     get:
-      id: cap.protocols.http.x.a
+      id: a
       name: getA
       summary: "a"
       service: cap.services.x.get
@@ -3281,7 +3267,7 @@ paths:
       used_by: [feature.pages.x]
   /b:
     get:
-      id: cap.protocols.http.x.b
+      id: b
       name: getB
       summary: "b"
       service: cap.services.x.get
@@ -3534,7 +3520,7 @@ mount: { api_version: v1, path: /x, audience: [admin] }
 paths:
   /items:
     get:
-      id: cap.protocols.http.x.get
+      id: get
       name: getX
       summary: "x"
       service: cap.services.x.get
@@ -3575,7 +3561,7 @@ mount: { api_version: v1, path: /, audience: [admin] }
 paths:
   /x:
     post:
-      id: cap.protocols.http.x.create
+      id: create
       name: createX
       service: cap.services.x.create
       summary: "x"

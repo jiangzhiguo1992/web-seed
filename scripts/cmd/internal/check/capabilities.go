@@ -2,6 +2,7 @@
 package check
 
 import (
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"path/filepath"
 	"strings"
 )
@@ -421,6 +422,7 @@ func (c *Checker) checkCapabilities() {
 		if err != nil {
 			continue
 		}
+		contractid.NormalizeFlowRules(doc, strings.TrimSuffix(filepath.Base(file), ".yaml"))
 		for _, raw := range asList(doc["rules"]) {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
@@ -453,6 +455,7 @@ func (c *Checker) checkCapabilities() {
 		if err != nil {
 			continue
 		}
+		contractid.NormalizeEventDoc(doc)
 		for _, raw := range asList(doc["topics"]) {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)

@@ -16,7 +16,7 @@ do_not: []
 scope: api
 steps: [ ]
 rules:
-  - id: feature.flows.x.p1
+  - name: p1
     kind: policy
     summary: "p"
     errors: [ platform.errors.COMMON_FORBIDDEN ]
@@ -116,7 +116,7 @@ scope: api
 steps: [ ]
 ` + targets + `
 rules:
-  - id: feature.flows.x.p1
+  - name: p1
     kind: policy
     summary: "p"
     errors: [ platform.errors.COMMON_INTERNAL ]

@@ -17,8 +17,7 @@ mount:
 paths:
   /admin:
     get:
-      id: cap.protocols.http.dictionary.list
-      name: listDictionaries
+      name: list
       summary: "列出顶级字典"
       service: cap.services.dictionary.list_roots
       request:
@@ -38,8 +37,7 @@ paths:
             type: cap.services.dictionary.schemas.DictionaryPage
 
     post:
-      id: cap.protocols.http.dictionary.create
-      name: createDictionary
+      name: create
       summary: "创建字典"
       service: cap.services.dictionary.create
       request:
@@ -72,8 +70,7 @@ paths:
 
   /admin/import:
     post:
-      id: cap.protocols.http.dictionary.import
-      name: importDictionaries
+      name: import
       summary: "批量导入字典"
       service: cap.services.dictionary.import
       request:
@@ -106,8 +103,7 @@ paths:
 
   /admin/code/{code}:
     get:
-      id: cap.protocols.http.dictionary.get_by_code
-      name: getDictionaryByCode
+      name: get_by_code
       summary: "按编码获取字典"
       service: cap.services.dictionary.get
       request:
@@ -131,8 +127,7 @@ paths:
 
   /admin/{id}:
     get:
-      id: cap.protocols.http.dictionary.get
-      name: getDictionary
+      name: get
       summary: "获取字典"
       service: cap.services.dictionary.get_by_id
       request:
@@ -155,8 +150,7 @@ paths:
             - platform.errors.DICTIONARY_NOT_FOUND
 
     patch:
-      id: cap.protocols.http.dictionary.update
-      name: updateDictionary
+      name: update
       summary: "更新字典"
       service: cap.services.dictionary.update
       request:
@@ -188,8 +182,7 @@ paths:
             - platform.errors.DICTIONARY_INVALID
 
     delete:
-      id: cap.protocols.http.dictionary.delete
-      name: deleteDictionary
+      name: delete
       summary: "删除字典（软删）"
       service: cap.services.dictionary.delete
       request:
@@ -212,8 +205,7 @@ paths:
 
   /admin/{id}/children:
     get:
-      id: cap.protocols.http.dictionary.children
-      name: listDictionaryChildren
+      name: children
       summary: "列出字典子节点"
       service: cap.services.dictionary.list_children
       request:
@@ -236,8 +228,7 @@ paths:
 
   /admin/{id}/status:
     post:
-      id: cap.protocols.http.dictionary.set_status
-      name: setDictionaryStatus
+      name: set_status
       summary: "启用或停用字典"
       service: cap.services.dictionary.set_status
       request:
@@ -270,8 +261,7 @@ paths:
 
   /admin/{id}/move:
     post:
-      id: cap.protocols.http.dictionary.move
-      name: moveDictionary
+      name: move
       summary: "移动字典节点"
       service: cap.services.dictionary.move
       request:

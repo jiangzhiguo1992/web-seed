@@ -586,7 +586,7 @@ func TestRenderHTTP(t *testing.T) {
 	paths, _ := doc["paths"].(map[string]any)
 	path, _ := paths["/invoice"].(map[string]any)
 	op, _ := path["get"].(map[string]any)
-	if op["name"] != "getInvoice" || op["id"] != "cap.protocols.http.invoice.get" || op["service"] != "cap.services.invoice.get" {
+	if op["name"] != "get" || op["service"] != "cap.services.invoice.get" {
 		t.Fatalf("operation = %#v", op)
 	}
 	usedBy, _ := op["used_by"].([]any)
@@ -594,7 +594,7 @@ func TestRenderHTTP(t *testing.T) {
 		t.Fatalf("used_by = %#v", op["used_by"])
 	}
 	opText := string(b)[strings.Index(string(b), "get:"):]
-	order := []string{"id:", "name:", "summary:", "service:", "request:", "response:", "used_by:"}
+	order := []string{"name:", "summary:", "service:", "request:", "response:", "used_by:"}
 	for i := 1; i < len(order); i++ {
 		prev := strings.Index(opText, order[i-1])
 		next := strings.Index(opText, order[i])
@@ -622,7 +622,7 @@ func TestRenderEvents(t *testing.T) {
 		t.Fatalf("topics = %#v", topics)
 	}
 	topic, _ := topics[0].(map[string]any)
-	if topic["id"] != "cap.events.invoice.created" || topic["name"] != "invoice.created" {
+	if topic["name"] != "created" {
 		t.Fatalf("topic = %#v", topic)
 	}
 }

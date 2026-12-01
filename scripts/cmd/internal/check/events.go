@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
 func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceMeta, serviceIDs map[string]bool) map[string]bool {
@@ -29,15 +31,18 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 			continue
 		}
 		rel := relPath(c.root, file)
+		subject := strings.TrimSuffix(filepath.Base(file), ".yaml")
+		contractid.NormalizeEventDoc(doc)
 		for _, raw := range asList(doc["topics"]) {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
 			index(rel, id, "topic")
 			if name, _ := item["name"].(string); name != "" {
-				if prev, ok := topicOwner[name]; ok {
-					c.rulef("event-structure", "%s: duplicate topic name %s (already declared in %s)", rel, name, prev)
+				fullName := subject + "." + name
+				if prev, ok := topicOwner[fullName]; ok {
+					c.rulef("event-structure", "%s: duplicate topic name %s (already declared in %s)", rel, fullName, prev)
 				} else {
-					topicOwner[name] = rel
+					topicOwner[fullName] = rel
 				}
 			}
 			for _, rawSub := range asList(item["subscribe"]) {
@@ -94,6 +99,7 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 		c.valueTypes = schema.ValueTypes
 		c.validateDoc(doc, schema.Fields, rel)
 		c.checkFieldOrder(rel, schema.Fields, orderRules{})
+		contractid.NormalizeEventDoc(doc)
 		c.checkTargetFileName(schema, filepath.Base(rel), rel)
 		c.checkStability(doc, rel)
 		fileID, _ := doc["id"].(string)
@@ -101,7 +107,6 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 			c.rulef("event-file-shape", "%s: id %q must be %q", rel, fileID, want)
 		}
 		module, _ := doc["owner_module"].(string)
-		subject := strings.TrimSuffix(filepath.Base(rel), ".yaml")
 		topics := asList(doc["topics"])
 		crons := asList(doc["crons"])
 		dispatches := asList(doc["dispatches"])
@@ -114,11 +119,8 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
 			name, _ := item["name"].(string)
-			if name != "" && !strings.HasPrefix(name, subject+".") {
-				c.rulef("event-structure", "%s: topic name %s must start with %s.", rel, name, subject)
-			}
-			if id != "" && name != "" && id != "cap.events."+name {
-				c.rulef("event-structure", "%s: topic id %s must be cap.events.%s", rel, id, name)
+			if id != "" && name != "" && id != fileID+"."+name {
+				c.rulef("event-structure", "%s: topic id %s must be %s", rel, id, fileID+"."+name)
 			}
 			publish, _ := asMap(item["publish"])
 			emitters := []any(nil)

@@ -322,8 +322,7 @@ mount:
 paths:
   /admin:
     get:
-      id: cap.protocols.http.scaffold.get
-      name: getScaffold
+      name: get
       summary: "读取脚手架查询"
       service: cap.services.scaffold.get
       request:

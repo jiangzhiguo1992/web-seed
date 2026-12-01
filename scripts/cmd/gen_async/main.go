@@ -10,9 +10,11 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"gopkg.in/yaml.v3"
@@ -72,6 +74,7 @@ type dispatch struct {
 }
 
 type eventsDoc struct {
+	ID         string     `yaml:"id"`
 	Topics     []topic    `yaml:"topics"`
 	Crons      []cron     `yaml:"crons"`
 	Dispatches []dispatch `yaml:"dispatches"`
@@ -192,6 +195,14 @@ func build(root string) ([]byte, error) {
 	return marshal(buildManifest(docs))
 }
 
+func topicName(fileID, name string) string {
+	base := strings.TrimPrefix(fileID, "cap.events.")
+	if base == "" || base == fileID || strings.HasPrefix(name, base+".") {
+		return name
+	}
+	return base + "." + name
+}
+
 func buildManifest(docs []eventsDoc) manifest {
 	m := manifest{SchemaVersion: 1, GeneratedFrom: "contracts/capabilities/events"}
 	for _, doc := range docs {
@@ -199,12 +210,12 @@ func buildManifest(docs []eventsDoc) manifest {
 			emitted := append([]string{}, t.Publish.EmittedBy...)
 			sort.Strings(emitted)
 			entry := topicEntry{
-				ID: t.ID, Name: t.Name, Version: t.Version,
+				ID: contractid.EventItemID(doc.ID, t.Name), Name: topicName(doc.ID, t.Name), Version: t.Version,
 				Idempotent: t.Idempotent, EmittedBy: emitted,
 			}
 			for _, s := range t.Subscribe {
 				entry.Subscribers = append(entry.Subscribers, subscriberEntry{
-					ID: s.ID, Name: s.Name, Service: s.Service,
+					ID: contractid.EventItemID(doc.ID, s.Name), Name: s.Name, Service: s.Service,
 					Retry: s.Retry, Concurrency: s.Concurrency,
 				})
 			}
@@ -213,13 +224,13 @@ func buildManifest(docs []eventsDoc) manifest {
 		}
 		for _, c := range doc.Crons {
 			m.Crons = append(m.Crons, cronEntry{
-				ID: c.ID, Name: c.Name, Service: c.Service, Schedule: c.Schedule,
+				ID: contractid.EventItemID(doc.ID, c.Name), Name: c.Name, Service: c.Service, Schedule: c.Schedule,
 				Overlap: c.Overlap, Retry: c.Retry, Concurrency: c.Concurrency,
 			})
 		}
 		for _, d := range doc.Dispatches {
 			m.Dispatches = append(m.Dispatches, dispatchEntry{
-				ID: d.ID, Name: d.Name, Service: d.Service,
+				ID: contractid.EventItemID(doc.ID, d.Name), Name: d.Name, Service: d.Service,
 				EmittedBy: append([]string{}, d.EmittedBy...),
 				Delay:     d.Delay, Timeout: d.Timeout, Retry: d.Retry, Concurrency: d.Concurrency,
 			})

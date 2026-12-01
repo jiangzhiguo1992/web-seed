@@ -249,7 +249,6 @@ paths:
   /x:
     get:
       name: list
-      id: cap.protocols.http.x.list
       service: cap.services.x.get
       request:
         query:
@@ -267,8 +266,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - id: cap.events.x.created
-    name: x.created
+  - name: created
     version: 1
     summary: "x"
     publish:

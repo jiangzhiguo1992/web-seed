@@ -52,8 +52,7 @@ fields:
     unique_key: name
     description: "主题：消息契约，内含发布侧与订阅侧"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "主题 ID" }
-      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "主题名，例如 account.created" }
+      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "主题名" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: version, type: _types.basics.integer.32, required: true, min: 1, description: "主题版本" }
       - { name: idempotent, type: _types.basics.boolean, required: true, description: "消息是否可安全重复投递：true 时发布者可重试，消费方可按 payload 的业务键去重；不代表消费者自动幂等" }
@@ -70,7 +69,6 @@ fields:
         min_items: 1
         description: "订阅侧：消费该主题的异步任务"
         item_fields:
-          - { name: id, type: _types.basics.string, required: true, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "订阅项 ID" }
           - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "订阅项名" }
           - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
           - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "同步 handler service" }
@@ -98,7 +96,6 @@ fields:
     min_items: 1
     description: "定时任务"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "任务 ID" }
       - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "任务名" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "同步 handler service" }
@@ -113,7 +110,6 @@ fields:
     min_items: 1
     description: "内部命令任务：service 投递、唯一消费者执行"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "任务 ID" }
       - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "任务名" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: payload, types: [ _types.schemas.* ], required: true, description: "命令参数值域" }
@@ -125,8 +121,8 @@ fields:
       - *event_concurrency
 
 rules:
-  - { id: event-structure, text: "topic.id 必须是 cap.events.<file>.<topic> 且全局唯一；topic name 在文件内唯一且必须以 <file>. 开头；version >= 1；topic.publish.emitted_by 与 dispatch.emitted_by 必须指向存在的 cap.services.*；topic.subscribe 的 handler 非 ctx 参数必须能在 topic.publish.payload 中找到同名且 required/nullable/类型一致（payload 可多出字段）；dispatch payload 字段必须与唯一消费者 service 的非 ctx 参数同名、required/nullable 一致且类型一致，不多不少", implemented_by: [ event-structure ] }
-  - { id: event-file-shape, text: "契约 ID 必须与 targets 派生一致；topics/crons/dispatches 至少一个非空；topic、subscribe、cron、dispatch 的 ID 共享 cap.events.* 空间且全局唯一", implemented_by: [ event-file-shape ] }
+  - { id: event-structure, text: "topic ID 由 name 派生为 cap.events.<file>.<name> 且全局唯一；topic 本地 name 在文件内唯一；version >= 1；topic.publish.emitted_by 与 dispatch.emitted_by 必须指向存在的 cap.services.*；topic.subscribe 的 handler 非 ctx 参数必须能在 topic.publish.payload 中找到同名且 required/nullable/类型一致（payload 可多出字段）；dispatch payload 字段必须与唯一消费者 service 的非 ctx 参数同名、required/nullable 一致且类型一致，不多不少", implemented_by: [ event-structure ] }
+  - { id: event-file-shape, text: "契约 ID 必须与 targets 派生一致；topics/crons/dispatches 至少一个非空；topic、subscribe、cron、dispatch 的派生 ID 共享 cap.events.* 空间且全局唯一", implemented_by: [ event-file-shape ] }
   - { id: async-service, text: "subscribe.service / cron.service / dispatch.service 必须存在且与 events 文件的 owner_module 同模块；被异步任务引用的 service 不得被 cap.protocols.http 绑定", implemented_by: [ async-service ] }
-  - { id: async-structure, text: "subscribe/cron/dispatch 的 name 在文件内唯一；id 必须等于 <file-id>.<name>；同一 service 在同一槽内不得重复绑定", implemented_by: [ async-structure ] }
+  - { id: async-structure, text: "subscribe/cron/dispatch 的 name 在文件内唯一；派生 ID 必须等于 <file-id>.<name>；同一 service 在同一槽内不得重复绑定", implemented_by: [ async-structure ] }
   - { id: event-cron-schedule, text: "cron 必须有合法的 5 字段表达式（分 时 日 月 周），支持 *、*/n、a-b、a-b/n、a,b,c 与数字，且各字段在取值范围内", implemented_by: [ event-cron-schedule ] }

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/rulesdsl"
 )
 
@@ -15,6 +16,7 @@ func (c *Checker) checkRuleDoc(doc map[string]any, rel string, schema *Schema, s
 	c.checkFieldOrder(rel, schema.Fields, orderRules{})
 	c.checkStability(doc, rel)
 	fileID, _ := doc["id"].(string)
+	contractid.NormalizeFlowRules(doc, strings.TrimSuffix(filepath.Base(rel), ".yaml"))
 	want := schema.Targets.FileID(filepath.Base(rel))
 	if fileID != want {
 		c.rulef("flow-refs", "%s: id %q must be %q", rel, fileID, want)

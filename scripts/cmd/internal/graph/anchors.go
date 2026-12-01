@@ -7,6 +7,7 @@ package graph
 
 import (
 	"fmt"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"os"
 	"path/filepath"
 	"sort"
@@ -148,6 +149,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			if err != nil {
 				return nil, err
 			}
+			contractid.NormalizeHTTPDoc(doc)
 			paths, _ := asMap(doc["paths"])
 			for _, rawOps := range paths {
 				ops, _ := asMap(rawOps)
@@ -172,6 +174,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			if err != nil {
 				return nil, err
 			}
+			contractid.NormalizeEventDoc(doc)
 			for _, raw := range asList(doc["topics"]) {
 				topic, _ := asMap(raw)
 				for _, rawSub := range asList(topic["subscribe"]) {
@@ -219,9 +222,9 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			relFile := rel(root, f)
 			for _, raw := range asList(doc["rules"]) {
 				item, _ := asMap(raw)
-				id, _ := item["id"].(string)
-				if id != "" {
-					a.RuleFiles[relFile] = append(a.RuleFiles[relFile], id)
+				name, _ := item["name"].(string)
+				if name != "" {
+					a.RuleFiles[relFile] = append(a.RuleFiles[relFile], name)
 				}
 			}
 		}
@@ -236,16 +239,16 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			relFile := rel(root, f)
 			for _, raw := range asList(doc["topics"]) {
 				item, _ := asMap(raw)
-				id, _ := item["id"].(string)
-				if id != "" {
-					a.EventFiles[relFile] = append(a.EventFiles[relFile], id)
+				name, _ := item["name"].(string)
+				if name != "" {
+					a.EventFiles[relFile] = append(a.EventFiles[relFile], name)
 				}
 			}
 			for _, raw := range asList(doc["dispatches"]) {
 				item, _ := asMap(raw)
-				id, _ := item["id"].(string)
-				if id != "" {
-					a.DispatchFiles[relFile] = append(a.DispatchFiles[relFile], id)
+				name, _ := item["name"].(string)
+				if name != "" {
+					a.DispatchFiles[relFile] = append(a.DispatchFiles[relFile], name)
 				}
 			}
 		}
@@ -347,8 +350,10 @@ func uniqueSorted(values []string) []string {
 func (a *Anchors) Write(root string) ([]string, error) {
 	var changed []string
 	for _, file := range sortedStringKeys(a.RuleFiles) {
+		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, id := range a.RuleFiles[file] {
-			ok, err := syncItemField(filepath.Join(root, file), "rules", "id", id, "implemented_by", a.Rules[id])
+			full := contractid.FlowRuleID(stem, id)
+			ok, err := syncItemField(filepath.Join(root, file), "rules", "name", id, "implemented_by", a.Rules[full])
 			if err != nil {
 				return changed, err
 			}
@@ -393,8 +398,10 @@ func (a *Anchors) Write(root string) ([]string, error) {
 		}
 	}
 	for _, file := range sortedStringKeys(a.EventFiles) {
+		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, id := range a.EventFiles[file] {
-			ok, err := syncItemNestedField(filepath.Join(root, file), "topics", "id", id, "publish", "emitted_by", a.Events[id])
+			full := contractid.EventItemID(fileID, id)
+			ok, err := syncItemNestedField(filepath.Join(root, file), "topics", "name", id, "publish", "emitted_by", a.Events[full])
 			if err != nil {
 				return changed, err
 			}
@@ -404,8 +411,10 @@ func (a *Anchors) Write(root string) ([]string, error) {
 		}
 	}
 	for _, file := range sortedStringKeys(a.DispatchFiles) {
+		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, id := range a.DispatchFiles[file] {
-			ok, err := syncItemField(filepath.Join(root, file), "dispatches", "id", id, "emitted_by", a.Events[id])
+			full := contractid.EventItemID(fileID, id)
+			ok, err := syncItemField(filepath.Join(root, file), "dispatches", "name", id, "emitted_by", a.Events[full])
 			if err != nil {
 				return changed, err
 			}
@@ -449,15 +458,17 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
+		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, raw := range asList(doc["rules"]) {
 			item, _ := asMap(raw)
-			id, _ := item["id"].(string)
-			if id == "" {
+			name, _ := item["name"].(string)
+			if name == "" {
 				continue
 			}
+			full := contractid.FlowRuleID(stem, name)
 			got := stringList(item["implemented_by"])
-			if !sameSet(got, a.Rules[id]) {
-				drift = append(drift, fmt.Sprintf("%s: %s.implemented_by must be %v, got %v", file, id, a.Rules[id], got))
+			if !sameSet(got, a.Rules[full]) {
+				drift = append(drift, fmt.Sprintf("%s: %s.implemented_by must be %v, got %v", file, name, a.Rules[full], got))
 			}
 		}
 	}
@@ -505,9 +516,10 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
+		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, raw := range asList(doc["topics"]) {
 			item, _ := asMap(raw)
-			id, _ := item["id"].(string)
+			id, _ := item["name"].(string)
 			if id == "" {
 				continue
 			}
@@ -516,8 +528,9 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			if publish != nil {
 				got = stringList(publish["emitted_by"])
 			}
-			if !sameSet(got, a.Events[id]) {
-				drift = append(drift, fmt.Sprintf("%s: %s.publish.emitted_by must be %v, got %v", file, id, a.Events[id], got))
+			full := contractid.EventItemID(fileID, id)
+			if !sameSet(got, a.Events[full]) {
+				drift = append(drift, fmt.Sprintf("%s: %s.publish.emitted_by must be %v, got %v", file, id, a.Events[full], got))
 			}
 		}
 	}
@@ -526,15 +539,17 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
+		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, raw := range asList(doc["dispatches"]) {
 			item, _ := asMap(raw)
-			id, _ := item["id"].(string)
+			id, _ := item["name"].(string)
 			if id == "" {
 				continue
 			}
 			got := stringList(item["emitted_by"])
-			if !sameSet(got, a.Events[id]) {
-				drift = append(drift, fmt.Sprintf("%s: %s.emitted_by must be %v, got %v", file, id, a.Events[id], got))
+			full := contractid.EventItemID(fileID, id)
+			if !sameSet(got, a.Events[full]) {
+				drift = append(drift, fmt.Sprintf("%s: %s.emitted_by must be %v, got %v", file, id, a.Events[full], got))
 			}
 		}
 	}

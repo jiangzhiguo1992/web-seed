@@ -5,6 +5,7 @@ package spec
 
 import (
 	"fmt"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"sort"
 	"strconv"
 	"strings"
@@ -52,6 +53,8 @@ func CollectHTTPOperationMeta(doc map[string]any) map[string]HTTPOperationMeta {
 			if id == "" {
 				continue
 			}
+			fileID, _ := doc["id"].(string)
+			id = contractid.HTTPOperationID(fileID, id)
 			meta := HTTPOperationMeta{}
 			for _, raw := range asList(op["used_by"]) {
 				if value, ok := raw.(string); ok {
@@ -135,6 +138,7 @@ type HTTPNormalizeOptions struct {
 // NormalizeHTTPDocument 原地把 components.schemas.*.source 与 paths.*.* 的
 // name/id/service/request/response 转成 OpenAPI 形状。
 func NormalizeHTTPDocument(doc map[string]any, resolve TypeResolver, strict bool, options ...HTTPNormalizeOptions) error {
+	contractid.NormalizeHTTPDoc(doc)
 	var transport []string
 	bodyTypes := map[string]string{}
 	if len(options) > 0 {
@@ -327,8 +331,6 @@ func normalizeOperationMetadata(op map[string]any, where string, strict bool) er
 	if name == "" {
 		return fmt.Errorf("%s: name required", where)
 	}
-	op["operationId"] = name
-	delete(op, "name")
 
 	contractID, _ := op["id"].(string)
 	service, _ := op["service"].(string)
@@ -350,9 +352,11 @@ func normalizeOperationMetadata(op map[string]any, where string, strict bool) er
 		delete(op, "contract")
 	}
 	if contractID == "" || service == "" {
-		return fmt.Errorf("%s: id and service required", where)
+		return fmt.Errorf("%s: name-derived id and service required", where)
 	}
+	op["operationId"] = contractID
 	op["x-contract-id"] = contractID
+	delete(op, "name")
 	op["x-service"] = service
 	delete(op, "id")
 	delete(op, "service")

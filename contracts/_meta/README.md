@@ -46,6 +46,8 @@
 | `platform.observability.metrics.yaml` | 指标名、标签与导出 |
 | `platform.architecture.go_arch.yaml` | Go 分层与模块依赖 |
 
+**实例项 ID 的本地/全限定边界**：`cap.events` 的 topic/subscribe/cron/dispatch 不写 `id`，只写本地 `name`（topic name 也不带文件前缀）；其全限定 ID 由 `name` 派生（`cap.events.<file>.<name>`），全限定 topic name 为 `<file>.<name>`。`cap.protocols.http` 的 operation 与 `feature.flows` 的 rule 不写 `id`，只写本地 `name`（如 `list`、`number_format`）；全限定 ID 由 `name` 派生（`cap.protocols.http.<file>.<name>`、`feature.flows.rules.<file>.<name>`），OpenAPI operationId 同样使用派生后的全限定 HTTP operation ID。service steps、page actions、scenario 等外部引用仍写全限定 ID。
+
 `scripts/contract/scaffold.sh`（`make contract-new`）与 `scripts/contract/validate.sh`
 （`make contract-check`）是薄适配器；`scripts/cmd/` 是独立 Go module，schema 解析与校验都在那里。
 

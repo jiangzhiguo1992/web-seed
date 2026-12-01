@@ -801,7 +801,7 @@ openapi: 3.1.0
 paths:
   /auth/bind/email:
     post:
-      operationId: bindEmail
+      operationId: cap.protocols.http.auth.bind_email
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -913,7 +913,7 @@ paths:
       summary: 创建、换绑或启停邮箱认证绑定
   /auth/bind/password:
     post:
-      operationId: bindPassword
+      operationId: cap.protocols.http.auth.bind_password
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1029,7 +1029,7 @@ paths:
       summary: 创建、修改或启停密码认证绑定
   /auth/bind/phone:
     post:
-      operationId: bindPhone
+      operationId: cap.protocols.http.auth.bind_phone
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1141,7 +1141,7 @@ paths:
       summary: 创建、换绑或启停手机号认证绑定
   /auth/login:
     post:
-      operationId: login
+      operationId: cap.protocols.http.auth.login
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1240,7 +1240,7 @@ paths:
       summary: 登录
   /auth/logout:
     post:
-      operationId: logout
+      operationId: cap.protocols.http.auth.logout
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1318,7 +1318,7 @@ paths:
       summary: 吊销 refresh JWT
   /auth/me:
     get:
-      operationId: currentAccount
+      operationId: cap.protocols.http.auth.me
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1395,7 +1395,7 @@ paths:
       summary: 校验访问令牌并返回当前账号
   /auth/refresh:
     post:
-      operationId: refreshToken
+      operationId: cap.protocols.http.auth.refresh
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1480,7 +1480,7 @@ paths:
       summary: 刷新 JWT
   /auth/verification/send:
     post:
-      operationId: sendVerification
+      operationId: cap.protocols.http.auth.verification_send
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1571,7 +1571,7 @@ paths:
       summary: 发送验证码
   /auth/verification/verify:
     post:
-      operationId: verifyCode
+      operationId: cap.protocols.http.auth.verification_verify
       parameters:
         - description: 期望响应媒体类型
           in: header

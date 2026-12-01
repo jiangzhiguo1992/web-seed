@@ -279,10 +279,8 @@ mount:
 paths:
   /x:
     get:
-      name: "getX"
-      contract:
-        id: "cap.protocols.http.x.get"
-        service: "cap.services.x.get"
+      name: "get"
+      service: "cap.services.x.get"
       request: {}
       response:
         "200":
@@ -315,7 +313,7 @@ enums: []
 		t.Fatal(err)
 	}
 	out := string(files["generated/openapi/x.yaml"])
-	for _, want := range []string{"openapi: 3.1.0", "getX", "properties", "id:"} {
+	for _, want := range []string{"openapi: 3.1.0", "cap.protocols.http.x.get", "properties", "id:"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("generated spec missing %q:\n%s", want, out)
 		}
@@ -364,10 +362,8 @@ mount:
 paths:
   /x:
     get:
-      name: "getX"
-      contract:
-        id: "cap.protocols.http.x.get"
-        service: "cap.services.x.get"
+      name: "get"
+      service: "cap.services.x.get"
       request: {}
       response:
         "200":
@@ -398,7 +394,7 @@ errors:
 		if !strings.Contains(out, "url: /v1") {
 			t.Fatalf("%s missing mount-derived server /v1:\n%s", key, out)
 		}
-		if !strings.Contains(out, "getX") {
+		if !strings.Contains(out, "cap.protocols.http.x.get") {
 			t.Fatalf("%s missing shared operation:\n%s", key, out)
 		}
 		if !strings.Contains(out, "biz_code: 9001") {
@@ -565,8 +561,7 @@ mount:
 paths:
   /x:
     get:
-      name: getX
-      id: cap.protocols.http.x.get
+      name: get
       service: cap.services.x.get
       request: {}
       response:
@@ -1034,8 +1029,7 @@ mount:
 paths:
   /admin:
     get:
-      name: "adminOnly"
-      id: "cap.protocols.http.a.admin"
+      name: "admin"
       service: "cap.services.x.get"
       request: {}
       response:
@@ -1050,8 +1044,7 @@ mount:
 paths:
   /user:
     get:
-      name: "userOnly"
-      id: "cap.protocols.http.b.user"
+      name: "user"
       service: "cap.services.x.get"
       request: {}
       response:
@@ -1073,10 +1066,10 @@ enums: []
 		t.Fatal(err)
 	}
 	out := string(files["generated/openapi/admin.yaml"])
-	if !strings.Contains(out, "adminOnly") {
+	if !strings.Contains(out, "cap.protocols.http.a.admin") {
 		t.Fatalf("admin operation filtered out:\n%s", out)
 	}
-	if strings.Contains(out, "userOnly") || strings.Contains(out, "/user:") {
+	if strings.Contains(out, "cap.protocols.http.b.user") || strings.Contains(out, "/user:") {
 		t.Fatalf("user operation leaked into admin spec:\n%s", out)
 	}
 }

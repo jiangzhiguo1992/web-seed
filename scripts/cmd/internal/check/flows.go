@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/ruletests"
 )
 
@@ -55,6 +56,7 @@ func (c *Checker) checkFeatureFlows() {
 			c.rulef("flow-refs", "%s: id %q must be %q", rel, fileID, want)
 		}
 		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
+		contractid.NormalizeFlowRules(doc, stem)
 		rulePrefix := "feature.flows.rules." + stem + "."
 		if fileID == "" {
 			continue

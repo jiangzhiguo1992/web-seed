@@ -3,6 +3,7 @@ package check
 
 import (
 	"fmt"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -604,6 +605,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			c.checkHTTPHeaderKinds(rel, doc)
 			c.checkFieldOrder(rel, schema.Fields, orderRules{})
 		}
+		contractid.NormalizeHTTPDoc(doc)
 		mount := openapispec.CollectHTTPMount(doc)
 		rawPaths, _ := asMap(doc["paths"])
 		for path := range rawPaths {
@@ -790,6 +792,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			continue
 		}
 		rel := relPath(c.root, file)
+		contractid.NormalizeHTTPDoc(doc)
 		opMeta := openapispec.CollectHTTPOperationMeta(doc)
 		mount := openapispec.CollectHTTPMount(doc)
 		fileAudience := mount.Audience

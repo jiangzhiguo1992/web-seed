@@ -1583,7 +1583,7 @@ openapi: 3.1.0
 paths:
   /account/admin:
     get:
-      operationId: listAccounts
+      operationId: cap.protocols.http.account.list
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1675,7 +1675,7 @@ paths:
         - Bearer: []
       summary: 列出账号
     post:
-      operationId: createAccount
+      operationId: cap.protocols.http.account.create
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1785,7 +1785,7 @@ paths:
       summary: 创建账号
   /account/admin/{id}:
     delete:
-      operationId: deleteAccount
+      operationId: cap.protocols.http.account.delete
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1873,7 +1873,7 @@ paths:
         - Bearer: []
       summary: 删除账号（软删）
     get:
-      operationId: getAccount
+      operationId: cap.protocols.http.account.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1955,7 +1955,7 @@ paths:
         - Bearer: []
       summary: 获取账号
     patch:
-      operationId: updateAccount
+      operationId: cap.protocols.http.account.update
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2070,7 +2070,7 @@ paths:
       summary: 更新账号资料
   /account/admin/{id}/activate:
     post:
-      operationId: activateAccount
+      operationId: cap.protocols.http.account.activate
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2163,7 +2163,7 @@ paths:
       summary: 激活账号
   /account/admin/{id}/suspend:
     post:
-      operationId: suspendAccount
+      operationId: cap.protocols.http.account.suspend
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2274,7 +2274,7 @@ paths:
       summary: 封禁账号
   /attachment/admin:
     get:
-      operationId: listAttachments
+      operationId: cap.protocols.http.attachment.list
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2378,7 +2378,7 @@ paths:
         - Bearer: []
       summary: 列出附件
     post:
-      operationId: createAttachmentUpload
+      operationId: cap.protocols.http.attachment.create_upload
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2483,7 +2483,7 @@ paths:
       summary: 创建附件并返回预签名上传票据
   /attachment/admin/{id}:
     delete:
-      operationId: deleteAttachment
+      operationId: cap.protocols.http.attachment.delete
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2568,7 +2568,7 @@ paths:
         - Bearer: []
       summary: 删除附件（软删）
     get:
-      operationId: getAttachment
+      operationId: cap.protocols.http.attachment.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2651,7 +2651,7 @@ paths:
       summary: 获取附件
   /attachment/admin/{id}/complete:
     post:
-      operationId: completeAttachmentUpload
+      operationId: cap.protocols.http.attachment.complete
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2748,7 +2748,7 @@ paths:
       summary: 完成附件上传
   /attachment/admin/{id}/download:
     get:
-      operationId: getAttachmentDownloadURL
+      operationId: cap.protocols.http.attachment.download
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2838,7 +2838,7 @@ paths:
       summary: 签发附件下载 URL
   /attachment/admin/{id}/fail:
     post:
-      operationId: failAttachmentUpload
+      operationId: cap.protocols.http.attachment.fail
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2928,7 +2928,7 @@ paths:
       summary: 标记附件上传失败
   /auth/bind/email:
     post:
-      operationId: bindEmail
+      operationId: cap.protocols.http.auth.bind_email
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3040,7 +3040,7 @@ paths:
       summary: 创建、换绑或启停邮箱认证绑定
   /auth/bind/password:
     post:
-      operationId: bindPassword
+      operationId: cap.protocols.http.auth.bind_password
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3156,7 +3156,7 @@ paths:
       summary: 创建、修改或启停密码认证绑定
   /auth/bind/phone:
     post:
-      operationId: bindPhone
+      operationId: cap.protocols.http.auth.bind_phone
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3268,7 +3268,7 @@ paths:
       summary: 创建、换绑或启停手机号认证绑定
   /auth/login:
     post:
-      operationId: login
+      operationId: cap.protocols.http.auth.login
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3367,7 +3367,7 @@ paths:
       summary: 登录
   /auth/logout:
     post:
-      operationId: logout
+      operationId: cap.protocols.http.auth.logout
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3445,7 +3445,7 @@ paths:
       summary: 吊销 refresh JWT
   /auth/me:
     get:
-      operationId: currentAccount
+      operationId: cap.protocols.http.auth.me
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3522,7 +3522,7 @@ paths:
       summary: 校验访问令牌并返回当前账号
   /auth/refresh:
     post:
-      operationId: refreshToken
+      operationId: cap.protocols.http.auth.refresh
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3607,7 +3607,7 @@ paths:
       summary: 刷新 JWT
   /auth/verification/send:
     post:
-      operationId: sendVerification
+      operationId: cap.protocols.http.auth.verification_send
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3698,7 +3698,7 @@ paths:
       summary: 发送验证码
   /auth/verification/verify:
     post:
-      operationId: verifyCode
+      operationId: cap.protocols.http.auth.verification_verify
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3799,7 +3799,7 @@ paths:
       summary: 校验验证码
   /dictionary/admin:
     get:
-      operationId: listDictionaries
+      operationId: cap.protocols.http.dictionary.list
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3885,7 +3885,7 @@ paths:
         - Bearer: []
       summary: 列出顶级字典
     post:
-      operationId: createDictionary
+      operationId: cap.protocols.http.dictionary.create
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3995,7 +3995,7 @@ paths:
       summary: 创建字典
   /dictionary/admin/{id}:
     delete:
-      operationId: deleteDictionary
+      operationId: cap.protocols.http.dictionary.delete
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4080,7 +4080,7 @@ paths:
         - Bearer: []
       summary: 删除字典（软删）
     get:
-      operationId: getDictionary
+      operationId: cap.protocols.http.dictionary.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4162,7 +4162,7 @@ paths:
         - Bearer: []
       summary: 获取字典
     patch:
-      operationId: updateDictionary
+      operationId: cap.protocols.http.dictionary.update
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4270,7 +4270,7 @@ paths:
       summary: 更新字典
   /dictionary/admin/{id}/children:
     get:
-      operationId: listDictionaryChildren
+      operationId: cap.protocols.http.dictionary.children
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4363,7 +4363,7 @@ paths:
       summary: 列出字典子节点
   /dictionary/admin/{id}/move:
     post:
-      operationId: moveDictionary
+      operationId: cap.protocols.http.dictionary.move
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4471,7 +4471,7 @@ paths:
       summary: 移动字典节点
   /dictionary/admin/{id}/status:
     post:
-      operationId: setDictionaryStatus
+      operationId: cap.protocols.http.dictionary.set_status
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4579,7 +4579,7 @@ paths:
       summary: 启用或停用字典
   /dictionary/admin/code/{code}:
     get:
-      operationId: getDictionaryByCode
+      operationId: cap.protocols.http.dictionary.get_by_code
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4662,7 +4662,7 @@ paths:
       summary: 按编码获取字典
   /dictionary/admin/import:
     post:
-      operationId: importDictionaries
+      operationId: cap.protocols.http.dictionary.import
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4767,7 +4767,7 @@ paths:
       summary: 批量导入字典
   /unit/admin:
     get:
-      operationId: listUnits
+      operationId: cap.protocols.http.unit.list
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4860,7 +4860,7 @@ paths:
       summary: 按量纲分页列出计量单位
   /unit/admin/{code}:
     get:
-      operationId: getUnit
+      operationId: cap.protocols.http.unit.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4943,7 +4943,7 @@ paths:
       summary: 按编码获取计量单位
   /unit/admin/{id}/children:
     get:
-      operationId: listUnitChildren
+      operationId: cap.protocols.http.unit.list_children
       parameters:
         - description: 期望响应媒体类型
           in: header

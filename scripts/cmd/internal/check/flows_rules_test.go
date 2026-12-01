@@ -29,7 +29,7 @@ kinds:
         protocols: [ cap.protocols.http.x.create ]
         rules: [ feature.flows.rules.x.r1 ]
 rules:
-  - id: feature.flows.rules.x.r1
+  - name: r1
     kind: constraint
     layers: [ backend ]
     summary: "x"

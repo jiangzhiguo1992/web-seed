@@ -3,6 +3,7 @@ package check
 
 import (
 	"fmt"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"path/filepath"
 	"strings"
 
@@ -246,6 +247,12 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 		}
 	}
 	for _, d := range docs {
+		switch {
+		case strings.HasPrefix(d.id, "cap.events."):
+			contractid.NormalizeEventDoc(d.doc)
+		case strings.HasPrefix(d.id, "cap.protocols.http."):
+			contractid.NormalizeHTTPDoc(d.doc)
+		}
 		switch {
 		case strings.HasPrefix(d.id, "cap.services."):
 			for _, rawService := range asList(d.doc["services"]) {

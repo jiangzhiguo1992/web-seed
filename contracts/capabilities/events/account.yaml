@@ -10,8 +10,7 @@ do_not:
   - "破坏兼容必须升 version，不得原地修改 payload"
 
 topics:
-  - id: cap.events.account.created
-    name: account.created
+  - name: created
     summary: "账号创建"
     version: 1
     idempotent: true
@@ -25,8 +24,7 @@ topics:
           - { name: created_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "创建时间" }
       emitted_by:
         - cap.services.account.create
-  - id: cap.events.account.activated
-    name: account.activated
+  - name: activated
     summary: "账号激活或解封"
     version: 1
     idempotent: true
@@ -38,8 +36,7 @@ topics:
           - { name: activated_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "账号激活时间" }
       emitted_by:
         - cap.services.account.activate
-  - id: cap.events.account.suspended
-    name: account.suspended
+  - name: suspended
     summary: "账号封禁"
     version: 1
     idempotent: true
@@ -52,8 +49,7 @@ topics:
           - { name: suspended_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "账号停用时间" }
       emitted_by:
         - cap.services.account.suspend
-  - id: cap.events.account.reactivated
-    name: account.reactivated
+  - name: reactivated
     summary: "账号解封"
     version: 1
     idempotent: true
@@ -65,8 +61,7 @@ topics:
           - { name: reactivated_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "账号重新激活时间" }
       emitted_by:
         - cap.services.account.activate
-  - id: cap.events.account.deleted
-    name: account.deleted
+  - name: deleted
     summary: "账号软删"
     version: 1
     idempotent: true
@@ -78,8 +73,7 @@ topics:
           - { name: deleted_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "软删时间" }
       emitted_by:
         - cap.services.account.delete
-  - id: cap.events.account.login_succeeded
-    name: account.login_succeeded
+  - name: login_succeeded
     summary: "登录成功"
     version: 1
     idempotent: false
@@ -101,8 +95,7 @@ topics:
           - { name: login_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "登录时间" }
       emitted_by:
         - cap.services.auth.record_login_success
-  - id: cap.events.account.login_failed
-    name: account.login_failed
+  - name: login_failed
     summary: "登录失败"
     version: 1
     idempotent: false
@@ -118,8 +111,7 @@ topics:
         - cap.services.auth.record_login_failure
 
 dispatches:
-  - id: cap.events.account.notify_deleted
-    name: notify_deleted
+  - name: notify_deleted
     summary: "异步通知账号注销"
     payload:
       kind: _types.schemas.object

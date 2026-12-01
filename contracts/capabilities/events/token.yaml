@@ -11,8 +11,7 @@ do_not:
   - "expire_tokens 每小时先标记 expired，purge_expired 3:30 再物理删除，避免未标记就被删"
 
 topics:
-  - id: cap.events.token.issued
-    name: token.issued
+  - name: issued
     summary: "令牌签发"
     version: 1
     idempotent: true
@@ -27,24 +26,21 @@ topics:
       emitted_by:
         - cap.services.token.issue
     subscribe:
-      - id: cap.events.token.record_issued
-        name: record_issued
+      - name: record_issued
         summary: "消费 token.issued，记录签发审计"
         service: cap.services.token.record_issued
         retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
         concurrency: { key: token_record_issued, ttl: 1m }
 
 crons:
-  - id: cap.events.token.expire_tokens
-    name: expire_tokens
+  - name: expire_tokens
     summary: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     service: cap.services.token.expire
     schedule: "0 * * * *"
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
     concurrency: { key: token_expire, ttl: 1h }
-  - id: cap.events.token.purge_expired
-    name: purge_expired
+  - name: purge_expired
     summary: "清理已过期令牌"
     service: cap.services.token.purge_expired
     schedule: "30 3 * * *"

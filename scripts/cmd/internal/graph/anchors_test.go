@@ -40,7 +40,7 @@ services:
     steps:
       - id: create
         kind: logic
-        rules: [ { rule: feature.flows.x.r1 } ]
+        rules: [ { rule: feature.flows.rules.x.r1 } ]
         lifecycles: [cap.lifecycles.x.create]
       - id: emit_created
         kind: events
@@ -49,7 +49,7 @@ services:
     steps:
       - id: transition
         kind: logic
-        rules: [ { rule: feature.flows.x.r1 } ]
+        rules: [ { rule: feature.flows.rules.x.r1 } ]
         lifecycles: [cap.lifecycles.x.transitions.activate]
         state_gate:
           - { lifecycle: cap.lifecycles.x, values: [pending] }
@@ -70,7 +70,7 @@ services:
 `)
 	writeFixture(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
 rules:
-  - id: feature.flows.x.r1
+  - name: r1
     implemented_by: []
 `)
 	writeFixture(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
@@ -93,16 +93,14 @@ transitions:
 `)
 	writeFixture(t, root, "contracts/capabilities/events/x.yaml", `id: cap.events.x
 topics:
-  - id: cap.events.x.created
-    name: x.created
+  - name: created
     version: 1
     summary: "x"
     publish:
       payload: { type: _types.basics.integer }
       emitted_by: []
 
-  - id: cap.events.x.activated
-    name: x.activated
+  - name: activated
     version: 1
     summary: "x"
     publish:
@@ -171,7 +169,7 @@ topics:
 	for _, want := range []string{
 		"emitted_by:\n        - cap.services.x.create",
 		"emitted_by:\n        - cap.services.x.activate",
-		"emitted_by:\n        - cap.services.x.create\n\n  - id: cap.events.x.activated",
+		"emitted_by:\n        - cap.services.x.create\n\n  - name: activated",
 	} {
 		if !strings.Contains(string(events), want) {
 			t.Fatalf("events missing %q:\n%s", want, events)

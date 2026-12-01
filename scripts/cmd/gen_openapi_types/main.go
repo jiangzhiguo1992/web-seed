@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"os"
 	"path/filepath"
 	"sort"
@@ -307,8 +308,8 @@ func operationNames(root string) (map[string]string, error) {
 			return nil, err
 		}
 		var doc struct {
+			ID    string `yaml:"id"`
 			Paths map[string]map[string]struct {
-				ID   string `yaml:"id"`
 				Name string `yaml:"name"`
 			} `yaml:"paths"`
 		}
@@ -317,8 +318,9 @@ func operationNames(root string) (map[string]string, error) {
 		}
 		for _, methods := range doc.Paths {
 			for _, op := range methods {
-				if op.ID != "" && op.Name != "" {
-					out[op.Name] = op.ID
+				if op.Name != "" {
+					id := contractid.HTTPOperationID(doc.ID, op.Name)
+					out[id] = id
 				}
 			}
 		}

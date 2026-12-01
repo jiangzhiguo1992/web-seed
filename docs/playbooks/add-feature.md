@@ -108,7 +108,7 @@ kinds:
       - { id: validate, summary: "...", layer: backend, rules: [ ... ] }
       - { id: call, summary: "...", layer: backend, protocols: [ cap.protocols.http.<...> ] }
 rules:
-  - id: feature.flows.rules.<feature>.<rule>
+  - id: <rule>
     kind: constraint|invariant|policy
     layers: [ frontend, backend ]
     summary: "..."

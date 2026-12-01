@@ -16,8 +16,7 @@ mount:
 paths:
   /admin:
     get:
-      id: cap.protocols.http.account.list
-      name: listAccounts
+      name: list
       summary: "列出账号"
       service: cap.services.account.list
       request:
@@ -40,8 +39,7 @@ paths:
         - feature.pages.account_list
 
     post:
-      id: cap.protocols.http.account.create
-      name: createAccount
+      name: create
       summary: "创建账号"
       service: cap.services.account.create
       request:
@@ -76,8 +74,7 @@ paths:
 
   /admin/{id}:
     get:
-      id: cap.protocols.http.account.get
-      name: getAccount
+      name: get
       summary: "获取账号"
       service: cap.services.account.get
       request:
@@ -103,8 +100,7 @@ paths:
         - feature.pages.account_security
 
     patch:
-      id: cap.protocols.http.account.update
-      name: updateAccount
+      name: update
       summary: "更新账号资料"
       service: cap.services.account.update
       request:
@@ -142,8 +138,7 @@ paths:
         - feature.pages.account_detail
 
     delete:
-      id: cap.protocols.http.account.delete
-      name: deleteAccount
+      name: delete
       summary: "删除账号（软删）"
       service: cap.services.account.delete
       request:
@@ -171,8 +166,7 @@ paths:
 
   /admin/{id}/activate:
     post:
-      id: cap.protocols.http.account.activate
-      name: activateAccount
+      name: activate
       summary: "激活账号"
       service: cap.services.account.activate
       request:
@@ -204,8 +198,7 @@ paths:
 
   /admin/{id}/suspend:
     post:
-      id: cap.protocols.http.account.suspend
-      name: suspendAccount
+      name: suspend
       summary: "封禁账号"
       service: cap.services.account.suspend
       request:

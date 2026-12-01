@@ -144,7 +144,7 @@ kinds:
       - { id: create, summary: "写入账号", layer: backend, protocols: [ cap.protocols.http.account.create ] }
 
 rules:
-  - id: feature.flows.rules.account.number_format
+  - id: number_format
     kind: constraint
     layers: [ frontend, backend ]
     summary: "账号编号格式"

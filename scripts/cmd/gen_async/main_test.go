@@ -10,24 +10,25 @@ import (
 func TestBuildManifestProjectsPolicies(t *testing.T) {
 	docs := []eventsDoc{
 		{
+			ID: "cap.events.x",
 			Topics: []topic{
 				{
-					ID: "cap.events.x.b", Name: "x.b", Version: 1, Idempotent: true,
+					Name: "b", Version: 1, Idempotent: true,
 					Subscribe: []subscribe{{
-						ID: "cap.events.x.b.sub", Name: "sub", Service: "cap.services.x.sub",
+						Name: "sub", Service: "cap.services.x.sub",
 						Retry:       &retryPolicy{MaxAttempts: 3, Backoff: "exponential", DeadLetter: true},
 						Concurrency: &concurrencyPolicy{Key: "k", TTL: "1m"},
 					}},
 				},
-				{ID: "cap.events.x.a", Name: "x.a", Version: 1},
+				{Name: "a", Version: 1},
 			},
 			Crons: []cron{{
-				ID: "cap.events.x.cron", Name: "cron", Service: "cap.services.x.cron",
+				Name: "cron", Service: "cap.services.x.cron",
 				Schedule: "0 * * * *", Overlap: "forbid",
 				Retry: &retryPolicy{MaxAttempts: 2, Backoff: "fixed", DeadLetter: false},
 			}},
 			Dispatches: []dispatch{{
-				ID: "cap.events.x.d", Name: "d", Service: "cap.services.x.d",
+				Name: "d", Service: "cap.services.x.d",
 				EmittedBy: []string{"cap.services.x.a"}, Delay: "1s", Timeout: "1h",
 			}},
 		},
@@ -36,7 +37,7 @@ func TestBuildManifestProjectsPolicies(t *testing.T) {
 	if len(m.Topics) != 2 || m.Topics[0].ID != "cap.events.x.a" {
 		t.Fatalf("topics not sorted: %+v", m.Topics)
 	}
-	if len(m.Topics[1].Subscribers) != 1 || m.Topics[1].Subscribers[0].ID != "cap.events.x.b.sub" {
+	if len(m.Topics[1].Subscribers) != 1 || m.Topics[1].Subscribers[0].ID != "cap.events.x.sub" {
 		t.Fatalf("subscriber not projected: %+v", m.Topics[1])
 	}
 	if len(m.Crons) != 1 || m.Crons[0].Overlap != "forbid" {
@@ -82,8 +83,7 @@ func TestBuildReadsTargets(t *testing.T) {
 	writeMetaFixture(t, root)
 	event := `id: cap.events.x
 topics:
-  - id: cap.events.x.t
-    name: x.t
+  - name: t
     version: 1
     idempotent: true
     publish: { emitted_by: [] }

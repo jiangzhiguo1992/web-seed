@@ -13,6 +13,7 @@ package check
 
 import (
 	"fmt"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -24,7 +25,7 @@ import (
 )
 
 type policyRule struct {
-	ID            string           `yaml:"id"`
+	Name          string           `yaml:"name"`
 	Kind          string           `yaml:"kind"`
 	Summary       string           `yaml:"summary"`
 	ImplementedBy []string         `yaml:"implemented_by"`
@@ -214,8 +215,9 @@ func loadPolicyRule(id string) (policyRule, error) {
 		if err := yaml.Unmarshal(b, &doc); err != nil {
 			return policyRule{}, err
 		}
+		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, rule := range doc.Rules {
-			if rule.ID == id {
+			if contractid.FlowRuleID(stem, rule.Name) == id {
 				return rule, nil
 			}
 		}
@@ -471,11 +473,12 @@ func registerPolicyAssertions() {
 		if err := yaml.Unmarshal(b, &doc); err != nil {
 			continue
 		}
+		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, rule := range doc.Rules {
 			if rule.Kind != "policy" {
 				continue
 			}
-			id := rule.ID
+			id := contractid.FlowRuleID(stem, rule.Name)
 			if _, exists := policyAssertions[id]; exists {
 				continue
 			}
@@ -495,9 +498,10 @@ func TestPolicyExpectationsCoverPolicyRules(t *testing.T) {
 		if err := yaml.Unmarshal(b, &doc); err != nil {
 			t.Fatal(err)
 		}
+		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, rule := range doc.Rules {
 			if rule.Kind == "policy" {
-				rules[rule.ID] = true
+				rules[contractid.FlowRuleID(stem, rule.Name)] = true
 			}
 		}
 	}
@@ -609,18 +613,20 @@ func TestPolicyRulesImplemented(t *testing.T) {
 		if err := yaml.Unmarshal(b, &doc); err != nil {
 			t.Fatal(err)
 		}
+		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, rule := range doc.Rules {
 			if rule.Kind != "policy" {
 				continue
 			}
 			rule := rule
-			t.Run(rule.ID, func(t *testing.T) {
-				assert, ok := policyAssertions[rule.ID]
+			full := contractid.FlowRuleID(stem, rule.Name)
+			t.Run(rule.Name, func(t *testing.T) {
+				assert, ok := policyAssertions[full]
 				if !ok {
-					t.Fatalf("policy rule %s has no behavior assertion", rule.ID)
+					t.Fatalf("policy rule %s has no behavior assertion", full)
 				}
 				if err := assert(); err != nil {
-					t.Fatalf("policy rule %s failed: %v", rule.ID, err)
+					t.Fatalf("policy rule %s failed: %v", rule.Name, err)
 				}
 			})
 		}
@@ -642,11 +648,11 @@ func TestPolicyDecisionsParse(t *testing.T) {
 				continue
 			}
 			if len(rule.Decision) == 0 {
-				t.Fatalf("policy %s has no decision", rule.ID)
+				t.Fatalf("policy %s has no decision", rule.Name)
 			}
 			for i, d := range rule.Decision {
 				if err := rulesdsl.Validate(d.When); err != nil {
-					t.Fatalf("policy %s decision[%d]: %v", rule.ID, i, err)
+					t.Fatalf("policy %s decision[%d]: %v", rule.Name, i, err)
 				}
 			}
 		}
@@ -746,10 +752,10 @@ func TestPolicyDecisionExpressionsEvaluate(t *testing.T) {
 			for i, d := range rule.Decision {
 				v, err := rulesdsl.Eval(d.When, env)
 				if err != nil {
-					t.Fatalf("policy %s decision[%d] %q: %v", rule.ID, i, d.When, err)
+					t.Fatalf("policy %s decision[%d] %q: %v", rule.Name, i, d.When, err)
 				}
 				if _, ok := v.(bool); !ok {
-					t.Fatalf("policy %s decision[%d] %q = %T, want bool", rule.ID, i, d.When, v)
+					t.Fatalf("policy %s decision[%d] %q = %T, want bool", rule.Name, i, d.When, v)
 				}
 			}
 		}

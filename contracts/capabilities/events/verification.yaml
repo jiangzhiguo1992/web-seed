@@ -10,8 +10,7 @@ do_not:
   - "不要用 cleanup 代替 verify 的错误返回；cleanup 只处理滞留的终态"
 
 crons:
-  - id: cap.events.verification.cleanup
-    name: cleanup
+  - name: cleanup
     summary: "把过期或尝试超限的验证体置为终态"
     service: cap.services.verification.cleanup
     schedule: "*/15 * * * *"

@@ -5,6 +5,7 @@ package flowclosure
 
 import (
 	"fmt"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"os"
 	"path/filepath"
 	"sort"
@@ -131,6 +132,7 @@ func Build(root string) (*Doc, error) {
 		if err != nil {
 			return nil, err
 		}
+		contractid.NormalizeFlowRules(flowDoc, strings.TrimSuffix(filepath.Base(file), ".yaml"))
 		flowID := stringValue(flowDoc["id"])
 		if flowID == "" {
 			continue
@@ -264,6 +266,7 @@ func loadIndex(root string) (*index, error) {
 		if err != nil {
 			return nil, err
 		}
+		contractid.NormalizeHTTPDoc(doc)
 		mountPath := stringValue(asMap(doc["mount"])["path"])
 		for path, rawItem := range asMap(doc["paths"]) {
 			for method, rawOp := range asMap(rawItem) {

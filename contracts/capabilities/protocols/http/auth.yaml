@@ -17,7 +17,6 @@ mount:
 paths:
   /login:
     post:
-      id: cap.protocols.http.auth.login
       name: login
       summary: "登录"
       service: cap.services.auth.login
@@ -55,8 +54,7 @@ paths:
 
   /verification/send:
     post:
-      id: cap.protocols.http.auth.verification_send
-      name: sendVerification
+      name: verification_send
       summary: "发送验证码"
       service: cap.services.verification.send
       request:
@@ -87,8 +85,7 @@ paths:
 
   /verification/verify:
     post:
-      id: cap.protocols.http.auth.verification_verify
-      name: verifyCode
+      name: verification_verify
       summary: "校验验证码"
       service: cap.services.verification.verify
       request:
@@ -124,8 +121,7 @@ paths:
 
   /refresh:
     post:
-      id: cap.protocols.http.auth.refresh
-      name: refreshToken
+      name: refresh
       summary: "刷新 JWT"
       service: cap.services.token.refresh
       request:
@@ -154,7 +150,6 @@ paths:
 
   /logout:
     post:
-      id: cap.protocols.http.auth.logout
       name: logout
       summary: "吊销 refresh JWT"
       service: cap.services.token.logout
@@ -178,8 +173,7 @@ paths:
 
   /bind/password:
     post:
-      id: cap.protocols.http.auth.bind_password
-      name: bindPassword
+      name: bind_password
       summary: "创建、修改或启停密码认证绑定"
       service: cap.services.auth.bind_password
       request:
@@ -222,8 +216,7 @@ paths:
 
   /bind/phone:
     post:
-      id: cap.protocols.http.auth.bind_phone
-      name: bindPhone
+      name: bind_phone
       summary: "创建、换绑或启停手机号认证绑定"
       service: cap.services.auth.bind_phone
       request:
@@ -262,8 +255,7 @@ paths:
 
   /bind/email:
     post:
-      id: cap.protocols.http.auth.bind_email
-      name: bindEmail
+      name: bind_email
       summary: "创建、换绑或启停邮箱认证绑定"
       service: cap.services.auth.bind_email
       request:
@@ -302,8 +294,7 @@ paths:
 
   /me:
     get:
-      id: cap.protocols.http.auth.me
-      name: currentAccount
+      name: me
       summary: "校验访问令牌并返回当前账号"
       service: cap.services.token.verify
       request:

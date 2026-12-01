@@ -859,7 +859,7 @@ type flowStepScaffold struct {
 }
 
 type ruleScaffold struct {
-	ID            string             `yaml:"id"`
+	Name          string             `yaml:"name"`
 	Kind          string             `yaml:"kind"`
 	Layers        []string           `yaml:"layers"`
 	Summary       string             `yaml:"summary"`
@@ -928,7 +928,6 @@ type eventsFileScaffold struct {
 }
 
 type eventTopicScaffold struct {
-	ID         string               `yaml:"id"`
 	Name       string               `yaml:"name"`
 	Summary    string               `yaml:"summary"`
 	Version    int                  `yaml:"version"`
@@ -958,7 +957,6 @@ type httpResponseScaffold struct {
 }
 
 type httpOperationScaffold struct {
-	ID       string                          `yaml:"id"`
 	Name     string                          `yaml:"name"`
 	Summary  string                          `yaml:"summary"`
 	Service  string                          `yaml:"service"`
@@ -1124,7 +1122,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		}
 	}
 	if f, ok := FindField(s.Fields, "rules"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "kind": true, "layers": true, "summary": true, "errors": true, "decision": true, "implemented_by": true}, "feature.flows.rules"); err != nil {
+		if err := requireSupported(f.ItemFields, map[string]bool{"name": true, "kind": true, "layers": true, "summary": true, "errors": true, "decision": true, "implemented_by": true}, "feature.flows.rules"); err != nil {
 			return nil, err
 		}
 	}
@@ -1151,7 +1149,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 			}},
 		}},
 		Rules: []ruleScaffold{{
-			ID:            "feature.flows.rules." + name + ".example",
+			Name:          "example",
 			Kind:          "policy",
 			Layers:        []string{"backend"},
 			Summary:       "TODO: 规则说明",
@@ -1252,7 +1250,6 @@ func RenderEvents(s *Schema, name, module, summary string) ([]byte, error) {
 	if fileID == "" {
 		return nil, fmt.Errorf("RenderEvents: cannot derive id from targets.id")
 	}
-	topicID := fileID + ".created"
 	doc := eventsFileScaffold{
 		SchemaVersion: intConst(s.Fields, "schema_version", 1),
 		ID:            fileID,
@@ -1261,8 +1258,7 @@ func RenderEvents(s *Schema, name, module, summary string) ([]byte, error) {
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		OwnerModule:   module,
 		Topics: []eventTopicScaffold{{
-			ID:         topicID,
-			Name:       name + ".created",
+			Name:       "created",
 			Version:    1,
 			Summary:    "TODO: 主题说明",
 			Idempotent: false,
@@ -1311,13 +1307,13 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		httpMethod = "get"
 	}
 	httpMethod = strings.ToLower(httpMethod)
+	_ = httpMethod
 	fileID := s.Targets.FileID(name + ".yaml")
 	if fileID == "" {
 		return nil, fmt.Errorf("RenderHTTP: cannot derive id from targets.id")
 	}
 	op := httpOperationScaffold{
-		ID:      fileID + "." + httpMethod,
-		Name:    httpMethod + pascal(name),
+		Name:    httpMethod,
 		Service: service,
 		Summary: summary,
 		UsedBy:  []string{"feature.pages." + name},
