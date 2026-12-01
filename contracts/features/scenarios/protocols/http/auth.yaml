@@ -47,10 +47,10 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.verification_send
         rules:
-          - feature.flows.auth.verification_target_normalization
-          - feature.flows.auth.verification_no_enumeration
-          - feature.flows.auth.verification_resend
-          - feature.flows.auth.verification_account_active
+          - feature.flows.rules.auth.verification_target_normalization
+          - feature.flows.rules.auth.verification_no_enumeration
+          - feature.flows.rules.auth.verification_resend
+          - feature.flows.rules.auth.verification_account_active
         tables: [ scenario.tables.verification.create_verification, scenario.tables.verification.mark_verification_sent, scenario.tables.verification.revoke_active_verifications_by_auth, scenario.tables.verification.set_verification_status ]
         when:
           body:
@@ -104,8 +104,8 @@ scenarios:
         dimension: negative
         operation: cap.protocols.http.auth.verification_verify
         rules:
-          - feature.flows.auth.verification_no_enumeration
-          - feature.flows.auth.verification_auth_binding
+          - feature.flows.rules.auth.verification_no_enumeration
+          - feature.flows.rules.auth.verification_auth_binding
         tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
         when:
           body:
@@ -162,12 +162,12 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.login
         rules:
-          - feature.flows.auth.auth_login_requires_verified
-          - feature.flows.auth.auth_login_rejects_pending_account
-          - feature.flows.auth.auth_login_rejects_suspended_account
-          - feature.flows.auth.auth_login_rejects_deleted_account
-          - feature.flows.auth.login_lockout
-          - feature.flows.auth.auth_token_requires_active_account
+          - feature.flows.rules.auth.auth_login_requires_verified
+          - feature.flows.rules.auth.auth_login_rejects_pending_account
+          - feature.flows.rules.auth.auth_login_rejects_suspended_account
+          - feature.flows.rules.auth.auth_login_rejects_deleted_account
+          - feature.flows.rules.auth.login_lockout
+          - feature.flows.rules.auth.auth_token_requires_active_account
         tables: [ scenario.tables.auth.record_auth_pwd_login_failure, scenario.tables.auth.record_auth_pwd_login_success, scenario.tables.token.create_token ]
         when:
           body:
@@ -283,18 +283,18 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.verification_verify
         rules:
-          - feature.flows.auth.verification_one_time
-          - feature.flows.auth.verification_expiry
-          - feature.flows.auth.verification_attempts
-          - feature.flows.auth.verification_auth_binding
-          - feature.flows.auth.verification_purpose_status
-          - feature.flows.auth.verification_no_enumeration
-          - feature.flows.auth.verification_register_account
-          - feature.flows.auth.verification_account_active
-          - feature.flows.auth.verification_success_sets_verified
-          - feature.flows.auth.verification_action_recorded
-          - feature.flows.auth.verification_action_append_only
-          - feature.flows.auth.verification_consumed_consistent
+          - feature.flows.rules.auth.verification_one_time
+          - feature.flows.rules.auth.verification_expiry
+          - feature.flows.rules.auth.verification_attempts
+          - feature.flows.rules.auth.verification_auth_binding
+          - feature.flows.rules.auth.verification_purpose_status
+          - feature.flows.rules.auth.verification_no_enumeration
+          - feature.flows.rules.auth.verification_register_account
+          - feature.flows.rules.auth.verification_account_active
+          - feature.flows.rules.auth.verification_success_sets_verified
+          - feature.flows.rules.auth.verification_action_recorded
+          - feature.flows.rules.auth.verification_action_append_only
+          - feature.flows.rules.auth.verification_consumed_consistent
         clock: "2026-01-01T00:01:00Z"
         tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
         when:
@@ -369,9 +369,9 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.bind_password
         rules:
-          - feature.flows.auth.password_strength
-          - feature.flows.auth.auth_binding_rejects_suspended_account
-          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.rules.auth.password_strength
+          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
+          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
         tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -427,9 +427,9 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.bind_phone
         rules:
-          - feature.flows.auth.auth_binding_rejects_suspended_account
-          - feature.flows.auth.auth_binding_rejects_deleted_account
-          - feature.flows.auth.verification_auth_change
+          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
+          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
+          - feature.flows.rules.auth.verification_auth_change
         tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -481,9 +481,9 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.bind_email
         rules:
-          - feature.flows.auth.auth_binding_rejects_suspended_account
-          - feature.flows.auth.auth_binding_rejects_deleted_account
-          - feature.flows.auth.verification_auth_change
+          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
+          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
+          - feature.flows.rules.auth.verification_auth_change
         tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -561,7 +561,7 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.bind_password
         rules:
-          - feature.flows.auth.password_strength
+          - feature.flows.rules.auth.password_strength
         clock: "2026-01-01T00:01:00Z"
         tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
@@ -626,8 +626,8 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.bind_password
         rules:
-          - feature.flows.auth.auth_binding_rejects_suspended_account
-          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
+          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
         tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -696,8 +696,8 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.bind_password
         rules:
-          - feature.flows.auth.auth_binding_rejects_suspended_account
-          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
+          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
         tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -788,7 +788,7 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.bind_phone
         rules:
-          - feature.flows.auth.verification_auth_change
+          - feature.flows.rules.auth.verification_auth_change
         tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -864,8 +864,8 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.bind_phone
         rules:
-          - feature.flows.auth.auth_binding_rejects_suspended_account
-          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
+          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
         tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -950,8 +950,8 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.bind_phone
         rules:
-          - feature.flows.auth.auth_binding_rejects_suspended_account
-          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
+          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
         tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -1047,7 +1047,7 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.bind_email
         rules:
-          - feature.flows.auth.verification_auth_change
+          - feature.flows.rules.auth.verification_auth_change
         tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -1125,8 +1125,8 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.bind_email
         rules:
-          - feature.flows.auth.auth_binding_rejects_suspended_account
-          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
+          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
         tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -1212,8 +1212,8 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.bind_email
         rules:
-          - feature.flows.auth.auth_binding_rejects_suspended_account
-          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
+          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
         tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -1284,7 +1284,7 @@ scenarios:
         dimension: negative
         operation: cap.protocols.http.auth.bind_password
         rules:
-          - feature.flows.auth.password_strength
+          - feature.flows.rules.auth.password_strength
         tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -1370,8 +1370,8 @@ scenarios:
         dimension: negative
         operation: cap.protocols.http.auth.bind_phone
         rules:
-          - feature.flows.auth.auth_binding_rejects_suspended_account
-          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
+          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
         tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -1458,8 +1458,8 @@ scenarios:
         dimension: negative
         operation: cap.protocols.http.auth.bind_email
         rules:
-          - feature.flows.auth.auth_binding_rejects_suspended_account
-          - feature.flows.auth.auth_binding_rejects_deleted_account
+          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
+          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
         tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -1536,7 +1536,7 @@ scenarios:
         dimension: negative
         operation: cap.protocols.http.auth.bind_phone
         rules:
-          - feature.flows.auth.auth_binding_rejects_suspended_account
+          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
         tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
         when:
           body:
@@ -1611,10 +1611,10 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.auth.verification_verify
         rules:
-          - feature.flows.auth.verification_one_time
-          - feature.flows.auth.verification_attempts
-          - feature.flows.auth.verification_action_recorded
-          - feature.flows.auth.verification_action_append_only
+          - feature.flows.rules.auth.verification_one_time
+          - feature.flows.rules.auth.verification_attempts
+          - feature.flows.rules.auth.verification_action_recorded
+          - feature.flows.rules.auth.verification_action_append_only
         tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
         when:
           body:
@@ -1703,8 +1703,8 @@ scenarios:
         dimension: negative
         operation: cap.protocols.http.auth.verification_verify
         rules:
-          - feature.flows.auth.verification_expiry
-          - feature.flows.auth.verification_action_recorded
+          - feature.flows.rules.auth.verification_expiry
+          - feature.flows.rules.auth.verification_action_recorded
         tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
         when:
           body:
@@ -1794,8 +1794,8 @@ scenarios:
         dimension: negative
         operation: cap.protocols.http.auth.verification_verify
         rules:
-          - feature.flows.auth.verification_attempts
-          - feature.flows.auth.verification_action_recorded
+          - feature.flows.rules.auth.verification_attempts
+          - feature.flows.rules.auth.verification_action_recorded
         tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
         when:
           body:

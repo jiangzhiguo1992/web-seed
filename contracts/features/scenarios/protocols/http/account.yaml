@@ -29,9 +29,9 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.account.create
         rules:
-          - feature.flows.account.number_format
-          - feature.flows.account.number_unique
-          - feature.flows.account.nickname_length
+          - feature.flows.rules.account.number_format
+          - feature.flows.rules.account.number_unique
+          - feature.flows.rules.account.nickname_length
         tables: [ scenario.tables.account.create_account ]
         when:
           body:
@@ -86,8 +86,8 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.account.create
         rules:
-          - feature.flows.account.number_format
-          - feature.flows.account.nickname_length
+          - feature.flows.rules.account.number_format
+          - feature.flows.rules.account.nickname_length
         tables: [ scenario.tables.account.create_account ]
         when:
           body:
@@ -117,7 +117,7 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.account.activate
         rules:
-          - feature.flows.account.activate_requires_pending_or_suspended
+          - feature.flows.rules.account.activate_requires_pending_or_suspended
         tables: [ scenario.tables.account.set_account_status ]
         when:
           path:
@@ -189,7 +189,7 @@ scenarios:
         dimension: negative
         operation: cap.protocols.http.account.get
         rules:
-          - feature.flows.account.self_only
+          - feature.flows.rules.account.self_only
         when:
           path:
             id: 999
@@ -231,8 +231,8 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.account.update
         rules:
-          - feature.flows.account.nickname_length
-          - feature.flows.account.deleted_cannot_modify
+          - feature.flows.rules.account.nickname_length
+          - feature.flows.rules.account.deleted_cannot_modify
         clock: "2026-01-01T00:01:00Z"
         tables: [ scenario.tables.account.update_account ]
         when:
@@ -278,7 +278,7 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.account.suspend
         rules:
-          - feature.flows.account.suspend_requires_active
+          - feature.flows.rules.account.suspend_requires_active
         tables: [ scenario.tables.account.set_account_status ]
         when:
           path:
@@ -324,7 +324,7 @@ scenarios:
         dimension: negative
         operation: cap.protocols.http.account.suspend
         rules:
-          - feature.flows.account.suspend_requires_active
+          - feature.flows.rules.account.suspend_requires_active
         tables: [ scenario.tables.account.set_account_status ]
         when:
           path:
@@ -374,9 +374,9 @@ scenarios:
         dimension: positive
         operation: cap.protocols.http.account.delete
         rules:
-          - feature.flows.account.deleted_cannot_modify
-          - feature.flows.account.delete_revokes_auth
-          - feature.flows.account.deleted_status_consistent
+          - feature.flows.rules.account.deleted_cannot_modify
+          - feature.flows.rules.account.delete_revokes_auth
+          - feature.flows.rules.account.deleted_status_consistent
         tables: [ scenario.tables.account.soft_delete_account, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.auth.soft_delete_auth_pwd_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_account ]
         when:
           path:

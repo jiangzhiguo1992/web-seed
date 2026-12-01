@@ -28,9 +28,9 @@ scenarios:
         page: feature.pages.account_create
         action: submit
         rules:
-          - feature.flows.account.number_format
-          - feature.flows.account.number_unique
-          - feature.flows.account.nickname_length
+          - feature.flows.rules.account.number_format
+          - feature.flows.rules.account.number_unique
+          - feature.flows.rules.account.nickname_length
         protocols: [ scenario.protocols.http.account.create_success ]
         input:
           number: "A-101"
@@ -82,8 +82,8 @@ scenarios:
         page: feature.pages.account_detail
         action: edit
         rules:
-          - feature.flows.account.nickname_length
-          - feature.flows.account.deleted_cannot_modify
+          - feature.flows.rules.account.nickname_length
+          - feature.flows.rules.account.deleted_cannot_modify
         clock: "2026-01-01T00:01:00Z"
         protocols: [ scenario.protocols.http.account.update_success ]
         input: { nickname: "New" }
@@ -127,7 +127,7 @@ scenarios:
         page: feature.pages.account_detail
         action: activate
         rules:
-          - feature.flows.account.activate_requires_pending_or_suspended
+          - feature.flows.rules.account.activate_requires_pending_or_suspended
         protocols: [ scenario.protocols.http.account.create_then_activate ]
         path_params: { id: 1001 }
         then:
@@ -170,7 +170,7 @@ scenarios:
         page: feature.pages.account_detail
         action: suspend
         rules:
-          - feature.flows.account.suspend_requires_active
+          - feature.flows.rules.account.suspend_requires_active
         protocols: [ scenario.protocols.http.account.suspend_success ]
         input: { reason: "spam" }
         path_params: { id: 1001 }
@@ -219,9 +219,9 @@ scenarios:
         page: feature.pages.account_detail
         action: delete
         rules:
-          - feature.flows.account.deleted_cannot_modify
-          - feature.flows.account.delete_revokes_auth
-          - feature.flows.account.deleted_status_consistent
+          - feature.flows.rules.account.deleted_cannot_modify
+          - feature.flows.rules.account.delete_revokes_auth
+          - feature.flows.rules.account.deleted_status_consistent
         protocols: [ scenario.protocols.http.account.delete_success ]
         path_params: { id: 1001 }
         then:
@@ -267,7 +267,7 @@ scenarios:
         page: feature.pages.account_list
         action: activate
         rules:
-          - feature.flows.account.activate_requires_pending_or_suspended
+          - feature.flows.rules.account.activate_requires_pending_or_suspended
         protocols: [ scenario.protocols.http.account.create_then_activate ]
         row: { table: account_table, key: { id: 1001 } }
         then:
@@ -315,9 +315,9 @@ scenarios:
         page: feature.pages.account_list
         action: delete
         rules:
-          - feature.flows.account.deleted_cannot_modify
-          - feature.flows.account.delete_revokes_auth
-          - feature.flows.account.deleted_status_consistent
+          - feature.flows.rules.account.deleted_cannot_modify
+          - feature.flows.rules.account.delete_revokes_auth
+          - feature.flows.rules.account.deleted_status_consistent
         protocols: [ scenario.protocols.http.account.delete_success ]
         row: { table: account_table, key: { id: 1001 } }
         then:

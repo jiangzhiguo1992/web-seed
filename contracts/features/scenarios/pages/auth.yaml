@@ -222,7 +222,7 @@ scenarios:
         kind: bind_password
         page: feature.pages.account_security
         action: bind_password
-        rules: [ feature.flows.auth.password_strength ]
+        rules: [ feature.flows.rules.auth.password_strength ]
         protocols: [ scenario.protocols.http.auth.bind_password_success ]
         input:
           action: "create"
