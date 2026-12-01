@@ -64,10 +64,10 @@ kinds:
         summary: "校验归属表名、用途、大小与哈希"
         layer: backend
         rules:
-          - feature.flows.attachment.owner_table_format
-          - feature.flows.attachment.purpose_format
-          - feature.flows.attachment.size_non_negative
-          - feature.flows.attachment.sha256_format
+          - feature.flows.rules.attachment.owner_table_format
+          - feature.flows.rules.attachment.purpose_format
+          - feature.flows.rules.attachment.size_non_negative
+          - feature.flows.rules.attachment.sha256_format
       - { id: create, summary: "创建上传票据", layer: backend, protocols: [ cap.protocols.http.attachment.create_upload ] }
 
   - id: complete
@@ -107,7 +107,7 @@ kinds:
       - { id: fail, summary: "标记失败并记录原因", layer: backend, protocols: [ cap.protocols.http.attachment.fail ] }
 
 rules:
-  - id: feature.flows.attachment.owner_table_format
+  - id: feature.flows.rules.attachment.owner_table_format
     kind: constraint
     layers: [ backend ]
     summary: "owner_table_name 只允许物理表名格式"
@@ -118,7 +118,7 @@ rules:
     value: "^[a-z][a-z0-9_]*$"
     implemented_by: [ cap.services.attachment.create_upload ]
 
-  - id: feature.flows.attachment.purpose_format
+  - id: feature.flows.rules.attachment.purpose_format
     kind: constraint
     layers: [ backend ]
     summary: "purpose 只允许小写字母、数字和下划线"
@@ -129,7 +129,7 @@ rules:
     value: "^[a-z][a-z0-9_]*$"
     implemented_by: [ cap.services.attachment.create_upload ]
 
-  - id: feature.flows.attachment.size_non_negative
+  - id: feature.flows.rules.attachment.size_non_negative
     kind: constraint
     layers: [ backend ]
     summary: "size_bytes 必须大于等于 0"
@@ -140,7 +140,7 @@ rules:
     value: 0
     implemented_by: [ cap.services.attachment.create_upload ]
 
-  - id: feature.flows.attachment.sha256_format
+  - id: feature.flows.rules.attachment.sha256_format
     kind: constraint
     layers: [ backend ]
     summary: "sha256 为 64 位小写十六进制"

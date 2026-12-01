@@ -50,9 +50,9 @@ kinds:
         summary: "校验编号、昵称与编号唯一性"
         layer: backend
         rules:
-          - feature.flows.account.number_format
-          - feature.flows.account.nickname_length
-          - feature.flows.account.number_unique
+          - feature.flows.rules.account.number_format
+          - feature.flows.rules.account.nickname_length
+          - feature.flows.rules.account.number_unique
       - { id: create, summary: "写入账号", layer: backend, protocols: [ cap.protocols.http.account.create ] }
 
   - id: view
@@ -63,7 +63,7 @@ kinds:
       - { name: account, type: data.entities.account, description: "账号详情" }
     steps:
       - { id: read, summary: "读取账号", layer: backend, protocols: [ cap.protocols.http.account.get ] }
-      - { id: authorize, summary: "校验可见性", layer: backend, rules: [ feature.flows.account.self_only ] }
+      - { id: authorize, summary: "校验可见性", layer: backend, rules: [ feature.flows.rules.account.self_only ] }
 
   - id: update
     summary: "更新账号资料"
@@ -77,9 +77,9 @@ kinds:
         summary: "校验归属与删除状态"
         layer: backend
         rules:
-          - feature.flows.account.self_only
-          - feature.flows.account.deleted_cannot_modify
-      - { id: validate, summary: "校验昵称长度", layer: backend, rules: [ feature.flows.account.nickname_length ] }
+          - feature.flows.rules.account.self_only
+          - feature.flows.rules.account.deleted_cannot_modify
+      - { id: validate, summary: "校验昵称长度", layer: backend, rules: [ feature.flows.rules.account.nickname_length ] }
       - { id: update, summary: "写入账号资料", layer: backend, protocols: [ cap.protocols.http.account.update ] }
 
   - id: activate
@@ -92,7 +92,7 @@ kinds:
       - id: guard
         summary: "校验状态机前置状态"
         layer: backend
-        rules: [ feature.flows.account.activate_requires_pending_or_suspended ]
+        rules: [ feature.flows.rules.account.activate_requires_pending_or_suspended ]
       - { id: activate, summary: "执行状态转换", layer: backend, protocols: [ cap.protocols.http.account.activate ] }
 
   - id: suspend
@@ -106,7 +106,7 @@ kinds:
       - id: guard
         summary: "校验状态机前置状态"
         layer: backend
-        rules: [ feature.flows.account.suspend_requires_active ]
+        rules: [ feature.flows.rules.account.suspend_requires_active ]
       - { id: suspend, summary: "执行状态转换", layer: backend, protocols: [ cap.protocols.http.account.suspend ] }
 
   - id: delete
@@ -121,12 +121,12 @@ kinds:
         layer: backend
         protocols: [ cap.protocols.http.account.delete ]
         rules:
-          - feature.flows.account.deleted_cannot_modify
-          - feature.flows.account.delete_revokes_auth
-          - feature.flows.account.deleted_status_consistent
+          - feature.flows.rules.account.deleted_cannot_modify
+          - feature.flows.rules.account.delete_revokes_auth
+          - feature.flows.rules.account.deleted_status_consistent
 
 rules:
-  - id: feature.flows.account.number_format
+  - id: feature.flows.rules.account.number_format
     kind: constraint
     layers: [ frontend, backend ]
     summary: "账号编号只允许字母、数字、下划线和短横线，长度 4–64"
@@ -136,7 +136,7 @@ rules:
     op: pattern
     value: "^[A-Za-z0-9_-]{4,64}$"
     implemented_by: [ cap.services.account.create ]
-  - id: feature.flows.account.number_unique
+  - id: feature.flows.rules.account.number_unique
     kind: policy
     layers: [ backend ]
     summary: "未删除账号内编号唯一"
@@ -147,7 +147,7 @@ rules:
         error: "platform.errors.ACCOUNT_NUMBER_TAKEN"
     implemented_by: [ cap.services.account.create ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
-  - id: feature.flows.account.nickname_length
+  - id: feature.flows.rules.account.nickname_length
     kind: invariant
     layers: [ frontend, backend ]
     summary: "昵称长度 1–100"
@@ -155,7 +155,7 @@ rules:
     assert: "len(nickname) >= 1 && len(nickname) <= 100"
     implemented_by: [ cap.services.account.create, cap.services.account.update ]
     verified_by: [ scripts/cmd/internal/check/invariants_test.go ]
-  - id: feature.flows.account.self_only
+  - id: feature.flows.rules.account.self_only
     kind: policy
     layers: [ backend ]
     summary: "非管理员只能查看和修改自己的账号"
@@ -166,7 +166,7 @@ rules:
         error: "platform.errors.COMMON_FORBIDDEN"
     implemented_by: [ cap.services.account.get, cap.services.account.update ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
-  - id: feature.flows.account.deleted_cannot_modify
+  - id: feature.flows.rules.account.deleted_cannot_modify
     kind: policy
     layers: [ backend ]
     summary: "已软删账号不可修改、不可再次删除"
@@ -177,7 +177,7 @@ rules:
         error: "platform.errors.ACCOUNT_ALREADY_DELETED"
     implemented_by: [ cap.services.account.delete, cap.services.account.update ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
-  - id: feature.flows.account.delete_revokes_auth
+  - id: feature.flows.rules.account.delete_revokes_auth
     kind: policy
     layers: [ backend ]
     summary: "软删账号必须同时软删认证绑定并作废未消费验证体；已签发 JWT 由账号状态校验失效"
@@ -189,7 +189,7 @@ rules:
         on_failure: "rollback"
     implemented_by: [ cap.services.account.delete ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
-  - id: feature.flows.account.deleted_status_consistent
+  - id: feature.flows.rules.account.deleted_status_consistent
     kind: invariant
     layers: [ backend ]
     summary: "status=deleted 当且仅当 deleted_at 非空"
@@ -197,7 +197,7 @@ rules:
     assert: "(status == \"deleted\") == (deleted_at != nil)"
     implemented_by: [ cap.services.account.delete ]
     verified_by: [ scripts/cmd/internal/check/invariants_test.go ]
-  - id: feature.flows.account.activate_requires_pending_or_suspended
+  - id: feature.flows.rules.account.activate_requires_pending_or_suspended
     kind: policy
     layers: [ backend ]
     summary: "只有 pending 或 suspended 账号可以激活"
@@ -208,7 +208,7 @@ rules:
         error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION"
     implemented_by: [ cap.services.account.activate ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
-  - id: feature.flows.account.suspend_requires_active
+  - id: feature.flows.rules.account.suspend_requires_active
     kind: policy
     layers: [ backend ]
     summary: "只有 active 账号可以封禁"
