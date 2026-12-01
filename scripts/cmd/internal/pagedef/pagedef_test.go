@@ -133,3 +133,20 @@ func TestMissingPageTypes(t *testing.T) {
 		t.Fatalf("missing page types = %v, want detail..empty", missing)
 	}
 }
+
+func TestExtraPageTypes(t *testing.T) {
+	doc, issues, err := Load(writePages(t, validPages))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) > 0 {
+		t.Fatalf("unexpected issues: %+v", issues)
+	}
+	if extra := doc.ExtraPageTypes(); len(extra) != 0 {
+		t.Fatalf("extra page types = %v, want none", extra)
+	}
+	doc.Types["settings"] = PageType{Slots: []SlotRule{{Name: "body", Required: true, Max: 1, Accepts: []string{"text"}}}}
+	if extra := doc.ExtraPageTypes(); len(extra) != 1 || extra[0] != "settings" {
+		t.Fatalf("extra page types = %v, want [settings]", extra)
+	}
+}

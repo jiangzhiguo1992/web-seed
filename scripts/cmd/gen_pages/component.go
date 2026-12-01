@@ -33,6 +33,9 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 	if missing := def.MissingPageTypes(); len(missing) > 0 {
 		return nil, fmt.Errorf("contracts/_meta/_pages.yaml: missing required page types %v", missing)
 	}
+	if extra := def.ExtraPageTypes(); len(extra) > 0 {
+		return nil, fmt.Errorf("contracts/_meta/_pages.yaml: unexpected page types %v", extra)
+	}
 	dir := filepath.Join(root, "contracts/features/pages")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -109,6 +112,7 @@ func pageComponentSource(file pageFile, def *pagedef.Doc) ([]byte, error) {
 		widgetTypes[widget.ID] = widget.Widget
 	}
 	validateLayout := func(layout pageLayer, defaultLayout bool) error {
+		placed := map[string]int{}
 		for region, items := range layout.Regions {
 			rule, ok := slotRules[region]
 			if !ok {
@@ -122,6 +126,15 @@ func pageComponentSource(file pageFile, def *pagedef.Doc) ([]byte, error) {
 				if !slices.Contains(rule.Accepts, widget) {
 					return fmt.Errorf("layout %s: widget %s (%s) is not accepted by slot %s of page type %s", layout.ID, item.Widget, widget, region, rootWidget.Variant)
 				}
+				placed[item.Widget]++
+			}
+		}
+		for id, widget := range widgetTypes {
+			if widget == "page" {
+				continue
+			}
+			if placed[id] != 1 {
+				return fmt.Errorf("layout %s: top-level widget %s must be placed exactly once, got %d", layout.ID, id, placed[id])
 			}
 		}
 		if defaultLayout {

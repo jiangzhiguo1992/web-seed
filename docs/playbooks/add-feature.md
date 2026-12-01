@@ -72,7 +72,7 @@ layout:
       body: [ { widget: <top-level widget> } ]
 ```
 
-- `page_root.variant` 必须是 `_meta/_pages.yaml` 的页面类型（list/detail/form/dashboard/activity/auth/empty）；页面类型约束槽位、槽位级 widget 白名单、必填/禁用 widget 与总数上限，不替代 widget 树。
+- `page_root.variant` 必须是 `_meta/_pages.yaml` 的页面类型，且页面类型固定为 list/detail/form/dashboard/activity/auth/empty 七个，禁止追加；页面类型约束槽位、槽位级 widget 白名单、必填/禁用 widget 与总数上限，不替代 widget 树。
 - 多轴 widget 用 `variant` 选主轴、`variants: { axis: value }` 选其余轴；轴由 `_widgets.variants[].axis` 声明，同一轴只能选一个值。
 - `ui.widgets[].widget` 应来自 `_meta/_widgets.yaml`；未注册 widget 不在契约层报错，由生成/实现阶段处理。颜色、间距、动画只由 `_meta/_widgets.yaml` 的组件配方表达，页面不得声明样式。
 - `ui.widgets[].props` 是该 widget 的特有属性；它是自由 map，由 `gen_pages`、组件 props 与 TypeScript 类型检查校验，不在契约层校验形状。通用事件与状态仍写在 `events`/`states`，不放进 `props`。

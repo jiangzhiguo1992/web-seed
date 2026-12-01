@@ -776,7 +776,7 @@ func TestRenderPageWithPageTypeEmpty(t *testing.T) {
 	t.Fatalf("empty page scaffold must include empty_state in body: %+v", doc.Layout)
 }
 
-func TestRenderPageWithPageTypeRejectsUnsupportedRequiredWidget(t *testing.T) {
+func TestRenderPageWithPageTypeList(t *testing.T) {
 	s := loadSchemaByType(t, "feature.pages")
 	def, issues, err := pagedef.Load("../../../..")
 	if err != nil {
@@ -785,9 +785,32 @@ func TestRenderPageWithPageTypeRejectsUnsupportedRequiredWidget(t *testing.T) {
 	if len(issues) > 0 {
 		t.Fatalf("_pages.yaml issues: %+v", issues)
 	}
-	_, err = RenderPageWithPageType(s, def, "auth", "login", "登录页")
-	if err == nil || !strings.Contains(err.Error(), "requires widget form") {
-		t.Fatalf("unsupported required widget must fail, got %v", err)
+	b, err := RenderPageWithPageType(s, def, "list", "note_list", "备注列表")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if doc["page"] != "note_list" {
+		t.Fatalf("page = %v", doc["page"])
+	}
+	data, _ := doc["data"].(map[string]any)
+	if _, ok := data["items"]; !ok {
+		t.Fatalf("list scaffold missing data.items: %#v", doc["data"])
+	}
+	ui, _ := doc["ui"].(map[string]any)
+	widgets, _ := ui["widgets"].([]any)
+	found := map[string]bool{}
+	for _, raw := range widgets {
+		widget, _ := raw.(map[string]any)
+		found[widget["widget"].(string)] = true
+	}
+	for _, want := range []string{"table", "button", "pagination", "skeleton", "alert", "empty_state"} {
+		if !found[want] {
+			t.Errorf("list scaffold missing widget %s: %#v", want, found)
+		}
 	}
 }
 
@@ -801,7 +824,47 @@ func TestRenderPageWithPageTypeRejectsUnknownType(t *testing.T) {
 		t.Fatalf("_pages.yaml issues: %+v", issues)
 	}
 	_, err = RenderPageWithPageType(s, def, "missing", "x", "x")
-	if err == nil || !strings.Contains(err.Error(), "not registered") {
+	if err == nil || !strings.Contains(err.Error(), "not in the fixed set") {
 		t.Fatalf("unknown page type must fail, got %v", err)
+	}
+}
+
+func TestRenderPageWithPageTypeAllRequiredTypes(t *testing.T) {
+	s := loadSchemaByType(t, "feature.pages")
+	def, issues, err := pagedef.Load("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) > 0 {
+		t.Fatalf("_pages.yaml issues: %+v", issues)
+	}
+	for _, pageType := range pagedef.RequiredPageTypes {
+		t.Run(pageType, func(t *testing.T) {
+			b, err := RenderPageWithPageType(s, def, pageType, "probe_"+pageType, "probe")
+			if err != nil {
+				t.Fatalf("page type %s: %v", pageType, err)
+			}
+			if len(b) == 0 {
+				t.Fatalf("page type %s: empty scaffold", pageType)
+			}
+			var doc map[string]any
+			if err := yaml.Unmarshal(b, &doc); err != nil {
+				t.Fatalf("page type %s: %v", pageType, err)
+			}
+			if doc["page"] != "probe_"+pageType {
+				t.Fatalf("page type %s: page = %v", pageType, doc["page"])
+			}
+		})
+	}
+}
+
+func TestRenderPageWithPageTypeRejectsExtraType(t *testing.T) {
+	s := loadSchemaByType(t, "feature.pages")
+	def := &pagedef.Doc{Types: map[string]pagedef.PageType{
+		"settings": {Slots: []pagedef.SlotRule{{Name: "body", Required: true, Max: 5, Accepts: []string{"text"}}}},
+	}}
+	_, err := RenderPageWithPageType(s, def, "settings", "x", "x")
+	if err == nil || !strings.Contains(err.Error(), "not in the fixed set") {
+		t.Fatalf("extra page type must fail, got %v", err)
 	}
 }

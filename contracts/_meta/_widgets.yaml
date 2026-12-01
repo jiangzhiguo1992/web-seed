@@ -6,7 +6,10 @@
 # 本文件不声明组件 composition；页面 widget 只通过 _pages.yaml 的布局槽位放置，不支持嵌套 widget。
 #
 # variant 条目字段顺序：$description -> effect -> axis -> properties -> states。
-# widget 条目字段顺序：$description -> interactive -> required_states -> base -> focus -> disabled -> loading -> sizes -> responsive -> parts -> variants。
+# widget 条目字段顺序：$description -> placements -> interactive -> required_states -> base -> focus -> disabled -> loading -> sizes -> responsive -> parts -> variants。
+# field_control 条目字段顺序：$description -> placements -> applies_to -> interactive -> base -> focus -> disabled -> required_states -> states -> parts -> variants。
+# field_render 条目字段顺序：$description -> placements -> base。
+# part 条目字段顺序：$description -> selector -> base -> sizes -> states。
 
 id: meta.widgets
 styles: contracts/_meta/_styles.yaml

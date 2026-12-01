@@ -787,3 +787,43 @@ list:
 		t.Fatalf("required page types not enforced:\n%s", errs)
 	}
 }
+
+func TestUnexpectedPageTypeRejected(t *testing.T) {
+	c := widgetTestRoot(t, widgetRegistryFixture)
+	body := `id: meta.pages
+summary: "fixture"
+slots:
+  body: { description: "主体区域" }
+list:
+  description: "列表页"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [table] }
+  max_widgets: 8
+settings:
+  description: "设置页"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [text] }
+  max_widgets: 8
+`
+	writeCapFile(t, c.root, "contracts/_meta/_pages.yaml", body)
+	c.loadPageTypes()
+	c.checkRequiredPageTypes()
+	errs := strings.Join(c.errs, "\n")
+	if !strings.Contains(errs, "unexpected page type settings") {
+		t.Fatalf("unexpected page type not rejected:\n%s", errs)
+	}
+}
+
+func TestWidgetMixedKeyOrderFollowsControlOrder(t *testing.T) {
+	var node yaml.Node
+	if err := yaml.Unmarshal([]byte("placements: [page, field_control]\n"), &node); err != nil {
+		t.Fatal(err)
+	}
+	order := widgetOrderForNode(node.Content[0])
+	if order["required_states"] < order["disabled"] {
+		t.Fatalf("mixed widget order must keep disabled before required_states: %#v", order)
+	}
+	if order["loading"] < order["required_states"] || order["states"] < order["responsive"] {
+		t.Fatalf("mixed widget order must accommodate page and control fields: %#v", order)
+	}
+}

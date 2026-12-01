@@ -273,6 +273,16 @@ func (c *Checker) checkRequiredPageTypes() {
 			c.rulef("page-variant", "contracts/_meta/_pages.yaml: missing required page type %s", name)
 		}
 	}
+	names := make([]string, 0, len(c.pageTypes))
+	for name := range c.pageTypes {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		if !pagedef.IsRequiredPageType(name) {
+			c.rulef("page-variant", "contracts/_meta/_pages.yaml: unexpected page type %s; fixed set is %v", name, pagedef.RequiredPageTypes)
+		}
+	}
 }
 
 // checkPageTypeWidgets 在 widget 注册表加载后校验页面类型里的 widget 引用：

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -69,6 +70,28 @@ func (d *Doc) MissingPageTypes() []string {
 		}
 	}
 	return missing
+}
+
+// ExtraPageTypes 返回固定集合之外的页面类型；排序保证输出稳定。
+func (d *Doc) ExtraPageTypes() []string {
+	var extra []string
+	for name := range d.Types {
+		if !IsRequiredPageType(name) {
+			extra = append(extra, name)
+		}
+	}
+	sort.Strings(extra)
+	return extra
+}
+
+// IsRequiredPageType 判断页面类型是否属于固定集合。
+func IsRequiredPageType(name string) bool {
+	for _, required := range RequiredPageTypes {
+		if name == required {
+			return true
+		}
+	}
+	return false
 }
 
 // Doc 是 _pages.yaml 的解析结果。

@@ -73,7 +73,7 @@ targets: [opencode, claude, cursor]
 
 新增品牌的顺序：在 `brands` 下补 primary/secondary/accent 三组 50-950 档位；`on` 自动计算；主题的 `brand_stops` 决定每个明暗模式使用哪一档；`make contract-check` 会按全部主题×品牌重算对比度。
 
-> 页面类型不是独立 widget：`page` 是唯一根节点，页面类型在 `_meta/_pages.yaml` 注册（list/detail/form/dashboard/activity/auth/empty）；页面类型提供有序槽位、槽位级 widget 白名单、槽位必填/数量上限、页面级必填/禁用 widget 与总数上限。页面实例在 page 根节点声明 `variant`；`gen_pages` 按页面类型的槽位顺序渲染 default 与 `on` 条件布局。
+> 页面类型不是独立 widget：`page` 是唯一根节点，页面类型在 `_meta/_pages.yaml` 注册且固定为 list/detail/form/dashboard/activity/auth/empty 七个，禁止追加；页面类型提供有序槽位、槽位级 widget 白名单、槽位必填/数量上限、页面级必填/禁用 widget 与总数上限。页面实例在 page 根节点声明 `variant`；`gen_pages` 按页面类型的槽位顺序渲染 default 与 `on` 条件布局。
 
 多轴变体：`_widgets.variants[].axis` 声明变体所属轴，省略按 `style`；`default` 所在轴是该 widget 的主轴。页面实例用 `variant` 选主轴，用 `variants` 选其余轴，同一轴只能选一个值：
 

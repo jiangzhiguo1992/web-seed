@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -451,5 +452,67 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 
 	if errs := check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}); len(errs) != 0 {
 		t.Fatalf("feature.pages scaffold check failed:\n%s", strings.Join(errs, "\n"))
+	}
+}
+
+// TestFeaturePageNonEmptyScaffoldsCheck 端到端验证非 empty 页面骨架的结构约束；
+// TODO capability/operation 的跨引用解析留给人工替换，因此只过滤未知引用错误。
+func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmp := t.TempDir()
+	copyContracts(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
+
+	schema, _, err := contractspec.LoadSchemaByType(root, "feature.pages")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages, issues, err := pagedef.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) > 0 {
+		t.Fatalf("_pages.yaml issues: %+v", issues)
+	}
+	cases := []struct{ pageType, name string }{
+		{"list", "probe_list"},
+		{"auth", "probe_auth"},
+	}
+	entries := ""
+	for _, tc := range cases {
+		b, err := contractspec.RenderPageWithPageType(schema, pages, tc.pageType, tc.name, "临时页面")
+		if err != nil {
+			t.Fatalf("%s: %v", tc.pageType, err)
+		}
+		b = []byte(strings.ReplaceAll(string(b), "TODO", "说明"))
+		path := filepath.Join(tmp, "contracts/features/pages", tc.name+".yaml")
+		if err := os.WriteFile(path, b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		id := schema.Targets.FileID(tc.name + ".yaml")
+		entries += fmt.Sprintf("  - { id: %s, path: features/pages/%s.yaml, summary: \"临时页面\", consumers: [web/admin], enforcement: review-only, stability: draft }\n", id, tc.name)
+	}
+
+	indexPath := filepath.Join(tmp, "contracts/index.yaml")
+	indexBytes, err := os.ReadFile(indexPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	indexText := strings.Replace(string(indexBytes), "\n  # ---------- platform ----------", "\n"+entries+"\n  # ---------- platform ----------", 1)
+	if err := os.WriteFile(indexPath, []byte(indexText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var unexpected []string
+	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
+		// 骨架故意保留 TODO capability/operation 占位；跨引用解析留给人工替换。
+		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "has no http operation") {
+			continue
+		}
+		unexpected = append(unexpected, err)
+	}
+	if len(unexpected) != 0 {
+		t.Fatalf("non-empty feature.pages scaffolds failed structural check:\n%s", strings.Join(unexpected, "\n"))
 	}
 }

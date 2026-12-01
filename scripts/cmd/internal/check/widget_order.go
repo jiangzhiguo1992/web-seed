@@ -23,6 +23,11 @@ var (
 	renderWidgetKeyOrder = map[string]int{
 		"$description": 0, "placements": 1, "base": 2,
 	}
+	mixedWidgetKeyOrder = map[string]int{
+		"$description": 0, "placements": 1, "applies_to": 2, "interactive": 3,
+		"base": 4, "focus": 5, "disabled": 6, "required_states": 7, "loading": 8,
+		"sizes": 9, "responsive": 10, "states": 11, "parts": 12, "variants": 13,
+	}
 	variantKeyOrder = map[string]int{
 		"$description": 0, "effect": 1, "axis": 2, "properties": 3, "states": 4,
 	}
@@ -161,6 +166,9 @@ func widgetOrderForNode(node *yaml.Node) map[string]int {
 		for _, item := range list.Content {
 			placements[item.Value] = true
 		}
+	}
+	if placements["field_control"] && placements["page"] {
+		return mixedWidgetKeyOrder
 	}
 	if placements["field_control"] {
 		return controlWidgetKeyOrder

@@ -35,7 +35,7 @@ func main() {
 	service := flag.String("service", "", "cap.protocols.http: service item ID (cap.services.*.*)")
 	path := flag.String("path", "", "cap.protocols.http: URL path (default: /<name>)")
 	httpMethod := flag.String("http-method", "get", "cap.protocols.http: HTTP method")
-	pageType := flag.String("page-type", "empty", "feature.pages: page type from _pages.yaml (scaffold supports text/empty_state only)")
+	pageType := flag.String("page-type", "empty", "feature.pages: page type from _pages.yaml; non-empty scaffolds contain TODO capability/field placeholders")
 	flag.Parse()
 
 	if *typ == "" || *name == "" {
@@ -139,6 +139,9 @@ func main() {
 		}
 		if missing := pages.MissingPageTypes(); len(missing) > 0 {
 			fail(fmt.Errorf("contracts/_meta/_pages.yaml: missing required page types %v", missing))
+		}
+		if extra := pages.ExtraPageTypes(); len(extra) > 0 {
+			fail(fmt.Errorf("contracts/_meta/_pages.yaml: unexpected page types %v", extra))
 		}
 		b, err := contractspec.RenderPageWithPageType(schema, pages, *pageType, *name, *summary)
 		if err != nil {

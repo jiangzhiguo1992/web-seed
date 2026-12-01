@@ -1,5 +1,5 @@
 id: meta.pages
-summary: "页面类型注册表：槽位、槽位级 widget 白名单、必填/禁用 widget 与页面级数量约束。"
+summary: "固定 7 个页面类型的注册表：槽位、槽位级 widget 白名单、必填/禁用 widget 与页面级数量约束。"
 slots:
   header:
     description: "头部区域；页面标题、状态与摘要"

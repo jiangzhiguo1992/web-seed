@@ -19,7 +19,7 @@
    - 结构：`$description`、`variants`（name/effect/axis/description）；
    - 视觉配方：`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`。
 2. `_styles.yaml` 只保留全局样式词汇：primitives、semantics、brands、themes、vocabularies、commons、a11y；不再有 per-widget recipes。
-3. `_pages.yaml` 持有页面类型（list/detail/form/dashboard/activity/auth/empty）与布局槽位；page 根 variant 从这里选择。
+3. `_pages.yaml` 持有固定 7 个页面类型（list/detail/form/dashboard/activity/auth/empty，禁止追加）与布局槽位；page 根 variant 从这里选择。
 4. 删除以下契约层约束：
    - `props` 形状/必填/枚举/正则/item_fields；
    - `slots[].accepts` 与 widget 级 `accepts`；

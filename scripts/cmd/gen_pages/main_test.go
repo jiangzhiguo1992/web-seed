@@ -241,8 +241,8 @@ func TestPageComponentUsesDefaultLayout(t *testing.T) {
 			{ID: "loading_title", Widget: "text", Variant: "body", Props: map[string]any{"field": "loading"}},
 		}},
 		Layout: []pageLayer{
-			{ID: "loading", On: &pageLayerOn{State: "loading"}, Regions: map[string][]pageRegionItem{"body": {{Widget: "loading_title"}}}},
-			{ID: "default", Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}}},
+			{ID: "loading", On: &pageLayerOn{State: "loading"}, Regions: map[string][]pageRegionItem{"body": {{Widget: "loading_title"}, {Widget: "title"}}}},
+			{ID: "default", Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}, {Widget: "loading_title"}}}},
 		},
 	}, def)
 	if err != nil {
@@ -332,9 +332,9 @@ func TestPageComponentGeneratesConditionalLayouts(t *testing.T) {
 			{ID: "go", Widget: "button", Variant: "secondary", Events: map[string]string{"click": "expand"}},
 		}},
 		Layout: []pageLayer{
-			{ID: "default", Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}}},
-			{ID: "expanded", On: &pageLayerOn{Action: "expand"}, Regions: map[string][]pageRegionItem{"body": {{Widget: "go"}}}},
-			{ID: "loading", On: &pageLayerOn{State: "loading"}, Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}}},
+			{ID: "default", Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}, {Widget: "go"}}}},
+			{ID: "expanded", On: &pageLayerOn{Action: "expand"}, Regions: map[string][]pageRegionItem{"body": {{Widget: "go"}, {Widget: "title"}}}},
+			{ID: "loading", On: &pageLayerOn{State: "loading"}, Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}, {Widget: "go"}}}},
 		},
 	}, def)
 	if err != nil {
@@ -354,5 +354,57 @@ func TestPageComponentGeneratesConditionalLayouts(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("conditional component is missing %q:\n%s", want, body)
 		}
+	}
+}
+
+func TestRenderPageComponentsRejectsUnexpectedPageType(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "contracts/_meta")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	body := `id: meta.pages
+summary: "fixture"
+slots:
+  body: { description: "主体区域" }
+`
+	for _, name := range pagedef.RequiredPageTypes {
+		body += name + `:
+  description: "fixture"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [text] }
+  max_widgets: 8
+`
+	}
+	body += `settings:
+  description: "设置页"
+  slots:
+    - { name: body, required: true, max: 8, accepts: [text] }
+  max_widgets: 8
+`
+	if err := os.WriteFile(filepath.Join(dir, "_pages.yaml"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := renderPageComponents(root)
+	if err == nil || !strings.Contains(err.Error(), "unexpected page types") {
+		t.Fatalf("unexpected page types must fail generation, got %v", err)
+	}
+}
+
+func TestPageComponentRequiresEveryWidgetPlaced(t *testing.T) {
+	def := &pagedef.Doc{Types: map[string]pagedef.PageType{
+		"empty": {Slots: []pagedef.SlotRule{{Name: "body", Required: true, Max: 5, Accepts: []string{"text"}}}},
+	}}
+	_, err := pageComponentSource(pageFile{
+		Page: "x",
+		UI: pageUI{Widgets: []pageWidget{
+			{ID: "root", Widget: "page", Variant: "empty"},
+			{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}},
+			{ID: "description", Widget: "text", Variant: "body", Props: map[string]any{"field": "description"}},
+		}},
+		Layout: []pageLayer{{ID: "default", Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}}}},
+	}, def)
+	if err == nil || !strings.Contains(err.Error(), "top-level widget description must be placed exactly once") {
+		t.Fatalf("missing widget placement must fail, got %v", err)
 	}
 }

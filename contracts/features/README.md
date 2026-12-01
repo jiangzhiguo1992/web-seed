@@ -92,7 +92,7 @@ layout:
 
 ### 3.1 variant 与 ui
 
-- `page` 根节点的 `variant` 必填，必须在 `_meta/_pages.yaml` 的页面类型中注册（list/detail/form/dashboard/activity/auth/empty）；页面类型声明有序槽位、槽位级 widget 白名单、必填/禁用 widget 与总数上限。
+- `page` 根节点的 `variant` 必填，必须在 `_meta/_pages.yaml` 的页面类型中注册；页面类型固定为 list/detail/form/dashboard/activity/auth/empty 七个，禁止追加；页面类型声明有序槽位、槽位级 widget 白名单、必填/禁用 widget 与总数上限。
 - 页面类型示例：`list` / `detail` / `form` / `dashboard` / `auth` / `empty` / `activity`；`activity` 要求 `timeline`；`notification` 由动作 effects 触发。
 - 多轴 widget 用 `variant` 选主轴、`variants: { axis: value }` 选其余轴；轴由 `_widgets.variants[].axis` 声明，同一轴只能选一个值。
 - `ui.widgets` 是唯一的界面结构源；`widget` 应来自 `contracts/_meta/_widgets.yaml` 注册表（按一级分组 page/layout/...）；未注册 widget 不在契约层报错，由生成/实现阶段处理。
