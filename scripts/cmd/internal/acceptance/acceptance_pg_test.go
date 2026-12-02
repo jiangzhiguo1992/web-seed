@@ -97,7 +97,6 @@ func TestPGRunnerAgainstTestServer(t *testing.T) {
 		},
 		Steps: []acceptance.Step{{
 			ID:        "create",
-			Kind:      "create",
 			Operation: "cap.protocols.http.x.create",
 			HTTP:      acceptance.HTTPInfo{Method: "post", Path: "/account/admin"},
 			When:      acceptance.When{Body: map[string]any{"number": "A-001", "nickname": "Alice", "user_id": nil}},

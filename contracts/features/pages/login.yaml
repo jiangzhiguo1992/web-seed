@@ -76,7 +76,7 @@ ui:
 
 actions:
   submit:
-    kind: feature.flows.auth.kinds.login
+    operation: feature.flows.auth.operations.login
     calls:
       - capability: cap.services.auth.services.login
         operation: cap.protocols.http.auth.paths./login.post
@@ -95,7 +95,7 @@ actions:
       - { error: "platform.errors.token.errors.AUTH_TOKEN_INVALID", ui: "inline" }
     pending: disable
   send_code:
-    kind: feature.flows.auth.kinds.send_code
+    operation: feature.flows.auth.operations.send_code
     calls:
       - capability: cap.services.verification.services.send
         operation: cap.protocols.http.auth.paths./verification/send.post
@@ -111,7 +111,7 @@ actions:
       - { error: "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID", ui: "inline" }
       - { error: "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID", ui: "field" }
   verify_code:
-    kind: feature.flows.auth.kinds.verify_code
+    operation: feature.flows.auth.operations.verify_code
     calls:
       - capability: cap.services.verification.services.verify
         operation: cap.protocols.http.auth.paths./verification/verify.post

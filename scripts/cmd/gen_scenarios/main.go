@@ -132,7 +132,7 @@ type protocolScenarioEntry struct {
 type pageStepEntry struct {
 	ID        string         `yaml:"id"`
 	Dimension string         `yaml:"dimension"`
-	Kind      string         `yaml:"kind"`
+	Operation string         `yaml:"operation"`
 	Page      string         `yaml:"page"`
 	Action    string         `yaml:"action"`
 	Rules     []string       `yaml:"rules,omitempty"`
@@ -152,7 +152,7 @@ type pageScenarioEntry struct {
 }
 
 type pageCoverageEntry struct {
-	Kind      string `yaml:"kind"`
+	Flow      string `yaml:"flow"`
 	Page      string `yaml:"page"`
 	Action    string `yaml:"action"`
 	Scenarios int    `yaml:"scenarios"`
@@ -266,7 +266,7 @@ func buildPages(root string) ([]byte, []pageCoverageEntry, error) {
 				entry.Steps = append(entry.Steps, pageStepEntry{
 					ID:        stringValue(step["id"]),
 					Dimension: stringValue(step["dimension"]),
-					Kind:      stringValue(step["kind"]),
+					Operation: stringValue(step["operation"]),
 					Page:      page,
 					Action:    action,
 					Rules:     stringValues(step["rules"]),
@@ -436,7 +436,7 @@ func buildPageCoverage(root string, scenarios []pageScenarioEntry) []pageCoverag
 				continue
 			}
 			out = append(out, pageCoverageEntry{
-				Kind:      flow,
+				Flow:      flow,
 				Page:      page,
 				Action:    action,
 				Scenarios: counts[page+"|"+action],
@@ -444,8 +444,8 @@ func buildPageCoverage(root string, scenarios []pageScenarioEntry) []pageCoverag
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
-		if out[i].Kind != out[j].Kind {
-			return out[i].Kind < out[j].Kind
+		if out[i].Flow != out[j].Flow {
+			return out[i].Flow < out[j].Flow
 		}
 		if out[i].Page != out[j].Page {
 			return out[i].Page < out[j].Page

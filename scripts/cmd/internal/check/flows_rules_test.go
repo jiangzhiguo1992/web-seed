@@ -13,21 +13,27 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-journeys:
+business:
   - { id: main, summary: "x", path: [ create ] }
-kinds:
+operations:
   - id: create
     summary: "x"
     input:
       - { id: id, type: _types.customs.id, required: true, description: "x" }
     output:
-      - { id: result, description: "x" }
+      - { id: result, type: _types.basics.string, value: step.create.result, description: "x" }
     steps:
       - id: create
         summary: "x"
         layer: backend
+        input:
+          - { id: id, value: operation.input.id, description: "x" }
+        output:
+          - { id: result, type: _types.basics.string, description: "x" }
         protocols: [ cap.protocols.http.x.paths./x.post ]
-        rules: [ feature.flows.x.rules.r1 ]
+        rules:
+          - rule: feature.flows.x.rules.r1
+            implemented_by: [ cap.services.x.services.create ]
 rules:
   - id: r1
     kind: constraint
@@ -47,14 +53,14 @@ func validFlowPageYAML() string {
 summary: "x"
 actions:
   submit:
-    kind: feature.flows.x.kinds.create
+    operation: feature.flows.x.operations.create
     calls:
       - capability: cap.services.x.services.create
         operation: cap.protocols.http.x.paths./x.post
 `
 }
 
-func TestFlowKindStructureAndUsageRules(t *testing.T) {
+func TestFlowOperationStructureAndUsageRules(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "scripts/cmd/.keep", "")
 	copyMeta(t, root, "feature.flows")
@@ -79,6 +85,10 @@ func TestFlowKindStructureAndUsageRules(t *testing.T) {
 		},
 		methodReturns: map[string]map[string]returnType{
 			"cap.services.x.services.create": {"result": {typ: "_types.basics.string"}},
+			"cap.services.x.services.other":  {"result": {typ: "_types.basics.string"}},
+		},
+		serviceRules: map[string]map[string]bool{
+			"cap.services.x.services.create": {"feature.flows.x.rules.r1": true},
 		},
 	}
 	reload := func() {
@@ -95,34 +105,207 @@ func TestFlowKindStructureAndUsageRules(t *testing.T) {
 	reload()
 	mustContainRule(t, c.errs, "flow-structure")
 
-	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "\n        rules: [ feature.flows.x.rules.r1 ]", "", 1))
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), `        rules:
+          - rule: feature.flows.x.rules.r1
+            implemented_by: [ cap.services.x.services.create ]
+`, "", 1))
+	reload()
+	mustContainRule(t, c.errs, "flow-operation-rules")
+	mustContainRule(t, c.errs, "flow-operation-steps")
+
+	extraRule := strings.Replace(validFlowYAML(), `rules:
+  - id: r1`, `rules:
+  - id: r2
+    kind: constraint
+    layers: [ backend ]
+    summary: "x"
+    errors: [ platform.errors.common.errors.X ]
+    entity: data.entities.x
+    field: name
+    op: pattern
+    value: "^x$"
+    implemented_by: [ cap.services.x.services.create ]
+  - id: r1`, 1)
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", extraRule)
 	reload()
 	mustContainRule(t, c.errs, "flow-rule-usage")
 
-	writeCapFile(t, root, "contracts/features/pages/x.yaml", strings.Replace(validFlowPageYAML(), "\n    kind: feature.flows.x.kinds.create", "", 1))
+	writeCapFile(t, root, "contracts/features/pages/x.yaml", strings.Replace(validFlowPageYAML(), "\n    operation: feature.flows.x.operations.create", "", 1))
 	writeCapFile(t, root, "contracts/features/flows/x.yaml", validFlowYAML())
 	reload()
-	mustContainRule(t, c.errs, "flow-kind")
+	mustContainRule(t, c.errs, "flow-operation")
 
 	writeCapFile(t, root, "contracts/features/pages/x.yaml", validFlowPageYAML())
 	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "protocols: [ cap.protocols.http.x.paths./x.post ]", "protocols: [ cap.protocols.http.x.paths./x/other.post ]", 1))
 	reload()
-	mustContainRule(t, c.errs, "flow-kind")
+	mustContainRule(t, c.errs, "flow-operation")
 
 	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "        protocols: [ cap.protocols.http.x.paths./x.post ]\n", "", 1))
 	reload()
-	mustContainRule(t, c.errs, "flow-kind-steps")
+	mustContainRule(t, c.errs, "flow-operation-steps")
 
 	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "- { id: id,", "- { id: missing,", 1))
 	reload()
-	mustContainRule(t, c.errs, "flow-kind-io")
+	mustContainRule(t, c.errs, "flow-operation-io")
 
-	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "implemented_by: [ cap.services.x.services.create ]", "implemented_by: [ cap.services.x.services.other ]", 1))
+	frontend := strings.Replace(validFlowYAML(), "        layer: backend\n", "        layer: frontend\n", 1)
+	frontend = strings.Replace(frontend, `        rules:
+          - rule: feature.flows.x.rules.r1
+            implemented_by: [ cap.services.x.services.create ]
+`, "", 1)
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", frontend)
+	reload()
+	mustContainRule(t, c.errs, "flow-operation-steps")
+
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "value: operation.input.id", "value: step.create.result", 1))
+	reload()
+	mustContainRule(t, c.errs, "flow-step-io")
+
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "value: step.create.result", "value: operation.input.id", 1))
+	reload()
+	mustContainRule(t, c.errs, "flow-step-io")
+
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), "value: operation.input.id", "value: operation.input.missing", 1))
+	reload()
+	mustContainRule(t, c.errs, "flow-step-io")
+
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), `          - rule: feature.flows.x.rules.r1
+            implemented_by: [ cap.services.x.services.create ]`, `          - rule: feature.flows.x.rules.r1
+            implemented_by: [ ]`, 1))
+	reload()
+	mustContainRule(t, c.errs, "flow-operation-rule-anchor")
+
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowYAML(), `    value: "^x$"
+    implemented_by: [ cap.services.x.services.create ]`, `    value: "^x$"
+    implemented_by: [ cap.services.x.services.other ]`, 1))
 	reload()
 	mustContainRule(t, c.errs, "flow-rule-usage")
+	mustContainRule(t, c.errs, "flow-rule-anchor")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "not implemented by any service") {
-		t.Fatalf("rule implementation outside kind chain not reported: %v", c.errs)
+		t.Fatalf("rule implementation outside operation chain not reported: %v", c.errs)
 	}
+}
+
+func validFlowFrontendYAML() string {
+	return `id: feature.flows.x
+summary: "x"
+owner_module: x
+schema_version: 1
+stability: draft
+do_not: []
+business:
+  - { id: main, summary: "x", path: [ create ] }
+operations:
+  - id: create
+    summary: "x"
+    input:
+      - { id: id, type: _types.customs.id, required: true, description: "x" }
+    output:
+      - { id: result, type: _types.basics.string, value: step.create.result, description: "x" }
+    steps:
+      - id: validateForm
+        summary: "x"
+        layer: frontend
+        input:
+          - { id: id, value: operation.input.id, description: "x" }
+        output: [ ]
+        rules:
+          - rule: feature.flows.x.rules.r2
+            implemented_by: [ ]
+      - id: create
+        summary: "x"
+        layer: backend
+        input:
+          - { id: id, value: operation.input.id, description: "x" }
+        output:
+          - { id: result, type: _types.basics.string, description: "x" }
+        protocols: [ cap.protocols.http.x.paths./x.post ]
+        rules:
+          - rule: feature.flows.x.rules.r1
+            implemented_by: [ cap.services.x.services.create ]
+rules:
+  - id: r1
+    kind: constraint
+    layers: [ backend ]
+    summary: "x"
+    errors: [ platform.errors.common.errors.X ]
+    entity: data.entities.x
+    field: name
+    op: pattern
+    value: "^x$"
+    implemented_by: [ cap.services.x.services.create ]
+  - id: r2
+    kind: constraint
+    layers: [ frontend ]
+    summary: "x"
+    entity: data.entities.x
+    field: name
+    op: pattern
+    value: "^x$"
+    implemented_by: [ ]
+`
+}
+
+func validFlowFrontendPageYAML() string {
+	return `id: feature.pages.x
+summary: "x"
+actions:
+  submit:
+    operation: feature.flows.x.operations.create
+    calls:
+      - capability: cap.services.x.services.create
+        operation: cap.protocols.http.x.paths./x.post
+    rules: [ feature.flows.x.rules.r2 ]
+`
+}
+
+func TestFlowFrontendStepRules(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "scripts/cmd/.keep", "")
+	copyMeta(t, root, "feature.flows")
+	copyMeta(t, root, "feature.pages")
+	writeCapFile(t, root, "contracts/features/pages/x.yaml", validFlowFrontendPageYAML())
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", validFlowFrontendYAML())
+	c := &Checker{
+		root: root,
+		httpOps: map[string]httpOpInfo{
+			"cap.protocols.http.x.paths./x.post": {
+				Path: "/x", Method: "post", Service: "cap.services.x.services.create",
+				Statuses: map[int]bool{201: true},
+				UsedBy:   []string{"feature.pages.x"},
+			},
+		},
+		pageParamTypes: map[string]map[string]string{
+			"cap.services.x.services.create": {"id": "_types.customs.id"},
+		},
+		methodReturns: map[string]map[string]returnType{
+			"cap.services.x.services.create": {"result": {typ: "_types.basics.string"}},
+		},
+		serviceRules: map[string]map[string]bool{
+			"cap.services.x.services.create": {"feature.flows.x.rules.r1": true},
+		},
+	}
+	reload := func() {
+		c.pages = nil
+		c.errs = nil
+		c.checkFeatureFlows()
+	}
+	reload()
+	if len(c.errs) != 0 {
+		t.Fatalf("valid frontend flow reported: %v", c.errs)
+	}
+
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", strings.Replace(validFlowFrontendYAML(), `          - rule: feature.flows.x.rules.r2
+            implemented_by: [ ]`, `          - rule: feature.flows.x.rules.r2
+            implemented_by: [ cap.services.x.services.create ]`, 1))
+	reload()
+	mustContainRule(t, c.errs, "flow-operation-rule-anchor")
+
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", validFlowFrontendYAML())
+	writeCapFile(t, root, "contracts/features/pages/x.yaml", strings.Replace(validFlowFrontendPageYAML(), "\n    rules: [ feature.flows.x.rules.r2 ]", "", 1))
+	reload()
+	mustContainRule(t, c.errs, "flow-operation-rules")
+	mustContainRule(t, c.errs, "flow-rule-usage")
 }
 
 func TestFlowDataBoundary(t *testing.T) {
@@ -195,17 +378,25 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-journeys:
+business:
   - { id: example, summary: "x", path: [ example ] }
-kinds:
+operations:
   - id: example
     summary: "x"
     input:
       - { id: id, type: _types.customs.id, required: true, description: "x" }
     output:
-      - { id: result, description: "x" }
+      - { id: result, type: _types.basics.string, description: "x" }
     steps:
-      - { id: example, summary: "x", layer: backend, protocols: [ cap.protocols.http.x.paths./x.get ] }
+      - id: example
+        summary: "x"
+        layer: backend
+        input: [ ]
+        output: [ ]
+        protocols: [ cap.protocols.http.x.paths./x.get ]
+        rules:
+          - rule: feature.flows.x.rules.example
+            implemented_by: [ ]
 rules:
 ` + rules
 }

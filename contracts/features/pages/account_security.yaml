@@ -92,7 +92,7 @@ ui:
 
 actions:
   bind_password:
-    kind: feature.flows.auth.kinds.bind_password
+    operation: feature.flows.auth.operations.bind_password
     calls:
       - capability: cap.services.auth.services.bind_password
         operation: cap.protocols.http.auth.paths./bind/password.post
@@ -110,7 +110,7 @@ actions:
       - { error: "platform.errors.auth.errors.AUTH_WEAK_PASSWORD", ui: "field" }
       - { error: "platform.errors.auth.errors.AUTH_USERNAME_TAKEN", ui: "field" }
   bind_phone:
-    kind: feature.flows.auth.kinds.bind_phone
+    operation: feature.flows.auth.operations.bind_phone
     calls:
       - capability: cap.services.auth.services.bind_phone
         operation: cap.protocols.http.auth.paths./bind/phone.post
@@ -127,7 +127,7 @@ actions:
       - { error: "platform.errors.auth.errors.AUTH_PHONE_TAKEN", ui: "field" }
       - { error: "platform.errors.auth.errors.AUTH_PHONE_INVALID", ui: "field" }
   bind_email:
-    kind: feature.flows.auth.kinds.bind_email
+    operation: feature.flows.auth.operations.bind_email
     calls:
       - capability: cap.services.auth.services.bind_email
         operation: cap.protocols.http.auth.paths./bind/email.post

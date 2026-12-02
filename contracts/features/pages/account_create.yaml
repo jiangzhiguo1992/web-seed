@@ -51,7 +51,7 @@ ui:
 
 actions:
   submit:
-    kind: feature.flows.account.kinds.create
+    operation: feature.flows.account.operations.create
     calls:
       - capability: cap.services.account.services.create
         operation: cap.protocols.http.account.paths./admin.post

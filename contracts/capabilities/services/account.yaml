@@ -103,7 +103,8 @@ services:
         output:
           - { id: page, type: cap.services.account.schemas.AccountPage, description: "账号分页结果" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.account.rules.visible_only }
         goto: $end
     used_by:
       - cap.protocols.http.account.paths./admin.get

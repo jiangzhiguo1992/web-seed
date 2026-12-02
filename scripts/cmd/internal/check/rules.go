@@ -22,7 +22,6 @@ func (c *Checker) checkRuleDoc(doc map[string]any, rel string, schema *Schema, s
 		c.rulef("flow-refs", "%s: id %q must be %q", rel, fileID, want)
 	}
 	rulePrefix := contractid.FlowRuleID(strings.TrimSuffix(filepath.Base(rel), ".yaml"), "") + "."
-	targets := c.policyTargets(doc, rel)
 	seen := map[string]bool{}
 	for _, raw := range asList(doc["rules"]) {
 		item, _ := asMap(raw)
@@ -102,8 +101,22 @@ func (c *Checker) checkRuleDoc(doc map[string]any, rel string, schema *Schema, s
 				}
 				effect, _ := decision["effect"].(string)
 				errorCode, _ := decision["error"].(string)
-				target, _ := decision["target"].(string)
+				service, _ := decision["service"].(string)
+				entity, _ := decision["entity"].(string)
+				field, _ := decision["field"].(string)
+				also := stringList(decision["also"])
 				value := decision["value"]
+				present := func(name string) bool {
+					_, ok := decision[name]
+					return ok
+				}
+				reject := func(names ...string) {
+					for _, name := range names {
+						if present(name) {
+							c.rulef("policy-decision", "%s: %s effect %s must not declare %s", rel, where, effect, name)
+						}
+					}
+				}
 				switch effect {
 				case "deny":
 					if errorCode == "" {
@@ -111,30 +124,59 @@ func (c *Checker) checkRuleDoc(doc map[string]any, rel string, schema *Schema, s
 					} else if !ruleDeclaresError(item, errorCode) {
 						c.rulef("policy-decision", "%s: %s error %s is not declared in rule.errors", rel, where, errorCode)
 					}
+					reject("service", "entity", "field", "also", "value", "on_failure")
 				case "call":
-					if target == "" || !serviceIDs[target] {
-						c.rulef("policy-decision", "%s: %s call target %q is not a known cap.services.*", rel, where, target)
+					if service == "" || !serviceIDs[service] {
+						c.rulef("policy-decision", "%s: %s call service %q is not a known cap.services.*", rel, where, service)
 					}
-				case "set", "normalize", "record", "create", "revoke":
-					if target == "" {
-						c.rulef("policy-decision", "%s: %s %s requires target", rel, where, effect)
-					} else if !targets[target] {
-						c.rulef("policy-target", "%s: %s target %q is not declared in policy_targets", rel, where, target)
+					reject("error", "entity", "field", "also", "value")
+				case "set":
+					if field == "" {
+						c.rulef("policy-decision", "%s: %s set requires field", rel, where)
+					} else if !c.entityFieldRef(field) {
+						c.rulef("policy-decision", "%s: %s field %q is not a known entity field", rel, where, field)
 					}
+					if !present("value") {
+						c.rulef("policy-decision", "%s: %s set requires value", rel, where)
+					}
+					for _, ref := range also {
+						if !c.entityFieldRef(ref) {
+							c.rulef("policy-decision", "%s: %s also %q is not a known entity field", rel, where, ref)
+						}
+					}
+					reject("error", "service", "entity")
+				case "normalize":
+					if field == "" {
+						c.rulef("policy-decision", "%s: %s normalize requires field", rel, where)
+					} else if !c.entityFieldRef(field) {
+						c.rulef("policy-decision", "%s: %s field %q is not a known entity field", rel, where, field)
+					}
+					for _, ref := range also {
+						if !c.entityFieldRef(ref) {
+							c.rulef("policy-decision", "%s: %s also %q is not a known entity field", rel, where, ref)
+						}
+					}
+					reject("error", "service", "entity", "value")
+				case "record", "create", "revoke":
+					if entity == "" {
+						c.rulef("policy-decision", "%s: %s %s requires entity", rel, where, effect)
+					} else if c.entities[entity] == nil {
+						c.rulef("policy-decision", "%s: %s entity %q is not a known data.entities.*", rel, where, entity)
+					}
+					reject("error", "service", "field", "also", "value")
 				case "forbid":
-					if target == "" {
-						c.rulef("policy-decision", "%s: %s forbid requires target", rel, where)
-					} else if !targets[target] {
-						c.rulef("policy-target", "%s: %s target %q is not declared in policy_targets", rel, where, target)
+					if entity == "" {
+						c.rulef("policy-decision", "%s: %s forbid requires entity", rel, where)
+					} else if c.entities[entity] == nil {
+						c.rulef("policy-decision", "%s: %s entity %q is not a known data.entities.*", rel, where, entity)
 					}
 					op, _ := value.(string)
 					if op != "update" && op != "delete" {
 						c.rulef("policy-decision", "%s: %s forbid value must be update or delete", rel, where)
 					}
+					reject("error", "service", "field", "also")
 				case "allow":
-					if errorCode != "" || target != "" || value != nil {
-						c.rulef("policy-decision", "%s: %s allow must not declare error/target/value", rel, where)
-					}
+					reject("error", "service", "entity", "field", "also", "value", "on_failure")
 				default:
 					c.rulef("policy-decision", "%s: %s effect must be deny/allow/call/set/normalize/record/create/revoke/forbid", rel, where)
 				}
@@ -252,6 +294,22 @@ func (c *Checker) entityFieldFamily(f *entityFieldInfo) string {
 	return ""
 }
 
+// entityFieldRef 判断 data.entities.<e>.fields.<f> 是否指向真实实体字段或基类列。
+func (c *Checker) entityFieldRef(ref string) bool {
+	entityID, field, ok := contractid.SplitEntityField(ref)
+	if !ok || field == "" {
+		return false
+	}
+	ent := c.entities[entityID]
+	if ent == nil {
+		return false
+	}
+	if findEntityFieldByJSONName(ent, field) != nil || findEntityField(ent, field) != nil {
+		return true
+	}
+	return isBaseColumn(field)
+}
+
 func isScalarValue(v any) bool {
 	switch v.(type) {
 	case string, bool, int, int64, uint64, float64:
@@ -267,53 +325,4 @@ func ruleDeclaresError(rule map[string]any, code string) bool {
 		}
 	}
 	return false
-}
-
-// policyTargets 建立 flow.policy_targets 注册表，并校验实体/字段真实存在。
-func (c *Checker) policyTargets(doc map[string]any, rel string) map[string]bool {
-	targets := map[string]bool{}
-	validate := func(where, entity, field string) {
-		if entity == "" {
-			c.rulef("policy-target", "%s: %s requires entity", rel, where)
-			return
-		}
-		ent := c.entities[entity]
-		if ent == nil {
-			c.rulef("policy-target", "%s: %s unknown entity %s", rel, where, entity)
-			return
-		}
-		if field == "" {
-			return
-		}
-		f := findEntityFieldByJSONName(ent, field)
-		if f == nil {
-			f = findEntityField(ent, field)
-		}
-		if f == nil && !isBaseColumn(field) {
-			c.rulef("policy-target", "%s: %s field %s not found on %s", rel, where, field, entity)
-		}
-	}
-	for i, raw := range asList(doc["policy_targets"]) {
-		item, _ := asMap(raw)
-		id, _ := item["id"].(string)
-		where := fmt.Sprintf("policy_targets[%d] %s", i, id)
-		if id == "" {
-			c.rulef("policy-target", "%s: %s requires id", rel, where)
-			continue
-		}
-		if targets[id] {
-			c.rulef("policy-target", "%s: duplicate target %s", rel, id)
-		}
-		entity, _ := item["entity"].(string)
-		field, _ := item["field"].(string)
-		validate(where, entity, field)
-		for _, rawAlso := range asList(item["also"]) {
-			also, _ := rawAlso.(string)
-			if also != "" {
-				validate(where+" also", also, field)
-			}
-		}
-		targets[id] = true
-	}
-	return targets
 }

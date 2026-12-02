@@ -21,19 +21,19 @@ type Doc struct {
 }
 
 type Flow struct {
-	ID       string    `yaml:"id"`
-	Summary  string    `yaml:"summary"`
-	Journeys []Journey `yaml:"journeys"`
-	Kinds    []Kind    `yaml:"kinds"`
+	ID         string      `yaml:"id"`
+	Summary    string      `yaml:"summary"`
+	Business   []Business  `yaml:"business"`
+	Operations []Operation `yaml:"operations"`
 }
 
-type Journey struct {
+type Business struct {
 	ID      string   `yaml:"id"`
 	Summary string   `yaml:"summary"`
 	Path    []string `yaml:"path"`
 }
 
-type Kind struct {
+type Operation struct {
 	ID       string    `yaml:"id"`
 	Summary  string    `yaml:"summary"`
 	Triggers []Trigger `yaml:"triggers,omitempty"`
@@ -137,10 +137,10 @@ func Build(root string) (*Doc, error) {
 			continue
 		}
 		flow := Flow{ID: flowID, Summary: stringValue(flowDoc["summary"])}
-		for _, raw := range asList(flowDoc["journeys"]) {
+		for _, raw := range asList(flowDoc["business"]) {
 			item := asMap(raw)
 			if id := stringValue(item["id"]); id != "" {
-				flow.Journeys = append(flow.Journeys, Journey{ID: id, Summary: stringValue(item["summary"]), Path: stringList(item["path"])})
+				flow.Business = append(flow.Business, Business{ID: id, Summary: stringValue(item["summary"]), Path: stringList(item["path"])})
 			}
 		}
 		rules := map[string]map[string]any{}
@@ -155,15 +155,14 @@ func Build(root string) (*Doc, error) {
 			pageIDs = append(pageIDs, pageID)
 		}
 		sort.Strings(pageIDs)
-		for _, raw := range asList(flowDoc["kinds"]) {
+		for _, raw := range asList(flowDoc["operations"]) {
 			kindDoc := asMap(raw)
-			kind := Kind{ID: stringValue(kindDoc["id"]), Summary: stringValue(kindDoc["summary"])}
+			kind := Operation{ID: stringValue(kindDoc["id"]), Summary: stringValue(kindDoc["summary"])}
 			if kind.ID == "" {
 				continue
 			}
-			kindKey := flowID + ".kinds." + kind.ID
+			kindKey := flowID + ".operations." + kind.ID
 			apiSeen := map[string]bool{}
-			ruleSeen := map[string]bool{}
 			for _, rawStep := range asList(kindDoc["steps"]) {
 				step := asMap(rawStep)
 				for _, opID := range stringList(step["protocols"]) {
@@ -175,8 +174,36 @@ func Build(root string) (*Doc, error) {
 						kind.APIs = append(kind.APIs, op)
 					}
 				}
-				for _, ruleID := range stringList(step["rules"]) {
+			}
+			ruleSeen := map[string]bool{}
+			for _, rawStep := range asList(kindDoc["steps"]) {
+				step := asMap(rawStep)
+				for _, rawRule := range asList(step["rules"]) {
+					item := asMap(rawRule)
+					ruleID := stringValue(item["rule"])
+					if ruleID == "" {
+						continue
+					}
 					if ruleSeen[ruleID] {
+						for i := range kind.Rules {
+							if kind.Rules[i].ID != ruleID {
+								continue
+							}
+							implSet := map[string]bool{}
+							for _, svc := range kind.Rules[i].ImplementedBy {
+								implSet[svc] = true
+							}
+							for _, svc := range stringList(item["implemented_by"]) {
+								implSet[svc] = true
+							}
+							merged := make([]string, 0, len(implSet))
+							for svc := range implSet {
+								merged = append(merged, svc)
+							}
+							sort.Strings(merged)
+							kind.Rules[i].ImplementedBy = merged
+							break
+						}
 						continue
 					}
 					ruleSeen[ruleID] = true
@@ -190,14 +217,14 @@ func Build(root string) (*Doc, error) {
 						Layers:        stringList(ruleDoc["layers"]),
 						Summary:       stringValue(ruleDoc["summary"]),
 						Errors:        stringList(ruleDoc["errors"]),
-						ImplementedBy: stringList(ruleDoc["implemented_by"]),
+						ImplementedBy: stringList(item["implemented_by"]),
 					})
 				}
 			}
 			for _, pageID := range pageIDs {
 				for _, actionName := range sortedKeys(mapKeys(asMap(idx.pages[pageID]["actions"]))) {
 					action := asMap(asMap(idx.pages[pageID]["actions"])[actionName])
-					if stringValue(action["kind"]) != kindKey {
+					if stringValue(action["operation"]) != kindKey {
 						continue
 					}
 					trigger := Trigger{Page: pageID, Action: actionName}
@@ -229,7 +256,7 @@ func Build(root string) (*Doc, error) {
 				}
 			}
 			kind.Services = serviceClosure(idx, kind.APIs)
-			flow.Kinds = append(flow.Kinds, kind)
+			flow.Operations = append(flow.Operations, kind)
 		}
 		doc.Flows = append(doc.Flows, flow)
 	}

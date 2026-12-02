@@ -11,24 +11,24 @@
 |---|---|---|
 | `routes.yaml` | 路由、菜单、布局、页面级权限 | Vue Router 配置、菜单数据 |
 | `pages/<page>.yaml` | `presentation`（挂载形态）、`layout`（版式）、`sources`（读侧来源）、`ui`（顶层 widget/字段/状态）、`actions`（交互与协议）、`regions`（区域放置） | 页面骨架、query 类型、表单校验、testid |
-| `flows/<flow>.yaml` | 多条 `journeys`、业务 `kinds`、kind 的 `input/output/steps`、内嵌规则 | 动作编排、规则校验、调用闭包 |
+| `flows/<flow>.yaml` | 多条 `business` 路径、业务 `operations`、operation 的 `input/output/rules/steps`、内嵌规则 | 动作编排、规则校验、调用闭包 |
 | `scenarios/tables/<file>.yaml` | 从 `data.queries.*` 出发：入参 → 返回 → 表数据变化 | `contracts/generated/scenarios/tables.yaml` |
 | `scenarios/protocols/http/<file>.yaml` | 从 `cap.protocols.http.*` 出发：请求 → 响应 → 表数据变化，并引用 tables 场景 | `contracts/generated/scenarios/protocols/http/manifest.yaml` |
 | `scenarios/pages/<file>.yaml` | 页面动作 → 页面元素/数据变化 → 持久数据，并引用 protocols 场景 | `contracts/generated/scenarios/pages.yaml` |
 
-**规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，由 `kinds[].steps[].rules` 引用。`cap.services` 通过 service step 的 `rules` 反向引用 `feature.flows.<flow>.rules.<rule>`；`implemented_by` 由 `gen-graph` 写回。
+**规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，由 `operations[].steps[].rules` 按步骤应用。`cap.services` 通过 service step 的 `rules` 反向引用 `feature.flows.<flow>.rules.<rule>`；`implemented_by` 由 `gen-graph` 写回。
 
 ## 2. 唯一权威关系
 
 ```
-pages.actions[].kind ──────────────> flows.kinds
+pages.actions[].operation ─────────> flows.operations
 pages.actions[].calls[].operation ─> cap.protocols.http
 pages.actions[].calls[].capability ─> cap.services
 pages.ui.widgets[].triggers ───────> pages.actions
 pages.regions ─────────────────────> pages.ui 顶层 widget
-flows.kinds[].steps[].protocols ───> cap.protocols.http
-flows.kinds[].steps[].rules ───────> flows.rules
-flows.rules[].implemented_by ──────> cap.services（gen-graph 写回，双向精确比对）
+flows.operations[].steps[].rules[].rule ───> flows.rules
+flows.operations[].steps[].rules[].implemented_by ─> cap.services（gen-graph 写回，双向精确比对）
+flows.operations[].steps[].protocols ───> cap.protocols.http
 scenario.tables[].query ───────────> data.queries
 scenario.protocols.http[].steps[].operation ─> cap.protocols.http
 scenario.protocols.http[].steps[].tables ────> scenario.tables
@@ -36,9 +36,10 @@ scenario.pages[].steps[].page/action ────────> pages
 scenario.pages[].steps[].protocols ──────────> scenario.protocols.http
 ```
 
-- **页面动作是 UI 触发的唯一源**：`flows.kinds[].ui` 已删除；flow-closure 从 `pages.actions[].kind` 反向展开入口，避免两张表互相漂移。
-- **kind 的协议集合由 steps 派生**：不再手写 `kinds[].api`；`steps[].protocols` 的并集就是 kind 的协议集合。
-- **kind 的规则集合由 steps 派生**：不再手写 `kinds[].rules`；每个 step 的 `rules` 按执行顺序声明。
+- **页面动作是 UI 触发的唯一源**：flow 不手写 UI 入口；flow-closure 从 `pages.actions[].operation` 反向展开，避免两张表互相漂移。
+- **operation 的协议集合由 steps 派生**：`steps[].protocols` 的并集就是 operation 的协议集合。
+- **规则随 step 显式组装**：每个 step 必须有非空 rules；所有 step 的 rules 并集必须等于 operation 后端闭包规则与页面 frontend 规则的并集，双向检查。
+- **step 是数据流节点**：每个 step 的 input/output 必须成链，operation.output 只能引用 step output；不允许悬空参数或返回值。
 - **只有 `features/scenarios/**` 允许引用 `data.*`**；pages/flows 不得引用表、查询或存储。
 
 ## 3. page：presentation / layout / ui / actions / regions
@@ -70,10 +71,10 @@ ui:
 
 actions:
   submit:
-    kind: feature.flows.auth.login
+    operation: feature.flows.auth.operations.login
     calls:
       - capability: cap.services.auth.login
-        operation: cap.protocols.http.auth.login
+        operation: cap.protocols.http.auth.paths./login.post
         params:
           identifier: { from: form.identifier, type: _types.basics.string, required: true }
     effects:
@@ -111,9 +112,9 @@ regions:
 
 ### 3.3 actions
 
-- 有 `calls` 的动作必须声明 `kind`；无 `calls` 的纯导航/纯 UI 动作不得声明 `kind`。
-- `kind` 指向 `feature.flows.<flow>.<kind>`；动作的 `calls[].operation` 集合必须等于该 kind 的 `steps[].protocols` 集合。
-- `rules` 是该动作在前端执行或提示的业务规则；必须属于该 kind，且规则 `layers` 含 `frontend`；命名空间是 `feature.flows.<flow>.rules.<id>`。
+- 有 `calls` 的动作必须声明 `operation`；无 `calls` 的纯导航/纯 UI 动作不得声明 `operation`。
+- `operation` 指向 `feature.flows.<flow>.operations.<operation>`；动作的 `calls[].operation` 集合必须等于该 operation 的 `steps[].protocols` 集合。
+- `rules` 是该动作在前端执行或提示的业务规则；必须属于该 operation 的 `rules`，且规则 `layers` 含 `frontend`；命名空间是 `feature.flows.<flow>.rules.<id>`。
 - `effects` 是动作成功后的页面效果：`navigate`（route）、`open_page`（非路由页，可带 `refresh_on_close`）、`close_page`（非路由页）、`refresh`（本页 source key）、`toast`。
 - `on_error` 的错误码必须是该动作某次 call 的 operation 业务错误码；`available_when` 的 lifecycle 与规则引用必须存在。
 
@@ -123,25 +124,43 @@ regions:
 - 每个顶层 widget 必须恰好放置一次；每个槽位的 widget 必须在白名单内且不超过上限。
 - 必填槽位、必填 widget、禁用 widget 与页面级总数上限由 `layout` 决定。
 
-## 4. flow：journeys + kinds + steps + rules
+## 4. flow：business + operations + rules + steps
 
 ```yaml
 id: feature.flows.account
 
-journeys:
+business:
   - { id: lifecycle, summary: "主闭环", path: [ browse, create, view, update, activate, suspend, delete ] }
   - { id: list_actions, summary: "列表行级动作", path: [ browse, activate, suspend, delete ] }
 
-kinds:
+operations:
   - id: create
     summary: "创建账号"
     input:
-      - { name: number, type: _types.customs.account_number, required: true, description: "账号编号" }
+      - { id: number, type: _types.customs.account_number, required: true, description: "账号编号" }
     output:
-      - { name: account, type: data.entities.account, description: "创建后的账号" }
+      - { id: account, type: data.entities.account, value: step.create.account, description: "创建后的账号" }
     steps:
-      - { id: validate, summary: "校验编号与昵称", layer: backend, rules: [ feature.flows.account.rules.number_format ] }
-      - { id: create, summary: "写入账号", layer: backend, protocols: [ cap.protocols.http.account.create ] }
+      - id: validate
+        summary: "校验编号"
+        layer: backend
+        input:
+          - { id: number, value: operation.input.number, description: "账号编号" }
+        output: [ ]
+        rules:
+          - rule: feature.flows.account.rules.number_format
+            implemented_by: [ cap.services.account.services.create ]
+      - id: create
+        summary: "写入账号"
+        layer: backend
+        input:
+          - { id: number, value: operation.input.number, description: "账号编号" }
+        output:
+          - { id: account, type: data.entities.account, description: "创建后的账号" }
+        protocols: [ cap.protocols.http.account.paths./admin.post ]
+        rules:
+          - rule: feature.flows.account.rules.number_format
+            implemented_by: [ cap.services.account.services.create ]
 
 rules:
   - id: number_format
@@ -153,16 +172,21 @@ rules:
     field: number
     op: pattern
     value: "^[A-Za-z0-9_-]{4,64}$"
-    implemented_by: [ cap.services.account.create ]
+    implemented_by: [ cap.services.account.services.create ]
 ```
 
-- `journeys` 是多条独立用户路径；每条 `path` 是 kind 的有序序列，不表达分支。每个 kind 至少出现在一条路径中，路径内不得重复 kind。
-- `kinds[].input` 是业务入参，必须命中 kind 服务闭包内的参数或对象字段；有 UI 时，页面动作读取的 `form/row/route` 输入必须被声明。
-- `kinds[].output` 是业务出参，必须命中服务返回名/返回字段；失败时可用 `{ name: err, type: error }`。
-- `kinds[].steps` 是业务执行步骤，不是 service 内部实现步骤；`layer=frontend` 由页面执行，`layer=backend` 由 service 执行。
-- 每个 step 的 `protocols` 与 `rules` 按执行顺序声明；step 的规则 `layers` 必须包含该 step 的 `layer`。
-- `rules[].layers` 至少一项：`backend` 必须有非空 `implemented_by` 且至少一个实现在引用它的 kind 调用闭包内；`frontend` 必须被至少一个页面动作的 `rules` 或 `available_when.rules` 引用。
+- `business` 是多条独立业务路径；每条 `path` 是 operation 的有序序列，不表达分支。每个 operation 至少出现在一条路径中，路径内不得重复 operation。
+- `operations[].input` 是业务入参，必须命中 operation 服务闭包内的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 operation.input 中声明的名字。
+- `operations[].output` 是业务出参；除 `err` 外必须有 `value` 指向 step output；失败时用 `{ id: err, type: error }`，`err` 只能出现一次且无 value。
+- `operations[].steps[].rules` 是本步骤的规则，必须有非空；只能引用本 flow 的 rules。每个 step 的 rules 必须属于 operation 的实现载体集合（frontend 页面动作或 backend service 闭包）。
+- 所有 step 的 rules 并集必须等于 operation 后端闭包规则与页面 frontend 规则的并集，双向检查；页面动作 rules/available_when.rules 也必须属于该并集。
+- `steps[].rules[].implemented_by` 由 `gen-graph` 从 operation 闭包写回：backend step 等于闭包内声明该规则的 service 集合，frontend step 为空。
+- `operations[].steps` 是业务执行步骤：`layer=frontend` 是页面本地函数（camelCase，必须非空 rules，不得带 protocol）；`layer=backend` 是 service（snake_case，至多一个 protocol）。
+- 每个 step 必须声明 `input/output`（可为空）。`step.input.value` 只能是 `operation.input.<path>` 或前序 `step.<id>.<path>`；每个 step output 必须被后续 step input 或 `operation.output.value` 消费；每个 `operation.input` 必须被至少一个 step input 消费。
+- 带 protocol 的 step：input 必须覆盖目标 service 的必填参数，output 必须是目标 returns 的子集，type/nullable 严格一致。
+- `rules[].layers` 至少一项：`backend` 必须有非空 `implemented_by` 且至少一个实现在引用它的 operation 调用闭包内；`frontend` 必须被至少一个页面动作的 `rules` 或 `available_when.rules` 引用。
 - `policy`/`invariant` 必须有 `verified_by`：指向 `scenario.protocols.http.*` / `scenario.pages.*` 的步骤 `rules`，或测试文件。
+- `policy.decision` 用 `service`（call）、`entity`（record/create/revoke/forbid）、`field`（set/normalize）直接表达目标；没有顶层 `policy_targets` 注册表。
 
 ## 5. scenario：三层验收，正向 + 反向
 
@@ -214,7 +238,7 @@ scenarios:
             unchanged: strict
 ```
 
-- 从 `operation` 出发，不引用页面或 flow kind；`when.path/query` 必须与 operation 参数一致，必填 query 不得缺失。
+- 从 `operation` 出发，不引用页面或 flow operation；`when.path/query` 必须与 operation 参数一致，必填 query 不得缺失。
 - `steps[].tables` 引用 tables 场景；其 query 必须在 operation 服务查询闭包内，且每个写表至少被一个引用场景覆盖。
 - 页面动作没有 `calls` 时，页面场景可以省略 `protocols`；有 `calls` 时必须覆盖全部 call operation。
 - `rules` 必须是存在的规则且 `layers` 含 `backend`；至少一个 `implemented_by` 在 operation 服务闭包内。
@@ -233,7 +257,7 @@ scenarios:
     steps:
       - id: create
         dimension: positive
-        kind: create
+        operation: create
         page: feature.pages.account_create
         action: submit
         rules: [ feature.flows.account.rules.number_format ]
@@ -263,4 +287,4 @@ scenarios:
 - 不复制 service 内部 query/table 链到 flow；flow 只引用 protocol、service 与规则，闭包由 checker 校验、由 flow-closure 展开。
 - 不在 pages/flows 引用 `data.tables` / `data.queries` / `data.storage`；只有 `scenarios/**` 例外。
 - 不写不可执行的散文规则；policy/invariant 必须可执行或被行为断言覆盖。
-- 不手写 `kinds[].ui`、`kinds[].api`、`kinds[].rules`；分别由页面动作、steps、steps 派生。
+- 不手写 UI 入口；页面动作的 `operation` 是唯一入口。规则随 step 显式组装，operation 的协议集合继续由 steps 派生。

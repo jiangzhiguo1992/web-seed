@@ -32,7 +32,7 @@ export interface Given {
 export interface PageStep {
   id: string
   dimension?: 'positive' | 'negative'
-  kind: string
+  operation: string
   page: string
   action: string
   rules?: string[]

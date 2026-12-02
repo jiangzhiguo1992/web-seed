@@ -66,13 +66,13 @@ type pageEffectInfo struct {
 
 // pageActionInfo 是页面动作的调用、规则与效果摘要。
 type pageActionInfo struct {
-	Calls   []pageCallInfo
-	Params  map[string]any
-	OnError []string
-	Kind    string
-	Rules   []string
-	Guards  []string
-	Effects []pageEffectInfo
+	Calls     []pageCallInfo
+	Params    map[string]any
+	OnError   []string
+	Operation string
+	Rules     []string
+	Guards    []string
+	Effects   []pageEffectInfo
 }
 
 // pageSourceInfo 是页面读侧来源。
@@ -926,7 +926,7 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 			continue
 		}
 		info := pageActionInfo{Params: asMapValue(item["params"])}
-		info.Kind = stringValue(item["kind"])
+		info.Operation = stringValue(item["operation"])
 		info.Rules = stringList(item["rules"])
 		if guard, _ := asMap(item["available_when"]); guard != nil {
 			info.Guards = stringList(guard["rules"])
@@ -1644,11 +1644,11 @@ func (c *Checker) checkPageActionEffects(rel string, doc map[string]any, pi *pag
 		sourceKeys[key] = true
 	}
 	for name, action := range pi.Actions {
-		if len(action.Calls) > 0 && action.Kind == "" {
-			c.rulef("page-action-flow", "%s: actions.%s calls an API but does not declare kind", rel, name)
+		if len(action.Calls) > 0 && action.Operation == "" {
+			c.rulef("page-action-flow", "%s: actions.%s calls an API but does not declare operation", rel, name)
 		}
-		if len(action.Calls) == 0 && action.Kind != "" {
-			c.rulef("page-action-flow", "%s: actions.%s declares kind but has no calls", rel, name)
+		if len(action.Calls) == 0 && action.Operation != "" {
+			c.rulef("page-action-flow", "%s: actions.%s declares operation but has no calls", rel, name)
 		}
 		for i, effect := range action.Effects {
 			where := fmt.Sprintf("%s.actions.%s.effects[%d]", rel, name, i)
@@ -2161,7 +2161,7 @@ func (c *Checker) checkPageNode(rel string, node any, lifecycleID string, lifecy
 					c.checkPageParams(rel, s, v)
 				}
 			case "operation":
-				if s, ok := child.(string); ok && s != "" {
+				if s, ok := child.(string); ok && strings.HasPrefix(s, "cap.protocols.http.") {
 					if _, exists := c.httpOps[s]; !exists {
 						c.rulef("page-refs", "%s: unknown operation %s", rel, s)
 					}

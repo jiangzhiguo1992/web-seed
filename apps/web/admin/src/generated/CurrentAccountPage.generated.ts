@@ -83,10 +83,10 @@ export const pageMeta = {
           "capability": "cap.services.token.services.logout",
           "operation": "cap.protocols.http.auth.paths./logout.post",
           "params": {
-            "input": {
+            "refresh_token": {
               "from": "auth.refresh_token",
               "required": true,
-              "type": "cap.services.token.schemas.RefreshInput"
+              "type": "_types.basics.string"
             }
           }
         }
@@ -115,10 +115,10 @@ export const pageMeta = {
           "capability": "cap.services.token.services.refresh",
           "operation": "cap.protocols.http.auth.paths./refresh.post",
           "params": {
-            "input": {
+            "refresh_token": {
               "from": "auth.refresh_token",
               "required": true,
-              "type": "cap.services.token.schemas.RefreshInput"
+              "type": "_types.basics.string"
             }
           }
         }

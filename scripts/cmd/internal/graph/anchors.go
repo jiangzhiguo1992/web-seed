@@ -16,6 +16,14 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// operationRuleAnchor 是 flow operation 规则的一个 generated 锚点。
+type operationRuleAnchor struct {
+	Operation     string
+	Step          string
+	Rule          string
+	ImplementedBy []string
+}
+
 // lifecycleFileAction 是生命周期文件里的一个动作，供 Write/Check 定位。
 type lifecycleFileAction struct {
 	id   string
@@ -31,6 +39,7 @@ type Anchors struct {
 	ServiceUsedBy  map[string][]string
 
 	RuleFiles           map[string][]string
+	OperationRuleFiles  map[string][]operationRuleAnchor
 	LifecycleFiles      map[string][]lifecycleFileAction
 	LifecycleStates     map[string][]string
 	LifecycleStateSteps map[string]map[string][]string
@@ -45,6 +54,7 @@ func newAnchors() *Anchors {
 		Events:              map[string][]string{},
 		ServiceUsedBy:       map[string][]string{},
 		RuleFiles:           map[string][]string{},
+		OperationRuleFiles:  map[string][]operationRuleAnchor{},
 		LifecycleFiles:      map[string][]lifecycleFileAction{},
 		LifecycleStates:     map[string][]string{},
 		LifecycleStateSteps: map[string]map[string][]string{},
@@ -89,6 +99,8 @@ func contains(values []string, value string) bool {
 func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	a := newAnchors()
 	stepStates := map[string]map[string][]string{}
+	serviceCalls := map[string][]string{}
+	httpService := map[string]string{}
 	for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
 		doc, err := loadYAML(f)
 		if err != nil {
@@ -109,6 +121,9 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				step, _ := asMap(rawStep)
 				stepID, _ := step["id"].(string)
 				fullStepID := contractid.PathID(serviceID, "steps", stepID)
+				if ref, _ := step["service"].(string); ref != "" {
+					serviceCalls[serviceID] = append(serviceCalls[serviceID], ref)
+				}
 				if stepID != "" {
 					if parsed := parseStateGate(step["state_gate"]); len(parsed) > 0 {
 						stepStates[fullStepID] = parsed
@@ -163,6 +178,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					}
 					if svc != "" && cid != "" {
 						a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], cid)
+						httpService[cid] = svc
 					}
 				}
 			}
@@ -225,6 +241,62 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				id, _ := item["id"].(string)
 				if id != "" {
 					a.RuleFiles[relFile] = append(a.RuleFiles[relFile], id)
+				}
+			}
+			for _, raw := range asList(doc["operations"]) {
+				operation, _ := asMap(raw)
+				operationID, _ := operation["id"].(string)
+				if operationID == "" {
+					continue
+				}
+				roots := map[string]bool{}
+				for _, rawStep := range asList(operation["steps"]) {
+					step, _ := asMap(rawStep)
+					for _, opID := range stringList(step["protocols"]) {
+						if svc := httpService[opID]; svc != "" {
+							roots[svc] = true
+						}
+					}
+				}
+				closure := map[string]bool{}
+				var visit func(string)
+				visit = func(service string) {
+					if service == "" || closure[service] {
+						return
+					}
+					closure[service] = true
+					for _, callee := range serviceCalls[service] {
+						visit(callee)
+					}
+				}
+				for svc := range roots {
+					visit(svc)
+				}
+				for _, rawStep := range asList(operation["steps"]) {
+					step, _ := asMap(rawStep)
+					stepID, _ := step["id"].(string)
+					layer, _ := step["layer"].(string)
+					for _, rawRule := range asList(step["rules"]) {
+						item, _ := asMap(rawRule)
+						ruleID, _ := item["rule"].(string)
+						if ruleID == "" {
+							continue
+						}
+						var implemented []string
+						if layer != "frontend" {
+							for _, svc := range a.Rules[ruleID] {
+								if closure[svc] {
+									implemented = append(implemented, svc)
+								}
+							}
+						}
+						a.OperationRuleFiles[relFile] = append(a.OperationRuleFiles[relFile], operationRuleAnchor{
+							Operation:     operationID,
+							Step:          stepID,
+							Rule:          ruleID,
+							ImplementedBy: uniqueSorted(implemented),
+						})
+					}
 				}
 			}
 		}
@@ -362,6 +434,17 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			}
 		}
 	}
+	for _, file := range sortedOperationRuleKeys(a.OperationRuleFiles) {
+		for _, anchor := range a.OperationRuleFiles[file] {
+			ok, err := syncStepRuleField(filepath.Join(root, file), anchor.Operation, anchor.Step, anchor.Rule, anchor.ImplementedBy)
+			if err != nil {
+				return changed, err
+			}
+			if ok {
+				changed = append(changed, file)
+			}
+		}
+	}
 	for _, file := range sortedLifecycleFileKeys(a.LifecycleFiles) {
 		for _, item := range a.LifecycleFiles[file] {
 			if item.kind == "transition" {
@@ -472,6 +555,48 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			}
 		}
 	}
+	for _, file := range sortedOperationRuleKeys(a.OperationRuleFiles) {
+		doc, err := loadYAML(filepath.Join(root, file))
+		if err != nil {
+			return nil, err
+		}
+		operations := map[string]map[string]any{}
+		for _, raw := range asList(doc["operations"]) {
+			operation, _ := asMap(raw)
+			if id, _ := operation["id"].(string); id != "" {
+				operations[id] = operation
+			}
+		}
+		for _, anchor := range a.OperationRuleFiles[file] {
+			operation := operations[anchor.Operation]
+			if operation == nil {
+				drift = append(drift, fmt.Sprintf("%s: operation %s not found", file, anchor.Operation))
+				continue
+			}
+			var step map[string]any
+			for _, rawStep := range asList(operation["steps"]) {
+				candidate, _ := asMap(rawStep)
+				if id, _ := candidate["id"].(string); id == anchor.Step {
+					step = candidate
+					break
+				}
+			}
+			if step == nil {
+				drift = append(drift, fmt.Sprintf("%s: operation %s step %s not found", file, anchor.Operation, anchor.Step))
+				continue
+			}
+			for _, rawRule := range asList(step["rules"]) {
+				item, _ := asMap(rawRule)
+				if ruleID, _ := item["rule"].(string); ruleID != anchor.Rule {
+					continue
+				}
+				got := stringList(item["implemented_by"])
+				if !sameSet(got, anchor.ImplementedBy) {
+					drift = append(drift, fmt.Sprintf("%s: %s.steps.%s.rules.%s.implemented_by must be %v, got %v", file, anchor.Operation, anchor.Step, anchor.Rule, anchor.ImplementedBy, got))
+				}
+			}
+		}
+	}
 	for _, file := range sortedLifecycleFileKeys(a.LifecycleFiles) {
 		doc, err := loadYAML(filepath.Join(root, file))
 		if err != nil {
@@ -576,6 +701,16 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		}
 	}
 	return drift, nil
+}
+
+// sortedOperationRuleKeys 返回 operation rule 锚点的文件键。
+func sortedOperationRuleKeys(m map[string][]operationRuleAnchor) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
 }
 
 func sortedStringKeys(m map[string][]string) []string {
@@ -1241,4 +1376,130 @@ func renderFlowList(values []string) string {
 		return "[]"
 	}
 	return "[ " + strings.Join(values, ", ") + " ]"
+}
+
+// syncStepRuleField 写回 operations[].steps[].rules[].implemented_by，保留原有缩进。
+func syncStepRuleField(path, operationID, stepID, ruleID string, values []string) (bool, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return false, err
+	}
+	lines := strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
+	opStart := -1
+	for i, line := range lines {
+		if line != "operations:" {
+			continue
+		}
+		for j := i + 1; j < len(lines); j++ {
+			if strings.HasPrefix(lines[j], "  - id: ") && strings.TrimSpace(strings.TrimPrefix(lines[j], "  - id: ")) == operationID {
+				opStart = j
+				break
+			}
+			if strings.TrimSpace(lines[j]) != "" && !strings.HasPrefix(lines[j], " ") {
+				break
+			}
+		}
+		break
+	}
+	if opStart < 0 {
+		return false, fmt.Errorf("%s: operation %s not found", path, operationID)
+	}
+	opEnd := len(lines)
+	for j := opStart + 1; j < len(lines); j++ {
+		if strings.HasPrefix(lines[j], "  - ") || (strings.TrimSpace(lines[j]) != "" && !strings.HasPrefix(lines[j], " ")) {
+			opEnd = j
+			break
+		}
+	}
+	stepsStart := -1
+	for j := opStart + 1; j < opEnd; j++ {
+		if lines[j] == "    steps:" {
+			stepsStart = j
+			break
+		}
+	}
+	if stepsStart < 0 {
+		return false, fmt.Errorf("%s: operation %s has no steps list", path, operationID)
+	}
+	stepStart := -1
+	for j := stepsStart + 1; j < opEnd; j++ {
+		if strings.HasPrefix(lines[j], "      - id: ") && strings.TrimSpace(strings.TrimPrefix(lines[j], "      - id: ")) == stepID {
+			stepStart = j
+			break
+		}
+		if strings.TrimSpace(lines[j]) != "" && len(lines[j])-len(strings.TrimLeft(lines[j], " ")) < 6 {
+			break
+		}
+	}
+	if stepStart < 0 {
+		return false, fmt.Errorf("%s: operation %s step %s not found", path, operationID, stepID)
+	}
+	stepEnd := opEnd
+	for j := stepStart + 1; j < opEnd; j++ {
+		if strings.HasPrefix(lines[j], "      - ") || (strings.TrimSpace(lines[j]) != "" && len(lines[j])-len(strings.TrimLeft(lines[j], " ")) <= 6) {
+			stepEnd = j
+			break
+		}
+	}
+	rulesStart := -1
+	for j := stepStart + 1; j < stepEnd; j++ {
+		if lines[j] == "        rules:" {
+			rulesStart = j
+			break
+		}
+	}
+	if rulesStart < 0 {
+		return false, fmt.Errorf("%s: operation %s step %s has no rules list", path, operationID, stepID)
+	}
+	ruleStart := -1
+	for j := rulesStart + 1; j < stepEnd; j++ {
+		if strings.HasPrefix(lines[j], "          - rule: ") && strings.TrimSpace(strings.TrimPrefix(lines[j], "          - rule: ")) == ruleID {
+			ruleStart = j
+			break
+		}
+		if strings.TrimSpace(lines[j]) != "" && len(lines[j])-len(strings.TrimLeft(lines[j], " ")) < 10 {
+			break
+		}
+	}
+	if ruleStart < 0 {
+		return false, fmt.Errorf("%s: operation %s step %s rule %s not found", path, operationID, stepID, ruleID)
+	}
+	itemEnd := stepEnd
+	for j := ruleStart + 1; j < stepEnd; j++ {
+		if strings.HasPrefix(lines[j], "          - ") || (strings.TrimSpace(lines[j]) != "" && len(lines[j])-len(strings.TrimLeft(lines[j], " ")) <= 10) {
+			itemEnd = j
+			break
+		}
+	}
+	rendered := "            implemented_by: " + renderFlowList(values)
+	fieldLine := -1
+	for j := ruleStart + 1; j < itemEnd; j++ {
+		if strings.HasPrefix(lines[j], "            implemented_by:") {
+			fieldLine = j
+			break
+		}
+	}
+	if fieldLine >= 0 {
+		end := fieldLine + 1
+		for end < itemEnd {
+			if strings.TrimSpace(lines[end]) == "" {
+				end++
+				continue
+			}
+			if len(lines[end])-len(strings.TrimLeft(lines[end], " ")) <= 12 {
+				break
+			}
+			end++
+		}
+		if fieldLine == end-1 && lines[fieldLine] == rendered {
+			return false, nil
+		}
+		lines = append(lines[:fieldLine], append([]string{rendered}, lines[end:]...)...)
+	} else {
+		lines = append(lines[:ruleStart+1], append([]string{rendered}, lines[ruleStart+1:]...)...)
+	}
+	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
+		return false, err
+	}
+	return true, nil
 }

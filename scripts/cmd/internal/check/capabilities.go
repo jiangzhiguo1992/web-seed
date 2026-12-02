@@ -180,6 +180,9 @@ func (c *Checker) checkCapabilities() {
 	bareTypeOwners := map[string]string{}
 	c.methodTypeDefs = map[string]map[string]any{}
 	c.methodReturns = map[string]map[string]returnType{}
+	c.serviceRules = map[string]map[string]bool{}
+	c.serviceRequiredParams = map[string]map[string]bool{}
+	c.serviceParamDecls = map[string]map[string]string{}
 	c.serviceQueries = map[string]map[string]bool{}
 	for _, file := range serviceFiles {
 		doc, err := loadYAML(file)
@@ -310,10 +313,26 @@ func (c *Checker) checkCapabilities() {
 				}
 			}
 			c.methodReturns[id] = returns
+			c.serviceRequiredParams[id] = requiredParams
+			c.serviceParamDecls[id] = paramDecls
 			serviceMetaByID[id] = serviceMeta{module: module, visibility: visibility, txMode: txMode, params: params, requiredParams: requiredParams, paramTypes: paramTypes, paramDecls: paramDecls, paramNullable: paramNullable, typeSchemas: typeSchemas, errors: errs, returns: returns}
 			stepQueries := map[string]bool{}
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
+				if c.serviceRules[id] == nil {
+					c.serviceRules[id] = map[string]bool{}
+				}
+				for _, rawR := range asList(step["rules"]) {
+					ruleID := ""
+					if rm, ok := asMap(rawR); ok {
+						ruleID, _ = rm["rule"].(string)
+					} else if s, ok := rawR.(string); ok {
+						ruleID = s
+					}
+					if ruleID != "" {
+						c.serviceRules[id][ruleID] = true
+					}
+				}
 				for _, rawS := range stepServiceItems(step) {
 					so, _ := asMap(rawS)
 					if ref, _ := so["ref"].(string); ref != "" {

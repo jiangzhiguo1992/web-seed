@@ -126,7 +126,7 @@ ui:
     forbidden: {}
 actions:
   delete:
-    kind: feature.flows.x.kinds.delete
+    operation: feature.flows.x.operations.delete
     calls:
       - capability: cap.services.x.services.delete
         operation: cap.protocols.http.x.paths./x.delete
@@ -186,7 +186,7 @@ regions:
 		{"unbound state", strings.Replace(valid, "states: [ loading ]", "states: [ ]", 1), "view_state loading is not bound", "page-widget-binding"},
 		{"layout missing widget", strings.Replace(valid, "    - { widget: empty_state }\n", "", 1), "top-level widget empty_state must be placed exactly once", "page-layout"},
 		{"span removed", strings.Replace(valid, "    - { widget: delete_btn }", "    - { widget: delete_btn, span: half }", 1), `unknown field "span"`, "schema.unknown-field"},
-		{"action kind missing", strings.Replace(valid, "    kind: feature.flows.x.kinds.delete\n", "", 1), "does not declare kind", "page-action-flow"},
+		{"action operation missing", strings.Replace(valid, "    operation: feature.flows.x.operations.delete\n", "", 1), "does not declare operation", "page-action-flow"},
 		{"bad effect", strings.Replace(valid, "    available_when: { transition: cap.lifecycles.x.destroy, state_not: [deleted] }\n", "    available_when: { transition: cap.lifecycles.x.destroy, state_not: [deleted] }\n    effects: [ { effect: refresh, sources: [ missing ] } ]\n", 1), "unknown source missing", "page-action-effects"},
 	}
 	for _, tc := range cases {

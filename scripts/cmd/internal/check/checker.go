@@ -77,6 +77,9 @@ type Checker struct {
 	methodTypeDefs           map[string]map[string]any
 	serviceQueries           map[string]map[string]bool
 	serviceCalls             map[string]map[string]bool
+	serviceRules             map[string]map[string]bool
+	serviceRequiredParams    map[string]map[string]bool
+	serviceParamDecls        map[string]map[string]string
 	serviceStepIDs           map[string]bool
 	stepService              map[string]string
 	serviceUsedBy            map[string]map[string]bool
@@ -96,7 +99,7 @@ type Checker struct {
 	flowIDs                  map[string]bool
 	routeIDSet               map[string]bool
 	routePaths               map[string]string
-	flowKinds                map[string]map[string]bool
+	flowOperations           map[string]map[string]bool
 	flowRules                map[string]map[string]bool
 	flowRuleLayers           map[string]map[string]map[string]bool
 	flowRuleImpl             map[string]map[string][]string
@@ -104,9 +107,10 @@ type Checker struct {
 	ruleImplIndex            map[string][]string
 	tableCases               map[string]tableCaseInfo
 	protocolCases            map[string]map[string]bool
-	flowKindRules            map[string]map[string]map[string]bool
-	flowKindActions          map[string]map[string]map[string]bool
-	flowKindProtocols        map[string]map[string]map[string]bool
+	flowOperationRules       map[string]map[string]map[string]bool
+	flowOperationActions     map[string]map[string]map[string]bool
+	flowOperationProtocols   map[string]map[string]map[string]bool
+	flowOperationInputs      map[string]map[string]map[string]bool
 	pageActionOwners         map[string]string
 	pages                    map[string]*pageInfo
 	widgetRegistry           map[string]widgetSpec

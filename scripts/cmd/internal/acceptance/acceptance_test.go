@@ -62,7 +62,6 @@ func TestRunScenarioPasses(t *testing.T) {
 		},
 		Steps: []Step{{
 			ID:        "create",
-			Kind:      "create",
 			Operation: "cap.protocols.http.x.create",
 			Clock:     "2026-01-01T00:01:00Z",
 			HTTP:      HTTPInfo{Method: "post", Path: "/account/admin"},

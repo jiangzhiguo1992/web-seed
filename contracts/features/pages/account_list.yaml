@@ -78,7 +78,7 @@ actions:
     effects:
       - { effect: navigate, route: feature.routes.routes.account_create }
   activate:
-    kind: feature.flows.account.kinds.activate
+    operation: feature.flows.account.operations.activate
     calls:
       - capability: cap.services.account.services.activate
         operation: cap.protocols.http.account.paths./admin/{id}/activate.post
@@ -92,7 +92,7 @@ actions:
       - { error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
       - { error: "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
   delete:
-    kind: feature.flows.account.kinds.delete
+    operation: feature.flows.account.operations.delete
     calls:
       - capability: cap.services.account.services.delete
         operation: cap.protocols.http.account.paths./admin/{id}.delete

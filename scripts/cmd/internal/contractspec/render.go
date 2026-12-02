@@ -819,44 +819,70 @@ type methodArgScaffold struct {
 }
 
 type ruleFileScaffold struct {
-	ID            string             `yaml:"id"`
-	Summary       string             `yaml:"summary"`
-	OwnerModule   string             `yaml:"owner_module"`
-	SchemaVersion int                `yaml:"schema_version"`
-	Stability     string             `yaml:"stability"`
-	DoNot         []string           `yaml:"do_not"`
-	Journeys      []journeyScaffold  `yaml:"journeys"`
-	Kinds         []flowKindScaffold `yaml:"kinds"`
-	Rules         []ruleScaffold     `yaml:"rules"`
+	ID            string                  `yaml:"id"`
+	Summary       string                  `yaml:"summary"`
+	OwnerModule   string                  `yaml:"owner_module"`
+	SchemaVersion int                     `yaml:"schema_version"`
+	Stability     string                  `yaml:"stability"`
+	DoNot         []string                `yaml:"do_not"`
+	Business      []businessScaffold      `yaml:"business"`
+	Operations    []flowOperationScaffold `yaml:"operations"`
+	Rules         []ruleScaffold          `yaml:"rules"`
 }
 
-type journeyScaffold struct {
+type businessScaffold struct {
 	ID      string   `yaml:"id"`
 	Summary string   `yaml:"summary"`
 	Path    []string `yaml:"path"`
 }
 
-type flowKindScaffold struct {
-	ID      string             `yaml:"id"`
-	Summary string             `yaml:"summary"`
-	Input   []flowIOScaffold   `yaml:"input"`
-	Output  []flowIOScaffold   `yaml:"output"`
-	Steps   []flowStepScaffold `yaml:"steps"`
+type flowOperationScaffold struct {
+	ID      string               `yaml:"id"`
+	Summary string               `yaml:"summary"`
+	Input   []flowInputScaffold  `yaml:"input"`
+	Output  []flowOutputScaffold `yaml:"output"`
+	Steps   []flowStepScaffold   `yaml:"steps"`
 }
 
-type flowIOScaffold struct {
+type flowOperationRuleScaffold struct {
+	Rule          string   `yaml:"rule"`
+	ImplementedBy []string `yaml:"implemented_by"`
+}
+
+type flowInputScaffold struct {
 	Name        string `yaml:"id"`
-	Type        string `yaml:"type,omitempty"`
-	Required    bool   `yaml:"required,omitempty"`
+	Type        string `yaml:"type"`
+	Required    bool   `yaml:"required"`
+	Description string `yaml:"description"`
+}
+
+type flowOutputScaffold struct {
+	Name        string `yaml:"id"`
+	Type        string `yaml:"type"`
+	Value       string `yaml:"value,omitempty"`
 	Description string `yaml:"description"`
 }
 
 type flowStepScaffold struct {
-	ID        string   `yaml:"id"`
-	Summary   string   `yaml:"summary"`
-	Layer     string   `yaml:"layer"`
-	Protocols []string `yaml:"protocols,omitempty"`
-	Rules     []string `yaml:"rules,omitempty"`
+	ID        string                      `yaml:"id"`
+	Summary   string                      `yaml:"summary"`
+	Layer     string                      `yaml:"layer"`
+	Input     []flowStepInputScaffold     `yaml:"input"`
+	Output    []flowStepOutputScaffold    `yaml:"output"`
+	Protocols []string                    `yaml:"protocols,omitempty"`
+	Rules     []flowOperationRuleScaffold `yaml:"rules"`
+}
+
+type flowStepInputScaffold struct {
+	ID          string `yaml:"id"`
+	Value       string `yaml:"value"`
+	Description string `yaml:"description"`
+}
+
+type flowStepOutputScaffold struct {
+	ID          string `yaml:"id"`
+	Type        string `yaml:"type"`
+	Description string `yaml:"description"`
 }
 
 type ruleScaffold struct {
@@ -870,12 +896,15 @@ type ruleScaffold struct {
 }
 
 type decisionScaffold struct {
-	When      string `yaml:"when"`
-	Effect    string `yaml:"effect"`
-	Error     string `yaml:"error,omitempty"`
-	Target    string `yaml:"target,omitempty"`
-	Value     any    `yaml:"value,omitempty"`
-	OnFailure string `yaml:"on_failure,omitempty"`
+	When      string   `yaml:"when"`
+	Effect    string   `yaml:"effect"`
+	Error     string   `yaml:"error,omitempty"`
+	Service   string   `yaml:"service,omitempty"`
+	Entity    string   `yaml:"entity,omitempty"`
+	Field     string   `yaml:"field,omitempty"`
+	Also      []string `yaml:"also,omitempty"`
+	Value     any      `yaml:"value,omitempty"`
+	OnFailure string   `yaml:"on_failure,omitempty"`
 }
 
 type lifecycleFileScaffold struct {
@@ -1092,32 +1121,47 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "owner_module": true, "schema_version": true,
-		"stability": true, "do_not": true, "journeys": true, "kinds": true, "rules": true,
+		"stability": true, "do_not": true, "business": true, "operations": true, "rules": true,
 	}, "feature.flows"); err != nil {
 		return nil, err
 	}
-	if f, ok := FindField(s.Fields, "journeys"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "path": true}, "feature.flows.journeys"); err != nil {
+	if f, ok := FindField(s.Fields, "business"); ok {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "path": true}, "feature.flows.business"); err != nil {
 			return nil, err
 		}
 	}
-	if f, ok := FindField(s.Fields, "kinds"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "input": true, "output": true, "steps": true}, "feature.flows.kinds"); err != nil {
+	if f, ok := FindField(s.Fields, "operations"); ok {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "input": true, "output": true, "steps": true}, "feature.flows.operations"); err != nil {
 			return nil, err
 		}
 		if input, ok := FindField(f.ItemFields, "input"); ok {
-			if err := requireSupported(input.ItemFields, map[string]bool{"id": true, "type": true, "required": true, "description": true}, "feature.flows.kinds.input"); err != nil {
+			if err := requireSupported(input.ItemFields, map[string]bool{"id": true, "type": true, "required": true, "description": true}, "feature.flows.operations.input"); err != nil {
 				return nil, err
 			}
 		}
 		if output, ok := FindField(f.ItemFields, "output"); ok {
-			if err := requireSupported(output.ItemFields, map[string]bool{"id": true, "type": true, "description": true}, "feature.flows.kinds.output"); err != nil {
+			if err := requireSupported(output.ItemFields, map[string]bool{"id": true, "type": true, "value": true, "description": true}, "feature.flows.operations.output"); err != nil {
 				return nil, err
 			}
 		}
 		if steps, ok := FindField(f.ItemFields, "steps"); ok {
-			if err := requireSupported(steps.ItemFields, map[string]bool{"id": true, "summary": true, "layer": true, "protocols": true, "rules": true}, "feature.flows.kinds.steps"); err != nil {
+			if err := requireSupported(steps.ItemFields, map[string]bool{"id": true, "summary": true, "layer": true, "input": true, "output": true, "protocols": true, "rules": true}, "feature.flows.operations.steps"); err != nil {
 				return nil, err
+			}
+			if input, ok := FindField(steps.ItemFields, "input"); ok {
+				if err := requireSupported(input.ItemFields, map[string]bool{"id": true, "value": true, "description": true}, "feature.flows.operations.steps.input"); err != nil {
+					return nil, err
+				}
+			}
+			if output, ok := FindField(steps.ItemFields, "output"); ok {
+				if err := requireSupported(output.ItemFields, map[string]bool{"id": true, "type": true, "description": true}, "feature.flows.operations.steps.output"); err != nil {
+					return nil, err
+				}
+			}
+			if rules, ok := FindField(steps.ItemFields, "rules"); ok {
+				if err := requireSupported(rules.ItemFields, map[string]bool{"rule": true, "implemented_by": true}, "feature.flows.operations.steps.rules"); err != nil {
+					return nil, err
+				}
 			}
 		}
 	}
@@ -1134,18 +1178,20 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		OwnerModule:   module,
-		Journeys:      []journeyScaffold{{ID: "example", Summary: "TODO: 用户路径", Path: []string{"example"}}},
-		Kinds: []flowKindScaffold{{
+		Business:      []businessScaffold{{ID: "example", Summary: "TODO: 业务路径", Path: []string{"example"}}},
+		Operations: []flowOperationScaffold{{
 			ID:      "example",
 			Summary: "TODO: 业务操作",
-			Input:   []flowIOScaffold{{Name: "id", Type: "_types.customs.id", Required: true, Description: "TODO: 入参说明"}},
-			Output:  []flowIOScaffold{{Name: "result", Description: "TODO: 出参说明"}},
+			Input:   []flowInputScaffold{{Name: "id", Type: "_types.customs.id", Required: true, Description: "TODO: 入参说明"}},
+			Output:  []flowOutputScaffold{{Name: "result", Type: "cap.services." + name + ".schemas.ExistsResult", Value: "step.example.result", Description: "TODO: 出参说明"}},
 			Steps: []flowStepScaffold{{
 				ID:        "example",
 				Summary:   "TODO: 执行步骤",
 				Layer:     "backend",
+				Input:     []flowStepInputScaffold{{ID: "id", Value: "operation.input.id", Description: "TODO: 输入来源"}},
+				Output:    []flowStepOutputScaffold{{ID: "result", Type: "cap.services." + name + ".schemas.ExistsResult", Description: "TODO: 产出说明"}},
 				Protocols: []string{contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get")},
-				Rules:     []string{contractid.FlowRuleID(name, "example")},
+				Rules:     []flowOperationRuleScaffold{{Rule: contractid.FlowRuleID(name, "example"), ImplementedBy: []string{}}},
 			}},
 		}},
 		Rules: []ruleScaffold{{

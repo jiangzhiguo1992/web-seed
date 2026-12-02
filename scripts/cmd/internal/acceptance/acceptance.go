@@ -56,7 +56,6 @@ type RequestMeta struct {
 
 type Step struct {
 	ID        string
-	Kind      string
 	Operation string
 	Rules     []string
 	Faults    []string
@@ -145,7 +144,6 @@ type ScenarioReport struct {
 
 type StepReport struct {
 	StepID     string
-	Kind       string
 	Operation  string
 	Status     int
 	WantStatus int
@@ -207,7 +205,6 @@ func (r *Runner) RunScenario(ctx context.Context, scenario Scenario) ScenarioRep
 	for _, step := range scenario.Steps {
 		stepReport := StepReport{
 			StepID:     step.ID,
-			Kind:       step.Kind,
 			Operation:  step.Operation,
 			WantStatus: step.Then.Response.Status,
 		}
@@ -662,7 +659,6 @@ func ParseManifest(data []byte) (Manifest, error) {
 			then := asMap(rawStep.Scenario["then"])
 			sc.Steps = append(sc.Steps, Step{
 				ID:        rawStep.ID,
-				Kind:      rawStep.Kind,
 				Operation: rawStep.Operation,
 				Rules:     rawStep.Rules,
 				Faults:    rawStep.Faults,
@@ -697,7 +693,6 @@ type rawScenario struct {
 
 type rawStep struct {
 	ID        string         `yaml:"id"`
-	Kind      string         `yaml:"kind"`
 	Operation string         `yaml:"operation"`
 	Rules     []string       `yaml:"rules"`
 	Faults    []string       `yaml:"faults"`

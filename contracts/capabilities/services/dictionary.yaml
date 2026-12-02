@@ -103,7 +103,8 @@ services:
         output:
           - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, description: "字典分页结果" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.dictionary.rules.visible_only }
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths./admin.get
@@ -143,7 +144,8 @@ services:
         output:
           - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, description: "子节点分页结果" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.dictionary.rules.visible_only }
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths./admin/{id}/children.get
@@ -177,7 +179,8 @@ services:
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.dictionary.rules.visible_only }
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths./admin/code/{code}.get
@@ -211,7 +214,8 @@ services:
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.dictionary.rules.visible_only }
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths./admin/{id}.get
@@ -440,7 +444,8 @@ services:
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.dictionary.rules.status_transition }
         goto: set_dictionary_status
       - id: set_dictionary_status
         kind: query
@@ -508,7 +513,8 @@ services:
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.dictionary.rules.delete_has_children }
         goto: status_deleted
       - id: status_deleted
         kind: logic
@@ -608,7 +614,8 @@ services:
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.dictionary.rules.move_acyclic }
         goto: move_dictionary
       - id: move_dictionary
         kind: query
@@ -644,7 +651,8 @@ services:
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_INVALID
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.dictionary.rules.import_codes_unique }
         goto: bulk_create_dictionaries
       - id: bulk_create_dictionaries
         kind: query

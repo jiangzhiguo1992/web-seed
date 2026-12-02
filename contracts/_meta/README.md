@@ -30,7 +30,7 @@
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/sources → 表数据，并引用 protocols 场景 |
 | `feature.pages.yaml` | 页面契约：presentation（挂载形态）、layout（版式）、sources（读侧来源）、ui（顶层 widget/字段/状态）、actions（交互/协议/效果）、regions（区域放置） |
 | `feature.routes.yaml` | 路由与菜单；route/page/permission/layout 引用 |
-| `feature.flows.yaml` | 用户功能流程：多条 journey、kind 的 input/output/steps、分层规则；页面动作通过 kind 反向认领 kind；规则命名空间为 feature.flows.<flow>.rules.<id> |
+| `feature.flows.yaml` | 用户功能流程：多条 business 路径、operation 的 input/output/steps（每步 rules）、分层规则；页面动作通过 operation 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |
 | `platform.http_conventions.yaml` | HTTP 信封、分页、header、状态码与平台组件 |
 | `platform.errors.yaml` | 错误码文件（全局约定 + 分域错误 + 基础设施基线） |
@@ -46,7 +46,7 @@
 | `platform.observability.metrics.yaml` | 指标名、标签与导出 |
 | `platform.architecture.go_arch.yaml` | Go 分层与模块依赖 |
 
-**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.events.<file>.topics.<id>`、`cap.events.<file>.crons.<id>`、`cap.events.<file>.dispatches.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.kinds.<id>`、`feature.routes.routes.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<file>.errors.<CODE>`、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`platform.analytics.events.events.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
+**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.events.<file>.topics.<id>`、`cap.events.<file>.crons.<id>`、`cap.events.<file>.dispatches.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.routes.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<file>.errors.<CODE>`、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`platform.analytics.events.events.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
 
 所有 ID 的构造与拆解只在 `scripts/cmd/internal/contractid` 维护一份；字段能放哪些 ID、允许哪些格式，由 `_meta/<type>.yaml` 的 `pattern` / `enum` / `item_fields` 声明，checker 只读取这些约束并校验，不再在脚本里另写白名单或重复正则。
 
@@ -174,7 +174,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
   `[rule-id]`；反向检查所有非 `schema.*` 输出都必须被某条规则声明。
 - `rule_ids_gen.go` 由 `make gen-rule-ids` 从 `rulef("...")` 生成；独立二进制也带完整映射。
 - `docs/contracts/generated/rule-tests.md` 由 `make gen-rule-tests` 生成，`refs` 为 0 表示该规则只有实现、没有测试直接断言；`make gen-check` 会阻止映射表过期，并按 `-max-zero` 阈值阻止新增未覆盖规则。
-- `feature.flows` 的 policy 规则在 `scripts/cmd/internal/check/rules_policy_test.go`（`make test-rules`）自动登记，并校验 `implemented_by` 与 `decision`（`when` 可解析、effect/target/error 合法、非 call target 必须在 `policy_targets` 注册）；业务行为断言由实现层补充。
+- `feature.flows` 的 policy 规则在 `scripts/cmd/internal/check/rules_policy_test.go`（`make test-rules`）自动登记，并校验 `implemented_by` 与 `decision`（`when` 可解析；effect/service/entity/field/error 合法；非 call 目标直接引用实体字段）；业务行为断言由实现层补充。
 - `rules` 只允许出现在 `_meta`（`features/flows` 等领域规则集除外）；`do_not` 只允许出现在具体契约。
 - `generated: true` 字段必须同时 `write: forbidden`；由 `make gen-graph` 写入，checker 对账。
   `generated` 字段的 `min_items` 与手写字段一样生效；只有 `contract-new` 的骨架在生成阶段放宽（`relaxGeneratedFields`），入库实例不再豁免。`stability` 只表示定型状态，不豁免任何校验。

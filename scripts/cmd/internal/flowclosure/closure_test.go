@@ -20,15 +20,18 @@ func TestBuildExpandsKindClosure(t *testing.T) {
 	}
 	write("contracts/features/flows/x.yaml", `id: feature.flows.x
 summary: "x"
-journeys:
+business:
   - { id: main, summary: "main", path: [ create ] }
-kinds:
+operations:
   - id: create
     summary: "create"
     input:
       - { id: name, type: _types.basics.string, required: true, description: "name" }
     output:
       - { id: result, description: "result" }
+    rules:
+      - rule: feature.flows.x.rules.r1
+        implemented_by: [ cap.services.x.services.create ]
     steps:
       - id: create
         summary: "create"
@@ -46,7 +49,7 @@ rules:
 	write("contracts/features/pages/x.yaml", `id: feature.pages.x
 actions:
   submit:
-    kind: feature.flows.x.kinds.create
+    operation: feature.flows.x.operations.create
     calls:
       - capability: cap.services.x.services.create
         operation: cap.protocols.http.x.paths./x.post
@@ -118,13 +121,13 @@ queries:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(doc.Flows) != 1 || len(doc.Flows[0].Kinds) != 1 {
+	if len(doc.Flows) != 1 || len(doc.Flows[0].Operations) != 1 {
 		t.Fatalf("unexpected doc: %+v", doc)
 	}
-	if len(doc.Flows[0].Journeys) != 1 || len(doc.Flows[0].Journeys[0].Path) != 1 || doc.Flows[0].Journeys[0].Path[0] != "create" {
-		t.Fatalf("journeys = %+v", doc.Flows[0].Journeys)
+	if len(doc.Flows[0].Business) != 1 || len(doc.Flows[0].Business[0].Path) != 1 || doc.Flows[0].Business[0].Path[0] != "create" {
+		t.Fatalf("business = %+v", doc.Flows[0].Business)
 	}
-	kind := doc.Flows[0].Kinds[0]
+	kind := doc.Flows[0].Operations[0]
 	if len(kind.Triggers) != 1 || len(kind.Triggers[0].Calls) != 1 {
 		t.Fatalf("triggers = %+v", kind.Triggers)
 	}

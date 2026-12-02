@@ -394,7 +394,8 @@ services:
         output: [ ]
         errors:
           - platform.errors.token.errors.AUTH_TOKEN_INVALID
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.auth.rules.logout_revokes_refresh }
         goto: revoke_token
       - id: revoke_token
         kind: query

@@ -34,12 +34,15 @@ type policyRule struct {
 }
 
 type policyDecision struct {
-	When      string `yaml:"when"`
-	Effect    string `yaml:"effect"`
-	Error     string `yaml:"error"`
-	Target    string `yaml:"target"`
-	Value     any    `yaml:"value"`
-	OnFailure string `yaml:"on_failure"`
+	When      string   `yaml:"when"`
+	Effect    string   `yaml:"effect"`
+	Error     string   `yaml:"error"`
+	Service   string   `yaml:"service"`
+	Entity    string   `yaml:"entity"`
+	Field     string   `yaml:"field"`
+	Also      []string `yaml:"also"`
+	Value     any      `yaml:"value"`
+	OnFailure string   `yaml:"on_failure"`
 }
 
 type policyRuleDoc struct {
@@ -368,7 +371,11 @@ func (w *policyWorld) hasRef(ref string) bool {
 	case strings.HasPrefix(ref, "cap.services."):
 		return w.services[ref]
 	case strings.HasPrefix(ref, "data.entities."):
-		return w.entities[ref]
+		if w.entities[ref] {
+			return true
+		}
+		entity, field, ok := contractid.SplitEntityField(ref)
+		return ok && field != "" && w.entities[entity]
 	case strings.HasPrefix(ref, "data.tables."):
 		for table := range w.tableCols {
 			if ref == table || strings.HasPrefix(ref, table+".") {
@@ -403,7 +410,7 @@ func checkPolicyRule(id string) error {
 func policyDecisionText(rule policyRule) string {
 	parts := []string{rule.Summary}
 	for _, d := range rule.Decision {
-		parts = append(parts, d.When, d.Effect, d.Error, d.Target, fmt.Sprint(d.Value))
+		parts = append(parts, d.When, d.Effect, d.Error, d.Service, d.Entity, d.Field, strings.Join(d.Also, " "), fmt.Sprint(d.Value))
 	}
 	return strings.Join(parts, " ")
 }

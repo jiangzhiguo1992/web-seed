@@ -84,12 +84,12 @@ func FlowRuleID(stem, id string) string {
 	return PathID(PathID("feature.flows", stem), "rules", id)
 }
 
-// FlowKindID 是流程 kind ID：feature.flows.<stem>.kinds.<id>。
-func FlowKindID(stem, id string) string {
+// FlowOperationID 是流程 operation ID：feature.flows.<stem>.operations.<id>。
+func FlowOperationID(stem, id string) string {
 	if stem == "" {
 		return id
 	}
-	return PathID(PathID("feature.flows", stem), "kinds", id)
+	return PathID(PathID("feature.flows", stem), "operations", id)
 }
 
 // EntityFieldID 是实体字段 ID：<entity>.fields.<id>。
@@ -236,9 +236,9 @@ func SplitFlowRule(ref string) (flow, id string, ok bool) {
 	return flow, id, ok
 }
 
-// SplitFlowKind 拆 feature.flows.<flow>.kinds.<id>。
-func SplitFlowKind(ref string) (flow, id string, ok bool) {
-	return splitRef(ref, "feature.flows.", ".kinds.")
+// SplitFlowOperation 拆 feature.flows.<flow>.operations.<id>。
+func SplitFlowOperation(ref string) (flow, id string, ok bool) {
+	return splitRef(ref, "feature.flows.", ".operations.")
 }
 
 // SplitHTTPOperation 拆 cap.protocols.http.<file>.paths.<path>.<method>。

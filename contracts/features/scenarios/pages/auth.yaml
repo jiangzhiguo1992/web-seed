@@ -31,7 +31,7 @@ scenarios:
     steps:
       - id: submit
         dimension: positive
-        kind: login
+        operation: login
         page: feature.pages.login
         action: submit
         protocols: [ scenario.protocols.http.auth.scenarios.login_phone_success ]
@@ -69,7 +69,7 @@ scenarios:
     steps:
       - id: send_code
         dimension: positive
-        kind: send_code
+        operation: send_code
         page: feature.pages.login
         action: send_code
         protocols: [ scenario.protocols.http.auth.scenarios.send_code_success ]
@@ -109,7 +109,7 @@ scenarios:
     steps:
       - id: verify_code
         dimension: positive
-        kind: verify_code
+        operation: verify_code
         page: feature.pages.login
         action: verify_code
         protocols: [ scenario.protocols.http.auth.scenarios.verify_code_success ]
@@ -150,7 +150,7 @@ scenarios:
     steps:
       - id: refresh
         dimension: positive
-        kind: refresh
+        operation: refresh
         page: feature.pages.current_account
         action: refresh
         protocols: [ scenario.protocols.http.auth.scenarios.refresh_success_200 ]
@@ -183,7 +183,7 @@ scenarios:
     steps:
       - id: logout
         dimension: positive
-        kind: logout
+        operation: logout
         page: feature.pages.current_account
         action: logout
         protocols: [ scenario.protocols.http.auth.scenarios.logout_success_204 ]
@@ -219,7 +219,7 @@ scenarios:
     steps:
       - id: bind_password
         dimension: positive
-        kind: bind_password
+        operation: bind_password
         page: feature.pages.account_security
         action: bind_password
         rules: [ feature.flows.auth.rules.password_strength ]
@@ -259,7 +259,7 @@ scenarios:
     steps:
       - id: bind_phone
         dimension: positive
-        kind: bind_phone
+        operation: bind_phone
         page: feature.pages.account_security
         action: bind_phone
         protocols: [ scenario.protocols.http.auth.scenarios.bind_phone_success ]
@@ -298,7 +298,7 @@ scenarios:
     steps:
       - id: bind_email
         dimension: positive
-        kind: bind_email
+        operation: bind_email
         page: feature.pages.account_security
         action: bind_email
         protocols: [ scenario.protocols.http.auth.scenarios.bind_email_success ]

@@ -93,7 +93,7 @@ events ──service──> services（subscribe / cron / dispatch）
 | 错误码 | `platform/errors/*.yaml` | service step `errors`；protocol 只投影，不维护文案 |
 | 实体字段校验 | `data/entities/*.yaml` | step `validations[]`；`used_by` 由 `gen-graph` 反推 |
 | 应用包含哪些 HTTP 文件 | `contracts/project.yaml` 的 `apps` | `includes: [cap.protocols.http.*]` |
-| 验收场景 | `contracts/features/scenarios/{http,pages}/*.yaml` | 按类别/文件分组；步骤绑定 features flow kind 与 operation/page action |
+| 验收场景 | `contracts/features/scenarios/{http,pages}/*.yaml` | 按类别/文件分组；步骤绑定 features flow operation 与 operation/page action |
 
 ---
 

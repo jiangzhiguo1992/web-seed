@@ -1,5 +1,5 @@
-// flows.go 校验 feature.flows：journey 路径、kind 的 I/O 与分层步骤、
-// 页面动作反向认领、规则分层与场景验证。
+// flows.go 校验 feature.flows：业务路径、operation 的 I/O 与规则组装、
+// 分层步骤的数据流、页面动作反向认领、规则分层与场景验证。
 package check
 
 import (
@@ -9,11 +9,43 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/ruletests"
 )
+
+var (
+	flowFrontendStepID = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
+	flowBackendStepID  = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+)
+
+// flowStep 是 operation 内的一个业务步骤。
+type flowStep struct {
+	ID        string
+	Layer     string
+	Rules     []flowOperationRule
+	Protocols []string
+	Input     []flowStepInput
+	Output    []flowStepOutput
+}
+
+type flowStepInput struct {
+	ID    string
+	Value string
+}
+
+type flowStepOutput struct {
+	ID   string
+	Type string
+}
+
+type flowOperationRule struct {
+	Rule          string
+	ImplementedBy []string
+}
 
 // checkFeatureFlows 校验流程结构，并建立 scenario 校验所需的 flow 索引。
 func (c *Checker) checkFeatureFlows() {
@@ -25,20 +57,21 @@ func (c *Checker) checkFeatureFlows() {
 	c.checkTargets(schema)
 	c.checkRules(schema)
 	c.flowIDs = map[string]bool{}
-	c.flowKinds = map[string]map[string]bool{}
+	c.flowOperations = map[string]map[string]bool{}
 	c.flowRules = map[string]map[string]bool{}
 	c.flowRuleLayers = map[string]map[string]map[string]bool{}
 	c.flowRuleImpl = map[string]map[string][]string{}
 	c.ruleLayerIndex = map[string]map[string]bool{}
 	c.ruleImplIndex = map[string][]string{}
-	c.flowKindRules = map[string]map[string]map[string]bool{}
-	c.flowKindProtocols = map[string]map[string]map[string]bool{}
-	c.flowKindActions = map[string]map[string]map[string]bool{}
+	c.flowOperationRules = map[string]map[string]map[string]bool{}
+	c.flowOperationProtocols = map[string]map[string]map[string]bool{}
+	c.flowOperationInputs = map[string]map[string]map[string]bool{}
 	c.pageActionOwners = map[string]string{}
 	pages := c.loadPageIndex()
 	scenarioRules := c.scenarioRuleIndex()
 	ruleOwners := map[string]string{}
-	ruleKinds := map[string][]string{}
+	ruleOperations := map[string][]string{}
+	protocolOwner := map[string][2]string{}
 
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
 		doc, err := loadYAML(file)
@@ -62,13 +95,13 @@ func (c *Checker) checkFeatureFlows() {
 			continue
 		}
 		c.flowIDs[fileID] = true
-		c.flowKinds[fileID] = map[string]bool{}
+		c.flowOperations[fileID] = map[string]bool{}
 		c.flowRules[fileID] = map[string]bool{}
 		c.flowRuleLayers[fileID] = map[string]map[string]bool{}
 		c.flowRuleImpl[fileID] = map[string][]string{}
-		c.flowKindRules[fileID] = map[string]map[string]bool{}
-		c.flowKindProtocols[fileID] = map[string]map[string]bool{}
-		c.flowKindActions[fileID] = map[string]map[string]bool{}
+		c.flowOperationRules[fileID] = map[string]map[string]bool{}
+		c.flowOperationProtocols[fileID] = map[string]map[string]bool{}
+		c.flowOperationInputs[fileID] = map[string]map[string]bool{}
 
 		rules := map[string]bool{}
 		for _, raw := range asList(doc["rules"]) {
@@ -97,148 +130,158 @@ func (c *Checker) checkFeatureFlows() {
 		c.flowRules[fileID] = rules
 		c.checkFlowRuleVerification(rel, doc, scenarioRules)
 
-		kinds := asList(doc["kinds"])
-		kindIDs := map[string]bool{}
-		kindOrder := []string{}
-		for _, raw := range kinds {
+		operations := asList(doc["operations"])
+		operationIDs := map[string]bool{}
+		operationOrder := []string{}
+		for _, raw := range operations {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
 			if id == "" {
 				continue
 			}
-			if kindIDs[id] {
-				c.rulef("flow-structure", "%s: duplicate kind id %s", rel, id)
+			if operationIDs[id] {
+				c.rulef("flow-structure", "%s: duplicate operation id %s", rel, id)
 			}
-			kindIDs[id] = true
-			kindOrder = append(kindOrder, id)
+			operationIDs[id] = true
+			operationOrder = append(operationOrder, id)
 		}
 
 		usedRules := map[string]bool{}
-		for _, raw := range kinds {
+		for _, raw := range operations {
 			item, _ := asMap(raw)
-			kindID, _ := item["id"].(string)
-			if kindID == "" {
+			operationID, _ := item["id"].(string)
+			if operationID == "" {
 				continue
 			}
-			kindKey := fileID + ".kinds." + kindID
-			c.flowKinds[fileID][kindID] = true
-			where := fmt.Sprintf("%s.kinds.%s", rel, kindID)
-			stepIDs := map[string]bool{}
-			protocols := map[string]bool{}
-			kindRules := map[string]bool{}
-			for _, rawStep := range asList(item["steps"]) {
-				step, _ := asMap(rawStep)
-				stepID := stringValue(step["id"])
-				whereStep := where + ".steps." + stepID
-				if stepID == "" {
-					c.rulef("flow-kind-steps", "%s: step id is required", where)
+			operationKey := fileID + ".operations." + operationID
+			c.flowOperations[fileID][operationID] = true
+			where := fmt.Sprintf("%s.operations.%s", rel, operationID)
+
+			steps := c.parseFlowSteps(where, item)
+			stepRuleSet := map[string]bool{}
+			for _, step := range steps {
+				for _, rule := range step.Rules {
+					ruleID := rule.Rule
+					if ruleID == "" {
+						continue
+					}
+					if _, ok := stepRuleSet[ruleID]; !ok {
+						stepRuleSet[ruleID] = true
+					}
+					usedRules[ruleID] = true
+					if !containsStringValue(ruleOperations[ruleID], operationKey) {
+						ruleOperations[ruleID] = append(ruleOperations[ruleID], operationKey)
+					}
+				}
+			}
+			c.flowOperationRules[fileID][operationID] = stepRuleSet
+
+			kindInputs := map[string]string{}
+			kindInputIDs := map[string]bool{}
+			for _, rawIn := range asList(item["input"]) {
+				in, _ := asMap(rawIn)
+				name := stringValue(in["id"])
+				if name == "" {
 					continue
 				}
-				if stepIDs[stepID] {
-					c.rulef("flow-kind-steps", "%s: duplicate step id %s", where, stepID)
+				if kindInputIDs[name] {
+					c.rulef("flow-operation-io", "%s: duplicate input name %s", where, name)
 				}
-				stepIDs[stepID] = true
-				layer := stringValue(step["layer"])
-				for _, opID := range stringList(step["protocols"]) {
+				kindInputIDs[name] = true
+				kindInputs[name] = stringValue(in["type"])
+			}
+			c.flowOperationInputs[fileID][operationID] = kindInputIDs
+
+			protocols := map[string]bool{}
+			for _, step := range steps {
+				for _, opID := range step.Protocols {
 					if _, ok := c.httpOps[opID]; !ok {
-						c.rulef("flow-kind-steps", "%s: unknown operation %s", whereStep, opID)
+						c.rulef("flow-operation-steps", "%s.steps.%s: unknown operation %s", where, step.ID, opID)
 						continue
 					}
 					protocols[opID] = true
-				}
-				for _, ruleID := range stringList(step["rules"]) {
-					if !rules[ruleID] {
-						c.rulef("flow-kind-steps", "%s: rule %s is not declared in flow %s", whereStep, ruleID, fileID)
-						continue
-					}
-					if !c.flowRuleLayers[fileID][ruleID][layer] {
-						c.rulef("flow-kind-steps", "%s: rule %s does not declare layer %s", whereStep, ruleID, layer)
-					}
-					kindRules[ruleID] = true
-					usedRules[ruleID] = true
-					ruleKinds[ruleID] = append(ruleKinds[ruleID], kindKey)
+					protocolOwner[opID] = [2]string{fileID, operationID}
 				}
 			}
 			if len(protocols) == 0 {
-				c.rulef("flow-kind-steps", "%s: kind requires at least one protocol across steps", where)
+				c.rulef("flow-operation-steps", "%s: operation requires at least one protocol across steps", where)
 			}
-			c.flowKindProtocols[fileID][kindID] = protocols
-			c.flowKindRules[fileID][kindID] = kindRules
-			c.checkFlowKindIO(where, item, c.serviceClosure(protocols))
+			c.flowOperationProtocols[fileID][operationID] = protocols
+			closure := c.serviceClosure(protocols)
+			c.checkFlowOperationIO(where, item, closure)
+			c.checkFlowStepIO(where, item, kindInputs, steps, closure)
+			c.checkFlowOperationRules(where, fileID, operationID, steps, closure, rules)
 		}
 
-		journeys := asList(doc["journeys"])
+		business := asList(doc["business"])
 		pathIDs := map[string]bool{}
 		pathSignatures := map[string]bool{}
-		seenKinds := map[string]bool{}
-		for _, raw := range journeys {
+		seenOperations := map[string]bool{}
+		for _, raw := range business {
 			journey, _ := asMap(raw)
 			pathID := stringValue(journey["id"])
-			where := fmt.Sprintf("%s.journeys.%s", rel, pathID)
+			where := fmt.Sprintf("%s.business.%s", rel, pathID)
 			if pathID == "" {
-				c.rulef("flow-structure", "%s: journey id is required", rel)
+				c.rulef("flow-structure", "%s: business id is required", rel)
 				continue
 			}
 			if pathIDs[pathID] {
-				c.rulef("flow-structure", "%s: duplicate journey id %s", rel, pathID)
+				c.rulef("flow-structure", "%s: duplicate business id %s", rel, pathID)
 			}
 			pathIDs[pathID] = true
 			path := stringList(journey["path"])
 			if len(path) == 0 {
-				c.rulef("flow-structure", "%s: journey path must not be empty", where)
+				c.rulef("flow-structure", "%s: business path must not be empty", where)
 			}
 			seen := map[string]bool{}
-			for _, kindID := range path {
-				if seen[kindID] {
-					c.rulef("flow-structure", "%s: path repeats kind %s", where, kindID)
+			for _, operationID := range path {
+				if seen[operationID] {
+					c.rulef("flow-structure", "%s: path repeats operation %s", where, operationID)
 				}
-				seen[kindID] = true
-				seenKinds[kindID] = true
-				if !kindIDs[kindID] {
-					c.rulef("flow-structure", "%s: path references unknown kind %s", where, kindID)
+				seen[operationID] = true
+				seenOperations[operationID] = true
+				if !operationIDs[operationID] {
+					c.rulef("flow-structure", "%s: path references unknown operation %s", where, operationID)
 				}
 			}
 			sig := strings.Join(path, "->")
 			if pathSignatures[sig] {
-				c.rulef("flow-structure", "%s: duplicate journey path %s", where, sig)
+				c.rulef("flow-structure", "%s: duplicate business path %s", where, sig)
 			}
 			pathSignatures[sig] = true
 		}
-		for _, kindID := range kindOrder {
-			if !seenKinds[kindID] {
-				c.rulef("flow-structure", "%s: kind %s is missing from every journey", rel, kindID)
+		for _, operationID := range operationOrder {
+			if !seenOperations[operationID] {
+				c.rulef("flow-structure", "%s: operation %s is missing from every business path", rel, operationID)
 			}
 		}
 		for ruleID := range rules {
 			if !usedRules[ruleID] {
-				c.rulef("flow-rule-usage", "%s: rule %s is not referenced by any step", rel, ruleID)
+				c.rulef("flow-rule-usage", "%s: rule %s is not referenced by any step.rules", rel, ruleID)
 			}
 		}
+		c.checkFlowRuleImplementation(rel, fileID, rules)
 	}
 
-	// 页面动作反向认领 kind；动作的 operation 集合必须等于 kind 的协议集合。
+	// 页面动作反向认领 operation；动作的 operation 集合必须等于 operation 的协议集合。
 	for pageID, page := range pages {
 		for actionName, action := range page.Actions {
-			if action.Kind == "" {
+			if action.Operation == "" {
 				if len(action.Calls) > 0 {
-					c.rulef("flow-kind", "contracts/features/pages: action %s.%s calls an API but does not declare flow", pageID, actionName)
+					c.rulef("flow-operation", "contracts/features/pages: action %s.%s calls an API but does not declare flow operation", pageID, actionName)
 				}
 				continue
 			}
-			flowID, kindID := splitFlowKind(action.Kind)
-			if !c.flowKinds[flowID][kindID] {
-				c.rulef("flow-kind", "contracts/features/pages: action %s.%s references unknown kind %s", pageID, actionName, action.Kind)
+			flowID, operationID := splitFlowOperation(action.Operation)
+			if !c.flowOperations[flowID][operationID] {
+				c.rulef("flow-operation", "contracts/features/pages: action %s.%s references unknown operation %s", pageID, actionName, action.Operation)
 				continue
 			}
 			ownerKey := pageID + "." + actionName
-			if prev := c.pageActionOwners[ownerKey]; prev != "" && prev != action.Kind {
-				c.rulef("flow-kind", "contracts/features/pages: action %s is already owned by %s", ownerKey, prev)
+			if prev := c.pageActionOwners[ownerKey]; prev != "" && prev != action.Operation {
+				c.rulef("flow-operation", "contracts/features/pages: action %s is already owned by %s", ownerKey, prev)
 			}
-			c.pageActionOwners[ownerKey] = action.Kind
-			if c.flowKindActions[flowID][pageID] == nil {
-				c.flowKindActions[flowID][pageID] = map[string]bool{}
-			}
-			c.flowKindActions[flowID][pageID][actionName] = true
+			c.pageActionOwners[ownerKey] = action.Operation
 			actionOps := map[string]bool{}
 			for _, call := range action.Calls {
 				if call.Operation != "" {
@@ -246,35 +289,57 @@ func (c *Checker) checkFeatureFlows() {
 				}
 			}
 			for opID := range actionOps {
-				if !c.flowKindProtocols[flowID][kindID][opID] {
-					c.rulef("flow-kind", "contracts/features/pages: action %s.%s operation %s is not in kind %s", pageID, actionName, opID, action.Kind)
+				if !c.flowOperationProtocols[flowID][operationID][opID] {
+					c.rulef("flow-operation", "contracts/features/pages: action %s.%s operation %s is not in operation %s", pageID, actionName, opID, action.Operation)
 				}
 			}
-			for opID := range c.flowKindProtocols[flowID][kindID] {
+			for opID := range c.flowOperationProtocols[flowID][operationID] {
 				if !actionOps[opID] {
-					c.rulef("flow-kind", "contracts/features/pages: action %s.%s is missing kind operation %s", pageID, actionName, opID)
+					c.rulef("flow-operation", "contracts/features/pages: action %s.%s is missing operation protocol %s", pageID, actionName, opID)
 				}
 			}
 			for _, ruleID := range action.Rules {
-				if !c.flowKindRules[flowID][kindID][ruleID] {
-					c.rulef("page-action-flow", "contracts/features/pages: action %s.%s rule %s is not in kind %s", pageID, actionName, ruleID, action.Kind)
+				if !c.flowOperationRules[flowID][operationID][ruleID] {
+					c.rulef("flow-operation-rules", "contracts/features/pages: action %s.%s rule %s is not in operation %s", pageID, actionName, ruleID, action.Operation)
 					continue
 				}
 				if !c.flowRuleLayers[flowID][ruleID]["frontend"] {
-					c.rulef("page-action-flow", "contracts/features/pages: action %s.%s rule %s does not declare layer frontend", pageID, actionName, ruleID)
+					c.rulef("flow-operation-rules", "contracts/features/pages: action %s.%s rule %s does not declare layer frontend", pageID, actionName, ruleID)
+				}
+			}
+			// 页面动作传递的每个参数都必须是该 operation 声明的业务入参。
+			inputs := c.flowOperationInputs[flowID][operationID]
+			for _, call := range action.Calls {
+				for name := range call.Params {
+					if !inputs[name] {
+						c.rulef("flow-operation-io", "contracts/features/pages: action %s.%s param %s is not declared in operation %s input", pageID, actionName, name, action.Operation)
+					}
+				}
+			}
+		}
+		// 读侧 source 参数同样必须是 operation 入参。
+		for sourceName, source := range page.Sources {
+			owner, ok := protocolOwner[source.Operation]
+			if !ok {
+				continue
+			}
+			inputs := c.flowOperationInputs[owner[0]][owner[1]]
+			for name := range source.Params {
+				if !inputs[name] {
+					c.rulef("flow-operation-io", "contracts/features/pages: source %s.%s param %s is not declared in operation input", pageID, sourceName, name)
 				}
 			}
 		}
 	}
-	// 所有带页面消费者的 operation 必须至少出现在一个 kind 的 step.protocols 中。
+	// 所有带页面消费者的 operation 必须至少出现在一个 operation 的 step.protocols 中。
 	for opID, op := range c.httpOps {
 		if len(op.UsedBy) == 0 {
 			continue
 		}
 		covered := false
-		for flowID := range c.flowKindProtocols {
-			for kindID := range c.flowKindProtocols[flowID] {
-				if c.flowKindProtocols[flowID][kindID][opID] {
+		for flowID := range c.flowOperationProtocols {
+			for operationID := range c.flowOperationProtocols[flowID] {
+				if c.flowOperationProtocols[flowID][operationID][opID] {
 					covered = true
 					break
 				}
@@ -284,7 +349,7 @@ func (c *Checker) checkFeatureFlows() {
 			}
 		}
 		if !covered {
-			c.rulef("flow-kind", "%s: operation %s has page consumers but is not in any kind step", opID, opID)
+			c.rulef("flow-operation", "%s: operation %s has page consumers but is not in any operation step", opID, opID)
 		}
 	}
 	// 规则分层职责：backend 必须有实现；frontend 必须被页面动作引用。
@@ -296,15 +361,18 @@ func (c *Checker) checkFeatureFlows() {
 			if layers["frontend"] && !c.pageRuleReferenced(ruleID) {
 				c.rulef("flow-rule-usage", "contracts/features/flows/%s: frontend rule %s is not referenced by any page action rules/available_when.rules", flowID, ruleID)
 			}
+			if len(c.flowRuleImpl[flowID][ruleID]) > 0 && !layers["backend"] {
+				c.rulef("flow-rule-usage", "contracts/features/flows/%s: rule %s has implementations but does not declare backend layer", flowID, ruleID)
+			}
 			if layers["backend"] && len(c.flowRuleImpl[flowID][ruleID]) > 0 {
 				impls := map[string]bool{}
 				for _, impl := range c.flowRuleImpl[flowID][ruleID] {
 					impls[impl] = true
 				}
 				reachable := map[string]bool{}
-				for _, kindKey := range ruleKinds[ruleID] {
-					kindFlow, kindID := splitFlowKind(kindKey)
-					for svc := range c.serviceClosure(c.flowKindProtocols[kindFlow][kindID]) {
+				for _, operationKey := range ruleOperations[ruleID] {
+					kindFlow, operationID := splitFlowOperation(operationKey)
+					for svc := range c.serviceClosure(c.flowOperationProtocols[kindFlow][operationID]) {
 						reachable[svc] = true
 					}
 				}
@@ -316,7 +384,7 @@ func (c *Checker) checkFeatureFlows() {
 					}
 				}
 				if !found {
-					c.rulef("flow-rule-usage", "contracts/features/flows/%s: backend rule %s is not implemented by any service in its kinds' call chains", flowID, ruleID)
+					c.rulef("flow-rule-usage", "contracts/features/flows/%s: backend rule %s is not implemented by any service in its operations' call chains", flowID, ruleID)
 				}
 			}
 		}
@@ -324,7 +392,505 @@ func (c *Checker) checkFeatureFlows() {
 	c.checkPageRuleGuards()
 }
 
-// pageRuleReferenced 判断规则是否被任一页面动作的 rules/available_when.rules 引用。
+// parseFlowStepRules 解析 step.rules 的有序规则引用。
+func (c *Checker) parseFlowStepRules(where, stepID string, step map[string]any) ([]flowOperationRule, map[string]bool) {
+	var out []flowOperationRule
+	seen := map[string]bool{}
+	for _, raw := range asList(step["rules"]) {
+		item, _ := asMap(raw)
+		ruleID := stringValue(item["rule"])
+		if ruleID == "" {
+			c.rulef("flow-operation-rules", "%s.steps.%s: rule id is required", where, stepID)
+			continue
+		}
+		if seen[ruleID] {
+			c.rulef("flow-operation-rules", "%s.steps.%s: duplicate rule %s", where, stepID, ruleID)
+			continue
+		}
+		seen[ruleID] = true
+		impl := stringList(item["implemented_by"])
+		for _, svc := range impl {
+			if _, ok := c.methodReturns[svc]; !ok {
+				c.rulef("flow-operation-rules", "%s.steps.%s: rule %s implemented_by %s is not a declared service", where, stepID, ruleID, svc)
+			}
+		}
+		out = append(out, flowOperationRule{Rule: ruleID, ImplementedBy: impl})
+	}
+	return out, seen
+}
+
+// parseFlowSteps 解析并校验 step 的结构与命名。
+func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowStep {
+	var out []flowStep
+	seen := map[string]bool{}
+	for _, raw := range asList(operation["steps"]) {
+		item, _ := asMap(raw)
+		id := stringValue(item["id"])
+		if id == "" {
+			c.rulef("flow-operation-steps", "%s: step id is required", where)
+			continue
+		}
+		if seen[id] {
+			c.rulef("flow-operation-steps", "%s: duplicate step id %s", where, id)
+		}
+		seen[id] = true
+		layer := stringValue(item["layer"])
+		switch layer {
+		case "frontend":
+			if !flowFrontendStepID.MatchString(id) {
+				c.rulef("flow-operation-steps", "%s.steps.%s: frontend step id must be camelCase local function name", where, id)
+			}
+		case "backend":
+			if !flowBackendStepID.MatchString(id) {
+				c.rulef("flow-operation-steps", "%s.steps.%s: backend step id must be snake_case", where, id)
+			}
+		default:
+			c.rulef("flow-operation-steps", "%s.steps.%s: layer must be frontend/backend", where, id)
+		}
+		stepRules, _ := c.parseFlowStepRules(where, id, item)
+		step := flowStep{
+			ID:        id,
+			Layer:     layer,
+			Rules:     stepRules,
+			Protocols: stringList(item["protocols"]),
+		}
+		if layer == "frontend" && len(step.Protocols) > 0 {
+			c.rulef("flow-operation-steps", "%s.steps.%s: frontend step must not declare protocols", where, id)
+		}
+		if len(step.Rules) == 0 {
+			c.rulef("flow-operation-steps", "%s.steps.%s: step requires non-empty rules", where, id)
+		}
+		if len(step.Protocols) > 1 {
+			c.rulef("flow-operation-steps", "%s.steps.%s: step allows at most one protocol", where, id)
+		}
+		inputSeen := map[string]bool{}
+		for _, rawIn := range asList(item["input"]) {
+			in, _ := asMap(rawIn)
+			name := stringValue(in["id"])
+			value := stringValue(in["value"])
+			if name == "" {
+				c.rulef("flow-step-io", "%s.steps.%s: input id is required", where, id)
+				continue
+			}
+			if inputSeen[name] {
+				c.rulef("flow-step-io", "%s.steps.%s: duplicate input %s", where, id, name)
+			}
+			inputSeen[name] = true
+			step.Input = append(step.Input, flowStepInput{ID: name, Value: value})
+		}
+		outputSeen := map[string]bool{}
+		for _, rawOut := range asList(item["output"]) {
+			o, _ := asMap(rawOut)
+			name := stringValue(o["id"])
+			typ := stringValue(o["type"])
+			if name == "" {
+				c.rulef("flow-step-io", "%s.steps.%s: output id is required", where, id)
+				continue
+			}
+			if outputSeen[name] {
+				c.rulef("flow-step-io", "%s.steps.%s: duplicate output %s", where, id, name)
+			}
+			outputSeen[name] = true
+			step.Output = append(step.Output, flowStepOutput{ID: name, Type: typ})
+		}
+		out = append(out, step)
+	}
+	return out
+}
+
+// checkFlowStepIO 校验 step 的输入来源、输出消费与 operation 的最终产出。
+func (c *Checker) checkFlowStepIO(where string, operation map[string]any, kindInputs map[string]string, steps []flowStep, closure map[string]bool) {
+	stepIndex := map[string]int{}
+	stepOutputs := map[string]map[string]string{}
+	for i, step := range steps {
+		stepIndex[step.ID] = i
+		stepOutputs[step.ID] = map[string]string{}
+		for _, out := range step.Output {
+			stepOutputs[step.ID][out.ID] = out.Type
+		}
+	}
+
+	consumedOutputs := map[string]bool{}
+	consumedInputs := map[string]bool{}
+	errCount := 0
+	for _, raw := range asList(operation["output"]) {
+		o, _ := asMap(raw)
+		name := stringValue(o["id"])
+		value := stringValue(o["value"])
+		typ := stringValue(o["type"])
+		if name == "err" {
+			errCount++
+			if typ != "error" {
+				c.rulef("flow-step-io", "%s: output err type must be error", where)
+			}
+			if value != "" {
+				c.rulef("flow-step-io", "%s: output err must not declare value", where)
+			}
+			continue
+		}
+		if value == "" {
+			c.rulef("flow-step-io", "%s: output %s requires value", where, name)
+			continue
+		}
+		if strings.HasPrefix(value, "operation.input.") {
+			root, rest := splitFlowRoot(strings.TrimPrefix(value, "operation.input."))
+			rootType, ok := kindInputs[root]
+			if !ok {
+				c.rulef("flow-step-io", "%s: output %s references unknown input %s", where, name, root)
+				continue
+			}
+			consumedInputs[root] = true
+			sourceType := rootType
+			if rest != "" {
+				resolved, err := c.flowPathType(rootType, rest)
+				if err != nil {
+					c.rulef("flow-step-io", "%s: output %s value %s: %v", where, name, value, err)
+					continue
+				}
+				sourceType = resolved
+			}
+			if typ != "" && sourceType != "" && !c.pageTypeCompatible(typ, sourceType) {
+				c.rulef("flow-step-io", "%s: output %s type %s does not match value %s type %s", where, name, typ, value, sourceType)
+			}
+			continue
+		}
+		ref, ok := parseFlowStepValue(value)
+		if !ok {
+			c.rulef("flow-step-io", "%s: output %s value %s is not a step/input reference", where, name, value)
+			continue
+		}
+		rootType, ok := stepOutputs[ref.step][ref.out]
+		if !ok {
+			c.rulef("flow-step-io", "%s: output %s references unknown step output %s", where, name, value)
+			continue
+		}
+		consumedOutputs[ref.step+"."+ref.out] = true
+		sourceType := rootType
+		if ref.path != "" {
+			resolved, err := c.flowPathType(rootType, ref.path)
+			if err != nil {
+				c.rulef("flow-step-io", "%s: output %s value %s: %v", where, name, value, err)
+				continue
+			}
+			sourceType = resolved
+		}
+		if typ != "" && sourceType != "" && !c.pageTypeCompatible(typ, sourceType) {
+			c.rulef("flow-step-io", "%s: output %s type %s does not match value %s type %s", where, name, typ, value, sourceType)
+		}
+	}
+	if errCount > 1 {
+		c.rulef("flow-step-io", "%s: output err may appear at most once", where)
+	}
+
+	for i, step := range steps {
+		for _, in := range step.Input {
+			var sourceType string
+			switch {
+			case strings.HasPrefix(in.Value, "operation.input."):
+				root, rest := splitFlowRoot(strings.TrimPrefix(in.Value, "operation.input."))
+				rootType, ok := kindInputs[root]
+				if !ok {
+					c.rulef("flow-step-io", "%s.steps.%s: input %s references unknown operation input %s", where, step.ID, in.ID, root)
+					continue
+				}
+				consumedInputs[root] = true
+				sourceType = rootType
+				if rest != "" {
+					resolved, err := c.flowPathType(rootType, rest)
+					if err != nil {
+						c.rulef("flow-step-io", "%s.steps.%s: input %s value %s: %v", where, step.ID, in.ID, in.Value, err)
+						continue
+					}
+					sourceType = resolved
+				}
+			case strings.HasPrefix(in.Value, "step."):
+				ref, ok := parseFlowStepValue(in.Value)
+				if !ok {
+					c.rulef("flow-step-io", "%s.steps.%s: input %s value %s is not a step reference", where, step.ID, in.ID, in.Value)
+					continue
+				}
+				if stepIndex[ref.step] >= i {
+					c.rulef("flow-step-io", "%s.steps.%s: input %s must reference an earlier step", where, step.ID, in.ID)
+					continue
+				}
+				rootType, ok := stepOutputs[ref.step][ref.out]
+				if !ok {
+					c.rulef("flow-step-io", "%s.steps.%s: input %s references unknown step output %s", where, step.ID, in.ID, in.Value)
+					continue
+				}
+				consumedOutputs[ref.step+"."+ref.out] = true
+				sourceType = rootType
+				if ref.path != "" {
+					resolved, err := c.flowPathType(rootType, ref.path)
+					if err != nil {
+						c.rulef("flow-step-io", "%s.steps.%s: input %s value %s: %v", where, step.ID, in.ID, in.Value, err)
+						continue
+					}
+					sourceType = resolved
+				}
+			default:
+				c.rulef("flow-step-io", "%s.steps.%s: input %s value must start with operation.input. or step.", where, step.ID, in.ID)
+				continue
+			}
+
+			if len(step.Protocols) == 0 {
+				continue
+			}
+			opID := step.Protocols[0]
+			op, ok := c.httpOps[opID]
+			if !ok {
+				continue
+			}
+			targetType, ok := c.pageParamTypes[op.Service][in.ID]
+			if !ok {
+				c.rulef("flow-step-io", "%s.steps.%s: input %s is not a parameter or field of %s", where, step.ID, in.ID, op.Service)
+				continue
+			}
+			if sourceType != "" && targetType != "" && !c.pageTypeCompatible(sourceType, targetType) {
+				c.rulef("flow-step-io", "%s.steps.%s: input %s type %s does not match service type %s", where, step.ID, in.ID, sourceType, targetType)
+			}
+		}
+
+		if len(step.Protocols) == 0 {
+			continue
+		}
+		opID := step.Protocols[0]
+		op, ok := c.httpOps[opID]
+		if !ok {
+			continue
+		}
+		inputIDs := map[string]bool{}
+		for _, in := range step.Input {
+			inputIDs[in.ID] = true
+		}
+		for _, missing := range c.missingRequiredFlowInputs(op.Service, inputIDs) {
+			c.rulef("flow-step-io", "%s.steps.%s: missing required service input %s", where, step.ID, missing)
+		}
+		for _, out := range step.Output {
+			ret, ok := c.methodReturns[op.Service][out.ID]
+			if !ok {
+				c.rulef("flow-step-io", "%s.steps.%s: output %s is not a return of %s", where, step.ID, out.ID, op.Service)
+				continue
+			}
+			if out.Type != "" && ret.typ != "" && !c.pageTypeCompatible(out.Type, ret.typ) {
+				c.rulef("flow-step-io", "%s.steps.%s: output %s type %s does not match service return %s", where, step.ID, out.ID, out.Type, ret.typ)
+			}
+		}
+	}
+
+	for name := range kindInputs {
+		if !consumedInputs[name] {
+			c.rulef("flow-step-io", "%s: operation input %s is not consumed by any step", where, name)
+		}
+	}
+	for stepID, outputs := range stepOutputs {
+		for name := range outputs {
+			if !consumedOutputs[stepID+"."+name] {
+				c.rulef("flow-step-io", "%s.steps.%s: output %s is not consumed", where, stepID, name)
+			}
+		}
+	}
+}
+
+// checkFlowOperationRules 校验 step.rules 的载体覆盖与双向并集。
+func (c *Checker) checkFlowOperationRules(where, fileID, operationID string, steps []flowStep, closure map[string]bool, flowRules map[string]bool) {
+	declared := map[string][]string{}
+	for _, step := range steps {
+		if len(step.Rules) == 0 {
+			c.rulef("flow-operation-rules", "%s.steps.%s: step requires non-empty rules", where, step.ID)
+		}
+		for _, rule := range step.Rules {
+			ruleID := rule.Rule
+			if ruleID == "" {
+				continue
+			}
+			if !flowRules[ruleID] {
+				c.rulef("flow-operation-rules", "%s.steps.%s: rule %s is not declared in flow", where, step.ID, ruleID)
+				continue
+			}
+			layers := c.flowRuleLayers[fileID][ruleID]
+			if step.Layer == "frontend" && !layers["frontend"] {
+				c.rulef("flow-operation-rules", "%s.steps.%s: frontend step rule %s must declare frontend layer", where, step.ID, ruleID)
+			}
+			if step.Layer == "backend" && !layers["backend"] {
+				c.rulef("flow-operation-rules", "%s.steps.%s: backend step rule %s must declare backend layer", where, step.ID, ruleID)
+			}
+			if _, ok := declared[ruleID]; !ok {
+				declared[ruleID] = rule.ImplementedBy
+			}
+			if c.serviceRules != nil {
+				var want []string
+				if step.Layer != "frontend" {
+					for svc := range closure {
+						if c.serviceRules[svc][ruleID] {
+							want = append(want, svc)
+						}
+					}
+					sort.Strings(want)
+				}
+				got := append([]string(nil), rule.ImplementedBy...)
+				sort.Strings(got)
+				if !equalStrings(got, want) {
+					c.rulef("flow-operation-rule-anchor", "%s.steps.%s: rule %s implemented_by %v must equal carrier implementations %v", where, step.ID, ruleID, rule.ImplementedBy, want)
+				}
+			}
+		}
+	}
+
+	if c.serviceRules != nil {
+		for svc := range closure {
+			for ruleID := range c.serviceRules[svc] {
+				if _, ok := declared[ruleID]; !ok {
+					c.rulef("flow-operation-rules", "%s: service %s implements rule %s outside step.rules", where, svc, ruleID)
+				}
+			}
+		}
+	}
+
+	frontend := c.operationFrontendRules(fileID, operationID)
+	for ruleID := range frontend {
+		if _, ok := declared[ruleID]; !ok {
+			c.rulef("flow-operation-rules", "%s: page action rule %s is not declared in any step.rules", where, ruleID)
+		}
+	}
+	for ruleID := range declared {
+		implemented := false
+		if c.serviceRules != nil {
+			for svc := range closure {
+				if c.serviceRules[svc][ruleID] {
+					implemented = true
+					break
+				}
+			}
+		}
+		if implemented || frontend[ruleID] {
+			continue
+		}
+		c.rulef("flow-operation-rules", "%s: rule %s is not implemented by any step carrier or page action", where, ruleID)
+	}
+}
+
+// checkFlowRuleImplementation 校验 flow 规则的 implemented_by 与 service steps 完全一致。
+func (c *Checker) checkFlowRuleImplementation(rel, fileID string, rules map[string]bool) {
+	if c.serviceRules == nil {
+		return
+	}
+	for ruleID := range rules {
+		var want []string
+		for svc, serviceRules := range c.serviceRules {
+			if serviceRules[ruleID] {
+				want = append(want, svc)
+			}
+		}
+		sort.Strings(want)
+		got := append([]string(nil), c.flowRuleImpl[fileID][ruleID]...)
+		sort.Strings(got)
+		if !equalStrings(got, want) {
+			c.rulef("flow-rule-anchor", "%s: rule %s implemented_by %v must equal service steps %v", rel, ruleID, got, want)
+		}
+	}
+}
+
+// missingRequiredFlowInputs 返回 service 必填参数中尚未被 step input 覆盖的名字。
+// 对象参数既允许整体传入参数名，也允许传入全部必填字段。
+func (c *Checker) missingRequiredFlowInputs(service string, have map[string]bool) []string {
+	var missing []string
+	for name := range c.serviceRequiredParams[service] {
+		if have[name] {
+			continue
+		}
+		decl := c.serviceParamDecls[service][name]
+		def := c.methodTypeDefs[strings.TrimPrefix(normalizeContractType(decl), "*")]
+		if def == nil {
+			missing = append(missing, name)
+			continue
+		}
+		var fields []string
+		for _, raw := range asList(def["properties"]) {
+			prop, _ := asMap(raw)
+			field, _ := prop["id"].(string)
+			if field != "" {
+				fields = append(fields, field)
+			}
+		}
+		if len(fields) == 0 {
+			missing = append(missing, name)
+			continue
+		}
+		covered := true
+		for _, field := range fields {
+			if !have[field] {
+				covered = false
+				missing = append(missing, field)
+			}
+		}
+		if covered {
+			continue
+		}
+	}
+	return missing
+}
+
+// flowPathType 解析 input/step 值中的嵌套字段类型。
+func (c *Checker) flowPathType(rootType, path string) (string, error) {
+	typ := rootType
+	for _, segment := range strings.Split(path, ".") {
+		if segment == "" {
+			continue
+		}
+		next, ok := c.resolveTypeField(typ, segment, whenFormula{}, "", "flow")
+		if !ok {
+			return "", fmt.Errorf("unknown field %s of %s", segment, typ)
+		}
+		typ = next
+	}
+	return typ, nil
+}
+
+type flowStepRef struct {
+	step string
+	out  string
+	path string
+}
+
+// parseFlowStepValue 拆 step.<id>.<output>[.<path>]。
+func parseFlowStepValue(value string) (flowStepRef, bool) {
+	rest, ok := strings.CutPrefix(value, "step.")
+	if !ok {
+		return flowStepRef{}, false
+	}
+	parts := strings.SplitN(rest, ".", 3)
+	if len(parts) < 2 || parts[0] == "" || parts[1] == "" {
+		return flowStepRef{}, false
+	}
+	ref := flowStepRef{step: parts[0], out: parts[1]}
+	if len(parts) == 3 {
+		ref.path = parts[2]
+	}
+	return ref, true
+}
+
+// splitFlowRoot 拆 input 路径的根名与剩余字段。
+func splitFlowRoot(path string) (string, string) {
+	if idx := strings.IndexByte(path, '.'); idx >= 0 {
+		return path[:idx], path[idx+1:]
+	}
+	return path, ""
+}
+
+func equalStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// pageRuleReferenced 判断规则是否被任意页面动作的 rules/available_when.rules 引用。
 func (c *Checker) pageRuleReferenced(ruleID string) bool {
 	for _, page := range c.pages {
 		for _, action := range page.Actions {
@@ -336,8 +902,33 @@ func (c *Checker) pageRuleReferenced(ruleID string) bool {
 	return false
 }
 
-// checkFlowKindIO 校验 kind.input/output 与协议/服务签名一致。
-func (c *Checker) checkFlowKindIO(where string, kind map[string]any, closure map[string]bool) {
+// operationFrontendRules 返回绑定到指定 operation 的页面动作规则集合。
+func (c *Checker) operationFrontendRules(flowID, operationID string) map[string]bool {
+	out := map[string]bool{}
+	owner := flowID + ".operations." + operationID
+	for _, page := range c.pages {
+		for _, action := range page.Actions {
+			if action.Operation != owner {
+				continue
+			}
+			for _, ruleID := range action.Rules {
+				out[ruleID] = true
+			}
+			for _, ruleID := range action.Guards {
+				out[ruleID] = true
+			}
+		}
+	}
+	return out
+}
+
+// operationPageRuleReferenced 判断规则是否被绑定到指定 operation 的页面动作引用。
+func (c *Checker) operationPageRuleReferenced(flowID, operationID, ruleID string) bool {
+	return c.operationFrontendRules(flowID, operationID)[ruleID]
+}
+
+// checkFlowOperationIO 校验 operation.input/output 与协议/服务签名一致。
+func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, closure map[string]bool) {
 	paramTypes := map[string]string{}
 	returnFields := map[string]string{}
 	returnNames := map[string]bool{}
@@ -352,34 +943,34 @@ func (c *Checker) checkFlowKindIO(where string, kind map[string]any, closure map
 		}
 	}
 	seen := map[string]bool{}
-	for _, raw := range asList(kind["input"]) {
+	for _, raw := range asList(operation["input"]) {
 		item, _ := asMap(raw)
 		name := stringValue(item["id"])
 		if name == "" {
 			continue
 		}
 		if seen[name] {
-			c.rulef("flow-kind-io", "%s: duplicate input name %s", where, name)
+			c.rulef("flow-operation-io", "%s: duplicate input name %s", where, name)
 		}
 		seen[name] = true
 		typ, ok := paramTypes[name]
 		if !ok {
-			c.rulef("flow-kind-io", "%s: input %s is not a parameter or object field of any service in the kind call chain", where, name)
+			c.rulef("flow-operation-io", "%s: input %s is not a parameter or object field of any service in the operation call chain", where, name)
 			continue
 		}
 		if declared := stringValue(item["type"]); declared != "" && typ != "" && !c.pageTypeCompatible(declared, typ) {
-			c.rulef("flow-kind-io", "%s: input %s type %s does not match service type %s", where, name, declared, typ)
+			c.rulef("flow-operation-io", "%s: input %s type %s does not match service type %s", where, name, declared, typ)
 		}
 	}
 	seen = map[string]bool{}
-	for _, raw := range asList(kind["output"]) {
+	for _, raw := range asList(operation["output"]) {
 		item, _ := asMap(raw)
 		name := stringValue(item["id"])
 		if name == "" {
 			continue
 		}
 		if seen[name] {
-			c.rulef("flow-kind-io", "%s: duplicate output name %s", where, name)
+			c.rulef("flow-operation-io", "%s: duplicate output name %s", where, name)
 		}
 		seen[name] = true
 		typ, ok := returnFields[name]
@@ -388,11 +979,11 @@ func (c *Checker) checkFlowKindIO(where string, kind map[string]any, closure map
 			typ = ""
 		}
 		if !ok {
-			c.rulef("flow-kind-io", "%s: output %s is not a return name or returned field of any service in the kind call chain", where, name)
+			c.rulef("flow-operation-io", "%s: output %s is not a return name or returned field of any service in the operation call chain", where, name)
 			continue
 		}
 		if declared := stringValue(item["type"]); declared != "" && typ != "" && !c.pageTypeCompatible(declared, typ) {
-			c.rulef("flow-kind-io", "%s: output %s type %s does not match service type %s", where, name, declared, typ)
+			c.rulef("flow-operation-io", "%s: output %s type %s does not match service type %s", where, name, declared, typ)
 		}
 	}
 }
@@ -534,7 +1125,7 @@ func registryKeys(content, varName string) (map[string]bool, bool) {
 	return keys, keys != nil
 }
 
-// serviceClosure 返回 kind api 直接或间接调用的 service 集合。
+// serviceClosure 返回 operation api 直接或间接调用的 service 集合。
 func (c *Checker) serviceClosure(apis map[string]bool) map[string]bool {
 	out := map[string]bool{}
 	var visit func(string)
@@ -555,34 +1146,34 @@ func (c *Checker) serviceClosure(apis map[string]bool) map[string]bool {
 	return out
 }
 
-// checkPageRuleGuards 校验页面动作的 available_when.rules 已绑定到对应 kind。
+// checkPageRuleGuards 校验页面动作的 available_when.rules 已绑定到对应 operation。
 func (c *Checker) checkPageRuleGuards() {
 	for pageID, page := range c.pages {
 		for name, action := range page.Actions {
 			if len(action.Guards) == 0 {
 				continue
 			}
-			if action.Kind == "" {
-				c.rulef("page-action-lifecycle", "contracts/features/pages: action %s.%s available_when.rules has no owning flow kind", pageID, name)
+			if action.Operation == "" {
+				c.rulef("page-action-lifecycle", "contracts/features/pages: action %s.%s available_when.rules has no owning flow operation", pageID, name)
 				continue
 			}
-			flowID, kindID := splitFlowKind(action.Kind)
+			flowID, operationID := splitFlowOperation(action.Operation)
 			for _, ruleID := range action.Guards {
-				if !c.flowKindRules[flowID][kindID][ruleID] {
-					c.rulef("page-action-lifecycle", "contracts/features/pages: action %s.%s available_when.rules %s is not in kind %s", pageID, name, ruleID, action.Kind)
+				if !c.flowOperationRules[flowID][operationID][ruleID] {
+					c.rulef("page-action-lifecycle", "contracts/features/pages: action %s.%s available_when.rules %s is not in operation %s", pageID, name, ruleID, action.Operation)
 				}
 			}
 		}
 	}
 }
 
-// splitFlowKind 把 feature.flows.<flow>.kinds.<kind> 拆成 flow 与 kind。
-func splitFlowKind(owner string) (string, string) {
-	idx := strings.LastIndex(owner, ".kinds.")
+// splitFlowOperation 把 feature.flows.<flow>.operations.<operation> 拆成 flow 与 operation。
+func splitFlowOperation(owner string) (string, string) {
+	idx := strings.LastIndex(owner, ".operations.")
 	if idx < 0 {
 		return owner, ""
 	}
-	return owner[:idx], owner[idx+len(".kinds."):]
+	return owner[:idx], owner[idx+len(".operations."):]
 }
 
 // checkFeatureDataBoundary 强制只有 features/scenarios 可以引用 data 持久化对象。

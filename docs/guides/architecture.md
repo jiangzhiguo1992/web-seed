@@ -215,7 +215,7 @@
 |---|---|---|
 | `data/` | 物理表（含 `_base` 基类）、逻辑实体、查询、存储约束、冗余关系、逻辑外键、迁移规则（不感知业务） | `data/tables/*.yaml`（migrations 由此生成）+ `data/storage.yaml` |
 | `capabilities/` | 能力层：`services` 服务、`events` 异步事件与任务、`protocols` 协议绑定 | `capabilities/**` |
-| `features/` | 功能定义：路由、页面（ui/actions/layout）、流程（journeys/kinds/steps/rules）、三层验收场景 | `features/**` |
+| `features/` | 功能定义：路由、页面（ui/actions/layout）、流程（business/operations/rules/steps）、三层验收场景 | `features/**` |
 | `platform/` | 横切：环境、版本、错误、枚举、HTTP 约定、质量、配置、架构、设计、观测、埋点、安全 | `platform/**` |
 
 `index.yaml` 是契约地图，`generated/` 是产物。详见 [`contracts/README.md`](../../contracts/README.md)。
@@ -237,10 +237,10 @@ capabilities/{lifecycles,events}/** + features/flows/** ──> (P2) 生命周�
 features/routes.yaml + features/pages/*.yaml ──> (P2) 前端路由/页面骨架（暂不生成 apps 代码）
 features/flows/*.yaml invariant.assert 与 policy.decision.when ──> rulesdsl（checker 解析 + 测试执行）
 features/scenarios/{tables,protocols/http,pages}/*.yaml ──> gen-scenarios ──> generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}（三层验收 runner 输入）
-features/flows/*.yaml ──> gen-flow-closure ──> generated/features/flow-closure.yaml（kind → 页面动作 → operation → service → rules/queries/tables）
+features/flows/*.yaml ──> gen-flow-closure ──> generated/features/flow-closure.yaml（operation → 页面动作 → service → step rules/queries/tables）
 generated/scenarios/protocols/http/manifest.yaml ──> acceptance_http（真实 PG + HTTP）
 generated/scenarios/pages.yaml ──> Playwright runner（testid + 真实 PG）
-features/** ──> (P2) 业务 kind / 页面元素 / 类型 / 校验函数
+features/** ──> (P2) 业务 operation / 页面元素 / 类型 / 校验函数
 platform/** ──> (P2) 配置校验 / 常量 / CSS 变量
 
 结构化依赖 ──> 按需 graph + docs/contracts/generated/lineage.md

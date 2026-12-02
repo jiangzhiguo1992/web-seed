@@ -17,7 +17,7 @@ func TestStrictIDs(t *testing.T) {
 		EventDispatchID("cap.events.account", "notify_deleted"):             "cap.events.account.dispatches.notify_deleted",
 		HTTPOperationID("cap.protocols.http.account", "/admin/{id}", "get"): "cap.protocols.http.account.paths./admin/{id}.get",
 		FlowRuleID("account", "number_format"):                              "feature.flows.account.rules.number_format",
-		FlowKindID("account", "create"):                                     "feature.flows.account.kinds.create",
+		FlowOperationID("account", "create"):                                "feature.flows.account.operations.create",
 		EntityFieldID("data.entities.account", "number"):                    "data.entities.account.fields.number",
 		EntityValidationID("data.entities.account", "x"):                    "data.entities.account.validation.x",
 		EnumID("data.enums.account", "account_status"):                      "data.enums.account.enums.account_status",
@@ -105,7 +105,7 @@ func TestSplitIDs(t *testing.T) {
 		{"cap.services.account.schemas.CreateAccountInput", "schema", "cap.services.account|CreateAccountInput"},
 		{"cap.services.account.services.get.steps.load", "step", "cap.services.account|get|load"},
 		{"feature.flows.account.rules.number_format", "rule", "feature.flows.account|number_format"},
-		{"feature.flows.account.kinds.create", "kind", "feature.flows.account|create"},
+		{"feature.flows.account.operations.create", "operation", "feature.flows.account|create"},
 		{"cap.protocols.http.account.paths./admin/{id}.get", "http", "cap.protocols.http.account|/admin/{id}|get"},
 		{"data.storage.tables.postgres.token", "storage-table", "postgres|token"},
 		{"data.storage.caches.redis.token", "storage-cache", "redis|token"},
@@ -150,9 +150,9 @@ func TestSplitIDs(t *testing.T) {
 			var a, b string
 			a, b, ok = SplitFlowRule(tc.ref)
 			got = a + "|" + b
-		case "kind":
+		case "operation":
 			var a, b string
-			a, b, ok = SplitFlowKind(tc.ref)
+			a, b, ok = SplitFlowOperation(tc.ref)
 			got = a + "|" + b
 		case "http":
 			var a, b, c string

@@ -46,7 +46,7 @@ actions:
     effects:
       - { effect: close_page }
   confirm:
-    kind: feature.flows.account.kinds.delete
+    operation: feature.flows.account.operations.delete
     calls:
       - capability: cap.services.account.services.delete
         operation: cap.protocols.http.account.paths./admin/{id}.delete

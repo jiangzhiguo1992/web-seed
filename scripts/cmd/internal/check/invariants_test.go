@@ -35,6 +35,51 @@ var invariantAssertions = map[string][]invariantCase{
 		{env: rulesdsl.Env{"status": "consumed", "consumed_at": "2026-01-01"}, want: true},
 		{env: rulesdsl.Env{"status": "consumed", "consumed_at": nil}, want: false},
 	},
+	"feature.flows.account.rules.visible_only": {
+		{env: rulesdsl.Env{"deleted_at": nil}, want: true},
+		{env: rulesdsl.Env{"deleted_at": "2026-01-01"}, want: false},
+	},
+	"feature.flows.attachment.rules.visible_only": {
+		{env: rulesdsl.Env{"deleted_at": nil}, want: true},
+		{env: rulesdsl.Env{"deleted_at": "2026-01-01"}, want: false},
+	},
+	"feature.flows.attachment.rules.complete_requires_uploading": {
+		{env: rulesdsl.Env{"status": "uploading"}, want: true},
+		{env: rulesdsl.Env{"status": "available"}, want: false},
+	},
+	"feature.flows.attachment.rules.download_requires_available": {
+		{env: rulesdsl.Env{"status": "available"}, want: true},
+		{env: rulesdsl.Env{"status": "uploading"}, want: false},
+	},
+	"feature.flows.attachment.rules.fail_requires_uploading": {
+		{env: rulesdsl.Env{"status": "uploading"}, want: true},
+		{env: rulesdsl.Env{"status": "available"}, want: false},
+	},
+	"feature.flows.auth.rules.logout_revokes_refresh": {
+		{env: rulesdsl.Env{"token": map[string]any{"revoked_at": "2026-01-01"}}, want: true},
+		{env: rulesdsl.Env{"token": map[string]any{"revoked_at": nil}}, want: false},
+	},
+	"feature.flows.dictionary.rules.visible_only": {
+		{env: rulesdsl.Env{"deleted_at": nil}, want: true},
+		{env: rulesdsl.Env{"deleted_at": "2026-01-01"}, want: false},
+	},
+	"feature.flows.dictionary.rules.move_acyclic": {
+		{env: rulesdsl.Env{"id": "a", "new_parent": map[string]any{"id": "b", "is_descendant": false}}, want: true},
+		{env: rulesdsl.Env{"id": "a", "new_parent": map[string]any{"id": "a", "is_descendant": false}}, want: false},
+		{env: rulesdsl.Env{"id": "a", "new_parent": map[string]any{"id": "b", "is_descendant": true}}, want: false},
+	},
+	"feature.flows.dictionary.rules.status_transition": {
+		{env: rulesdsl.Env{"target": map[string]any{"status": "enabled"}, "input": map[string]any{"status": "disabled"}}, want: true},
+		{env: rulesdsl.Env{"target": map[string]any{"status": "enabled"}, "input": map[string]any{"status": "enabled"}}, want: false},
+	},
+	"feature.flows.dictionary.rules.delete_has_children": {
+		{env: rulesdsl.Env{"has_children": false}, want: true},
+		{env: rulesdsl.Env{"has_children": true}, want: false},
+	},
+	"feature.flows.dictionary.rules.import_codes_unique": {
+		{env: rulesdsl.Env{"has_duplicate_codes": false}, want: true},
+		{env: rulesdsl.Env{"has_duplicate_codes": true}, want: false},
+	},
 }
 
 func TestInvariantRulesDeclared(t *testing.T) {

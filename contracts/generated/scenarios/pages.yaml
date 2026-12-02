@@ -26,7 +26,7 @@ scenarios:
     steps:
       - id: activate
         dimension: positive
-        kind: activate
+        operation: activate
         page: feature.pages.account_detail
         action: activate
         rules:
@@ -39,7 +39,7 @@ scenarios:
           action: activate
           dimension: positive
           id: activate
-          kind: activate
+          operation: activate
           page: feature.pages.account_detail
           path_params:
             id: 1001
@@ -77,7 +77,7 @@ scenarios:
     steps:
       - id: create
         dimension: positive
-        kind: create
+        operation: create
         page: feature.pages.account_create
         action: submit
         rules:
@@ -96,7 +96,7 @@ scenarios:
             nickname: Carol
             number: A-101
             user_id: null
-          kind: create
+          operation: create
           page: feature.pages.account_create
           protocols:
             - scenario.protocols.http.account.scenarios.create_success
@@ -152,7 +152,7 @@ scenarios:
     steps:
       - id: delete
         dimension: positive
-        kind: delete
+        operation: delete
         page: feature.pages.account_detail
         action: delete
         rules:
@@ -167,7 +167,7 @@ scenarios:
           action: delete
           dimension: positive
           id: delete
-          kind: delete
+          operation: delete
           page: feature.pages.account_detail
           path_params:
             id: 1001
@@ -218,7 +218,7 @@ scenarios:
     steps:
       - id: activate
         dimension: positive
-        kind: activate
+        operation: activate
         page: feature.pages.account_list
         action: activate
         rules:
@@ -231,7 +231,7 @@ scenarios:
           action: activate
           dimension: positive
           id: activate
-          kind: activate
+          operation: activate
           page: feature.pages.account_list
           protocols:
             - scenario.protocols.http.account.scenarios.create_then_activate
@@ -284,7 +284,7 @@ scenarios:
     steps:
       - id: delete
         dimension: positive
-        kind: delete
+        operation: delete
         page: feature.pages.account_list
         action: delete
         rules:
@@ -299,7 +299,7 @@ scenarios:
           action: delete
           dimension: positive
           id: delete
-          kind: delete
+          operation: delete
           page: feature.pages.account_list
           protocols:
             - scenario.protocols.http.account.scenarios.delete_success
@@ -351,7 +351,7 @@ scenarios:
     steps:
       - id: suspend
         dimension: positive
-        kind: suspend
+        operation: suspend
         page: feature.pages.account_detail
         action: suspend
         rules:
@@ -366,7 +366,7 @@ scenarios:
           id: suspend
           input:
             reason: spam
-          kind: suspend
+          operation: suspend
           page: feature.pages.account_detail
           path_params:
             id: 1001
@@ -412,7 +412,7 @@ scenarios:
     steps:
       - id: edit
         dimension: positive
-        kind: update
+        operation: update
         page: feature.pages.account_detail
         action: edit
         rules:
@@ -429,7 +429,7 @@ scenarios:
           id: edit
           input:
             nickname: New
-          kind: update
+          operation: update
           page: feature.pages.account_detail
           path_params:
             id: 1001
@@ -509,7 +509,7 @@ scenarios:
     steps:
       - id: bind_email
         dimension: positive
-        kind: bind_email
+        operation: bind_email
         page: feature.pages.account_security
         action: bind_email
         protocols:
@@ -524,7 +524,7 @@ scenarios:
             action: create
             email: alice@example.com
             username: alice
-          kind: bind_email
+          operation: bind_email
           page: feature.pages.account_security
           path_params:
             id: 1001
@@ -606,7 +606,7 @@ scenarios:
     steps:
       - id: bind_password
         dimension: positive
-        kind: bind_password
+        operation: bind_password
         page: feature.pages.account_security
         action: bind_password
         rules:
@@ -623,7 +623,7 @@ scenarios:
             action: create
             password: correcthorsebattery
             username: alice
-          kind: bind_password
+          operation: bind_password
           page: feature.pages.account_security
           path_params:
             id: 1001
@@ -707,7 +707,7 @@ scenarios:
     steps:
       - id: bind_phone
         dimension: positive
-        kind: bind_phone
+        operation: bind_phone
         page: feature.pages.account_security
         action: bind_phone
         protocols:
@@ -722,7 +722,7 @@ scenarios:
             action: create
             code: "123456"
             phone: "13900139000"
-          kind: bind_phone
+          operation: bind_phone
           page: feature.pages.account_security
           path_params:
             id: 1001
@@ -776,7 +776,7 @@ scenarios:
     steps:
       - id: logout
         dimension: positive
-        kind: logout
+        operation: logout
         page: feature.pages.current_account
         action: logout
         protocols:
@@ -787,7 +787,7 @@ scenarios:
           action: logout
           dimension: positive
           id: logout
-          kind: logout
+          operation: logout
           page: feature.pages.current_account
           protocols:
             - scenario.protocols.http.auth.scenarios.logout_success_204
@@ -846,7 +846,7 @@ scenarios:
     steps:
       - id: refresh
         dimension: positive
-        kind: refresh
+        operation: refresh
         page: feature.pages.current_account
         action: refresh
         protocols:
@@ -857,7 +857,7 @@ scenarios:
           action: refresh
           dimension: positive
           id: refresh
-          kind: refresh
+          operation: refresh
           page: feature.pages.current_account
           protocols:
             - scenario.protocols.http.auth.scenarios.refresh_success_200
@@ -938,7 +938,7 @@ scenarios:
     steps:
       - id: send_code
         dimension: positive
-        kind: send_code
+        operation: send_code
         page: feature.pages.login
         action: send_code
         protocols:
@@ -954,7 +954,7 @@ scenarios:
             auth_type: 1
             identifier: "13900139000"
             purpose: 1
-          kind: send_code
+          operation: send_code
           page: feature.pages.login
           protocols:
             - scenario.protocols.http.auth.scenarios.send_code_success
@@ -1038,7 +1038,7 @@ scenarios:
     steps:
       - id: submit
         dimension: positive
-        kind: login
+        operation: login
         page: feature.pages.login
         action: submit
         protocols:
@@ -1053,7 +1053,7 @@ scenarios:
             auth_type: 1
             identifier: "13900139000"
             password: correcthorsebattery
-          kind: login
+          operation: login
           page: feature.pages.login
           protocols:
             - scenario.protocols.http.auth.scenarios.login_phone_success
@@ -1143,7 +1143,7 @@ scenarios:
     steps:
       - id: verify_code
         dimension: positive
-        kind: verify_code
+        operation: verify_code
         page: feature.pages.login
         action: verify_code
         protocols:
@@ -1160,7 +1160,7 @@ scenarios:
             code: "123456"
             identifier: "13900139000"
             purpose: 1
-          kind: verify_code
+          operation: verify_code
           page: feature.pages.login
           protocols:
             - scenario.protocols.http.auth.scenarios.verify_code_success

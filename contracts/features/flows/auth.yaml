@@ -1,5 +1,5 @@
 # 认证功能流程：验证体一次性消费、过期、尝试上限、重发、绑定与令牌。
-# 页面入口由 pages.actions[].flow 反向认领，本文件不再手写 ui。
+# 页面入口由 pages.actions[].operation 反向认领，本文件不再手写 ui。
 
 id: feature.flows.auth
 summary: "认证功能流程"
@@ -12,7 +12,7 @@ do_not:
   - "账号状态规则与 lifecycle requires 必须由 service step 真正执行，不能只声明"
   - "密码强度只由 password_strength 规则约束，不在 handler 手写"
 
-journeys:
+business:
   - id: login
     summary: "验证码登录到刷新令牌与登出"
     path: [ send_code, verify_code, login, profile, refresh, logout ]
@@ -23,7 +23,7 @@ journeys:
     summary: "登录后刷新与登出"
     path: [ login, refresh, logout ]
 
-kinds:
+operations:
   - id: send_code
     summary: "发送验证码"
     input:
@@ -32,24 +32,55 @@ kinds:
       - { id: target, type: _types.basics.string, required: true, description: "目标手机号或邮箱" }
       - { id: purpose, type: data.enums.account.enums.verification_purpose, required: true, description: "验证用途" }
     output:
-      - { id: verification, type: cap.services.verification.schemas.VerificationSent, description: "验证体发送结果" }
+      - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: step.send.verification, description: "验证体发送结果" }
     steps:
       - id: normalize
         summary: "归一化手机号/邮箱"
         layer: backend
-        rules: [ feature.flows.auth.rules.verification_target_normalization ]
+        input:
+          - { id: auth_type, value: operation.input.auth_type, description: "认证方式" }
+          - { id: target, value: operation.input.target, description: "原始目标" }
+        output:
+          - { id: target, type: _types.customs.verification_target, description: "归一化后的目标" }
+        rules:
+          - rule: feature.flows.auth.rules.verification_target_normalization
+            implemented_by: [ cap.services.verification.services.send ]
       - id: validate
         summary: "校验账号状态、绑定、用途与重发"
         layer: backend
+        input:
+          - { id: auth_type, value: operation.input.auth_type, description: "认证方式" }
+          - { id: account_id, value: operation.input.account_id, description: "目标账号 ID" }
+          - { id: target, value: step.normalize.target, description: "归一化后的目标" }
+          - { id: purpose, value: operation.input.purpose, description: "验证用途" }
+        output: [ ]
         rules:
-          - feature.flows.auth.rules.verification_no_enumeration
-          - feature.flows.auth.rules.verification_register_account
-          - feature.flows.auth.rules.verification_auth_binding
-          - feature.flows.auth.rules.verification_purpose_status
-          - feature.flows.auth.rules.verification_resend
-          - feature.flows.auth.rules.verification_account_active
-      - { id: send, summary: "创建并发送验证体", layer: backend, protocols: [ "cap.protocols.http.auth.paths./verification/send.post" ] }
-
+          - rule: feature.flows.auth.rules.verification_no_enumeration
+            implemented_by: [ cap.services.verification.services.send ]
+          - rule: feature.flows.auth.rules.verification_register_account
+            implemented_by: [ cap.services.verification.services.send ]
+          - rule: feature.flows.auth.rules.verification_auth_binding
+            implemented_by: [ cap.services.verification.services.send ]
+          - rule: feature.flows.auth.rules.verification_purpose_status
+            implemented_by: [ cap.services.verification.services.send ]
+          - rule: feature.flows.auth.rules.verification_resend
+            implemented_by: [ cap.services.verification.services.send ]
+          - rule: feature.flows.auth.rules.verification_account_active
+            implemented_by: [ cap.services.verification.services.send ]
+      - id: send
+        summary: "创建并发送验证体"
+        layer: backend
+        input:
+          - { id: auth_type, value: operation.input.auth_type, description: "认证方式" }
+          - { id: account_id, value: operation.input.account_id, description: "目标账号 ID" }
+          - { id: target, value: step.normalize.target, description: "归一化后的目标" }
+          - { id: purpose, value: operation.input.purpose, description: "验证用途" }
+        output:
+          - { id: verification, type: cap.services.verification.schemas.VerificationSent, description: "验证体发送结果" }
+        protocols: [ "cap.protocols.http.auth.paths./verification/send.post" ]
+        rules:
+          - rule: feature.flows.auth.rules.verification_target_normalization
+            implemented_by: [ cap.services.verification.services.send ]
   - id: verify_code
     summary: "校验验证码"
     input:
@@ -59,30 +90,58 @@ kinds:
       - { id: purpose, type: data.enums.account.enums.verification_purpose, required: true, description: "验证用途" }
       - { id: code, type: _types.basics.string, required: true, description: "验证码" }
     output:
-      - { id: result, type: cap.services.verification.schemas.VerificationResult, description: "校验结果" }
+      - { id: result, type: cap.services.verification.schemas.VerificationResult, value: step.verify.result, description: "校验结果" }
     steps:
       - id: validate
-        summary: "校验一次性、过期、尝试上限与绑定"
+        summary: "校验一次性、过期、尝试上限、绑定与归一化"
         layer: backend
+        input:
+          - { id: auth_type, value: operation.input.auth_type, description: "认证方式" }
+          - { id: account_id, value: operation.input.account_id, description: "目标账号 ID" }
+          - { id: target, value: operation.input.target, description: "目标手机号或邮箱" }
+          - { id: purpose, value: operation.input.purpose, description: "验证用途" }
+          - { id: code, value: operation.input.code, description: "验证码" }
+        output: [ ]
         rules:
-          - feature.flows.auth.rules.verification_one_time
-          - feature.flows.auth.rules.verification_expiry
-          - feature.flows.auth.rules.verification_attempts
-          - feature.flows.auth.rules.verification_auth_binding
-          - feature.flows.auth.rules.verification_purpose_status
-          - feature.flows.auth.rules.verification_no_enumeration
-          - feature.flows.auth.rules.verification_register_account
-          - feature.flows.auth.rules.verification_account_active
+          - rule: feature.flows.auth.rules.verification_target_normalization
+            implemented_by: [ cap.services.verification.services.verify ]
+          - rule: feature.flows.auth.rules.verification_one_time
+            implemented_by: [ cap.services.verification.services.verify ]
+          - rule: feature.flows.auth.rules.verification_expiry
+            implemented_by: [ cap.services.verification.services.verify ]
+          - rule: feature.flows.auth.rules.verification_attempts
+            implemented_by: [ cap.services.verification.services.verify ]
+          - rule: feature.flows.auth.rules.verification_auth_binding
+            implemented_by: [ cap.services.verification.services.verify ]
+          - rule: feature.flows.auth.rules.verification_purpose_status
+            implemented_by: [ cap.services.verification.services.verify ]
+          - rule: feature.flows.auth.rules.verification_no_enumeration
+            implemented_by: [ cap.services.verification.services.verify ]
+          - rule: feature.flows.auth.rules.verification_register_account
+            implemented_by: [ cap.services.verification.services.verify ]
+          - rule: feature.flows.auth.rules.verification_account_active
+            implemented_by: [ cap.services.verification.services.verify ]
       - id: verify
         summary: "消费验证码并记录动作"
         layer: backend
+        input:
+          - { id: auth_type, value: operation.input.auth_type, description: "认证方式" }
+          - { id: account_id, value: operation.input.account_id, description: "目标账号 ID" }
+          - { id: target, value: operation.input.target, description: "目标手机号或邮箱" }
+          - { id: purpose, value: operation.input.purpose, description: "验证用途" }
+          - { id: code, value: operation.input.code, description: "验证码" }
+        output:
+          - { id: result, type: cap.services.verification.schemas.VerificationResult, description: "校验结果" }
         protocols: [ "cap.protocols.http.auth.paths./verification/verify.post" ]
         rules:
-          - feature.flows.auth.rules.verification_success_sets_verified
-          - feature.flows.auth.rules.verification_action_recorded
-          - feature.flows.auth.rules.verification_action_append_only
-          - feature.flows.auth.rules.verification_consumed_consistent
-
+          - rule: feature.flows.auth.rules.verification_success_sets_verified
+            implemented_by: [ cap.services.verification.services.verify ]
+          - rule: feature.flows.auth.rules.verification_action_recorded
+            implemented_by: [ cap.services.verification.services.verify ]
+          - rule: feature.flows.auth.rules.verification_action_append_only
+            implemented_by: [ cap.services.verification.services.verify ]
+          - rule: feature.flows.auth.rules.verification_consumed_consistent
+            implemented_by: [ cap.services.verification.services.verify ]
   - id: login
     summary: "登录"
     input:
@@ -92,53 +151,89 @@ kinds:
       - { id: code, type: _types.basics.string, required: false, description: "验证码" }
       - { id: device_id, type: _types.basics.string, required: false, description: "设备标识" }
     output:
-      - { id: result, type: cap.services.auth.schemas.AuthResult, description: "登录结果" }
+      - { id: result, type: cap.services.auth.schemas.AuthResult, value: step.login.result, description: "登录结果" }
     steps:
       - id: validate
         summary: "校验认证记录、账号状态与锁定"
         layer: backend
+        input:
+          - { id: auth_type, value: operation.input.auth_type, description: "认证方式" }
+          - { id: identifier, value: operation.input.identifier, description: "账号标识" }
+          - { id: password, value: operation.input.password, description: "密码" }
+          - { id: code, value: operation.input.code, description: "验证码" }
+          - { id: device_id, value: operation.input.device_id, description: "设备标识" }
+        output: [ ]
         rules:
-          - feature.flows.auth.rules.auth_login_requires_verified
-          - feature.flows.auth.rules.auth_login_rejects_pending_account
-          - feature.flows.auth.rules.auth_login_rejects_suspended_account
-          - feature.flows.auth.rules.auth_login_rejects_deleted_account
-          - feature.flows.auth.rules.login_lockout
+          - rule: feature.flows.auth.rules.auth_login_requires_verified
+            implemented_by: [ cap.services.auth.services.login ]
+          - rule: feature.flows.auth.rules.auth_login_rejects_pending_account
+            implemented_by: [ cap.services.auth.services.login ]
+          - rule: feature.flows.auth.rules.auth_login_rejects_suspended_account
+            implemented_by: [ cap.services.auth.services.login ]
+          - rule: feature.flows.auth.rules.auth_login_rejects_deleted_account
+            implemented_by: [ cap.services.auth.services.login ]
+          - rule: feature.flows.auth.rules.login_lockout
+            implemented_by: [ cap.services.auth.services.login, cap.services.auth.services.record_login_failure ]
       - id: login
         summary: "校验凭据并签发令牌"
         layer: backend
+        input:
+          - { id: auth_type, value: operation.input.auth_type, description: "认证方式" }
+          - { id: identifier, value: operation.input.identifier, description: "账号标识" }
+          - { id: password, value: operation.input.password, description: "密码" }
+          - { id: code, value: operation.input.code, description: "验证码" }
+          - { id: device_id, value: operation.input.device_id, description: "设备标识" }
+        output:
+          - { id: result, type: cap.services.auth.schemas.AuthResult, description: "登录结果" }
         protocols: [ "cap.protocols.http.auth.paths./login.post" ]
-        rules: [ feature.flows.auth.rules.auth_token_requires_active_account ]
-
+        rules:
+          - rule: feature.flows.auth.rules.auth_token_requires_active_account
+            implemented_by: [ cap.services.token.services.issue ]
   - id: profile
     summary: "读取当前账号"
     input:
       - { id: access_token, type: _types.basics.string, required: true, description: "访问令牌" }
     output:
-      - { id: account, type: data.entities.account, description: "当前账号" }
+      - { id: account, type: data.entities.account, value: step.verify.account, description: "当前账号" }
     steps:
       - id: verify
         summary: "校验令牌并读取账号"
         layer: backend
+        input:
+          - { id: access_token, value: operation.input.access_token, description: "访问令牌" }
+        output:
+          - { id: account, type: data.entities.account, description: "当前账号" }
         protocols: [ "cap.protocols.http.auth.paths./me.get" ]
-        rules: [ feature.flows.auth.rules.auth_token_requires_active_account ]
-
+        rules:
+          - rule: feature.flows.auth.rules.auth_token_requires_active_account
+            implemented_by: [ cap.services.token.services.verify ]
   - id: refresh
     summary: "刷新 JWT"
     input:
       - { id: refresh_token, type: _types.basics.string, required: true, description: "刷新令牌" }
     output:
-      - { id: result, type: cap.services.token.schemas.RefreshResult, description: "新令牌对" }
+      - { id: result, type: cap.services.token.schemas.RefreshResult, value: step.refresh.result, description: "新令牌对" }
     steps:
       - id: guard
         summary: "校验账号与旧令牌状态"
         layer: backend
-        rules: [ feature.flows.auth.rules.auth_token_requires_active_account ]
+        input:
+          - { id: refresh_token, value: operation.input.refresh_token, description: "刷新令牌" }
+        output: [ ]
+        rules:
+          - rule: feature.flows.auth.rules.auth_token_requires_active_account
+            implemented_by: [ cap.services.token.services.refresh ]
       - id: refresh
         summary: "轮换令牌并检测复用"
         layer: backend
+        input:
+          - { id: refresh_token, value: operation.input.refresh_token, description: "刷新令牌" }
+        output:
+          - { id: result, type: cap.services.token.schemas.RefreshResult, description: "新令牌对" }
         protocols: [ "cap.protocols.http.auth.paths./refresh.post" ]
-        rules: [ feature.flows.auth.rules.refresh_reuse_detection ]
-
+        rules:
+          - rule: feature.flows.auth.rules.refresh_reuse_detection
+            implemented_by: [ cap.services.token.services.refresh ]
   - id: bind_password
     summary: "绑定或修改密码"
     input:
@@ -147,17 +242,38 @@ kinds:
       - { id: username, type: _types.basics.string, required: false, description: "登录用户名" }
       - { id: password, type: _types.basics.string, required: false, description: "新密码" }
     output:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "密码绑定结果" }
+      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.binding, description: "密码绑定结果" }
     steps:
       - id: validate
         summary: "校验密码强度与账号状态"
         layer: backend
+        input:
+          - { id: account_id, value: operation.input.account_id, description: "账号 ID" }
+          - { id: action, value: operation.input.action, description: "绑定动作" }
+          - { id: username, value: operation.input.username, description: "登录用户名" }
+          - { id: password, value: operation.input.password, description: "新密码" }
+        output: [ ]
         rules:
-          - feature.flows.auth.rules.password_strength
-          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
-          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
-      - { id: bind, summary: "写入密码绑定", layer: backend, protocols: [ "cap.protocols.http.auth.paths./bind/password.post" ] }
-
+          - rule: feature.flows.auth.rules.password_strength
+            implemented_by: [ cap.services.auth.services.bind_password ]
+          - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+            implemented_by: [ cap.services.auth.services.bind_password ]
+          - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+            implemented_by: [ cap.services.auth.services.bind_password ]
+      - id: bind
+        summary: "写入密码绑定并作废旧验证体"
+        layer: backend
+        input:
+          - { id: account_id, value: operation.input.account_id, description: "账号 ID" }
+          - { id: action, value: operation.input.action, description: "绑定动作" }
+          - { id: username, value: operation.input.username, description: "登录用户名" }
+          - { id: password, value: operation.input.password, description: "新密码" }
+        output:
+          - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "密码绑定结果" }
+        protocols: [ "cap.protocols.http.auth.paths./bind/password.post" ]
+        rules:
+          - rule: feature.flows.auth.rules.verification_auth_change
+            implemented_by: [ cap.services.verification.services.revoke_by_auth ]
   - id: bind_phone
     summary: "绑定或换绑手机号"
     input:
@@ -166,17 +282,38 @@ kinds:
       - { id: code, type: _types.basics.string, required: false, description: "验证码" }
       - { id: number, type: _types.basics.string, required: false, description: "手机号" }
     output:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "手机号绑定结果" }
+      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.binding, description: "手机号绑定结果" }
     steps:
       - id: validate
         summary: "校验账号状态与验证体作废"
         layer: backend
+        input:
+          - { id: account_id, value: operation.input.account_id, description: "账号 ID" }
+          - { id: action, value: operation.input.action, description: "绑定动作" }
+          - { id: code, value: operation.input.code, description: "验证码" }
+          - { id: number, value: operation.input.number, description: "手机号" }
+        output: [ ]
         rules:
-          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
-          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
-          - feature.flows.auth.rules.verification_auth_change
-      - { id: bind, summary: "写入手机号绑定", layer: backend, protocols: [ "cap.protocols.http.auth.paths./bind/phone.post" ] }
-
+          - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+            implemented_by: [ cap.services.auth.services.bind_phone ]
+          - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+            implemented_by: [ cap.services.auth.services.bind_phone ]
+          - rule: feature.flows.auth.rules.verification_auth_change
+            implemented_by: [ cap.services.verification.services.revoke_by_auth ]
+      - id: bind
+        summary: "写入手机号绑定"
+        layer: backend
+        input:
+          - { id: account_id, value: operation.input.account_id, description: "账号 ID" }
+          - { id: action, value: operation.input.action, description: "绑定动作" }
+          - { id: code, value: operation.input.code, description: "验证码" }
+          - { id: number, value: operation.input.number, description: "手机号" }
+        output:
+          - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "手机号绑定结果" }
+        protocols: [ "cap.protocols.http.auth.paths./bind/phone.post" ]
+        rules:
+          - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+            implemented_by: [ cap.services.auth.services.bind_phone ]
   - id: bind_email
     summary: "绑定或换绑邮箱"
     input:
@@ -185,17 +322,38 @@ kinds:
       - { id: username, type: _types.basics.string, required: false, description: "邮箱用户名" }
       - { id: domain, type: _types.basics.string, required: false, description: "邮箱域名" }
     output:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "邮箱绑定结果" }
+      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.binding, description: "邮箱绑定结果" }
     steps:
       - id: validate
         summary: "校验账号状态与验证体作废"
         layer: backend
+        input:
+          - { id: account_id, value: operation.input.account_id, description: "账号 ID" }
+          - { id: action, value: operation.input.action, description: "绑定动作" }
+          - { id: username, value: operation.input.username, description: "邮箱用户名" }
+          - { id: domain, value: operation.input.domain, description: "邮箱域名" }
+        output: [ ]
         rules:
-          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
-          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
-          - feature.flows.auth.rules.verification_auth_change
-      - { id: bind, summary: "写入邮箱绑定", layer: backend, protocols: [ "cap.protocols.http.auth.paths./bind/email.post" ] }
-
+          - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+            implemented_by: [ cap.services.auth.services.bind_email ]
+          - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+            implemented_by: [ cap.services.auth.services.bind_email ]
+          - rule: feature.flows.auth.rules.verification_auth_change
+            implemented_by: [ cap.services.verification.services.revoke_by_auth ]
+      - id: bind
+        summary: "写入邮箱绑定"
+        layer: backend
+        input:
+          - { id: account_id, value: operation.input.account_id, description: "账号 ID" }
+          - { id: action, value: operation.input.action, description: "绑定动作" }
+          - { id: username, value: operation.input.username, description: "邮箱用户名" }
+          - { id: domain, value: operation.input.domain, description: "邮箱域名" }
+        output:
+          - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "邮箱绑定结果" }
+        protocols: [ "cap.protocols.http.auth.paths./bind/email.post" ]
+        rules:
+          - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+            implemented_by: [ cap.services.auth.services.bind_email ]
   - id: logout
     summary: "退出登录"
     input:
@@ -203,21 +361,16 @@ kinds:
     output:
       - { id: err, type: error, description: "登出失败时返回错误" }
     steps:
-      - { id: logout, summary: "吊销刷新令牌", layer: backend, protocols: [ "cap.protocols.http.auth.paths./logout.post" ] }
-
-policy_targets:
-  - id: auth.status
-    entity: data.entities.auth_email
-    field: status
-    also: [ data.entities.auth_phone ]
-  - id: auth.target
-    entity: data.entities.verification_body
-    field: auth_id
-  - id: verification_body
-    entity: data.entities.verification_body
-  - id: verification_action
-    entity: data.entities.verification_action
-
+      - id: logout
+        summary: "吊销刷新令牌"
+        layer: backend
+        input:
+          - { id: refresh_token, value: operation.input.refresh_token, description: "刷新令牌" }
+        output: [ ]
+        protocols: [ "cap.protocols.http.auth.paths./logout.post" ]
+        rules:
+          - rule: feature.flows.auth.rules.logout_revokes_refresh
+            implemented_by: [ cap.services.token.services.logout ]
 rules:
   - id: verification_one_time
     kind: policy
@@ -348,7 +501,7 @@ rules:
     decision:
       - when: "old_token.revoked_at != nil"
         effect: call
-        target: cap.services.token.services.revoke_by_account
+        service: cap.services.token.services.revoke_by_account
         on_failure: "rollback"
       - when: "old_token.revoked_at != nil"
         effect: deny
@@ -374,7 +527,7 @@ rules:
     decision:
       - when: "auth.changed"
         effect: call
-        target: cap.services.verification.services.revoke_by_auth
+        service: cap.services.verification.services.revoke_by_auth
         on_failure: "rollback"
     implemented_by: [ cap.services.verification.services.revoke_by_auth ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
@@ -386,10 +539,10 @@ rules:
     decision:
       - when: "verification.pending_exists"
         effect: revoke
-        target: verification_body
+        entity: data.entities.verification_body
       - when: "verification.pending_exists"
         effect: create
-        target: verification_body
+        entity: data.entities.verification_body
     implemented_by: [ cap.services.verification.services.send ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: verification_target_normalization
@@ -400,7 +553,7 @@ rules:
     decision:
       - when: "phone.is_e164 == false || email.is_lowercase == false"
         effect: normalize
-        target: auth.target
+        field: data.entities.verification_body.fields.auth_id
     implemented_by: [ cap.services.verification.services.send, cap.services.verification.services.verify ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: verification_no_enumeration
@@ -444,7 +597,8 @@ rules:
     decision:
       - when: "verification.purpose in [\"register\", \"bind_phone\", \"bind_email\", \"change_phone\", \"change_email\"] && verification.verified"
         effect: set
-        target: auth.status
+        field: data.entities.auth_email.fields.status
+        also: [ data.entities.auth_phone.fields.status ]
         value: "verified"
     implemented_by: [ cap.services.verification.services.verify ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
@@ -456,7 +610,7 @@ rules:
     decision:
       - when: "verification.result != nil"
         effect: record
-        target: verification_action
+        entity: data.entities.verification_action
     implemented_by: [ cap.services.verification.services.verify ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: verification_action_append_only
@@ -467,11 +621,11 @@ rules:
     decision:
       - when: "verification_action.exists"
         effect: forbid
-        target: verification_action
+        entity: data.entities.verification_action
         value: "update"
       - when: "verification_action.exists"
         effect: forbid
-        target: verification_action
+        entity: data.entities.verification_action
         value: "delete"
     implemented_by: [ cap.services.verification.services.verify ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
@@ -494,7 +648,7 @@ rules:
         error: "platform.errors.auth.errors.AUTH_LOCKED"
       - when: "auth_pwd.failed_login_count >= auth_policy.password.max_attempts"
         effect: call
-        target: cap.services.auth.services.record_login_failure
+        service: cap.services.auth.services.record_login_failure
         on_failure: "rollback"
     implemented_by: [ cap.services.auth.services.login, cap.services.auth.services.record_login_failure ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
@@ -509,3 +663,11 @@ rules:
         error: "platform.errors.auth.errors.AUTH_WEAK_PASSWORD"
     implemented_by: [ cap.services.auth.services.bind_password ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
+
+  - id: logout_revokes_refresh
+    kind: invariant
+    layers: [ backend ]
+    summary: "登出必须吊销刷新令牌"
+    assert: 'token.revoked_at != nil'
+    implemented_by: [ cap.services.token.services.logout ]
+    verified_by: [ scripts/cmd/internal/check/invariants_test.go ]

@@ -77,7 +77,7 @@ ui:
 
 actions:
   edit:
-    kind: feature.flows.account.kinds.update
+    operation: feature.flows.account.operations.update
     calls:
       - capability: cap.services.account.services.update
         operation: cap.protocols.http.account.paths./admin/{id}.patch
@@ -94,7 +94,7 @@ actions:
       - { error: "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID", ui: "field" }
     pending: disable
   activate:
-    kind: feature.flows.account.kinds.activate
+    operation: feature.flows.account.operations.activate
     calls:
       - capability: cap.services.account.services.activate
         operation: cap.protocols.http.account.paths./admin/{id}/activate.post
@@ -108,7 +108,7 @@ actions:
       - { error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
       - { error: "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
   suspend:
-    kind: feature.flows.account.kinds.suspend
+    operation: feature.flows.account.operations.suspend
     calls:
       - capability: cap.services.account.services.suspend
         operation: cap.protocols.http.account.paths./admin/{id}/suspend.post
@@ -128,7 +128,7 @@ actions:
     effects:
       - { effect: open_page, page: feature.pages.account_delete_confirm, refresh_on_close: [ detail ] }
   delete:
-    kind: feature.flows.account.kinds.delete
+    operation: feature.flows.account.operations.delete
     calls:
       - capability: cap.services.account.services.delete
         operation: cap.protocols.http.account.paths./admin/{id}.delete

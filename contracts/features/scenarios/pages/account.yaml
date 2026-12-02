@@ -24,7 +24,7 @@ scenarios:
     steps:
       - id: create
         dimension: positive
-        kind: create
+        operation: create
         page: feature.pages.account_create
         action: submit
         rules:
@@ -78,7 +78,7 @@ scenarios:
     steps:
       - id: edit
         dimension: positive
-        kind: update
+        operation: update
         page: feature.pages.account_detail
         action: edit
         rules:
@@ -123,7 +123,7 @@ scenarios:
     steps:
       - id: activate
         dimension: positive
-        kind: activate
+        operation: activate
         page: feature.pages.account_detail
         action: activate
         rules:
@@ -166,7 +166,7 @@ scenarios:
     steps:
       - id: suspend
         dimension: positive
-        kind: suspend
+        operation: suspend
         page: feature.pages.account_detail
         action: suspend
         rules:
@@ -215,7 +215,7 @@ scenarios:
     steps:
       - id: delete
         dimension: positive
-        kind: delete
+        operation: delete
         page: feature.pages.account_detail
         action: delete
         rules:
@@ -263,7 +263,7 @@ scenarios:
     steps:
       - id: activate
         dimension: positive
-        kind: activate
+        operation: activate
         page: feature.pages.account_list
         action: activate
         rules:
@@ -311,7 +311,7 @@ scenarios:
     steps:
       - id: delete
         dimension: positive
-        kind: delete
+        operation: delete
         page: feature.pages.account_list
         action: delete
         rules:

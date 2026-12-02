@@ -576,12 +576,12 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			c.rulef("page-scenario-structure", "%s: duplicate step id %s", where, sid)
 		}
 		stepIDs[sid] = true
-		kind := stringValue(step["kind"])
+		operationID := stringValue(step["operation"])
 		pageID := stringValue(step["page"])
 		actionName := stringValue(step["action"])
 		page := c.pages[pageID]
-		if flowID != "" && !c.flowKinds[flowID][kind] {
-			c.rulef("page-scenario-refs", "%s: kind %s is not declared in flow %s", whereStep, kind, flowID)
+		if flowID != "" && !c.flowOperations[flowID][operationID] {
+			c.rulef("page-scenario-refs", "%s: operation %s is not declared in flow %s", whereStep, operationID, flowID)
 		}
 		if page == nil {
 			c.rulef("page-scenario-refs", "%s: unknown page %s", whereStep, pageID)
@@ -592,13 +592,13 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			c.rulef("page-scenario-refs", "%s: action %s is not declared on page %s", whereStep, actionName, pageID)
 			continue
 		}
-		owner := flowID + ".kinds." + kind
-		if action.Kind != owner {
-			c.rulef("page-scenario-refs", "%s: page action %s.%s is bound to %s, not %s", whereStep, pageID, actionName, action.Kind, owner)
+		owner := flowID + ".operations." + operationID
+		if action.Operation != owner {
+			c.rulef("page-scenario-refs", "%s: page action %s.%s is bound to %s, not %s", whereStep, pageID, actionName, action.Operation, owner)
 		}
 		for _, ruleID := range stringList(step["rules"]) {
-			if ruleID != "" && flowID != "" && !c.flowKindRules[flowID][kind][ruleID] {
-				c.rulef("page-scenario-refs", "%s: rule %s is not declared in kind %s", whereStep, ruleID, kind)
+			if ruleID != "" && flowID != "" && !c.flowOperationRules[flowID][operationID][ruleID] {
+				c.rulef("page-scenario-refs", "%s: rule %s is not declared in operation %s", whereStep, ruleID, operationID)
 			}
 		}
 		// 协议层引用必须覆盖动作的全部 call operation。

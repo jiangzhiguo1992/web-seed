@@ -88,7 +88,8 @@ services:
         output:
           - { id: page, type: cap.services.attachment.schemas.AttachmentPage, description: "附件分页结果" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.attachment.rules.visible_only }
         goto: $end
     used_by:
       - cap.protocols.http.attachment.paths./admin.get
@@ -122,7 +123,8 @@ services:
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.attachment.rules.visible_only }
         goto: $end
     used_by:
       - cap.protocols.http.attachment.paths./admin/{id}.get
@@ -290,7 +292,8 @@ services:
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.attachment.rules.complete_requires_uploading }
         goto: verify_object
       - id: verify_object
         kind: logic
@@ -405,7 +408,8 @@ services:
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.attachment.rules.fail_requires_uploading }
         goto: status_failed
       - id: status_failed
         kind: logic
@@ -473,7 +477,8 @@ services:
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.attachment.rules.download_requires_available }
         goto: sign_download
       - id: sign_download
         kind: logic
@@ -529,7 +534,8 @@ services:
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.attachment.rules.visible_only }
         goto: status_deleted
       - id: status_deleted
         kind: logic

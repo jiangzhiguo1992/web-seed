@@ -3,7 +3,7 @@ generated_from: contracts/features/flows
 flows:
   - id: feature.flows.account
     summary: 账号功能流程
-    journeys:
+    business:
       - id: lifecycle
         summary: 从列表创建账号，再沿状态机激活、封禁、删除
         path:
@@ -31,7 +31,7 @@ flows:
           - browse
           - create
           - view
-    kinds:
+    operations:
       - id: browse
         summary: 查看账号列表
         apis:
@@ -41,10 +41,20 @@ flows:
             service: cap.services.account.services.list
         services:
           - id: cap.services.account.services.list
+            rules:
+              - feature.flows.account.rules.visible_only
             queries:
               - id: data.queries.account.queries.list_accounts
                 tables:
                   - data.storage.tables.postgres.account
+        rules:
+          - id: feature.flows.account.rules.visible_only
+            kind: invariant
+            layers:
+              - backend
+            summary: 账号列表只返回未删除账号
+            implemented_by:
+              - cap.services.account.services.list
       - id: create
         summary: 创建账号
         triggers:
@@ -125,7 +135,6 @@ flows:
               - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             implemented_by:
               - cap.services.account.services.create
-              - cap.services.account.services.update
           - id: feature.flows.account.rules.number_unique
             kind: policy
             layers:
@@ -163,7 +172,6 @@ flows:
               - platform.errors.common.errors.COMMON_FORBIDDEN
             implemented_by:
               - cap.services.account.services.get
-              - cap.services.account.services.update
       - id: update
         summary: 更新账号资料
         triggers:
@@ -222,7 +230,6 @@ flows:
             errors:
               - platform.errors.common.errors.COMMON_FORBIDDEN
             implemented_by:
-              - cap.services.account.services.get
               - cap.services.account.services.update
           - id: feature.flows.account.rules.deleted_cannot_modify
             kind: policy
@@ -232,7 +239,6 @@ flows:
             errors:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             implemented_by:
-              - cap.services.account.services.delete
               - cap.services.account.services.update
           - id: feature.flows.account.rules.nickname_length
             kind: invariant
@@ -243,7 +249,6 @@ flows:
             errors:
               - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             implemented_by:
-              - cap.services.account.services.create
               - cap.services.account.services.update
       - id: activate
         summary: 激活或解封账号
@@ -529,7 +534,6 @@ flows:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             implemented_by:
               - cap.services.account.services.delete
-              - cap.services.account.services.update
           - id: feature.flows.account.rules.delete_revokes_auth
             kind: policy
             layers:
@@ -550,7 +554,7 @@ flows:
               - cap.services.account.services.delete
   - id: feature.flows.attachment
     summary: 附件功能流程
-    journeys:
+    business:
       - id: upload
         summary: 创建上传票据并完成上传
         path:
@@ -567,7 +571,7 @@ flows:
         path:
           - delete
           - fail
-    kinds:
+    operations:
       - id: list
         summary: 列出附件
         apis:
@@ -577,10 +581,20 @@ flows:
             service: cap.services.attachment.services.list
         services:
           - id: cap.services.attachment.services.list
+            rules:
+              - feature.flows.attachment.rules.visible_only
             queries:
               - id: data.queries.attachment.queries.list_attachments
                 tables:
                   - data.storage.tables.postgres.attachment
+        rules:
+          - id: feature.flows.attachment.rules.visible_only
+            kind: invariant
+            layers:
+              - backend
+            summary: 附件读取只返回未删除记录
+            implemented_by:
+              - cap.services.attachment.services.list
       - id: get
         summary: 查看附件元数据
         apis:
@@ -590,12 +604,22 @@ flows:
             service: cap.services.attachment.services.get
         services:
           - id: cap.services.attachment.services.get
+            rules:
+              - feature.flows.attachment.rules.visible_only
             queries:
               - id: data.queries.attachment.queries.get_attachment
                 tables:
                   - data.storage.tables.postgres.attachment
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+        rules:
+          - id: feature.flows.attachment.rules.visible_only
+            kind: invariant
+            layers:
+              - backend
+            summary: 附件读取只返回未删除记录
+            implemented_by:
+              - cap.services.attachment.services.get
       - id: create_upload
         summary: 创建上传票据
         apis:
@@ -668,6 +692,8 @@ flows:
             service: cap.services.attachment.services.complete_upload
         services:
           - id: cap.services.attachment.services.complete_upload
+            rules:
+              - feature.flows.attachment.rules.complete_requires_uploading
             queries:
               - id: data.queries.attachment.queries.get_attachment
                 tables:
@@ -689,6 +715,14 @@ flows:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_INVALID
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+        rules:
+          - id: feature.flows.attachment.rules.complete_requires_uploading
+            kind: invariant
+            layers:
+              - backend
+            summary: 只有 uploading 状态的附件可以完成上传
+            implemented_by:
+              - cap.services.attachment.services.complete_upload
       - id: download
         summary: 获取下载签名
         apis:
@@ -698,6 +732,8 @@ flows:
             service: cap.services.attachment.services.get_download_url
         services:
           - id: cap.services.attachment.services.get_download_url
+            rules:
+              - feature.flows.attachment.rules.download_requires_available
             queries:
               - id: data.queries.attachment.queries.get_attachment
                 tables:
@@ -705,6 +741,14 @@ flows:
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+        rules:
+          - id: feature.flows.attachment.rules.download_requires_available
+            kind: invariant
+            layers:
+              - backend
+            summary: 只有 available 状态的附件可以签发下载 URL
+            implemented_by:
+              - cap.services.attachment.services.get_download_url
       - id: delete
         summary: 软删附件
         apis:
@@ -714,6 +758,8 @@ flows:
             service: cap.services.attachment.services.delete
         services:
           - id: cap.services.attachment.services.delete
+            rules:
+              - feature.flows.attachment.rules.visible_only
             queries:
               - id: data.queries.attachment.queries.get_attachment
                 tables:
@@ -728,6 +774,14 @@ flows:
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+        rules:
+          - id: feature.flows.attachment.rules.visible_only
+            kind: invariant
+            layers:
+              - backend
+            summary: 附件读取只返回未删除记录
+            implemented_by:
+              - cap.services.attachment.services.delete
       - id: fail
         summary: 标记上传失败
         apis:
@@ -737,6 +791,8 @@ flows:
             service: cap.services.attachment.services.fail_upload
         services:
           - id: cap.services.attachment.services.fail_upload
+            rules:
+              - feature.flows.attachment.rules.fail_requires_uploading
             queries:
               - id: data.queries.attachment.queries.get_attachment
                 tables:
@@ -751,9 +807,17 @@ flows:
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+        rules:
+          - id: feature.flows.attachment.rules.fail_requires_uploading
+            kind: invariant
+            layers:
+              - backend
+            summary: 只有 uploading 状态的附件可以标记上传失败
+            implemented_by:
+              - cap.services.attachment.services.fail_upload
   - id: feature.flows.auth
     summary: 认证功能流程
-    journeys:
+    business:
       - id: login
         summary: 验证码登录到刷新令牌与登出
         path:
@@ -776,7 +840,7 @@ flows:
           - login
           - refresh
           - logout
-    kinds:
+    operations:
       - id: send_code
         summary: 发送验证码
         triggers:
@@ -876,7 +940,6 @@ flows:
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
             implemented_by:
               - cap.services.verification.services.send
-              - cap.services.verification.services.verify
           - id: feature.flows.auth.rules.verification_no_enumeration
             kind: policy
             layers:
@@ -886,7 +949,6 @@ flows:
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
             implemented_by:
               - cap.services.verification.services.send
-              - cap.services.verification.services.verify
           - id: feature.flows.auth.rules.verification_register_account
             kind: policy
             layers:
@@ -896,7 +958,6 @@ flows:
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
             implemented_by:
               - cap.services.verification.services.send
-              - cap.services.verification.services.verify
           - id: feature.flows.auth.rules.verification_auth_binding
             kind: policy
             layers:
@@ -906,7 +967,6 @@ flows:
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
             implemented_by:
               - cap.services.verification.services.send
-              - cap.services.verification.services.verify
           - id: feature.flows.auth.rules.verification_purpose_status
             kind: policy
             layers:
@@ -916,7 +976,6 @@ flows:
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
             implemented_by:
               - cap.services.verification.services.send
-              - cap.services.verification.services.verify
           - id: feature.flows.auth.rules.verification_resend
             kind: policy
             layers:
@@ -935,7 +994,6 @@ flows:
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
             implemented_by:
               - cap.services.verification.services.send
-              - cap.services.verification.services.verify
       - id: verify_code
         summary: 校验验证码
         triggers:
@@ -1051,6 +1109,15 @@ flows:
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
         rules:
+          - id: feature.flows.auth.rules.verification_target_normalization
+            kind: policy
+            layers:
+              - backend
+            summary: target 用于解析 auth_id，写入前按 auth_type 归一化
+            errors:
+              - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            implemented_by:
+              - cap.services.verification.services.verify
           - id: feature.flows.auth.rules.verification_one_time
             kind: policy
             layers:
@@ -1086,7 +1153,6 @@ flows:
             errors:
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
             implemented_by:
-              - cap.services.verification.services.send
               - cap.services.verification.services.verify
           - id: feature.flows.auth.rules.verification_purpose_status
             kind: policy
@@ -1096,7 +1162,6 @@ flows:
             errors:
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
             implemented_by:
-              - cap.services.verification.services.send
               - cap.services.verification.services.verify
           - id: feature.flows.auth.rules.verification_no_enumeration
             kind: policy
@@ -1106,7 +1171,6 @@ flows:
             errors:
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
             implemented_by:
-              - cap.services.verification.services.send
               - cap.services.verification.services.verify
           - id: feature.flows.auth.rules.verification_register_account
             kind: policy
@@ -1116,7 +1180,6 @@ flows:
             errors:
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
             implemented_by:
-              - cap.services.verification.services.send
               - cap.services.verification.services.verify
           - id: feature.flows.auth.rules.verification_account_active
             kind: policy
@@ -1126,7 +1189,6 @@ flows:
             errors:
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
             implemented_by:
-              - cap.services.verification.services.send
               - cap.services.verification.services.verify
           - id: feature.flows.auth.rules.verification_success_sets_verified
             kind: policy
@@ -1336,8 +1398,6 @@ flows:
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
             implemented_by:
               - cap.services.token.services.issue
-              - cap.services.token.services.refresh
-              - cap.services.token.services.verify
       - id: profile
         summary: 读取当前账号
         apis:
@@ -1368,8 +1428,6 @@ flows:
             errors:
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
             implemented_by:
-              - cap.services.token.services.issue
-              - cap.services.token.services.refresh
               - cap.services.token.services.verify
       - id: refresh
         summary: 刷新 JWT
@@ -1380,10 +1438,10 @@ flows:
               - capability: cap.services.token.services.refresh
                 operation: cap.protocols.http.auth.paths./refresh.post
                 params:
-                  - name: input
+                  - name: refresh_token
                     from: auth.refresh_token
                     required: true
-                    type: cap.services.token.schemas.RefreshInput
+                    type: _types.basics.string
             on_error:
               - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
                 ui: toast
@@ -1445,9 +1503,7 @@ flows:
             errors:
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
             implemented_by:
-              - cap.services.token.services.issue
               - cap.services.token.services.refresh
-              - cap.services.token.services.verify
           - id: feature.flows.auth.rules.refresh_reuse_detection
             kind: policy
             layers:
@@ -1581,9 +1637,7 @@ flows:
             errors:
               - platform.errors.account.errors.ACCOUNT_SUSPENDED
             implemented_by:
-              - cap.services.auth.services.bind_email
               - cap.services.auth.services.bind_password
-              - cap.services.auth.services.bind_phone
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             kind: policy
             layers:
@@ -1592,9 +1646,16 @@ flows:
             errors:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             implemented_by:
-              - cap.services.auth.services.bind_email
               - cap.services.auth.services.bind_password
-              - cap.services.auth.services.bind_phone
+          - id: feature.flows.auth.rules.verification_auth_change
+            kind: policy
+            layers:
+              - backend
+            summary: 换绑/解绑/停用认证绑定时作废对应未消费验证体
+            errors:
+              - platform.errors.common.errors.COMMON_INTERNAL
+            implemented_by:
+              - cap.services.verification.services.revoke_by_auth
       - id: bind_phone
         summary: 绑定或换绑手机号
         triggers:
@@ -1708,8 +1769,6 @@ flows:
             errors:
               - platform.errors.account.errors.ACCOUNT_SUSPENDED
             implemented_by:
-              - cap.services.auth.services.bind_email
-              - cap.services.auth.services.bind_password
               - cap.services.auth.services.bind_phone
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             kind: policy
@@ -1719,8 +1778,6 @@ flows:
             errors:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             implemented_by:
-              - cap.services.auth.services.bind_email
-              - cap.services.auth.services.bind_password
               - cap.services.auth.services.bind_phone
           - id: feature.flows.auth.rules.verification_auth_change
             kind: policy
@@ -1845,8 +1902,6 @@ flows:
               - platform.errors.account.errors.ACCOUNT_SUSPENDED
             implemented_by:
               - cap.services.auth.services.bind_email
-              - cap.services.auth.services.bind_password
-              - cap.services.auth.services.bind_phone
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             kind: policy
             layers:
@@ -1856,8 +1911,6 @@ flows:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             implemented_by:
               - cap.services.auth.services.bind_email
-              - cap.services.auth.services.bind_password
-              - cap.services.auth.services.bind_phone
           - id: feature.flows.auth.rules.verification_auth_change
             kind: policy
             layers:
@@ -1876,10 +1929,10 @@ flows:
               - capability: cap.services.token.services.logout
                 operation: cap.protocols.http.auth.paths./logout.post
                 params:
-                  - name: input
+                  - name: refresh_token
                     from: auth.refresh_token
                     required: true
-                    type: cap.services.token.schemas.RefreshInput
+                    type: _types.basics.string
             effects:
               - effect: navigate
                 route: feature.routes.routes.login
@@ -1893,6 +1946,8 @@ flows:
             service: cap.services.token.services.logout
         services:
           - id: cap.services.token.services.logout
+            rules:
+              - feature.flows.auth.rules.logout_revokes_refresh
             queries:
               - id: data.queries.token.queries.get_token_by_refresh
                 tables:
@@ -1906,9 +1961,17 @@ flows:
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
+        rules:
+          - id: feature.flows.auth.rules.logout_revokes_refresh
+            kind: invariant
+            layers:
+              - backend
+            summary: 登出必须吊销刷新令牌
+            implemented_by:
+              - cap.services.token.services.logout
   - id: feature.flows.dictionary
     summary: 字典功能流程
-    journeys:
+    business:
       - id: browse
         summary: 浏览根节点与子节点
         path:
@@ -1933,7 +1996,7 @@ flows:
         path:
           - list
           - import
-    kinds:
+    operations:
       - id: list
         summary: 列出字典根节点
         apis:
@@ -1943,10 +2006,20 @@ flows:
             service: cap.services.dictionary.services.list_roots
         services:
           - id: cap.services.dictionary.services.list_roots
+            rules:
+              - feature.flows.dictionary.rules.visible_only
             queries:
               - id: data.queries.dictionary.queries.list_root_dictionaries
                 tables:
                   - data.storage.tables.postgres.dictionary
+        rules:
+          - id: feature.flows.dictionary.rules.visible_only
+            kind: invariant
+            layers:
+              - backend
+            summary: 字典读取只返回未删除记录
+            implemented_by:
+              - cap.services.dictionary.services.list_roots
       - id: children
         summary: 列出字典子节点
         apis:
@@ -1956,10 +2029,20 @@ flows:
             service: cap.services.dictionary.services.list_children
         services:
           - id: cap.services.dictionary.services.list_children
+            rules:
+              - feature.flows.dictionary.rules.visible_only
             queries:
               - id: data.queries.dictionary.queries.list_dictionary_children
                 tables:
                   - data.storage.tables.postgres.dictionary
+        rules:
+          - id: feature.flows.dictionary.rules.visible_only
+            kind: invariant
+            layers:
+              - backend
+            summary: 字典读取只返回未删除记录
+            implemented_by:
+              - cap.services.dictionary.services.list_children
       - id: get
         summary: 按 ID 查看字典
         apis:
@@ -1969,12 +2052,22 @@ flows:
             service: cap.services.dictionary.services.get_by_id
         services:
           - id: cap.services.dictionary.services.get_by_id
+            rules:
+              - feature.flows.dictionary.rules.visible_only
             queries:
               - id: data.queries.dictionary.queries.get_dictionary_by_id
                 tables:
                   - data.storage.tables.postgres.dictionary
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+        rules:
+          - id: feature.flows.dictionary.rules.visible_only
+            kind: invariant
+            layers:
+              - backend
+            summary: 字典读取只返回未删除记录
+            implemented_by:
+              - cap.services.dictionary.services.get_by_id
       - id: get_by_code
         summary: 按 code 查看字典
         apis:
@@ -1984,12 +2077,22 @@ flows:
             service: cap.services.dictionary.services.get
         services:
           - id: cap.services.dictionary.services.get
+            rules:
+              - feature.flows.dictionary.rules.visible_only
             queries:
               - id: data.queries.dictionary.queries.get_dictionary
                 tables:
                   - data.storage.tables.postgres.dictionary
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+        rules:
+          - id: feature.flows.dictionary.rules.visible_only
+            kind: invariant
+            layers:
+              - backend
+            summary: 字典读取只返回未删除记录
+            implemented_by:
+              - cap.services.dictionary.services.get
       - id: create
         summary: 创建字典
         apis:
@@ -2040,7 +2143,6 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_INVALID
             implemented_by:
               - cap.services.dictionary.services.create
-              - cap.services.dictionary.services.update
           - id: feature.flows.dictionary.rules.color_format
             kind: constraint
             layers:
@@ -2050,7 +2152,6 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_INVALID
             implemented_by:
               - cap.services.dictionary.services.create
-              - cap.services.dictionary.services.update
       - id: update
         summary: 更新字典
         apis:
@@ -2084,7 +2185,6 @@ flows:
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_INVALID
             implemented_by:
-              - cap.services.dictionary.services.create
               - cap.services.dictionary.services.update
           - id: feature.flows.dictionary.rules.color_format
             kind: constraint
@@ -2094,7 +2194,6 @@ flows:
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_INVALID
             implemented_by:
-              - cap.services.dictionary.services.create
               - cap.services.dictionary.services.update
       - id: move
         summary: 移动字典节点
@@ -2105,6 +2204,8 @@ flows:
             service: cap.services.dictionary.services.move
         services:
           - id: cap.services.dictionary.services.move
+            rules:
+              - feature.flows.dictionary.rules.move_acyclic
             queries:
               - id: data.queries.dictionary.queries.get_dictionary_by_id
                 tables:
@@ -2117,6 +2218,14 @@ flows:
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
               - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+        rules:
+          - id: feature.flows.dictionary.rules.move_acyclic
+            kind: invariant
+            layers:
+              - backend
+            summary: 字典不能移动到自身或其后代节点
+            implemented_by:
+              - cap.services.dictionary.services.move
       - id: set_status
         summary: 启停字典
         apis:
@@ -2126,6 +2235,8 @@ flows:
             service: cap.services.dictionary.services.set_status
         services:
           - id: cap.services.dictionary.services.set_status
+            rules:
+              - feature.flows.dictionary.rules.status_transition
             queries:
               - id: data.queries.dictionary.queries.get_dictionary_by_id
                 tables:
@@ -2141,6 +2252,14 @@ flows:
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+        rules:
+          - id: feature.flows.dictionary.rules.status_transition
+            kind: invariant
+            layers:
+              - backend
+            summary: 字典状态必须发生实际变化
+            implemented_by:
+              - cap.services.dictionary.services.set_status
       - id: delete
         summary: 软删字典
         apis:
@@ -2150,6 +2269,8 @@ flows:
             service: cap.services.dictionary.services.delete
         services:
           - id: cap.services.dictionary.services.delete
+            rules:
+              - feature.flows.dictionary.rules.delete_has_children
             queries:
               - id: data.queries.dictionary.queries.exists_dictionary_children
                 tables:
@@ -2167,6 +2288,14 @@ flows:
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+        rules:
+          - id: feature.flows.dictionary.rules.delete_has_children
+            kind: invariant
+            layers:
+              - backend
+            summary: 存在子节点的字典不可删除
+            implemented_by:
+              - cap.services.dictionary.services.delete
       - id: import
         summary: 批量导入字典
         apis:
@@ -2176,6 +2305,8 @@ flows:
             service: cap.services.dictionary.services.import
         services:
           - id: cap.services.dictionary.services.import
+            rules:
+              - feature.flows.dictionary.rules.import_codes_unique
             queries:
               - id: data.queries.dictionary.queries.bulk_create_dictionaries
                 tables:
@@ -2186,3 +2317,11 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
               - platform.errors.dictionary.errors.DICTIONARY_INVALID
               - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+        rules:
+          - id: feature.flows.dictionary.rules.import_codes_unique
+            kind: invariant
+            layers:
+              - backend
+            summary: 批量导入的字典编码不可重复
+            implemented_by:
+              - cap.services.dictionary.services.import

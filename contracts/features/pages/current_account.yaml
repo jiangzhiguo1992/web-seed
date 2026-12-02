@@ -70,23 +70,23 @@ ui:
 
 actions:
   refresh:
-    kind: feature.flows.auth.kinds.refresh
+    operation: feature.flows.auth.operations.refresh
     calls:
       - capability: cap.services.token.services.refresh
         operation: cap.protocols.http.auth.paths./refresh.post
         params:
-          input: { from: auth.refresh_token, type: cap.services.token.schemas.RefreshInput, required: true }
+          refresh_token: { from: auth.refresh_token, type: _types.basics.string, required: true }
     label: "刷新 JWT"
     on_error:
       - { error: "platform.errors.token.errors.AUTH_TOKEN_EXPIRED", ui: "toast" }
       - { error: "platform.errors.token.errors.AUTH_TOKEN_INVALID", ui: "toast" }
   logout:
-    kind: feature.flows.auth.kinds.logout
+    operation: feature.flows.auth.operations.logout
     calls:
       - capability: cap.services.token.services.logout
         operation: cap.protocols.http.auth.paths./logout.post
         params:
-          input: { from: auth.refresh_token, type: cap.services.token.schemas.RefreshInput, required: true }
+          refresh_token: { from: auth.refresh_token, type: _types.basics.string, required: true }
     label: "退出登录"
     confirm: true
     effects:

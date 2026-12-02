@@ -183,7 +183,7 @@ func TestPageScenarioRules(t *testing.T) {
 		Sources: map[string]pageSourceInfo{"list": {Capability: "cap.services.x.services.list"}},
 		Actions: map[string]pageActionInfo{
 			"submit": {
-				Kind: "feature.flows.x.kinds.create",
+				Operation: "feature.flows.x.operations.create",
 				Calls: []pageCallInfo{{
 					Capability: "cap.services.x.services.create",
 					Operation:  "cap.protocols.http.x.create",
@@ -193,10 +193,10 @@ func TestPageScenarioRules(t *testing.T) {
 		},
 	}
 	c := &Checker{
-		flowIDs:   map[string]bool{"feature.flows.x": true},
-		flowKinds: map[string]map[string]bool{"feature.flows.x": {"create": true}},
-		flowKindRules: map[string]map[string]map[string]bool{
-			"feature.flows.x": {"create": {"feature.flows.x.kinds.r1": true}},
+		flowIDs:        map[string]bool{"feature.flows.x": true},
+		flowOperations: map[string]map[string]bool{"feature.flows.x": {"create": true}},
+		flowOperationRules: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"create": {"feature.flows.x.rules.r1": true}},
 		},
 		protocolCases: map[string]map[string]bool{
 			"scenario.protocols.http.x.scenarios.create_success": {"cap.protocols.http.x.create": true},
@@ -269,15 +269,15 @@ func TestPageScenarioProtocolsOptionalWithoutCalls(t *testing.T) {
 			"btn": {ID: "btn", Widget: "button"},
 		},
 		Actions: map[string]pageActionInfo{
-			"go": {Kind: "feature.flows.x.kinds.go"},
+			"go": {Operation: "feature.flows.x.operations.go"},
 		},
 	}
 	c := &Checker{
 		flowIDs: map[string]bool{"feature.flows.x": true},
-		flowKinds: map[string]map[string]bool{
+		flowOperations: map[string]map[string]bool{
 			"feature.flows.x": {"go": true},
 		},
-		flowKindRules: map[string]map[string]map[string]bool{
+		flowOperationRules: map[string]map[string]map[string]bool{
 			"feature.flows.x": {"go": {}},
 		},
 		pages:         map[string]*pageInfo{"feature.pages.x": page},

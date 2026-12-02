@@ -111,7 +111,7 @@ contracts/
 ├── features/                 # ③ 功能契约（面向用户）
 │   ├── routes.yaml           #   路由、菜单、布局
 │   ├── pages/<page>.yaml     #   页面：template、ui（widget 树/字段/状态）、actions、layout
-│   ├── flows/<flow>.yaml     #   多条 journey + kind 的 input/output/steps + 分层规则
+│   ├── flows/<flow>.yaml     #   多条 business + operation 的 input/output/steps（每步 rules） + 分层规则
 │   └── scenarios/
 │       ├── tables/<file>.yaml        # query 入参 → 返回 → 表数据
 │       ├── protocols/http/<file>.yaml # operation → 请求/响应 → 表数据（引用 tables）
@@ -351,7 +351,7 @@ table:
 | `capabilities/events/*` | 一模块一文件 | 120 |
 | `capabilities/protocols/http/*` | 一模块一文件；>15 接口按子域再拆 | 200 |
 | `capabilities/lifecycles/*` | 一个状态机一文件 | 150 |
-| `features/flows/*` | 一业务主体一 flow（journeys + kinds + steps + 规则） | 300 |
+| `features/flows/*` | 一业务主体一 flow（business + operations + rules + steps） | 300 |
 | `features/pages/*` | 一页面一文件 | 150 |
 | `features/scenarios/tables/*` | 一数据层场景文件 | 200 |
 | `features/scenarios/protocols/http/*` | 一协议层场景文件 | 250 |
@@ -439,7 +439,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 | `scenarios/tables.yaml` | `features/scenarios/tables/*.yaml` 投影 | 数据层验收 runner 的输入（规划中） |
 | `scenarios/protocols/http/manifest.yaml` | `features/scenarios/protocols/http/*.yaml` 投影 | HTTP 协议验收 runner 的输入 |
 | `scenarios/pages.yaml` | `features/scenarios/pages/*.yaml` 投影 | Playwright runner 的输入 |
-| `features/flow-closure.yaml` | `features/flows/*.yaml` + pages/http/services/queries 展开 | AI 查看 kind 的完整调用闭包 |
+| `features/flow-closure.yaml` | `features/flows/*.yaml` + pages/http/services/queries 展开 | AI 查看 operation 的完整调用闭包 |
 | `async/manifest.yaml` | `capabilities/events/*.yaml` 投影 | worker 重试、并发与调度策略的输入 |
 
 `db` 产物（`schema.sql`、`migrations/*.sql`）输出到 `apps/api/`，不在本目录。

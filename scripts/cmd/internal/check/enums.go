@@ -562,6 +562,8 @@ func isGeneratedDriftError(e string) bool {
 		"[entity-used-by]",
 		"[entity-validation-used-by]",
 		"[constraint-used-by]",
+		"[flow-rule-anchor]",
+		"[flow-operation-rule-anchor]",
 		"[table-entities]",
 		"[table-queries-generated]",
 		"[table-referenced-by]",

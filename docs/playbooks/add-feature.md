@@ -1,6 +1,6 @@
 ---
 name: add-feature
-description: 新增或修改用户功能（路由 / 页面 presentation 与 layout / 业务 kind / 三层验收）的完整流程
+description: 新增或修改用户功能（路由 / 页面 presentation 与 layout / 业务 operation / 三层验收）的完整流程
 targets: [opencode, claude, cursor]
 ---
 
@@ -12,7 +12,7 @@ targets: [opencode, claude, cursor]
 ## 0. 硬前提
 
 1. **先读** `contracts/features/README.md`、`_meta/_widgets.yaml`、`_meta/_pages.yaml`、`_meta/feature.pages.yaml`、`_meta/feature.flows.yaml`、`_meta/scenario.{tables,protocols.http,pages}.yaml`、`contracts/features/routes.yaml`。
-2. **一个业务主体一个 flow**：`features/flows/<feature>.yaml` 承载 journeys、kinds、steps 与规则；规则不再单独建目录。
+2. **一个业务主体一个 flow**：`features/flows/<feature>.yaml` 承载 business、operations、rules 与 steps；规则不再单独建目录。
 3. **一个 PR 闭环**：契约 + 生成物 + 实现 + 测试；禁止先合契约后补实现。
 4. **一次最多改 5 个契约文件**；超过先拆功能。
 
@@ -24,8 +24,8 @@ grep -n "<关键词>" contracts/features/flows/*.yaml contracts/features/pages/*
 
 先回答：
 
-- 业务 kind 是什么？它出现在哪些 journey 路径中？
-- 每个 kind 由哪些页面动作触发？动作调用哪些 protocol？
+- 业务 operation 是什么？它出现在哪些 business 路径中？
+- 每个 operation 由哪些页面动作触发？动作调用哪些 protocol？
 - 页面由哪些 widget 组成？字段、状态、动作绑定在哪里？
 - 哪一层验收能证明这条链路：tables → protocols → pages？
 
@@ -35,7 +35,7 @@ grep -n "<关键词>" contracts/features/flows/*.yaml contracts/features/pages/*
 |---|---|
 | 入口/菜单/布局 | `features/routes.yaml` |
 | 页面 widget 树/字段/四态/动作/排版 | `features/pages/<page>.yaml` |
-| 业务 kind 路径/输入输出/步骤/规则 | `features/flows/<feature>.yaml` |
+| 业务 operation 路径/输入输出/规则/步骤 | `features/flows/<feature>.yaml` |
 | query 层验收 | `features/scenarios/tables/<file>.yaml` |
 | protocol 层验收 | `features/scenarios/protocols/http/<file>.yaml` |
 | 页面验收 | `features/scenarios/pages/<file>.yaml` |
@@ -67,7 +67,7 @@ ui:
 
 actions:
   <action>:
-    kind: feature.flows.<feature>.kinds.<kind>   # 有 calls 时必填
+    operation: feature.flows.<feature>.operations.<operation>   # 有 calls 时必填
     calls:
       - capability: cap.services.<service>.<method>
         operation: cap.protocols.http.<file>.<operation>
@@ -89,7 +89,7 @@ regions:
 - `sources` 的每个 key 必须被至少一个 table/detail/timeline/chart/pagination 消费；本页 `used_by` 中的每个 GET operation 必须被一个 source 认领。
 - 每个字段必须被至少一个 widget 放置；form 通过 `props.fields`，table/detail/timeline 通过 `props.fields` + `props.source`。
 - `view_states` 必须有 loading/error/forbidden + empty 或 idle；每个 `enabled: true`（默认）状态必须被一个 widget 的 `states` 承载；`enabled: false` 表示当前页面没有对应 UI。
-- 每个 action 的 `calls[].operation` 集合必须等于其 kind 的 `steps[].protocols` 集合。
+- 每个 action 的 `calls[].operation` 集合必须等于其 operation 的 `steps[].protocols` 集合。
 - `effects` 只允许 `navigate` / `open_page` / `close_page` / `refresh` / `toast`；route/page/source 引用必须存在；`close_page` 只能出现在非路由页。
 - 非路由页（dialog/drawer）必须被至少一个 `open_page` 打开。
 
@@ -97,16 +97,29 @@ regions:
 
 ```yaml
 id: feature.flows.<feature>
-journeys:
-  - { id: main, summary: "...", path: [ <kind>, <kind> ] }
-kinds:
-  - id: <kind>
+business:
+  - { id: main, summary: "...", path: [ <operation>, <operation> ] }
+operations:
+  - id: <operation>
     summary: "..."
-    input: [ { name: ..., type: ..., required: true, description: "..." } ]
-    output: [ { name: ..., type: ..., description: "..." } ]
+    input: [ { id: ..., type: ..., required: true, description: "..." } ]
+    output: [ { id: ..., type: ..., value: step.<step>.<output>, description: "..." } ]
     steps:
-      - { id: validate, summary: "...", layer: backend, rules: [ ... ] }
-      - { id: call, summary: "...", layer: backend, protocols: [ cap.protocols.http.<...> ] }
+      - id: validate
+        summary: "..."
+        layer: backend
+        input: [ { id: ..., value: operation.input.<...>, description: "..." } ]
+        output: [ ]
+        rules:
+          - { rule: feature.flows.<feature>.rules.<rule>, implemented_by: [ cap.services.<...> ] }
+      - id: call
+        summary: "..."
+        layer: backend
+        input: [ { id: ..., value: operation.input.<...>, description: "..." } ]
+        output: [ { id: ..., type: cap.services.<...>.schemas.<Type>, description: "..." } ]
+        protocols: [ cap.protocols.http.<...> ]
+        rules:
+          - { rule: feature.flows.<feature>.rules.<rule>, implemented_by: [ cap.services.<...> ] }
 rules:
   - id: <rule>
     kind: constraint|invariant|policy
@@ -116,15 +129,18 @@ rules:
     decision: [ ... ]
 ```
 
-- 每个 kind 至少出现在一条 journey path 中；路径内不得重复 kind。
-- kind 的协议集合由 `steps[].protocols` 并集派生；规则集合由 `steps[].rules` 并集派生；不要手写 `api`/`rules`/`ui`。
-- `input` 必须命中 kind 服务闭包的参数或对象字段；有 UI 时，页面动作读取的 `form/row/route` 输入必须被声明。
-- `output` 必须命中服务返回名/返回字段；失败输出可写 `{ name: err, type: error }`。
-- `layers` 含 `backend` 的规则必须有非空 `implemented_by`（`make gen-graph` 写回），且在引用它的 kind 闭包内。
-- `layers` 含 `frontend` 的规则必须被至少一个页面动作的 `rules` 或 `available_when.rules` 引用。
-- `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.rules.<rule>`。
+- 每个 operation 至少出现在一条 business path 中；路径内不得重复 operation。
+- operation 的协议集合由 `steps[].protocols` 并集派生；规则随 `steps[].rules` 显式组装，每个 step 必须非空。
+- `steps[].rules` 只能引用本 flow 的 `rules`；每个 step 的 rules 必须属于 operation 的实现载体集合；所有 step 的 rules 并集必须等于 operation 后端闭包规则与页面 frontend 规则的并集，双向检查；页面动作 rules/available_when.rules 也必须属于该并集。
+- `input` 必须命中 operation 服务闭包的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 operation.input 中声明的名字。
+- `output` 除 `err` 外必须有 `value`；失败输出可写 `{ id: err, type: error }`，且只能出现一次。
+- 每个 step 必须声明 `input/output`（可为空）；`step.input.value` 只能是 `operation.input.<path>` 或前序 `step.<id>.<path>`；step output 必须被后续 step input 或 operation.output.value 消费；operation.input 必须被至少一个 step input 消费。
+- `layer=frontend` 的 step id 用 camelCase 本地函数名，必须非空 rules，不得带 protocol；`layer=backend` 用 snake_case，每步至多一个 protocol。
+- 带 protocol 的 step：input 必须覆盖目标 service 必填参数，output 必须是目标 returns 子集，type 严格一致。
+- `layers` 含 `backend` 的规则必须有非空 `implemented_by`（`make gen-graph` 写回），且在引用它的 operation 闭包内；`layers` 含 `frontend` 的规则必须被至少一个页面动作的 `rules` 或 `available_when.rules` 引用。
+- `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.rules.<rule>`；flow 的 `steps[].rules[].implemented_by` 由 `make gen-graph` 写回；backend step 写闭包 service，frontend step 为空。
 - `policy` / `invariant` 必须有 `verified_by`：指向 `scenario.protocols.http.*` / `scenario.pages.*` 的步骤 `rules`，或 `scripts/cmd/internal/check/*_test.go`（policy 用 `policyExpectations`，invariant 用 `invariantAssertions`）。
-- 非 `call` 的 `decision.target` 必须先在 `policy_targets` 注册。
+- `policy.decision` 的目标直接写在 decision 内：`call` 用 `service`，`record/create/revoke/forbid` 用 `entity`，`set/normalize` 用 `field`（可带 `also`）；没有 `policy_targets` 注册表。
 
 ### 2.3 scenario 三层
 
@@ -174,7 +190,7 @@ scenarios:
     steps:
       - id: <step>
         dimension: positive
-        kind: <kind>
+        operation: <operation>
         page: feature.pages.<page>
         action: <action>
         rules: [ feature.flows.<feature>.rules.<rule> ]
@@ -185,8 +201,8 @@ scenarios:
           db: { added: {...}, changed: {}, removed: {}, unchanged: strict }
 ```
 
-- 协议场景从 operation 出发，不引用页面/flow kind；`steps[].tables` 必须覆盖该步写表。
-- 页面场景的 `page.action` 必须绑定 `flow.kind`；动作有 `calls` 时 `protocols` 必填且覆盖全部 call operation，纯导航动作可省略。
+- 协议场景从 operation 出发，不引用页面/flow operation；`steps[].tables` 必须覆盖该步写表。
+- 页面场景的 `page.action` 必须绑定 `flow.operation`；动作有 `calls` 时 `protocols` 必填且覆盖全部 call operation，纯导航动作可省略。
 - tables 的 positive 场景必须用 `expect.returns` 断言全部非 err 返回；negative 不得声明 returns。
 - 页面尚未实现时，页面场景标 `pending: true`；Playwright 默认跳过，`E2E_INCLUDE_PENDING=1` 才执行。
 - 每层 `dimension=negative` 必须有 `expect.error`/`then.error`，positive 禁止。
@@ -199,7 +215,7 @@ make gen-graph
 make contract-check
 ```
 
-`contract-check` 会校验：widget/props/trigger/style 注册表、presentation/layout/regions、字段-source-状态-动作绑定、flow journeys/kind I/O/steps 分层/规则分层、三层场景引用/维度/表覆盖、features 数据边界。
+`contract-check` 会校验：widget/props/trigger/style 注册表、presentation/layout/regions、字段-source-状态-动作绑定、flow business/operation I/O/规则组装/step 数据流、三层场景引用/维度/表覆盖、features 数据边界。
 
 ## 4. 生成
 
@@ -227,12 +243,12 @@ make gen-check
 - [ ] `make contract-check` 通过
 - [ ] `make gen` 幂等，`make gen-check` 通过
 - [ ] `make test-tools`、`make test-rules` 通过
-- [ ] 每个 flow kind 至少出现在一条 journey；每个 kind 的 steps 非空
-- [ ] 每个带 `calls` 的页面动作都被 flow kind 认领，operation 集合完全一致
+- [ ] 每个 flow operation 至少出现在一条 business path；每个 operation 的 steps 非空
+- [ ] 每个带 `calls` 的页面动作都被 flow operation 认领，operation 集合完全一致
 - [ ] 每个页面 regions 完整，顶层 widget 穷尽放置，字段/source/状态/动作都被绑定
 - [ ] 新增/修改的 query 有 tables 场景；协议层引用 tables；页面层引用 protocols
 - [ ] 正向与反向维度均有覆盖；negative 有明确错误码
-- [ ] `make gen-flow-closure-check` 通过；新增 kind 的调用闭包已更新
+- [ ] `make gen-flow-closure-check` 通过；新增 operation 的调用闭包已更新
 - [ ] 能执行时，`make test-acceptance` / `make test-e2e` 通过；不能执行时已在 PR 说明原因
 - [ ] `contracts/index.yaml` 已同步新增/删除文件
 - [ ] 没有在 `features/pages` / `features/flows` 引用 `data.tables` / `data.queries` / `data.storage`
