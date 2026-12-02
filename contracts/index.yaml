@@ -212,7 +212,7 @@ entries:
   - { id: generated.scenarios.tables, path: generated/scenarios/tables.yaml, summary: "数据层验收场景清单", consumers: [ api, tools ], enforcement: generated, stability: draft }
   - { id: generated.scenarios.protocols.http, path: generated/scenarios/protocols/http/manifest.yaml, summary: "协议层 HTTP 验收场景清单", consumers: [ api, tools ], enforcement: generated, stability: draft }
   - { id: generated.scenarios.pages, path: generated/scenarios/pages.yaml, summary: "页面验收场景清单", consumers: [ web/admin, tools ], enforcement: generated, stability: draft }
-  - { id: generated.features.flow_closure, path: generated/features/flow-closure.yaml, summary: "feature kind 调用闭包（页面动作/operation/service/rules/queries/tables）", consumers: [ api, web/admin, tools ], enforcement: generated, stability: draft }
+  - { id: generated.features.flow_closure, path: generated/features/flow-closure.yaml, summary: "feature operation 调用闭包（页面动作/operation/service/rules/queries/tables）", consumers: [ tools ], enforcement: generated, stability: draft }
   - { id: generated.async, path: generated/async/manifest.yaml, summary: "异步任务清单", consumers: [ worker, tools ], enforcement: generated, stability: draft }
 
 # 跨文件的坑：不属于任何单一契约，但 AI 最容易犯

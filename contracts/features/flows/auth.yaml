@@ -12,7 +12,7 @@ do_not:
   - "账号状态规则与 lifecycle requires 必须由 service step 真正执行，不能只声明"
   - "密码强度只由 password_strength 规则约束，不在 handler 手写"
 
-business:
+pipelines:
   - id: login
     summary: "验证码登录到刷新令牌与登出"
     path: [ send_code, verify_code, login, profile, refresh, logout ]

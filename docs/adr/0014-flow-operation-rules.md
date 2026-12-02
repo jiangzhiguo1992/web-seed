@@ -17,7 +17,7 @@ ADR 0005 决策 2 删除了 `kinds[].rules`，改为从 steps 并集派生。实
 
 ### 1. 命名
 
-- `journeys` → `business`；`journeys[].path` 保持不变，元素是 operation 序列。
+- 2026-12-02 后续修订：`business` 重命名为 `pipelines`（按正确英文拼写）；`journeys` → `pipelines`；`journeys[].path` 保持不变，元素是 operation 序列。
 - `kinds` → `operations`；全限定 ID 为 `feature.flows.<flow>.operations.<operation>`。
 - `pages.actions[].kind` 与 `scenario.pages.steps[].kind` → `operation`。
 - `contractid.FlowKindID` / `SplitFlowKind` → `FlowOperationID` / `SplitFlowOperation`。
@@ -56,7 +56,7 @@ ADR 0005 决策 2 删除了 `kinds[].rules`，改为从 steps 并集派生。实
 - 两条现有规则缺口被 checker 强制暴露并修复；16 个原本没有业务规则的 query/operation 补上了可执行的 invariant。
 - flow 契约从“协议清单”变成“operation 的 step 数据流图 + 每步规则载体”；新增 operation 必须同时给出 input/output/每步 rules。
 - `gen-graph` 新增写回 `operations[].steps[].rules[].implemented_by` 的行级 writer。
-- `gen-flow-closure` 输出 `business`/`operations`，规则按 step 并集输出。
+- `gen-flow-closure` 输出 `pipelines`/`operations`，规则按 step 并集输出。
 - 文档与测试同步更新；历史 ADR 0002/0005 不重写，仅在 0005 状态行标注本次修订。
 
 ## 否决

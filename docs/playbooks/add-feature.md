@@ -12,7 +12,7 @@ targets: [opencode, claude, cursor]
 ## 0. 硬前提
 
 1. **先读** `contracts/features/README.md`、`_meta/_widgets.yaml`、`_meta/_pages.yaml`、`_meta/feature.pages.yaml`、`_meta/feature.flows.yaml`、`_meta/scenario.{tables,protocols.http,pages}.yaml`、`contracts/features/routes.yaml`。
-2. **一个业务主体一个 flow**：`features/flows/<feature>.yaml` 承载 business、operations、rules 与 steps；规则不再单独建目录。
+2. **一个业务主体一个 flow**：`features/flows/<feature>.yaml` 承载 pipelines、operations、rules 与 steps；规则不再单独建目录。
 3. **一个 PR 闭环**：契约 + 生成物 + 实现 + 测试；禁止先合契约后补实现。
 4. **一次最多改 5 个契约文件**；超过先拆功能。
 
@@ -24,7 +24,7 @@ grep -n "<关键词>" contracts/features/flows/*.yaml contracts/features/pages/*
 
 先回答：
 
-- 业务 operation 是什么？它出现在哪些 business 路径中？
+- 业务 operation 是什么？它出现在哪些 pipelines 路径中？
 - 每个 operation 由哪些页面动作触发？动作调用哪些 protocol？
 - 页面由哪些 widget 组成？字段、状态、动作绑定在哪里？
 - 哪一层验收能证明这条链路：tables → protocols → pages？
@@ -97,7 +97,7 @@ regions:
 
 ```yaml
 id: feature.flows.<feature>
-business:
+pipelines:
   - { id: main, summary: "...", path: [ <operation>, <operation> ] }
 operations:
   - id: <operation>
@@ -129,7 +129,7 @@ rules:
     decision: [ ... ]
 ```
 
-- 每个 operation 至少出现在一条 business path 中；路径内不得重复 operation。
+- 每个 operation 至少出现在一条 pipelines path 中；路径内不得重复 operation。
 - operation 的协议集合由 `steps[].protocols` 并集派生；规则随 `steps[].rules` 显式组装，每个 step 必须非空。
 - `steps[].rules` 只能引用本 flow 的 `rules`；每个 step 的 rules 必须属于 operation 的实现载体集合；所有 step 的 rules 并集必须等于 operation 后端闭包规则与页面 frontend 规则的并集，双向检查；页面动作 rules/available_when.rules 也必须属于该并集。同一条规则允许出现在多个 step，表示多个 step 的载体都必须满足它。
 - `input` 必须命中 operation 服务闭包的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 operation.input 中声明的名字。
@@ -216,7 +216,7 @@ make gen-graph
 make contract-check
 ```
 
-`contract-check` 会校验：widget/props/trigger/style 注册表、presentation/layout/regions、字段-source-状态-动作绑定、flow business/operation I/O/规则组装/step 数据流、三层场景引用/维度/表覆盖、features 数据边界。
+`contract-check` 会校验：widget/props/trigger/style 注册表、presentation/layout/regions、字段-source-状态-动作绑定、flow pipelines/operation I/O/规则组装/step 数据流、三层场景引用/维度/表覆盖、features 数据边界。
 
 ## 4. 生成
 
@@ -244,7 +244,7 @@ make gen-check
 - [ ] `make contract-check` 通过
 - [ ] `make gen` 幂等，`make gen-check` 通过
 - [ ] `make test-tools`、`make test-rules` 通过
-- [ ] 每个 flow operation 至少出现在一条 business path；每个 operation 的 steps 非空
+- [ ] 每个 flow operation 至少出现在一条 pipelines path；每个 operation 的 steps 非空
 - [ ] 每个带 `calls` 的页面动作都被 flow operation 认领，operation 集合完全一致
 - [ ] 每个页面 regions 完整，顶层 widget 穷尽放置，字段/source/状态/动作都被绑定
 - [ ] 新增/修改的 query 有 tables 场景；协议层引用 tables；页面层引用 protocols

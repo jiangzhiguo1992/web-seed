@@ -13,7 +13,7 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-business:
+pipelines:
   - { id: example, summary: "x", path: [ example ] }
 operations:
   - id: example

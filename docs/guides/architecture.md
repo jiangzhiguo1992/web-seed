@@ -215,7 +215,7 @@
 |---|---|---|
 | `data/` | 物理表（含 `_base` 基类）、逻辑实体、查询、存储约束、冗余关系、逻辑外键、迁移规则（不感知业务） | `data/tables/*.yaml`（migrations 由此生成）+ `data/storage.yaml` |
 | `capabilities/` | 能力层：`services` 服务、`events` 异步事件与任务、`protocols` 协议绑定 | `capabilities/**` |
-| `features/` | 功能定义：路由、页面（ui/actions/layout）、流程（business/operations/rules/steps）、三层验收场景 | `features/**` |
+| `features/` | 功能定义：路由、页面（ui/actions/layout）、流程（pipelines/operations/rules/steps）、三层验收场景 | `features/**` |
 | `platform/` | 横切：环境、版本、错误、枚举、HTTP 约定、质量、配置、架构、设计、观测、埋点、安全 | `platform/**` |
 
 `index.yaml` 是契约地图，`generated/` 是产物。详见 [`contracts/README.md`](../../contracts/README.md)。

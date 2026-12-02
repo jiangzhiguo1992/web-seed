@@ -1,4 +1,4 @@
-// gen_flow_closure 把 feature.flows 展开为 kind 级调用闭包。
+// gen_flow_closure 把 feature.flows 展开为 operation 级调用闭包。
 //
 // 用法（在 scripts/cmd 下）：
 //

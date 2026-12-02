@@ -1,4 +1,4 @@
-# 用户功能流程：多条业务路径、业务 operation、operation 的输入/输出、规则组装与分层步骤；
+# 用户功能流程：多条流水线、业务 operation、operation 的输入/输出、规则组装与分层步骤；
 # 页面动作通过 actions[].operation 反向认领 operation，flow 不再手写 UI 入口。
 
 id: meta.feature.flows
@@ -46,13 +46,13 @@ fields:
     unique: true
     description: "实例级负向约束"
 
-  - name: business
+  - name: pipelines
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
-    description: "多条业务路径；每条 path 是 operation 的有序序列，表达一个可独立验收的闭环，不表达分支"
+    description: "多条流水线；每条 path 是 operation 的有序序列，表达一个可独立验收的闭环，不表达分支"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "业务路径 ID；本流程内唯一" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "流水线 ID；本流程内唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: path, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "按顺序排列的 operation ID；每个 operation 至少出现在一条路径中" }
 
@@ -154,7 +154,7 @@ fields:
       - { name: verified_by, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^(scenario\.(protocols\.http|pages)\.[a-z][a-z0-9_]*\.scenarios\.[a-z][a-z0-9_]*|scripts/cmd/internal/check/[a-z][a-z0-9_]*_test\.go)$', description: "验证该规则的 scenario 或测试文件；policy/invariant 必填，checker 校验关联真实存在" }
 
 rules:
-  - { id: flow-structure, text: "id 必须由 targets 派生；operations 非空且 operation id 唯一；business 非空且路径 id 唯一；每条路径的 operation 必须存在且不重复；每个 operation 必须至少出现在一条路径中", implemented_by: [ flow-structure ] }
+  - { id: flow-structure, text: "id 必须由 targets 派生；operations 非空且 operation id 唯一；pipelines 非空且路径 id 唯一；每条路径的 operation 必须存在且不重复；每个 operation 必须至少出现在一条路径中", implemented_by: [ flow-structure ] }
   - { id: flow-operation-steps, text: "每个 operation 至少一个 step；step id 在本 operation 内唯一；layer 只能是 frontend/backend；frontend step id 必须是 camelCase；backend step id 必须是 snake_case；每步最多一个 protocol；operation 的协议集合由 step.protocols 并集派生；每个 step 必须有非空 rules；step.rules 必须属于本流程且规则 layers 必须包含该 step 的 layer", implemented_by: [ flow-operation-steps ] }
   - { id: flow-step-io, text: "每个 step 必须声明 input/output（可为空）；step.input.value 只能是 operation.input.<path> 或前序 step.<id>.<path>，引用必须存在且类型兼容；每个 step output 必须被后续 step input 或 operation.output.value 消费；每个 operation.input 必须被至少一个 step input 消费；带 protocol 的 step 必须覆盖目标 service 的必填参数；service 的 input 对象参数由同名 step input 组装，required 属性必须齐全，input required 必须与目标 service 字段一致，input/output type 必须同族兼容，output 必须是 returns 子集；operation.output 除 err 外必须有 value，err 只能出现一次且无 value", implemented_by: [ flow-step-io ] }
   - { id: flow-operation-io, text: "operation.input/output 名称唯一且非空；input.type/output.type 必填；input.required 必填；页面动作的每个 call param 与 read source param 都必须是 operation.input 中声明的名字", implemented_by: [ flow-operation-io ] }

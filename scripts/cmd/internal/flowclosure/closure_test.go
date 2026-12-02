@@ -20,7 +20,7 @@ func TestBuildExpandsKindClosure(t *testing.T) {
 	}
 	write("contracts/features/flows/x.yaml", `id: feature.flows.x
 summary: "x"
-business:
+pipelines:
   - { id: main, summary: "main", path: [ create ] }
 operations:
   - id: create
@@ -124,8 +124,8 @@ queries:
 	if len(doc.Flows) != 1 || len(doc.Flows[0].Operations) != 1 {
 		t.Fatalf("unexpected doc: %+v", doc)
 	}
-	if len(doc.Flows[0].Business) != 1 || len(doc.Flows[0].Business[0].Path) != 1 || doc.Flows[0].Business[0].Path[0] != "create" {
-		t.Fatalf("business = %+v", doc.Flows[0].Business)
+	if len(doc.Flows[0].Pipelines) != 1 || len(doc.Flows[0].Pipelines[0].Path) != 1 || doc.Flows[0].Pipelines[0].Path[0] != "create" {
+		t.Fatalf("pipelines = %+v", doc.Flows[0].Pipelines)
 	}
 	kind := doc.Flows[0].Operations[0]
 	if len(kind.Triggers) != 1 || len(kind.Triggers[0].Calls) != 1 {

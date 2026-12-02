@@ -11,7 +11,7 @@
 |---|---|---|
 | `routes.yaml` | 路由、菜单、布局、页面级权限 | Vue Router 配置、菜单数据 |
 | `pages/<page>.yaml` | `presentation`（挂载形态）、`layout`（版式）、`sources`（读侧来源）、`ui`（顶层 widget/字段/状态）、`actions`（交互与协议）、`regions`（区域放置） | 页面骨架、query 类型、表单校验、testid |
-| `flows/<flow>.yaml` | 多条 `business` 路径、业务 `operations`、operation 的 `input/output/rules/steps`、内嵌规则 | 动作编排、规则校验、调用闭包 |
+| `flows/<flow>.yaml` | 多条 `pipelines` 路径、业务 `operations`、operation 的 `input/output/rules/steps`、内嵌规则 | 动作编排、规则校验、调用闭包 |
 | `scenarios/tables/<file>.yaml` | 从 `data.queries.*` 出发：入参 → 返回 → 表数据变化 | `contracts/generated/scenarios/tables.yaml` |
 | `scenarios/protocols/http/<file>.yaml` | 从 `cap.protocols.http.*` 出发：请求 → 响应 → 表数据变化，并引用 tables 场景 | `contracts/generated/scenarios/protocols/http/manifest.yaml` |
 | `scenarios/pages/<file>.yaml` | 页面动作 → 页面元素/数据变化 → 持久数据，并引用 protocols 场景 | `contracts/generated/scenarios/pages.yaml` |
@@ -124,12 +124,12 @@ regions:
 - 每个顶层 widget 必须恰好放置一次；每个槽位的 widget 必须在白名单内且不超过上限。
 - 必填槽位、必填 widget、禁用 widget 与页面级总数上限由 `layout` 决定。
 
-## 4. flow：business + operations + rules + steps
+## 4. flow：pipelines + operations + rules + steps
 
 ```yaml
 id: feature.flows.account
 
-business:
+pipelines:
   - { id: lifecycle, summary: "主闭环", path: [ browse, create, view, update, activate, suspend, delete ] }
   - { id: list_actions, summary: "列表行级动作", path: [ browse, activate, suspend, delete ] }
 
@@ -175,7 +175,7 @@ rules:
     implemented_by: [ cap.services.account.services.create ]
 ```
 
-- `business` 是多条独立业务路径；每条 `path` 是 operation 的有序序列，不表达分支。每个 operation 至少出现在一条路径中，路径内不得重复 operation。
+- `pipelines` 是多条独立流水线；每条 `path` 是 operation 的有序序列，不表达分支。每个 operation 至少出现在一条路径中，路径内不得重复 operation。
 - `operations[].input` 是业务入参，必须命中 operation 服务闭包内的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 operation.input 中声明的名字。
 - `operations[].output` 是业务出参；除 `err` 外必须有 `value` 指向 step output；失败时用 `{ id: err, type: error }`，`err` 只能出现一次且无 value。
 - `operations[].steps[].rules` 是本步骤的规则，必须有非空；只能引用本 flow 的 rules。每个 step 的 rules 必须属于 operation 的实现载体集合（frontend 页面动作或 backend service 闭包）。

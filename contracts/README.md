@@ -111,7 +111,7 @@ contracts/
 ├── features/                 # ③ 功能契约（面向用户）
 │   ├── routes.yaml           #   路由、菜单、布局
 │   ├── pages/<page>.yaml     #   页面：template、ui（widget 树/字段/状态）、actions、layout
-│   ├── flows/<flow>.yaml     #   多条 business + operation 的 input/output/steps（每步 rules） + 分层规则
+│   ├── flows/<flow>.yaml     #   多条 pipelines + operation 的 input/output/steps（每步 rules） + 分层规则
 │   └── scenarios/
 │       ├── tables/<file>.yaml        # query 入参 → 返回 → 表数据
 │       ├── protocols/http/<file>.yaml # operation → 请求/响应 → 表数据（引用 tables）
@@ -351,7 +351,7 @@ table:
 | `capabilities/events/*` | 一模块一文件 | 120 |
 | `capabilities/protocols/http/*` | 一模块一文件；>15 接口按子域再拆 | 200 |
 | `capabilities/lifecycles/*` | 一个状态机一文件 | 150 |
-| `features/flows/*` | 一业务主体一 flow（business + operations + rules + steps） | 300 |
+| `features/flows/*` | 一业务主体一 flow（pipelines + operations + rules + steps） | 300 |
 | `features/pages/*` | 一页面一文件 | 150 |
 | `features/scenarios/tables/*` | 一数据层场景文件 | 200 |
 | `features/scenarios/protocols/http/*` | 一协议层场景文件 | 250 |

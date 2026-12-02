@@ -30,7 +30,7 @@
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/sources → 表数据，并引用 protocols 场景 |
 | `feature.pages.yaml` | 页面契约：presentation（挂载形态）、layout（版式）、sources（读侧来源）、ui（顶层 widget/字段/状态）、actions（交互/协议/效果）、regions（区域放置） |
 | `feature.routes.yaml` | 路由与菜单；route/page/permission/layout 引用 |
-| `feature.flows.yaml` | 用户功能流程：多条 business 路径、operation 的 input/output/steps（每步 rules）、分层规则；页面动作通过 operation 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
+| `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径、operation 的 input/output/steps（每步 rules）、分层规则；页面动作通过 operation 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |
 | `platform.http_conventions.yaml` | HTTP 信封、分页、header、状态码与平台组件 |
 | `platform.errors.yaml` | 错误码文件（全局约定 + 分域错误 + 基础设施基线） |

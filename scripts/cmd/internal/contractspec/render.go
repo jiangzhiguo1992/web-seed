@@ -826,12 +826,12 @@ type ruleFileScaffold struct {
 	SchemaVersion int                     `yaml:"schema_version"`
 	Stability     string                  `yaml:"stability"`
 	DoNot         []string                `yaml:"do_not"`
-	Business      []businessScaffold      `yaml:"business"`
+	Pipelines     []pipelineScaffold      `yaml:"pipelines"`
 	Operations    []flowOperationScaffold `yaml:"operations"`
 	Rules         []ruleScaffold          `yaml:"rules"`
 }
 
-type businessScaffold struct {
+type pipelineScaffold struct {
 	ID      string   `yaml:"id"`
 	Summary string   `yaml:"summary"`
 	Path    []string `yaml:"path"`
@@ -1146,12 +1146,12 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "owner_module": true, "schema_version": true,
-		"stability": true, "do_not": true, "business": true, "operations": true, "rules": true,
+		"stability": true, "do_not": true, "pipelines": true, "operations": true, "rules": true,
 	}, "feature.flows"); err != nil {
 		return nil, err
 	}
-	if f, ok := FindField(s.Fields, "business"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "path": true}, "feature.flows.business"); err != nil {
+	if f, ok := FindField(s.Fields, "pipelines"); ok {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "path": true}, "feature.flows.pipelines"); err != nil {
 			return nil, err
 		}
 	}
@@ -1203,7 +1203,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 流程级负向约束"},
 		OwnerModule:   module,
-		Business:      []businessScaffold{{ID: "example", Summary: "TODO: 业务路径", Path: []string{"example"}}},
+		Pipelines:     []pipelineScaffold{{ID: "example", Summary: "TODO: 流水线", Path: []string{"example"}}},
 		Operations: []flowOperationScaffold{{
 			ID:      "example",
 			Summary: "TODO: 业务操作",

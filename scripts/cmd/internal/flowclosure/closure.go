@@ -23,11 +23,11 @@ type Doc struct {
 type Flow struct {
 	ID         string      `yaml:"id"`
 	Summary    string      `yaml:"summary"`
-	Business   []Business  `yaml:"business"`
+	Pipelines  []Pipeline  `yaml:"pipelines"`
 	Operations []Operation `yaml:"operations"`
 }
 
-type Business struct {
+type Pipeline struct {
 	ID      string   `yaml:"id"`
 	Summary string   `yaml:"summary"`
 	Path    []string `yaml:"path"`
@@ -154,10 +154,10 @@ func Build(root string) (*Doc, error) {
 			continue
 		}
 		flow := Flow{ID: flowID, Summary: stringValue(flowDoc["summary"])}
-		for _, raw := range asList(flowDoc["business"]) {
+		for _, raw := range asList(flowDoc["pipelines"]) {
 			item := asMap(raw)
 			if id := stringValue(item["id"]); id != "" {
-				flow.Business = append(flow.Business, Business{ID: id, Summary: stringValue(item["summary"]), Path: stringList(item["path"])})
+				flow.Pipelines = append(flow.Pipelines, Pipeline{ID: id, Summary: stringValue(item["summary"]), Path: stringList(item["path"])})
 			}
 		}
 		rules := map[string]map[string]any{}

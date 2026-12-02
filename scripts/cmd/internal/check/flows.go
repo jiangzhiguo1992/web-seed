@@ -1,4 +1,4 @@
-// flows.go 校验 feature.flows：业务路径、operation 的 I/O 与规则组装、
+// flows.go 校验 feature.flows：流水线、operation 的 I/O 与规则组装、
 // 分层步骤的数据流、页面动作反向认领、规则分层与场景验证。
 package check
 
@@ -217,25 +217,25 @@ func (c *Checker) checkFeatureFlows() {
 			c.checkFlowOperationRules(where, fileID, operationID, steps, closure, rules)
 		}
 
-		business := asList(doc["business"])
+		pipelines := asList(doc["pipelines"])
 		pathIDs := map[string]bool{}
 		pathSignatures := map[string]bool{}
 		seenOperations := map[string]bool{}
-		for _, raw := range business {
+		for _, raw := range pipelines {
 			journey, _ := asMap(raw)
 			pathID := stringValue(journey["id"])
-			where := fmt.Sprintf("%s.business.%s", rel, pathID)
+			where := fmt.Sprintf("%s.pipelines.%s", rel, pathID)
 			if pathID == "" {
-				c.rulef("flow-structure", "%s: business id is required", rel)
+				c.rulef("flow-structure", "%s: pipelines id is required", rel)
 				continue
 			}
 			if pathIDs[pathID] {
-				c.rulef("flow-structure", "%s: duplicate business id %s", rel, pathID)
+				c.rulef("flow-structure", "%s: duplicate pipelines id %s", rel, pathID)
 			}
 			pathIDs[pathID] = true
 			path := stringList(journey["path"])
 			if len(path) == 0 {
-				c.rulef("flow-structure", "%s: business path must not be empty", where)
+				c.rulef("flow-structure", "%s: pipelines path must not be empty", where)
 			}
 			seen := map[string]bool{}
 			for _, operationID := range path {
@@ -250,13 +250,13 @@ func (c *Checker) checkFeatureFlows() {
 			}
 			sig := strings.Join(path, "->")
 			if pathSignatures[sig] {
-				c.rulef("flow-structure", "%s: duplicate business path %s", where, sig)
+				c.rulef("flow-structure", "%s: duplicate pipelines path %s", where, sig)
 			}
 			pathSignatures[sig] = true
 		}
 		for _, operationID := range operationOrder {
 			if !seenOperations[operationID] {
-				c.rulef("flow-structure", "%s: operation %s is missing from every business path", rel, operationID)
+				c.rulef("flow-structure", "%s: operation %s is missing from every pipelines path", rel, operationID)
 			}
 		}
 		for ruleID := range rules {
@@ -865,6 +865,7 @@ func (c *Checker) checkFlowRuleTargets(where, stepID string, rule map[string]any
 }
 
 // operationEntitySet 返回 operation 的 service 查询链覆盖的实体。
+// 只看 query targets/writes；validation-only 实体由 entity-validation-used-by 保证其 service step 查询该表。
 func (c *Checker) operationEntitySet(closure map[string]bool) map[string]bool {
 	tables := map[string]bool{}
 	for svc := range closure {

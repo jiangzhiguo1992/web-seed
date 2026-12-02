@@ -13,7 +13,7 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-business:
+pipelines:
   - { id: main, summary: "x", path: [ create ] }
 operations:
   - id: create
@@ -193,7 +193,7 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-business:
+pipelines:
   - { id: main, summary: "x", path: [ create ] }
 operations:
   - id: create
@@ -384,6 +384,32 @@ func TestFlowRuleTarget(t *testing.T) {
 	}
 }
 
+func TestOperationEntitySetIncludesQueryTargets(t *testing.T) {
+	c := &Checker{
+		queries: map[string]*queryInfo{
+			"data.queries.x.q": {Targets: []string{
+				"data.storage.tables.postgres.account",
+				"data.storage.tables.postgres.auth_phone",
+			}},
+		},
+		serviceQueryClosure: map[string]map[string]bool{
+			"cap.services.x.services.get": {"data.queries.x.q": true},
+		},
+		entities: map[string]*entityInfo{
+			"data.entities.account":    {ID: "data.entities.account", Tables: []string{"data.storage.tables.postgres.account"}},
+			"data.entities.auth_phone": {ID: "data.entities.auth_phone", Tables: []string{"data.storage.tables.postgres.auth_phone"}},
+			"data.entities.other":      {ID: "data.entities.other", Tables: []string{"data.storage.tables.postgres.other"}},
+		},
+	}
+	got := c.operationEntitySet(map[string]bool{"cap.services.x.services.get": true})
+	if !got["data.entities.account"] || !got["data.entities.auth_phone"] {
+		t.Fatalf("query targets missing from entity closure: %v", got)
+	}
+	if got["data.entities.other"] {
+		t.Fatalf("unrelated entity leaked into closure: %v", got)
+	}
+}
+
 func TestFlowServiceInputAssembly(t *testing.T) {
 	c := &Checker{
 		serviceRequiredParams: map[string]map[string]bool{
@@ -483,7 +509,7 @@ owner_module: x
 schema_version: 1
 stability: draft
 do_not: []
-business:
+pipelines:
   - { id: example, summary: "x", path: [ example ] }
 operations:
   - id: example

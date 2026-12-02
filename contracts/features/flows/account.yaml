@@ -11,7 +11,7 @@ do_not:
   - "不要在 handler/service 里手写编号格式或归属校验"
   - "不要在本文件写密码强度规则（见 platform/security/auth_policy）"
 
-business:
+pipelines:
   - id: lifecycle
     summary: "从列表创建账号，再沿状态机激活、封禁、删除"
     path: [ browse, create, view, update, activate, suspend, delete ]

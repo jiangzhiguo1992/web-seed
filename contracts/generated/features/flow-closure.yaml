@@ -3,7 +3,7 @@ generated_from: contracts/features/flows
 flows:
   - id: feature.flows.account
     summary: 账号功能流程
-    business:
+    pipelines:
       - id: lifecycle
         summary: 从列表创建账号，再沿状态机激活、封禁、删除
         path:
@@ -560,7 +560,7 @@ flows:
               - cap.services.account.services.delete
   - id: feature.flows.attachment
     summary: 附件功能流程
-    business:
+    pipelines:
       - id: upload
         summary: 创建上传票据并完成上传
         path:
@@ -829,7 +829,7 @@ flows:
               - cap.services.attachment.services.fail_upload
   - id: feature.flows.auth
     summary: 认证功能流程
-    business:
+    pipelines:
       - id: login
         summary: 验证码登录到刷新令牌与登出
         path:
@@ -2013,7 +2013,7 @@ flows:
               - cap.services.token.services.logout
   - id: feature.flows.dictionary
     summary: 字典功能流程
-    business:
+    pipelines:
       - id: browse
         summary: 浏览根节点与子节点
         path:
