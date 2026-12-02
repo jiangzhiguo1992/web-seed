@@ -20,10 +20,10 @@ topics:
         properties:
           - { name: id, schema: { type: _types.basics.id }, required: true, description: "唯一标识" }
           - { name: number, schema: { type: _types.basics.account_number }, required: true, description: "账号编号" }
-          - { name: status, schema: { type: data.enums.account_status }, required: true, description: "账号创建后的状态" }
+          - { name: status, schema: { type: data.enums.account.enums.account_status }, required: true, description: "账号创建后的状态" }
           - { name: created_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "创建时间" }
       emitted_by:
-        - cap.services.account.create
+        - cap.services.account.services.create
   - id: activated
     summary: "账号激活或解封"
     version: 1
@@ -35,7 +35,7 @@ topics:
           - { name: id, schema: { type: _types.basics.id }, required: true, description: "唯一标识" }
           - { name: activated_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "账号激活时间" }
       emitted_by:
-        - cap.services.account.activate
+        - cap.services.account.services.activate
   - id: suspended
     summary: "账号封禁"
     version: 1
@@ -48,7 +48,7 @@ topics:
           - { name: reason, schema: { type: _types.basics.string }, required: true, description: "失败或停用原因" }
           - { name: suspended_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "账号停用时间" }
       emitted_by:
-        - cap.services.account.suspend
+        - cap.services.account.services.suspend
   - id: reactivated
     summary: "账号解封"
     version: 1
@@ -60,7 +60,7 @@ topics:
           - { name: id, schema: { type: _types.basics.id }, required: true, description: "唯一标识" }
           - { name: reactivated_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "账号重新激活时间" }
       emitted_by:
-        - cap.services.account.activate
+        - cap.services.account.services.activate
   - id: deleted
     summary: "账号软删"
     version: 1
@@ -72,7 +72,7 @@ topics:
           - { name: id, schema: { type: _types.basics.id }, required: true, description: "唯一标识" }
           - { name: deleted_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "软删时间" }
       emitted_by:
-        - cap.services.account.delete
+        - cap.services.account.services.delete
   - id: login_succeeded
     summary: "登录成功"
     version: 1
@@ -94,7 +94,7 @@ topics:
             description: "登录上下文扩展属性；键值均为字符串"
           - { name: login_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "登录时间" }
       emitted_by:
-        - cap.services.auth.record_login_success
+        - cap.services.auth.services.record_login_success
   - id: login_failed
     summary: "登录失败"
     version: 1
@@ -104,11 +104,11 @@ topics:
         kind: _types.schemas.object
         properties:
           - { name: account_id, schema: { type: _types.basics.id }, nullable: true, description: "账号 ID；未知账号为 null" }
-          - { name: reason, schema: { type: data.enums.login_failed_reason }, required: true, description: "失败或停用原因" }
+          - { name: reason, schema: { type: data.enums.account.enums.login_failed_reason }, required: true, description: "失败或停用原因" }
           - { name: failed_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "登录失败时间" }
       emitted_by:
-        - cap.services.auth.login
-        - cap.services.auth.record_login_failure
+        - cap.services.auth.services.login
+        - cap.services.auth.services.record_login_failure
 
 dispatches:
   - id: notify_deleted
@@ -118,8 +118,8 @@ dispatches:
       properties:
         - { name: account_id, schema: { type: _types.basics.id }, required: true, description: "账号 ID" }
         - { name: deleted_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "软删时间" }
-    service: cap.services.account.notify_deleted
-    emitted_by: [ cap.services.account.delete ]
+    service: cap.services.account.services.notify_deleted
+    emitted_by: [ cap.services.account.services.delete ]
     timeout: 1h
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
     concurrency: { key: account_notify_deleted, ttl: 5m }

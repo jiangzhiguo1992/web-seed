@@ -12,7 +12,7 @@ do_not:
 crons:
   - id: cleanup_stale_uploads
     summary: "软删超过 24 小时仍停留在 uploading / failure 的附件"
-    service: cap.services.attachment.cleanup_stale_uploads
+    service: cap.services.attachment.services.cleanup_stale_uploads
     schedule: "*/30 * * * *"
     overlap: forbid
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
