@@ -17,21 +17,21 @@ table:
     - data.entities.account
   references: [ ]
   referenced_by:
-    - data.tables.token.col.account_id
-    - data.tables.auth_pwd.col.account_id
-    - data.tables.auth_phone.col.account_id
-    - data.tables.auth_email.col.account_id
-    - data.tables.verification_body.col.account_id
-    - data.tables.verification_action.col.account_id
+    - data.tables.token.columns.account_id
+    - data.tables.auth_pwd.columns.account_id
+    - data.tables.auth_phone.columns.account_id
+    - data.tables.auth_email.columns.account_id
+    - data.tables.verification_body.columns.account_id
+    - data.tables.verification_action.columns.account_id
   queries:
-    - data.queries.account.create_account
-    - data.queries.account.exists_account_number
-    - data.queries.account.get_account
-    - data.queries.account.list_accounts
-    - data.queries.account.set_account_status
-    - data.queries.account.soft_delete_account
-    - data.queries.account.update_account
-    - data.queries.auth.resolve_verification_target
+    - data.queries.account.queries.create_account
+    - data.queries.account.queries.exists_account_number
+    - data.queries.account.queries.get_account
+    - data.queries.account.queries.list_accounts
+    - data.queries.account.queries.set_account_status
+    - data.queries.account.queries.soft_delete_account
+    - data.queries.account.queries.update_account
+    - data.queries.auth.queries.resolve_verification_target
 
 columns:
   - id: number
@@ -49,18 +49,18 @@ columns:
     type: _types.basics.id
     nullable: true
     redundancy:
-      - { column: data.tables.account.col.user_id, source: true }
-      - { column: data.tables.token.col.user_id, source: false }
+      - { column: data.tables.account.columns.user_id, source: true }
+      - { column: data.tables.token.columns.user_id, source: false }
     comment: "关联用户 ID；不做数据库外键"
 
 constraints:
   - id: ck_account_deleted_consistent
     expr: "(status = 3) = (deleted_at IS NOT NULL)"
-    on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+    on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     used_by:
-      - data.queries.account.create_account
-      - data.queries.account.set_account_status
-      - data.queries.account.soft_delete_account
+      - data.queries.account.queries.create_account
+      - data.queries.account.queries.set_account_status
+      - data.queries.account.queries.soft_delete_account
 
 indexes:
   - id: uq_account_number
@@ -68,11 +68,11 @@ indexes:
     unique: true
     comment: "账号编号全局唯一；软删后不释放"
     used_by:
-      - data.queries.account.create_account
-      - data.queries.account.exists_account_number
+      - data.queries.account.queries.create_account
+      - data.queries.account.queries.exists_account_number
 
   - id: idx_account_created_at_id
     columns: [ deleted_at, created_at, id ]
     comment: "列表游标分页"
     used_by:
-      - data.queries.account.list_accounts
+      - data.queries.account.queries.list_accounts

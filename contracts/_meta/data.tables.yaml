@@ -74,7 +74,7 @@ fields:
         type: _types.structures.set<_types.basics.string>
         required: true
         unique: true
-        pattern: '^data\.tables\.[a-z][a-z0-9_]*\.col\.[a-z][a-z0-9_]*$'
+        pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$'
         generated: true
         write: forbidden
         description: "本表列引用的目标列；由 gen-graph 写入"
@@ -82,7 +82,7 @@ fields:
         type: _types.structures.set<_types.basics.string>
         required: true
         unique: true
-        pattern: '^data\.tables\.[a-z][a-z0-9_]*\.col\.[a-z][a-z0-9_]*$'
+        pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$'
         generated: true
         write: forbidden
         description: "引用本表列的来源列；由 gen-graph 写入"
@@ -91,7 +91,7 @@ fields:
         required: true
         unique: true
         min_items: 1
-        pattern: '^data\.queries\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$'
+        pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$'
         generated: true
         write: forbidden
         description: "引用本表的查询；至少一个，由 gen-graph 写入"
@@ -102,7 +102,7 @@ fields:
     description: "物理列"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "列名" }
-      - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.basics\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.tables\.[a-z][a-z0-9_]*\.col\.[a-z][a-z0-9_]*)$', description: "值类型引用 _types.basics.<name> 或列引用 data.tables.<t>.col.<c>" }
+      - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.basics\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*)$', description: "值类型引用 _types.basics.<name> 或列引用 data.tables.<t>.col.<c>" }
       - { name: nullable, type: _types.basics.boolean, required: true, default: false, description: "是否可空" }
       - { name: primary_key, type: _types.basics.boolean, required: false, description: "基类主键标记" }
       - { name: default, type: _types.basics.any, required: false, description: "字面量默认值" }
@@ -115,14 +115,14 @@ fields:
         min_items: 2
         description: "同组冗余列"
         item_fields:
-          - { name: column, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.col\.[a-z][a-z0-9_]*$', description: "同组列引用" }
+          - { name: column, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "同组列引用" }
           - { name: source, type: _types.basics.boolean, required: true, description: "权威列" }
       - name: references
         type: _types.structures.object
         required: false
         description: "逻辑外键：本列指向目标表唯一列；不建数据库外键"
         fields:
-          - { name: column, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.col\.[a-z][a-z0-9_]*$', description: "目标列" }
+          - { name: column, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "目标列" }
           - { name: on_delete, type: _types.basics.string, required: true, enum: [ cascade, restrict, set_null, no_action ], description: "硬删动作" }
       - { name: comment, type: _types.basics.string, required: false, max_len: 1024, description: "列 COMMENT" }
 
@@ -133,8 +133,8 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^ck_[a-z][a-z0-9_]*$', description: "约束名" }
       - { name: expr, type: _types.basics.string, soft: true, required: true, description: "CHECK 表达式" }
-      - { name: on_violation, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "违反约束时映射的错误码" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "依赖该约束的写查询 ID；至少一个，由 gen-graph 写入" }
+      - { name: on_violation, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "违反约束时映射的错误码" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "依赖该约束的写查询 ID；至少一个，由 gen-graph 写入" }
 
   - name: indexes
     type: _types.structures.list<_types.structures.object>
@@ -147,7 +147,7 @@ fields:
       - { name: unique, type: _types.basics.boolean, required: false, description: "是否唯一" }
       - { name: live_only, type: _types.basics.boolean, required: false, default: false, description: "只约束未软删行" }
       - { name: comment, type: _types.basics.string, required: true, description: "索引用途" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "使用该索引的 query 项 ID；至少一个，由 gen-graph 写入" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "使用该索引的 query 项 ID；至少一个，由 gen-graph 写入" }
 
 rules:
   - { id: table-key-order, text: "表契约字段顺序必须与 _meta/data.tables.yaml 的 fields 顺序一致；嵌套对象同序", implemented_by: [ table-key-order ] }

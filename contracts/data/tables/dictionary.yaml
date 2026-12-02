@@ -18,28 +18,28 @@ table:
   entities:
     - data.entities.dictionary
   references:
-    - data.tables.dictionary.col.id
+    - data.tables.dictionary.columns.id
   referenced_by:
-    - data.tables.dictionary.col.parent_id
+    - data.tables.dictionary.columns.parent_id
   queries:
-    - data.queries.dictionary.bulk_create_dictionaries
-    - data.queries.dictionary.create_dictionary
-    - data.queries.dictionary.exists_dictionary_children
-    - data.queries.dictionary.exists_dictionary_code
-    - data.queries.dictionary.get_dictionary
-    - data.queries.dictionary.get_dictionary_by_id
-    - data.queries.dictionary.list_dictionary_children
-    - data.queries.dictionary.list_root_dictionaries
-    - data.queries.dictionary.move_dictionary
-    - data.queries.dictionary.set_dictionary_status
-    - data.queries.dictionary.soft_delete_dictionary
-    - data.queries.dictionary.update_dictionary
+    - data.queries.dictionary.queries.bulk_create_dictionaries
+    - data.queries.dictionary.queries.create_dictionary
+    - data.queries.dictionary.queries.exists_dictionary_children
+    - data.queries.dictionary.queries.exists_dictionary_code
+    - data.queries.dictionary.queries.get_dictionary
+    - data.queries.dictionary.queries.get_dictionary_by_id
+    - data.queries.dictionary.queries.list_dictionary_children
+    - data.queries.dictionary.queries.list_root_dictionaries
+    - data.queries.dictionary.queries.move_dictionary
+    - data.queries.dictionary.queries.set_dictionary_status
+    - data.queries.dictionary.queries.soft_delete_dictionary
+    - data.queries.dictionary.queries.update_dictionary
 
 columns:
   - id: parent_id
     type: _types.basics.id
     nullable: true
-    references: { column: data.tables.dictionary.col.id, on_delete: restrict }
+    references: { column: data.tables.dictionary.columns.id, on_delete: restrict }
     comment: "父节点；顶级为 NULL"
 
   - id: code
@@ -91,15 +91,15 @@ indexes:
     unique: true
     comment: "字典编码全局唯一；停用或软删后不释放"
     used_by:
-      - data.queries.dictionary.bulk_create_dictionaries
-      - data.queries.dictionary.create_dictionary
-      - data.queries.dictionary.exists_dictionary_code
-      - data.queries.dictionary.get_dictionary
+      - data.queries.dictionary.queries.bulk_create_dictionaries
+      - data.queries.dictionary.queries.create_dictionary
+      - data.queries.dictionary.queries.exists_dictionary_code
+      - data.queries.dictionary.queries.get_dictionary
 
   - id: idx_dictionary_parent_sort
     columns: [ deleted_at, parent_id, sort, id ]
     comment: "按父节点列出子节点并保持展示顺序"
     used_by:
-      - data.queries.dictionary.exists_dictionary_children
-      - data.queries.dictionary.list_dictionary_children
-      - data.queries.dictionary.list_root_dictionaries
+      - data.queries.dictionary.queries.exists_dictionary_children
+      - data.queries.dictionary.queries.list_dictionary_children
+      - data.queries.dictionary.queries.list_root_dictionaries

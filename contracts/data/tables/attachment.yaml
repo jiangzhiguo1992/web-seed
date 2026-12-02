@@ -21,17 +21,17 @@ table:
   entities:
     - data.entities.attachment
   references:
-    - data.tables.attachment.col.id
+    - data.tables.attachment.columns.id
   referenced_by:
-    - data.tables.attachment.col.replaces_id
+    - data.tables.attachment.columns.replaces_id
   queries:
-    - data.queries.attachment.create_attachment
-    - data.queries.attachment.get_attachment
-    - data.queries.attachment.list_attachments
-    - data.queries.attachment.set_attachment_status
-    - data.queries.attachment.soft_delete_attachment
-    - data.queries.attachment.soft_delete_stale_failed_uploads
-    - data.queries.attachment.soft_delete_stale_uploads
+    - data.queries.attachment.queries.create_attachment
+    - data.queries.attachment.queries.get_attachment
+    - data.queries.attachment.queries.list_attachments
+    - data.queries.attachment.queries.set_attachment_status
+    - data.queries.attachment.queries.soft_delete_attachment
+    - data.queries.attachment.queries.soft_delete_stale_failed_uploads
+    - data.queries.attachment.queries.soft_delete_stale_uploads
 
 columns:
   - id: owner_table_name
@@ -101,12 +101,12 @@ columns:
     type: _types.basics.integer.32
     nullable: false
     default: 0
-    comment: "访问级别整数码；映射 data.enums.attachment_visibility（0=private,1=public）"
+    comment: "访问级别整数码；映射 data.enums.system.enums.attachment_visibility（0=private,1=public）"
 
   - id: replaces_id
     type: _types.basics.id
     nullable: true
-    references: { column: data.tables.attachment.col.id, on_delete: no_action }
+    references: { column: data.tables.attachment.columns.id, on_delete: no_action }
     comment: "被替换的旧附件 ID；用于更替链；旧行仍软删保留"
 
 constraints: [ ]
@@ -117,17 +117,17 @@ indexes:
     unique: true
     comment: "对象 key 全局唯一；软删后不释放"
     used_by:
-      - data.queries.attachment.create_attachment
+      - data.queries.attachment.queries.create_attachment
 
   - id: idx_attachment_owner
     columns: [ deleted_at, owner_table_name, owner_id, purpose, sort, id ]
     comment: "按所有者与用途列出附件并保持顺序"
     used_by:
-      - data.queries.attachment.list_attachments
+      - data.queries.attachment.queries.list_attachments
 
   - id: idx_attachment_stale_upload
     columns: [ status, created_at ]
     comment: "定位长时间停留在 uploading 或 failure 的附件"
     used_by:
-      - data.queries.attachment.soft_delete_stale_failed_uploads
-      - data.queries.attachment.soft_delete_stale_uploads
+      - data.queries.attachment.queries.soft_delete_stale_failed_uploads
+      - data.queries.attachment.queries.soft_delete_stale_uploads

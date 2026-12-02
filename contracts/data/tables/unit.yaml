@@ -20,19 +20,19 @@ table:
   entities:
     - data.entities.unit
   references:
-    - data.tables.unit.col.id
+    - data.tables.unit.columns.id
   referenced_by:
-    - data.tables.unit.col.parent_id
+    - data.tables.unit.columns.parent_id
   queries:
-    - data.queries.unit.get_unit_by_code
-    - data.queries.unit.list_unit_children
-    - data.queries.unit.list_units
+    - data.queries.unit.queries.get_unit_by_code
+    - data.queries.unit.queries.list_unit_children
+    - data.queries.unit.queries.list_units
 
 columns:
   - id: parent_id
     type: _types.basics.id
     nullable: true
-    references: { column: data.tables.unit.col.id, on_delete: restrict }
+    references: { column: data.tables.unit.columns.id, on_delete: restrict }
     comment: "父单位；顶级为 NULL"
 
   - id: code
@@ -98,16 +98,16 @@ indexes:
     unique: true
     comment: "单位编码全局唯一；停用或软删后不释放"
     used_by:
-      - data.queries.unit.get_unit_by_code
+      - data.queries.unit.queries.get_unit_by_code
 
   - id: idx_unit_dimension_sort
     columns: [ deleted_at, dimension, sort, id ]
     comment: "按量纲列出单位并保持展示顺序"
     used_by:
-      - data.queries.unit.list_units
+      - data.queries.unit.queries.list_units
 
   - id: idx_unit_parent
     columns: [ parent_id ]
     comment: "按父单位列出直接子单位"
     used_by:
-      - data.queries.unit.list_unit_children
+      - data.queries.unit.queries.list_unit_children

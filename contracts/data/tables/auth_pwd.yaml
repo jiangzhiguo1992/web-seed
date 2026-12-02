@@ -16,23 +16,23 @@ table:
   entities:
     - data.entities.auth_pwd
   references:
-    - data.tables.account.col.id
+    - data.tables.account.columns.id
   referenced_by: [ ]
   queries:
-    - data.queries.auth.create_auth_pwd
-    - data.queries.auth.get_auth_pwd_by_id
-    - data.queries.auth.get_auth_pwd_by_username
-    - data.queries.auth.record_auth_pwd_login_failure
-    - data.queries.auth.record_auth_pwd_login_success
-    - data.queries.auth.set_auth_pwd_status
-    - data.queries.auth.soft_delete_auth_pwd_by_account
-    - data.queries.auth.update_auth_pwd_hash
+    - data.queries.auth.queries.create_auth_pwd
+    - data.queries.auth.queries.get_auth_pwd_by_id
+    - data.queries.auth.queries.get_auth_pwd_by_username
+    - data.queries.auth.queries.record_auth_pwd_login_failure
+    - data.queries.auth.queries.record_auth_pwd_login_success
+    - data.queries.auth.queries.set_auth_pwd_status
+    - data.queries.auth.queries.soft_delete_auth_pwd_by_account
+    - data.queries.auth.queries.update_auth_pwd_hash
 
 columns:
   - id: account_id
     type: _types.basics.id
     nullable: true
-    references: { column: data.tables.account.col.id, on_delete: cascade }
+    references: { column: data.tables.account.columns.id, on_delete: cascade }
     comment: "关联账号"
 
   - id: username
@@ -64,23 +64,23 @@ columns:
 constraints:
   - id: ck_auth_pwd_username_lowercase
     expr: "username = lower(username)"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.errors.COMMON_INTERNAL
     used_by:
-      - data.queries.auth.create_auth_pwd
+      - data.queries.auth.queries.create_auth_pwd
 
   - id: ck_auth_pwd_status
     expr: "status IN (1, 2)"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.errors.COMMON_INTERNAL
     used_by:
-      - data.queries.auth.create_auth_pwd
-      - data.queries.auth.set_auth_pwd_status
+      - data.queries.auth.queries.create_auth_pwd
+      - data.queries.auth.queries.set_auth_pwd_status
 
   - id: ck_auth_pwd_account_live
     expr: "(deleted_at IS NULL) = (account_id IS NOT NULL)"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.errors.COMMON_INTERNAL
     used_by:
-      - data.queries.auth.create_auth_pwd
-      - data.queries.auth.soft_delete_auth_pwd_by_account
+      - data.queries.auth.queries.create_auth_pwd
+      - data.queries.auth.queries.soft_delete_auth_pwd_by_account
 
 indexes:
   - id: uq_auth_pwd_username
@@ -88,13 +88,13 @@ indexes:
     unique: true
     comment: "登录名全局唯一；软删后不释放"
     used_by:
-      - data.queries.auth.create_auth_pwd
-      - data.queries.auth.get_auth_pwd_by_username
+      - data.queries.auth.queries.create_auth_pwd
+      - data.queries.auth.queries.get_auth_pwd_by_username
 
   - id: uq_auth_pwd_account
     columns: [ account_id ]
     unique: true
     comment: "账号绑定全局唯一；软删行 account_id 置 NULL 后释放"
     used_by:
-      - data.queries.auth.create_auth_pwd
-      - data.queries.auth.soft_delete_auth_pwd_by_account
+      - data.queries.auth.queries.create_auth_pwd
+      - data.queries.auth.queries.soft_delete_auth_pwd_by_account

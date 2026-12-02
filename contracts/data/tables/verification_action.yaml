@@ -17,10 +17,10 @@ table:
   entities:
     - data.entities.verification_action
   references:
-    - data.tables.account.col.id
+    - data.tables.account.columns.id
   referenced_by: [ ]
   queries:
-    - data.queries.verification.create_verification_action
+    - data.queries.verification.queries.create_verification_action
 
 columns:
   - id: verification_id
@@ -31,13 +31,13 @@ columns:
   - id: account_id
     type: _types.basics.id
     nullable: false
-    references: { column: data.tables.account.col.id, on_delete: no_action }
+    references: { column: data.tables.account.columns.id, on_delete: no_action }
     comment: "账号 ID 快照；账号硬删后保留；验证体清理后仍可按账号追溯；不作为冗余副本声明"
 
   - id: result
     type: _types.basics.integer.32
     nullable: false
-    comment: "结果整数码；映射 data.enums.verification_result"
+    comment: "结果整数码；映射 data.enums.account.enums.verification_result"
 
   - id: request_ip
     type: _types.basics.string
@@ -71,26 +71,26 @@ columns:
 constraints:
   - id: ck_verification_action_result
     expr: "result IN (1, 2, 3, 4, 5)"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.errors.COMMON_INTERNAL
     used_by:
-      - data.queries.verification.create_verification_action
+      - data.queries.verification.queries.create_verification_action
 
   - id: ck_verification_action_input
     expr: "input_hash IS NOT NULL"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.errors.COMMON_INTERNAL
     used_by:
-      - data.queries.verification.create_verification_action
+      - data.queries.verification.queries.create_verification_action
 
   - id: ck_verification_action_status
     expr: "status = 0"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.errors.COMMON_INTERNAL
     used_by:
-      - data.queries.verification.create_verification_action
+      - data.queries.verification.queries.create_verification_action
 
   - id: ck_verification_action_no_soft_delete
     expr: "deleted_at IS NULL"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.errors.COMMON_INTERNAL
     used_by:
-      - data.queries.verification.create_verification_action
+      - data.queries.verification.queries.create_verification_action
 
 indexes: [ ]
