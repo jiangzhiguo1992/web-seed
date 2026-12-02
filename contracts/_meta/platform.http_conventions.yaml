@@ -26,7 +26,7 @@ fields:
   - name: stability
     type: _types.basics.string
     required: true
-    enum: [ stable, draft, deprecated ]
+    enum: [ draft, stable, deprecated ]
     default: draft
     description: "稳定度"
   - name: do_not
