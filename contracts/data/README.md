@@ -36,7 +36,7 @@ feature ──> capabilities ──> data
 
 文件粒度：一表一文件、一实体一文件、一查询 scope 一文件、一模块一文件（枚举）。具体实例清单不在这里列举，以 [`contracts/index.yaml`](../index.yaml) 为准；新增/删除实例不需要改本文件。
 
-文件 ID 由路径派生：`data.tables.<file>` / `data.entities.<file>` / `data.queries.<scope>` / `data.enums.<module>`；两个单例固定为 `data.storage` / `data.types`。`storage.yaml` 与 `types.yaml` 的文件名与 ID 不随实例增长；`enums/` 按 `owner_module` 一文件一契约，文件内可承载多个枚举项，枚举项 ID 全局唯一。
+文件 ID 由路径派生：`data.tables.<file>` / `data.entities.<file>` / `data.queries.<scope>` / `data.enums.<module>`；两个单例固定为 `data.storage` / `_types.custom`。`storage.yaml` 与 `types/custom.yaml` 的文件名与 ID 不随实例增长；`enums/` 按 `owner_module` 一文件一契约，文件内可承载多个枚举项，枚举项 ID 全局唯一。
 
 `tables/_base.yaml` 与 `entities/_base.yaml` 是两个固定基类单例，只声明基类列/字段和类型级 `do_not`；它们不是物理表/实体，具体文件通过 `table.extends` / `model.extends` 继承，基类列/字段不得重声明；唯一例外以 `contracts/_meta/data.entities.yaml` 为准。
 
@@ -85,7 +85,7 @@ tables / entities / queries ──type──> types
 | storage → table | storage | `table` / `cache_of` / `archive_of` |
 | table / entity / query → type | data | `type` |
 
-`indexes[].used_by` 与其余反向索引字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables[].description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `queries[].used_by` / `enums[].used_by` / `constraints[].used_by` / `validation[].used_by` 等）由 `make gen-graph` 写回，禁止手改；它们只记直接关系，不展开传递闭包。完整清单见 [`contracts/_meta/README.md`](../_meta/README.md)。
+`indexes[].used_by` 与其余反向索引字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `queries[].used_by` / `enums[].used_by` / `constraints[].used_by` / `validation[].used_by` 等）由 `make gen-graph` 写回，禁止手改；它们只记直接关系，不展开传递闭包。完整清单见 [`contracts/_meta/README.md`](../_meta/README.md)。
 
 ---
 
@@ -113,7 +113,7 @@ tables / entities / queries ──type──> types
 | 表存 integer code，不存 enum | 改枚举不触发迁移 | entity 漏映射就是裸整数；旧 code 不得复用 |
 | entity 是读模型 | 避免两份写模型漂移 | 写形状由 query + capability 约束 |
 | query 只写形状，不写 SQL | SQL 不可机验，写进契约就是第二真相 | SQL 质量靠 `EXPLAIN` 与 review |
-| storage 独立单例 | 换引擎只改一处 | 新增表要登记 `tables/` + `storage.tables.<engine>` 两处 |
+| storage 独立单例 | 换引擎只改一处 | 新增表要登记 `tables/` + `storage.tables.<engine>.<id>` 两处 |
 
 ---
 
@@ -128,7 +128,7 @@ tables / entities / queries ──type──> types
 - 表达力不足时先扩展本层字段或规则，不新增平行契约类型。
 - 模块名用单数（`account`）；集合响应字段与动作名按语义保留复数（`accounts` / `listAccounts`）。`[评审]`
 - 时间列统一用 `_types.basics.timestamp.*`（具体 variant 按 `contracts/_meta/_types.yaml`；应用层只处理 UTC）；不使用 `datetime` 族。`[评审]`
-- 实体 ID 与外键 ID 统一用 `_types.basics.id`；分页偏移、计数、状态码等非 ID 整数用 `_types.basics.integer.32`。`[评审]`
+- 实体 ID 与外键 ID 统一用 `_types.custom.id`；分页偏移、计数、状态码等非 ID 整数用 `_types.basics.integer.32`。`[评审]`
 
 ---
 

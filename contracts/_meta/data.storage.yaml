@@ -62,18 +62,17 @@ fields:
     description: "明确不支持的拓扑"
 
   - name: tables
-    type: _types.structures.map<_types.structures.list<_types.structures.object>>
+    type: _types.structures.map<_types.structures.map<_types.structures.object>>
     required: true
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-    description: "engine -> 表条目；key 是权威引擎，value 是条目列表"
+    description: "engine -> 表 ID -> 条目；表 ID 是寻址键，条目内 table 指向 data.tables 物理表"
     item_fields:
-      - { name: id, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "归档条目 ID；普通条目不写" }
-      - { name: table, type: _types.basics.string, required: true, description: "权威表 ID；归档条目中是归档物理表名" }
-      - { name: description, type: _types.basics.string, required: true, description: "条目说明；普通条目等于表 summary（由生成器写回），归档条目说明归档用途" }
+      - { name: table, type: _types.basics.string, required: true, description: "条目内指向的 data.tables 物理表或归档表名" }
+      - { name: description, type: _types.basics.string, required: true, description: "条目说明" }
       - { name: retention, type: _types.basics.boolean, required: false, description: "是否开启保留" }
       - { name: unit, type: _types.basics.string, required: false, enum: [ minutes, hours, days ], description: "保留时长单位" }
       - { name: ttl, type: _types.basics.integer.32, required: false, min: 1, description: "过期时长" }
-      - { name: archive_of, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "归档源表 ID" }
+      - { name: archive_of, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "归档源表" }
       - { name: promotable, type: _types.basics.boolean, required: false, description: "归档能否回迁" }
       - { name: on_conflict, type: _types.basics.string, required: false, enum: [ skip, overwrite, error ], description: "回迁冲突策略" }
       - { name: age_by, type: _types.basics.string, required: false, enum: [ created_at, updated_at ], description: "数据年龄列" }
@@ -81,13 +80,11 @@ fields:
       - { name: after, type: _types.basics.integer.32, required: false, min: 1, description: "归档阈值" }
 
   - name: caches
-    type: _types.structures.map<_types.structures.list<_types.structures.object>>
+    type: _types.structures.map<_types.structures.map<_types.structures.object>>
     required: false
-    key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-    description: "cache engine -> 缓存条目；key 是缓存引擎，value 是条目列表"
+    key_patterns: [ '^[a-z][a-z0-9_:-]*$' ]
+    description: "cache engine -> 缓存 key -> 条目；key 是寻址键与前缀，条目内 cache_of 指向 data.tables 权威表"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "缓存条目 ID" }
-      - { name: prefix, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_:-]*$', description: "Redis key 前缀；同一引擎内唯一" }
       - { name: key, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "缓存键列 ID" }
       - { name: cache_of, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "权威表 ID" }
       - { name: retention, type: _types.basics.boolean, required: true, description: "缓存保留开关" }
@@ -95,10 +92,10 @@ fields:
       - { name: cache_ttl, type: _types.basics.integer.32, required: false, min: 1, description: "缓存保留时长" }
 
 rules:
-  - { id: storage-registry, text: "storage.tables 每个引擎条目是 map<list<object>>：table 必填、同引擎内不重复、覆盖每张物理表且只引用已存在的表；每张表只能出现在一个权威引擎下；基类不是物理表；caches 条目是 map<list<object>>，cache_of 必须引用已登记的权威表", implemented_by: [ storage-registry ] }
+  - { id: storage-registry, text: "storage.tables 是 engine -> table ID -> object：table 必填、同引擎内不重复、覆盖每张物理表且只引用已存在的表；每张表只能出现在一个权威引擎下；基类不是物理表；caches 是 engine -> cache key -> object，cache_of 必须引用已登记的权威表", implemented_by: [ storage-registry ] }
   - { id: storage-entry-fields, text: "普通条目只允许 table/description/retention/unit/ttl", implemented_by: [ storage-entry-fields ] }
-  - { id: storage-cache-fields, text: "caches 条目只允许 id/cache_of/key/prefix/retention/unit/cache_ttl", implemented_by: [ storage-cache-fields ] }
-  - { id: storage-archive-fields, text: "归档条目只允许 id/archive_of/description/promotable/on_conflict/table/retention/unit/ttl/age_by/after_unit/after", implemented_by: [ storage-archive-fields ] }
+  - { id: storage-cache-fields, text: "caches 条目只允许 cache_of/key/retention/unit/cache_ttl", implemented_by: [ storage-cache-fields ] }
+  - { id: storage-archive-fields, text: "归档条目只允许 archive_of/description/promotable/on_conflict/table/retention/unit/ttl/age_by/after_unit/after", implemented_by: [ storage-archive-fields ] }
   - { id: storage-cache-prefix, text: "caches[].prefix 在同一引擎内唯一，且必须以 project.name + \":\" 开头", implemented_by: [ storage-cache-prefix ] }
   - { id: storage-entry-description, text: "tables 每条必须有 description；普通条目 description 必须等于对应 data.tables 的 summary（由 gen-graph 写入），归档条目必须写 archive_of，description 说明归档用途；archive_of 只允许出现在归档条目", implemented_by: [ storage-entry-description ] }
   - { id: storage-cache-key, text: "caches 的 key 是非空去重列名列表（account_id / col.account_id / 完整列引用），表由 cache_of 确定，每列必须属于该表（含继承列）；同一引擎内 (cache_of,key) 唯一，key 顺序参与比较；跨引擎同 (cache_of,key) 视为同一逻辑缓存", implemented_by: [ storage-cache-key ] }
