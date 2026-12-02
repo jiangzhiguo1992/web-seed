@@ -37,7 +37,7 @@ table:
 
 columns:
   - id: parent_id
-    type: _types.custom.id
+    type: _types.customs.id
     nullable: true
     references: { column: data.tables.dictionary.columns.id, on_delete: restrict }
     comment: "父节点；顶级为 NULL"

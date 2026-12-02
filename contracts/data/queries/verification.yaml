@@ -16,11 +16,11 @@ queries:
       - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.verification_body.columns.id }
-      - { id: account_id, type: _types.custom.id, column: data.tables.verification_body.columns.account_id }
+      - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
+      - { id: account_id, type: _types.customs.id, column: data.tables.verification_body.columns.account_id }
       - { id: auth_type, type: data.enums.account.enums.auth_type, column: data.tables.verification_body.columns.auth_type }
       - { id: purpose, type: data.enums.account.enums.verification_purpose, column: data.tables.verification_body.columns.purpose }
-      - { id: auth_id, type: _types.custom.id, column: data.tables.verification_body.columns.auth_id }
+      - { id: auth_id, type: _types.customs.id, column: data.tables.verification_body.columns.auth_id }
       - { id: code_hash, type: _types.basics.string, column: data.tables.verification_body.columns.code_hash }
       - { id: content, type: _types.basics.string, column: data.tables.verification_body.columns.content, nullable: true }
       - { id: expire_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.expire_at }
@@ -45,7 +45,7 @@ queries:
       - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.verification_body.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
       - { id: sent_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.sent_at }
       - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
@@ -66,9 +66,9 @@ queries:
       - { table: data.storage.tables.postgres.verification_body }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id, column: data.tables.verification_body.columns.account_id }
+      - { id: account_id, type: _types.customs.id, column: data.tables.verification_body.columns.account_id }
       - { id: auth_type, type: data.enums.account.enums.auth_type, column: data.tables.verification_body.columns.auth_type }
-      - { id: auth_id, type: _types.custom.id, column: data.tables.verification_body.columns.auth_id }
+      - { id: auth_id, type: _types.customs.id, column: data.tables.verification_body.columns.auth_id }
       - { id: purpose, type: data.enums.account.enums.verification_purpose, column: data.tables.verification_body.columns.purpose }
     returns:
       - { id: row, kind: entity, type: data.entities.verification_body }
@@ -85,7 +85,7 @@ queries:
       - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.verification_body.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
       - { id: consumed_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.consumed_at }
       - { id: updated_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.updated_at }
       - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
@@ -109,7 +109,7 @@ queries:
       - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.verification_body.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
       - { id: attempt_count, type: _types.basics.integer.32, column: data.tables.verification_body.columns.attempt_count }
       - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
@@ -129,7 +129,7 @@ queries:
       - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.verification_body.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.verification_body.columns.id }
       - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -189,7 +189,7 @@ queries:
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_type, type: data.enums.account.enums.auth_type, column: data.tables.verification_body.columns.auth_type }
-      - { id: auth_id, type: _types.custom.id, column: data.tables.verification_body.columns.auth_id }
+      - { id: auth_id, type: _types.customs.id, column: data.tables.verification_body.columns.auth_id }
       - { id: purpose, type: data.enums.account.enums.verification_purpose, column: data.tables.verification_body.columns.purpose, nullable: true }
       - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
@@ -210,7 +210,7 @@ queries:
       - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id, column: data.tables.verification_body.columns.account_id }
+      - { id: account_id, type: _types.customs.id, column: data.tables.verification_body.columns.account_id }
       - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -229,9 +229,9 @@ queries:
       - { table: data.storage.tables.postgres.verification_action, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.verification_action.columns.id }
-      - { id: verification_id, type: _types.custom.id, column: data.tables.verification_action.columns.verification_id }
-      - { id: account_id, type: _types.custom.id, column: data.tables.verification_action.columns.account_id }
+      - { id: id, type: _types.customs.id, column: data.tables.verification_action.columns.id }
+      - { id: verification_id, type: _types.customs.id, column: data.tables.verification_action.columns.verification_id }
+      - { id: account_id, type: _types.customs.id, column: data.tables.verification_action.columns.account_id }
       - { id: result, type: data.enums.account.enums.verification_result, column: data.tables.verification_action.columns.result }
       - { id: request_ip, type: _types.basics.string, column: data.tables.verification_action.columns.request_ip, nullable: true }
       - { id: device_id, type: _types.basics.string, column: data.tables.verification_action.columns.device_id, nullable: true }

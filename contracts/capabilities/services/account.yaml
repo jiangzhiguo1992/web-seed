@@ -14,23 +14,23 @@ schemas:
   CreateAccountInput:
     kind: _types.schemas.object
     properties:
-      - { id: number, schema: { type: _types.custom.account_number }, required: true, description: "账号编号" }
-      - { id: nickname, schema: { type: _types.custom.account_nickname }, required: true, description: "账号昵称" }
-      - { id: user_id, schema: { type: _types.custom.id }, nullable: true, description: "关联用户 ID" }
+      - { id: number, schema: { type: _types.customs.account_number }, required: true, description: "账号编号" }
+      - { id: nickname, schema: { type: _types.customs.account_nickname }, required: true, description: "账号昵称" }
+      - { id: user_id, schema: { type: _types.customs.id }, nullable: true, description: "关联用户 ID" }
   UpdateAccountInput:
     kind: _types.schemas.object
     properties:
-      - { id: nickname, schema: { type: _types.custom.account_nickname }, required: true, description: "账号昵称" }
+      - { id: nickname, schema: { type: _types.customs.account_nickname }, required: true, description: "账号昵称" }
   SuspendAccountInput:
     kind: _types.schemas.object
     properties:
-      - { id: reason, schema: { type: _types.custom.account_suspend_reason }, required: true, description: "封禁原因" }
+      - { id: reason, schema: { type: _types.customs.account_suspend_reason }, required: true, description: "封禁原因" }
   AccountPage:
     kind: _types.schemas.object
     properties:
       - { id: items, schema: { kind: _types.schemas.array, items: { type: data.entities.account } }, required: true, description: "分页项列表" }
-      - { id: offset, schema: { type: _types.custom.page_offset }, required: true, description: "当前页偏移" }
-      - { id: limit, schema: { type: _types.custom.page_limit }, required: true, description: "当前页大小" }
+      - { id: offset, schema: { type: _types.customs.page_offset }, required: true, description: "当前页偏移" }
+      - { id: limit, schema: { type: _types.customs.page_limit }, required: true, description: "当前页大小" }
       - { id: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
 
 services:
@@ -40,7 +40,7 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id }
+      - { id: id, type: _types.customs.id }
     returns:
       - { id: account, type: data.entities.account, value: cap.services.account.services.get.steps.get_account.output.account }
       - { id: err, type: error, value: "*" }
@@ -76,8 +76,8 @@ services:
     params:
       - { id: ctx, type: context.Context }
       - { id: status, type: data.enums.account.enums.account_status, nullable: true }
-      - { id: offset, type: _types.custom.page_offset }
-      - { id: limit, type: _types.custom.page_limit }
+      - { id: offset, type: _types.customs.page_offset }
+      - { id: limit, type: _types.customs.page_limit }
     returns:
       - { id: page, type: cap.services.account.schemas.AccountPage, value: cap.services.account.services.list.steps.paginate.output.page }
       - { id: err, type: error, value: "*" }
@@ -124,7 +124,7 @@ services:
         summary: "生成新账号 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.custom.id, description: "新账号 ID" }
+          - { id: id, type: _types.customs.id, description: "新账号 ID" }
         errors: [ ]
         rules: [ ]
         goto: status_pending
@@ -206,7 +206,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id }
+      - { id: id, type: _types.customs.id }
       - { id: input, type: cap.services.account.schemas.UpdateAccountInput }
     returns:
       - { id: account, type: data.entities.account, value: cap.services.account.services.update.steps.update_account.output.account }
@@ -257,7 +257,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id }
+      - { id: id, type: _types.customs.id }
     returns:
       - { id: err, type: error, value: "*" }
     steps:
@@ -355,7 +355,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id }
+      - { id: id, type: _types.customs.id }
     returns:
       - { id: account, type: data.entities.account, value: cap.services.account.services.activate.steps.set_account_status.output.account }
       - { id: err, type: error, value: "*" }
@@ -453,7 +453,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id }
+      - { id: id, type: _types.customs.id }
       - { id: input, type: cap.services.account.schemas.SuspendAccountInput }
     returns:
       - { id: account, type: data.entities.account, value: cap.services.account.services.suspend.steps.set_account_status.output.account }
@@ -532,7 +532,7 @@ services:
     tx_mode: none
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id }
+      - { id: account_id, type: _types.customs.id }
       - { id: deleted_at, type: _types.basics.timestamp.long }
     returns:
       - { id: err, type: error, value: "*" }

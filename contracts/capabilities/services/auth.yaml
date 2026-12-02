@@ -16,17 +16,17 @@ schemas:
     kind: _types.schemas.object
     properties:
       - { id: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "认证类型" }
-      - { id: identifier, schema: { type: _types.custom.auth_identifier }, required: true, description: "登录标识" }
+      - { id: identifier, schema: { type: _types.customs.auth_identifier }, required: true, description: "登录标识" }
       - { id: password, schema: { type: _types.basics.string }, nullable: true, write_only: true, description: "密码；仅请求写入，不回显" }
-      - { id: code, schema: { type: _types.custom.phone_code }, nullable: true, description: "手机号区号，例如 +86" }
-      - { id: device_id, schema: { type: _types.custom.device_id }, nullable: true, description: "设备标识" }
+      - { id: code, schema: { type: _types.customs.phone_code }, nullable: true, description: "手机号区号，例如 +86" }
+      - { id: device_id, schema: { type: _types.customs.device_id }, nullable: true, description: "设备标识" }
     validation:
       - { rule: "input.auth_type != \"pwd\" || input.password != null", message: "密码认证必须提供密码" }
   BindPasswordInput:
     kind: _types.schemas.object
     properties:
       - { id: action, schema: { type: data.enums.account.enums.auth_password_action }, required: true, description: "认证绑定动作" }
-      - { id: username, schema: { type: _types.custom.auth_username }, nullable: true, description: "用户名" }
+      - { id: username, schema: { type: _types.customs.auth_username }, nullable: true, description: "用户名" }
       - { id: password, schema: { type: _types.basics.string }, nullable: true, write_only: true, description: "密码；仅请求写入，不回显" }
     validation:
       - { rule: "input.action != \"create\" && input.action != \"update\" || input.password != null", message: "创建或修改密码必须提供密码" }
@@ -34,24 +34,24 @@ schemas:
     kind: _types.schemas.object
     properties:
       - { id: action, schema: { type: data.enums.account.enums.auth_bind_action }, required: true, description: "认证绑定动作" }
-      - { id: code, schema: { type: _types.custom.phone_code }, nullable: true, description: "手机号区号，例如 +86" }
-      - { id: number, schema: { type: _types.custom.phone_number }, nullable: true, description: "手机号；只允许数字" }
+      - { id: code, schema: { type: _types.customs.phone_code }, nullable: true, description: "手机号区号，例如 +86" }
+      - { id: number, schema: { type: _types.customs.phone_number }, nullable: true, description: "手机号；只允许数字" }
     validation:
       - { rule: "input.action != \"create\" || input.number != null", message: "创建手机绑定必须提供手机号" }
   BindEmailInput:
     kind: _types.schemas.object
     properties:
       - { id: action, schema: { type: data.enums.account.enums.auth_bind_action }, required: true, description: "认证绑定动作" }
-      - { id: username, schema: { type: _types.custom.email_username }, nullable: true, description: "用户名" }
-      - { id: domain, schema: { type: _types.custom.email_domain }, nullable: true, description: "邮箱域名" }
+      - { id: username, schema: { type: _types.customs.email_username }, nullable: true, description: "用户名" }
+      - { id: domain, schema: { type: _types.customs.email_domain }, nullable: true, description: "邮箱域名" }
     validation:
       - { rule: "input.action != \"create\" || input.username != null && input.domain != null", message: "创建邮箱绑定必须提供用户名和域名" }
   AuthBinding:
     kind: _types.schemas.object
     properties:
       - { id: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "认证类型" }
-      - { id: auth_id, schema: { type: _types.custom.id }, required: true, description: "认证绑定 ID" }
-      - { id: account_id, schema: { type: _types.custom.id }, required: true, description: "账号 ID" }
+      - { id: auth_id, schema: { type: _types.customs.id }, required: true, description: "认证绑定 ID" }
+      - { id: account_id, schema: { type: _types.customs.id }, required: true, description: "账号 ID" }
       - { id: status, schema: { type: data.enums.account.enums.auth_status }, required: true, description: "认证绑定状态" }
       - { id: masked_target, schema: { type: _types.basics.string }, description: "脱敏后的接收目标" }
   AuthResult:
@@ -65,7 +65,7 @@ schemas:
     kind: _types.schemas.object
     properties:
       - { id: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "本次登录使用的认证类型" }
-      - { id: device_id, schema: { type: _types.custom.device_id }, nullable: true, description: "登录设备标识" }
+      - { id: device_id, schema: { type: _types.customs.device_id }, nullable: true, description: "登录设备标识" }
 
 services:
   - id: login
@@ -158,8 +158,8 @@ services:
           - { id: phone_row, value: cap.services.auth.services.login.steps.get_auth_phone_by_number.output.row, description: "手机绑定行" }
           - { id: email_row, value: cap.services.auth.services.login.steps.get_auth_email_by_username_domain.output.row, description: "邮箱绑定行" }
         output:
-          - { id: account_id, type: _types.custom.id, description: "命中的账号 ID" }
-          - { id: auth_pwd_id, type: _types.custom.id, description: "密码绑定 ID；手机/邮箱认证时为 null", nullable: true }
+          - { id: account_id, type: _types.customs.id, description: "命中的账号 ID" }
+          - { id: auth_pwd_id, type: _types.customs.id, description: "密码绑定 ID；手机/邮箱认证时为 null", nullable: true }
           - { id: failed_login_count, type: _types.basics.integer.32, description: "密码绑定当前的连续失败次数；非密码认证时为 0" }
           - { id: auth_status, type: data.enums.account.enums.auth_status, description: "命中的认证绑定状态" }
           - { id: password_hash, type: _types.basics.string, description: "密码哈希；非密码认证时为 null", nullable: true }
@@ -245,7 +245,7 @@ services:
         input:
           - { id: id, value: cap.services.auth.services.login.steps.load.output.auth_pwd_id, description: "密码绑定 ID；可能为 null" }
         output:
-          - { id: id, type: _types.custom.id, description: "非空的密码绑定 ID" }
+          - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
         errors:
           - platform.errors.common.errors.COMMON_INTERNAL
         rules: [ ]
@@ -360,7 +360,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id }
+      - { id: account_id, type: _types.customs.id }
       - { id: input, type: cap.services.auth.schemas.BindPasswordInput }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: cap.services.auth.services.bind_password.steps.to_binding.output.binding }
@@ -396,7 +396,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
           - { id: username, value: params.input.username, description: "用户名；用于定位现有绑定" }
         output:
-          - { id: binding_id, type: _types.custom.id, description: "目标密码绑定 ID" }
+          - { id: binding_id, type: _types.customs.id, description: "目标密码绑定 ID" }
           - { id: auth_type, type: data.enums.account.enums.auth_type, description: "本服务的认证类型常量" }
         errors: [ ]
         rules: [ ]
@@ -605,7 +605,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id }
+      - { id: account_id, type: _types.customs.id }
       - { id: input, type: cap.services.auth.schemas.BindPhoneInput }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: cap.services.auth.services.bind_phone.steps.to_binding.output.binding }
@@ -641,7 +641,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
           - { id: number, value: params.input.number, description: "手机号；用于定位现有绑定" }
         output:
-          - { id: binding_id, type: _types.custom.id, description: "现有手机绑定 ID；create 时为 0" }
+          - { id: binding_id, type: _types.customs.id, description: "现有手机绑定 ID；create 时为 0" }
           - { id: auth_type, type: data.enums.account.enums.auth_type, description: "本服务的认证类型常量" }
         errors: [ ]
         rules: [ ]
@@ -651,7 +651,7 @@ services:
         summary: "生成新的手机绑定 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.custom.id, description: "新手机绑定 ID" }
+          - { id: id, type: _types.customs.id, description: "新手机绑定 ID" }
         errors: [ ]
         rules: [ ]
         goto: branch
@@ -842,7 +842,7 @@ services:
           - { id: existing_id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "现有绑定 ID；create 时为 0" }
           - { id: new_id, value: cap.services.auth.services.bind_phone.steps.new_id.output.id, description: "新绑定 ID" }
         output:
-          - { id: target_id, type: _types.custom.id, description: "最终读取的绑定 ID" }
+          - { id: target_id, type: _types.customs.id, description: "最终读取的绑定 ID" }
         errors: [ ]
         rules: [ ]
         goto: load
@@ -895,7 +895,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id }
+      - { id: account_id, type: _types.customs.id }
       - { id: input, type: cap.services.auth.schemas.BindEmailInput }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: cap.services.auth.services.bind_email.steps.to_binding.output.binding }
@@ -932,7 +932,7 @@ services:
           - { id: username, value: params.input.username, description: "用户名；用于定位现有绑定" }
           - { id: domain, value: params.input.domain, description: "邮箱域名；用于定位现有绑定" }
         output:
-          - { id: binding_id, type: _types.custom.id, description: "现有邮箱绑定 ID；create 时为 0" }
+          - { id: binding_id, type: _types.customs.id, description: "现有邮箱绑定 ID；create 时为 0" }
           - { id: auth_type, type: data.enums.account.enums.auth_type, description: "本服务的认证类型常量" }
         errors: [ ]
         rules: [ ]
@@ -942,7 +942,7 @@ services:
         summary: "生成新的邮箱绑定 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.custom.id, description: "新邮箱绑定 ID" }
+          - { id: id, type: _types.customs.id, description: "新邮箱绑定 ID" }
         errors: [ ]
         rules: [ ]
         goto: branch
@@ -1145,7 +1145,7 @@ services:
           - { id: existing_id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "现有绑定 ID；create 时为 0" }
           - { id: new_id, value: cap.services.auth.services.bind_email.steps.new_id.output.id, description: "新绑定 ID" }
         output:
-          - { id: target_id, type: _types.custom.id, description: "最终读取的绑定 ID" }
+          - { id: target_id, type: _types.customs.id, description: "最终读取的绑定 ID" }
         errors: [ ]
         rules: [ ]
         goto: load
@@ -1198,8 +1198,8 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id }
-      - { id: auth_pwd_id, type: _types.custom.id, nullable: true }
+      - { id: account_id, type: _types.customs.id }
+      - { id: auth_pwd_id, type: _types.customs.id, nullable: true }
       - { id: login_at, type: _types.basics.timestamp.long }
     returns:
       - { id: err, type: error, value: "*" }
@@ -1221,7 +1221,7 @@ services:
         input:
           - { id: id, value: params.auth_pwd_id, description: "密码绑定 ID；可能为 null" }
         output:
-          - { id: id, type: _types.custom.id, description: "非空的密码绑定 ID" }
+          - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
         errors:
           - platform.errors.common.errors.COMMON_INTERNAL
         rules: [ ]
@@ -1255,8 +1255,8 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id }
-      - { id: auth_pwd_id, type: _types.custom.id }
+      - { id: account_id, type: _types.customs.id }
+      - { id: auth_pwd_id, type: _types.customs.id }
       - { id: failed_login_count, type: _types.basics.integer.32 }
       - { id: login_at, type: _types.basics.timestamp.long }
       - { id: reason, type: data.enums.account.enums.login_failed_reason }
@@ -1318,7 +1318,7 @@ services:
     tx_mode: none
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id }
+      - { id: account_id, type: _types.customs.id }
     returns:
       - { id: err, type: error, value: "*" }
     steps:

@@ -83,7 +83,7 @@ actions:
       - capability: cap.services.account.services.activate
         operation: cap.protocols.http.account.paths./admin/{id}/activate.post
         params:
-          id: { from: row.id, type: _types.custom.id, required: true }
+          id: { from: row.id, type: _types.customs.id, required: true }
     permission: platform.security.permissions.permissions.account_write
     available_when: { transitions: [ cap.lifecycles.account.transitions.activate, cap.lifecycles.account.transitions.reactivate ] }
     label: "激活"
@@ -97,7 +97,7 @@ actions:
       - capability: cap.services.account.services.delete
         operation: cap.protocols.http.account.paths./admin/{id}.delete
         params:
-          id: { from: row.id, type: _types.custom.id, required: true }
+          id: { from: row.id, type: _types.customs.id, required: true }
     permission: platform.security.permissions.permissions.account_delete
     available_when: { transition: cap.lifecycles.account.destroy }
     label: "删除"

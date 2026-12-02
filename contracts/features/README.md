@@ -136,7 +136,7 @@ kinds:
   - id: create
     summary: "创建账号"
     input:
-      - { name: number, type: _types.custom.account_number, required: true, description: "账号编号" }
+      - { name: number, type: _types.customs.account_number, required: true, description: "账号编号" }
     output:
       - { name: account, type: data.entities.account, description: "创建后的账号" }
     steps:

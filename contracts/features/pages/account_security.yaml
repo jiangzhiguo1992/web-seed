@@ -18,7 +18,7 @@ sources:
     capability: cap.services.account.services.get
     operation: cap.protocols.http.account.paths./admin/{id}.get
     params:
-      id: { from: route.params.id, type: _types.custom.id, required: true }
+      id: { from: route.params.id, type: _types.customs.id, required: true }
 
 ui:
   widgets:
@@ -97,9 +97,9 @@ actions:
       - capability: cap.services.auth.services.bind_password
         operation: cap.protocols.http.auth.paths./bind/password.post
         params:
-          account_id: { from: route.params.id, type: _types.custom.id, required: true }
-          action: { from: form.action, type: _types.basics.string, required: true }
-          username: { from: form.username, type: _types.basics.string, optional: true }
+          account_id: { from: route.params.id, type: _types.customs.id, required: true }
+          action: { from: form.action, type: data.enums.account.enums.auth_password_action, required: true }
+          username: { from: form.username, type: _types.customs.auth_username, optional: true }
           password: { from: form.password, type: _types.basics.string, optional: true, secret: true }
     rules: [ feature.flows.auth.rules.password_strength ]
     permission: platform.security.permissions.permissions.account_write
@@ -115,10 +115,10 @@ actions:
       - capability: cap.services.auth.services.bind_phone
         operation: cap.protocols.http.auth.paths./bind/phone.post
         params:
-          account_id: { from: route.params.id, type: _types.custom.id, required: true }
-          action: { from: form.action, type: _types.basics.string, required: true }
-          code: { from: form.code, type: _types.basics.string, optional: true }
-          number: { from: form.phone, type: _types.basics.string, optional: true }
+          account_id: { from: route.params.id, type: _types.customs.id, required: true }
+          action: { from: form.action, type: data.enums.account.enums.auth_bind_action, required: true }
+          code: { from: form.code, type: _types.customs.phone_code, optional: true }
+          number: { from: form.phone, type: _types.customs.phone_number, optional: true }
     permission: platform.security.permissions.permissions.account_write
     label: "绑定手机号"
     on_error:
@@ -132,10 +132,10 @@ actions:
       - capability: cap.services.auth.services.bind_email
         operation: cap.protocols.http.auth.paths./bind/email.post
         params:
-          account_id: { from: route.params.id, type: _types.custom.id, required: true }
-          action: { from: form.action, type: _types.basics.string, required: true }
-          username: { from: form.username, type: _types.basics.string, optional: true }
-          domain: { from: form.email, type: _types.basics.string, optional: true }
+          account_id: { from: route.params.id, type: _types.customs.id, required: true }
+          action: { from: form.action, type: data.enums.account.enums.auth_bind_action, required: true }
+          username: { from: form.username, type: _types.customs.email_username, optional: true }
+          domain: { from: form.email, type: _types.customs.email_domain, optional: true }
     permission: platform.security.permissions.permissions.account_write
     label: "绑定邮箱"
     on_error:

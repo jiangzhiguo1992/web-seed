@@ -18,7 +18,7 @@ sources:
     capability: cap.services.account.services.get
     operation: cap.protocols.http.account.paths./admin/{id}.get
     params:
-      id: { from: route.params.id, type: _types.custom.id, required: true }
+      id: { from: route.params.id, type: _types.customs.id, required: true }
 
 ui:
   widgets:
@@ -82,8 +82,8 @@ actions:
       - capability: cap.services.account.services.update
         operation: cap.protocols.http.account.paths./admin/{id}.patch
         params:
-          id: { from: route.params.id, type: _types.custom.id, required: true }
-          nickname: { from: form.nickname, type: _types.basics.string, required: true }
+          id: { from: route.params.id, type: _types.customs.id, required: true }
+          nickname: { from: form.nickname, type: _types.customs.account_nickname, required: true }
     rules: [ feature.flows.account.rules.nickname_length ]
     permission: platform.security.permissions.permissions.account_write
     available_when: { state_not: [ deleted ], rules: [ feature.flows.account.rules.self_only ] }
@@ -99,7 +99,7 @@ actions:
       - capability: cap.services.account.services.activate
         operation: cap.protocols.http.account.paths./admin/{id}/activate.post
         params:
-          id: { from: route.params.id, type: _types.custom.id, required: true }
+          id: { from: route.params.id, type: _types.customs.id, required: true }
     permission: platform.security.permissions.permissions.account_write
     available_when: { transitions: [ cap.lifecycles.account.transitions.activate, cap.lifecycles.account.transitions.reactivate ] }
     label: "激活"
@@ -113,8 +113,8 @@ actions:
       - capability: cap.services.account.services.suspend
         operation: cap.protocols.http.account.paths./admin/{id}/suspend.post
         params:
-          id: { from: route.params.id, type: _types.custom.id, required: true }
-          reason: { from: form.reason, type: _types.basics.string, required: true }
+          id: { from: route.params.id, type: _types.customs.id, required: true }
+          reason: { from: form.reason, type: _types.customs.account_suspend_reason, required: true }
     permission: platform.security.permissions.permissions.account_write
     available_when: { transition: cap.lifecycles.account.transitions.suspend }
     label: "封禁"
@@ -133,7 +133,7 @@ actions:
       - capability: cap.services.account.services.delete
         operation: cap.protocols.http.account.paths./admin/{id}.delete
         params:
-          id: { from: route.params.id, type: _types.custom.id, required: true }
+          id: { from: route.params.id, type: _types.customs.id, required: true }
     permission: platform.security.permissions.permissions.account_delete
     available_when: { transition: cap.lifecycles.account.destroy }
     label: "删除"

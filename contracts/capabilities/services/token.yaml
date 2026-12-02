@@ -18,13 +18,13 @@ schemas:
       - { id: refresh_token, schema: { type: _types.basics.string }, required: true, read_only: true, description: "刷新 JWT" }
       - { id: access_expire_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "访问令牌过期时间" }
       - { id: refresh_expire_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "刷新令牌过期时间" }
-      - { id: token_type, schema: { type: _types.custom.token_type }, description: "令牌类型；固定 Bearer" }
+      - { id: token_type, schema: { type: _types.customs.token_type }, description: "令牌类型；固定 Bearer" }
   AccessToken:
     kind: _types.schemas.object
     properties:
       - { id: access_token, schema: { type: _types.basics.string }, required: true, read_only: true, description: "访问令牌" }
       - { id: access_expire_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "访问令牌过期时间" }
-      - { id: token_type, schema: { type: _types.custom.token_type }, description: "令牌类型；固定 Bearer" }
+      - { id: token_type, schema: { type: _types.customs.token_type }, description: "令牌类型；固定 Bearer" }
   RefreshToken:
     kind: _types.schemas.object
     properties:
@@ -47,7 +47,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id }
+      - { id: account_id, type: _types.customs.id }
       - { id: device_id, type: _types.basics.string, nullable: true }
     returns:
       - { id: tokens, type: cap.services.token.schemas.TokenPair, value: cap.services.token.services.issue.steps.issue_tokens.output.tokens }
@@ -99,7 +99,7 @@ services:
         summary: "生成新令牌 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.custom.id, description: "新令牌 ID" }
+          - { id: id, type: _types.customs.id, description: "新令牌 ID" }
         errors: [ ]
         rules: [ ]
         goto: create_token
@@ -273,7 +273,7 @@ services:
         summary: "生成新令牌 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.custom.id, description: "新令牌 ID" }
+          - { id: id, type: _types.customs.id, description: "新令牌 ID" }
         errors: [ ]
         rules: [ ]
         goto: now
@@ -418,7 +418,7 @@ services:
     tx_mode: none
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id }
+      - { id: account_id, type: _types.customs.id }
     returns:
       - { id: err, type: error, value: "*" }
     steps:
@@ -623,8 +623,8 @@ services:
     tx_mode: none
     params:
       - { id: ctx, type: context.Context }
-      - { id: token_id, type: _types.custom.id }
-      - { id: account_id, type: _types.custom.id }
+      - { id: token_id, type: _types.customs.id }
+      - { id: account_id, type: _types.customs.id }
       - { id: issued_at, type: _types.basics.timestamp.long }
     returns:
       - { id: err, type: error, value: "*" }

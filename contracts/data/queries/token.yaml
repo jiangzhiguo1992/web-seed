@@ -17,9 +17,9 @@ queries:
       - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.token.columns.id }
-      - { id: account_id, type: _types.custom.id, column: data.tables.token.columns.account_id }
-      - { id: user_id, type: _types.custom.id, column: data.tables.token.columns.user_id, nullable: true }
+      - { id: id, type: _types.customs.id, column: data.tables.token.columns.id }
+      - { id: account_id, type: _types.customs.id, column: data.tables.token.columns.account_id }
+      - { id: user_id, type: _types.customs.id, column: data.tables.token.columns.user_id, nullable: true }
       - { id: device_id, type: _types.basics.string, column: data.tables.token.columns.device_id, nullable: true }
       - { id: access_token_hash, type: _types.basics.string, column: data.tables.token.columns.access_token_hash }
       - { id: refresh_token_hash, type: _types.basics.string, column: data.tables.token.columns.refresh_token_hash }
@@ -89,7 +89,7 @@ queries:
       - { id: refresh_token_hash, type: _types.basics.string, column: data.tables.token.columns.refresh_token_hash }
       - { id: revoked_at, type: _types.basics.timestamp.long, column: data.tables.token.columns.revoked_at }
       - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, column: data.tables.token.columns.revoke_reason }
-      - { id: replaced_by_id, type: _types.custom.id, column: data.tables.token.columns.replaced_by_id, nullable: true }
+      - { id: replaced_by_id, type: _types.customs.id, column: data.tables.token.columns.replaced_by_id, nullable: true }
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
@@ -114,7 +114,7 @@ queries:
       - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id, column: data.tables.token.columns.account_id }
+      - { id: account_id, type: _types.customs.id, column: data.tables.token.columns.account_id }
       - { id: revoked_at, type: _types.basics.timestamp.long, column: data.tables.token.columns.revoked_at }
       - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, column: data.tables.token.columns.revoke_reason }
       - { id: status, type: data.enums.account.enums.token_status, column: data.tables.token.columns.status }

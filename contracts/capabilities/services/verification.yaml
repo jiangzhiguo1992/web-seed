@@ -20,32 +20,32 @@ schemas:
     kind: _types.schemas.object
     properties:
       - { id: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "认证类型" }
-      - { id: account_id, schema: { type: _types.custom.id }, nullable: true, description: "注册时必传（先建 pending account）；其他用途可省略，由服务端按 target 解析" }
-      - { id: target, schema: { type: _types.custom.verification_target }, required: true, description: "验证码接收目标" }
+      - { id: account_id, schema: { type: _types.customs.id }, nullable: true, description: "注册时必传（先建 pending account）；其他用途可省略，由服务端按 target 解析" }
+      - { id: target, schema: { type: _types.customs.verification_target }, required: true, description: "验证码接收目标" }
       - { id: purpose, schema: { type: data.enums.account.enums.verification_purpose }, required: true, description: "验证码用途" }
     validation:
       - { rule: "input.purpose != \"register\" || input.account_id != null", message: "注册验证必须携带 pending account ID" }
   VerificationSent:
     kind: _types.schemas.object
     properties:
-      - { id: id, schema: { type: _types.custom.id }, required: true, description: "验证记录 ID" }
+      - { id: id, schema: { type: _types.customs.id }, required: true, description: "验证记录 ID" }
       - { id: masked_target, schema: { type: _types.basics.string }, required: true, description: "脱敏后的接收目标" }
       - { id: expire_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "过期时间" }
   VerifyCodeInput:
     kind: _types.schemas.object
     properties:
       - { id: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "认证类型" }
-      - { id: account_id, schema: { type: _types.custom.id }, nullable: true, description: "注册时必传；其他用途可省略" }
-      - { id: target, schema: { type: _types.custom.verification_target }, required: true, description: "验证码接收目标" }
+      - { id: account_id, schema: { type: _types.customs.id }, nullable: true, description: "注册时必传；其他用途可省略" }
+      - { id: target, schema: { type: _types.customs.verification_target }, required: true, description: "验证码接收目标" }
       - { id: purpose, schema: { type: data.enums.account.enums.verification_purpose }, required: true, description: "验证码用途" }
-      - { id: code, schema: { type: _types.custom.verification_code }, required: true, description: "验证码" }
+      - { id: code, schema: { type: _types.customs.verification_code }, required: true, description: "验证码" }
     validation:
       - { rule: "input.purpose != \"register\" || input.account_id != null", message: "注册验证必须携带 pending account ID" }
   VerificationResult:
     kind: _types.schemas.object
     properties:
       - { id: verified, schema: { type: _types.basics.boolean }, required: true, description: "是否验证通过" }
-      - { id: verification_id, schema: { type: _types.custom.id }, required: true, description: "验证记录 ID" }
+      - { id: verification_id, schema: { type: _types.customs.id }, required: true, description: "验证记录 ID" }
       - { id: consumed_at, schema: { type: _types.basics.timestamp.long }, nullable: true, description: "验证码消费时间；未消费为 null" }
 
 services:
@@ -89,8 +89,8 @@ services:
           - { id: username, value: cap.services.verification.services.send.steps.normalize_target.output.username, description: "邮箱本地部分" }
           - { id: domain, value: cap.services.verification.services.send.steps.normalize_target.output.domain, description: "邮箱域名" }
         output:
-          - { id: auth_id, type: _types.custom.id, description: "验证目标认证绑定 ID" }
-          - { id: account_id, type: _types.custom.id, description: "解析后的验证目标账号 ID" }
+          - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
+          - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
         query: data.queries.auth.queries.resolve_verification_target
         goto: resolve_auth_id
       - id: resolve_auth_id
@@ -103,8 +103,8 @@ services:
           - { id: resolved_auth_id, value: cap.services.verification.services.send.steps.resolve_target.output.auth_id, description: "解析出的认证绑定 ID" }
           - { id: resolved_account_id, value: cap.services.verification.services.send.steps.resolve_target.output.account_id, description: "解析出的验证目标账号 ID" }
         output:
-          - { id: auth_id, type: _types.custom.id, description: "验证目标认证绑定 ID" }
-          - { id: account_id, type: _types.custom.id, description: "解析后的验证目标账号 ID" }
+          - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
+          - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
         errors:
           - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
           - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
@@ -173,7 +173,7 @@ services:
         summary: "生成新验证体 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.custom.id, description: "新验证体 ID" }
+          - { id: id, type: _types.customs.id, description: "新验证体 ID" }
         errors: [ ]
         rules: [ ]
         goto: expire_at
@@ -374,8 +374,8 @@ services:
           - { id: username, value: cap.services.verification.services.verify.steps.normalize_target.output.username, description: "邮箱本地部分" }
           - { id: domain, value: cap.services.verification.services.verify.steps.normalize_target.output.domain, description: "邮箱域名" }
         output:
-          - { id: auth_id, type: _types.custom.id, description: "验证目标认证绑定 ID" }
-          - { id: account_id, type: _types.custom.id, description: "解析后的验证目标账号 ID" }
+          - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
+          - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
         query: data.queries.auth.queries.resolve_verification_target
         goto: resolve_auth_id
       - id: resolve_auth_id
@@ -388,8 +388,8 @@ services:
           - { id: resolved_auth_id, value: cap.services.verification.services.verify.steps.resolve_target.output.auth_id, description: "解析出的认证绑定 ID" }
           - { id: resolved_account_id, value: cap.services.verification.services.verify.steps.resolve_target.output.account_id, description: "解析出的验证目标账号 ID" }
         output:
-          - { id: auth_id, type: _types.custom.id, description: "验证目标认证绑定 ID" }
-          - { id: account_id, type: _types.custom.id, description: "解析后的验证目标账号 ID" }
+          - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
+          - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
         errors:
           - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
         rules:
@@ -550,7 +550,7 @@ services:
         summary: "生成验证动作 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.custom.id, description: "新验证动作 ID" }
+          - { id: id, type: _types.customs.id, description: "新验证动作 ID" }
         errors: [ ]
         rules: [ ]
         goto: log_action
@@ -756,8 +756,8 @@ services:
     tx_mode: none
     params:
       - { id: ctx, type: context.Context }
-      - { id: verification_id, type: _types.custom.id }
-      - { id: account_id, type: _types.custom.id }
+      - { id: verification_id, type: _types.customs.id }
+      - { id: account_id, type: _types.customs.id }
       - { id: result, type: data.enums.account.enums.verification_result }
       - { id: request_ip, type: _types.basics.string, nullable: true }
       - { id: device_id, type: _types.basics.string, nullable: true }
@@ -771,7 +771,7 @@ services:
         summary: "生成验证动作 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.custom.id, description: "新验证动作 ID" }
+          - { id: id, type: _types.customs.id, description: "新验证动作 ID" }
         errors: [ ]
         rules: [ ]
         goto: log
@@ -887,7 +887,7 @@ services:
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_type, type: data.enums.account.enums.auth_type }
-      - { id: auth_id, type: _types.custom.id }
+      - { id: auth_id, type: _types.customs.id }
     returns:
       - { id: err, type: error, value: "*" }
     steps:
@@ -947,7 +947,7 @@ services:
     tx_mode: none
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id }
+      - { id: account_id, type: _types.customs.id }
     returns:
       - { id: err, type: error, value: "*" }
     steps:

@@ -36,7 +36,7 @@ feature ──> capabilities ──> data
 
 文件粒度：一表一文件、一实体一文件、一查询 scope 一文件、一模块一文件（枚举）。具体实例清单不在这里列举，以 [`contracts/index.yaml`](../index.yaml) 为准；新增/删除实例不需要改本文件。
 
-文件 ID 由路径派生：`data.tables.<file>` / `data.entities.<file>` / `data.queries.<scope>` / `data.enums.<module>`；两个单例固定为 `data.storage` / `_types.custom`。`storage.yaml` 与 `types/custom.yaml` 的文件名与 ID 不随实例增长；`enums/` 按 `owner_module` 一文件一契约，文件内可承载多个枚举项，枚举项 ID 全局唯一。
+文件 ID 由路径派生：`data.tables.<file>` / `data.entities.<file>` / `data.queries.<scope>` / `data.enums.<module>`；两个单例固定为 `data.storage` / `_types`。`storage.yaml` 与 `types.yaml` 的文件名与 ID 不随实例增长；`enums/` 按 `owner_module` 一文件一契约，文件内可承载多个枚举项，枚举项 ID 全局唯一。
 
 `tables/_base.yaml` 与 `entities/_base.yaml` 是两个固定基类单例，只声明基类列/字段和类型级 `do_not`；它们不是物理表/实体，具体文件通过 `table.extends` / `model.extends` 继承，基类列/字段不得重声明；唯一例外以 `contracts/_meta/data.entities.yaml` 为准。
 
@@ -128,7 +128,7 @@ tables / entities / queries ──type──> types
 - 表达力不足时先扩展本层字段或规则，不新增平行契约类型。
 - 模块名用单数（`account`）；集合响应字段与动作名按语义保留复数（`accounts` / `listAccounts`）。`[评审]`
 - 时间列统一用 `_types.basics.timestamp.*`（具体 variant 按 `contracts/_meta/_types.yaml`；应用层只处理 UTC）；不使用 `datetime` 族。`[评审]`
-- 实体 ID 与外键 ID 统一用 `_types.custom.id`；分页偏移、计数、状态码等非 ID 整数用 `_types.basics.integer.32`。`[评审]`
+- 实体 ID 与外键 ID 统一用 `_types.customs.id`；分页偏移、计数、状态码等非 ID 整数用 `_types.basics.integer.32`。`[评审]`
 
 ---
 

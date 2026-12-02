@@ -32,8 +32,8 @@ queries:
       - { table: data.storage.tables.postgres.auth_pwd, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.auth_pwd.columns.id }
-      - { id: account_id, type: _types.custom.id, column: data.tables.auth_pwd.columns.account_id }
+      - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
+      - { id: account_id, type: _types.customs.id, column: data.tables.auth_pwd.columns.account_id }
       - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_pwd.columns.status }
       - { id: username, type: _types.basics.string, column: data.tables.auth_pwd.columns.username }
       - { id: password_hash, type: _types.basics.string, column: data.tables.auth_pwd.columns.password_hash }
@@ -59,7 +59,7 @@ queries:
       - { table: data.storage.tables.postgres.auth_pwd, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.auth_pwd.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
       - { id: password_hash, type: _types.basics.string, column: data.tables.auth_pwd.columns.password_hash }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -76,7 +76,7 @@ queries:
       - { table: data.storage.tables.postgres.auth_pwd, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.auth_pwd.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
@@ -92,7 +92,7 @@ queries:
       - { table: data.storage.tables.postgres.auth_pwd, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.auth_pwd.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
       - { id: lock_until, type: _types.basics.timestamp.long, column: data.tables.auth_pwd.columns.locked_until, nullable: true }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -126,8 +126,8 @@ queries:
       - { table: data.storage.tables.postgres.auth_phone, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.auth_phone.columns.id }
-      - { id: account_id, type: _types.custom.id, column: data.tables.auth_phone.columns.account_id }
+      - { id: id, type: _types.customs.id, column: data.tables.auth_phone.columns.id }
+      - { id: account_id, type: _types.customs.id, column: data.tables.auth_phone.columns.account_id }
       - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_phone.columns.status }
       - { id: code, type: _types.basics.string, column: data.tables.auth_phone.columns.code }
       - { id: number, type: _types.basics.string, column: data.tables.auth_phone.columns.number }
@@ -155,14 +155,14 @@ queries:
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_type, type: data.enums.account.enums.auth_type }
-      - { id: account_id, type: _types.custom.id, nullable: true }
+      - { id: account_id, type: _types.customs.id, nullable: true }
       - { id: code, type: _types.basics.string, nullable: true }
       - { id: number, type: _types.basics.string, nullable: true }
       - { id: username, type: _types.basics.string, nullable: true }
       - { id: domain, type: _types.basics.string, nullable: true }
     returns:
-      - { id: auth_id, kind: scalar, type: _types.custom.id }
-      - { id: account_id, kind: scalar, type: _types.custom.id }
+      - { id: auth_id, kind: scalar, type: _types.customs.id }
+      - { id: account_id, kind: scalar, type: _types.customs.id }
       - { id: err, kind: error }
     errors:
       - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
@@ -199,8 +199,8 @@ queries:
       - { table: data.storage.tables.postgres.auth_email, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.auth_email.columns.id }
-      - { id: account_id, type: _types.custom.id, column: data.tables.auth_email.columns.account_id }
+      - { id: id, type: _types.customs.id, column: data.tables.auth_email.columns.id }
+      - { id: account_id, type: _types.customs.id, column: data.tables.auth_email.columns.account_id }
       - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_email.columns.status }
       - { id: username, type: _types.basics.string, column: data.tables.auth_email.columns.username }
       - { id: domain, type: _types.basics.string, column: data.tables.auth_email.columns.domain }
@@ -229,7 +229,7 @@ queries:
       - { table: data.storage.tables.postgres.auth_pwd }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.auth_pwd.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_pwd }
       - { id: err, kind: error }
@@ -245,7 +245,7 @@ queries:
       - { table: data.storage.tables.postgres.auth_phone }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.auth_phone.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.auth_phone.columns.id }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_phone }
       - { id: err, kind: error }
@@ -261,7 +261,7 @@ queries:
       - { table: data.storage.tables.postgres.auth_email }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.auth_email.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.auth_email.columns.id }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_email }
       - { id: err, kind: error }
@@ -277,7 +277,7 @@ queries:
       - { table: data.storage.tables.postgres.auth_pwd, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id, column: data.tables.auth_pwd.columns.account_id }
+      - { id: account_id, type: _types.customs.id, column: data.tables.auth_pwd.columns.account_id }
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
@@ -295,7 +295,7 @@ queries:
       - { table: data.storage.tables.postgres.auth_phone, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id, column: data.tables.auth_phone.columns.account_id }
+      - { id: account_id, type: _types.customs.id, column: data.tables.auth_phone.columns.account_id }
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
@@ -314,7 +314,7 @@ queries:
       - { table: data.storage.tables.postgres.auth_email, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.custom.id, column: data.tables.auth_email.columns.account_id }
+      - { id: account_id, type: _types.customs.id, column: data.tables.auth_email.columns.account_id }
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
@@ -333,7 +333,7 @@ queries:
       - { table: data.storage.tables.postgres.auth_phone, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.auth_phone.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.auth_phone.columns.id }
       - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_phone.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -353,7 +353,7 @@ queries:
       - { table: data.storage.tables.postgres.auth_email, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.auth_email.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.auth_email.columns.id }
       - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_email.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -373,7 +373,7 @@ queries:
       - { table: data.storage.tables.postgres.auth_pwd, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.auth_pwd.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.auth_pwd.columns.id }
       - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_pwd.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }

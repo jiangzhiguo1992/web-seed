@@ -36,7 +36,7 @@ queries:
       - { table: data.storage.tables.postgres.dictionary }
     params:
       - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.custom.id, column: data.tables.dictionary.columns.parent_id }
+      - { id: parent_id, type: _types.customs.id, column: data.tables.dictionary.columns.parent_id }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:
@@ -70,7 +70,7 @@ queries:
       - { table: data.storage.tables.postgres.dictionary }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.dictionary.columns.id, nullable: true }
+      - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id, nullable: true }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true }
       - { id: err, kind: error }
@@ -107,7 +107,7 @@ queries:
       - { table: data.storage.tables.postgres.dictionary }
     params:
       - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.custom.id, column: data.tables.dictionary.columns.parent_id }
+      - { id: parent_id, type: _types.customs.id, column: data.tables.dictionary.columns.parent_id }
     returns:
       - { id: exists, kind: scalar, type: _types.basics.boolean }
       - { id: err, kind: error }
@@ -123,8 +123,8 @@ queries:
       - { table: data.storage.tables.postgres.dictionary, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.dictionary.columns.id }
-      - { id: parent_id, type: _types.custom.id, column: data.tables.dictionary.columns.parent_id, nullable: true }
+      - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
+      - { id: parent_id, type: _types.customs.id, column: data.tables.dictionary.columns.parent_id, nullable: true }
       - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
       - { id: name, type: _types.basics.string, column: data.tables.dictionary.columns.name }
       - { id: color, type: _types.basics.string, column: data.tables.dictionary.columns.color, nullable: true }
@@ -150,7 +150,7 @@ queries:
       - { table: data.storage.tables.postgres.dictionary, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.dictionary.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
       - { id: name, type: _types.basics.string, column: data.tables.dictionary.columns.name }
       - { id: color, type: _types.basics.string, column: data.tables.dictionary.columns.color, nullable: true }
       - { id: sort, type: _types.basics.integer.32, column: data.tables.dictionary.columns.sort }
@@ -172,7 +172,7 @@ queries:
       - { table: data.storage.tables.postgres.dictionary, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.dictionary.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
       - { id: status, type: _types.basics.integer.32, column: data.tables.dictionary.columns.status }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary }
@@ -190,7 +190,7 @@ queries:
       - { table: data.storage.tables.postgres.dictionary, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.dictionary.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
       - { id: status, type: _types.basics.integer.32, column: data.tables.dictionary.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -208,8 +208,8 @@ queries:
       - { table: data.storage.tables.postgres.dictionary, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.dictionary.columns.id }
-      - { id: parent_id, type: _types.custom.id, column: data.tables.dictionary.columns.parent_id, nullable: true }
+      - { id: id, type: _types.customs.id, column: data.tables.dictionary.columns.id }
+      - { id: parent_id, type: _types.customs.id, column: data.tables.dictionary.columns.parent_id, nullable: true }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
@@ -229,7 +229,7 @@ queries:
       - id: items
         type: _types.structures.list<_types.structures.object>
         fields:
-          - { name: parent_id, type: _types.custom.id, nullable: true, description: "父节点 ID；null 表示顶级" }
+          - { name: parent_id, type: _types.customs.id, nullable: true, description: "父节点 ID；null 表示顶级" }
           - { name: code, type: _types.basics.string, required: true, description: "全局唯一编码" }
           - { name: name, type: _types.basics.string, required: true, description: "展示名" }
           - { name: color, type: _types.basics.string, nullable: true, description: "展示颜色 #RRGGBB" }

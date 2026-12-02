@@ -52,7 +52,7 @@ queries:
       - { table: data.storage.tables.postgres.unit }
     params:
       - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.custom.id, column: data.tables.unit.columns.parent_id }
+      - { id: parent_id, type: _types.customs.id, column: data.tables.unit.columns.parent_id }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:

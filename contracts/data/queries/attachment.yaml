@@ -19,7 +19,7 @@ queries:
     params:
       - { id: ctx, type: context.Context }
       - { id: owner_table_name, type: _types.basics.string, column: data.tables.attachment.columns.owner_table_name }
-      - { id: owner_id, type: _types.custom.id, column: data.tables.attachment.columns.owner_id }
+      - { id: owner_id, type: _types.customs.id, column: data.tables.attachment.columns.owner_id }
       - { id: purpose, type: _types.basics.string, column: data.tables.attachment.columns.purpose, nullable: true }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
@@ -38,7 +38,7 @@ queries:
       - { table: data.storage.tables.postgres.attachment }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.attachment.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id }
     returns:
       - { id: attachment, kind: entity, type: data.entities.attachment, nullable: true }
       - { id: err, kind: error }
@@ -58,19 +58,19 @@ queries:
       - { table: data.storage.tables.postgres.attachment, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.attachment.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id }
       - { id: owner_table_name, type: _types.basics.string, column: data.tables.attachment.columns.owner_table_name }
-      - { id: owner_id, type: _types.custom.id, column: data.tables.attachment.columns.owner_id }
+      - { id: owner_id, type: _types.customs.id, column: data.tables.attachment.columns.owner_id }
       - { id: purpose, type: _types.basics.string, column: data.tables.attachment.columns.purpose }
       - { id: sort, type: _types.basics.integer.32, column: data.tables.attachment.columns.sort }
       - { id: object_key, type: _types.basics.string, column: data.tables.attachment.columns.object_key }
       - { id: original_name, type: _types.basics.string, column: data.tables.attachment.columns.original_name }
       - { id: content_type, type: _types.basics.string, column: data.tables.attachment.columns.content_type }
-      - { id: size_bytes, type: _types.custom.byte_size, column: data.tables.attachment.columns.size_bytes }
+      - { id: size_bytes, type: _types.customs.byte_size, column: data.tables.attachment.columns.size_bytes }
       - { id: sha256, type: _types.basics.string, column: data.tables.attachment.columns.sha256, nullable: true }
       - { id: visibility, type: _types.basics.integer.32, column: data.tables.attachment.columns.visibility }
       - { id: status, type: _types.basics.integer.32, column: data.tables.attachment.columns.status }
-      - { id: replaces_id, type: _types.custom.id, column: data.tables.attachment.columns.replaces_id, nullable: true }
+      - { id: replaces_id, type: _types.customs.id, column: data.tables.attachment.columns.replaces_id, nullable: true }
     returns:
       - { id: attachment, kind: entity, type: data.entities.attachment }
       - { id: err, kind: error }
@@ -89,7 +89,7 @@ queries:
       - { table: data.storage.tables.postgres.attachment, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.attachment.columns.id }
+      - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id }
       - { id: status, type: _types.basics.integer.32, column: data.tables.attachment.columns.status }
     returns:
       - { id: attachment, kind: entity, type: data.entities.attachment }
@@ -108,7 +108,7 @@ queries:
       - { table: data.storage.tables.postgres.attachment, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id, column: data.tables.attachment.columns.id, nullable: true }
+      - { id: id, type: _types.customs.id, column: data.tables.attachment.columns.id, nullable: true }
       - { id: status, type: _types.basics.integer.32, column: data.tables.attachment.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }

@@ -56,9 +56,9 @@ actions:
       - capability: cap.services.account.services.create
         operation: cap.protocols.http.account.paths./admin.post
         params:
-          number: { from: form.number, type: _types.basics.string, required: true }
-          nickname: { from: form.nickname, type: _types.basics.string, required: true }
-          user_id: { from: form.user_id, type: _types.custom.id, optional: true }
+          number: { from: form.number, type: _types.customs.account_number, required: true }
+          nickname: { from: form.nickname, type: _types.customs.account_nickname, required: true }
+          user_id: { from: form.user_id, type: _types.customs.id, optional: true }
     rules: [ feature.flows.account.rules.number_format, feature.flows.account.rules.nickname_length ]
     permission: platform.security.permissions.permissions.account_write
     label: "创建"

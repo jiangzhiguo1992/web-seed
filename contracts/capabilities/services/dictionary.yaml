@@ -16,13 +16,13 @@ schemas:
     kind: _types.schemas.object
     properties:
       - { id: items, schema: { kind: _types.schemas.array, items: { type: data.entities.dictionary } }, required: true, description: "分页项列表" }
-      - { id: offset, schema: { type: _types.custom.page_offset }, required: true, description: "当前页偏移" }
-      - { id: limit, schema: { type: _types.custom.page_limit }, required: true, description: "当前页大小" }
+      - { id: offset, schema: { type: _types.customs.page_offset }, required: true, description: "当前页偏移" }
+      - { id: limit, schema: { type: _types.customs.page_limit }, required: true, description: "当前页大小" }
       - { id: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
   CreateDictionaryInput:
     kind: _types.schemas.object
     properties:
-      - { id: parent_id, schema: { type: _types.custom.id }, nullable: true, description: "父节点 ID；顶级为空" }
+      - { id: parent_id, schema: { type: _types.customs.id }, nullable: true, description: "父节点 ID；顶级为空" }
       - { id: code, schema: { type: _types.basics.string }, required: true, description: "全局唯一编码" }
       - { id: name, schema: { type: _types.basics.string }, required: true, description: "展示名" }
       - { id: color, schema: { type: _types.basics.string }, nullable: true, description: "展示颜色 #RRGGBB" }
@@ -44,11 +44,11 @@ schemas:
   MoveDictionaryInput:
     kind: _types.schemas.object
     properties:
-      - { id: parent_id, schema: { type: _types.custom.id }, nullable: true, description: "新父节点；null 表示移到顶级" }
+      - { id: parent_id, schema: { type: _types.customs.id }, nullable: true, description: "新父节点；null 表示移到顶级" }
   DictionaryImportItem:
     kind: _types.schemas.object
     properties:
-      - { id: parent_id, schema: { type: _types.custom.id }, nullable: true, description: "父节点 ID；null 表示顶级" }
+      - { id: parent_id, schema: { type: _types.customs.id }, nullable: true, description: "父节点 ID；null 表示顶级" }
       - { id: code, schema: { type: _types.basics.string }, required: true, description: "全局唯一编码" }
       - { id: name, schema: { type: _types.basics.string }, required: true, description: "展示名" }
       - { id: color, schema: { type: _types.basics.string }, nullable: true, description: "展示颜色 #RRGGBB" }
@@ -76,8 +76,8 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: offset, type: _types.custom.page_offset }
-      - { id: limit, type: _types.custom.page_limit }
+      - { id: offset, type: _types.customs.page_offset }
+      - { id: limit, type: _types.customs.page_limit }
     returns:
       - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: cap.services.dictionary.services.list_roots.steps.paginate.output.page }
       - { id: err, type: error, value: "*" }
@@ -114,9 +114,9 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.custom.id }
-      - { id: offset, type: _types.custom.page_offset }
-      - { id: limit, type: _types.custom.page_limit }
+      - { id: parent_id, type: _types.customs.id }
+      - { id: offset, type: _types.customs.page_offset }
+      - { id: limit, type: _types.customs.page_limit }
     returns:
       - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: cap.services.dictionary.services.list_children.steps.paginate.output.page }
       - { id: err, type: error, value: "*" }
@@ -188,7 +188,7 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id }
+      - { id: id, type: _types.customs.id }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.get_by_id.steps.get_dictionary.output.dictionary, nullable: true }
       - { id: err, type: error, value: "*" }
@@ -232,7 +232,7 @@ services:
         summary: "生成新字典 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.custom.id, description: "新字典 ID" }
+          - { id: id, type: _types.customs.id, description: "新字典 ID" }
         errors: [ ]
         rules: [ ]
         goto: status_enabled
@@ -342,7 +342,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id }
+      - { id: id, type: _types.customs.id }
       - { id: input, type: cap.services.dictionary.schemas.UpdateDictionaryInput }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.update.steps.update_dictionary.output.dictionary }
@@ -406,7 +406,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id }
+      - { id: id, type: _types.customs.id }
       - { id: input, type: cap.services.dictionary.schemas.SetDictionaryStatusInput }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.set_status.steps.set_dictionary_status.output.dictionary }
@@ -466,7 +466,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id }
+      - { id: id, type: _types.customs.id }
     returns:
       - { id: err, type: error, value: "*" }
     steps:
@@ -542,7 +542,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id }
+      - { id: id, type: _types.customs.id }
       - { id: input, type: cap.services.dictionary.schemas.MoveDictionaryInput }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.move.steps.move_dictionary.output.dictionary }
