@@ -38,7 +38,7 @@ func (c *Checker) checkRedundancy(tableIDs map[string]string) {
 			if !ok {
 				continue
 			}
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			rawList, ok := m["redundancy"]
 			if name == "" || !ok {
 				continue

@@ -194,7 +194,7 @@ func (c *Checker) checkInheritance(docs []tableDoc, pattern *regexp.Regexp) (map
 				if !ok {
 					continue
 				}
-				name, _ := m["name"].(string)
+				name, _ := m["id"].(string)
 				if name == "" {
 					continue
 				}
@@ -236,7 +236,7 @@ func (c *Checker) checkInheritance(docs []tableDoc, pattern *regexp.Regexp) (map
 			if !ok {
 				continue
 			}
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			if name == "" {
 				continue
 			}
@@ -348,7 +348,7 @@ func (c *Checker) collectTableObjects(doc map[string]any, rel, tableID string) {
 		if !ok {
 			continue
 		}
-		name, _ := m["name"].(string)
+		name, _ := m["id"].(string)
 		if name == "" {
 			continue
 		}
@@ -359,7 +359,7 @@ func (c *Checker) collectTableObjects(doc map[string]any, rel, tableID string) {
 		if !ok {
 			continue
 		}
-		name, _ := m["name"].(string)
+		name, _ := m["id"].(string)
 		if name == "" {
 			continue
 		}
@@ -425,7 +425,7 @@ func (c *Checker) checkBaseTable(doc map[string]any, schema *Schema, rel string)
 			c.rulef("schema.type", "%s: columns must be objects", rel)
 			continue
 		}
-		n, ok := m["name"].(string)
+		n, ok := m["id"].(string)
 		if !ok {
 			continue
 		}
@@ -498,7 +498,7 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 			c.rulef("schema.type", "%s: columns[%d] must be an object", rel, i)
 			continue
 		}
-		name, _ := m["name"].(string)
+		name, _ := m["id"].(string)
 		if colNames[name] {
 			c.rulef("schema.unique-names", "%s: columns[%d]: duplicate column %q", rel, i, name)
 		}
@@ -529,7 +529,7 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 			c.rulef("schema.type", "%s: constraints[%d] must be an object", rel, i)
 			continue
 		}
-		name, _ := m["name"].(string)
+		name, _ := m["id"].(string)
 		if !constraintNames[name] {
 			constraintNames[name] = true
 		} else {
@@ -554,7 +554,7 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 			c.rulef("schema.type", "%s: indexes[%d] must be an object", rel, i)
 			continue
 		}
-		name, _ := m["name"].(string)
+		name, _ := m["id"].(string)
 		if !indexNames[name] {
 			indexNames[name] = true
 		} else {
@@ -685,7 +685,7 @@ func (c *Checker) checkIndexLiveOnly(tableIDs map[string]string) {
 			if !liveOnly {
 				continue
 			}
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			unique, _ := m["unique"].(bool)
 			if !unique {
 				c.rulef("index-live-only", "%s: indexes[%d] (%s): live_only is only allowed on unique indexes", rel, i, name)
@@ -1164,7 +1164,7 @@ func (c *Checker) checkColumnRefDefaultTypes() {
 			if !ok || def == nil {
 				continue
 			}
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			if ok, want := defaultMatchesType(def, c.resolvedColumnType(typ)); !ok {
 				rel := c.tableRel[table]
 				if rel == "" {

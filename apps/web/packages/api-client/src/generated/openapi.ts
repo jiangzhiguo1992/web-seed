@@ -257,55 +257,6 @@ export interface OpenApiDictionaryPage {
   offset: number
 }
 
-export interface OpenApiEventAccountActivated {
-  activated_at: number
-  id: number
-}
-
-export interface OpenApiEventAccountCreated {
-  created_at: number
-  id: number
-  number: string
-  status: "pending" | "active" | "suspended" | "deleted"
-}
-
-export interface OpenApiEventAccountDeleted {
-  deleted_at: number
-  id: number
-}
-
-export interface OpenApiEventAccountLoginFailed {
-  account_id?: number | null
-  failed_at: number
-  reason: "bad_password" | "locked" | "suspended" | "not_found"
-}
-
-export interface OpenApiEventAccountLoginSucceeded {
-  attributes?: Record<string, unknown>
-  id: number
-  ip?: string
-  login_at: number
-  user_agent?: string
-}
-
-export interface OpenApiEventAccountReactivated {
-  id: number
-  reactivated_at: number
-}
-
-export interface OpenApiEventAccountSuspended {
-  id: number
-  reason: string
-  suspended_at: number
-}
-
-export interface OpenApiEventTokenIssued {
-  account: OpenApiAccount
-  account_id: number
-  issued_at: number
-  token_id: number
-}
-
 export interface OpenApiImportResult {
   affected_rows: number
 }

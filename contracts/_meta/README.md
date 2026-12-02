@@ -30,7 +30,7 @@
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/sources → 表数据，并引用 protocols 场景 |
 | `feature.pages.yaml` | 页面契约：presentation（挂载形态）、layout（版式）、sources（读侧来源）、ui（顶层 widget/字段/状态）、actions（交互/协议/效果）、regions（区域放置） |
 | `feature.routes.yaml` | 路由与菜单；route/page/permission/layout 引用 |
-| `feature.flows.yaml` | 用户功能流程：多条 journey、kind 的 input/output/steps、分层规则；页面动作通过 kind 反向认领 kind；规则命名空间为 feature.flows.rules.<flow>.<name> |
+| `feature.flows.yaml` | 用户功能流程：多条 journey、kind 的 input/output/steps、分层规则；页面动作通过 kind 反向认领 kind；规则命名空间为 feature.flows.rules.<flow>.<id> |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |
 | `platform.http_conventions.yaml` | HTTP 信封、分页、header、状态码与平台组件 |
 | `platform.errors.yaml` | 错误码文件（全局约定 + 分域错误 + 基础设施基线） |
@@ -46,7 +46,7 @@
 | `platform.observability.metrics.yaml` | 指标名、标签与导出 |
 | `platform.architecture.go_arch.yaml` | Go 分层与模块依赖 |
 
-**实例项 ID 的本地/全限定边界**：`cap.events` 的 topic/subscribe/cron/dispatch 不写 `id`，只写本地 `name`（topic name 也不带文件前缀）；其全限定 ID 由 `name` 派生（`cap.events.<file>.<name>`），全限定 topic name 为 `<file>.<name>`。`cap.protocols.http` 的 operation 与 `feature.flows` 的 rule 不写 `id`，只写本地 `name`（如 `list`、`number_format`）；全限定 ID 由 `name` 派生（`cap.protocols.http.<file>.<name>`、`feature.flows.rules.<file>.<name>`），OpenAPI operationId 同样使用派生后的全限定 HTTP operation ID。service steps、page actions、scenario 等外部引用仍写全限定 ID。
+**实例项 ID 的本地/全限定边界**：所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`data.tables.<file>.col.<id>`、`data.tables.<file>.ck_<id>` / `idx_<id>` / `uq_<id>`、`data.enums.<file>.<id>`、`data.queries.<file>.<id>`、`cap.services.<file>.<id>`、`cap.events.<file>.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.<id>`、`feature.flows.rules.<file>.<id>`、`scenario.*.<file>.<id>`。topic 的全限定 name 为 `<file>.<id>`；OpenAPI operationId 使用全限定 HTTP operation ID。service steps、page actions、scenario 等外部引用仍写全限定 ID。
 
 `scripts/contract/scaffold.sh`（`make contract-new`）与 `scripts/contract/validate.sh`
 （`make contract-check`）是薄适配器；`scripts/cmd/` 是独立 Go module，schema 解析与校验都在那里。
@@ -63,7 +63,7 @@
 - **所有契约**（含 `_meta` 字段规范）的 `type` 必须写具体类型：多变体族写 `_types.basics.integer.32` / `_types.basics.float.64`，单变体族写 `_types.basics.string`，自定义类型写 `_types.basics.id`；裸写多变体族（`_types.basics.integer`）和给单变体族加冗余 variant（`_types.basics.string.string`）都报 `schema.type-concrete`。`Field.type` 统一写 `_types.basics.*` 或 `_types.structures.*`，泛型写 `_types.structures.list<_types.structures.object>` / `_types.structures.map<_types.basics.string>`，可嵌套到 `_types.structures.list<_types.structures.map<_types.structures.object>>`；`data.queries.params[].fields` 用字段树描述对象批量参数的元素结构（仅 `_types.structures.object` / `_types.structures.list<_types.structures.object>`，非空），不要用 `_types.basics.json` 代替；`list<map<object>>` 的 `item_fields` 描述 map value 的字段；`list<map>` 不合法，`map` 必须显式给出 value 类型；`map` 的 key 默认 `string`，可写 `_types.structures.map<_types.basics.integer.32, _types.structures.object>` 指定 `integer` key；`key_patterns` 是 string key 的正则列表，全部匹配；`_types.yaml` 自身也必须使用全限定名；
 - `structures.list` / `set` / `array` 声明 `fields.item`，`map` 声明 `fields.key` / `value`（均为 `type: "*"`、`required: true`），生成器与实现层统一使用这些名字；checker 按 `Field.type` 递归校验，不再为每个容器组合维护独立分支；`key_patterns` 是 AND 语义，多个正则必须同时匹配，且只允许 string key；
 - `list<object>` / `set<object>` / `array<object>` 必须声明 `item_fields`；空对象列表用 `list<any>`，不要用无字段的 `list<object>`；
-- `columns[].type` 必须是 `_types.basics.<name>`（类型族或自定义类型）或 `data.tables.<t>.col.<c>`；表列不引用 `data.enums.*`；
+- `columns[].type` 必须是 `_types.basics.<name>`（类型族或自定义类型）或 `data.tables.<t>.col.<id>`；表列不引用 `data.enums.*`；
 - schema 的 `scalar.type` 必须是 `_types.basics.<name>`；entity 字段的 `type` 与表列共用 `_types.basics.<name>` 值类型，可带一层 `*` 表示指针（等价 `nullable`），不写 Go 类型名；Go/TS 具体类型由类型族的 lowering 规则决定；
 - `normalize` 由 `gen_openapi` 输出为 `x-normalize`，runtime 在写入前执行 lower/upper；`min_len`/`max_len`/`pattern`/`min`/`max`/`default` 由 OpenAPI 输出。
 - 新增族参数必须由生成器或检查器实际消费；消费点由 `TestTypeTableMatchesColumnType` / `TestTypeTableMatchesScalarMapping` 和生成器单测锁定，不再维护单独的消费方登记表。
@@ -80,7 +80,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 - 槽位键出现在节点位置报 `schema.slot-position`；
 - `_types.yaml` 用 `schemas.<kind>.keys` 描述自身；判别键与结构键必须 `required: true`；
 - `cap.events` 的 `topics[].publish.payload` 投影为 `Event<File><Topic>` component；生成物只保留标准 schema，不携带事件扩展键。
-- `cap.protocols.http` 使用完整 OpenAPI 3.1，但源契约的 operation 直接写类型 ID；平台级组件在 `platform/http_conventions.components`，HTTP 文件可声明私有组件并由 `gen_openapi` 合并。`request` 写 headers/path/query/body，headers 独立于 body；path/query/body/form 用 `to` 指向 service 参数，值域字段统一叫 `type`；`response` 是以三位状态码为键的 map，写 msg/headers/body/errors；operation 字段顺序固定为 id/name/summary/service/request/response/used_by；header/query/body/body.fields 的 `required` 省略为 true，可选项写 false；认证用 `Authorization` header 的 `auth: Bearer`，不再有 security/mapping 字段。
+- `cap.protocols.http` 使用完整 OpenAPI 3.1，但源契约的 operation 直接写类型 ID；平台级组件在 `platform/http_conventions.components`，HTTP 文件可声明私有组件并由 `gen_openapi` 合并。`request` 写 headers/path/query/body，headers 独立于 body；path/query/body/form 用 `to` 指向 service 参数，值域字段统一叫 `type`；`response` 是以三位状态码为键的 map，写 msg/headers/body/errors；operation 字段顺序固定为 id/summary/service/request/response/used_by；header/query/body/body.fields 的 `required` 省略为 true，可选项写 false；认证用 `Authorization` header 的 `auth: Bearer`，不再有 security/mapping 字段。
 - `mount` 必须声明 `api_version` / `path` / `audience`：`api_version` 是 `v<数字>`，与 `mount.path`、`paths` key 一起由生成器派生 `servers: /<api_version>`；`paths` 必填且至少一个 operation。
 - `cap.protocols.http` 的文件级 `mount` 承载 `path` 与 `audience`：`path` 是公共资源前缀（`/account`）；audience 段在 `paths`（`/admin`），`audience` 来自 `platform/http_conventions.audiences`；operation 的 `used_by` 可选：省略表示 API-only，存在时必须精确等于页面引用，错误按 platform.errors 的 status 分组、`COMMON_*` 不在 operation 重复；平台基线状态（含 body/deprecated）由 `error_responses` 注入。
 - 槽位字段的值域可整体写 `types: [ _types.schemas.* ]`，即允许 `schemas` 下声明的全部节点种类；不要重复枚举节点种类。

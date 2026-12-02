@@ -313,7 +313,7 @@ func TestQueryRuleIDs(t *testing.T) {
 		}
 		body := `id: cap.services.x
 services:
-  - name: get
+  - id: get
     steps:
       - { id: load, kind: query, query: data.queries.x }
 `
@@ -455,7 +455,7 @@ func TestServiceOwnerWrite(t *testing.T) {
 	}
 	body := `id: cap.services.x
 services:
-  - name: run
+  - id: run
     owner_module: billing
     steps:
       - { id: write, kind: query, query: data.queries.x.write }
@@ -703,7 +703,7 @@ schema_version: 1
 stability: draft
 do_not: []
 enums:
-  - name: x
+  - id: x
     go_type: X
     ts_type: X
     values:

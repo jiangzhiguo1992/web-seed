@@ -207,7 +207,7 @@ feature ──> capabilities ──> data
 | capabilities/protocols → capabilities/services | protocol operation | `service` |
 | capabilities/services → capabilities/services | service steps | `kind: service` + `service` |
 | capabilities/services → features/flows | service steps | `kind: logic/when` + `rules` |
-| capabilities/services → capabilities/lifecycles | service steps | `lifecycles[]`（create/destroy/transitions.<name>） |
+| capabilities/services → capabilities/lifecycles | service steps | `lifecycles[]`（create/destroy/transitions.<id>） |
 | capabilities/lifecycles → capabilities/services | lifecycle action | `implemented_by`（由 step.lifecycles 生成） |
 | capabilities/services → capabilities/events | service steps | `kind: events` + `events` |
 | capabilities/events → capabilities/services | subscribe/crons/dispatches | `service` |

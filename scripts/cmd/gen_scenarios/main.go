@@ -506,7 +506,7 @@ func buildTables(root string) ([]byte, []tableCoverageEntry, error) {
 		entry := tableScenarioEntry{ID: fileID}
 		for _, raw := range asList(doc["scenarios"]) {
 			sc := asMap(raw)
-			name, _ := sc["name"].(string)
+			name, _ := sc["id"].(string)
 			c := tableCaseEntry{
 				ID:        fileID + "." + name,
 				Query:     stringValue(sc["query"]),

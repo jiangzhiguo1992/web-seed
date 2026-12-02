@@ -98,7 +98,7 @@ summary: "x"
 id: data.enums
 stability: stable
 enums:
-  - name: x
+  - id: x
     go_type: X
     ts_type: X
     values:
@@ -294,7 +294,7 @@ func TestTableRulesRejectUnknownColumn(t *testing.T) {
 		"owner_module": "x",
 		"table":        map[string]any{"name": "x"},
 		"columns": []any{
-			map[string]any{"name": "name", "type": "string"},
+			map[string]any{"id": "name", "type": "string"},
 		},
 		"constraints": []any{
 			map[string]any{
@@ -365,11 +365,11 @@ func TestBaseRequiresSummary(t *testing.T) {
 		"id":             "data.tables.base",
 		"stability":      "stable",
 		"columns": []any{
-			map[string]any{"name": "id"},
-			map[string]any{"name": "status"},
-			map[string]any{"name": "created_at"},
-			map[string]any{"name": "updated_at"},
-			map[string]any{"name": "deleted_at"},
+			map[string]any{"id": "id"},
+			map[string]any{"id": "status"},
+			map[string]any{"id": "created_at"},
+			map[string]any{"id": "updated_at"},
+			map[string]any{"id": "deleted_at"},
 		},
 	}
 	c := &Checker{}
@@ -399,7 +399,7 @@ func minimalTableDoc() map[string]any {
 		"owner_module": "x",
 		"table":        map[string]any{"name": "x", "extends": []any{"data.tables.base"}},
 		"columns": []any{
-			map[string]any{"name": "code", "type": "_types.basics.string"},
+			map[string]any{"id": "code", "type": "_types.basics.string"},
 		},
 	}
 }
@@ -418,7 +418,7 @@ func TestPhysicalPrimaryKeyRejected(t *testing.T) {
 	c := &Checker{}
 	doc := minimalTableDoc()
 	doc["columns"] = append(doc["columns"].([]any), map[string]any{
-		"name": "pk", "type": "string", "primary_key": true, "nullable": true,
+		"id": "pk", "type": "string", "primary_key": true, "nullable": true,
 	})
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	errs := strings.Join(c.errs, "\n")
@@ -441,7 +441,7 @@ func TestTableRulesConstraintRequiresExpr(t *testing.T) {
 	}
 	c := &Checker{}
 	doc := minimalTableDoc()
-	doc["constraints"] = []any{map[string]any{"name": "ck_x_code"}}
+	doc["constraints"] = []any{map[string]any{"id": "ck_x_code"}}
 	c.validateDoc(doc, schema.Fields, "contracts/data/tables/x.yaml")
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "missing required field \"expr\"") {
@@ -464,7 +464,7 @@ func TestConstraintShapeFromMeta(t *testing.T) {
 	}
 	c := &Checker{}
 	c.validateValue([]any{map[string]any{
-		"name": "ck_x_code", "type": "check", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "type": "check", "expr": "code IS NOT NULL",
 	}}, constraints, "constraints")
 	if !strings.Contains(strings.Join(c.errs, "\n"), `unknown field "type"`) {
 		t.Fatalf("constraint type must be rejected as unknown: %v", c.errs)
@@ -472,7 +472,7 @@ func TestConstraintShapeFromMeta(t *testing.T) {
 
 	c.errs = nil
 	c.validateValue([]any{map[string]any{
-		"name": "ck_x_code", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "expr": "code IS NOT NULL",
 		"on_violation": "platform.errors.COMMON_INTERNAL",
 		"used_by":      []any{"data.queries.x.q"},
 	}}, constraints, "constraints")
@@ -493,7 +493,7 @@ func TestConstraintUsedBy(t *testing.T) {
 	}
 	doc := minimalTableDoc()
 	doc["constraints"] = []any{map[string]any{
-		"name": "ck_x_code", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "expr": "code IS NOT NULL",
 		"used_by": []any{"data.queries.x.write"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
@@ -503,7 +503,7 @@ func TestConstraintUsedBy(t *testing.T) {
 
 	c.errs = nil
 	doc["constraints"] = []any{map[string]any{
-		"name": "ck_x_code", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "expr": "code IS NOT NULL",
 		"used_by": []any{"data.queries.x.read"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
@@ -514,7 +514,7 @@ func TestConstraintUsedBy(t *testing.T) {
 
 	c.errs = nil
 	doc["constraints"] = []any{map[string]any{
-		"name": "ck_x_code", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "expr": "code IS NOT NULL",
 		"used_by": []any{"data.queries.x.missing"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
@@ -525,7 +525,7 @@ func TestConstraintUsedBy(t *testing.T) {
 	c.errs = nil
 	c.constraintRefs = map[string]map[string]bool{}
 	doc["constraints"] = []any{map[string]any{
-		"name": "ck_x_code", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "expr": "code IS NOT NULL",
 		"used_by": []any{"data.queries.x.write"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
@@ -542,7 +542,7 @@ func TestConstraintOnViolationMustExist(t *testing.T) {
 	c := &Checker{root: root}
 	doc := minimalTableDoc()
 	doc["constraints"] = []any{map[string]any{
-		"name": "ck_x_code", "expr": "code IS NOT NULL",
+		"id": "ck_x_code", "expr": "code IS NOT NULL",
 		"on_violation": "platform.errors.NOT_A_REAL_ERROR",
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
@@ -559,7 +559,7 @@ func TestUniqueIndexLiveOnlyOptional(t *testing.T) {
 	}
 	doc := minimalTableDoc()
 	doc["indexes"] = []any{map[string]any{
-		"name": "uq_x_code", "columns": []any{"code"}, "unique": true, "comment": "test",
+		"id": "uq_x_code", "columns": []any{"code"}, "unique": true, "comment": "test",
 		"used_by": []any{"data.queries.x.q"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
@@ -571,7 +571,7 @@ func TestUniqueIndexLiveOnlyOptional(t *testing.T) {
 func TestIndexLiveOnlyRequiresDeletedAt(t *testing.T) {
 	c := &Checker{
 		baseID:       "data.tables.base",
-		tableDocs:    map[string]map[string]any{"data.tables.x": {"indexes": []any{map[string]any{"name": "idx_x_code", "unique": true, "live_only": true}}}},
+		tableDocs:    map[string]map[string]any{"data.tables.x": {"indexes": []any{map[string]any{"id": "idx_x_code", "unique": true, "live_only": true}}}},
 		tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"code": {typ: "string"}}},
 	}
 	c.checkIndexLiveOnly(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
@@ -583,7 +583,7 @@ func TestIndexLiveOnlyRequiresDeletedAt(t *testing.T) {
 func TestIndexLiveOnlyRequiresUnique(t *testing.T) {
 	c := &Checker{
 		baseID:       "data.tables.base",
-		tableDocs:    map[string]map[string]any{"data.tables.x": {"indexes": []any{map[string]any{"name": "idx_x_code", "live_only": true}}}},
+		tableDocs:    map[string]map[string]any{"data.tables.x": {"indexes": []any{map[string]any{"id": "idx_x_code", "live_only": true}}}},
 		tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"deleted_at": {typ: "timestamp", nullable: true}}},
 	}
 	c.checkIndexLiveOnly(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
@@ -593,7 +593,7 @@ func TestIndexLiveOnlyRequiresUnique(t *testing.T) {
 
 	c = &Checker{
 		baseID:       "data.tables.base",
-		tableDocs:    map[string]map[string]any{"data.tables.x": {"indexes": []any{map[string]any{"name": "uq_x_code", "unique": true, "live_only": true}}}},
+		tableDocs:    map[string]map[string]any{"data.tables.x": {"indexes": []any{map[string]any{"id": "uq_x_code", "unique": true, "live_only": true}}}},
 		tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"deleted_at": {typ: "timestamp", nullable: true}}},
 	}
 	c.checkIndexLiveOnly(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
@@ -1101,9 +1101,9 @@ func TestBasePrimaryKeyNullable(t *testing.T) {
 	doc := map[string]any{
 		"id": "data.tables.base", "summary": "base", "stability": "stable",
 		"columns": []any{
-			map[string]any{"name": "id", "primary_key": true, "nullable": true},
-			map[string]any{"name": "status"}, map[string]any{"name": "created_at"},
-			map[string]any{"name": "updated_at"}, map[string]any{"name": "deleted_at"},
+			map[string]any{"id": "id", "primary_key": true, "nullable": true},
+			map[string]any{"id": "status"}, map[string]any{"id": "created_at"},
+			map[string]any{"id": "updated_at"}, map[string]any{"id": "deleted_at"},
 		},
 	}
 	c.checkBaseTable(doc, &Schema{Targets: testTargets()}, "contracts/data/tables/_base.yaml")
@@ -1628,7 +1628,7 @@ func TestStatusMustNotBeRedeclared(t *testing.T) {
 	c := &Checker{}
 	doc := minimalTableDoc()
 	doc["columns"] = []any{
-		map[string]any{"name": "status", "type": "integer"},
+		map[string]any{"id": "status", "type": "integer"},
 		map[string]any{"name": "code", "type": "string"},
 	}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
@@ -1645,8 +1645,7 @@ owner_module: account
 schema_version: 1
 stability: stable
 enums:
-  - id: data.enums.x_status
-    name: x_status
+  - name: x_status
     go_type: XStatus
     ts_type: XStatus
     values:
@@ -1655,8 +1654,8 @@ enums:
 `
 	c := writeEnumContract(t, body)
 	c.checkEnums(loadEnumSchemaForTest(t))
-	if !strings.Contains(strings.Join(c.errs, "\n"), `unknown field "id"`) {
-		t.Fatalf("enum item id must be rejected: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), `unknown field "name"`) {
+		t.Fatalf("enum item name must be rejected: %v", c.errs)
 	}
 }
 
@@ -1679,7 +1678,7 @@ func TestEnumSchemaTargetsChecked(t *testing.T) {
 func TestEnumCodeLiterals(t *testing.T) {
 	c := &Checker{
 		tableDocs: map[string]map[string]any{
-			"data.tables.x": {"constraints": []any{map[string]any{"name": "ck_x_status", "expr": "status IN (0, 1, 9)"}}},
+			"data.tables.x": {"constraints": []any{map[string]any{"id": "ck_x_status", "expr": "status IN (0, 1, 9)"}}},
 		},
 		entities: map[string]*entityInfo{
 			"data.entities.x": {
@@ -1701,7 +1700,7 @@ func TestEnumCodeLiterals(t *testing.T) {
 	}
 
 	c.errs = nil
-	c.tableDocs["data.tables.x"]["constraints"] = []any{map[string]any{"name": "ck_x_status", "expr": "status IN (0, 1)"}}
+	c.tableDocs["data.tables.x"]["constraints"] = []any{map[string]any{"id": "ck_x_status", "expr": "status IN (0, 1)"}}
 	c.checkEnumCodeLiterals()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid enum code reported: %v", c.errs)
@@ -1721,7 +1720,7 @@ owner_module: account
 schema_version: 1
 stability: stable
 enums:
-  - name: x_status
+  - id: x_status
     go_type: XStatus
     ts_type: XStatus
     values:
@@ -1758,7 +1757,7 @@ stability: draft
 do_not:
   - "data.enums.notes 的 value 删除后 code 不得复用"
 enums:
-  - name: note_status
+  - id: note_status
     description: "备注状态"
     go_type: NoteStatus
     ts_type: NoteStatus
@@ -1802,7 +1801,7 @@ owner_module: account
 schema_version: 1
 stability: stable
 enums:
-  - name: x_status
+  - id: x_status
     go_type: XStatus
     ts_type: XStatus
     values:
@@ -1857,7 +1856,7 @@ stability: stable
 do_not:
   - "枚举值 code 不得复用"
 enums:
-  - name: account_status
+  - id: account_status
     go_type: AccountStatus
     ts_type: AccountStatus
     values:
@@ -1923,13 +1922,13 @@ owner_module: account
 schema_version: 1
 stability: stable
 enums:
-  - name: x_status
+  - id: x_status
     go_type: Status
     ts_type: Status
     values:
       - { value: active, code: 0 }
     used_by: { entities: [], capabilities: [] }
-  - name: y_status
+  - id: y_status
     go_type: Status
     ts_type: Status
     values:
@@ -1952,13 +1951,13 @@ owner_module: account
 schema_version: 1
 stability: stable
 enums:
-  - name: x_status
+  - id: x_status
     go_type: XStatus
     ts_type: XStatus
     values:
       - { value: active, code: 0 }
     used_by: { entities: [], capabilities: [] }
-  - name: x_status
+  - id: x_status
     go_type: YStatus
     ts_type: YStatus
     values:
@@ -1996,7 +1995,7 @@ owner_module: account
 schema_version: 1
 stability: stable
 enums:
-  - name: account_status
+  - id: account_status
     go_type: AccountStatus
     ts_type: AccountStatus
     values:
@@ -2136,7 +2135,7 @@ owner_module: account
 schema_version: 1
 stability: stable
 enums:
-  - name: x_status
+  - id: x_status
     go_type: XStatus
     ts_type: XStatus
     values:
@@ -2323,11 +2322,11 @@ func TestExtendsChainInheritsColumns(t *testing.T) {
 summary: "base"
 stability: "stable"
 columns:
-  - { name: id, type: _types.basics.string, primary_key: true, nullable: false }
-  - { name: status, type: _types.basics.integer, nullable: false }
-  - { name: created_at, type: _types.basics.timestamp, nullable: false }
-  - { name: updated_at, type: _types.basics.timestamp, nullable: false }
-  - { name: deleted_at, type: _types.basics.timestamp, nullable: true }
+  - { id: id, type: _types.basics.string, primary_key: true, nullable: false }
+  - { id: status, type: _types.basics.integer, nullable: false }
+  - { id: created_at, type: _types.basics.timestamp, nullable: false }
+  - { id: updated_at, type: _types.basics.timestamp, nullable: false }
+  - { id: deleted_at, type: _types.basics.timestamp, nullable: true }
 rules:
   - { id: base-file, text: "x", implemented_by: [base-file] }
   - { id: base-columns, text: "x", implemented_by: [base-columns] }
@@ -2336,19 +2335,19 @@ rules:
 table:
   extends: [ data.tables.base ]
 columns:
-   - { name: code, type: _types.basics.string, nullable: false }
+   - { id: code, type: _types.basics.string, nullable: false }
 `)
 	write("child.yaml", `id: data.tables.child
 table:
   extends: [ data.tables.parent ]
 columns:
-   - { name: code, type: _types.basics.string, nullable: false }
+   - { id: code, type: _types.basics.string, nullable: false }
 `)
 	write("grandchild.yaml", `id: data.tables.grandchild
 table:
   extends: [ data.tables.child ]
 columns:
-   - { name: extra, type: _types.basics.string, nullable: false }
+   - { id: extra, type: _types.basics.string, nullable: false }
 `)
 	c := &Checker{root: root}
 	_, cols := c.checkTables(&Schema{Targets: testTargets()})
@@ -2371,19 +2370,19 @@ func TestExtendsMultipleParents(t *testing.T) {
 table:
   extends: [ data.tables.base ]
 columns:
-   - { name: code, type: _types.basics.string, nullable: false }
+   - { id: code, type: _types.basics.string, nullable: false }
 `)
 	writeTableFixture(t, root, "right.yaml", `id: data.tables.right
 table:
   extends: [ data.tables.base ]
 columns:
-   - { name: name, type: _types.basics.string, nullable: false }
+   - { id: name, type: _types.basics.string, nullable: false }
 `)
 	writeTableFixture(t, root, "child.yaml", `id: data.tables.child
 table:
   extends: [ data.tables.left, data.tables.right ]
 columns:
-   - { name: extra, type: _types.basics.string, nullable: false }
+   - { id: extra, type: _types.basics.string, nullable: false }
 `)
 	c := &Checker{root: root}
 	_, cols := c.checkTables(&Schema{Targets: testTargets()})
@@ -2402,13 +2401,13 @@ func TestExtendsConflict(t *testing.T) {
 table:
   extends: [ data.tables.base ]
 columns:
-   - { name: code, type: _types.basics.string, nullable: false }
+   - { id: code, type: _types.basics.string, nullable: false }
 `)
 	writeTableFixture(t, root, "right.yaml", `id: data.tables.right
 table:
   extends: [ data.tables.base ]
 columns:
-   - { name: code, type: _types.basics.string, nullable: false }
+   - { id: code, type: _types.basics.string, nullable: false }
 `)
 	writeTableFixture(t, root, "child.yaml", `id: data.tables.child
 table:
@@ -2429,7 +2428,7 @@ func TestExtendsDiamond(t *testing.T) {
 table:
   extends: [ data.tables.base ]
 columns:
-   - { name: code, type: _types.basics.string, nullable: false }
+   - { id: code, type: _types.basics.string, nullable: false }
 `)
 	writeTableFixture(t, root, "left.yaml", `id: data.tables.left
 table:
@@ -2483,19 +2482,19 @@ func TestExtendsCycle(t *testing.T) {
 table:
   extends: [ data.tables.base ]
 columns:
-   - { name: gcol, type: _types.basics.string, nullable: false }
+   - { id: gcol, type: _types.basics.string, nullable: false }
 `)
 	write("a.yaml", `id: data.tables.a
 table:
   extends: [ data.tables.b, data.tables.g ]
 columns:
-   - { name: acol, type: _types.basics.string, nullable: false }
+   - { id: acol, type: _types.basics.string, nullable: false }
 `)
 	write("b.yaml", `id: data.tables.b
 table:
   extends: [ data.tables.a ]
 columns:
-   - { name: bcol, type: _types.basics.string, nullable: false }
+   - { id: bcol, type: _types.basics.string, nullable: false }
 `)
 	write("c.yaml", `id: data.tables.c
 table:
@@ -2546,13 +2545,13 @@ func TestExtendsCycleRedeclare(t *testing.T) {
 table:
   extends: [ data.tables.b ]
 columns:
-   - { name: x, type: _types.basics.string, nullable: false }
+   - { id: x, type: _types.basics.string, nullable: false }
 `)
 	writeTableFixture(t, root, "b.yaml", `id: data.tables.b
 table:
   extends: [ data.tables.a ]
 columns:
-   - { name: x, type: _types.basics.string, nullable: false }
+   - { id: x, type: _types.basics.string, nullable: false }
 `)
 	c := &Checker{root: root}
 	c.checkTables(&Schema{Targets: testTargets()})
@@ -2585,7 +2584,7 @@ func TestDoNotSpecificityUsesInheritedColumns(t *testing.T) {
 table:
   extends: [ data.tables.base ]
 columns:
-   - { name: code, type: _types.basics.string, nullable: false }
+   - { id: code, type: _types.basics.string, nullable: false }
 `)
 	writeTableFixture(t, root, "child.yaml", `id: data.tables.child
 table:
@@ -2973,7 +2972,7 @@ func TestUniqueColumnNames(t *testing.T) {
 	c := &Checker{}
 	doc := minimalTableDoc()
 	doc["columns"] = append(doc["columns"].([]any), map[string]any{
-		"name": "code", "type": "_types.basics.string",
+		"id": "code", "type": "_types.basics.string",
 	})
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unique-names]") {
@@ -3016,9 +3015,9 @@ func TestBaseFileMustBeFixed(t *testing.T) {
 	doc := map[string]any{
 		"id": "data.tables.base", "summary": "base", "stability": "stable",
 		"columns": []any{
-			map[string]any{"name": "id"}, map[string]any{"name": "status"},
-			map[string]any{"name": "created_at"}, map[string]any{"name": "updated_at"},
-			map[string]any{"name": "deleted_at"},
+			map[string]any{"id": "id"}, map[string]any{"id": "status"},
+			map[string]any{"id": "created_at"}, map[string]any{"id": "updated_at"},
+			map[string]any{"id": "deleted_at"},
 		},
 	}
 	c.checkBaseTable(doc, &Schema{Targets: testTargets()}, "contracts/data/tables/foo.yaml")
@@ -3049,8 +3048,8 @@ func TestColumnRefRequiresCol(t *testing.T) {
 	c := &Checker{}
 	doc := minimalTableDoc()
 	doc["columns"] = append(doc["columns"].([]any),
-		map[string]any{"name": "bad", "type": "data.tables.x"},
-		map[string]any{"name": "good", "type": "data.tables.x.col.id"},
+		map[string]any{"id": "bad", "type": "data.tables.x"},
+		map[string]any{"id": "good", "type": "data.tables.x.col.id"},
 	)
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	errs := strings.Join(c.errs, "\n")
@@ -3128,7 +3127,7 @@ func TestIndexUsedBy(t *testing.T) {
 	base := func(usedBy any) map[string]any {
 		m := minimalTableDoc()
 		m["indexes"] = []any{map[string]any{
-			"name": "idx_x_code", "columns": []any{"code"}, "comment": "test", "used_by": usedBy,
+			"id": "idx_x_code", "columns": []any{"code"}, "comment": "test", "used_by": usedBy,
 		}}
 		return m
 	}
@@ -3160,7 +3159,7 @@ func TestIndexUsedBy(t *testing.T) {
 
 func TestRedundancyValidation(t *testing.T) {
 	col := func(name string, redundancy []any) map[string]any {
-		return map[string]any{"name": name, "redundancy": redundancy}
+		return map[string]any{"id": name, "redundancy": redundancy}
 	}
 	ref := func(column string, source bool) map[string]any {
 		return map[string]any{"column": column, "source": source}
@@ -3242,7 +3241,7 @@ func TestRedundancyValidation(t *testing.T) {
 	t.Run("listed column does not declare", func(t *testing.T) {
 		c := newChecker(map[string]map[string]any{
 			"data.tables.a": {"columns": []any{col("x", equalGroup())}},
-			"data.tables.b": {"columns": []any{map[string]any{"name": "x"}}},
+			"data.tables.b": {"columns": []any{map[string]any{"id": "x"}}},
 		}, map[string]map[string]columnMeta{
 			"data.tables.a": {"x": {typ: "string"}},
 			"data.tables.b": {"x": {typ: "string"}},
@@ -3424,7 +3423,7 @@ func TestRedundancyValidation(t *testing.T) {
 				ref("data.tables.a.col.x", true),
 				ref("data.tables.b.col.id", false),
 			})}},
-			"data.tables.b": {"columns": []any{map[string]any{"name": "x"}}},
+			"data.tables.b": {"columns": []any{map[string]any{"id": "x"}}},
 		}, map[string]map[string]columnMeta{
 			"data.tables.a": {"x": {typ: "integer"}},
 			"data.tables.b": {"x": {typ: "string"}, "id": {typ: "integer"}},
@@ -3668,11 +3667,11 @@ func TestBaseColumnShapeRejectsDrift(t *testing.T) {
 	doc := map[string]any{
 		"id": "data.tables.base", "summary": "base", "stability": "stable",
 		"columns": []any{
-			map[string]any{"name": "id", "type": "string", "primary_key": true},
-			map[string]any{"name": "status", "type": "integer"},
-			map[string]any{"name": "created_at", "type": "timestamp"},
-			map[string]any{"name": "updated_at", "type": "timestamp"},
-			map[string]any{"name": "deleted_at", "type": "timestamp"},
+			map[string]any{"id": "id", "type": "string", "primary_key": true},
+			map[string]any{"id": "status", "type": "integer"},
+			map[string]any{"id": "created_at", "type": "timestamp"},
+			map[string]any{"id": "updated_at", "type": "timestamp"},
+			map[string]any{"id": "deleted_at", "type": "timestamp"},
 		},
 	}
 	c.checkBaseTable(doc, &Schema{Targets: testTargets()}, "contracts/data/tables/_base.yaml")
@@ -3698,11 +3697,11 @@ func TestBaseIDMustBeInteger64(t *testing.T) {
 		return map[string]any{
 			"id": "data.tables.base", "summary": "base", "schema_version": 1, "stability": "stable",
 			"columns": []any{
-				map[string]any{"name": "id", "type": "_types.basics.integer.32", "primary_key": true},
-				map[string]any{"name": "status", "type": "_types.basics.integer.32", "default": 0},
-				map[string]any{"name": "created_at", "type": "_types.basics.timestamp.long"},
-				map[string]any{"name": "updated_at", "type": "_types.basics.timestamp.long"},
-				map[string]any{"name": "deleted_at", "type": "_types.basics.timestamp.long", "nullable": true},
+				map[string]any{"id": "id", "type": "_types.basics.integer.32", "primary_key": true},
+				map[string]any{"id": "status", "type": "_types.basics.integer.32", "default": 0},
+				map[string]any{"id": "created_at", "type": "_types.basics.timestamp.long"},
+				map[string]any{"id": "updated_at", "type": "_types.basics.timestamp.long"},
+				map[string]any{"id": "deleted_at", "type": "_types.basics.timestamp.long", "nullable": true},
 			},
 		}
 	}
@@ -3730,14 +3729,14 @@ func TestBaseColumnsRejectRedundancy(t *testing.T) {
 	doc := map[string]any{
 		"id": "data.tables.base", "summary": "base", "schema_version": 1, "stability": "stable", "do_not": []any{},
 		"columns": []any{
-			map[string]any{"name": "id", "type": "integer", "primary_key": true, "bits": 64, "redundancy": []any{
+			map[string]any{"id": "id", "type": "integer", "primary_key": true, "bits": 64, "redundancy": []any{
 				map[string]any{"column": "data.tables.base.col.id", "source": true},
 				map[string]any{"column": "data.tables.a.col.id", "source": false},
 			}},
-			map[string]any{"name": "status", "type": "integer", "default": 0},
-			map[string]any{"name": "created_at", "type": "timestamp"},
-			map[string]any{"name": "updated_at", "type": "timestamp"},
-			map[string]any{"name": "deleted_at", "type": "timestamp", "nullable": true},
+			map[string]any{"id": "status", "type": "integer", "default": 0},
+			map[string]any{"id": "created_at", "type": "timestamp"},
+			map[string]any{"id": "updated_at", "type": "timestamp"},
+			map[string]any{"id": "deleted_at", "type": "timestamp", "nullable": true},
 		},
 	}
 	c := &Checker{root: root}
@@ -3753,8 +3752,8 @@ func TestCollectTableObjectsGlobalNames(t *testing.T) {
 		objectNames:  map[string]string{},
 	}
 	c.collectTableObjects(map[string]any{
-		"constraints": []any{map[string]any{"name": "ck_a_code"}},
-		"indexes":     []any{map[string]any{"name": "idx_a_code"}},
+		"constraints": []any{map[string]any{"id": "ck_a_code"}},
+		"indexes":     []any{map[string]any{"id": "idx_a_code"}},
 	}, "contracts/data/tables/a.yaml", "data.tables.a")
 	if !c.tableObjects["data.tables.a"]["ck_a_code"] || !c.tableObjects["data.tables.a"]["idx_a_code"] {
 		t.Fatalf("table objects not collected: %v", c.tableObjects["data.tables.a"])
@@ -3764,7 +3763,7 @@ func TestCollectTableObjectsGlobalNames(t *testing.T) {
 	}
 
 	c.collectTableObjects(map[string]any{
-		"indexes": []any{map[string]any{"name": "idx_a_code"}},
+		"indexes": []any{map[string]any{"id": "idx_a_code"}},
 	}, "contracts/data/tables/b.yaml", "data.tables.b")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[index-name-unique]") {
 		t.Fatalf("global index name collision not reported: %v", c.errs)
@@ -3870,7 +3869,7 @@ func TestTableTextLengthLimits(t *testing.T) {
 	doc := minimalTableDoc()
 	doc["summary"] = strings.Repeat("a", 2049)
 	doc["columns"] = []any{map[string]any{
-		"name": "code", "type": "_types.basics.string", "nullable": false, "comment": strings.Repeat("b", 1025),
+		"id": "code", "type": "_types.basics.string", "nullable": false, "comment": strings.Repeat("b", 1025),
 	}}
 	c.validateDoc(doc, schema.Fields, "contracts/data/tables/x.yaml")
 	errs := strings.Join(c.errs, "\n")
@@ -3888,7 +3887,7 @@ func TestTableTextLengthLimits(t *testing.T) {
 	doc = minimalTableDoc()
 	doc["summary"] = strings.Repeat("a", 2048)
 	doc["columns"] = []any{map[string]any{
-		"name": "code", "type": "_types.basics.string", "nullable": false, "comment": strings.Repeat("b", 1024),
+		"id": "code", "type": "_types.basics.string", "nullable": false, "comment": strings.Repeat("b", 1024),
 	}}
 	c.validateDoc(doc, schema.Fields, "contracts/data/tables/x.yaml")
 	if strings.Contains(strings.Join(c.errs, "\n"), "[schema.len]") {
@@ -4052,7 +4051,7 @@ stability: draft
 do_not:
   - "data.enums.notes 的 value 删除后 code 不得复用"
 enums:
-  - name: note_status
+  - id: note_status
     description: "备注状态"
     go_type: NoteStatus
     ts_type: NoteStatus

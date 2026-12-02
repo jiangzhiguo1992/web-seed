@@ -12,7 +12,7 @@ scenarios:
 
 
 
-  - name: list_success_200
+  - id: list_success_200
     summary: "cap.protocols.http.attachment.list 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -47,7 +47,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: create_upload_success_201
+  - id: create_upload_success_201
     summary: "cap.protocols.http.attachment.create_upload 201 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -88,7 +88,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: create_upload_attachment_object_key_taken
+  - id: create_upload_attachment_object_key_taken
     summary: "cap.protocols.http.attachment.create_upload 反向 platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN（结构性；runner 待实现；需对象 key 碰撞注入，静态 fixture 不可达）"
     pending: true
     actor:
@@ -134,7 +134,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: create_upload_attachment_invalid
+  - id: create_upload_attachment_invalid
     summary: "cap.protocols.http.attachment.create_upload 反向 platform.errors.ATTACHMENT_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -179,7 +179,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: create_upload_attachment_owner_invalid
+  - id: create_upload_attachment_owner_invalid
     summary: "cap.protocols.http.attachment.create_upload 反向 platform.errors.ATTACHMENT_OWNER_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -224,7 +224,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: get_success_200
+  - id: get_success_200
     summary: "cap.protocols.http.attachment.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -255,7 +255,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: get_attachment_not_found
+  - id: get_attachment_not_found
     summary: "cap.protocols.http.attachment.get 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -290,7 +290,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: delete_success_204
+  - id: delete_success_204
     summary: "cap.protocols.http.attachment.delete 204 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -324,7 +324,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: delete_attachment_not_found
+  - id: delete_attachment_not_found
     summary: "cap.protocols.http.attachment.delete 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -359,7 +359,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: delete_attachment_illegal_transition
+  - id: delete_attachment_illegal_transition
     summary: "cap.protocols.http.attachment.delete 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
@@ -395,7 +395,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: complete_success_200
+  - id: complete_success_200
     summary: "cap.protocols.http.attachment.complete 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -429,7 +429,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: complete_attachment_not_found
+  - id: complete_attachment_not_found
     summary: "cap.protocols.http.attachment.complete 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -464,7 +464,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: complete_attachment_illegal_transition
+  - id: complete_attachment_illegal_transition
     summary: "cap.protocols.http.attachment.complete 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
@@ -500,7 +500,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: complete_attachment_invalid
+  - id: complete_attachment_invalid
     summary: "cap.protocols.http.attachment.complete 反向 platform.errors.ATTACHMENT_INVALID（结构性；runner 待实现；需对象存储元数据不一致，静态 fixture 不可达）"
     pending: true
     actor:
@@ -537,7 +537,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: download_success_200
+  - id: download_success_200
     summary: "cap.protocols.http.attachment.download 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -568,7 +568,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: download_attachment_not_found
+  - id: download_attachment_not_found
     summary: "cap.protocols.http.attachment.download 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -603,7 +603,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: download_attachment_illegal_transition
+  - id: download_attachment_illegal_transition
     summary: "cap.protocols.http.attachment.download 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
@@ -639,7 +639,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: fail_success_200
+  - id: fail_success_200
     summary: "cap.protocols.http.attachment.fail 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -673,7 +673,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: fail_attachment_not_found
+  - id: fail_attachment_not_found
     summary: "cap.protocols.http.attachment.fail 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -708,7 +708,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: fail_attachment_illegal_transition
+  - id: fail_attachment_illegal_transition
     summary: "cap.protocols.http.attachment.fail 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:

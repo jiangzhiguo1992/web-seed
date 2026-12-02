@@ -26,7 +26,7 @@ type protocolDoc struct {
 }
 
 type operation struct {
-	Name    string  `yaml:"name"`
+	ID      string  `yaml:"id"`
 	Request request `yaml:"request"`
 }
 
@@ -114,7 +114,7 @@ func build(root string) ([]byte, error) {
 		}
 		for path, methods := range doc.Paths {
 			for method, op := range methods {
-				if op.Name == "" || !isMethod(method) {
+				if op.ID == "" || !isMethod(method) {
 					continue
 				}
 				pathParams := paramNames(op.Request.Path)
@@ -123,7 +123,7 @@ func build(root string) ([]byte, error) {
 				if op.Request.Body != nil {
 					bodyKey = lastSegment(op.Request.Body.To)
 				}
-				fullID := contractid.HTTPOperationID(doc.ID, op.Name)
+				fullID := contractid.HTTPOperationID(doc.ID, op.ID)
 				specs[fullID] = operationSpec{
 					ID:          fullID,
 					Method:      method,

@@ -150,7 +150,7 @@ func (c *Checker) scenarioIDs() map[string]bool {
 			fileID, _ := doc["id"].(string)
 			for _, raw := range asList(doc["scenarios"]) {
 				item, _ := asMap(raw)
-				if name, _ := item["name"].(string); fileID != "" && name != "" {
+				if name, _ := item["id"].(string); fileID != "" && name != "" {
 					out[fileID+"."+name] = true
 				}
 			}

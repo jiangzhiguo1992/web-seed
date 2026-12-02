@@ -27,21 +27,21 @@ destroy:
   implemented_by:
     - cap.services.account.delete.soft_delete_account
 transitions:
-  - name: activate
+  - id: activate
     description: "激活账号"
     from: [ pending ]
     to: active
     requires: [ ]
     implemented_by:
       - cap.services.account.activate.set_account_status
-  - name: suspend
+  - id: suspend
     description: "封禁账号"
     from: [ active ]
     to: suspended
     requires: [ ]
     implemented_by:
       - cap.services.account.suspend.set_account_status
-  - name: reactivate
+  - id: reactivate
     description: "解封"
     from: [ suspended ]
     to: active

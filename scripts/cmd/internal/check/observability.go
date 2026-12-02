@@ -51,7 +51,7 @@ func (c *Checker) checkLogFields() {
 				if sensitivity != "pii" && sensitivity != "secret" {
 					continue
 				}
-				name, _ := col["name"].(string)
+				name, _ := col["id"].(string)
 				if name != "" && !matchesNeverLog(name, neverLog) {
 					c.rulef("log-field-refs", "%s: %s column %s (%s) is not covered by never_log", rel, tableID, name, sensitivity)
 				}

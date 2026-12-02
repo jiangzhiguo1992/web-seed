@@ -112,7 +112,7 @@ fields:
     min_items: 1
     description: "流程内嵌的业务规则；每条规则必须被至少一个 kind 的 step 引用"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "规则名" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "规则名" }
       - { name: kind, type: _types.basics.string, required: true, enum: [ constraint, invariant, policy ], description: "constraint=字段级校验；invariant=断言；policy=决策表" }
       - { name: layers, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(frontend|backend)$', description: "规则执行层；backend 必须由 service 实现，frontend 必须被页面动作引用" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
@@ -144,7 +144,7 @@ rules:
   - { id: flow-kind, text: "有 calls 的页面动作必须声明 flow 且只能认领一个 kind；动作 calls.operation 集合必须等于 kind 的协议集合；没有 calls 的动作不得声明 flow；所有带页面消费者的 operation 必须至少出现在一个 kind 的 step.protocols 中", implemented_by: [ flow-kind ] }
   - { id: flow-rule-usage, text: "每条规则必须被至少一个 step 引用；layers 含 backend 的规则必须有非空 implemented_by，且至少一个实现 service 在引用它的 kind 调用闭包内；layers 含 frontend 的规则必须被至少一个页面动作 rules 引用；implemented_by 由 gen-graph 从 service steps[].rules 反向生成并精确比对", implemented_by: [ flow-rule-usage ] }
   - { id: flow-rule-verified, text: "kind=policy/invariant 必须有 verified_by；scenario 引用必须存在且该场景步骤 rules 包含此规则；测试文件引用必须存在，policy 需在 policyExpectations、invariant 需在 invariantAssertions 中有对应键", implemented_by: [ flow-rule-verified ] }
-  - { id: flow-refs, text: "规则 name 派生出的全限定 ID 必须是 feature.flows.rules.<文件 stem>.<name> 且全局唯一", implemented_by: [ flow-refs ] }
+  - { id: flow-refs, text: "规则 id 派生出的全限定 ID 必须是 feature.flows.rules.<文件 stem>.<name> 且全局唯一", implemented_by: [ flow-refs ] }
   - { id: flow-rule-structure, text: "kind=constraint 必须有 entity/field/op/value 且不得有 assert/decision；entity 必须是存在的 data.entities.*，field 必须是该实体的非关系字段或基类列；kind=invariant 必须有 assert 且不得有 entity/field/op/value/decision；kind=policy 必须有非空 decision 且不得有 entity/field/op/value/assert；errors 必须是存在的 platform.errors.*；非 call 的 decision.target 必须由 policy_targets 注册", implemented_by: [ flow-rule-structure ] }
   - { id: flow-rule-value, text: "constraint 的 op/value 必须可判定：pattern 为非空合法正则且字段为 string；in/not_in 为非空标量列表；min_len/max_len 为非负整数且字段为 string；required/not_null 为布尔；eq/ne 为标量；gt/ge/lt/le 为数字且字段为数值或时间", implemented_by: [ flow-rule-value ] }
   - { id: flow-rule-dsl, text: "invariant.assert 与 policy.decision[].when 必须是 rulesdsl 可解析表达式；支持字段路径、字符串/数字/布尔/null、len()、比较、in/not in、&&/||/! 与括号", implemented_by: [ flow-rule-dsl ] }

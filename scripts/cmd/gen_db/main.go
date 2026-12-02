@@ -346,7 +346,7 @@ func parseTable(id string, doc map[string]any) (table, error) {
 	t := table{ID: id, Name: name, Comment: comment}
 	for _, raw := range asList(doc["constraints"]) {
 		m, _ := asMap(raw)
-		name, _ := m["name"].(string)
+		name, _ := m["id"].(string)
 		expr, _ := m["expr"].(string)
 		onViolation, _ := m["on_violation"].(string)
 		if name != "" && expr != "" {
@@ -355,7 +355,7 @@ func parseTable(id string, doc map[string]any) (table, error) {
 	}
 	for _, raw := range asList(doc["indexes"]) {
 		m, _ := asMap(raw)
-		name, _ := m["name"].(string)
+		name, _ := m["id"].(string)
 		if name == "" {
 			continue
 		}
@@ -377,7 +377,7 @@ func parseColumns(raw any, customTypes map[string]contractspec.CustomValueType) 
 	for _, item := range asList(raw) {
 		m, _ := asMap(item)
 		c := column{
-			Name:          stringValue(m["name"]),
+			Name:          stringValue(m["id"]),
 			Type:          stringValue(m["type"]),
 			Kind:          stringValue(m["kind"]),
 			Mode:          stringValue(m["mode"]),

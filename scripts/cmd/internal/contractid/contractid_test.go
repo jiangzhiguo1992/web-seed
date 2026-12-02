@@ -17,14 +17,14 @@ func TestItemIDsAreFileQualifiedAndIdempotent(t *testing.T) {
 	}
 }
 
-func TestNormalizeEventDocDerivesIDFromName(t *testing.T) {
+func TestNormalizeEventDocQualifiesID(t *testing.T) {
 	doc := map[string]any{
 		"id": "cap.events.account",
 		"topics": []any{
 			map[string]any{
-				"name": "created",
+				"id": "created",
 				"subscribe": []any{
-					map[string]any{"name": "consume"},
+					map[string]any{"id": "consume"},
 				},
 			},
 		},
@@ -43,8 +43,8 @@ func TestNormalizeEventDocDerivesIDFromName(t *testing.T) {
 func TestNormalizeFlowRules(t *testing.T) {
 	doc := map[string]any{
 		"rules": []any{
-			map[string]any{"name": "number_format"},
-			map[string]any{"name": "self_only"},
+			map[string]any{"id": "number_format"},
+			map[string]any{"id": "self_only"},
 		},
 	}
 	NormalizeFlowRules(doc, "account")

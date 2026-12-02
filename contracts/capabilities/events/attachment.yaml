@@ -10,7 +10,7 @@ do_not:
   - "清理只软删元数据；对象字节清理由对象存储生命周期策略负责"
 
 crons:
-  - name: cleanup_stale_uploads
+  - id: cleanup_stale_uploads
     summary: "软删超过 24 小时仍停留在 uploading / failure 的附件"
     service: cap.services.attachment.cleanup_stale_uploads
     schedule: "*/30 * * * *"

@@ -223,7 +223,7 @@ func (c *Checker) checkCapabilities() {
 		module, _ := doc["owner_module"].(string)
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
-			name, _ := item["name"].(string)
+			name, _ := item["id"].(string)
 			if name == "" {
 				continue
 			}
@@ -573,7 +573,7 @@ func (c *Checker) checkCapabilities() {
 		}
 		for _, raw := range asList(doc["transitions"]) {
 			item, _ := asMap(raw)
-			name, _ := item["name"].(string)
+			name, _ := item["id"].(string)
 			if name != "" {
 				actionID := fileID + ".transitions." + name
 				lifecycleActions[actionID] = true
@@ -602,7 +602,7 @@ func (c *Checker) checkCapabilities() {
 		module, _ := doc["owner_module"].(string)
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
-			name, _ := item["name"].(string)
+			name, _ := item["id"].(string)
 			if name == "" {
 				continue
 			}
@@ -656,7 +656,7 @@ func computeServiceErrorClosure(serviceFiles []string, queries map[string]*query
 		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
-			name, _ := item["name"].(string)
+			name, _ := item["id"].(string)
 			if name == "" {
 				continue
 			}

@@ -9,7 +9,7 @@ do_not:
   - "given.db 与 then.db 的表 ID 必须来自 data.tables.*"
 
 scenarios:
-  - name: create_success
+  - id: create_success
     summary: "在新建账号页提交后跳转详情并落库"
     flow: feature.flows.account
     actor:
@@ -55,7 +55,7 @@ scenarios:
           events:
             - cap.events.account.created
 
-  - name: update_success
+  - id: update_success
     summary: "详情页保存昵称"
     flow: feature.flows.account
     actor:
@@ -100,7 +100,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: activate_success
+  - id: activate_success
     summary: "详情页激活 pending 账号"
     flow: feature.flows.account
     actor:
@@ -143,7 +143,7 @@ scenarios:
           events:
             - cap.events.account.activated
 
-  - name: suspend_success
+  - id: suspend_success
     summary: "详情页封禁 active 账号"
     flow: feature.flows.account
     actor:
@@ -187,7 +187,7 @@ scenarios:
           events:
             - cap.events.account.suspended
 
-  - name: delete_success
+  - id: delete_success
     summary: "详情页软删账号"
     flow: feature.flows.account
     actor:
@@ -240,7 +240,7 @@ scenarios:
             - cap.events.account.deleted
             - cap.events.account.notify_deleted
 
-  - name: list_activate_success
+  - id: list_activate_success
     summary: "列表行动作激活账号"
     flow: feature.flows.account
     actor:
@@ -283,7 +283,7 @@ scenarios:
           events:
             - cap.events.account.activated
 
-  - name: list_delete_success
+  - id: list_delete_success
     summary: "列表行动作软删账号"
     flow: feature.flows.account
     actor:

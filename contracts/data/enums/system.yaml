@@ -9,7 +9,7 @@ do_not:
   - "字典选项、上传用途等可扩展值放 dictionary/attachment 表，不要放进 data.enums.system"
 
 enums:
-  - name: attachment_status
+  - id: attachment_status
     description: "附件状态"
     go_type: AttachmentStatus
     ts_type: AttachmentStatus
@@ -26,7 +26,7 @@ enums:
       - cap.services.attachment.fail_upload
       - data.entities.attachment
 
-  - name: attachment_visibility
+  - id: attachment_visibility
     description: "附件访问级别"
     go_type: AttachmentVisibility
     ts_type: AttachmentVisibility
@@ -38,7 +38,7 @@ enums:
       - cap.services.attachment.create_upload
       - data.entities.attachment
 
-  - name: dictionary_status
+  - id: dictionary_status
     description: "字典状态"
     go_type: DictionaryStatus
     ts_type: DictionaryStatus
@@ -53,7 +53,7 @@ enums:
       - cap.services.dictionary.set_status
       - data.entities.dictionary
 
-  - name: unit_status
+  - id: unit_status
     description: "计量单位状态"
     go_type: UnitStatus
     ts_type: UnitStatus

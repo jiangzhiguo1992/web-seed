@@ -11,7 +11,7 @@ scenarios:
 
 
 
-  - name: create_account
+  - id: create_account
     summary: "CreateAccount 数据层验收"
     dimension: positive
     query: data.queries.account.create_account
@@ -37,7 +37,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: update_account
+  - id: update_account
     summary: "UpdateAccount 数据层验收"
     dimension: positive
     query: data.queries.account.update_account
@@ -62,7 +62,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: set_account_status
+  - id: set_account_status
     summary: "SetAccountStatus 数据层验收"
     dimension: positive
     query: data.queries.account.set_account_status
@@ -87,7 +87,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: soft_delete_account
+  - id: soft_delete_account
     summary: "SoftDeleteAccount 数据层验收"
     dimension: positive
     query: data.queries.account.soft_delete_account
@@ -112,7 +112,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: get_account
+  - id: get_account
     summary: "GetAccount 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.account.get_account
@@ -133,7 +133,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: exists_account_number
+  - id: exists_account_number
     summary: "ExistsAccountNumber 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.account.exists_account_number
@@ -154,7 +154,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: list_accounts
+  - id: list_accounts
     summary: "ListAccounts 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.account.list_accounts
@@ -177,7 +177,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: create_account_account_number_taken
+  - id: create_account_account_number_taken
     summary: "CreateAccount 反向 platform.errors.ACCOUNT_NUMBER_TAKEN（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.account.create_account
@@ -201,7 +201,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: set_account_status_account_illegal_transition
+  - id: set_account_status_account_illegal_transition
     summary: "SetAccountStatus 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.account.set_account_status
@@ -222,7 +222,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: soft_delete_account_account_illegal_transition
+  - id: soft_delete_account_account_illegal_transition
     summary: "SoftDeleteAccount 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.account.soft_delete_account

@@ -52,12 +52,12 @@ table:
   entities: [ data.entities.e1 ]
   queries: []
 constraints:
-  - name: ck_a_code
+  - id: ck_a_code
     expr: "code IS NOT NULL"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by: []
 indexes:
-  - name: uq_a_code
+  - id: uq_a_code
     columns: [ code ]
     unique: true
     comment: "code unique"
@@ -72,7 +72,7 @@ table:
   entities: []
   queries: []
 columns:
-  - { name: account_id, type: integer, references: { column: data.tables.a.col.id, on_delete: cascade } }
+  - { id: account_id, type: integer, references: { column: data.tables.a.col.id, on_delete: cascade } }
 `)
 	writeFixture(t, root, "contracts/data/entities/e1.yaml", `# entity e1
 id: data.entities.e1
@@ -101,7 +101,7 @@ model:
 `)
 	writeFixture(t, root, "contracts/data/queries/q.yaml", `id: data.queries.q
 queries:
-  - name: GetA
+  - id: GetA
     returns:
       - { name: e1, kind: entity, type: data.entities.e1 }
     tables: [ data.tables.a ]
@@ -109,7 +109,7 @@ queries:
     index_ref:
       - { index: data.tables.a.uq_a_code, columns: [ code ] }
     used_by: []
-  - name: GetB
+  - id: GetB
     returns:
       - { name: exists, kind: scalar, type: boolean }
     tables: [ data.tables.b ]
@@ -117,7 +117,7 @@ queries:
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 services:
-  - name: get
+  - id: get
     steps:
       - id: load
         kind: logic
@@ -187,7 +187,7 @@ model:
 `)
 	writeFixture(t, root, "custom/queries/q.yaml", `id: data.queries.q
 queries:
-  - name: GetA
+  - id: GetA
     returns:
       - { name: e1, kind: entity, type: data.entities.e1 }
     tables: [ data.tables.a ]
@@ -312,7 +312,7 @@ func TestComputeCrossModuleValidation(t *testing.T) {
 	root := fixtureRoot(t)
 	writeFixture(t, root, "contracts/capabilities/services/other.yaml", `id: cap.services.other
 services:
-  - name: get
+  - id: get
     steps:
       - id: load
         kind: query
@@ -338,7 +338,7 @@ table:
   extends: [ data.tables.base ]
   entities: [ data.entities.e1 ]
 constraints:
-  - name: ck_a_orphan
+  - id: ck_a_orphan
     expr: "code IS NOT NULL"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by: []
@@ -427,7 +427,7 @@ func TestDuplicateQueryIDs(t *testing.T) {
 	root := t.TempDir()
 	writeTargets(t, root, "contracts/data/tables", "contracts/data/entities", "contracts/data/queries")
 	ensureDirs(t, root, "contracts/data/tables", "contracts/data/entities", "contracts/data/queries")
-	writeFixture(t, root, "contracts/data/queries/a.yaml", "queries:\n  - name: GetAccount\n    tables: [ data.tables.a ]\n  - name: GetACCOUNT\n    tables: [ data.tables.a ]\n")
+	writeFixture(t, root, "contracts/data/queries/a.yaml", "queries:\n  - id: GetAccount\n    tables: [ data.tables.a ]\n  - id: GetACCOUNT\n    tables: [ data.tables.a ]\n")
 	if _, err := Compute(root); err == nil || !strings.Contains(err.Error(), "duplicate query id") {
 		t.Fatalf("duplicate derived query id not reported: %v", err)
 	}
@@ -506,7 +506,7 @@ table:
   entities: []
   queries: []
 columns:
-  - { name: account_id, type: integer, references: { column: data.tables.missing.col.id, on_delete: cascade } }
+  - { id: account_id, type: integer, references: { column: data.tables.missing.col.id, on_delete: cascade } }
 `)
 	if _, err := Compute(root); err == nil || !strings.Contains(err.Error(), "is not a data.tables contract") {
 		t.Fatalf("unknown reference target not reported: %v", err)

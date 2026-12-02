@@ -13,22 +13,22 @@ func TestBuildManifestProjectsPolicies(t *testing.T) {
 			ID: "cap.events.x",
 			Topics: []topic{
 				{
-					Name: "b", Version: 1, Idempotent: true,
+					ID: "b", Version: 1, Idempotent: true,
 					Subscribe: []subscribe{{
-						Name: "sub", Service: "cap.services.x.sub",
+						ID: "sub", Service: "cap.services.x.sub",
 						Retry:       &retryPolicy{MaxAttempts: 3, Backoff: "exponential", DeadLetter: true},
 						Concurrency: &concurrencyPolicy{Key: "k", TTL: "1m"},
 					}},
 				},
-				{Name: "a", Version: 1},
+				{ID: "a", Version: 1},
 			},
 			Crons: []cron{{
-				Name: "cron", Service: "cap.services.x.cron",
+				ID: "cron", Service: "cap.services.x.cron",
 				Schedule: "0 * * * *", Overlap: "forbid",
 				Retry: &retryPolicy{MaxAttempts: 2, Backoff: "fixed", DeadLetter: false},
 			}},
 			Dispatches: []dispatch{{
-				Name: "d", Service: "cap.services.x.d",
+				ID: "d", Service: "cap.services.x.d",
 				EmittedBy: []string{"cap.services.x.a"}, Delay: "1s", Timeout: "1h",
 			}},
 		},
@@ -83,7 +83,7 @@ func TestBuildReadsTargets(t *testing.T) {
 	writeMetaFixture(t, root)
 	event := `id: cap.events.x
 topics:
-  - name: t
+  - id: t
     version: 1
     idempotent: true
     publish: { emitted_by: [] }
@@ -162,7 +162,7 @@ func TestBuildManifestEmpty(t *testing.T) {
 }
 
 func TestBuildManifestTopicWithoutSubscribers(t *testing.T) {
-	m := buildManifest([]eventsDoc{{Topics: []topic{{ID: "cap.events.x.t", Name: "x.t", Version: 1}}}})
+	m := buildManifest([]eventsDoc{{Topics: []topic{{ID: "t", Version: 1}}}})
 	b, err := marshal(m)
 	if err != nil {
 		t.Fatal(err)

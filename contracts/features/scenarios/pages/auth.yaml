@@ -10,7 +10,7 @@ do_not:
   - "认证页面场景只覆盖登录/验证码/当前账号/安全绑定，不覆盖账号资料编辑"
 
 scenarios:
-  - name: login_submit_success
+  - id: login_submit_success
     summary: "登录页提交密码登录"
     pending: true
     flow: feature.flows.auth
@@ -50,7 +50,7 @@ scenarios:
             ignore_columns:
               data.tables.token: [ access_token_hash, refresh_token_hash ]
             unchanged: strict
-  - name: login_send_code_success
+  - id: login_send_code_success
     summary: "登录页发送验证码"
     pending: true
     flow: feature.flows.auth
@@ -88,7 +88,7 @@ scenarios:
             ignore_columns:
               data.tables.verification_body: [ code_hash, content ]
             unchanged: strict
-  - name: login_verify_code_success
+  - id: login_verify_code_success
     summary: "登录页校验验证码"
     pending: true
     flow: feature.flows.auth
@@ -132,7 +132,7 @@ scenarios:
             ignore_columns:
               data.tables.verification_action: [ input_hash ]
             unchanged: strict
-  - name: current_account_refresh_success
+  - id: current_account_refresh_success
     summary: "当前账号页刷新 JWT"
     pending: true
     flow: feature.flows.auth
@@ -167,7 +167,7 @@ scenarios:
             ignore_columns:
               data.tables.token: [ access_token_hash, refresh_token_hash ]
             unchanged: strict
-  - name: current_account_logout_success
+  - id: current_account_logout_success
     summary: "当前账号页退出登录"
     pending: true
     flow: feature.flows.auth
@@ -197,7 +197,7 @@ scenarios:
                   set: { status: 1, revoked_at: 0, revoke_reason: 2 }
             removed: { }
             unchanged: strict
-  - name: account_security_bind_password_success
+  - id: account_security_bind_password_success
     summary: "账号安全页绑定密码"
     pending: true
     flow: feature.flows.auth
@@ -237,7 +237,7 @@ scenarios:
             changed: { }
             removed: { }
             unchanged: strict
-  - name: account_security_bind_phone_success
+  - id: account_security_bind_phone_success
     summary: "账号安全页绑定手机号"
     pending: true
     flow: feature.flows.auth
@@ -276,7 +276,7 @@ scenarios:
             changed: { }
             removed: { }
             unchanged: strict
-  - name: account_security_bind_email_success
+  - id: account_security_bind_email_success
     summary: "账号安全页绑定邮箱"
     pending: true
     flow: feature.flows.auth

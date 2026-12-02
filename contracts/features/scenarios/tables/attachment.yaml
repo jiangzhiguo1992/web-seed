@@ -11,7 +11,7 @@ scenarios:
 
 
 
-  - name: list_attachments
+  - id: list_attachments
     summary: "ListAttachments 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.attachment.list_attachments
@@ -36,7 +36,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: get_attachment
+  - id: get_attachment
     summary: "GetAttachment 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.attachment.get_attachment
@@ -57,7 +57,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: create_attachment
+  - id: create_attachment
     summary: "CreateAttachment 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.attachment.create_attachment
@@ -91,7 +91,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: create_attachment_attachment_object_key_taken
+  - id: create_attachment_attachment_object_key_taken
     summary: "CreateAttachment 反向 platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.attachment.create_attachment
@@ -123,7 +123,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: create_attachment_attachment_owner_invalid
+  - id: create_attachment_attachment_owner_invalid
     summary: "CreateAttachment 反向 platform.errors.ATTACHMENT_OWNER_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.attachment.create_attachment
@@ -155,7 +155,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: create_attachment_attachment_invalid
+  - id: create_attachment_attachment_invalid
     summary: "CreateAttachment 反向 platform.errors.ATTACHMENT_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.attachment.create_attachment
@@ -187,7 +187,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: set_attachment_status
+  - id: set_attachment_status
     summary: "SetAttachmentStatus 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.attachment.set_attachment_status
@@ -212,7 +212,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: set_attachment_status_attachment_illegal_transition
+  - id: set_attachment_status_attachment_illegal_transition
     summary: "SetAttachmentStatus 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.attachment.set_attachment_status
@@ -233,7 +233,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: soft_delete_attachment
+  - id: soft_delete_attachment
     summary: "SoftDeleteAttachment 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.attachment.soft_delete_attachment
@@ -258,7 +258,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: soft_delete_attachment_attachment_illegal_transition
+  - id: soft_delete_attachment_attachment_illegal_transition
     summary: "SoftDeleteAttachment 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.attachment.soft_delete_attachment
@@ -279,7 +279,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: soft_delete_stale_uploads
+  - id: soft_delete_stale_uploads
     summary: "SoftDeleteStaleUploads 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.attachment.soft_delete_stale_uploads
@@ -304,7 +304,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: soft_delete_stale_failed_uploads
+  - id: soft_delete_stale_failed_uploads
     summary: "SoftDeleteStaleFailedUploads 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.attachment.soft_delete_stale_failed_uploads

@@ -11,7 +11,7 @@ scenarios:
 
 
 
-  - name: get_unit_by_code
+  - id: get_unit_by_code
     summary: "GetUnitByCode 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.unit.get_unit_by_code
@@ -32,7 +32,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: list_units
+  - id: list_units
     summary: "ListUnits 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.unit.list_units
@@ -55,7 +55,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: list_unit_children
+  - id: list_unit_children
     summary: "ListUnitChildren 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.unit.list_unit_children

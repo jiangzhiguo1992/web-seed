@@ -113,7 +113,7 @@ regions:
 
 - 有 `calls` 的动作必须声明 `kind`；无 `calls` 的纯导航/纯 UI 动作不得声明 `kind`。
 - `kind` 指向 `feature.flows.<flow>.<kind>`；动作的 `calls[].operation` 集合必须等于该 kind 的 `steps[].protocols` 集合。
-- `rules` 是该动作在前端执行或提示的业务规则；必须属于该 kind，且规则 `layers` 含 `frontend`；命名空间是 `feature.flows.rules.<flow>.<name>`。
+- `rules` 是该动作在前端执行或提示的业务规则；必须属于该 kind，且规则 `layers` 含 `frontend`；命名空间是 `feature.flows.rules.<flow>.<id>`。
 - `effects` 是动作成功后的页面效果：`navigate`（route）、`open_page`（非路由页，可带 `refresh_on_close`）、`close_page`（非路由页）、`refresh`（本页 source key）、`toast`。
 - `on_error` 的错误码必须是该动作某次 call 的 operation 业务错误码；`available_when` 的 lifecycle 与规则引用必须存在。
 

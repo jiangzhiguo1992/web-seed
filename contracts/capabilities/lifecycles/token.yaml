@@ -30,7 +30,7 @@ create:
     - cap.services.token.issue.create_token
     - cap.services.token.refresh.create_token
 transitions:
-  - name: revoke
+  - id: revoke
     description: "主动吊销令牌"
     from: [ active ]
     to: revoked
@@ -39,7 +39,7 @@ transitions:
       - cap.services.token.logout.revoke_token
       - cap.services.token.refresh.revoke_token
       - cap.services.token.revoke_by_account.revoke_tokens_by_account
-  - name: expire
+  - id: expire
     description: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     from: [ active ]
     to: expired

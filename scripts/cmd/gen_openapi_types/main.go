@@ -310,7 +310,7 @@ func operationNames(root string) (map[string]string, error) {
 		var doc struct {
 			ID    string `yaml:"id"`
 			Paths map[string]map[string]struct {
-				Name string `yaml:"name"`
+				ID string `yaml:"id"`
 			} `yaml:"paths"`
 		}
 		if err := yaml.Unmarshal(raw, &doc); err != nil {
@@ -318,8 +318,8 @@ func operationNames(root string) (map[string]string, error) {
 		}
 		for _, methods := range doc.Paths {
 			for _, op := range methods {
-				if op.Name != "" {
-					id := contractid.HTTPOperationID(doc.ID, op.Name)
+				if op.ID != "" {
+					id := contractid.HTTPOperationID(doc.ID, op.ID)
 					out[id] = id
 				}
 			}

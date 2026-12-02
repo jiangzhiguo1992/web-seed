@@ -42,16 +42,16 @@ func TestLoadTableColumnsResolvesContractRefs(t *testing.T) {
 	files := map[string]string{
 		"_base.yaml": `id: data.tables.base
 columns:
-  - { name: id, type: _types.basics.integer.64, nullable: false, primary_key: true }
+  - { id: id, type: _types.basics.integer.64, nullable: false, primary_key: true }
 `,
 		"source.yaml": `id: data.tables.source
 columns:
-  - { name: code, type: _types.basics.string, nullable: false, max_len: 16, pattern: "^[a-z]+$" }
+  - { id: code, type: _types.basics.string, nullable: false, max_len: 16, pattern: "^[a-z]+$" }
 `,
 		"ref.yaml": `id: data.tables.ref
 columns:
-  - { name: copy_code, type: data.tables.source.col.code, nullable: true }
-  - { name: base_id, type: data.tables.base.col.id, nullable: false }
+  - { id: copy_code, type: data.tables.source.col.code, nullable: true }
+  - { id: base_id, type: data.tables.base.col.id, nullable: false }
 `,
 	}
 	for name, body := range files {
@@ -279,7 +279,7 @@ mount:
 paths:
   /x:
     get:
-      name: "get"
+      id: "get"
       service: "cap.services.x.get"
       request: {}
       response:
@@ -362,7 +362,7 @@ mount:
 paths:
   /x:
     get:
-      name: "get"
+      id: "get"
       service: "cap.services.x.get"
       request: {}
       response:
@@ -502,7 +502,6 @@ mount:
 paths:
   /`+item.name+`:
     get:
-      name: "get`+strings.ToUpper(item.name)+`"
       id: "cap.protocols.http.`+item.name+`.get"
       service: "cap.services.x.get"
       request: {}
@@ -561,7 +560,7 @@ mount:
 paths:
   /x:
     get:
-      name: get
+      id: get
       service: cap.services.x.get
       request: {}
       response:
@@ -621,7 +620,6 @@ mount:
 paths:
   /x:
     post:
-      name: createX
       id: cap.protocols.http.x.create
       service: cap.services.x.create
       request:
@@ -686,7 +684,6 @@ mount:
 paths:
   /x:
     post:
-      name: createX
       id: cap.protocols.http.x.create
       service: cap.services.x.create
       request:
@@ -766,7 +763,6 @@ mount:
 paths:
   /a:
     get:
-      name: "getA"
       id: "cap.protocols.http.a.get"
       service: "cap.services.x.get"
       request:
@@ -788,7 +784,6 @@ mount:
 paths:
   /b:
     get:
-      name: "getB"
       id: "cap.protocols.http.b.get"
       service: "cap.services.x.get"
       request: {}
@@ -876,7 +871,6 @@ mount:
 paths:
   /a:
     get:
-      name: getA
       id: cap.protocols.http.a.get
       service: cap.services.x.get
       summary: "a"
@@ -966,7 +960,6 @@ mount:
 paths:
   /a:
     post:
-      name: "createA"
       id: "cap.protocols.http.a.create"
       service: "cap.services.x.create"
       request: {}
@@ -1029,7 +1022,7 @@ mount:
 paths:
   /admin:
     get:
-      name: "admin"
+      id: "admin"
       service: "cap.services.x.get"
       request: {}
       response:
@@ -1044,7 +1037,7 @@ mount:
 paths:
   /user:
     get:
-      name: "user"
+      id: "user"
       service: "cap.services.x.get"
       request: {}
       response:

@@ -51,7 +51,7 @@ func (c *Checker) checkTableScenarios() {
 		names := map[string]bool{}
 		for i, raw := range asList(doc["scenarios"]) {
 			sc, _ := asMap(raw)
-			name, _ := sc["name"].(string)
+			name, _ := sc["id"].(string)
 			where := fmt.Sprintf("%s.scenarios[%d]", rel, i)
 			if name != "" && names[name] {
 				c.rulef("table-scenario-structure", "%s: duplicate scenario name %s", where, name)
@@ -252,7 +252,7 @@ func (c *Checker) checkProtocolScenarios() {
 		names := map[string]bool{}
 		for i, raw := range asList(doc["scenarios"]) {
 			sc, _ := asMap(raw)
-			name, _ := sc["name"].(string)
+			name, _ := sc["id"].(string)
 			where := fmt.Sprintf("%s.scenarios[%d]", rel, i)
 			if name != "" && names[name] {
 				c.rulef("protocol-scenario-structure", "%s: duplicate scenario name %s", where, name)
@@ -494,7 +494,7 @@ func (c *Checker) checkPageScenarios() {
 		names := map[string]bool{}
 		for i, raw := range asList(doc["scenarios"]) {
 			sc, _ := asMap(raw)
-			name, _ := sc["name"].(string)
+			name, _ := sc["id"].(string)
 			where := fmt.Sprintf("%s.scenarios[%d]", rel, i)
 			if name != "" && names[name] {
 				c.rulef("page-scenario-structure", "%s: duplicate scenario name %s", where, name)

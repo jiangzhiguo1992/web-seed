@@ -10,7 +10,7 @@ do_not:
   - "verification_action 只追加；不要提供更新或软删动作的查询"
 
 queries:
-  - name: CreateVerification
+  - id: CreateVerification
     description: "创建验证体"
     tables:
       - { table: data.tables.verification_body, write: true }
@@ -39,7 +39,7 @@ queries:
     used_by:
       - cap.services.verification.send
 
-  - name: MarkVerificationSent
+  - id: MarkVerificationSent
     description: "标记验证体已发送"
     tables:
       - { table: data.tables.verification_body, write: true }
@@ -60,7 +60,7 @@ queries:
     used_by:
       - cap.services.verification.send
 
-  - name: GetLatestVerification
+  - id: GetLatestVerification
     description: "读取指定认证目标的最新验证体"
     tables:
       - { table: data.tables.verification_body }
@@ -79,7 +79,7 @@ queries:
     used_by:
       - cap.services.verification.verify
 
-  - name: ConsumeVerification
+  - id: ConsumeVerification
     description: "消费验证体"
     tables:
       - { table: data.tables.verification_body, write: true }
@@ -103,7 +103,7 @@ queries:
     used_by:
       - cap.services.verification.verify
 
-  - name: IncrementVerificationAttempt
+  - id: IncrementVerificationAttempt
     description: "递增验证失败次数并更新状态"
     tables:
       - { table: data.tables.verification_body, write: true }
@@ -123,7 +123,7 @@ queries:
     used_by:
       - cap.services.verification.verify
 
-  - name: SetVerificationStatus
+  - id: SetVerificationStatus
     description: "按 ID 设置验证体终态（如 failed）"
     tables:
       - { table: data.tables.verification_body, write: true }
@@ -142,7 +142,7 @@ queries:
     used_by:
       - cap.services.verification.send
 
-  - name: ExpireStaleVerifications
+  - id: ExpireStaleVerifications
     description: "把超过 expire_at 的 pending/sent 验证体置为 expired"
     tables:
       - { table: data.tables.verification_body, write: true }
@@ -162,7 +162,7 @@ queries:
     used_by:
       - cap.services.verification.cleanup
 
-  - name: RevokeExhaustedVerifications
+  - id: RevokeExhaustedVerifications
     description: "把尝试次数达到上限的 sent 验证体置为 revoked"
     tables:
       - { table: data.tables.verification_body, write: true }
@@ -182,7 +182,7 @@ queries:
     used_by:
       - cap.services.verification.cleanup
 
-  - name: RevokeActiveVerificationsByAuth
+  - id: RevokeActiveVerificationsByAuth
     description: "按认证目标作废活跃验证体"
     tables:
       - { table: data.tables.verification_body, write: true }
@@ -204,7 +204,7 @@ queries:
       - cap.services.verification.revoke_by_auth
       - cap.services.verification.send
 
-  - name: RevokeActiveVerificationsByAccount
+  - id: RevokeActiveVerificationsByAccount
     description: "按账号作废活跃验证体"
     tables:
       - { table: data.tables.verification_body, write: true }
@@ -223,7 +223,7 @@ queries:
     used_by:
       - cap.services.verification.revoke_by_account
 
-  - name: CreateVerificationAction
+  - id: CreateVerificationAction
     description: "追加验证动作记录"
     tables:
       - { table: data.tables.verification_action, write: true }

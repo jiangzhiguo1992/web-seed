@@ -46,7 +46,7 @@ fields:
     min_items: 1
     description: "场景列表；每个场景是一条有序的 HTTP 协议验收流程"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "场景名；项 ID 为 scenario.protocols.http.<file>.<name>" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "场景 ID；项 ID 为 scenario.protocols.http.<file>.<id>" }
       - { name: summary, type: _types.basics.string, required: true, description: "场景说明" }
       - { name: pending, type: _types.basics.boolean, required: false, description: "结构性/待实现场景；acceptance runner 默认跳过，-include-pending 可强制执行" }
       - name: actor

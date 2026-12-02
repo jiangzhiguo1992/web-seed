@@ -50,7 +50,7 @@ fields:
     required: true
     description: "查询项列表"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "方法名" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "方法名" }
       - { name: description, type: _types.basics.string, required: true, description: "查询语义说明" }
       - name: tables
         type: _types.structures.list<_types.structures.object>
@@ -129,7 +129,7 @@ fields:
 
 rules:
   - { id: query-key-order, text: "查询契约字段顺序必须与 _meta/data.queries.yaml 的 fields 顺序一致；嵌套对象同序", implemented_by: [ query-key-order ] }
-  - { id: query-name-unique, text: "query.name 派生的项 ID（<文件 id>.<snake_case(name)>）必须全局唯一；改名即新 ID；同一 name 或 snake_case 冲突都不允许", implemented_by: [ query-name-unique ] }
+  - { id: query-name-unique, text: "query.id 派生的项 ID（<文件 id>.<snake_case(id)>）必须全局唯一；改名即新 ID；同一 name 或 snake_case 冲突都不允许", implemented_by: [ query-name-unique ] }
   - { id: query-shape, text: "affected_rows 不得为列表，必须是唯一非 error 返回项；columns 返回也必须是唯一非 error 返回项；两者不得带互斥字段；nullable 只允许 scalar/entity/columns", implemented_by: [ query-shape ] }
   - { id: query-table-shape, text: "tables 非空、表 ID 不得重复、每张表必须存在、不得指向 data.tables.base；第一项为主表", implemented_by: [ query-table-shape ] }
   - { id: query-params, text: "params 第一项必须是 ctx context.Context，ctx 不得绑定 column/expr/default/nullable；params 的 name 不得重复；未绑定 column 时 type 必须是 _types.basics.* 或 data.enums.*；column/expr 互斥且 expr 非空；default 只在 nullable:true 时允许；type 为 _types.structures.object/_types.structures.list<_types.structures.object> 时必须声明非空 fields（name/type/required/nullable），且 fields[].type 必须是标量（_types.basics.* / data.enums.*），容器类型用新的对象参数表达；其他类型禁止 fields；checker 校验可判定的标量 default 类型/数组外层，枚举值与数组元素交给生成器", implemented_by: [ query-params ] }

@@ -467,7 +467,7 @@ func TestAnalyticsTypes(t *testing.T) {
   account_number: { type: _types.basics.string, description: "x" }
 `)
 	writeCapFile(t, root, "contracts/data/enums/account.yaml", `enums:
-  - name: account_status
+  - id: account_status
     values: [ { value: active, code: 1 } ]
 `)
 	writeCapFile(t, root, "contracts/platform/analytics/events.yaml", `schema_version: 1
@@ -578,8 +578,8 @@ never_log: [password, "*_hash", "Email Address"]
 `)
 	writeCapFile(t, root, "contracts/data/tables/x.yaml", `id: data.tables.x
 columns:
-  - { name: request_ip, sensitivity: pii }
-  - { name: password_hash, sensitivity: secret }
+  - { id: request_ip, sensitivity: pii }
+  - { id: password_hash, sensitivity: secret }
 `)
 	c := &Checker{root: root}
 	c.checkLogFields()

@@ -38,7 +38,7 @@ type tableDef struct {
 }
 
 type columnDef struct {
-	Name     string         `yaml:"name"`
+	ID       string         `yaml:"id"`
 	Type     string         `yaml:"type"`
 	Nullable bool           `yaml:"nullable"`
 	Comment  string         `yaml:"comment,omitempty"`
@@ -46,14 +46,14 @@ type columnDef struct {
 }
 
 type constraintDef struct {
-	Name        string   `yaml:"name"`
+	ID          string   `yaml:"id"`
 	Expr        string   `yaml:"expr"`
 	OnViolation string   `yaml:"on_violation"`
 	UsedBy      []string `yaml:"used_by"`
 }
 
 type enumItemScaffold struct {
-	Name        string              `yaml:"name"`
+	ID          string              `yaml:"id"`
 	Description string              `yaml:"description"`
 	GoType      string              `yaml:"go_type"`
 	TSType      string              `yaml:"ts_type"`
@@ -104,7 +104,7 @@ type queryFileScaffold struct {
 }
 
 type queryItemScaffold struct {
-	Name        string                  `yaml:"name"`
+	ID          string                  `yaml:"id"`
 	Description string                  `yaml:"description"`
 	Tables      []queryTableScaffold    `yaml:"tables"`
 	Params      []queryParamScaffold    `yaml:"params"`
@@ -181,13 +181,13 @@ func RenderTableWithColumnType(s *Schema, name, module, summary, columnTypeOverr
 	}
 	columnField, _ := FindField(s.Fields, "columns")
 	if err := requireSupported(columnField.ItemFields, map[string]bool{
-		"name": true, "type": true, "nullable": true, "comment": true, "redundancy": true, "references": true,
+		"id": true, "type": true, "nullable": true, "comment": true, "redundancy": true, "references": true,
 	}, s.Contract+".columns"); err != nil {
 		return nil, err
 	}
 	constraintsField, _ := FindField(s.Fields, "constraints")
 	if err := requireSupported(constraintsField.ItemFields, map[string]bool{
-		"name": true, "expr": true, "on_violation": true, "used_by": true,
+		"id": true, "expr": true, "on_violation": true, "used_by": true,
 	}, s.Contract+".constraints"); err != nil {
 		return nil, err
 	}
@@ -196,7 +196,7 @@ func RenderTableWithColumnType(s *Schema, name, module, summary, columnTypeOverr
 		return nil, fmt.Errorf("RenderTable: cannot derive id from targets.id")
 	}
 	const baseTableID = "data.tables.base"
-	columnName := firstExample(columnField.ItemFields, "name", "name")
+	columnName := firstExample(columnField.ItemFields, "id", "name")
 	columnType := defaultString(columnField.ItemFields, "type", "_types.basics.string")
 	if columnTypeOverride != "" {
 		normalized, err := normalizeScaffoldColumnType(columnTypeOverride, s.ValueTypes)
@@ -226,7 +226,7 @@ func RenderTableWithColumnType(s *Schema, name, module, summary, columnTypeOverr
 			ReferencedBy: []string{},
 		},
 		Columns: []columnDef{
-			{Name: columnName, Type: columnType, Nullable: columnNullable, Comment: "TODO: 列说明", Params: columnParams},
+			{ID: columnName, Type: columnType, Nullable: columnNullable, Comment: "TODO: 列说明", Params: columnParams},
 		},
 		Constraints: []constraintDef{},
 		Indexes:     []any{},
@@ -255,7 +255,7 @@ func RenderEnumItem(s *Schema, name, module string) ([]byte, error) {
 	target := filepath.Join(s.Targets.Dir, module+".yaml")
 	enumsField, _ := FindField(s.Fields, "enums")
 	if err := requireSupported(enumsField.ItemFields, map[string]bool{
-		"name": true, "description": true,
+		"id": true, "description": true,
 		"go_type": true, "ts_type": true, "used_by": true, "values": true,
 	}, s.Contract+".enums"); err != nil {
 		return nil, err
@@ -266,7 +266,7 @@ func RenderEnumItem(s *Schema, name, module string) ([]byte, error) {
 	}
 	pc := pascal(name)
 	doc := enumItemScaffold{
-		Name:        name,
+		ID:          name,
 		Description: "TODO: 枚举用途",
 		GoType:      pc,
 		TSType:      pc,
@@ -374,7 +374,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, erro
 		return nil, fmt.Errorf("RenderQuery: queries is missing in schema")
 	}
 	if err := requireSupported(queriesField.ItemFields, map[string]bool{
-		"name": true, "description": true, "tables": true,
+		"id": true, "description": true, "tables": true,
 		"params": true, "returns": true, "errors": true, "index_ref": true, "used_by": true,
 	}, "data.queries.queries"); err != nil {
 		return nil, err
@@ -418,7 +418,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, erro
 		OwnerModule:   module,
 		DoNot:         []string{},
 		Queries: []queryItemScaffold{{
-			Name:        "Exists" + pascal(name),
+			ID:          "Exists" + pascal(name),
 			Description: "TODO: 查询语义",
 			Tables:      []queryTableScaffold{{Table: tableID}},
 			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "id", Type: "_types.basics.id", Column: tableID + ".col.id"}},
@@ -773,7 +773,7 @@ type servicePropertyScaffold struct {
 }
 
 type serviceItemScaffold struct {
-	Name       string              `yaml:"name"`
+	ID         string              `yaml:"id"`
 	Summary    string              `yaml:"summary"`
 	Visibility string              `yaml:"visibility"`
 	TxMode     string              `yaml:"tx_mode"`
@@ -859,7 +859,7 @@ type flowStepScaffold struct {
 }
 
 type ruleScaffold struct {
-	Name          string             `yaml:"name"`
+	ID            string             `yaml:"id"`
 	Kind          string             `yaml:"kind"`
 	Layers        []string           `yaml:"layers"`
 	Summary       string             `yaml:"summary"`
@@ -928,7 +928,7 @@ type eventsFileScaffold struct {
 }
 
 type eventTopicScaffold struct {
-	Name       string               `yaml:"name"`
+	ID         string               `yaml:"id"`
 	Summary    string               `yaml:"summary"`
 	Version    int                  `yaml:"version"`
 	Idempotent bool                 `yaml:"idempotent"`
@@ -957,7 +957,7 @@ type httpResponseScaffold struct {
 }
 
 type httpOperationScaffold struct {
-	Name     string                          `yaml:"name"`
+	ID       string                          `yaml:"id"`
 	Summary  string                          `yaml:"summary"`
 	Service  string                          `yaml:"service"`
 	Request  map[string]any                  `yaml:"request"`
@@ -996,7 +996,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 	}
 	if f, ok := FindField(s.Fields, "services"); ok {
 		if err := requireSupported(f.ItemFields, map[string]bool{
-			"name": true, "summary": true, "visibility": true, "params": true,
+			"id": true, "summary": true, "visibility": true, "params": true,
 			"returns": true, "tx_mode": true, "steps": true, "used_by": true,
 		}, "cap.services.services"); err != nil {
 			return nil, err
@@ -1055,7 +1055,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 			},
 		},
 		Services: []serviceItemScaffold{{
-			Name:       "get",
+			ID:         "get",
 			Summary:    "TODO: 服务说明",
 			Visibility: "public",
 			Params:     []methodArgScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "input", Type: fileID + ".schemas.GetInput"}},
@@ -1122,7 +1122,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		}
 	}
 	if f, ok := FindField(s.Fields, "rules"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"name": true, "kind": true, "layers": true, "summary": true, "errors": true, "decision": true, "implemented_by": true}, "feature.flows.rules"); err != nil {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "kind": true, "layers": true, "summary": true, "errors": true, "decision": true, "implemented_by": true}, "feature.flows.rules"); err != nil {
 			return nil, err
 		}
 	}
@@ -1149,7 +1149,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 			}},
 		}},
 		Rules: []ruleScaffold{{
-			Name:          "example",
+			ID:            "example",
 			Kind:          "policy",
 			Layers:        []string{"backend"},
 			Summary:       "TODO: 规则说明",
@@ -1258,7 +1258,7 @@ func RenderEvents(s *Schema, name, module, summary string) ([]byte, error) {
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		OwnerModule:   module,
 		Topics: []eventTopicScaffold{{
-			Name:       "created",
+			ID:         "created",
 			Version:    1,
 			Summary:    "TODO: 主题说明",
 			Idempotent: false,
@@ -1313,7 +1313,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		return nil, fmt.Errorf("RenderHTTP: cannot derive id from targets.id")
 	}
 	op := httpOperationScaffold{
-		Name:    httpMethod,
+		ID:      httpMethod,
 		Service: service,
 		Summary: summary,
 		UsedBy:  []string{"feature.pages." + name},

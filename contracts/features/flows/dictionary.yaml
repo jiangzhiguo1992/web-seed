@@ -145,7 +145,7 @@ kinds:
       - { id: import, summary: "批量写入字典", layer: backend, protocols: [ cap.protocols.http.dictionary.import ] }
 
 rules:
-  - name: code_format
+  - id: code_format
     kind: constraint
     layers: [ backend ]
     summary: "code 只允许小写字母、数字和下划线，且以字母开头"
@@ -156,7 +156,7 @@ rules:
     value: "^[a-z][a-z0-9_]*$"
     implemented_by: [ cap.services.dictionary.create ]
 
-  - name: name_length
+  - id: name_length
     kind: invariant
     layers: [ backend ]
     summary: "name 长度 1–100"
@@ -165,7 +165,7 @@ rules:
     implemented_by: [ cap.services.dictionary.create, cap.services.dictionary.update ]
     verified_by: [ scripts/cmd/internal/check/invariants_test.go ]
 
-  - name: color_format
+  - id: color_format
     kind: constraint
     layers: [ backend ]
     summary: "color 为 #RRGGBB；为空表示使用默认样式"

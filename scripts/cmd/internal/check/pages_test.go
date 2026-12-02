@@ -47,13 +47,13 @@ transitions:
 `)
 	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 services:
-  - name: create
+  - id: create
     params:
       - { name: ctx, type: context.Context }
       - { name: status, type: _types.basics.string }
       - { name: count, type: _types.basics.integer.32 }
       - { name: bucket, type: _types.basics.string }
-  - name: delete
+  - id: delete
 `)
 	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
 routes:

@@ -12,7 +12,7 @@ do_not:
   - "ListUnitChildren 只返回直接子单位；不要递归展开整棵树"
 
 queries:
-  - name: GetUnitByCode
+  - id: GetUnitByCode
     description: "按编码读取单个计量单位"
     tables:
       - { table: data.tables.unit }
@@ -28,7 +28,7 @@ queries:
     used_by:
       - cap.services.unit.get
 
-  - name: ListUnits
+  - id: ListUnits
     description: "按量纲分页列出计量单位"
     tables:
       - { table: data.tables.unit }
@@ -46,7 +46,7 @@ queries:
     used_by:
       - cap.services.unit.list
 
-  - name: ListUnitChildren
+  - id: ListUnitChildren
     description: "按父单位列出直接子单位"
     tables:
       - { table: data.tables.unit }

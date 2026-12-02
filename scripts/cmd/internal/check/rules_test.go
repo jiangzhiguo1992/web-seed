@@ -229,7 +229,7 @@ schemas:
     properties:
       - { name: status, schema: { type: data.enums.x_status }, required: true, description: "status" }
 services:
-  - name: get
+  - id: get
     summary: "x"
     visibility: public
     tx_mode: readonly
@@ -248,7 +248,7 @@ do_not: []
 paths:
   /x:
     get:
-      name: list
+      id: list
       service: cap.services.x.get
       request:
         query:
@@ -266,7 +266,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - name: created
+  - id: created
     version: 1
     summary: "x"
     publish:

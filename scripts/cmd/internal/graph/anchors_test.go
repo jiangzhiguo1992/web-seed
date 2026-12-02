@@ -36,7 +36,7 @@ targets:
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 owner_module: x
 services:
-  - name: create
+  - id: create
     steps:
       - id: create
         kind: logic
@@ -45,7 +45,7 @@ services:
       - id: emit_created
         kind: events
         events: [{ref: cap.events.x.created}]
-  - name: activate
+  - id: activate
     steps:
       - id: transition
         kind: logic
@@ -56,21 +56,21 @@ services:
       - id: emit_activated
         kind: events
         events: [{ref: cap.events.x.activated}]
-  - name: delete
+  - id: delete
     steps:
       - id: soft_delete
         kind: logic
         lifecycles: [cap.lifecycles.x.destroy]
         state_gate:
           - { lifecycle: cap.lifecycles.x, values: [pending, active] }
-  - name: consume
+  - id: consume
     steps:
       - id: handle
         kind: logic
 `)
 	writeFixture(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
 rules:
-  - name: r1
+  - id: r1
     implemented_by: []
 `)
 	writeFixture(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
@@ -85,7 +85,7 @@ create:
 destroy:
   implemented_by: []
 transitions:
-  - name: activate
+  - id: activate
     description: "a"
     from: [pending]
     to: active
@@ -93,14 +93,14 @@ transitions:
 `)
 	writeFixture(t, root, "contracts/capabilities/events/x.yaml", `id: cap.events.x
 topics:
-  - name: created
+  - id: created
     version: 1
     summary: "x"
     publish:
       payload: { type: _types.basics.integer }
       emitted_by: []
 
-  - name: activated
+  - id: activated
     version: 1
     summary: "x"
     publish:
@@ -169,7 +169,7 @@ topics:
 	for _, want := range []string{
 		"emitted_by:\n        - cap.services.x.create",
 		"emitted_by:\n        - cap.services.x.activate",
-		"emitted_by:\n        - cap.services.x.create\n\n  - name: activated",
+		"emitted_by:\n        - cap.services.x.create\n\n  - id: activated",
 	} {
 		if !strings.Contains(string(events), want) {
 			t.Fatalf("events missing %q:\n%s", want, events)
@@ -194,17 +194,17 @@ targets:
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 owner_module: x
 services:
-  - name: create
+  - id: create
     steps:
       - id: create
         kind: logic
         lifecycles: [cap.lifecycles.x.create]
-  - name: activate
+  - id: activate
     steps:
       - id: transition
         kind: logic
         lifecycles: [cap.lifecycles.x.transitions.activate]
-  - name: delete
+  - id: delete
     steps:
       - id: soft_delete
         kind: logic
@@ -224,7 +224,7 @@ destroy:
   implemented_by:
     - cap.services.x.delete.old
 transitions:
-  - name: activate
+  - id: activate
     description: "a"
     from: [pending]
     to: active

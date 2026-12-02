@@ -58,7 +58,7 @@ fields:
     min_items: 1
     description: "服务项"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "服务项名" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "服务项名" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: visibility, type: _types.basics.string, required: true, enum: [ public, internal ], description: "可见性" }
       - { name: tx_mode, type: _types.basics.string, required: true, enum: [ required, read_only, none ], description: "事务模式" }

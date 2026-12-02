@@ -337,7 +337,7 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 	outgoing := map[string]bool{}
 	for _, raw := range asList(doc["transitions"]) {
 		item, _ := asMap(raw)
-		name, _ := item["name"].(string)
+		name, _ := item["id"].(string)
 		actionID := fileID + ".transitions." + name
 		if transitionNames[name] {
 			c.rulef("lifecycle-exhaustive", "%s: duplicate transition %s", rel, name)

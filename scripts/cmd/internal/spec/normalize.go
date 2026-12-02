@@ -327,12 +327,13 @@ func normalizeOperationMetadata(op map[string]any, where string, strict bool) er
 	if op["errors"] != nil {
 		return fmt.Errorf("%s: errors removed; group platform.errors.* under response.<status>.errors", where)
 	}
-	name, _ := op["name"].(string)
-	if name == "" {
-		return fmt.Errorf("%s: name required", where)
-	}
-
 	contractID, _ := op["id"].(string)
+	if contract := asMap(op["contract"]); contract != nil && contractID == "" {
+		contractID, _ = contract["id"].(string)
+	}
+	if contractID == "" {
+		return fmt.Errorf("%s: id required", where)
+	}
 	service, _ := op["service"].(string)
 	if contract := asMap(op["contract"]); contract != nil {
 		if strict {
@@ -356,7 +357,7 @@ func normalizeOperationMetadata(op map[string]any, where string, strict bool) er
 	}
 	op["operationId"] = contractID
 	op["x-contract-id"] = contractID
-	delete(op, "name")
+	delete(op, "id")
 	op["x-service"] = service
 	delete(op, "id")
 	delete(op, "service")

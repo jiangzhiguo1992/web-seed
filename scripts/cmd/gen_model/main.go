@@ -292,7 +292,7 @@ func extends(doc map[string]any) []string {
 func parseColumnsInto(out map[string]columnSpec, raw any, customs map[string]contractspec.CustomValueType) {
 	for _, item := range asList(raw) {
 		m, _ := asMap(item)
-		name, _ := m["name"].(string)
+		name, _ := m["id"].(string)
 		if name == "" {
 			continue
 		}
@@ -351,7 +351,7 @@ func loadEnums(root string, schema *contractspec.Schema) (map[string]enumSpec, e
 		}
 		for _, raw := range asList(doc["enums"]) {
 			m, _ := asMap(raw)
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			if name == "" {
 				continue
 			}

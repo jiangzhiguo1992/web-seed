@@ -262,7 +262,7 @@ schemas:
     properties:
       - { name: exists, schema: { type: _types.basics.boolean }, required: true, description: "是否存在" }
 services:
-  - name: get
+  - id: get
     summary: "读取脚手架查询"
     visibility: public
     tx_mode: read_only
@@ -322,7 +322,7 @@ mount:
 paths:
   /admin:
     get:
-      name: get
+      id: get
       summary: "读取脚手架查询"
       service: cap.services.scaffold.get
       request:

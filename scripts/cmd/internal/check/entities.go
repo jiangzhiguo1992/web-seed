@@ -147,7 +147,7 @@ func (c *Checker) loadTableColumns(tableIDs map[string]string) {
 				if !ok {
 					continue
 				}
-				name, _ := m["name"].(string)
+				name, _ := m["id"].(string)
 				if name == "" {
 					continue
 				}
@@ -1085,7 +1085,7 @@ func (c *Checker) columnReferenceTarget(table, col string) string {
 	doc := c.tableDocs[table]
 	for _, raw := range asList(doc["columns"]) {
 		m, _ := asMap(raw)
-		if name, _ := m["name"].(string); name != col {
+		if name, _ := m["id"].(string); name != col {
 			continue
 		}
 		ref, _ := asMap(m["references"])

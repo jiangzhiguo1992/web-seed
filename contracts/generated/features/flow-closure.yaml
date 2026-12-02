@@ -41,10 +41,6 @@ flows:
             service: cap.services.account.list
         services:
           - id: cap.services.account.list
-            queries:
-              - id: data.queries.account.list_accounts
-                tables:
-                  - data.tables.account
       - id: create
         summary: 创建账号
         triggers:
@@ -83,27 +79,6 @@ flows:
             service: cap.services.account.create
         services:
           - id: cap.services.account.create
-            rules:
-              - feature.flows.rules.account.nickname_length
-              - feature.flows.rules.account.number_format
-              - feature.flows.rules.account.number_unique
-            queries:
-              - id: data.queries.account.create_account
-                tables:
-                  - data.tables.account
-                writes:
-                  - data.tables.account
-              - id: data.queries.account.exists_account_number
-                tables:
-                  - data.tables.account
-            events:
-              - cap.events.account.created
-            lifecycles:
-              - cap.lifecycles.account.create
-            errors:
-              - platform.errors.ACCOUNT_NICKNAME_INVALID
-              - platform.errors.ACCOUNT_NUMBER_INVALID
-              - platform.errors.ACCOUNT_NUMBER_TAKEN
         rules:
           - id: feature.flows.rules.account.number_format
             kind: constraint
@@ -144,15 +119,6 @@ flows:
             service: cap.services.account.get
         services:
           - id: cap.services.account.get
-            rules:
-              - feature.flows.rules.account.self_only
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-            errors:
-              - platform.errors.ACCOUNT_NOT_FOUND
-              - platform.errors.COMMON_FORBIDDEN
         rules:
           - id: feature.flows.rules.account.self_only
             kind: policy
@@ -195,24 +161,6 @@ flows:
             service: cap.services.account.update
         services:
           - id: cap.services.account.update
-            rules:
-              - feature.flows.rules.account.deleted_cannot_modify
-              - feature.flows.rules.account.nickname_length
-              - feature.flows.rules.account.self_only
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-              - id: data.queries.account.update_account
-                tables:
-                  - data.tables.account
-                writes:
-                  - data.tables.account
-            errors:
-              - platform.errors.ACCOUNT_ALREADY_DELETED
-              - platform.errors.ACCOUNT_NICKNAME_INVALID
-              - platform.errors.ACCOUNT_NOT_FOUND
-              - platform.errors.COMMON_FORBIDDEN
         rules:
           - id: feature.flows.rules.account.self_only
             kind: policy
@@ -289,27 +237,6 @@ flows:
             service: cap.services.account.activate
         services:
           - id: cap.services.account.activate
-            rules:
-              - feature.flows.rules.account.activate_requires_pending_or_suspended
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-              - id: data.queries.account.set_account_status
-                tables:
-                  - data.tables.account
-                writes:
-                  - data.tables.account
-            events:
-              - cap.events.account.activated
-              - cap.events.account.reactivated
-            lifecycles:
-              - cap.lifecycles.account.transitions.activate
-              - cap.lifecycles.account.transitions.reactivate
-            errors:
-              - platform.errors.ACCOUNT_ALREADY_DELETED
-              - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
-              - platform.errors.ACCOUNT_NOT_FOUND
         rules:
           - id: feature.flows.rules.account.activate_requires_pending_or_suspended
             kind: policy
@@ -351,25 +278,6 @@ flows:
             service: cap.services.account.suspend
         services:
           - id: cap.services.account.suspend
-            rules:
-              - feature.flows.rules.account.suspend_requires_active
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-              - id: data.queries.account.set_account_status
-                tables:
-                  - data.tables.account
-                writes:
-                  - data.tables.account
-            events:
-              - cap.events.account.suspended
-            lifecycles:
-              - cap.lifecycles.account.transitions.suspend
-            errors:
-              - platform.errors.ACCOUNT_ALREADY_DELETED
-              - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
-              - platform.errors.ACCOUNT_NOT_FOUND
         rules:
           - id: feature.flows.rules.account.suspend_requires_active
             kind: policy
@@ -447,78 +355,6 @@ flows:
             service: cap.services.account.delete
         services:
           - id: cap.services.account.delete
-            calls:
-              - cap.services.auth.revoke_all_for_account
-            rules:
-              - feature.flows.rules.account.delete_revokes_auth
-              - feature.flows.rules.account.deleted_cannot_modify
-              - feature.flows.rules.account.deleted_status_consistent
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-              - id: data.queries.account.soft_delete_account
-                tables:
-                  - data.tables.account
-                writes:
-                  - data.tables.account
-            events:
-              - cap.events.account.deleted
-              - cap.events.account.notify_deleted
-            lifecycles:
-              - cap.lifecycles.account.destroy
-            errors:
-              - platform.errors.ACCOUNT_ALREADY_DELETED
-              - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
-              - platform.errors.ACCOUNT_NOT_FOUND
-              - platform.errors.COMMON_INTERNAL
-          - id: cap.services.auth.revoke_all_for_account
-            calls:
-              - cap.services.token.revoke_by_account
-              - cap.services.verification.revoke_by_account
-            queries:
-              - id: data.queries.auth.soft_delete_auth_email_by_account
-                tables:
-                  - data.tables.auth_email
-                writes:
-                  - data.tables.auth_email
-              - id: data.queries.auth.soft_delete_auth_phone_by_account
-                tables:
-                  - data.tables.auth_phone
-                writes:
-                  - data.tables.auth_phone
-              - id: data.queries.auth.soft_delete_auth_pwd_by_account
-                tables:
-                  - data.tables.auth_pwd
-                writes:
-                  - data.tables.auth_pwd
-            lifecycles:
-              - cap.lifecycles.auth_contact.destroy
-              - cap.lifecycles.auth_pwd.destroy
-            errors:
-              - platform.errors.COMMON_INTERNAL
-          - id: cap.services.token.revoke_by_account
-            queries:
-              - id: data.queries.token.revoke_tokens_by_account
-                tables:
-                  - data.tables.token
-                writes:
-                  - data.tables.token
-            lifecycles:
-              - cap.lifecycles.token.transitions.revoke
-            errors:
-              - platform.errors.COMMON_INTERNAL
-          - id: cap.services.verification.revoke_by_account
-            queries:
-              - id: data.queries.verification.revoke_active_verifications_by_account
-                tables:
-                  - data.tables.verification_body
-                writes:
-                  - data.tables.verification_body
-            lifecycles:
-              - cap.lifecycles.verification.transitions.revoke
-            errors:
-              - platform.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.rules.account.deleted_cannot_modify
             kind: policy
@@ -577,10 +413,6 @@ flows:
             service: cap.services.attachment.list
         services:
           - id: cap.services.attachment.list
-            queries:
-              - id: data.queries.attachment.list_attachments
-                tables:
-                  - data.tables.attachment
       - id: get
         summary: 查看附件元数据
         apis:
@@ -590,12 +422,6 @@ flows:
             service: cap.services.attachment.get
         services:
           - id: cap.services.attachment.get
-            queries:
-              - id: data.queries.attachment.get_attachment
-                tables:
-                  - data.tables.attachment
-            errors:
-              - platform.errors.ATTACHMENT_NOT_FOUND
       - id: create_upload
         summary: 创建上传票据
         apis:
@@ -605,23 +431,6 @@ flows:
             service: cap.services.attachment.create_upload
         services:
           - id: cap.services.attachment.create_upload
-            rules:
-              - feature.flows.rules.attachment.owner_table_format
-              - feature.flows.rules.attachment.purpose_format
-              - feature.flows.rules.attachment.sha256_format
-              - feature.flows.rules.attachment.size_non_negative
-            queries:
-              - id: data.queries.attachment.create_attachment
-                tables:
-                  - data.tables.attachment
-                writes:
-                  - data.tables.attachment
-            lifecycles:
-              - cap.lifecycles.attachment.create
-            errors:
-              - platform.errors.ATTACHMENT_INVALID
-              - platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN
-              - platform.errors.ATTACHMENT_OWNER_INVALID
         rules:
           - id: feature.flows.rules.attachment.owner_table_format
             kind: constraint
@@ -668,27 +477,6 @@ flows:
             service: cap.services.attachment.complete_upload
         services:
           - id: cap.services.attachment.complete_upload
-            queries:
-              - id: data.queries.attachment.get_attachment
-                tables:
-                  - data.tables.attachment
-              - id: data.queries.attachment.set_attachment_status
-                tables:
-                  - data.tables.attachment
-                writes:
-                  - data.tables.attachment
-              - id: data.queries.attachment.soft_delete_attachment
-                tables:
-                  - data.tables.attachment
-                writes:
-                  - data.tables.attachment
-            lifecycles:
-              - cap.lifecycles.attachment.destroy
-              - cap.lifecycles.attachment.transitions.complete
-            errors:
-              - platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
-              - platform.errors.ATTACHMENT_INVALID
-              - platform.errors.ATTACHMENT_NOT_FOUND
       - id: download
         summary: 获取下载签名
         apis:
@@ -698,13 +486,6 @@ flows:
             service: cap.services.attachment.get_download_url
         services:
           - id: cap.services.attachment.get_download_url
-            queries:
-              - id: data.queries.attachment.get_attachment
-                tables:
-                  - data.tables.attachment
-            errors:
-              - platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
-              - platform.errors.ATTACHMENT_NOT_FOUND
       - id: delete
         summary: 软删附件
         apis:
@@ -714,20 +495,6 @@ flows:
             service: cap.services.attachment.delete
         services:
           - id: cap.services.attachment.delete
-            queries:
-              - id: data.queries.attachment.get_attachment
-                tables:
-                  - data.tables.attachment
-              - id: data.queries.attachment.soft_delete_attachment
-                tables:
-                  - data.tables.attachment
-                writes:
-                  - data.tables.attachment
-            lifecycles:
-              - cap.lifecycles.attachment.destroy
-            errors:
-              - platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
-              - platform.errors.ATTACHMENT_NOT_FOUND
       - id: fail
         summary: 标记上传失败
         apis:
@@ -737,20 +504,6 @@ flows:
             service: cap.services.attachment.fail_upload
         services:
           - id: cap.services.attachment.fail_upload
-            queries:
-              - id: data.queries.attachment.get_attachment
-                tables:
-                  - data.tables.attachment
-              - id: data.queries.attachment.set_attachment_status
-                tables:
-                  - data.tables.attachment
-                writes:
-                  - data.tables.attachment
-            lifecycles:
-              - cap.lifecycles.attachment.transitions.fail
-            errors:
-              - platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
-              - platform.errors.ATTACHMENT_NOT_FOUND
   - id: feature.flows.auth
     summary: 认证功能流程
     journeys:
@@ -818,54 +571,6 @@ flows:
             service: cap.services.verification.send
         services:
           - id: cap.services.verification.send
-            rules:
-              - feature.flows.rules.auth.verification_account_active
-              - feature.flows.rules.auth.verification_auth_binding
-              - feature.flows.rules.auth.verification_no_enumeration
-              - feature.flows.rules.auth.verification_purpose_status
-              - feature.flows.rules.auth.verification_register_account
-              - feature.flows.rules.auth.verification_resend
-              - feature.flows.rules.auth.verification_target_normalization
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-              - id: data.queries.auth.resolve_verification_target
-                tables:
-                  - data.tables.auth_phone
-                  - data.tables.auth_email
-                  - data.tables.account
-              - id: data.queries.verification.create_verification
-                tables:
-                  - data.tables.verification_body
-                writes:
-                  - data.tables.verification_body
-              - id: data.queries.verification.mark_verification_sent
-                tables:
-                  - data.tables.verification_body
-                writes:
-                  - data.tables.verification_body
-              - id: data.queries.verification.revoke_active_verifications_by_auth
-                tables:
-                  - data.tables.verification_body
-                writes:
-                  - data.tables.verification_body
-              - id: data.queries.verification.set_verification_status
-                tables:
-                  - data.tables.verification_body
-                writes:
-                  - data.tables.verification_body
-            lifecycles:
-              - cap.lifecycles.verification.create
-              - cap.lifecycles.verification.transitions.fail
-              - cap.lifecycles.verification.transitions.revoke
-              - cap.lifecycles.verification.transitions.send
-            errors:
-              - platform.errors.AUTH_EMAIL_INVALID
-              - platform.errors.AUTH_PHONE_INVALID
-              - platform.errors.AUTH_VERIFICATION_INVALID
-              - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-              - platform.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.rules.auth.verification_target_normalization
             kind: policy
@@ -978,78 +683,7 @@ flows:
             path: /auth/verification/verify
             service: cap.services.verification.verify
         services:
-          - id: cap.services.verification.record_failure
-            queries:
-              - id: data.queries.verification.create_verification_action
-                tables:
-                  - data.tables.verification_action
-                writes:
-                  - data.tables.verification_action
           - id: cap.services.verification.verify
-            calls:
-              - cap.services.verification.record_failure
-            rules:
-              - feature.flows.rules.auth.verification_account_active
-              - feature.flows.rules.auth.verification_action_append_only
-              - feature.flows.rules.auth.verification_action_recorded
-              - feature.flows.rules.auth.verification_attempts
-              - feature.flows.rules.auth.verification_auth_binding
-              - feature.flows.rules.auth.verification_consumed_consistent
-              - feature.flows.rules.auth.verification_expiry
-              - feature.flows.rules.auth.verification_no_enumeration
-              - feature.flows.rules.auth.verification_one_time
-              - feature.flows.rules.auth.verification_purpose_status
-              - feature.flows.rules.auth.verification_register_account
-              - feature.flows.rules.auth.verification_success_sets_verified
-              - feature.flows.rules.auth.verification_target_normalization
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-              - id: data.queries.auth.resolve_verification_target
-                tables:
-                  - data.tables.auth_phone
-                  - data.tables.auth_email
-                  - data.tables.account
-              - id: data.queries.auth.set_auth_email_status
-                tables:
-                  - data.tables.auth_email
-                writes:
-                  - data.tables.auth_email
-              - id: data.queries.auth.set_auth_phone_status
-                tables:
-                  - data.tables.auth_phone
-                writes:
-                  - data.tables.auth_phone
-              - id: data.queries.verification.consume_verification
-                tables:
-                  - data.tables.verification_body
-                writes:
-                  - data.tables.verification_body
-              - id: data.queries.verification.create_verification_action
-                tables:
-                  - data.tables.verification_action
-                writes:
-                  - data.tables.verification_action
-              - id: data.queries.verification.get_latest_verification
-                tables:
-                  - data.tables.verification_body
-              - id: data.queries.verification.increment_verification_attempt
-                tables:
-                  - data.tables.verification_body
-                writes:
-                  - data.tables.verification_body
-            lifecycles:
-              - cap.lifecycles.auth_contact.transitions.verify
-              - cap.lifecycles.verification.transitions.consume
-            errors:
-              - platform.errors.AUTH_EMAIL_INVALID
-              - platform.errors.AUTH_PHONE_INVALID
-              - platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
-              - platform.errors.AUTH_VERIFICATION_EXPIRED
-              - platform.errors.AUTH_VERIFICATION_INVALID
-              - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-              - platform.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.rules.auth.verification_one_time
             kind: policy
@@ -1207,79 +841,6 @@ flows:
             service: cap.services.auth.login
         services:
           - id: cap.services.auth.login
-            calls:
-              - cap.services.auth.record_login_failure
-              - cap.services.auth.record_login_success
-              - cap.services.token.issue
-            rules:
-              - feature.flows.rules.auth.auth_login_rejects_deleted_account
-              - feature.flows.rules.auth.auth_login_rejects_pending_account
-              - feature.flows.rules.auth.auth_login_rejects_suspended_account
-              - feature.flows.rules.auth.auth_login_requires_verified
-              - feature.flows.rules.auth.login_lockout
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-              - id: data.queries.auth.get_auth_email_by_username_domain
-                tables:
-                  - data.tables.auth_email
-              - id: data.queries.auth.get_auth_phone_by_number
-                tables:
-                  - data.tables.auth_phone
-              - id: data.queries.auth.get_auth_pwd_by_username
-                tables:
-                  - data.tables.auth_pwd
-            events:
-              - cap.events.account.login_failed
-            errors:
-              - platform.errors.ACCOUNT_SUSPENDED
-              - platform.errors.AUTH_INVALID_CREDENTIALS
-              - platform.errors.AUTH_LOCKED
-              - platform.errors.COMMON_INTERNAL
-          - id: cap.services.auth.record_login_failure
-            rules:
-              - feature.flows.rules.auth.login_lockout
-            queries:
-              - id: data.queries.auth.record_auth_pwd_login_failure
-                tables:
-                  - data.tables.auth_pwd
-                writes:
-                  - data.tables.auth_pwd
-            events:
-              - cap.events.account.login_failed
-            errors:
-              - platform.errors.AUTH_LOCKED
-              - platform.errors.COMMON_INTERNAL
-          - id: cap.services.auth.record_login_success
-            queries:
-              - id: data.queries.auth.record_auth_pwd_login_success
-                tables:
-                  - data.tables.auth_pwd
-                writes:
-                  - data.tables.auth_pwd
-            events:
-              - cap.events.account.login_succeeded
-            errors:
-              - platform.errors.COMMON_INTERNAL
-          - id: cap.services.token.issue
-            rules:
-              - feature.flows.rules.auth.auth_token_requires_active_account
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-              - id: data.queries.token.create_token
-                tables:
-                  - data.tables.token
-                writes:
-                  - data.tables.token
-            events:
-              - cap.events.token.issued
-            lifecycles:
-              - cap.lifecycles.token.create
-            errors:
-              - platform.errors.AUTH_TOKEN_INVALID
         rules:
           - id: feature.flows.rules.auth.auth_login_requires_verified
             kind: policy
@@ -1347,18 +908,6 @@ flows:
             service: cap.services.token.verify
         services:
           - id: cap.services.token.verify
-            rules:
-              - feature.flows.rules.auth.auth_token_requires_active_account
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-              - id: data.queries.token.get_token_by_access
-                tables:
-                  - data.tables.token
-            errors:
-              - platform.errors.AUTH_TOKEN_EXPIRED
-              - platform.errors.AUTH_TOKEN_INVALID
         rules:
           - id: feature.flows.rules.auth.auth_token_requires_active_account
             kind: policy
@@ -1396,46 +945,6 @@ flows:
             service: cap.services.token.refresh
         services:
           - id: cap.services.token.refresh
-            calls:
-              - cap.services.token.revoke_by_account
-            rules:
-              - feature.flows.rules.auth.auth_token_requires_active_account
-              - feature.flows.rules.auth.refresh_reuse_detection
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-              - id: data.queries.token.create_token
-                tables:
-                  - data.tables.token
-                writes:
-                  - data.tables.token
-              - id: data.queries.token.get_token_by_refresh
-                tables:
-                  - data.tables.token
-              - id: data.queries.token.revoke_token
-                tables:
-                  - data.tables.token
-                writes:
-                  - data.tables.token
-            lifecycles:
-              - cap.lifecycles.token.create
-              - cap.lifecycles.token.transitions.revoke
-            errors:
-              - platform.errors.AUTH_TOKEN_EXPIRED
-              - platform.errors.AUTH_TOKEN_INVALID
-              - platform.errors.COMMON_INTERNAL
-          - id: cap.services.token.revoke_by_account
-            queries:
-              - id: data.queries.token.revoke_tokens_by_account
-                tables:
-                  - data.tables.token
-                writes:
-                  - data.tables.token
-            lifecycles:
-              - cap.lifecycles.token.transitions.revoke
-            errors:
-              - platform.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.rules.auth.auth_token_requires_active_account
             kind: policy
@@ -1498,70 +1007,6 @@ flows:
             service: cap.services.auth.bind_password
         services:
           - id: cap.services.auth.bind_password
-            calls:
-              - cap.services.token.revoke_by_account
-              - cap.services.verification.revoke_by_auth
-            rules:
-              - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-              - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-              - feature.flows.rules.auth.password_strength
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-              - id: data.queries.auth.create_auth_pwd
-                tables:
-                  - data.tables.auth_pwd
-                writes:
-                  - data.tables.auth_pwd
-              - id: data.queries.auth.get_auth_pwd_by_id
-                tables:
-                  - data.tables.auth_pwd
-              - id: data.queries.auth.set_auth_pwd_status
-                tables:
-                  - data.tables.auth_pwd
-                writes:
-                  - data.tables.auth_pwd
-              - id: data.queries.auth.update_auth_pwd_hash
-                tables:
-                  - data.tables.auth_pwd
-                writes:
-                  - data.tables.auth_pwd
-            lifecycles:
-              - cap.lifecycles.auth_pwd.create
-              - cap.lifecycles.auth_pwd.transitions.disable
-              - cap.lifecycles.auth_pwd.transitions.enable
-            errors:
-              - platform.errors.ACCOUNT_ALREADY_DELETED
-              - platform.errors.ACCOUNT_SUSPENDED
-              - platform.errors.AUTH_INVALID_CREDENTIALS
-              - platform.errors.AUTH_WEAK_PASSWORD
-              - platform.errors.COMMON_INTERNAL
-          - id: cap.services.token.revoke_by_account
-            queries:
-              - id: data.queries.token.revoke_tokens_by_account
-                tables:
-                  - data.tables.token
-                writes:
-                  - data.tables.token
-            lifecycles:
-              - cap.lifecycles.token.transitions.revoke
-            errors:
-              - platform.errors.COMMON_INTERNAL
-          - id: cap.services.verification.revoke_by_auth
-            rules:
-              - feature.flows.rules.auth.verification_auth_change
-            queries:
-              - id: data.queries.verification.revoke_active_verifications_by_auth
-                tables:
-                  - data.tables.verification_body
-                writes:
-                  - data.tables.verification_body
-            lifecycles:
-              - cap.lifecycles.verification.transitions.revoke
-            errors:
-              - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-              - platform.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.rules.auth.password_strength
             kind: policy
@@ -1636,69 +1081,6 @@ flows:
             service: cap.services.auth.bind_phone
         services:
           - id: cap.services.auth.bind_phone
-            calls:
-              - cap.services.token.revoke_by_account
-              - cap.services.verification.revoke_by_auth
-            rules:
-              - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-              - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-              - id: data.queries.auth.create_auth_phone
-                tables:
-                  - data.tables.auth_phone
-                writes:
-                  - data.tables.auth_phone
-              - id: data.queries.auth.get_auth_phone_by_id
-                tables:
-                  - data.tables.auth_phone
-              - id: data.queries.auth.set_auth_phone_status
-                tables:
-                  - data.tables.auth_phone
-                writes:
-                  - data.tables.auth_phone
-              - id: data.queries.auth.soft_delete_auth_phone_by_account
-                tables:
-                  - data.tables.auth_phone
-                writes:
-                  - data.tables.auth_phone
-            lifecycles:
-              - cap.lifecycles.auth_contact.create
-              - cap.lifecycles.auth_contact.destroy
-              - cap.lifecycles.auth_contact.transitions.disable
-              - cap.lifecycles.auth_contact.transitions.enable
-            errors:
-              - platform.errors.ACCOUNT_ALREADY_DELETED
-              - platform.errors.ACCOUNT_SUSPENDED
-              - platform.errors.AUTH_PHONE_INVALID
-              - platform.errors.COMMON_INTERNAL
-          - id: cap.services.token.revoke_by_account
-            queries:
-              - id: data.queries.token.revoke_tokens_by_account
-                tables:
-                  - data.tables.token
-                writes:
-                  - data.tables.token
-            lifecycles:
-              - cap.lifecycles.token.transitions.revoke
-            errors:
-              - platform.errors.COMMON_INTERNAL
-          - id: cap.services.verification.revoke_by_auth
-            rules:
-              - feature.flows.rules.auth.verification_auth_change
-            queries:
-              - id: data.queries.verification.revoke_active_verifications_by_auth
-                tables:
-                  - data.tables.verification_body
-                writes:
-                  - data.tables.verification_body
-            lifecycles:
-              - cap.lifecycles.verification.transitions.revoke
-            errors:
-              - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-              - platform.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.rules.auth.auth_binding_rejects_suspended_account
             kind: policy
@@ -1772,69 +1154,6 @@ flows:
             service: cap.services.auth.bind_email
         services:
           - id: cap.services.auth.bind_email
-            calls:
-              - cap.services.token.revoke_by_account
-              - cap.services.verification.revoke_by_auth
-            rules:
-              - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-              - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-            queries:
-              - id: data.queries.account.get_account
-                tables:
-                  - data.tables.account
-              - id: data.queries.auth.create_auth_email
-                tables:
-                  - data.tables.auth_email
-                writes:
-                  - data.tables.auth_email
-              - id: data.queries.auth.get_auth_email_by_id
-                tables:
-                  - data.tables.auth_email
-              - id: data.queries.auth.set_auth_email_status
-                tables:
-                  - data.tables.auth_email
-                writes:
-                  - data.tables.auth_email
-              - id: data.queries.auth.soft_delete_auth_email_by_account
-                tables:
-                  - data.tables.auth_email
-                writes:
-                  - data.tables.auth_email
-            lifecycles:
-              - cap.lifecycles.auth_contact.create
-              - cap.lifecycles.auth_contact.destroy
-              - cap.lifecycles.auth_contact.transitions.disable
-              - cap.lifecycles.auth_contact.transitions.enable
-            errors:
-              - platform.errors.ACCOUNT_ALREADY_DELETED
-              - platform.errors.ACCOUNT_SUSPENDED
-              - platform.errors.AUTH_EMAIL_INVALID
-              - platform.errors.COMMON_INTERNAL
-          - id: cap.services.token.revoke_by_account
-            queries:
-              - id: data.queries.token.revoke_tokens_by_account
-                tables:
-                  - data.tables.token
-                writes:
-                  - data.tables.token
-            lifecycles:
-              - cap.lifecycles.token.transitions.revoke
-            errors:
-              - platform.errors.COMMON_INTERNAL
-          - id: cap.services.verification.revoke_by_auth
-            rules:
-              - feature.flows.rules.auth.verification_auth_change
-            queries:
-              - id: data.queries.verification.revoke_active_verifications_by_auth
-                tables:
-                  - data.tables.verification_body
-                writes:
-                  - data.tables.verification_body
-            lifecycles:
-              - cap.lifecycles.verification.transitions.revoke
-            errors:
-              - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-              - platform.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.rules.auth.auth_binding_rejects_suspended_account
             kind: policy
@@ -1893,19 +1212,6 @@ flows:
             service: cap.services.token.logout
         services:
           - id: cap.services.token.logout
-            queries:
-              - id: data.queries.token.get_token_by_refresh
-                tables:
-                  - data.tables.token
-              - id: data.queries.token.revoke_token
-                tables:
-                  - data.tables.token
-                writes:
-                  - data.tables.token
-            lifecycles:
-              - cap.lifecycles.token.transitions.revoke
-            errors:
-              - platform.errors.AUTH_TOKEN_INVALID
   - id: feature.flows.dictionary
     summary: 字典功能流程
     journeys:
@@ -1943,10 +1249,6 @@ flows:
             service: cap.services.dictionary.list_roots
         services:
           - id: cap.services.dictionary.list_roots
-            queries:
-              - id: data.queries.dictionary.list_root_dictionaries
-                tables:
-                  - data.tables.dictionary
       - id: children
         summary: 列出字典子节点
         apis:
@@ -1956,10 +1258,6 @@ flows:
             service: cap.services.dictionary.list_children
         services:
           - id: cap.services.dictionary.list_children
-            queries:
-              - id: data.queries.dictionary.list_dictionary_children
-                tables:
-                  - data.tables.dictionary
       - id: get
         summary: 按 ID 查看字典
         apis:
@@ -1969,12 +1267,6 @@ flows:
             service: cap.services.dictionary.get_by_id
         services:
           - id: cap.services.dictionary.get_by_id
-            queries:
-              - id: data.queries.dictionary.get_dictionary_by_id
-                tables:
-                  - data.tables.dictionary
-            errors:
-              - platform.errors.DICTIONARY_NOT_FOUND
       - id: get_by_code
         summary: 按 code 查看字典
         apis:
@@ -1984,12 +1276,6 @@ flows:
             service: cap.services.dictionary.get
         services:
           - id: cap.services.dictionary.get
-            queries:
-              - id: data.queries.dictionary.get_dictionary
-                tables:
-                  - data.tables.dictionary
-            errors:
-              - platform.errors.DICTIONARY_NOT_FOUND
       - id: create
         summary: 创建字典
         apis:
@@ -1999,28 +1285,6 @@ flows:
             service: cap.services.dictionary.create
         services:
           - id: cap.services.dictionary.create
-            rules:
-              - feature.flows.rules.dictionary.code_format
-              - feature.flows.rules.dictionary.color_format
-              - feature.flows.rules.dictionary.name_length
-            queries:
-              - id: data.queries.dictionary.create_dictionary
-                tables:
-                  - data.tables.dictionary
-                writes:
-                  - data.tables.dictionary
-              - id: data.queries.dictionary.exists_dictionary_code
-                tables:
-                  - data.tables.dictionary
-              - id: data.queries.dictionary.get_dictionary_by_id
-                tables:
-                  - data.tables.dictionary
-            lifecycles:
-              - cap.lifecycles.dictionary.create
-            errors:
-              - platform.errors.DICTIONARY_CODE_TAKEN
-              - platform.errors.DICTIONARY_INVALID
-              - platform.errors.DICTIONARY_PARENT_INVALID
         rules:
           - id: feature.flows.rules.dictionary.code_format
             kind: constraint
@@ -2060,21 +1324,6 @@ flows:
             service: cap.services.dictionary.update
         services:
           - id: cap.services.dictionary.update
-            rules:
-              - feature.flows.rules.dictionary.color_format
-              - feature.flows.rules.dictionary.name_length
-            queries:
-              - id: data.queries.dictionary.get_dictionary_by_id
-                tables:
-                  - data.tables.dictionary
-              - id: data.queries.dictionary.update_dictionary
-                tables:
-                  - data.tables.dictionary
-                writes:
-                  - data.tables.dictionary
-            errors:
-              - platform.errors.DICTIONARY_INVALID
-              - platform.errors.DICTIONARY_NOT_FOUND
         rules:
           - id: feature.flows.rules.dictionary.name_length
             kind: invariant
@@ -2105,18 +1354,6 @@ flows:
             service: cap.services.dictionary.move
         services:
           - id: cap.services.dictionary.move
-            queries:
-              - id: data.queries.dictionary.get_dictionary_by_id
-                tables:
-                  - data.tables.dictionary
-              - id: data.queries.dictionary.move_dictionary
-                tables:
-                  - data.tables.dictionary
-                writes:
-                  - data.tables.dictionary
-            errors:
-              - platform.errors.DICTIONARY_NOT_FOUND
-              - platform.errors.DICTIONARY_PARENT_INVALID
       - id: set_status
         summary: 启停字典
         apis:
@@ -2126,21 +1363,6 @@ flows:
             service: cap.services.dictionary.set_status
         services:
           - id: cap.services.dictionary.set_status
-            queries:
-              - id: data.queries.dictionary.get_dictionary_by_id
-                tables:
-                  - data.tables.dictionary
-              - id: data.queries.dictionary.set_dictionary_status
-                tables:
-                  - data.tables.dictionary
-                writes:
-                  - data.tables.dictionary
-            lifecycles:
-              - cap.lifecycles.dictionary.transitions.disable
-              - cap.lifecycles.dictionary.transitions.enable
-            errors:
-              - platform.errors.DICTIONARY_ILLEGAL_TRANSITION
-              - platform.errors.DICTIONARY_NOT_FOUND
       - id: delete
         summary: 软删字典
         apis:
@@ -2150,23 +1372,6 @@ flows:
             service: cap.services.dictionary.delete
         services:
           - id: cap.services.dictionary.delete
-            queries:
-              - id: data.queries.dictionary.exists_dictionary_children
-                tables:
-                  - data.tables.dictionary
-              - id: data.queries.dictionary.get_dictionary_by_id
-                tables:
-                  - data.tables.dictionary
-              - id: data.queries.dictionary.soft_delete_dictionary
-                tables:
-                  - data.tables.dictionary
-                writes:
-                  - data.tables.dictionary
-            lifecycles:
-              - cap.lifecycles.dictionary.destroy
-            errors:
-              - platform.errors.DICTIONARY_HAS_CHILDREN
-              - platform.errors.DICTIONARY_NOT_FOUND
       - id: import
         summary: 批量导入字典
         apis:
@@ -2176,13 +1381,3 @@ flows:
             service: cap.services.dictionary.import
         services:
           - id: cap.services.dictionary.import
-            queries:
-              - id: data.queries.dictionary.bulk_create_dictionaries
-                tables:
-                  - data.tables.dictionary
-                writes:
-                  - data.tables.dictionary
-            errors:
-              - platform.errors.DICTIONARY_CODE_TAKEN
-              - platform.errors.DICTIONARY_INVALID
-              - platform.errors.DICTIONARY_PARENT_INVALID

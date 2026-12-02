@@ -12,7 +12,7 @@ scenarios:
 
 
 
-  - name: list_success_200
+  - id: list_success_200
     summary: "cap.protocols.http.unit.list 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -45,7 +45,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: get_success_200
+  - id: get_success_200
     summary: "cap.protocols.http.unit.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -76,7 +76,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: get_unit_not_found
+  - id: get_unit_not_found
     summary: "cap.protocols.http.unit.get 反向 platform.errors.UNIT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -111,7 +111,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: list_children_success_200
+  - id: list_children_success_200
     summary: "cap.protocols.http.unit.list_children 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:

@@ -41,7 +41,7 @@ schemas:
       - { name: refresh, schema: { type: cap.services.token.schemas.RefreshToken }, required: true, description: "新的刷新令牌" }
 
 services:
-  - name: issue
+  - id: issue
     summary: "为账号签发 access + refresh 令牌对"
     visibility: public
     tx_mode: required
@@ -143,7 +143,7 @@ services:
     used_by:
       - cap.services.auth.login
 
-  - name: refresh
+  - id: refresh
     summary: "用刷新令牌换取新令牌对"
     visibility: public
     tx_mode: required
@@ -339,7 +339,7 @@ services:
     used_by:
       - cap.protocols.http.auth.refresh
 
-  - name: logout
+  - id: logout
     summary: "吊销刷新令牌"
     visibility: public
     tx_mode: required
@@ -412,7 +412,7 @@ services:
     used_by:
       - cap.protocols.http.auth.logout
 
-  - name: revoke_by_account
+  - id: revoke_by_account
     summary: "吊销账号的全部令牌"
     visibility: public
     tx_mode: none
@@ -472,7 +472,7 @@ services:
       - cap.services.auth.revoke_all_for_account
       - cap.services.token.refresh
 
-  - name: expire
+  - id: expire
     summary: "把过期令牌置为 expired"
     visibility: internal
     tx_mode: none
@@ -527,7 +527,7 @@ services:
     used_by:
       - cap.events.token.expire_tokens
 
-  - name: verify
+  - id: verify
     summary: "校验 access JWT 与令牌记录并返回账号"
     visibility: public
     tx_mode: read_only
@@ -584,7 +584,7 @@ services:
     used_by:
       - cap.protocols.http.auth.me
 
-  - name: purge_expired
+  - id: purge_expired
     summary: "清理已过期令牌"
     visibility: internal
     tx_mode: none
@@ -617,7 +617,7 @@ services:
     used_by:
       - cap.events.token.purge_expired
 
-  - name: record_issued
+  - id: record_issued
     summary: "消费 token.issued，记录签发审计"
     visibility: internal
     tx_mode: none

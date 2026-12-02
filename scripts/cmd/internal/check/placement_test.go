@@ -70,7 +70,7 @@ summary: "x"
 schema_version: 1
 stability: stable
 enums:
-  - name: x_status
+  - id: x_status
     go_type: XStatus
     ts_type: XStatus
     values:
@@ -90,7 +90,7 @@ summary: "x"
 schema_version: 1
 stability: stable
 enums:
-  - name: x_status
+  - id: x_status
     go_type: XStatus
     ts_type: XStatus
     values:
@@ -110,7 +110,7 @@ func TestQueryTablesListStyle(t *testing.T) {
 	flow := t.TempDir()
 	writePlacementFile(t, flow, "contracts/data/queries/q.yaml", `id: data.queries.q
 queries:
-  - name: GetX
+  - id: GetX
     tables: [ data.tables.x ]
 `)
 	c := &Checker{root: flow}
@@ -122,7 +122,7 @@ queries:
 	block := t.TempDir()
 	writePlacementFile(t, block, "contracts/data/queries/q.yaml", `id: data.queries.q
 queries:
-  - name: GetX
+  - id: GetX
     tables:
       - data.tables.x
 `)

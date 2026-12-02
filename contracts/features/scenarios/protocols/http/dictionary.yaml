@@ -12,7 +12,7 @@ scenarios:
 
 
 
-  - name: list_success_200
+  - id: list_success_200
     summary: "cap.protocols.http.dictionary.list 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -44,7 +44,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: create_success_201
+  - id: create_success_201
     summary: "cap.protocols.http.dictionary.create 201 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -82,7 +82,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: create_dictionary_code_taken
+  - id: create_dictionary_code_taken
     summary: "cap.protocols.http.dictionary.create 反向 platform.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
@@ -124,7 +124,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: create_dictionary_invalid
+  - id: create_dictionary_invalid
     summary: "cap.protocols.http.dictionary.create 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -166,7 +166,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: create_dictionary_parent_invalid
+  - id: create_dictionary_parent_invalid
     summary: "cap.protocols.http.dictionary.create 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -208,7 +208,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: import_success_200
+  - id: import_success_200
     summary: "cap.protocols.http.dictionary.import 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -241,7 +241,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: import_dictionary_code_taken
+  - id: import_dictionary_code_taken
     summary: "cap.protocols.http.dictionary.import 反向 platform.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
@@ -278,7 +278,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: import_dictionary_invalid
+  - id: import_dictionary_invalid
     summary: "cap.protocols.http.dictionary.import 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -315,7 +315,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: import_dictionary_parent_invalid
+  - id: import_dictionary_parent_invalid
     summary: "cap.protocols.http.dictionary.import 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -352,7 +352,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: get_by_code_success_200
+  - id: get_by_code_success_200
     summary: "cap.protocols.http.dictionary.get_by_code 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -383,7 +383,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: get_by_code_dictionary_not_found
+  - id: get_by_code_dictionary_not_found
     summary: "cap.protocols.http.dictionary.get_by_code 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -418,7 +418,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: get_success_200
+  - id: get_success_200
     summary: "cap.protocols.http.dictionary.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -449,7 +449,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: get_dictionary_not_found
+  - id: get_dictionary_not_found
     summary: "cap.protocols.http.dictionary.get 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -484,7 +484,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: update_success_200
+  - id: update_success_200
     summary: "cap.protocols.http.dictionary.update 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -524,7 +524,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: update_dictionary_not_found
+  - id: update_dictionary_not_found
     summary: "cap.protocols.http.dictionary.update 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -565,7 +565,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: update_dictionary_invalid
+  - id: update_dictionary_invalid
     summary: "cap.protocols.http.dictionary.update 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -607,7 +607,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: delete_success_204
+  - id: delete_success_204
     summary: "cap.protocols.http.dictionary.delete 204 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -641,7 +641,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: delete_dictionary_not_found
+  - id: delete_dictionary_not_found
     summary: "cap.protocols.http.dictionary.delete 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -676,7 +676,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: delete_dictionary_has_children
+  - id: delete_dictionary_has_children
     summary: "cap.protocols.http.dictionary.delete 反向 platform.errors.DICTIONARY_HAS_CHILDREN（结构性；runner 待实现）"
     pending: true
     actor:
@@ -713,7 +713,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: children_success_200
+  - id: children_success_200
     summary: "cap.protocols.http.dictionary.children 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -747,7 +747,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: set_status_success_200
+  - id: set_status_success_200
     summary: "cap.protocols.http.dictionary.set_status 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -783,7 +783,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: set_status_dictionary_not_found
+  - id: set_status_dictionary_not_found
     summary: "cap.protocols.http.dictionary.set_status 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -820,7 +820,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: set_status_dictionary_illegal_transition
+  - id: set_status_dictionary_illegal_transition
     summary: "cap.protocols.http.dictionary.set_status 反向 platform.errors.DICTIONARY_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
@@ -858,7 +858,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: move_success_200
+  - id: move_success_200
     summary: "cap.protocols.http.dictionary.move 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -895,7 +895,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: move_dictionary_not_found
+  - id: move_dictionary_not_found
     summary: "cap.protocols.http.dictionary.move 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -932,7 +932,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: move_dictionary_parent_invalid
+  - id: move_dictionary_parent_invalid
     summary: "cap.protocols.http.dictionary.move 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     pending: true
     actor:

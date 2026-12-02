@@ -11,7 +11,7 @@ scenarios:
 
 
 
-  - name: create_verification
+  - id: create_verification
     summary: "CreateVerification 数据层验收"
     dimension: positive
     query: data.queries.verification.create_verification
@@ -40,7 +40,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: mark_verification_sent
+  - id: mark_verification_sent
     summary: "MarkVerificationSent 数据层验收"
     dimension: positive
     query: data.queries.verification.mark_verification_sent
@@ -66,7 +66,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: consume_verification
+  - id: consume_verification
     summary: "ConsumeVerification 数据层验收"
     dimension: positive
     query: data.queries.verification.consume_verification
@@ -93,7 +93,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: increment_verification_attempt
+  - id: increment_verification_attempt
     summary: "IncrementVerificationAttempt 数据层验收"
     dimension: positive
     query: data.queries.verification.increment_verification_attempt
@@ -119,7 +119,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: set_verification_status
+  - id: set_verification_status
     summary: "SetVerificationStatus 数据层验收"
     dimension: positive
     query: data.queries.verification.set_verification_status
@@ -144,7 +144,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: expire_stale_verifications
+  - id: expire_stale_verifications
     summary: "ExpireStaleVerifications 数据层验收"
     dimension: positive
     query: data.queries.verification.expire_stale_verifications
@@ -170,7 +170,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: revoke_exhausted_verifications
+  - id: revoke_exhausted_verifications
     summary: "RevokeExhaustedVerifications 数据层验收"
     dimension: positive
     query: data.queries.verification.revoke_exhausted_verifications
@@ -196,7 +196,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: revoke_active_verifications_by_auth
+  - id: revoke_active_verifications_by_auth
     summary: "RevokeActiveVerificationsByAuth 数据层验收"
     dimension: positive
     query: data.queries.verification.revoke_active_verifications_by_auth
@@ -223,7 +223,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: revoke_active_verifications_by_account
+  - id: revoke_active_verifications_by_account
     summary: "RevokeActiveVerificationsByAccount 数据层验收"
     dimension: positive
     query: data.queries.verification.revoke_active_verifications_by_account
@@ -248,7 +248,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: create_verification_action
+  - id: create_verification_action
     summary: "CreateVerificationAction 数据层验收"
     dimension: positive
     query: data.queries.verification.create_verification_action
@@ -277,7 +277,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: create_verification_auth_verification_target_invalid
+  - id: create_verification_auth_verification_target_invalid
     summary: "CreateVerification 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.create_verification
@@ -304,7 +304,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: get_latest_verification
+  - id: get_latest_verification
     summary: "GetLatestVerification 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.verification.get_latest_verification
@@ -328,7 +328,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: consume_verification_auth_verification_invalid
+  - id: consume_verification_auth_verification_invalid
     summary: "ConsumeVerification 反向 platform.errors.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.verification.consume_verification

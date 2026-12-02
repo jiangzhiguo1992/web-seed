@@ -18,7 +18,7 @@ schemas:
       - { name: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
 
 services:
-  - name: get
+  - id: get
     summary: "按编码读取计量单位"
     visibility: public
     tx_mode: read_only
@@ -52,7 +52,7 @@ services:
     used_by:
       - cap.protocols.http.unit.get
 
-  - name: list
+  - id: list
     summary: "按量纲分页列出计量单位"
     visibility: public
     tx_mode: read_only
@@ -92,7 +92,7 @@ services:
     used_by:
       - cap.protocols.http.unit.list
 
-  - name: list_children
+  - id: list_children
     summary: "按父单位列出直接子单位"
     visibility: public
     tx_mode: read_only

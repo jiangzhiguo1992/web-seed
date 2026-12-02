@@ -34,7 +34,7 @@ schemas:
       - { name: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
 
 services:
-  - name: get
+  - id: get
     summary: "按 ID 获取账号"
     visibility: public
     tx_mode: read_only
@@ -69,7 +69,7 @@ services:
     used_by:
       - cap.protocols.http.account.get
 
-  - name: list
+  - id: list
     summary: "列出账号（游标分页）"
     visibility: public
     tx_mode: read_only
@@ -108,7 +108,7 @@ services:
     used_by:
       - cap.protocols.http.account.list
 
-  - name: create
+  - id: create
     summary: "创建账号"
     visibility: public
     tx_mode: required
@@ -200,7 +200,7 @@ services:
     used_by:
       - cap.protocols.http.account.create
 
-  - name: update
+  - id: update
     summary: "更新账号资料"
     visibility: public
     tx_mode: required
@@ -251,7 +251,7 @@ services:
     used_by:
       - cap.protocols.http.account.update
 
-  - name: delete
+  - id: delete
     summary: "软删账号，并清理认证绑定、验证体与令牌"
     visibility: public
     tx_mode: required
@@ -349,7 +349,7 @@ services:
     used_by:
       - cap.protocols.http.account.delete
 
-  - name: activate
+  - id: activate
     summary: "激活或解封账号"
     visibility: public
     tx_mode: required
@@ -447,7 +447,7 @@ services:
     used_by:
       - cap.protocols.http.account.activate
 
-  - name: suspend
+  - id: suspend
     summary: "封禁账号"
     visibility: public
     tx_mode: required
@@ -526,7 +526,7 @@ services:
     used_by:
       - cap.protocols.http.account.suspend
 
-  - name: notify_deleted
+  - id: notify_deleted
     summary: "异步通知账号注销"
     visibility: internal
     tx_mode: none

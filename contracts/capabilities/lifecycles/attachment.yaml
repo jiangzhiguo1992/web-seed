@@ -31,14 +31,14 @@ destroy:
     - cap.services.attachment.complete_upload.soft_delete_old
     - cap.services.attachment.delete.soft_delete_attachment
 transitions:
-  - name: complete
+  - id: complete
     description: "完成上传"
     from: [ uploading ]
     to: available
     requires: [ ]
     implemented_by:
       - cap.services.attachment.complete_upload.set_attachment_status
-  - name: fail
+  - id: fail
     description: "标记上传失败"
     from: [ uploading ]
     to: failure

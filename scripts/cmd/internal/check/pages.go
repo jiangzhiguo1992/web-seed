@@ -1866,7 +1866,7 @@ func (c *Checker) pageLifecycleIndex() (map[string]bool, map[string]bool, map[st
 		}
 		for _, raw := range asList(doc["transitions"]) {
 			item, _ := asMap(raw)
-			if name, _ := item["name"].(string); name != "" {
+			if name, _ := item["id"].(string); name != "" {
 				actions[id+".transitions."+name] = true
 			}
 		}
@@ -1889,7 +1889,7 @@ func (c *Checker) pageServiceIndex() map[string]bool {
 		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
-			if name, _ := item["name"].(string); fileID != "" && name != "" {
+			if name, _ := item["id"].(string); fileID != "" && name != "" {
 				ids[fileID+"."+name] = true
 			}
 		}
@@ -2048,7 +2048,7 @@ func (c *Checker) buildPageParamTypes() map[string]map[string]string {
 		schemas, _ := asMap(doc["schemas"])
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
-			name, _ := item["name"].(string)
+			name, _ := item["id"].(string)
 			if name == "" {
 				continue
 			}

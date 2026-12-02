@@ -13,7 +13,7 @@ scenarios:
 
 
 
-  - name: create_success
+  - id: create_success
     summary: "创建账号成功"
     actor:
       anonymous: false
@@ -70,7 +70,7 @@ scenarios:
           events:
             - cap.events.account.created
 
-  - name: create_then_activate
+  - id: create_then_activate
     summary: "创建后激活，逐步断言响应与持久数据"
     actor:
       anonymous: false
@@ -137,7 +137,7 @@ scenarios:
           events:
             - cap.events.account.activated
 
-  - name: list_empty
+  - id: list_empty
     summary: "空列表"
     actor:
       anonymous: false
@@ -173,7 +173,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: get_not_found
+  - id: get_not_found
     summary: "账号不存在"
     actor:
       anonymous: false
@@ -207,7 +207,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: update_success
+  - id: update_success
     summary: "更新账号昵称"
     actor:
       anonymous: false
@@ -254,7 +254,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: suspend_success
+  - id: suspend_success
     summary: "封禁 active 账号"
     actor:
       anonymous: false
@@ -300,7 +300,7 @@ scenarios:
           events:
             - cap.events.account.suspended
 
-  - name: suspend_pending_conflict
+  - id: suspend_pending_conflict
     summary: "pending 账号不可封禁"
     actor:
       anonymous: false
@@ -345,7 +345,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: delete_success
+  - id: delete_success
     summary: "软删 active 账号并清理认证数据"
     actor:
       anonymous: false
@@ -397,7 +397,7 @@ scenarios:
           events:
             - cap.events.account.deleted
             - cap.events.account.notify_deleted
-  - name: create_account_number_taken
+  - id: create_account_number_taken
     summary: "cap.protocols.http.account.create 反向 platform.errors.ACCOUNT_NUMBER_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
@@ -435,7 +435,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: create_account_nickname_invalid
+  - id: create_account_nickname_invalid
     summary: "cap.protocols.http.account.create 反向 platform.errors.ACCOUNT_NICKNAME_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -473,7 +473,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: create_account_number_invalid
+  - id: create_account_number_invalid
     summary: "cap.protocols.http.account.create 反向 platform.errors.ACCOUNT_NUMBER_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -511,7 +511,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: get_success_200
+  - id: get_success_200
     summary: "cap.protocols.http.account.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -542,7 +542,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: update_account_not_found
+  - id: update_account_not_found
     summary: "cap.protocols.http.account.update 反向 platform.errors.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -579,7 +579,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: update_account_already_deleted
+  - id: update_account_already_deleted
     summary: "cap.protocols.http.account.update 反向 platform.errors.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
     pending: true
     actor:
@@ -617,7 +617,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: update_account_nickname_invalid
+  - id: update_account_nickname_invalid
     summary: "cap.protocols.http.account.update 反向 platform.errors.ACCOUNT_NICKNAME_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -655,7 +655,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: delete_account_not_found
+  - id: delete_account_not_found
     summary: "cap.protocols.http.account.delete 反向 platform.errors.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -700,7 +700,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: delete_account_already_deleted
+  - id: delete_account_already_deleted
     summary: "cap.protocols.http.account.delete 反向 platform.errors.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
     pending: true
     actor:
@@ -746,7 +746,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: delete_account_illegal_transition
+  - id: delete_account_illegal_transition
     summary: "cap.protocols.http.account.delete 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
@@ -792,7 +792,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: activate_account_not_found
+  - id: activate_account_not_found
     summary: "cap.protocols.http.account.activate 反向 platform.errors.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -827,7 +827,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: activate_account_already_deleted
+  - id: activate_account_already_deleted
     summary: "cap.protocols.http.account.activate 反向 platform.errors.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
     pending: true
     actor:
@@ -863,7 +863,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: activate_account_illegal_transition
+  - id: activate_account_illegal_transition
     summary: "cap.protocols.http.account.activate 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
@@ -899,7 +899,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: suspend_account_not_found
+  - id: suspend_account_not_found
     summary: "cap.protocols.http.account.suspend 反向 platform.errors.ACCOUNT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
@@ -936,7 +936,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: suspend_account_illegal_transition
+  - id: suspend_account_illegal_transition
     summary: "cap.protocols.http.account.suspend 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:

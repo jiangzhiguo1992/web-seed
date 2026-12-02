@@ -198,7 +198,7 @@ func Compute(root string) (*Snapshot, error) {
 	for id, doc := range tableDocs {
 		for _, raw := range asList(doc["constraints"]) {
 			m, _ := asMap(raw)
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			if name != "" {
 				constraintQueries[id+"."+name] = map[string]bool{}
 			}
@@ -214,7 +214,7 @@ func Compute(root string) (*Snapshot, error) {
 			if !ok {
 				continue
 			}
-			name, _ := col["name"].(string)
+			name, _ := col["id"].(string)
 			if name == "" {
 				continue
 			}
@@ -303,7 +303,7 @@ func Compute(root string) (*Snapshot, error) {
 			if !ok {
 				continue
 			}
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			qid := contractspec.QueryID(fileID, name)
 			if qid == "" {
 				continue
@@ -362,7 +362,7 @@ func Compute(root string) (*Snapshot, error) {
 		}
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
-			name, _ := item["name"].(string)
+			name, _ := item["id"].(string)
 			if name == "" {
 				continue
 			}
@@ -455,7 +455,7 @@ func (s *Snapshot) AddEnums(root string) error {
 		var ids []string
 		for _, raw := range asList(doc["enums"]) {
 			m, _ := asMap(raw)
-			if name, _ := m["name"].(string); name != "" {
+			if name, _ := m["id"].(string); name != "" {
 				ids = append(ids, "data.enums."+name)
 			}
 		}
@@ -508,11 +508,11 @@ func (s *Snapshot) Write(root string) ([]string, error) {
 		}
 		for _, raw := range asList(doc["constraints"]) {
 			m, _ := asMap(raw)
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			if name == "" {
 				continue
 			}
-			ok, err := syncItemFieldBlock(filepath.Join(root, file), "constraints", "name", name, "used_by", s.Constraints[id+"."+name])
+			ok, err := syncItemFieldBlock(filepath.Join(root, file), "constraints", "id", name, "used_by", s.Constraints[id+"."+name])
 			if err != nil {
 				return changed, err
 			}
@@ -522,11 +522,11 @@ func (s *Snapshot) Write(root string) ([]string, error) {
 		}
 		for _, raw := range asList(doc["indexes"]) {
 			m, _ := asMap(raw)
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			if name == "" {
 				continue
 			}
-			ok, err := syncItemFieldBlock(filepath.Join(root, file), "indexes", "name", name, "used_by", s.Tables[id].Indexes[name])
+			ok, err := syncItemFieldBlock(filepath.Join(root, file), "indexes", "id", name, "used_by", s.Tables[id].Indexes[name])
 			if err != nil {
 				return changed, err
 			}
@@ -656,7 +656,7 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		}
 		for _, raw := range asList(doc["constraints"]) {
 			m, _ := asMap(raw)
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			if name == "" {
 				continue
 			}
@@ -668,7 +668,7 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		}
 		for _, raw := range asList(doc["indexes"]) {
 			m, _ := asMap(raw)
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			if name == "" {
 				continue
 			}

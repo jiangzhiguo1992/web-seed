@@ -11,7 +11,7 @@ scenarios:
 
 
 
-  - name: create_token
+  - id: create_token
     summary: "CreateToken 数据层验收"
     dimension: positive
     query: data.queries.token.create_token
@@ -40,7 +40,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: revoke_token
+  - id: revoke_token
     summary: "RevokeToken 数据层验收"
     dimension: positive
     query: data.queries.token.revoke_token
@@ -67,7 +67,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: revoke_tokens_by_account
+  - id: revoke_tokens_by_account
     summary: "RevokeTokensByAccount 数据层验收"
     dimension: positive
     query: data.queries.token.revoke_tokens_by_account
@@ -94,7 +94,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: expire_tokens
+  - id: expire_tokens
     summary: "ExpireTokens 数据层验收"
     dimension: positive
     query: data.queries.token.expire_tokens
@@ -120,7 +120,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: delete_expired_tokens
+  - id: delete_expired_tokens
     summary: "DeleteExpiredTokens 数据层验收"
     dimension: positive
     query: data.queries.token.delete_expired_tokens
@@ -144,7 +144,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: get_token_by_refresh
+  - id: get_token_by_refresh
     summary: "GetTokenByRefresh 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.token.get_token_by_refresh
@@ -165,7 +165,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: get_token_by_access
+  - id: get_token_by_access
     summary: "GetTokenByAccess 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.token.get_token_by_access
@@ -186,7 +186,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: revoke_token_auth_token_invalid
+  - id: revoke_token_auth_token_invalid
     summary: "RevokeToken 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.token.revoke_token

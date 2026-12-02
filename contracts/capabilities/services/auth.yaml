@@ -68,7 +68,7 @@ schemas:
       - { name: device_id, schema: { type: _types.basics.device_id }, nullable: true, description: "登录设备标识" }
 
 services:
-  - name: login
+  - id: login
     summary: "登录：校验认证绑定，签发令牌"
     visibility: public
     tx_mode: none
@@ -354,7 +354,7 @@ services:
     used_by:
       - cap.protocols.http.auth.login
 
-  - name: bind_password
+  - id: bind_password
     summary: "创建、修改或启停密码认证绑定"
     visibility: public
     tx_mode: required
@@ -599,7 +599,7 @@ services:
     used_by:
       - cap.protocols.http.auth.bind_password
 
-  - name: bind_phone
+  - id: bind_phone
     summary: "创建、换绑或启停手机号认证绑定"
     visibility: public
     tx_mode: required
@@ -889,7 +889,7 @@ services:
     used_by:
       - cap.protocols.http.auth.bind_phone
 
-  - name: bind_email
+  - id: bind_email
     summary: "创建、换绑或启停邮箱认证绑定"
     visibility: public
     tx_mode: required
@@ -1192,7 +1192,7 @@ services:
     used_by:
       - cap.protocols.http.auth.bind_email
 
-  - name: record_login_success
+  - id: record_login_success
     summary: "记录密码登录成功并发出成功事件"
     visibility: internal
     tx_mode: required
@@ -1249,7 +1249,7 @@ services:
     used_by:
       - cap.services.auth.login
 
-  - name: record_login_failure
+  - id: record_login_failure
     summary: "记录密码登录失败并发出失败事件"
     visibility: internal
     tx_mode: required
@@ -1312,7 +1312,7 @@ services:
     used_by:
       - cap.services.auth.login
 
-  - name: revoke_all_for_account
+  - id: revoke_all_for_account
     summary: "软删账号的认证绑定，并吊销令牌、作废验证体"
     visibility: public
     tx_mode: none

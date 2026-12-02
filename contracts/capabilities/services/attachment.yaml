@@ -49,7 +49,7 @@ schemas:
       - { name: expires_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "下载 URL 过期时间" }
 
 services:
-  - name: list
+  - id: list
     summary: "按所有者与用途列出附件"
     visibility: public
     tx_mode: read_only
@@ -93,7 +93,7 @@ services:
     used_by:
       - cap.protocols.http.attachment.list
 
-  - name: get
+  - id: get
     summary: "按 ID 读取附件"
     visibility: public
     tx_mode: read_only
@@ -127,7 +127,7 @@ services:
     used_by:
       - cap.protocols.http.attachment.get
 
-  - name: create_upload
+  - id: create_upload
     summary: "创建附件元数据并返回预签名上传票据"
     visibility: public
     tx_mode: required
@@ -251,7 +251,7 @@ services:
     used_by:
       - cap.protocols.http.attachment.create_upload
 
-  - name: complete_upload
+  - id: complete_upload
     summary: "完成上传，把附件置为 available"
     visibility: public
     tx_mode: required
@@ -366,7 +366,7 @@ services:
     used_by:
       - cap.protocols.http.attachment.complete
 
-  - name: fail_upload
+  - id: fail_upload
     summary: "标记上传失败"
     visibility: public
     tx_mode: required
@@ -434,7 +434,7 @@ services:
     used_by:
       - cap.protocols.http.attachment.fail
 
-  - name: get_download_url
+  - id: get_download_url
     summary: "为可用附件签发下载 URL"
     visibility: public
     tx_mode: read_only
@@ -501,7 +501,7 @@ services:
     used_by:
       - cap.protocols.http.attachment.download
 
-  - name: delete
+  - id: delete
     summary: "软删附件"
     visibility: public
     tx_mode: required
@@ -557,7 +557,7 @@ services:
     used_by:
       - cap.protocols.http.attachment.delete
 
-  - name: cleanup_stale_uploads
+  - id: cleanup_stale_uploads
     summary: "软删长时间停留在 uploading 或 failure 的附件"
     visibility: internal
     tx_mode: required

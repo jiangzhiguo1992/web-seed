@@ -197,7 +197,7 @@ func (c *Checker) analyticsTypes() map[string]bool {
 		}
 		for _, raw := range asList(doc["enums"]) {
 			item, _ := asMap(raw)
-			if name, _ := item["name"].(string); name != "" {
+			if name, _ := item["id"].(string); name != "" {
 				out["data.enums."+name] = true
 			}
 		}

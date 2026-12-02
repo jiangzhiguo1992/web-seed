@@ -34,7 +34,7 @@ destroy:
   implemented_by:
     - cap.services.auth.revoke_all_for_account.soft_delete_auth_pwd_by_account
 transitions:
-  - name: disable
+  - id: disable
     description: "停用密码认证"
     from: [ verified ]
     to: disabled
@@ -45,7 +45,7 @@ transitions:
         on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
       - cap.services.auth.bind_password.disable_pwd_status
-  - name: enable
+  - id: enable
     description: "启用密码认证"
     from: [ disabled ]
     to: verified

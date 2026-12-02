@@ -46,7 +46,7 @@ fields:
     min_items: 1
     description: "场景列表；每个场景验证一个 query 的输入、返回与数据变化"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "场景名；项 ID 为 scenario.tables.<file>.<name>" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "场景 ID；项 ID 为 scenario.tables.<file>.<id>" }
       - { name: summary, type: _types.basics.string, required: true, description: "场景说明" }
       - { name: dimension, type: _types.basics.string, required: true, enum: [ positive, negative ], description: "正向或反向用例；positive 不得期望错误，negative 必须期望错误" }
       - { name: query, type: _types.basics.string, required: true, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "被测 query ID；必须存在" }

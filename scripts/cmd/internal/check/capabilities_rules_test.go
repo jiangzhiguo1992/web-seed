@@ -179,7 +179,7 @@ schema_version: 1
 stability: draft
 do_not: []
 services:
-  - name: get
+  - id: get
     summary: "a"
     visibility: public
     tx_mode: read_only
@@ -193,7 +193,7 @@ schema_version: 1
 stability: draft
 do_not: []
 services:
-  - name: get
+  - id: get
     summary: "b"
     visibility: public
     tx_mode: read_only
@@ -218,7 +218,7 @@ do_not: []
 paths:
   /x:
     post:
-      name: "createX"
+      id: "createX"
       contract:
         id: "cap.protocols.http.x.create"
         service: "cap.services.x.create"
@@ -265,7 +265,7 @@ do_not: []
 paths:
   /x:
     post:
-      name: "createX"
+      id: "createX"
       contract:
         id: "cap.protocols.http.x.create"
         service: "cap.services.x.create"
@@ -312,7 +312,7 @@ do_not: []
 paths:
   /x:
     post:
-      name: "createX"
+      id: "createX"
       contract:
         id: "cap.protocols.http.x.create"
         service: "cap.services.x.create"
@@ -511,7 +511,7 @@ destroy:
   requires: [ ]
   implemented_by: [cap.services.x.delete.soft_delete]
 transitions:
-  - name: activate
+  - id: activate
     description: "a"
     from: [pending]
     to: active
@@ -660,7 +660,7 @@ do_not: []
 paths:
   /v1/x:
     get:
-      name: "getX"
+      id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
         service: "cap.services.x.get"
@@ -690,7 +690,7 @@ do_not: []
 paths:
   /x:
     get:
-      name: "getX"
+      id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
         service: "cap.services.x.get"
@@ -725,7 +725,7 @@ do_not: []
 paths:
   /x:
     get:
-      name: "getX"
+      id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
         service: "cap.services.x.get"
@@ -766,7 +766,7 @@ do_not: []
 paths:
   /x:
     get:
-      name: "getX"
+      id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
         service: "cap.services.x.get"
@@ -830,7 +830,7 @@ do_not: []
 paths:
   /x:
     get:
-      name: "getX"
+      id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
         service: "cap.services.x.get"
@@ -861,7 +861,7 @@ do_not: []
 paths:
   /x:
     get:
-      name: "getX"
+      id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
         service: "cap.services.x.get"
@@ -892,7 +892,7 @@ do_not: []
 paths:
   /x:
     post:
-      name: "postX"
+      id: "postX"
       contract:
         id: "cap.protocols.http.x.post"
         service: "cap.services.x.post"
@@ -927,7 +927,7 @@ do_not: []
 paths:
   /x:
     get:
-      name: "getX"
+      id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
         service: "cap.services.x.get"
@@ -989,7 +989,6 @@ paths:
   /x:
     get:
       id: get
-      name: getX
       service: cap.services.x.get
       summary: "x"
       used_by: [feature.pages.x]
@@ -1026,7 +1025,7 @@ do_not: []
 paths:
   /x/{id}:
     get:
-      name: "getX"
+      id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
         service: "cap.services.x.get"
@@ -1082,7 +1081,7 @@ destroy:
   requires: [ ]
   implemented_by: [cap.services.x.delete.soft_delete]
 transitions:
-  - name: activate
+  - id: activate
     description: "a"
     from: [pending]
     to: active
@@ -1174,7 +1173,7 @@ create:
   requires: [ ]
   implemented_by: [cap.services.x.create.create]
 transitions:
-  - name: activate
+  - id: activate
     description: "a"
     from: [pending]
     to: active
@@ -1418,7 +1417,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - name: created
+  - id: created
     summary: "x"
     version: 1
     idempotent: false
@@ -1457,7 +1456,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - name: created
+  - id: created
     summary: "x"
     version: 1
     idempotent: false
@@ -1468,7 +1467,7 @@ topics:
           - { name: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
       emitted_by: [cap.services.x.emit]
     subscribe:
-      - name: consume
+      - id: consume
         summary: "x"
         service: cap.services.x.get
         concurrency: {key: x_consume, ttl: 1h}
@@ -1525,7 +1524,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - name: created
+  - id: created
     summary: "x"
     version: 1
     idempotent: false
@@ -1537,10 +1536,10 @@ topics:
           - { name: extra, schema: { type: _types.basics.string }, description: "payload 可多出未被消费的字段" }
       emitted_by: [ cap.services.x.emit ]
     subscribe:
-      - name: consume
+      - id: consume
         summary: "x"
         service: cap.services.x.get
-      - name: consume_second
+      - id: consume_second
         summary: "x"
         service: cap.services.x.get2
 `
@@ -1588,7 +1587,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - name: changed
+  - id: changed
     summary: "x"
     version: 1
     idempotent: false
@@ -1596,7 +1595,7 @@ topics:
       payload: { type: data.entities.account }
       emitted_by: [ cap.services.x.emit ]
     subscribe:
-      - name: consume
+      - id: consume
         summary: "x"
         service: cap.services.x.get
 `)
@@ -1626,7 +1625,7 @@ schema_version: 1
 stability: draft
 do_not: []
 dispatches:
-  - name: send
+  - id: send
     summary: "x"
     payload:
       kind: _types.schemas.object
@@ -1717,7 +1716,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - name: created
+  - id: created
     summary: "x"
     version: 1
     idempotent: false
@@ -1754,7 +1753,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - name: created
+  - id: created
     summary: "x"
     version: 1
     idempotent: false
@@ -1762,7 +1761,7 @@ topics:
       payload: { type: _types.basics.integer }
       emitted_by: [cap.services.x.get]
 crons:
-  - name: created
+  - id: created
     summary: "x"
     service: cap.services.x.get
     schedule: "0 3 * * *"
@@ -1781,7 +1780,7 @@ schema_version: 1
 stability: draft
 do_not: []
 topics:
-  - name: created
+  - id: created
     summary: "x"
     version: 1
     idempotent: false
@@ -1807,7 +1806,7 @@ schema_version: 1
 stability: draft
 do_not: []
 crons:
-  - name: cleanup
+  - id: cleanup
     summary: "x"
     service: cap.services.x.get
     schedule: "*/15 0-6 1,15 * 1-5"
@@ -1842,7 +1841,7 @@ do_not: []
 paths:
   /job:
     post:
-      name: "job"
+      id: "job"
       contract:
         id: "cap.protocols.http.x.job"
         service: "cap.services.x.job"
@@ -1873,20 +1872,16 @@ stability: "draft"
 paths:
   /x:
     get:
-      name: "getX"
-      contract:
-        id: "cap.protocols.http.x.get"
-        service: "cap.services.x.get"
+      id: get
+      service: "cap.services.x.get"
       request: {}
       response:
         "200":
           msg: "OK"
 
     post:
-      name: "postX"
-      contract:
-        id: "cap.protocols.http.x.get"
-        service: "cap.services.x.get"
+      id: get
+      service: "cap.services.x.get"
       request: {}
       response:
         "200":
@@ -1901,7 +1896,7 @@ default_error_responses:
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		`id "cap.http.x" must be "cap.protocols.http.x"`,
-		"duplicate x-contract-id",
+		"duplicate operationId",
 		"[http-file]",
 		"[http-operation]",
 	} {
@@ -1923,7 +1918,7 @@ stability: draft
 do_not: []
 schemas: {}
 services:
-  - name: get
+  - id: get
     summary: "x"
     visibility: public
     tx_mode: read_only
@@ -1986,8 +1981,7 @@ do_not: []
 paths:
   /x:
     get:
-      name: "getX"
-      id: "cap.protocols.http.x.get"
+      id: get
       service: "cap.services.x.get"
       request: {}
       response:
@@ -2171,7 +2165,7 @@ schemas:
               description: "typo"
         description: "nested"
 services:
-  - name: get
+  - id: get
     summary: "x"
     visibility: public
     params:
@@ -2217,7 +2211,7 @@ schemas:
           properties:
             - { name: id, schema: { type: _types.basics.integer }, description: "id" }
 services:
-  - name: get
+  - id: get
     summary: "x"
     visibility: public
     params:
@@ -2802,7 +2796,7 @@ do_not: []
 paths:
   /x:
     get:
-      name: "getX"
+      id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
         service: "cap.services.x.get"
@@ -2866,7 +2860,6 @@ mount:
 paths:
   /ok:
     get:
-      name: getOk
       summary: "x"
       id: ok
       service: cap.services.x.get
@@ -2877,7 +2870,6 @@ paths:
           msg: "OK"
   /open:
     get:
-      name: getOpen
       summary: "x"
       id: open
       service: cap.services.x.open
@@ -2887,7 +2879,6 @@ paths:
           msg: "OK"
   /orphan:
     get:
-      name: getOrphan
       summary: "x"
       id: orphan
       service: cap.services.x.orphan
@@ -2897,7 +2888,6 @@ paths:
           msg: "OK"
   /missing:
     get:
-      name: getMissing
       summary: "x"
       id: missing
       service: cap.services.x.get
@@ -2950,7 +2940,6 @@ paths:
   /x:
     get:
       id: get
-      name: getX
       service: cap.services.x.get
       summary: "x"
       request: { headers: [] }
@@ -2995,17 +2984,17 @@ func TestServiceErrorClosure(t *testing.T) {
 	rel := "contracts/capabilities/services/x.yaml"
 	writeCapFile(t, root, rel, `id: cap.services.x
 services:
-  - name: child
+  - id: child
     steps:
       - { id: a, kind: logic, errors: [platform.errors.CHILD], rules: [] }
       - { id: b, kind: logic, errors: [], rules: [{ rule: feature.flows.x.rule }] }
-  - name: parent_inherit
+  - id: parent_inherit
     steps:
       - { id: c, kind: service, service: cap.services.x.child }
-  - name: parent_subset
+  - id: parent_subset
     steps:
       - { id: d, kind: service, service: cap.services.x.child, errors: [platform.errors.OWN] }
-  - name: parent_query
+  - id: parent_query
     steps:
       - { id: e, kind: query, query: data.queries.x.get, errors: [platform.errors.OWN] }
 `)
@@ -3046,7 +3035,6 @@ paths:
   /x:
     post:
       id: create
-      name: createX
       service: cap.services.x.create
       summary: "x"
       used_by: [feature.pages.x]
@@ -3092,7 +3080,6 @@ paths:
   /x:
     post:
       id: create
-      name: createX
       service: cap.services.x.create
       summary: "x"
       used_by: [feature.pages.x]
@@ -3138,7 +3125,6 @@ paths:
   /x:
     post:
       id: post
-      name: postX
       service: cap.services.x.post
       summary: "x"
       request:
@@ -3177,7 +3163,6 @@ paths:
   /x:
     get:
       id: get
-      name: getX
       service: cap.services.x.get
       summary: "x"
       request: {}
@@ -3215,7 +3200,6 @@ paths:
   /x:
     post:
       id: create
-      name: createX
       service: cap.services.x.create
       summary: "x"
       used_by: [feature.pages.x]
@@ -3258,7 +3242,6 @@ paths:
   /a:
     get:
       id: a
-      name: getA
       summary: "a"
       service: cap.services.x.get
       request: { headers: [] }
@@ -3268,7 +3251,6 @@ paths:
   /b:
     get:
       id: b
-      name: getB
       summary: "b"
       service: cap.services.x.get
       request: { headers: [] }
@@ -3521,7 +3503,6 @@ paths:
   /items:
     get:
       id: get
-      name: getX
       summary: "x"
       service: cap.services.x.get
       request:
@@ -3562,7 +3543,6 @@ paths:
   /x:
     post:
       id: create
-      name: createX
       service: cap.services.x.create
       summary: "x"
       used_by: [feature.pages.x]

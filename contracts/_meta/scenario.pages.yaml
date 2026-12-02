@@ -46,7 +46,7 @@ fields:
     min_items: 1
     description: "场景列表；每个场景是一条有序的页面验收流程"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "场景名；项 ID 为 scenario.pages.<file>.<name>" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "场景 ID；项 ID 为 scenario.pages.<file>.<id>" }
       - { name: summary, type: _types.basics.string, required: true, description: "场景说明" }
       - { name: pending, type: _types.basics.boolean, required: false, description: "结构性/待实现场景；Playwright runner 默认跳过，E2E_INCLUDE_PENDING=1 可强制执行" }
       - { name: flow, type: _types.basics.string, required: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*$', description: "被测流程；必须存在" }

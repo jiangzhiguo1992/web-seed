@@ -11,7 +11,7 @@ scenarios:
 
 
 
-  - name: list_root_dictionaries
+  - id: list_root_dictionaries
     summary: "ListRootDictionaries 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.dictionary.list_root_dictionaries
@@ -33,7 +33,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: list_dictionary_children
+  - id: list_dictionary_children
     summary: "ListDictionaryChildren 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.dictionary.list_dictionary_children
@@ -57,7 +57,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: get_dictionary
+  - id: get_dictionary
     summary: "GetDictionary 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.dictionary.get_dictionary
@@ -78,7 +78,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: get_dictionary_by_id
+  - id: get_dictionary_by_id
     summary: "GetDictionaryByID 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.dictionary.get_dictionary_by_id
@@ -99,7 +99,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: exists_dictionary_code
+  - id: exists_dictionary_code
     summary: "ExistsDictionaryCode 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.dictionary.exists_dictionary_code
@@ -120,7 +120,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: exists_dictionary_children
+  - id: exists_dictionary_children
     summary: "ExistsDictionaryChildren 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.dictionary.exists_dictionary_children
@@ -142,7 +142,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: create_dictionary
+  - id: create_dictionary
     summary: "CreateDictionary 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.dictionary.create_dictionary
@@ -172,7 +172,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: create_dictionary_dictionary_code_taken
+  - id: create_dictionary_dictionary_code_taken
     summary: "CreateDictionary 反向 platform.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.create_dictionary
@@ -200,7 +200,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: create_dictionary_dictionary_parent_invalid
+  - id: create_dictionary_dictionary_parent_invalid
     summary: "CreateDictionary 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.create_dictionary
@@ -228,7 +228,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: create_dictionary_dictionary_invalid
+  - id: create_dictionary_dictionary_invalid
     summary: "CreateDictionary 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.create_dictionary
@@ -256,7 +256,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: update_dictionary
+  - id: update_dictionary
     summary: "UpdateDictionary 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.dictionary.update_dictionary
@@ -285,7 +285,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: update_dictionary_dictionary_invalid
+  - id: update_dictionary_dictionary_invalid
     summary: "UpdateDictionary 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.update_dictionary
@@ -310,7 +310,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: set_dictionary_status
+  - id: set_dictionary_status
     summary: "SetDictionaryStatus 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.dictionary.set_dictionary_status
@@ -335,7 +335,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: set_dictionary_status_dictionary_illegal_transition
+  - id: set_dictionary_status_dictionary_illegal_transition
     summary: "SetDictionaryStatus 反向 platform.errors.DICTIONARY_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.set_dictionary_status
@@ -356,7 +356,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: soft_delete_dictionary
+  - id: soft_delete_dictionary
     summary: "SoftDeleteDictionary 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.dictionary.soft_delete_dictionary
@@ -381,7 +381,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: soft_delete_dictionary_dictionary_has_children
+  - id: soft_delete_dictionary_dictionary_has_children
     summary: "SoftDeleteDictionary 反向 platform.errors.DICTIONARY_HAS_CHILDREN（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.soft_delete_dictionary
@@ -403,7 +403,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: move_dictionary
+  - id: move_dictionary
     summary: "MoveDictionary 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.dictionary.move_dictionary
@@ -429,7 +429,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: move_dictionary_dictionary_parent_invalid
+  - id: move_dictionary_dictionary_parent_invalid
     summary: "MoveDictionary 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.move_dictionary
@@ -450,7 +450,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: bulk_create_dictionaries
+  - id: bulk_create_dictionaries
     summary: "BulkCreateDictionaries 正向用例（结构性；runner 待实现）"
     dimension: positive
     query: data.queries.dictionary.bulk_create_dictionaries
@@ -473,7 +473,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: bulk_create_dictionaries_dictionary_code_taken
+  - id: bulk_create_dictionaries_dictionary_code_taken
     summary: "BulkCreateDictionaries 反向 platform.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.bulk_create_dictionaries
@@ -494,7 +494,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: bulk_create_dictionaries_dictionary_parent_invalid
+  - id: bulk_create_dictionaries_dictionary_parent_invalid
     summary: "BulkCreateDictionaries 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.bulk_create_dictionaries
@@ -515,7 +515,7 @@ scenarios:
         removed: { }
         unchanged: strict
 
-  - name: bulk_create_dictionaries_dictionary_invalid
+  - id: bulk_create_dictionaries_dictionary_invalid
     summary: "BulkCreateDictionaries 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
     dimension: negative
     query: data.queries.dictionary.bulk_create_dictionaries

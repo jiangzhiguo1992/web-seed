@@ -70,7 +70,7 @@ schemas:
       - { name: affected_rows, schema: { type: _types.basics.integer.32 }, required: true, description: "成功写入的行数" }
 
 services:
-  - name: list_roots
+  - id: list_roots
     summary: "分页列出顶级字典节点"
     visibility: public
     tx_mode: read_only
@@ -108,7 +108,7 @@ services:
     used_by:
       - cap.protocols.http.dictionary.list
 
-  - name: list_children
+  - id: list_children
     summary: "按父节点列出子节点"
     visibility: public
     tx_mode: read_only
@@ -148,7 +148,7 @@ services:
     used_by:
       - cap.protocols.http.dictionary.children
 
-  - name: get
+  - id: get
     summary: "按编码读取字典节点"
     visibility: public
     tx_mode: read_only
@@ -182,7 +182,7 @@ services:
     used_by:
       - cap.protocols.http.dictionary.get_by_code
 
-  - name: get_by_id
+  - id: get_by_id
     summary: "按 ID 读取字典节点"
     visibility: public
     tx_mode: read_only
@@ -216,7 +216,7 @@ services:
     used_by:
       - cap.protocols.http.dictionary.get
 
-  - name: create
+  - id: create
     summary: "创建字典节点"
     visibility: public
     tx_mode: required
@@ -336,7 +336,7 @@ services:
     used_by:
       - cap.protocols.http.dictionary.create
 
-  - name: update
+  - id: update
     summary: "更新字典展示字段"
     visibility: public
     tx_mode: required
@@ -400,7 +400,7 @@ services:
     used_by:
       - cap.protocols.http.dictionary.update
 
-  - name: set_status
+  - id: set_status
     summary: "启用或停用字典"
     visibility: public
     tx_mode: required
@@ -460,7 +460,7 @@ services:
     used_by:
       - cap.protocols.http.dictionary.set_status
 
-  - name: delete
+  - id: delete
     summary: "软删字典"
     visibility: public
     tx_mode: required
@@ -536,7 +536,7 @@ services:
     used_by:
       - cap.protocols.http.dictionary.delete
 
-  - name: move
+  - id: move
     summary: "移动字典节点"
     visibility: public
     tx_mode: required
@@ -625,7 +625,7 @@ services:
     used_by:
       - cap.protocols.http.dictionary.move
 
-  - name: import
+  - id: import
     summary: "批量导入字典"
     visibility: public
     tx_mode: required

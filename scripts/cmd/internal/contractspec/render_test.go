@@ -69,8 +69,8 @@ func TestRenderTableUsesSchemaDefaults(t *testing.T) {
 		t.Fatalf("want 1 column, got %d", len(cols))
 	}
 	first, _ := cols[0].(map[string]any)
-	if first["name"] != "custom_name" {
-		t.Fatalf("column name not from schema examples: %#v", first)
+	if first["id"] != "name" {
+		t.Fatalf("column id not from schema examples: %#v", first)
 	}
 	if strings.Contains(string(b), "data.enums.") {
 		t.Fatalf("table scaffold must not reference enums:\n%s", b)
@@ -170,11 +170,11 @@ func TestRenderQuery(t *testing.T) {
 		t.Fatalf("want 1 query, got %d", len(queries))
 	}
 	q, _ := queries[0].(map[string]any)
-	if q["name"] != "ExistsAccount" {
-		t.Fatalf("query name not scaffolded: %#v", q)
+	if q["id"] != "ExistsAccount" {
+		t.Fatalf("query id not scaffolded: %#v", q)
 	}
-	if _, ok := q["id"]; ok {
-		t.Fatalf("query item id must not be scaffolded: %#v", q)
+	if _, ok := q["name"]; ok {
+		t.Fatalf("query item name must not be scaffolded: %#v", q)
 	}
 	returns, _ := q["returns"].([]any)
 	if len(returns) != 2 {
@@ -420,8 +420,8 @@ func TestRenderEnumItem(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatalf("generated YAML invalid: %v\n%s", err, b)
 	}
-	if doc["id"] != nil || doc["name"] != "note_status" || doc["go_type"] != "NoteStatus" {
-		t.Fatalf("enum item must not carry id and must keep name: %#v", doc)
+	if doc["id"] != "note_status" || doc["go_type"] != "NoteStatus" {
+		t.Fatalf("enum item must carry id: %#v", doc)
 	}
 }
 
@@ -435,8 +435,8 @@ func TestRenderEnumItemUsesNameAsIDSource(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatalf("generated YAML invalid: %v\n%s", err, b)
 	}
-	if doc["id"] != nil || doc["name"] != "note_status" {
-		t.Fatalf("item id is derived from name and must not be rendered: %#v", doc)
+	if doc["id"] != "note_status" {
+		t.Fatalf("enum item id must be rendered: %#v", doc)
 	}
 	usedBy, ok := doc["used_by"].([]any)
 	if !ok || len(usedBy) != 0 {
@@ -474,7 +474,7 @@ func TestRenderService(t *testing.T) {
 		t.Fatalf("services = %#v", services)
 	}
 	m, _ := services[0].(map[string]any)
-	if m["name"] != "get" || m["visibility"] != "public" || m["tx_mode"] != "read_only" {
+	if m["id"] != "get" || m["visibility"] != "public" || m["tx_mode"] != "read_only" {
 		t.Fatalf("service = %#v", m)
 	}
 	steps, _ := m["steps"].([]any)
@@ -586,7 +586,7 @@ func TestRenderHTTP(t *testing.T) {
 	paths, _ := doc["paths"].(map[string]any)
 	path, _ := paths["/invoice"].(map[string]any)
 	op, _ := path["get"].(map[string]any)
-	if op["name"] != "get" || op["service"] != "cap.services.invoice.get" {
+	if op["id"] != "get" || op["service"] != "cap.services.invoice.get" {
 		t.Fatalf("operation = %#v", op)
 	}
 	usedBy, _ := op["used_by"].([]any)
@@ -594,7 +594,7 @@ func TestRenderHTTP(t *testing.T) {
 		t.Fatalf("used_by = %#v", op["used_by"])
 	}
 	opText := string(b)[strings.Index(string(b), "get:"):]
-	order := []string{"name:", "summary:", "service:", "request:", "response:", "used_by:"}
+	order := []string{"id:", "summary:", "service:", "request:", "response:", "used_by:"}
 	for i := 1; i < len(order); i++ {
 		prev := strings.Index(opText, order[i-1])
 		next := strings.Index(opText, order[i])
@@ -622,7 +622,7 @@ func TestRenderEvents(t *testing.T) {
 		t.Fatalf("topics = %#v", topics)
 	}
 	topic, _ := topics[0].(map[string]any)
-	if topic["name"] != "created" {
+	if topic["id"] != "created" {
 		t.Fatalf("topic = %#v", topic)
 	}
 }

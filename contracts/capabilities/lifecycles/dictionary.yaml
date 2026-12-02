@@ -27,14 +27,14 @@ destroy:
   implemented_by:
     - cap.services.dictionary.delete.soft_delete_dictionary
 transitions:
-  - name: disable
+  - id: disable
     description: "停用字典"
     from: [ enabled ]
     to: disabled
     requires: [ ]
     implemented_by:
       - cap.services.dictionary.set_status.set_dictionary_status
-  - name: enable
+  - id: enable
     description: "启用字典"
     from: [ disabled ]
     to: enabled

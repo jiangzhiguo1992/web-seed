@@ -13,7 +13,7 @@ scenarios:
 
 
 
-  - name: send_code_success
+  - id: send_code_success
     summary: "向已验证手机号发送登录验证码"
     actor:
       anonymous: true
@@ -82,7 +82,7 @@ scenarios:
               data.tables.verification_body: [ code_hash, content ]
             unchanged: strict
 
-  - name: verify_code_unknown_target
+  - id: verify_code_unknown_target
     summary: "未知接收目标不泄露账号存在性"
     actor:
       anonymous: true
@@ -127,7 +127,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: login_phone_success
+  - id: login_phone_success
     summary: "已验证手机号登录并签发令牌"
     actor:
       anonymous: true
@@ -229,7 +229,7 @@ scenarios:
             - cap.events.token.issued
             - cap.events.account.login_succeeded
 
-  - name: verify_code_success
+  - id: verify_code_success
     summary: "验证码校验成功并消费验证体"
     actor:
       anonymous: true
@@ -343,7 +343,7 @@ scenarios:
               data.tables.verification_action: [ input_hash ]
             unchanged: strict
 
-  - name: bind_password_success
+  - id: bind_password_success
     summary: "为当前账号创建密码绑定"
     actor:
       anonymous: false
@@ -399,7 +399,7 @@ scenarios:
               data.tables.auth_pwd: [ password_hash ]
             unchanged: strict
 
-  - name: bind_phone_success
+  - id: bind_phone_success
     summary: "为当前账号创建手机号绑定"
     actor:
       anonymous: false
@@ -455,7 +455,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_email_success
+  - id: bind_email_success
     summary: "为当前账号创建邮箱绑定"
     actor:
       anonymous: false
@@ -510,7 +510,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_password_update
+  - id: bind_password_update
     summary: "修改当前账号密码并吊销旧令牌"
     actor:
       anonymous: false
@@ -590,7 +590,7 @@ scenarios:
               data.tables.auth_pwd: [ password_hash ]
             unchanged: strict
 
-  - name: bind_password_enable
+  - id: bind_password_enable
     summary: "启用已停用的密码绑定"
     actor:
       anonymous: false
@@ -645,7 +645,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_password_disable
+  - id: bind_password_disable
     summary: "停用密码绑定并作废未消费验证体"
     actor:
       anonymous: false
@@ -721,7 +721,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_phone_replace
+  - id: bind_phone_replace
     summary: "换绑手机号并软删旧绑定"
     actor:
       anonymous: false
@@ -829,7 +829,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_phone_enable
+  - id: bind_phone_enable
     summary: "启用已停用的手机号绑定"
     actor:
       anonymous: false
@@ -885,7 +885,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_phone_disable
+  - id: bind_phone_disable
     summary: "停用手机号绑定并作废未消费验证体"
     actor:
       anonymous: false
@@ -981,7 +981,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_email_replace
+  - id: bind_email_replace
     summary: "换绑邮箱并软删旧绑定"
     actor:
       anonymous: false
@@ -1089,7 +1089,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_email_enable
+  - id: bind_email_enable
     summary: "启用已停用的邮箱绑定"
     actor:
       anonymous: false
@@ -1146,7 +1146,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_email_disable
+  - id: bind_email_disable
     summary: "停用邮箱绑定并作废未消费验证体"
     actor:
       anonymous: false
@@ -1243,7 +1243,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_password_weak
+  - id: bind_password_weak
     summary: "弱密码创建失败且不写入绑定"
     actor:
       anonymous: false
@@ -1305,7 +1305,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_phone_taken
+  - id: bind_phone_taken
     summary: "手机号已被占用时创建失败"
     actor:
       anonymous: false
@@ -1392,7 +1392,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_email_taken
+  - id: bind_email_taken
     summary: "邮箱已被占用时创建失败"
     actor:
       anonymous: false
@@ -1480,7 +1480,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_phone_suspended_account
+  - id: bind_phone_suspended_account
     summary: "封禁账号不可创建手机绑定"
     actor:
       anonymous: false
@@ -1557,7 +1557,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: verify_code_mismatch
+  - id: verify_code_mismatch
     summary: "验证码不匹配时记录动作并递增尝试次数"
     actor:
       anonymous: true
@@ -1649,7 +1649,7 @@ scenarios:
               data.tables.verification_action: [ input_hash ]
             unchanged: strict
 
-  - name: verify_code_expired
+  - id: verify_code_expired
     summary: "过期验证码返回过期错误并记录动作"
     actor:
       anonymous: true
@@ -1740,7 +1740,7 @@ scenarios:
               data.tables.verification_action: [ input_hash ]
             unchanged: strict
 
-  - name: verify_code_attempts_exceeded
+  - id: verify_code_attempts_exceeded
     summary: "尝试次数超限返回锁定错误并记录动作"
     actor:
       anonymous: true
@@ -1831,7 +1831,7 @@ scenarios:
               data.tables.verification_action: [ input_hash ]
             unchanged: strict
 
-  - name: login_auth_invalid_credentials
+  - id: login_auth_invalid_credentials
     summary: "cap.protocols.http.auth.login 反向 platform.errors.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
     pending: true
     actor:
@@ -1876,7 +1876,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: login_auth_token_invalid
+  - id: login_auth_token_invalid
     summary: "cap.protocols.http.auth.login 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现；需 token 签发故障注入，静态 fixture 不可达）"
     pending: true
     actor:
@@ -1922,7 +1922,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: login_account_suspended
+  - id: login_account_suspended
     summary: "cap.protocols.http.auth.login 反向 platform.errors.ACCOUNT_SUSPENDED（结构性；runner 待实现）"
     pending: true
     actor:
@@ -1967,7 +1967,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: login_auth_locked
+  - id: login_auth_locked
     summary: "cap.protocols.http.auth.login 反向 platform.errors.AUTH_LOCKED（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2012,7 +2012,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: verification_send_auth_email_invalid
+  - id: verification_send_auth_email_invalid
     summary: "cap.protocols.http.auth.verification_send 反向 platform.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2054,7 +2054,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: verification_send_auth_phone_invalid
+  - id: verification_send_auth_phone_invalid
     summary: "cap.protocols.http.auth.verification_send 反向 platform.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2096,7 +2096,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: verification_send_auth_verification_invalid
+  - id: verification_send_auth_verification_invalid
     summary: "cap.protocols.http.auth.verification_send 反向 platform.errors.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2138,7 +2138,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: verification_send_auth_verification_target_invalid
+  - id: verification_send_auth_verification_target_invalid
     summary: "cap.protocols.http.auth.verification_send 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2180,7 +2180,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: verification_verify_auth_verification_invalid
+  - id: verification_verify_auth_verification_invalid
     summary: "cap.protocols.http.auth.verification_verify 反向 platform.errors.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2225,7 +2225,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: verification_verify_auth_verification_target_invalid
+  - id: verification_verify_auth_verification_target_invalid
     summary: "cap.protocols.http.auth.verification_verify 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2270,7 +2270,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: verification_verify_auth_phone_invalid
+  - id: verification_verify_auth_phone_invalid
     summary: "cap.protocols.http.auth.verification_verify 反向 platform.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2315,7 +2315,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: verification_verify_auth_email_invalid
+  - id: verification_verify_auth_email_invalid
     summary: "cap.protocols.http.auth.verification_verify 反向 platform.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2360,7 +2360,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: refresh_success_200
+  - id: refresh_success_200
     summary: "cap.protocols.http.auth.refresh 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2400,7 +2400,7 @@ scenarios:
               data.tables.token: [ access_token_hash, refresh_token_hash ]
             unchanged: strict
 
-  - name: refresh_auth_token_expired
+  - id: refresh_auth_token_expired
     summary: "cap.protocols.http.auth.refresh 反向 platform.errors.AUTH_TOKEN_EXPIRED（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2438,7 +2438,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: refresh_auth_token_invalid
+  - id: refresh_auth_token_invalid
     summary: "cap.protocols.http.auth.refresh 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2475,7 +2475,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: logout_success_204
+  - id: logout_success_204
     summary: "cap.protocols.http.auth.logout 204 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2509,7 +2509,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: logout_auth_token_invalid
+  - id: logout_auth_token_invalid
     summary: "cap.protocols.http.auth.logout 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2544,7 +2544,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_password_auth_invalid_credentials
+  - id: bind_password_auth_invalid_credentials
     summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2588,7 +2588,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_password_account_suspended
+  - id: bind_password_account_suspended
     summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.ACCOUNT_SUSPENDED（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2632,7 +2632,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_password_account_already_deleted
+  - id: bind_password_account_already_deleted
     summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2676,7 +2676,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_password_auth_username_taken
+  - id: bind_password_auth_username_taken
     summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.AUTH_USERNAME_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2720,7 +2720,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_password_auth_weak_password
+  - id: bind_password_auth_weak_password
     summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.AUTH_WEAK_PASSWORD（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2764,7 +2764,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_phone_auth_phone_taken
+  - id: bind_phone_auth_phone_taken
     summary: "cap.protocols.http.auth.bind_phone 反向 platform.errors.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2808,7 +2808,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_phone_auth_phone_invalid
+  - id: bind_phone_auth_phone_invalid
     summary: "cap.protocols.http.auth.bind_phone 反向 platform.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2852,7 +2852,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_phone_auth_verification_target_invalid
+  - id: bind_phone_auth_verification_target_invalid
     summary: "cap.protocols.http.auth.bind_phone 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2896,7 +2896,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_email_account_suspended
+  - id: bind_email_account_suspended
     summary: "cap.protocols.http.auth.bind_email 反向 platform.errors.ACCOUNT_SUSPENDED（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2940,7 +2940,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_email_auth_email_taken
+  - id: bind_email_auth_email_taken
     summary: "cap.protocols.http.auth.bind_email 反向 platform.errors.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
@@ -2984,7 +2984,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_email_auth_email_invalid
+  - id: bind_email_auth_email_invalid
     summary: "cap.protocols.http.auth.bind_email 反向 platform.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -3028,7 +3028,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: bind_email_auth_verification_target_invalid
+  - id: bind_email_auth_verification_target_invalid
     summary: "cap.protocols.http.auth.bind_email 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
@@ -3072,7 +3072,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: me_success_200
+  - id: me_success_200
     summary: "cap.protocols.http.auth.me 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
@@ -3103,7 +3103,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: me_auth_token_expired
+  - id: me_auth_token_expired
     summary: "cap.protocols.http.auth.me 反向 platform.errors.AUTH_TOKEN_EXPIRED（结构性；runner 待实现）"
     pending: true
     actor:
@@ -3139,7 +3139,7 @@ scenarios:
             removed: { }
             unchanged: strict
 
-  - name: me_auth_token_invalid
+  - id: me_auth_token_invalid
     summary: "cap.protocols.http.auth.me 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
     pending: true
     actor:

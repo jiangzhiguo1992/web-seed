@@ -41,7 +41,7 @@ destroy:
     - cap.services.auth.revoke_all_for_account.soft_delete_auth_email_by_account
     - cap.services.auth.revoke_all_for_account.soft_delete_auth_phone_by_account
 transitions:
-  - name: verify
+  - id: verify
     description: "验证码校验成功，置为已认证"
     from: [ unverified ]
     to: verified
@@ -53,7 +53,7 @@ transitions:
     implemented_by:
       - cap.services.verification.verify.apply_email_verified
       - cap.services.verification.verify.apply_phone_verified
-  - name: disable
+  - id: disable
     description: "停用手机/邮箱认证"
     from: [ verified ]
     to: disabled
@@ -65,7 +65,7 @@ transitions:
     implemented_by:
       - cap.services.auth.bind_email.disable_email_status
       - cap.services.auth.bind_phone.disable_phone_status
-  - name: enable
+  - id: enable
     description: "启用手机/邮箱认证"
     from: [ disabled ]
     to: verified

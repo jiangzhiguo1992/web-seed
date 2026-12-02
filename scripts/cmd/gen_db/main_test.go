@@ -149,18 +149,18 @@ func TestColumnRefsFromContractFiles(t *testing.T) {
 	files := map[string]string{
 		"_base.yaml": `id: data.tables.base
 columns:
-  - { name: id, type: _types.basics.integer.64, nullable: false, primary_key: true }
+  - { id: id, type: _types.basics.integer.64, nullable: false, primary_key: true }
 `,
 		"source.yaml": `id: data.tables.source
 table: { name: source, extends: [ data.tables.base ] }
 columns:
-  - { name: code, type: _types.basics.string, nullable: false, max_len: 16 }
+  - { id: code, type: _types.basics.string, nullable: false, max_len: 16 }
 `,
 		"ref.yaml": `id: data.tables.ref
 table: { name: ref, extends: [ data.tables.base ] }
 columns:
-  - { name: copy_code, type: data.tables.source.col.code, nullable: true }
-  - { name: base_id, type: data.tables.base.col.id, nullable: false }
+  - { id: copy_code, type: data.tables.source.col.code, nullable: true }
+  - { id: base_id, type: data.tables.base.col.id, nullable: false }
 `,
 	}
 	for name, body := range files {
@@ -339,8 +339,8 @@ func TestColumnRefResolution(t *testing.T) {
 
 func TestBitLengthAndFractionalSecondsParsed(t *testing.T) {
 	cols, err := parseColumns([]any{
-		map[string]any{"name": "flags", "type": "_types.basics.bit", "kind": "bit", "length": 8},
-		map[string]any{"name": "at", "type": "_types.basics.timestamp.long", "fractional_seconds": 0},
+		map[string]any{"id": "flags", "type": "_types.basics.bit", "kind": "bit", "length": 8},
+		map[string]any{"id": "at", "type": "_types.basics.timestamp.long", "fractional_seconds": 0},
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -383,7 +383,7 @@ func TestColumnSQLAutoIncrement(t *testing.T) {
 	}
 	for variant, want := range cases {
 		cols, err := parseColumns([]any{map[string]any{
-			"name":           "id",
+			"id":             "id",
 			"type":           "_types.basics.integer." + variant,
 			"auto_increment": true,
 			"nullable":       false,
@@ -416,7 +416,7 @@ func TestIntegerVariantMapsToPostgres(t *testing.T) {
 	}
 	for variant, want := range wantByVariant {
 		cols, err := parseColumns([]any{map[string]any{
-			"name": "x",
+			"id":   "x",
 			"type": "_types.basics.integer." + variant,
 		}}, nil)
 		if err != nil {

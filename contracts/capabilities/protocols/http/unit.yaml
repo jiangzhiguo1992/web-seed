@@ -17,7 +17,7 @@ mount:
 paths:
   /admin:
     get:
-      name: list
+      id: list
       summary: "按量纲分页列出计量单位"
       service: cap.services.unit.list
       request:
@@ -39,7 +39,7 @@ paths:
 
   /admin/{code}:
     get:
-      name: get
+      id: get
       summary: "按编码获取计量单位"
       service: cap.services.unit.get
       request:
@@ -63,7 +63,7 @@ paths:
 
   /admin/{id}/children:
     get:
-      name: list_children
+      id: list_children
       summary: "按父单位分页列出直接子单位"
       service: cap.services.unit.list_children
       request:

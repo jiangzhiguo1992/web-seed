@@ -13,7 +13,7 @@ do_not:
   - "BulkCreateDictionaries.items 的项结构由 params[].fields 强类型约束；SQL 不得依赖未声明字段"
 
 queries:
-  - name: ListRootDictionaries
+  - id: ListRootDictionaries
     description: "分页读取顶级字典节点"
     tables:
       - { table: data.tables.dictionary }
@@ -30,7 +30,7 @@ queries:
     used_by:
       - cap.services.dictionary.list_roots
 
-  - name: ListDictionaryChildren
+  - id: ListDictionaryChildren
     description: "按父节点列出子节点并保持展示顺序"
     tables:
       - { table: data.tables.dictionary }
@@ -48,7 +48,7 @@ queries:
     used_by:
       - cap.services.dictionary.list_children
 
-  - name: GetDictionary
+  - id: GetDictionary
     description: "按编码读取单个字典节点"
     tables:
       - { table: data.tables.dictionary }
@@ -64,7 +64,7 @@ queries:
     used_by:
       - cap.services.dictionary.get
 
-  - name: GetDictionaryByID
+  - id: GetDictionaryByID
     description: "按 ID 读取字典节点；调用方判断 deleted_at"
     tables:
       - { table: data.tables.dictionary }
@@ -85,7 +85,7 @@ queries:
       - cap.services.dictionary.set_status
       - cap.services.dictionary.update
 
-  - name: ExistsDictionaryCode
+  - id: ExistsDictionaryCode
     description: "判断 code 是否已被占用（含软删行）"
     tables:
       - { table: data.tables.dictionary }
@@ -101,7 +101,7 @@ queries:
     used_by:
       - cap.services.dictionary.create
 
-  - name: ExistsDictionaryChildren
+  - id: ExistsDictionaryChildren
     description: "判断是否存在未软删子节点"
     tables:
       - { table: data.tables.dictionary }
@@ -117,7 +117,7 @@ queries:
     used_by:
       - cap.services.dictionary.delete
 
-  - name: CreateDictionary
+  - id: CreateDictionary
     description: "创建字典节点并返回实体"
     tables:
       - { table: data.tables.dictionary, write: true }
@@ -144,7 +144,7 @@ queries:
     used_by:
       - cap.services.dictionary.create
 
-  - name: UpdateDictionary
+  - id: UpdateDictionary
     description: "更新字典展示字段并返回实体；code 不在此查询中修改"
     tables:
       - { table: data.tables.dictionary, write: true }
@@ -166,7 +166,7 @@ queries:
     used_by:
       - cap.services.dictionary.update
 
-  - name: SetDictionaryStatus
+  - id: SetDictionaryStatus
     description: "设置字典状态并返回实体"
     tables:
       - { table: data.tables.dictionary, write: true }
@@ -184,7 +184,7 @@ queries:
     used_by:
       - cap.services.dictionary.set_status
 
-  - name: SoftDeleteDictionary
+  - id: SoftDeleteDictionary
     description: "软删字典并同步 status 与 deleted_at"
     tables:
       - { table: data.tables.dictionary, write: true }
@@ -202,7 +202,7 @@ queries:
     used_by:
       - cap.services.dictionary.delete
 
-  - name: MoveDictionary
+  - id: MoveDictionary
     description: "移动字典节点到新父节点；parent_id 为 null 表示移到顶级"
     tables:
       - { table: data.tables.dictionary, write: true }
@@ -220,7 +220,7 @@ queries:
     used_by:
       - cap.services.dictionary.move
 
-  - name: BulkCreateDictionaries
+  - id: BulkCreateDictionaries
     description: "批量创建字典节点；items 是 {parent_id, code, name, color, sort, remark, extra} 的 JSON 数组"
     tables:
       - { table: data.tables.dictionary, write: true }

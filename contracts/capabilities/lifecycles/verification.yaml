@@ -33,7 +33,7 @@ create:
   implemented_by:
     - cap.services.verification.send.create
 transitions:
-  - name: send
+  - id: send
     description: "验证体创建后标记为已发送"
     from: [ pending ]
     to: sent
@@ -44,7 +44,7 @@ transitions:
         on_violation: platform.errors.AUTH_VERIFICATION_INVALID
     implemented_by:
       - cap.services.verification.send.mark_sent
-  - name: consume
+  - id: consume
     description: "验证码校验成功后消费"
     from: [ sent ]
     to: consumed
@@ -55,14 +55,14 @@ transitions:
         on_violation: platform.errors.AUTH_VERIFICATION_INVALID
     implemented_by:
       - cap.services.verification.verify.consume
-  - name: expire
+  - id: expire
     description: "超过 expire_at 的 pending/sent 验证体由 cleanup 置为 expired"
     from: [ pending, sent ]
     to: expired
     requires: [ ]
     implemented_by:
       - cap.services.verification.cleanup.expire_stale
-  - name: revoke
+  - id: revoke
     description: "重发、换绑、停用或清理时作废"
     from: [ pending, sent ]
     to: revoked
@@ -72,7 +72,7 @@ transitions:
       - cap.services.verification.revoke_by_account.revoke_active_verifications_by_account
       - cap.services.verification.revoke_by_auth.revoke_active_verifications_by_auth
       - cap.services.verification.send.revoke_old
-  - name: fail
+  - id: fail
     description: "验证码发送失败"
     from: [ sent ]
     to: failed

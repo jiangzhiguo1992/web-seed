@@ -17,7 +17,7 @@ mount:
 paths:
   /admin:
     get:
-      name: list
+      id: list
       summary: "列出附件"
       service: cap.services.attachment.list
       request:
@@ -40,7 +40,7 @@ paths:
             type: cap.services.attachment.schemas.AttachmentPage
 
     post:
-      name: create_upload
+      id: create_upload
       summary: "创建附件并返回预签名上传票据"
       service: cap.services.attachment.create_upload
       request:
@@ -72,7 +72,7 @@ paths:
 
   /admin/{id}:
     get:
-      name: get
+      id: get
       summary: "获取附件"
       service: cap.services.attachment.get
       request:
@@ -95,7 +95,7 @@ paths:
             - platform.errors.ATTACHMENT_NOT_FOUND
 
     delete:
-      name: delete
+      id: delete
       summary: "删除附件（软删）"
       service: cap.services.attachment.delete
       request:
@@ -118,7 +118,7 @@ paths:
 
   /admin/{id}/complete:
     post:
-      name: complete
+      id: complete
       summary: "完成附件上传"
       service: cap.services.attachment.complete_upload
       request:
@@ -150,7 +150,7 @@ paths:
 
   /admin/{id}/download:
     get:
-      name: download
+      id: download
       summary: "签发附件下载 URL"
       service: cap.services.attachment.get_download_url
       request:
@@ -178,7 +178,7 @@ paths:
 
   /admin/{id}/fail:
     post:
-      name: fail
+      id: fail
       summary: "标记附件上传失败"
       service: cap.services.attachment.fail_upload
       request:

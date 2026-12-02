@@ -12,7 +12,7 @@ do_not:
   - "替换旧附件由 complete_upload 软删；不要在 CreateAttachment 里原地覆盖 object_key"
 
 queries:
-  - name: ListAttachments
+  - id: ListAttachments
     description: "按所有者、用途列出附件并保持顺序"
     tables:
       - { table: data.tables.attachment }
@@ -32,7 +32,7 @@ queries:
     used_by:
       - cap.services.attachment.list
 
-  - name: GetAttachment
+  - id: GetAttachment
     description: "按 ID 读取附件"
     tables:
       - { table: data.tables.attachment }
@@ -52,7 +52,7 @@ queries:
       - cap.services.attachment.get
       - cap.services.attachment.get_download_url
 
-  - name: CreateAttachment
+  - id: CreateAttachment
     description: "创建附件元数据并返回实体；对象字节由客户端直传对象存储"
     tables:
       - { table: data.tables.attachment, write: true }
@@ -83,7 +83,7 @@ queries:
     used_by:
       - cap.services.attachment.create_upload
 
-  - name: SetAttachmentStatus
+  - id: SetAttachmentStatus
     description: "设置附件状态并返回实体"
     tables:
       - { table: data.tables.attachment, write: true }
@@ -102,7 +102,7 @@ queries:
       - cap.services.attachment.complete_upload
       - cap.services.attachment.fail_upload
 
-  - name: SoftDeleteAttachment
+  - id: SoftDeleteAttachment
     description: "软删附件并同步 status 与 deleted_at；id 为 null 时视为无替换目标"
     tables:
       - { table: data.tables.attachment, write: true }
@@ -121,7 +121,7 @@ queries:
       - cap.services.attachment.complete_upload
       - cap.services.attachment.delete
 
-  - name: SoftDeleteStaleUploads
+  - id: SoftDeleteStaleUploads
     description: "软删超过 cutoff 仍停留在 uploading 的附件"
     tables:
       - { table: data.tables.attachment, write: true }
@@ -138,7 +138,7 @@ queries:
     used_by:
       - cap.services.attachment.cleanup_stale_uploads
 
-  - name: SoftDeleteStaleFailedUploads
+  - id: SoftDeleteStaleFailedUploads
     description: "软删超过 cutoff 仍停留在 failure 的附件"
     tables:
       - { table: data.tables.attachment, write: true }

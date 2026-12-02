@@ -57,7 +57,7 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 				c.rulef("schema.type", "%s: enums[%d] must be an object", rel, i)
 				continue
 			}
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			id := enumIDPrefix + name
 			if prev, ok := names[name]; ok {
 				c.rulef("schema.unique-names", "%s: enums[%d]: duplicate name %s (also %s)", rel, i, name, prev)
@@ -163,7 +163,7 @@ func (c *Checker) checkEnumSchema(schema *Schema) {
 	if !enums.Required {
 		c.rulef("schema.meta", "%s: enums must be required", schema.ID)
 	}
-	for _, name := range []string{"name", "go_type", "ts_type", "used_by", "values"} {
+	for _, name := range []string{"id", "go_type", "ts_type", "used_by", "values"} {
 		f, ok := contractspec.FindField(enums.ItemFields, name)
 		if !ok || !f.Required {
 			c.rulef("schema.meta", "%s: enums.%s must be required", schema.ID, name)
@@ -257,7 +257,7 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 		case strings.HasPrefix(d.id, "cap.services."):
 			for _, rawService := range asList(d.doc["services"]) {
 				service, _ := asMap(rawService)
-				name, _ := service["name"].(string)
+				name, _ := service["id"].(string)
 				if name == "" {
 					continue
 				}
@@ -634,7 +634,7 @@ func (c *Checker) checkEnumRefs(tableIDs map[string]string, cols map[string]map[
 				continue
 			}
 			if t, _ := m["type"].(string); isTableColumnType(t) {
-				checkColumnRef(c, t, tableIDs, cols, fmt.Sprintf("%s: columns[%d] (%s)", rel, i, m["name"]))
+				checkColumnRef(c, t, tableIDs, cols, fmt.Sprintf("%s: columns[%d] (%s)", rel, i, m["id"]))
 			}
 		}
 	}

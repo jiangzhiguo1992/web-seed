@@ -135,7 +135,7 @@ func (c *Checker) checkServiceDoc(doc map[string]any, rel string, schema *Schema
 	seen := map[string]bool{}
 	for _, raw := range asList(doc["services"]) {
 		item, _ := asMap(raw)
-		name, _ := item["name"].(string)
+		name, _ := item["id"].(string)
 		c.addServiceUsedByDeclared(fileID+"."+name, item["used_by"])
 		if seen[name] {
 			c.rulef("service-unique", "%s: duplicate service %s", rel, name)

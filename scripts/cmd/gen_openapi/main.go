@@ -1035,7 +1035,7 @@ func loadEnums(root string) (map[string][]any, error) {
 		}
 		for _, raw := range asList(doc["enums"]) {
 			item := asMap(raw)
-			name, _ := item["name"].(string)
+			name, _ := item["id"].(string)
 			if name == "" {
 				continue
 			}
@@ -1119,7 +1119,7 @@ func loadTableColumns(root string) (map[string]columnMeta, error) {
 		}
 		for _, raw := range asList(doc["columns"]) {
 			column := asMap(raw)
-			name, _ := column["name"].(string)
+			name, _ := column["id"].(string)
 			typ, _ := column["type"].(string)
 			nullable, _ := column["nullable"].(bool)
 			sensitivity, _ := column["sensitivity"].(string)

@@ -320,7 +320,7 @@ func TestEntityRelationDirectionAndEager(t *testing.T) {
 			tableIndexes: indexes,
 			tableDocs: map[string]map[string]any{
 				"data.tables.notes": {"columns": []any{
-					map[string]any{"name": "account_id", "references": map[string]any{"column": "data.tables.account.col.id"}},
+					map[string]any{"id": "account_id", "references": map[string]any{"column": "data.tables.account.col.id"}},
 				}},
 			},
 			entities: map[string]*entityInfo{
@@ -1358,7 +1358,7 @@ func TestQueryTablesWriteFlag(t *testing.T) {
 
 func TestQueryDerivedIDAndReturns(t *testing.T) {
 	q := parseQuery(map[string]any{
-		"name": "GetAccount",
+		"id": "GetAccount",
 		"returns": []any{
 			map[string]any{"name": "account", "kind": "entity", "type": "data.entities.account"},
 		},
@@ -1625,8 +1625,8 @@ func TestEntityManyToManyThrough(t *testing.T) {
 		},
 		tableDocs: map[string]map[string]any{
 			"data.tables.user_role": {"columns": []any{
-				map[string]any{"name": "user_id", "references": map[string]any{"column": "data.tables.user.col.id"}},
-				map[string]any{"name": "role_id", "references": map[string]any{"column": "data.tables.role.col.id"}},
+				map[string]any{"id": "user_id", "references": map[string]any{"column": "data.tables.user.col.id"}},
+				map[string]any{"id": "role_id", "references": map[string]any{"column": "data.tables.role.col.id"}},
 			}},
 		},
 	}

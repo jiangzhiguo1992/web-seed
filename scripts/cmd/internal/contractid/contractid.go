@@ -55,8 +55,9 @@ func normalizeItems(raw any, fileID string, nested bool) {
 		if node == nil {
 			continue
 		}
-		if name, _ := node["name"].(string); name != "" {
-			node["id"] = EventItemID(fileID, name)
+		if id, _ := node["id"].(string); id != "" {
+			node["name"] = id
+			node["id"] = EventItemID(fileID, id)
 		}
 		if nested {
 			normalizeItems(node["subscribe"], fileID, false)
@@ -78,16 +79,13 @@ func NormalizeHTTPDoc(doc map[string]any) {
 			if op == nil {
 				continue
 			}
-			if _, ok := op["id"].(string); ok {
-				continue
-			}
 			if contract, _ := op["contract"].(map[string]any); contract != nil {
 				if _, ok := contract["id"].(string); ok {
 					continue
 				}
 			}
-			if name, _ := op["name"].(string); name != "" {
-				op["id"] = HTTPOperationID(fileID, name)
+			if id, _ := op["id"].(string); id != "" {
+				op["id"] = HTTPOperationID(fileID, id)
 			}
 		}
 	}
@@ -100,8 +98,8 @@ func NormalizeFlowRules(doc map[string]any, stem string) {
 		if node == nil {
 			continue
 		}
-		if name, _ := node["name"].(string); name != "" {
-			node["id"] = FlowRuleID(stem, name)
+		if id, _ := node["id"].(string); id != "" {
+			node["id"] = FlowRuleID(stem, id)
 		}
 	}
 }

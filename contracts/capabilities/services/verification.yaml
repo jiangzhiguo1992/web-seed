@@ -49,7 +49,7 @@ schemas:
       - { name: consumed_at, schema: { type: _types.basics.timestamp.long }, nullable: true, description: "验证码消费时间；未消费为 null" }
 
 services:
-  - name: send
+  - id: send
     summary: "发送短信/邮件验证码"
     visibility: public
     tx_mode: none
@@ -335,7 +335,7 @@ services:
     used_by:
       - cap.protocols.http.auth.verification_send
 
-  - name: verify
+  - id: verify
     summary: "校验并消费验证码，记录每次校验动作"
     visibility: public
     tx_mode: required
@@ -750,7 +750,7 @@ services:
     used_by:
       - cap.protocols.http.auth.verification_verify
 
-  - name: record_failure
+  - id: record_failure
     summary: "独立事务记录失败校验动作"
     visibility: internal
     tx_mode: none
@@ -793,7 +793,7 @@ services:
     used_by:
       - cap.services.verification.verify
 
-  - name: cleanup
+  - id: cleanup
     summary: "批量把过期或尝试超限的验证体置为终态"
     visibility: internal
     tx_mode: none
@@ -880,7 +880,7 @@ services:
     used_by:
       - cap.events.verification.cleanup
 
-  - name: revoke_by_auth
+  - id: revoke_by_auth
     summary: "换绑/解绑/停用认证绑定时作废对应未消费验证体"
     visibility: public
     tx_mode: none
@@ -941,7 +941,7 @@ services:
       - cap.services.auth.bind_password
       - cap.services.auth.bind_phone
 
-  - name: revoke_by_account
+  - id: revoke_by_account
     summary: "作废账号的全部未消费验证体"
     visibility: public
     tx_mode: none

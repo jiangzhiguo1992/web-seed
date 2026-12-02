@@ -33,7 +33,7 @@ func (c *Checker) loadTableIndexes(tableIDs map[string]string) {
 				continue
 			}
 			if pk, _ := m["primary_key"].(bool); pk {
-				if name, _ := m["name"].(string); name != "" {
+				if name, _ := m["id"].(string); name != "" {
 					c.tablePrimaryKey[tableID] = append(c.tablePrimaryKey[tableID], name)
 				}
 			}
@@ -44,7 +44,7 @@ func (c *Checker) loadTableIndexes(tableIDs map[string]string) {
 				continue
 			}
 			cols := stringList(m["columns"])
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			used := map[string]bool{}
 			for _, q := range asList(m["used_by"]) {
 				if s, ok := q.(string); ok && s != "" {

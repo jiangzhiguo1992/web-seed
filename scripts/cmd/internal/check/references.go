@@ -44,7 +44,7 @@ func (c *Checker) checkReferences(tableIDs map[string]string) {
 			if !ok {
 				continue
 			}
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			if name == "" {
 				continue
 			}
@@ -231,7 +231,7 @@ func (c *Checker) findColumnDecl(table, col string, seen map[string]bool) (map[s
 		if !ok {
 			continue
 		}
-		if name, _ := m["name"].(string); name == col {
+		if name, _ := m["id"].(string); name == col {
 			return m, true
 		}
 	}

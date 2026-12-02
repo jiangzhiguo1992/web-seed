@@ -25,7 +25,7 @@ import (
 )
 
 type policyRule struct {
-	Name          string           `yaml:"name"`
+	ID            string           `yaml:"id"`
 	Kind          string           `yaml:"kind"`
 	Summary       string           `yaml:"summary"`
 	ImplementedBy []string         `yaml:"implemented_by"`
@@ -217,7 +217,7 @@ func loadPolicyRule(id string) (policyRule, error) {
 		}
 		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, rule := range doc.Rules {
-			if contractid.FlowRuleID(stem, rule.Name) == id {
+			if contractid.FlowRuleID(stem, rule.ID) == id {
 				return rule, nil
 			}
 		}
@@ -249,7 +249,7 @@ func loadPolicyWorld() (*policyWorld, error) {
 	baseCols := map[string]bool{}
 	for _, raw := range asList(base["columns"]) {
 		if m, ok := asMap(raw); ok {
-			if name, _ := m["name"].(string); name != "" {
+			if name, _ := m["id"].(string); name != "" {
 				baseCols[name] = true
 			}
 		}
@@ -273,7 +273,7 @@ func loadPolicyWorld() (*policyWorld, error) {
 		}
 		for _, raw := range asList(doc["columns"]) {
 			if m, ok := asMap(raw); ok {
-				if name, _ := m["name"].(string); name != "" {
+				if name, _ := m["id"].(string); name != "" {
 					cols[name] = true
 				}
 			}
@@ -300,7 +300,7 @@ func loadPolicyWorld() (*policyWorld, error) {
 		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["services"]) {
 			if m, ok := asMap(raw); ok {
-				if name, _ := m["name"].(string); name != "" {
+				if name, _ := m["id"].(string); name != "" {
 					w.services[fileID+"."+name] = true
 				}
 			}
@@ -329,7 +329,7 @@ func loadPolicyWorld() (*policyWorld, error) {
 			if !ok {
 				continue
 			}
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			if name == "" {
 				continue
 			}
@@ -478,7 +478,7 @@ func registerPolicyAssertions() {
 			if rule.Kind != "policy" {
 				continue
 			}
-			id := contractid.FlowRuleID(stem, rule.Name)
+			id := contractid.FlowRuleID(stem, rule.ID)
 			if _, exists := policyAssertions[id]; exists {
 				continue
 			}
@@ -501,7 +501,7 @@ func TestPolicyExpectationsCoverPolicyRules(t *testing.T) {
 		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, rule := range doc.Rules {
 			if rule.Kind == "policy" {
-				rules[contractid.FlowRuleID(stem, rule.Name)] = true
+				rules[contractid.FlowRuleID(stem, rule.ID)] = true
 			}
 		}
 	}
@@ -619,14 +619,14 @@ func TestPolicyRulesImplemented(t *testing.T) {
 				continue
 			}
 			rule := rule
-			full := contractid.FlowRuleID(stem, rule.Name)
-			t.Run(rule.Name, func(t *testing.T) {
+			full := contractid.FlowRuleID(stem, rule.ID)
+			t.Run(rule.ID, func(t *testing.T) {
 				assert, ok := policyAssertions[full]
 				if !ok {
 					t.Fatalf("policy rule %s has no behavior assertion", full)
 				}
 				if err := assert(); err != nil {
-					t.Fatalf("policy rule %s failed: %v", rule.Name, err)
+					t.Fatalf("policy rule %s failed: %v", rule.ID, err)
 				}
 			})
 		}
@@ -648,11 +648,11 @@ func TestPolicyDecisionsParse(t *testing.T) {
 				continue
 			}
 			if len(rule.Decision) == 0 {
-				t.Fatalf("policy %s has no decision", rule.Name)
+				t.Fatalf("policy %s has no decision", rule.ID)
 			}
 			for i, d := range rule.Decision {
 				if err := rulesdsl.Validate(d.When); err != nil {
-					t.Fatalf("policy %s decision[%d]: %v", rule.Name, i, err)
+					t.Fatalf("policy %s decision[%d]: %v", rule.ID, i, err)
 				}
 			}
 		}
@@ -752,10 +752,10 @@ func TestPolicyDecisionExpressionsEvaluate(t *testing.T) {
 			for i, d := range rule.Decision {
 				v, err := rulesdsl.Eval(d.When, env)
 				if err != nil {
-					t.Fatalf("policy %s decision[%d] %q: %v", rule.Name, i, d.When, err)
+					t.Fatalf("policy %s decision[%d] %q: %v", rule.ID, i, d.When, err)
 				}
 				if _, ok := v.(bool); !ok {
-					t.Fatalf("policy %s decision[%d] %q = %T, want bool", rule.Name, i, d.When, v)
+					t.Fatalf("policy %s decision[%d] %q = %T, want bool", rule.ID, i, d.When, v)
 				}
 			}
 		}

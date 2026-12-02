@@ -9,7 +9,7 @@ do_not:
   - "token 查询不要向非认证调用方返回 access_token_hash / refresh_token_hash"
 
 queries:
-  - name: CreateToken
+  - id: CreateToken
     description: "创建访问与刷新令牌记录"
     tables:
       - { table: data.tables.token, write: true }
@@ -39,7 +39,7 @@ queries:
       - cap.services.token.issue
       - cap.services.token.refresh
 
-  - name: GetTokenByRefresh
+  - id: GetTokenByRefresh
     description: "按刷新令牌哈希读取令牌"
     tables:
       - { table: data.tables.token }
@@ -58,7 +58,7 @@ queries:
       - cap.services.token.logout
       - cap.services.token.refresh
 
-  - name: GetTokenByAccess
+  - id: GetTokenByAccess
     description: "按访问 JWT 哈希读取令牌记录"
     tables:
       - { table: data.tables.token }
@@ -78,7 +78,7 @@ queries:
     used_by:
       - cap.services.token.verify
 
-  - name: RevokeToken
+  - id: RevokeToken
     description: "吊销单个令牌并记录原因"
     tables:
       - { table: data.tables.token, write: true }
@@ -106,7 +106,7 @@ queries:
       - cap.services.token.logout
       - cap.services.token.refresh
 
-  - name: RevokeTokensByAccount
+  - id: RevokeTokensByAccount
     description: "按账号批量吊销令牌"
     tables:
       - { table: data.tables.token, write: true }
@@ -131,7 +131,7 @@ queries:
     used_by:
       - cap.services.token.revoke_by_account
 
-  - name: ExpireTokens
+  - id: ExpireTokens
     description: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     tables:
       - { table: data.tables.token, write: true }
@@ -153,7 +153,7 @@ queries:
     used_by:
       - cap.services.token.expire
 
-  - name: DeleteExpiredTokens
+  - id: DeleteExpiredTokens
     description: "物理清理已过期的令牌"
     tables:
       - { table: data.tables.token, write: true }

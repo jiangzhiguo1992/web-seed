@@ -29,7 +29,7 @@ kinds:
         protocols: [ cap.protocols.http.x.create ]
         rules: [ feature.flows.rules.x.r1 ]
 rules:
-  - name: r1
+  - id: r1
     kind: constraint
     layers: [ backend ]
     summary: "x"
@@ -188,6 +188,7 @@ func TestPageActionAndFieldRules(t *testing.T) {
 }
 
 func flowRuleDoc(rules string) string {
+	rules = strings.ReplaceAll(rules, "  - name: ", "  - id: ")
 	return `id: feature.flows.x
 summary: "x"
 owner_module: x

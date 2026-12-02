@@ -100,7 +100,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 		}
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
-			name, _ := item["name"].(string)
+			name, _ := item["id"].(string)
 			if name == "" {
 				continue
 			}
@@ -222,9 +222,9 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			relFile := rel(root, f)
 			for _, raw := range asList(doc["rules"]) {
 				item, _ := asMap(raw)
-				name, _ := item["name"].(string)
-				if name != "" {
-					a.RuleFiles[relFile] = append(a.RuleFiles[relFile], name)
+				id, _ := item["id"].(string)
+				if id != "" {
+					a.RuleFiles[relFile] = append(a.RuleFiles[relFile], id)
 				}
 			}
 		}
@@ -239,16 +239,16 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			relFile := rel(root, f)
 			for _, raw := range asList(doc["topics"]) {
 				item, _ := asMap(raw)
-				name, _ := item["name"].(string)
-				if name != "" {
-					a.EventFiles[relFile] = append(a.EventFiles[relFile], name)
+				id, _ := item["id"].(string)
+				if id != "" {
+					a.EventFiles[relFile] = append(a.EventFiles[relFile], id)
 				}
 			}
 			for _, raw := range asList(doc["dispatches"]) {
 				item, _ := asMap(raw)
-				name, _ := item["name"].(string)
-				if name != "" {
-					a.DispatchFiles[relFile] = append(a.DispatchFiles[relFile], name)
+				id, _ := item["id"].(string)
+				if id != "" {
+					a.DispatchFiles[relFile] = append(a.DispatchFiles[relFile], id)
 				}
 			}
 		}
@@ -272,7 +272,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 			for _, raw := range asList(doc["transitions"]) {
 				item, _ := asMap(raw)
-				name, _ := item["name"].(string)
+				name, _ := item["id"].(string)
 				if name == "" {
 					continue
 				}
@@ -353,7 +353,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, id := range a.RuleFiles[file] {
 			full := contractid.FlowRuleID(stem, id)
-			ok, err := syncItemField(filepath.Join(root, file), "rules", "name", id, "implemented_by", a.Rules[full])
+			ok, err := syncItemField(filepath.Join(root, file), "rules", "id", id, "implemented_by", a.Rules[full])
 			if err != nil {
 				return changed, err
 			}
@@ -365,7 +365,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 	for _, file := range sortedLifecycleFileKeys(a.LifecycleFiles) {
 		for _, item := range a.LifecycleFiles[file] {
 			if item.kind == "transition" {
-				ok, err := syncItemFieldBlock(filepath.Join(root, file), "transitions", "name", item.name, "implemented_by", a.LifecycleSteps[item.id])
+				ok, err := syncItemFieldBlock(filepath.Join(root, file), "transitions", "id", item.name, "implemented_by", a.LifecycleSteps[item.id])
 				if err != nil {
 					return changed, err
 				}
@@ -401,7 +401,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, id := range a.EventFiles[file] {
 			full := contractid.EventItemID(fileID, id)
-			ok, err := syncItemNestedField(filepath.Join(root, file), "topics", "name", id, "publish", "emitted_by", a.Events[full])
+			ok, err := syncItemNestedField(filepath.Join(root, file), "topics", "id", id, "publish", "emitted_by", a.Events[full])
 			if err != nil {
 				return changed, err
 			}
@@ -414,7 +414,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, id := range a.DispatchFiles[file] {
 			full := contractid.EventItemID(fileID, id)
-			ok, err := syncItemField(filepath.Join(root, file), "dispatches", "name", id, "emitted_by", a.Events[full])
+			ok, err := syncItemField(filepath.Join(root, file), "dispatches", "id", id, "emitted_by", a.Events[full])
 			if err != nil {
 				return changed, err
 			}
@@ -433,11 +433,11 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			relFile := rel(root, f)
 			for _, raw := range asList(doc["services"]) {
 				item, _ := asMap(raw)
-				name, _ := item["name"].(string)
+				name, _ := item["id"].(string)
 				if name == "" {
 					continue
 				}
-				ok, err := syncItemFieldBlock(filepath.Join(root, relFile), "services", "name", name, "used_by", a.ServiceUsedBy[fileID+"."+name])
+				ok, err := syncItemFieldBlock(filepath.Join(root, relFile), "services", "id", name, "used_by", a.ServiceUsedBy[fileID+"."+name])
 				if err != nil {
 					return changed, err
 				}
@@ -461,7 +461,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, raw := range asList(doc["rules"]) {
 			item, _ := asMap(raw)
-			name, _ := item["name"].(string)
+			name, _ := item["id"].(string)
 			if name == "" {
 				continue
 			}
@@ -482,7 +482,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			if item.kind == "transition" {
 				for _, raw := range asList(doc["transitions"]) {
 					tr, _ := asMap(raw)
-					name, _ := tr["name"].(string)
+					name, _ := tr["id"].(string)
 					if fileID+".transitions."+name != item.id {
 						continue
 					}
@@ -519,7 +519,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, raw := range asList(doc["topics"]) {
 			item, _ := asMap(raw)
-			id, _ := item["name"].(string)
+			id, _ := item["id"].(string)
 			if id == "" {
 				continue
 			}
@@ -542,7 +542,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, raw := range asList(doc["dispatches"]) {
 			item, _ := asMap(raw)
-			id, _ := item["name"].(string)
+			id, _ := item["id"].(string)
 			if id == "" {
 				continue
 			}

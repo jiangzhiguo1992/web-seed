@@ -156,7 +156,7 @@ func (c *Checker) loadQueryIndex(schema *Schema) {
 
 func parseQuery(m map[string]any, rel, fileID, owner string) *queryInfo {
 	q := &queryInfo{File: rel, OwnerModule: owner}
-	q.Name, _ = m["name"].(string)
+	q.Name, _ = m["id"].(string)
 	q.ID = contractspec.QueryID(fileID, q.Name)
 	if _, ok := m["tables"]; ok {
 		q.HasTables = true
@@ -315,7 +315,7 @@ func (c *Checker) checkQueryDoNot(qd queryDoc) {
 	}
 	for _, raw := range asList(qd.doc["queries"]) {
 		if m, ok := asMap(raw); ok {
-			if name, _ := m["name"].(string); name != "" {
+			if name, _ := m["id"].(string); name != "" {
 				names[name] = true
 				names[contractspec.QueryID(qd.fileID, name)] = true
 			}
@@ -895,7 +895,7 @@ func (c *Checker) checkQueryUsedBy() {
 		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
-			name, _ := item["name"].(string)
+			name, _ := item["id"].(string)
 			serviceID := fileID + "." + name
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
