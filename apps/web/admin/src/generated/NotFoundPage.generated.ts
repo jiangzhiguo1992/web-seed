@@ -47,7 +47,7 @@ export const pageMeta = {
       "effects": [
         {
           "effect": "navigate",
-          "route": "feature.routes.account_list"
+          "route": "feature.routes.routes.account_list"
         }
       ],
       "onError": null,

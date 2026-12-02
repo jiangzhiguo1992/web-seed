@@ -41,7 +41,7 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.login",
   "presentation": "route",
-  "route": "feature.routes.login",
+  "route": "feature.routes.routes.login",
   "layout": "auth",
   "actions": [
     {
@@ -54,26 +54,26 @@ export const pageMeta = {
       "effects": [],
       "onError": [
         {
-          "error": "platform.errors.AUTH_EMAIL_INVALID",
+          "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
           "ui": "field"
         },
         {
-          "error": "platform.errors.AUTH_PHONE_INVALID",
+          "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
           "ui": "field"
         },
         {
-          "error": "platform.errors.AUTH_VERIFICATION_INVALID",
+          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
           "ui": "inline"
         },
         {
-          "error": "platform.errors.AUTH_VERIFICATION_TARGET_INVALID",
+          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
           "ui": "field"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.verification.send",
-          "operation": "cap.protocols.http.auth.verification_send",
+          "capability": "cap.services.verification.services.send",
+          "operation": "cap.protocols.http.auth.paths./verification/send.post",
           "params": {
             "account_id": {
               "from": "form.account_id",
@@ -109,31 +109,31 @@ export const pageMeta = {
       "effects": [
         {
           "effect": "navigate",
-          "route": "feature.routes.account_list"
+          "route": "feature.routes.routes.account_list"
         }
       ],
       "onError": [
         {
-          "error": "platform.errors.AUTH_INVALID_CREDENTIALS",
+          "error": "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
           "ui": "inline"
         },
         {
-          "error": "platform.errors.ACCOUNT_SUSPENDED",
+          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
           "ui": "inline"
         },
         {
-          "error": "platform.errors.AUTH_LOCKED",
+          "error": "platform.errors.auth.errors.AUTH_LOCKED",
           "ui": "inline"
         },
         {
-          "error": "platform.errors.AUTH_TOKEN_INVALID",
+          "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
           "ui": "inline"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.auth.login",
-          "operation": "cap.protocols.http.auth.login",
+          "capability": "cap.services.auth.services.login",
+          "operation": "cap.protocols.http.auth.paths./login.post",
           "params": {
             "auth_type": {
               "from": "form.auth_type",
@@ -169,22 +169,22 @@ export const pageMeta = {
       "effects": [],
       "onError": [
         {
-          "error": "platform.errors.AUTH_VERIFICATION_EXPIRED",
+          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED",
           "ui": "inline"
         },
         {
-          "error": "platform.errors.AUTH_VERIFICATION_INVALID",
+          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
           "ui": "inline"
         },
         {
-          "error": "platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
+          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
           "ui": "inline"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.verification.verify",
-          "operation": "cap.protocols.http.auth.verification_verify",
+          "capability": "cap.services.verification.services.verify",
+          "operation": "cap.protocols.http.auth.paths./verification/verify.post",
           "params": {
             "account_id": {
               "from": "form.account_id",

@@ -11,9 +11,9 @@ func TestPermissionCodeShape(t *testing.T) {
   pattern: "<resource>_<action>"
   actions: [read, write]
 permissions:
-  - { code: account_read, resource: account, action: read }
-  - { code: account, resource: account, action: read }
-  - { code: role_manage, resource: role, action: manage }
+  - { id: account_read, resource: account, action: read }
+  - { id: account, resource: account, action: read }
+  - { id: role_manage, resource: role, action: manage }
 `)
 	c := &Checker{root: root}
 	c.checkPermissions()
@@ -35,7 +35,7 @@ func TestPermissionPatternShape(t *testing.T) {
   pattern: "<resource>.<action>"
   actions: [read]
 permissions:
-  - { code: account_read, resource: account, action: read }
+  - { id: account_read, resource: account, action: read }
 `)
 	c := &Checker{root: root}
 	c.checkPermissions()

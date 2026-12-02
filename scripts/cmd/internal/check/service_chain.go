@@ -337,7 +337,7 @@ func (c *Checker) inputValueNullable(value string, tc stepTypeContext) (nullable
 		root := segs[0].name
 		for _, raw := range asList(tc.doc["params"]) {
 			pm, _ := asMap(raw)
-			if name, _ := pm["name"].(string); name != root {
+			if name, _ := pm["id"].(string); name != root {
 				continue
 			}
 			typ, _ := pm["type"].(string)
@@ -620,7 +620,7 @@ func (c *Checker) checkServiceParamDefault(pm map[string]any, rel, svcName strin
 	if !has {
 		return
 	}
-	name, _ := pm["name"].(string)
+	name, _ := pm["id"].(string)
 	where := fmt.Sprintf("%s.%s: param %s", rel, svcName, name)
 	if name == "ctx" {
 		c.rulef("service-param-default", "%s: ctx must not declare default", where)

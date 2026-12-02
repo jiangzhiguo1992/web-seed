@@ -14,7 +14,7 @@ scenarios:
   - id: create_account
     summary: "CreateAccount 数据层验收"
     dimension: positive
-    query: data.queries.account.create_account
+    query: data.queries.account.queries.create_account
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -40,7 +40,7 @@ scenarios:
   - id: update_account
     summary: "UpdateAccount 数据层验收"
     dimension: positive
-    query: data.queries.account.update_account
+    query: data.queries.account.queries.update_account
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -65,7 +65,7 @@ scenarios:
   - id: set_account_status
     summary: "SetAccountStatus 数据层验收"
     dimension: positive
-    query: data.queries.account.set_account_status
+    query: data.queries.account.queries.set_account_status
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -90,7 +90,7 @@ scenarios:
   - id: soft_delete_account
     summary: "SoftDeleteAccount 数据层验收"
     dimension: positive
-    query: data.queries.account.soft_delete_account
+    query: data.queries.account.queries.soft_delete_account
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -115,7 +115,7 @@ scenarios:
   - id: get_account
     summary: "GetAccount 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.account.get_account
+    query: data.queries.account.queries.get_account
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -136,7 +136,7 @@ scenarios:
   - id: exists_account_number
     summary: "ExistsAccountNumber 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.account.exists_account_number
+    query: data.queries.account.queries.exists_account_number
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -157,7 +157,7 @@ scenarios:
   - id: list_accounts
     summary: "ListAccounts 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.account.list_accounts
+    query: data.queries.account.queries.list_accounts
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -178,9 +178,9 @@ scenarios:
         unchanged: strict
 
   - id: create_account_account_number_taken
-    summary: "CreateAccount 反向 platform.errors.ACCOUNT_NUMBER_TAKEN（结构性；runner 待实现）"
+    summary: "CreateAccount 反向 platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.account.create_account
+    query: data.queries.account.queries.create_account
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -194,7 +194,7 @@ scenarios:
       nickname: "Alice"
       user_id: null
     expect:
-      error: "platform.errors.ACCOUNT_NUMBER_TAKEN"
+      error: "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN"
       db:
         added: { }
         changed: { }
@@ -202,9 +202,9 @@ scenarios:
         unchanged: strict
 
   - id: set_account_status_account_illegal_transition
-    summary: "SetAccountStatus 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "SetAccountStatus 反向 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.account.set_account_status
+    query: data.queries.account.queries.set_account_status
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -215,7 +215,7 @@ scenarios:
       id: 1001
       status: 0
     expect:
-      error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION"
+      error: "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
       db:
         added: { }
         changed: { }
@@ -223,9 +223,9 @@ scenarios:
         unchanged: strict
 
   - id: soft_delete_account_account_illegal_transition
-    summary: "SoftDeleteAccount 反向 platform.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "SoftDeleteAccount 反向 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.account.soft_delete_account
+    query: data.queries.account.queries.soft_delete_account
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -236,7 +236,7 @@ scenarios:
       id: 1001
       status: 3
     expect:
-      error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION"
+      error: "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
       db:
         added: { }
         changed: { }

@@ -5,6 +5,6 @@ stability: draft
 do_not:
   - "query.errors 只写业务错误，不要重复本基线"
 common_errors:
-  - platform.errors.COMMON_INTERNAL
-  - platform.errors.COMMON_UNAVAILABLE
-  - platform.errors.COMMON_CONFLICT
+  - platform.errors.common.errors.COMMON_INTERNAL
+  - platform.errors.common.errors.COMMON_UNAVAILABLE
+  - platform.errors.common.errors.COMMON_CONFLICT

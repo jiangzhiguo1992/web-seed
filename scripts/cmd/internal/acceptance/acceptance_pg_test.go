@@ -88,7 +88,7 @@ func TestPGRunnerAgainstTestServer(t *testing.T) {
 
 	runner := &acceptance.Runner{BaseURL: server.URL, Client: server.Client(), Store: store, Tables: store.AllTables()}
 	manifest := acceptance.Manifest{Scenarios: []acceptance.Scenario{{
-		ID:   "scenario.protocols.http.x.create",
+		ID:   "scenario.protocols.http.x.scenarios.create",
 		Flow: "feature.flows.x",
 		Given: acceptance.Given{
 			Clock: "2026-01-01T00:00:00Z",

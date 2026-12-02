@@ -231,17 +231,17 @@ func resolveColumnSpecRefs(tables map[string]map[string]columnSpec) error {
 	visiting := map[string]bool{}
 	var resolve func(table, col string) (columnSpec, error)
 	resolve = func(table, col string) (columnSpec, error) {
-		key := table + ".col." + col
+		key := table + ".columns." + col
 		if spec, ok := resolved[key]; ok {
 			return spec, nil
 		}
 		cols, ok := tables[table]
 		if !ok {
-			return columnSpec{}, fmt.Errorf("column ref target %s.col.%s not found", table, col)
+			return columnSpec{}, fmt.Errorf("column ref target %s.columns.%s not found", table, col)
 		}
 		spec, ok := cols[col]
 		if !ok {
-			return columnSpec{}, fmt.Errorf("column ref target %s.col.%s not found", table, col)
+			return columnSpec{}, fmt.Errorf("column ref target %s.columns.%s not found", table, col)
 		}
 		targetTable, targetCol, isRef := contractspec.SplitColumnRef(spec.Family)
 		if !isRef {
@@ -249,7 +249,7 @@ func resolveColumnSpecRefs(tables map[string]map[string]columnSpec) error {
 			return spec, nil
 		}
 		if visiting[key] {
-			return columnSpec{}, fmt.Errorf("cyclic column ref at %s.col.%s", table, col)
+			return columnSpec{}, fmt.Errorf("cyclic column ref at %s.columns.%s", table, col)
 		}
 		visiting[key] = true
 		target, err := resolve(targetTable, targetCol)
@@ -493,7 +493,7 @@ func entityField(m map[string]any, tables map[string]map[string]columnSpec, prim
 		if sensitivity == "" {
 			sensitivity = "public"
 		}
-		jsonName := stringValue(m["json_name"])
+		jsonName := stringValue(m["id"])
 		if jsonName == "" {
 			jsonName = contractspec.SnakeCase(name)
 		}
@@ -509,7 +509,7 @@ func entityField(m map[string]any, tables map[string]map[string]columnSpec, prim
 	if spec.Family == "" {
 		return fieldSpec{}, false
 	}
-	jsonName := stringValue(m["json_name"])
+	jsonName := stringValue(m["id"])
 	if jsonName == "" {
 		jsonName = contractspec.SnakeCase(name)
 	}
@@ -822,7 +822,7 @@ func loadYAML(path string) (map[string]any, error) {
 }
 
 func splitColumnRef(ref string) (table, col string, ok bool) {
-	parts := strings.Split(ref, ".col.")
+	parts := strings.Split(ref, ".columns.")
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
 		return "", "", false
 	}

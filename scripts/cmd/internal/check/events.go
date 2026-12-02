@@ -33,11 +33,24 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 		rel := relPath(c.root, file)
 		subject := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		contractid.NormalizeEventDoc(doc)
+		// 本地 id 在 topic/subscribe/cron/dispatch 间共享同一命名空间。
+		locals := map[string]string{}
+		indexLocal := func(local, kind string) {
+			if local == "" {
+				return
+			}
+			if prev, ok := locals[local]; ok {
+				c.rulef("event-file-shape", "%s: duplicate cap.events local id %s (already declared as %s)", rel, local, prev)
+				return
+			}
+			locals[local] = kind
+		}
 		for _, raw := range asList(doc["topics"]) {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
 			index(rel, id, "topic")
 			if name, _ := item["name"].(string); name != "" {
+				indexLocal(name, "topic")
 				fullName := subject + "." + name
 				if prev, ok := topicOwner[fullName]; ok {
 					c.rulef("event-structure", "%s: duplicate topic name %s (already declared in %s)", rel, fullName, prev)
@@ -49,17 +62,26 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 				sub, _ := asMap(rawSub)
 				sid, _ := sub["id"].(string)
 				index(rel, sid, "subscribe")
+				if name, _ := sub["name"].(string); name != "" {
+					indexLocal(name, "subscribe")
+				}
 			}
 		}
 		for _, raw := range asList(doc["crons"]) {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
 			index(rel, id, "cron")
+			if name, _ := item["name"].(string); name != "" {
+				indexLocal(name, "cron")
+			}
 		}
 		for _, raw := range asList(doc["dispatches"]) {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
 			index(rel, id, "dispatch")
+			if name, _ := item["name"].(string); name != "" {
+				indexLocal(name, "dispatch")
+			}
 		}
 	}
 
@@ -119,8 +141,8 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
 			name, _ := item["name"].(string)
-			if id != "" && name != "" && id != fileID+"."+name {
-				c.rulef("event-structure", "%s: topic id %s must be %s", rel, id, fileID+"."+name)
+			if id != "" && name != "" && id != contractid.EventTopicID(fileID, name) {
+				c.rulef("event-structure", "%s: topic id %s must be %s", rel, id, contractid.EventTopicID(fileID, name))
 			}
 			publish, _ := asMap(item["publish"])
 			emitters := []any(nil)
@@ -145,8 +167,8 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 					c.rulef("async-structure", "%s: duplicate subscribe name %s", rel, subName)
 				}
 				subNames[subName] = true
-				if subID != "" && fileID != "" && subID != fileID+"."+subName {
-					c.rulef("async-structure", "%s.%s: subscribe id %q must be %s", rel, subName, subID, fileID+"."+subName)
+				if subID != "" && fileID != "" && subID != contractid.EventSubscribeID(fileID, name, subName) {
+					c.rulef("async-structure", "%s.%s: subscribe id %q must be %s", rel, subName, subID, contractid.EventSubscribeID(fileID, name, subName))
 				}
 				svc, _ := sub["service"].(string)
 				if publish != nil {
@@ -154,7 +176,7 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 				}
 				itemID := subID
 				if itemID == "" {
-					itemID = fileID + "." + subName
+					itemID = contractid.EventSubscribeID(fileID, name, subName)
 				}
 				bind(rel, "subscribe", subName, itemID, svc, module)
 			}
@@ -172,8 +194,8 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 			}
 			cronNames[name] = true
 			id, _ := item["id"].(string)
-			if id != "" && fileID != "" && id != fileID+"."+name {
-				c.rulef("async-structure", "%s.%s: cron id %q must be %s", rel, name, id, fileID+"."+name)
+			if id != "" && fileID != "" && id != contractid.EventCronID(fileID, name) {
+				c.rulef("async-structure", "%s.%s: cron id %q must be %s", rel, name, id, contractid.EventCronID(fileID, name))
 			}
 			if schedule, _ := item["schedule"].(string); !validCron(schedule) {
 				c.rulef("event-cron-schedule", "%s.%s: invalid cron schedule %q", rel, name, schedule)
@@ -181,7 +203,7 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 			svc, _ := item["service"].(string)
 			itemID := id
 			if itemID == "" {
-				itemID = fileID + "." + name
+				itemID = contractid.EventCronID(fileID, name)
 			}
 			bind(rel, "cron", name, itemID, svc, module)
 		}
@@ -198,8 +220,8 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 			}
 			dispatchNames[name] = true
 			id, _ := item["id"].(string)
-			if id != "" && fileID != "" && id != fileID+"."+name {
-				c.rulef("async-structure", "%s.%s: dispatch id %q must be %s", rel, name, id, fileID+"."+name)
+			if id != "" && fileID != "" && id != contractid.EventDispatchID(fileID, name) {
+				c.rulef("async-structure", "%s.%s: dispatch id %q must be %s", rel, name, id, contractid.EventDispatchID(fileID, name))
 			}
 			emitters := stringList(item["emitted_by"])
 			for _, emitter := range emitters {
@@ -211,7 +233,7 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 			c.checkPayloadConsumer(rel, name, item["payload"], svc, serviceMeta, true)
 			itemID := id
 			if itemID == "" {
-				itemID = fileID + "." + name
+				itemID = contractid.EventDispatchID(fileID, name)
 			}
 			bind(rel, "dispatch", name, itemID, svc, module)
 		}

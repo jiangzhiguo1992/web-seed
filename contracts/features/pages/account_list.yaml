@@ -6,17 +6,17 @@ schema_version: 3
 stability: draft
 do_not:
   - "状态筛选的取值必须来自 cap.lifecycles.account.states.values，不要硬编码"
-  - "forbidden 态依赖 platform.security.permissions.account_read，不可省略"
+  - "forbidden 态依赖 platform.security.permissions.permissions.account_read，不可省略"
 
 page: account_list
 presentation: route
-route: feature.routes.account_list
+route: feature.routes.routes.account_list
 layout: list
 
 sources:
   list:
-    capability: cap.services.account.list
-    operation: cap.protocols.http.account.list
+    capability: cap.services.account.services.list
+    operation: cap.protocols.http.account.paths./admin.get
     params:
       status: { from: query.status, enum: cap.lifecycles.account.states.values, optional: true }
       offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
@@ -41,17 +41,17 @@ ui:
     - { id: error_panel, widget: alert, variant: error, states: [ error ] }
     - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
-    - name: number
+    - id: number
       render: text
-    - name: nickname
+    - id: nickname
       render: text
-    - name: status
+    - id: status
       enum: cap.lifecycles.account.states.values
       render: badge
-    - name: created_at
+    - id: created_at
       render: relative_time
   filters:
-    - { name: status, enum: cap.lifecycles.account.states.values, multiple: false, label: "状态" }
+    - { id: status, enum: cap.lifecycles.account.states.values, multiple: false, label: "状态" }
   pagination:
     style: offset
     param: offset
@@ -73,40 +73,40 @@ actions:
     effects:
       - { effect: open_page, page: feature.pages.account_filter_drawer }
   create:
-    permission: platform.security.permissions.account_write
+    permission: platform.security.permissions.permissions.account_write
     label: "新建账号"
     effects:
-      - { effect: navigate, route: feature.routes.account_create }
+      - { effect: navigate, route: feature.routes.routes.account_create }
   activate:
-    kind: feature.flows.account.activate
+    kind: feature.flows.account.kinds.activate
     calls:
-      - capability: cap.services.account.activate
-        operation: cap.protocols.http.account.activate
+      - capability: cap.services.account.services.activate
+        operation: cap.protocols.http.account.paths./admin/{id}/activate.post
         params:
           id: { from: row.id, type: _types.basics.id, required: true }
-    permission: platform.security.permissions.account_write
+    permission: platform.security.permissions.permissions.account_write
     available_when: { transitions: [ cap.lifecycles.account.transitions.activate, cap.lifecycles.account.transitions.reactivate ] }
     label: "激活"
     on_error:
-      - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "toast" }
-      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
-      - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
+      - { error: "platform.errors.account.errors.ACCOUNT_NOT_FOUND", ui: "toast" }
+      - { error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
+      - { error: "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
   delete:
-    kind: feature.flows.account.delete
+    kind: feature.flows.account.kinds.delete
     calls:
-      - capability: cap.services.account.delete
-        operation: cap.protocols.http.account.delete
+      - capability: cap.services.account.services.delete
+        operation: cap.protocols.http.account.paths./admin/{id}.delete
         params:
           id: { from: row.id, type: _types.basics.id, required: true }
-    permission: platform.security.permissions.account_delete
+    permission: platform.security.permissions.permissions.account_delete
     available_when: { transition: cap.lifecycles.account.destroy }
     label: "删除"
     confirm: true
     danger: true
     on_error:
-      - { error: "platform.errors.ACCOUNT_NOT_FOUND", ui: "toast" }
-      - { error: "platform.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
-      - { error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
+      - { error: "platform.errors.account.errors.ACCOUNT_NOT_FOUND", ui: "toast" }
+      - { error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
+      - { error: "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
 
 regions:
   toolbar:

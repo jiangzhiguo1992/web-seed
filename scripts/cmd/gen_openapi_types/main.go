@@ -316,10 +316,10 @@ func operationNames(root string) (map[string]string, error) {
 		if err := yaml.Unmarshal(raw, &doc); err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
-		for _, methods := range doc.Paths {
-			for _, op := range methods {
+		for path, methods := range doc.Paths {
+			for method, op := range methods {
 				if op.ID != "" {
-					id := contractid.HTTPOperationID(doc.ID, op.ID)
+					id := contractid.HTTPOperationID(doc.ID, path, method)
 					out[id] = id
 				}
 			}

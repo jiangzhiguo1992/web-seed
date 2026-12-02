@@ -14,33 +14,33 @@ naming:
 
 permissions:
   # ---------- 字典 ----------
-  - { code: dictionary_read, resource: dictionary, action: "read", description: "查看字典" }
-  - { code: dictionary_write, resource: dictionary, action: "write", description: "创建与编辑字典" }
-  - { code: dictionary_delete, resource: dictionary, action: "delete", description: "删除字典" }
+  - { id: dictionary_read, resource: dictionary, action: "read", description: "查看字典" }
+  - { id: dictionary_write, resource: dictionary, action: "write", description: "创建与编辑字典" }
+  - { id: dictionary_delete, resource: dictionary, action: "delete", description: "删除字典" }
 
   # ---------- 附件 ----------
-  - { code: attachment_read, resource: attachment, action: "read", description: "查看附件" }
-  - { code: attachment_write, resource: attachment, action: "write", description: "上传、替换与标记失败" }
-  - { code: attachment_delete, resource: attachment, action: "delete", description: "删除附件" }
+  - { id: attachment_read, resource: attachment, action: "read", description: "查看附件" }
+  - { id: attachment_write, resource: attachment, action: "write", description: "上传、替换与标记失败" }
+  - { id: attachment_delete, resource: attachment, action: "delete", description: "删除附件" }
 
   # ---------- 账号 ----------
-  - { code: account_read, resource: account, action: "read", description: "查看账号" }
-  - { code: account_write, resource: account, action: "write", description: "创建与编辑账号" }
-  - { code: account_delete, resource: account, action: "delete", description: "删除账号" }
+  - { id: account_read, resource: account, action: "read", description: "查看账号" }
+  - { id: account_write, resource: account, action: "write", description: "创建与编辑账号" }
+  - { id: account_delete, resource: account, action: "delete", description: "删除账号" }
 
   # ---------- 计量单位 ----------
-  - { code: unit_read, resource: unit, action: "read", description: "查看计量单位" }
+  - { id: unit_read, resource: unit, action: "read", description: "查看计量单位" }
 
   # ---------- 角色 ----------
-  - { code: role_manage, resource: role, action: "manage", description: "管理角色与权限" }
+  - { id: role_manage, resource: role, action: "manage", description: "管理角色与权限" }
 
   # ---------- 审计 ----------
-  - { code: audit_read, resource: audit, action: "read", description: "查看审计日志" }
+  - { id: audit_read, resource: audit, action: "read", description: "查看审计日志" }
 
 boundaries:
   resource_level:
-    example: "见 feature.flows.rules.account.self_only"
+    example: "见 feature.flows.account.rules.self_only"
 
   wildcard:
-    allowed_for: [ platform.security.roles.admin ]
+    allowed_for: [ platform.security.roles.roles.admin ]
     note: "仅 admin 角色可使用 *"

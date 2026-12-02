@@ -49,7 +49,7 @@ func TestIsColumnType(t *testing.T) {
 		{"double", false},
 		{"data.enums.account_status", false},
 		{"data.enums.", false},
-		{"data.tables.account.col.id", true},
+		{"data.tables.account.columns.id", true},
 		{"data.tables.account", false},
 		{"data.tables.account.col.", false},
 		{"data.tables.Account.col.id", false},
@@ -326,9 +326,9 @@ func TestIsBaseTableRef(t *testing.T) {
 		want bool
 	}{
 		{"data.tables.base", true},
-		{"data.tables.base.col.id", true},
+		{"data.tables.base.columns.id", true},
 		{"data.tables.account", false},
-		{"data.tables.account.col.id", false},
+		{"data.tables.account.columns.id", false},
 	}
 	for _, tc := range cases {
 		if got := c.isBaseTableRef(tc.ref); got != tc.want {
@@ -341,11 +341,11 @@ func TestCheckColumnRef(t *testing.T) {
 	c := &Checker{}
 	tables := map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"}
 	cols := map[string]map[string]bool{"data.tables.x": {"id": true}}
-	checkColumnRef(c, "data.tables.x.col.id", tables, cols, "ok")
+	checkColumnRef(c, "data.tables.x.columns.id", tables, cols, "ok")
 	if len(c.errs) != 0 {
 		t.Fatalf("valid ref reported error: %v", c.errs)
 	}
-	checkColumnRef(c, "data.tables.x.col.missing", tables, cols, "bad")
+	checkColumnRef(c, "data.tables.x.columns.missing", tables, cols, "bad")
 	if len(c.errs) != 1 || !strings.Contains(c.errs[0], "unknown column") {
 		t.Fatalf("invalid ref not reported: %v", c.errs)
 	}
@@ -473,8 +473,8 @@ func TestConstraintShapeFromMeta(t *testing.T) {
 	c.errs = nil
 	c.validateValue([]any{map[string]any{
 		"id": "ck_x_code", "expr": "code IS NOT NULL",
-		"on_violation": "platform.errors.COMMON_INTERNAL",
-		"used_by":      []any{"data.queries.x.q"},
+		"on_violation": "platform.errors.common.errors.COMMON_INTERNAL",
+		"used_by":      []any{"data.queries.x.queries.q"},
 	}}, constraints, "constraints")
 	if len(c.errs) != 0 {
 		t.Fatalf("valid constraint reported: %v", c.errs)
@@ -484,17 +484,17 @@ func TestConstraintShapeFromMeta(t *testing.T) {
 func TestConstraintUsedBy(t *testing.T) {
 	c := &Checker{
 		queries: map[string]*queryInfo{
-			"data.queries.x.read":  {ID: "data.queries.x.read", Targets: []string{"data.tables.x"}},
-			"data.queries.x.write": {ID: "data.queries.x.write", Targets: []string{"data.tables.x"}, Writes: []string{"data.tables.x"}},
+			"data.queries.x.queries.read":  {ID: "data.queries.x.queries.read", Targets: []string{"data.tables.x"}},
+			"data.queries.x.queries.write": {ID: "data.queries.x.queries.write", Targets: []string{"data.tables.x"}, Writes: []string{"data.tables.x"}},
 		},
 		constraintRefs: map[string]map[string]bool{
-			"data.tables.x.ck_x_code": {"data.queries.x.write": true},
+			"data.tables.x.constraints.ck_x_code": {"data.queries.x.queries.write": true},
 		},
 	}
 	doc := minimalTableDoc()
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "expr": "code IS NOT NULL",
-		"used_by": []any{"data.queries.x.write"},
+		"used_by": []any{"data.queries.x.queries.write"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if len(c.errs) != 0 {
@@ -504,7 +504,7 @@ func TestConstraintUsedBy(t *testing.T) {
 	c.errs = nil
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "expr": "code IS NOT NULL",
-		"used_by": []any{"data.queries.x.read"},
+		"used_by": []any{"data.queries.x.queries.read"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if !strings.Contains(strings.Join(c.errs, "\n"), "does not write table") {
@@ -515,7 +515,7 @@ func TestConstraintUsedBy(t *testing.T) {
 	c.errs = nil
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "expr": "code IS NOT NULL",
-		"used_by": []any{"data.queries.x.missing"},
+		"used_by": []any{"data.queries.x.queries.missing"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown query") {
@@ -526,7 +526,7 @@ func TestConstraintUsedBy(t *testing.T) {
 	c.constraintRefs = map[string]map[string]bool{}
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "expr": "code IS NOT NULL",
-		"used_by": []any{"data.queries.x.write"},
+		"used_by": []any{"data.queries.x.queries.write"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if !strings.Contains(strings.Join(c.errs, "\n"), "used_by must be []") {
@@ -543,7 +543,7 @@ func TestConstraintOnViolationMustExist(t *testing.T) {
 	doc := minimalTableDoc()
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "expr": "code IS NOT NULL",
-		"on_violation": "platform.errors.NOT_A_REAL_ERROR",
+		"on_violation": "platform.errors.common.errors.NOT_A_REAL_ERROR",
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown error code") {
@@ -554,13 +554,13 @@ func TestConstraintOnViolationMustExist(t *testing.T) {
 
 func TestUniqueIndexLiveOnlyOptional(t *testing.T) {
 	c := &Checker{
-		queryIDs:    map[string]string{"data.queries.x.q": "contracts/data/queries/x.yaml"},
-		queryTables: map[string]map[string]bool{"data.queries.x.q": {"data.tables.x": true}},
+		queryIDs:    map[string]string{"data.queries.x.queries.q": "contracts/data/queries/x.yaml"},
+		queryTables: map[string]map[string]bool{"data.queries.x.queries.q": {"data.tables.x": true}},
 	}
 	doc := minimalTableDoc()
 	doc["indexes"] = []any{map[string]any{
 		"id": "uq_x_code", "columns": []any{"code"}, "unique": true, "comment": "test",
-		"used_by": []any{"data.queries.x.q"},
+		"used_by": []any{"data.queries.x.queries.q"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if len(c.errs) != 0 {
@@ -723,10 +723,10 @@ func TestStorageCacheEntries(t *testing.T) {
 	}}
 	c.checkStorageCaches(map[string]any{
 		"caches": map[string]any{"redis": []any{
-			map[string]any{"prefix": "x:a", "cache_of": "data.tables.x", "key": []any{"col.account_id"}},
-			map[string]any{"prefix": "x:b", "cache_of": "data.tables.unknown", "key": []any{"data.tables.unknown.col.account_id"}},
-			map[string]any{"prefix": "x:c", "cache_of": "data.tables.x", "key": []any{"data.tables.x.col.account_id"}, "size_class": "small"},
-			map[string]any{"prefix": "x:d", "cache_of": "data.tables.x", "key": []any{"data.tables.x.col.missing"}},
+			map[string]any{"id": "a", "prefix": "x:a", "cache_of": "data.tables.x", "key": []any{"col.account_id"}},
+			map[string]any{"id": "b", "prefix": "x:b", "cache_of": "data.tables.unknown", "key": []any{"data.tables.unknown.columns.account_id"}},
+			map[string]any{"id": "c", "prefix": "x:c", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "size_class": "small"},
+			map[string]any{"id": "d", "prefix": "x:d", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.missing"}},
 		}},
 	}, entries, "contracts/data/storage.yaml")
 	errs := strings.Join(c.errs, "\n")
@@ -734,7 +734,7 @@ func TestStorageCacheEntries(t *testing.T) {
 		"duplicates (table,key) data.tables.x",
 		"data.tables.unknown is not a registered authority table",
 		`field "size_class" is not allowed for cache entries`,
-		"key data.tables.x.col.missing is not a column of data.tables.x",
+		"key data.tables.x.columns.missing is not a column of data.tables.x",
 		"[storage-cache-key]",
 		"[storage-registry]",
 		"[storage-cache-fields]",
@@ -875,7 +875,7 @@ func TestStorageCacheRetentionFlatFields(t *testing.T) {
 
 	c := &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"account_id": {typ: "integer"}}}}
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{"prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.col.account_id"}, "retention": true, "unit": "days", "cache_ttl": 60},
+		map[string]any{"id": "a", "prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "days", "cache_ttl": 60},
 	}}}, map[string]*storageEntry{"data.tables.x": authority}, "w")
 	if !strings.Contains(entityErrs(c), "cache_ttl must not exceed data.tables.x ttl") {
 		t.Fatalf("cache_ttl > ttl not reported: %v", c.errs)
@@ -883,7 +883,7 @@ func TestStorageCacheRetentionFlatFields(t *testing.T) {
 
 	c = &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"account_id": {typ: "integer"}}}}
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{"prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.col.account_id"}, "retention": true, "unit": "hours", "cache_ttl": 720},
+		map[string]any{"id": "a", "prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "hours", "cache_ttl": 720},
 	}}}, map[string]*storageEntry{"data.tables.x": authority}, "w")
 	if len(c.errs) != 0 {
 		t.Fatalf("cache_ttl equal to ttl reported: %v", c.errs)
@@ -891,7 +891,7 @@ func TestStorageCacheRetentionFlatFields(t *testing.T) {
 
 	c = &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"account_id": {typ: "integer"}}}}
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{"prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.col.account_id"}, "retention": true, "unit": "days"},
+		map[string]any{"id": "a", "prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "days"},
 	}}}, map[string]*storageEntry{"data.tables.x": authority}, "w")
 	if !strings.Contains(entityErrs(c), "cache_ttl is required") {
 		t.Fatalf("missing cache_ttl not reported: %v", c.errs)
@@ -899,7 +899,7 @@ func TestStorageCacheRetentionFlatFields(t *testing.T) {
 
 	c = &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"account_id": {typ: "integer"}}}}
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{"prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.col.account_id"}, "retention": false, "unit": "days", "cache_ttl": 30},
+		map[string]any{"id": "a", "prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": false, "unit": "days", "cache_ttl": 30},
 	}}}, map[string]*storageEntry{"data.tables.x": authority}, "w")
 	errs := entityErrs(c)
 	if !strings.Contains(errs, "retention must be true for cache entries") || !strings.Contains(errs, "cache_ttl is only allowed when retention is true") {
@@ -910,7 +910,7 @@ func TestStorageCacheRetentionFlatFields(t *testing.T) {
 func TestStorageArchiveEntryShape(t *testing.T) {
 	c := &Checker{}
 	a := c.parseStorageArchive("postgres", "data.tables.src", map[string]any{
-		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "skip", "table": "src_archive",
+		"id": "src_archive", "archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "skip", "table": "src_archive",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if len(c.errs) != 0 {
@@ -922,7 +922,7 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 
 	c = &Checker{}
 	c.parseStorageArchive("postgres", "data.tables.src", map[string]any{
-		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "table": "src_archive",
+		"id": "src_archive", "archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "table": "src_archive",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if got := entityErrs(c); !strings.Contains(got, "promotable archive requires on_conflict") || !strings.Contains(got, "[storage-archive-source]") {
@@ -931,7 +931,7 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 
 	c = &Checker{}
 	c.parseStorageArchive("postgres", "data.tables.src", map[string]any{
-		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "merge", "table": "src_archive",
+		"id": "src_archive", "archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "merge", "table": "src_archive",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if !strings.Contains(entityErrs(c), "on_conflict must be skip/overwrite/error") {
@@ -940,7 +940,7 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 
 	c = &Checker{}
 	c.parseStorageArchive("postgres", "data.tables.src", map[string]any{
-		"archive_of": "data.tables.src", "description": "src 归档", "promotable": false, "on_conflict": "skip", "table": "src_archive",
+		"id": "src_archive", "archive_of": "data.tables.src", "description": "src 归档", "promotable": false, "on_conflict": "skip", "table": "src_archive",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if !strings.Contains(entityErrs(c), "on_conflict is only allowed when promotable is true") {
@@ -949,7 +949,7 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 
 	c = &Checker{}
 	c.parseStorageArchive("postgres", "data.tables.src", map[string]any{
-		"archive_of": "data.tables.src", "description": "src 归档", "table": "Archive Table",
+		"id": "src_archive", "archive_of": "data.tables.src", "description": "src 归档", "table": "Archive Table",
 		"age_by": "deleted_at", "after_unit": "weeks", "after": 0, "entities": []any{},
 	}, "storage tables.postgres[0]")
 	errs := entityErrs(c)
@@ -967,7 +967,7 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 
 	c = &Checker{}
 	c.parseStorageArchive("postgres", "data.tables.src", map[string]any{
-		"archive_of": "data.tables.src", "description": "src 归档", "age_by": "created_at", "after_unit": "days", "after": 90,
+		"id": "src_archive", "archive_of": "data.tables.src", "description": "src 归档", "age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if !strings.Contains(entityErrs(c), "table is required") {
 		t.Fatalf("missing archive table not reported: %v", c.errs)
@@ -1136,7 +1136,7 @@ persistence:
 	body = `id: cap.protocols.http.x
 owner_module: x
 writes:
-  - data.queries.x.q
+  - data.queries.x.queries.q
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -1306,7 +1306,7 @@ func scaffoldRenderCases() []scaffoldRenderCase {
 			return contractspec.RenderEvents(s, "smoke", "smoke", "x")
 		}},
 		{"cap.protocols.http", true, func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderHTTP(s, "smoke", "smoke", "x", "cap.services.smoke.get", "/smoke", "get")
+			return contractspec.RenderHTTP(s, "smoke", "smoke", "x", "cap.services.smoke.services.get", "/smoke", "get")
 		}},
 	}
 }
@@ -1551,14 +1551,14 @@ func TestUsedByUsesParsedEntityAndQueryTargets(t *testing.T) {
 	if err := os.WriteFile(p, []byte(`id: data.tables.x
 table:
   entities: [ data.entities.e ]
-  queries: [ data.queries.q.get_x ]
+  queries: [ data.queries.q.queries.get_x ]
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	c := &Checker{
 		root:     root,
 		entities: map[string]*entityInfo{"data.entities.e": {ID: "data.entities.e", Tables: []string{"data.tables.x"}}},
-		queries:  map[string]*queryInfo{"data.queries.q.get_x": {ID: "data.queries.q.get_x", Targets: []string{"data.tables.x"}}},
+		queries:  map[string]*queryInfo{"data.queries.q.queries.get_x": {ID: "data.queries.q.queries.get_x", Targets: []string{"data.tables.x"}}},
 	}
 	c.checkUsedBy(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
 	if len(c.errs) != 0 {
@@ -1581,14 +1581,14 @@ func TestUsedByEntitiesAndQueries(t *testing.T) {
 id: data.tables.x
 table:
   entities: []
-  queries: [ data.queries.q.get_x ]
+  queries: [ data.queries.q.queries.get_x ]
 `)
 	tableIDs := map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"}
 	parsed := func() *Checker {
 		return &Checker{
 			root:     root,
 			entities: map[string]*entityInfo{},
-			queries:  map[string]*queryInfo{"data.queries.q.get_x": {ID: "data.queries.q.get_x", Targets: []string{"data.tables.x"}}},
+			queries:  map[string]*queryInfo{"data.queries.q.queries.get_x": {ID: "data.queries.q.queries.get_x", Targets: []string{"data.tables.x"}}},
 		}
 	}
 
@@ -1615,7 +1615,7 @@ func TestTableEnumTypeRejected(t *testing.T) {
 	c := &Checker{}
 	doc := minimalTableDoc()
 	doc["columns"] = append(doc["columns"].([]any), map[string]any{
-		"name": "bad", "type": "data.enums.x_status",
+		"id": "bad", "type": "data.enums.x.enums.x_status",
 	})
 	schema := minimalTableSchema()
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", schema)
@@ -1629,7 +1629,7 @@ func TestStatusMustNotBeRedeclared(t *testing.T) {
 	doc := minimalTableDoc()
 	doc["columns"] = []any{
 		map[string]any{"id": "status", "type": "integer"},
-		map[string]any{"name": "code", "type": "string"},
+		map[string]any{"id": "code", "type": "string"},
 	}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[no-base-columns]") {
@@ -1686,16 +1686,16 @@ func TestEnumCodeLiterals(t *testing.T) {
 				Rel:     "contracts/data/entities/x.yaml",
 				Primary: "data.tables.x",
 				Fields: []entityFieldInfo{{
-					Name: "Status", Type: "data.enums.x_status", HasType: true,
-					SourceColumnRef: "data.tables.x.col.status",
+					Name: "Status", Type: "data.enums.x.enums.x_status", HasType: true,
+					SourceColumnRef: "data.tables.x.columns.status",
 					ColumnTable:     "data.tables.x", Column: "status",
 				}},
 			},
 		},
-		enumCodes: map[string]map[int]bool{"data.enums.x_status": {0: true, 1: true}},
+		enumCodes: map[string]map[int]bool{"data.enums.x.enums.x_status": {0: true, 1: true}},
 	}
 	c.checkEnumCodeLiterals()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "value 9 is not a code of data.enums.x_status") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "value 9 is not a code of data.enums.x.enums.x_status") {
 		t.Fatalf("invalid enum code not reported: %v", c.errs)
 	}
 
@@ -1775,7 +1775,7 @@ entries:
 		root: root,
 		entities: map[string]*entityInfo{
 			"data.entities.note": {ID: "data.entities.note", Fields: []entityFieldInfo{{
-				Name: "Status", Type: "data.enums.note_status",
+				Name: "Status", Type: "data.enums.notes.enums.note_status",
 			}}},
 		},
 	}
@@ -1783,7 +1783,7 @@ entries:
 	if len(c.errs) != 0 {
 		t.Fatalf("new module enum reported: %v", c.errs)
 	}
-	if !enums["data.enums.note_status"]["active"] {
+	if !enums["data.enums.notes.enums.note_status"]["active"] {
 		t.Fatalf("enum values not collected: %v", enums)
 	}
 	c.errs = nil
@@ -2061,7 +2061,7 @@ func TestEnumUsedByShape(t *testing.T) {
 		t.Fatalf("file-level service ID must not be accepted as used_by: %v", c.errs)
 	}
 	c.errs = nil
-	c.validateValue([]any{"cap.services.verification.verify"}, usedBy, "enums[].used_by")
+	c.validateValue([]any{"cap.services.verification.services.verify"}, usedBy, "enums[].used_by")
 	if len(c.errs) != 0 {
 		t.Fatalf("specific service item rejected as used_by: %v", c.errs)
 	}
@@ -2078,13 +2078,13 @@ types:
   Filter:
     type: _types.structures.object
     properties:
-      status: { type: data.enums.x_status }
+      status: { type: data.enums.x.enums.x_status }
 `
 	if err := os.WriteFile(capPath, []byte(capability), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	c := &Checker{root: root}
-	u := c.enumUsages()["data.enums.x_status"]
+	u := c.enumUsages()["data.enums.x.enums.x_status"]
 	if u == nil || !u.capabilities["cap.methods.x"] {
 		t.Fatalf("capability enum usage not recorded: %#v", u)
 	}
@@ -2104,8 +2104,8 @@ model:
 fields:
   - name: Status
     json_name: status
-    type: "*data.enums.x_status"
-    source: { column: data.tables.x.col.status }
+    type: "*data.enums.x.enums.x_status"
+    source: { column: data.tables.x.columns.status }
     description: "status"
 `
 	if err := os.WriteFile(entityPath, []byte(entity), 0o644); err != nil {
@@ -2114,7 +2114,7 @@ fields:
 	c := &Checker{root: root}
 	c.loadEntities(&Schema{Contract: "data.entities", Targets: contractspec.Targets{Dir: "contracts/data/entities", Glob: "*.yaml"}})
 	usages := c.enumUsages()
-	u := usages["data.enums.x_status"]
+	u := usages["data.enums.x.enums.x_status"]
 	if u == nil || !u.entities["data.entities.x"] {
 		t.Fatalf("pointer enum usage not recorded: %#v", usages)
 	}
@@ -2618,7 +2618,7 @@ func TestPersistenceQueriesExist(t *testing.T) {
 	}}}
 	doc := map[string]any{"persistence": map[string]any{
 		"table":   "data.tables.x",
-		"queries": map[string]any{"get": "data.queries.q.missing"},
+		"queries": map[string]any{"get": "data.queries.q.queries.missing"},
 	}}
 	c.validateDoc(doc, fields, "cap.yaml")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unknown-field]") {
@@ -2628,17 +2628,17 @@ func TestPersistenceQueriesExist(t *testing.T) {
 
 func TestResolvedColumnTypeFollowsReferences(t *testing.T) {
 	c := &Checker{tableColumns: map[string]map[string]columnMeta{
-		"data.tables.a":    {"x": {typ: "data.tables.b.col.y"}, "loop": {typ: "data.tables.a.col.loop"}, "base_id": {typ: "data.tables.base.col.id"}},
+		"data.tables.a":    {"x": {typ: "data.tables.b.columns.y"}, "loop": {typ: "data.tables.a.columns.loop"}, "base_id": {typ: "data.tables.base.columns.id"}},
 		"data.tables.b":    {"y": {typ: "integer"}},
 		"data.tables.base": {"id": {typ: "_types.basics.integer.64"}},
 	}}
-	if got := c.resolvedColumnType("data.tables.a.col.x"); got != "integer" {
+	if got := c.resolvedColumnType("data.tables.a.columns.x"); got != "integer" {
 		t.Fatalf("chained reference = %q, want integer", got)
 	}
-	if got := c.resolvedColumnType("data.tables.a.col.base_id"); got != "integer" {
+	if got := c.resolvedColumnType("data.tables.a.columns.base_id"); got != "integer" {
 		t.Fatalf("base reference = %q, want integer", got)
 	}
-	if got := c.resolvedColumnType("data.tables.a.col.loop"); got != "data.tables.a.col.loop" {
+	if got := c.resolvedColumnType("data.tables.a.columns.loop"); got != "data.tables.a.columns.loop" {
 		t.Fatalf("reference cycle must terminate with the ref, got %q", got)
 	}
 }
@@ -2670,20 +2670,20 @@ func TestMetaEnumValuesMustBeUnique(t *testing.T) {
 func TestResolvedColumnTypeNameKeepsCustomType(t *testing.T) {
 	c := &Checker{
 		tableColumns: map[string]map[string]columnMeta{
-			"data.tables.a": {"x": {typ: "data.tables.b.col.y"}, "loop": {typ: "data.tables.a.col.loop"}},
+			"data.tables.a": {"x": {typ: "data.tables.b.columns.y"}, "loop": {typ: "data.tables.a.columns.loop"}},
 			"data.tables.b": {"y": {typ: "_types.basics.account_number"}},
 		},
 		valueTypes: ValueTypes{CustomTypes: map[string]CustomValueType{
 			"account_number": {Type: "_types.basics.string"},
 		}},
 	}
-	if got := c.resolvedColumnTypeName("data.tables.a.col.x"); got != "_types.basics.account_number" {
+	if got := c.resolvedColumnTypeName("data.tables.a.columns.x"); got != "_types.basics.account_number" {
 		t.Fatalf("chained type name = %q, want custom type", got)
 	}
-	if got := c.resolvedColumnType("data.tables.a.col.x"); got != "string" {
+	if got := c.resolvedColumnType("data.tables.a.columns.x"); got != "string" {
 		t.Fatalf("chained family = %q, want string", got)
 	}
-	if got := c.resolvedColumnTypeName("data.tables.a.col.loop"); got != "data.tables.a.col.loop" {
+	if got := c.resolvedColumnTypeName("data.tables.a.columns.loop"); got != "data.tables.a.columns.loop" {
 		t.Fatalf("cycle must keep the ref, got %q", got)
 	}
 }
@@ -2691,12 +2691,12 @@ func TestResolvedColumnTypeNameKeepsCustomType(t *testing.T) {
 func TestColumnRefChainsMustResolve(t *testing.T) {
 	c := &Checker{tableColumns: map[string]map[string]columnMeta{
 		"data.tables.a": {
-			"ok":        {typ: "data.tables.b.col.y"},
-			"loop":      {typ: "data.tables.a.col.loop"},
-			"missing":   {typ: "data.tables.b.col.nope"},
-			"to_any":    {typ: "data.tables.b.col.any"},
-			"bad_copy":  {typ: "data.tables.b.col.secret"},
-			"good_copy": {typ: "data.tables.b.col.secret", sensitivity: "secret"},
+			"ok":        {typ: "data.tables.b.columns.y"},
+			"loop":      {typ: "data.tables.a.columns.loop"},
+			"missing":   {typ: "data.tables.b.columns.nope"},
+			"to_any":    {typ: "data.tables.b.columns.any"},
+			"bad_copy":  {typ: "data.tables.b.columns.secret"},
+			"good_copy": {typ: "data.tables.b.columns.secret", sensitivity: "secret"},
 		},
 		"data.tables.b": {
 			"y":      {typ: "_types.basics.integer.64"},
@@ -2706,19 +2706,19 @@ func TestColumnRefChainsMustResolve(t *testing.T) {
 	}}
 	c.checkColumnRefChains()
 	errs := strings.Join(c.errs, "\n")
-	if strings.Contains(errs, "data.tables.a.col.ok") || strings.Contains(errs, "data.tables.a.col.good_copy") {
+	if strings.Contains(errs, "data.tables.a.columns.ok") || strings.Contains(errs, "data.tables.a.columns.good_copy") {
 		t.Fatalf("valid chain reported: %v", c.errs)
 	}
-	if !strings.Contains(errs, "[column-type] data.tables.a.col.loop") {
+	if !strings.Contains(errs, "[column-type] data.tables.a.columns.loop") {
 		t.Fatalf("cycle not reported: %v", c.errs)
 	}
-	if !strings.Contains(errs, "data.tables.a.col.bad_copy: column type ref sensitivity") {
+	if !strings.Contains(errs, "data.tables.a.columns.bad_copy: column type ref sensitivity") {
 		t.Fatalf("lower sensitivity not reported: %v", c.errs)
 	}
-	if !strings.Contains(errs, "data.tables.a.col.missing: column type ref target data.tables.b.col.nope not found") {
+	if !strings.Contains(errs, "data.tables.a.columns.missing: column type ref target data.tables.b.columns.nope not found") {
 		t.Fatalf("missing ref target not reported: %v", c.errs)
 	}
-	if !strings.Contains(errs, "data.tables.a.col.to_any: column type ref data.tables.b.col.any resolves to _types.basics.any") {
+	if !strings.Contains(errs, "data.tables.a.columns.to_any: column type ref data.tables.b.columns.any resolves to _types.basics.any") {
 		t.Fatalf("any ref target not reported: %v", c.errs)
 	}
 }
@@ -2741,7 +2741,7 @@ func TestParamFamilyAcceptsFamilyKeysAndAliases(t *testing.T) {
 	}
 
 	c := &Checker{}
-	for _, typ := range []string{"string", "text", "bytes", "data.enums.x_status"} {
+	for _, typ := range []string{"string", "text", "bytes", "data.enums.x.enums.x_status"} {
 		if !c.scalarReturnType(typ) {
 			t.Fatalf("scalarReturnType(%q) rejected", typ)
 		}
@@ -2948,7 +2948,7 @@ func TestDefaultRules(t *testing.T) {
 
 	c = &Checker{
 		tableDocs: map[string]map[string]any{"data.tables.a": {"columns": []any{map[string]any{
-			"name": "ref", "type": "data.tables.b.col.x", "default": 1,
+			"name": "ref", "type": "data.tables.b.columns.x", "default": 1,
 		}}}},
 		tableColumns: map[string]map[string]columnMeta{"data.tables.b": {"x": {typ: "_types.basics.string"}}},
 	}
@@ -3049,7 +3049,7 @@ func TestColumnRefRequiresCol(t *testing.T) {
 	doc := minimalTableDoc()
 	doc["columns"] = append(doc["columns"].([]any),
 		map[string]any{"id": "bad", "type": "data.tables.x"},
-		map[string]any{"id": "good", "type": "data.tables.x.col.id"},
+		map[string]any{"id": "good", "type": "data.tables.x.columns.id"},
 	)
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	errs := strings.Join(c.errs, "\n")
@@ -3132,25 +3132,25 @@ func TestIndexUsedBy(t *testing.T) {
 		return m
 	}
 	c := &Checker{
-		queryIDs:    map[string]string{"data.queries.x.q": "contracts/data/queries/x.yaml"},
-		queryTables: map[string]map[string]bool{"data.queries.x.q": {"data.tables.x": true}},
+		queryIDs:    map[string]string{"data.queries.x.queries.q": "contracts/data/queries/x.yaml"},
+		queryTables: map[string]map[string]bool{"data.queries.x.queries.q": {"data.tables.x": true}},
 	}
-	c.checkTableRules(base([]any{"data.queries.x.q"}), "contracts/data/tables/x.yaml", schema)
+	c.checkTableRules(base([]any{"data.queries.x.queries.q"}), "contracts/data/tables/x.yaml", schema)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid index used_by reported: %v", c.errs)
 	}
 
 	c = &Checker{queryIDs: map[string]string{}, queryTables: map[string]map[string]bool{}}
-	c.checkTableRules(base([]any{"data.queries.missing.q"}), "contracts/data/tables/x.yaml", schema)
+	c.checkTableRules(base([]any{"data.queries.missing.queries.q"}), "contracts/data/tables/x.yaml", schema)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown query") {
 		t.Fatalf("unknown index query not reported: %v", c.errs)
 	}
 
 	c = &Checker{
-		queryIDs:    map[string]string{"data.queries.x.q": "contracts/data/queries/x.yaml"},
-		queryTables: map[string]map[string]bool{"data.queries.x.q": {"data.tables.other": true}},
+		queryIDs:    map[string]string{"data.queries.x.queries.q": "contracts/data/queries/x.yaml"},
+		queryTables: map[string]map[string]bool{"data.queries.x.queries.q": {"data.tables.other": true}},
 	}
-	c.checkTableRules(base([]any{"data.queries.x.q"}), "contracts/data/tables/x.yaml", schema)
+	c.checkTableRules(base([]any{"data.queries.x.queries.q"}), "contracts/data/tables/x.yaml", schema)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "does not reference table") {
 		t.Fatalf("wrong-table index query not reported: %v", c.errs)
 	}
@@ -3172,7 +3172,7 @@ func TestRedundancyValidation(t *testing.T) {
 		"data.tables.b": "contracts/data/tables/b.yaml",
 	}
 	equalGroup := func() []any {
-		return []any{ref("data.tables.a.col.x", true), ref("data.tables.b.col.x", false)}
+		return []any{ref("data.tables.a.columns.x", true), ref("data.tables.b.columns.x", false)}
 	}
 
 	t.Run("valid group", func(t *testing.T) {
@@ -3220,8 +3220,8 @@ func TestRedundancyValidation(t *testing.T) {
 	t.Run("missing column", func(t *testing.T) {
 		c := newChecker(map[string]map[string]any{
 			"data.tables.a": {"columns": []any{col("x", []any{
-				ref("data.tables.a.col.x", true),
-				ref("data.tables.b.col.missing", false),
+				ref("data.tables.a.columns.x", true),
+				ref("data.tables.b.columns.missing", false),
 			})}},
 			"data.tables.b": {"columns": []any{}},
 		}, map[string]map[string]columnMeta{
@@ -3253,7 +3253,7 @@ func TestRedundancyValidation(t *testing.T) {
 	})
 
 	t.Run("source and self", func(t *testing.T) {
-		list := []any{ref("data.tables.b.col.x", false), ref("data.tables.c.col.x", false)}
+		list := []any{ref("data.tables.b.columns.x", false), ref("data.tables.c.columns.x", false)}
 		c := newChecker(map[string]map[string]any{
 			"data.tables.a": {"columns": []any{col("x", list)}},
 			"data.tables.b": {"columns": []any{col("x", list)}},
@@ -3283,8 +3283,8 @@ func TestRedundancyValidation(t *testing.T) {
 	t.Run("duplicate column", func(t *testing.T) {
 		c := newChecker(map[string]map[string]any{
 			"data.tables.a": {"columns": []any{col("x", []any{
-				ref("data.tables.a.col.x", true),
-				ref("data.tables.a.col.x", false),
+				ref("data.tables.a.columns.x", true),
+				ref("data.tables.a.columns.x", false),
 			})}},
 		}, map[string]map[string]columnMeta{
 			"data.tables.a": {"x": {typ: "string"}},
@@ -3298,13 +3298,13 @@ func TestRedundancyValidation(t *testing.T) {
 	t.Run("duplicate list does not cascade", func(t *testing.T) {
 		c := newChecker(map[string]map[string]any{
 			"data.tables.a": {"columns": []any{col("x", []any{
-				ref("data.tables.a.col.x", true),
-				ref("data.tables.b.col.x", false),
-				ref("data.tables.b.col.x", false),
+				ref("data.tables.a.columns.x", true),
+				ref("data.tables.b.columns.x", false),
+				ref("data.tables.b.columns.x", false),
 			})}},
 			"data.tables.b": {"columns": []any{col("x", []any{
-				ref("data.tables.a.col.x", true),
-				ref("data.tables.b.col.x", false),
+				ref("data.tables.a.columns.x", true),
+				ref("data.tables.b.columns.x", false),
 			})}},
 		}, map[string]map[string]columnMeta{
 			"data.tables.a": {"x": {typ: "string"}},
@@ -3337,14 +3337,14 @@ func TestRedundancyValidation(t *testing.T) {
 			"data.tables.b": "contracts/data/tables/b.yaml",
 			"data.tables.c": "contracts/data/tables/c.yaml",
 		})
-		if !strings.Contains(strings.Join(c.errs, "\n"), "data.tables.c.col.x: redundancy must include the declaring column itself") {
+		if !strings.Contains(strings.Join(c.errs, "\n"), "data.tables.c.columns.x: redundancy must include the declaring column itself") {
 			t.Fatalf("self check masked by group key: %v", c.errs)
 		}
 	})
 
 	t.Run("single member is schema-only", func(t *testing.T) {
 		c := newChecker(map[string]map[string]any{
-			"data.tables.a": {"columns": []any{col("x", []any{ref("data.tables.a.col.x", true)})}},
+			"data.tables.a": {"columns": []any{col("x", []any{ref("data.tables.a.columns.x", true)})}},
 		}, map[string]map[string]columnMeta{
 			"data.tables.a": {"x": {typ: "string"}},
 		})
@@ -3358,8 +3358,8 @@ func TestRedundancyValidation(t *testing.T) {
 		c := newChecker(map[string]map[string]any{
 			"data.tables.a": {"columns": []any{col("x", equalGroup())}},
 			"data.tables.b": {"columns": []any{col("x", []any{
-				ref("data.tables.b.col.x", true),
-				ref("data.tables.a.col.x", false),
+				ref("data.tables.b.columns.x", true),
+				ref("data.tables.a.columns.x", false),
 			})}},
 		}, map[string]map[string]columnMeta{
 			"data.tables.a": {"x": {typ: "string"}},
@@ -3375,8 +3375,8 @@ func TestRedundancyValidation(t *testing.T) {
 		c := newChecker(map[string]map[string]any{
 			"data.tables.a": {"columns": []any{col("x", equalGroup())}},
 			"data.tables.b": {"columns": []any{col("x", []any{
-				ref("data.tables.b.col.x", false),
-				ref("data.tables.a.col.x", true),
+				ref("data.tables.b.columns.x", false),
+				ref("data.tables.a.columns.x", true),
 			})}},
 		}, map[string]map[string]columnMeta{
 			"data.tables.a": {"x": {typ: "string"}},
@@ -3391,16 +3391,16 @@ func TestRedundancyValidation(t *testing.T) {
 	t.Run("column in two groups", func(t *testing.T) {
 		c := newChecker(map[string]map[string]any{
 			"data.tables.a": {"columns": []any{col("x", []any{
-				ref("data.tables.a.col.x", true),
-				ref("data.tables.b.col.x", false),
+				ref("data.tables.a.columns.x", true),
+				ref("data.tables.b.columns.x", false),
 			})}},
 			"data.tables.b": {"columns": []any{col("x", []any{
-				ref("data.tables.a.col.x", true),
-				ref("data.tables.b.col.x", false),
+				ref("data.tables.a.columns.x", true),
+				ref("data.tables.b.columns.x", false),
 			})}},
 			"data.tables.c": {"columns": []any{col("x", []any{
-				ref("data.tables.c.col.x", true),
-				ref("data.tables.b.col.x", false),
+				ref("data.tables.c.columns.x", true),
+				ref("data.tables.b.columns.x", false),
 			})}},
 		}, map[string]map[string]columnMeta{
 			"data.tables.a": {"x": {typ: "string"}},
@@ -3420,8 +3420,8 @@ func TestRedundancyValidation(t *testing.T) {
 	t.Run("inherited column cannot join", func(t *testing.T) {
 		c := newChecker(map[string]map[string]any{
 			"data.tables.a": {"columns": []any{col("x", []any{
-				ref("data.tables.a.col.x", true),
-				ref("data.tables.b.col.id", false),
+				ref("data.tables.a.columns.x", true),
+				ref("data.tables.b.columns.id", false),
 			})}},
 			"data.tables.b": {"columns": []any{map[string]any{"id": "x"}}},
 		}, map[string]map[string]columnMeta{
@@ -3442,8 +3442,8 @@ func TestRedundancyValidation(t *testing.T) {
 	t.Run("base column cannot join", func(t *testing.T) {
 		c := newChecker(map[string]map[string]any{
 			"data.tables.a": {"columns": []any{col("x", []any{
-				ref("data.tables.a.col.x", true),
-				ref("data.tables.base.col.id", false),
+				ref("data.tables.a.columns.x", true),
+				ref("data.tables.base.columns.id", false),
 			})}},
 		}, map[string]map[string]columnMeta{
 			"data.tables.a": {"x": {typ: "integer"}},
@@ -3505,11 +3505,11 @@ func TestRedundancySchema(t *testing.T) {
 		value any
 		want  string
 	}{
-		{"single member", []any{map[string]any{"column": "data.tables.a.col.x", "source": true}}, "[schema.range]"},
+		{"single member", []any{map[string]any{"column": "data.tables.a.columns.x", "source": true}}, "[schema.range]"},
 		{"legacy group id", "account_own_type", "[schema.type]"},
 		{"bad column ref", []any{map[string]any{"column": "token.own_type", "source": true}}, "[schema.pattern]"},
-		{"bad source type", []any{map[string]any{"column": "data.tables.a.col.x", "source": "yes"}}, "[schema.type]"},
-		{"missing source", []any{map[string]any{"column": "data.tables.a.col.x"}}, "[schema.required]"},
+		{"bad source type", []any{map[string]any{"column": "data.tables.a.columns.x", "source": "yes"}}, "[schema.type]"},
+		{"missing source", []any{map[string]any{"column": "data.tables.a.columns.x"}}, "[schema.required]"},
 	}
 	for _, tc := range cases {
 		c := &Checker{}
@@ -3523,16 +3523,16 @@ func TestRedundancySchema(t *testing.T) {
 func TestQueryIndexRefs(t *testing.T) {
 	newChecker := func() *Checker {
 		return &Checker{
-			queryOrder: []string{"data.queries.x.q"},
+			queryOrder: []string{"data.queries.x.queries.q"},
 			queries: map[string]*queryInfo{
-				"data.queries.x.q": {ID: "data.queries.x.q", Targets: []string{"data.tables.x"}, IndexRef: []queryIndexRef{
-					{Index: "data.tables.x.pk", Columns: []string{"id"}},
-					{Index: "data.tables.x.idx_x_code", Columns: []string{"code"}},
+				"data.queries.x.queries.q": {ID: "data.queries.x.queries.q", Targets: []string{"data.tables.x"}, IndexRef: []queryIndexRef{
+					{Index: "data.tables.x.indexes.pk", Columns: []string{"id"}},
+					{Index: "data.tables.x.indexes.idx_x_code", Columns: []string{"code"}},
 				}},
 			},
-			queryTables: map[string]map[string]bool{"data.queries.x.q": {"data.tables.x": true}},
+			queryTables: map[string]map[string]bool{"data.queries.x.queries.q": {"data.tables.x": true}},
 			tableIndexes: map[string][]tableIndex{"data.tables.x": {
-				{name: "idx_x_code", columns: []string{"code"}, usedBy: map[string]bool{"data.queries.x.q": true}},
+				{name: "idx_x_code", columns: []string{"code"}, usedBy: map[string]bool{"data.queries.x.queries.q": true}},
 				{name: "idx_x_code_region", columns: []string{"code", "region"}},
 				{name: "idx_x_expr", usedBy: map[string]bool{}},
 			}},
@@ -3546,31 +3546,31 @@ func TestQueryIndexRefs(t *testing.T) {
 	}
 
 	c = newChecker()
-	c.queries["data.queries.x.q"].IndexRef = nil
+	c.queries["data.queries.x.queries.q"].IndexRef = nil
 	c.checkQueryIndexRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[query-index-ref]") {
 		t.Fatalf("missing index_ref must use query-index-ref: %v", c.errs)
 	}
 
 	c = newChecker()
-	c.queries["data.queries.x.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.idx_missing", Columns: []string{"code"}}}
+	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_missing", Columns: []string{"code"}}}
 	c.checkQueryIndexRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared") {
 		t.Fatalf("unknown index ref not reported: %v", c.errs)
 	}
 
 	c = newChecker()
-	c.queries["data.queries.x.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.idx_x_code", Columns: []string{"code"}}}
+	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code", Columns: []string{"code"}}}
 	c.checkQueryIndexRefs()
 	if len(c.errs) != 0 {
 		t.Fatalf("explicit index ref with used_by reported: %v", c.errs)
 	}
 
 	c = newChecker()
-	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.q": true}
-	c.queries["data.queries.x.q"].IndexRef = []queryIndexRef{
-		{Index: "data.tables.x.idx_x_code", Columns: []string{"code"}},
-		{Index: "data.tables.x.idx_x_code_region", Columns: []string{"code"}},
+	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.queries.q": true}
+	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{
+		{Index: "data.tables.x.indexes.idx_x_code", Columns: []string{"code"}},
+		{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"code"}},
 	}
 	c.checkQueryIndexRefs()
 	if len(c.errs) != 0 {
@@ -3578,14 +3578,14 @@ func TestQueryIndexRefs(t *testing.T) {
 	}
 
 	c = newChecker()
-	c.queries["data.queries.x.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.idx_x_code_region", Columns: []string{"region", "code"}}}
+	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"region", "code"}}}
 	c.checkQueryIndexRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "leftmost prefix") {
 		t.Fatalf("wrong column order not reported: %v", c.errs)
 	}
 
 	c = newChecker()
-	c.queries["data.queries.x.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.idx_x_code_region", Columns: []string{"code", "region", "extra"}}}
+	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"code", "region", "extra"}}}
 	c.checkQueryIndexRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "leftmost prefix") {
 		t.Fatalf("columns longer than index not reported: %v", c.errs)
@@ -3593,7 +3593,7 @@ func TestQueryIndexRefs(t *testing.T) {
 
 	c = newChecker()
 	c.tableIndexes["data.tables.x"][0].usedBy = nil
-	c.queries["data.queries.x.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.idx_x_expr", Columns: []string{"code"}}}
+	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_expr", Columns: []string{"code"}}}
 	c.checkQueryIndexRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "has no column list") {
 		t.Fatalf("pure expression index ref not reported: %v", c.errs)
@@ -3607,9 +3607,9 @@ func TestQueryIndexRefs(t *testing.T) {
 	}
 
 	c = newChecker()
-	c.queries["data.queries.x.q"].IndexRef = nil
+	c.queries["data.queries.x.queries.q"].IndexRef = nil
 	c.tableIndexes["data.tables.x"] = []tableIndex{
-		{name: "idx_x_code", columns: []string{"code"}, usedBy: map[string]bool{"data.queries.x.q": true}},
+		{name: "idx_x_code", columns: []string{"code"}, usedBy: map[string]bool{"data.queries.x.queries.q": true}},
 	}
 	c.checkQueryIndexRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "lists the query but index_ref does not") {
@@ -3730,8 +3730,8 @@ func TestBaseColumnsRejectRedundancy(t *testing.T) {
 		"id": "data.tables.base", "summary": "base", "schema_version": 1, "stability": "stable", "do_not": []any{},
 		"columns": []any{
 			map[string]any{"id": "id", "type": "integer", "primary_key": true, "bits": 64, "redundancy": []any{
-				map[string]any{"column": "data.tables.base.col.id", "source": true},
-				map[string]any{"column": "data.tables.a.col.id", "source": false},
+				map[string]any{"column": "data.tables.base.columns.id", "source": true},
+				map[string]any{"column": "data.tables.a.columns.id", "source": false},
 			}},
 			map[string]any{"id": "status", "type": "integer", "default": 0},
 			map[string]any{"id": "created_at", "type": "timestamp"},
@@ -3773,10 +3773,10 @@ func TestCollectTableObjectsGlobalNames(t *testing.T) {
 func TestQueryErrors(t *testing.T) {
 	c := &Checker{errCodeSet: map[string]bool{"X": true}}
 	q := &queryInfo{
-		ID:     "data.queries.x.q",
+		ID:     "data.queries.x.queries.q",
 		File:   "contracts/data/queries/x.yaml",
 		Writes: []string{"data.tables.x"},
-		Errors: []string{"platform.errors.X"},
+		Errors: []string{"platform.errors.common.errors.X"},
 	}
 	c.checkQueryErrors(q)
 	if len(c.errs) != 0 {
@@ -3784,15 +3784,15 @@ func TestQueryErrors(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.Errors = []string{"platform.errors.MISSING"}
+	q.Errors = []string{"platform.errors.common.errors.MISSING"}
 	c.checkQueryErrors(q)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "references unknown error platform.errors.MISSING") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "references unknown error platform.errors.common.errors.MISSING") {
 		t.Fatalf("unknown query error not reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.dataAccessErrSet = map[string]bool{"platform.errors.COMMON_INTERNAL": true}
-	q.Errors = []string{"platform.errors.COMMON_INTERNAL"}
+	c.dataAccessErrSet = map[string]bool{"platform.errors.common.errors.COMMON_INTERNAL": true}
+	q.Errors = []string{"platform.errors.common.errors.COMMON_INTERNAL"}
 	c.checkQueryErrors(q)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "must not repeat data-access baseline error") {
 		t.Fatalf("baseline duplicate not reported: %v", c.errs)
@@ -3901,8 +3901,8 @@ func TestStorageCacheKeyOrderMatters(t *testing.T) {
 	}}
 	entries := map[string]*storageEntry{"data.tables.x": {table: "data.tables.x", engine: "mysql"}}
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{"prefix": "x", "cache_of": "data.tables.x", "key": []any{"a", "b"}, "retention": true, "unit": "days", "cache_ttl": 30},
-		map[string]any{"prefix": "x:b", "cache_of": "data.tables.x", "key": []any{"b", "a"}, "retention": true, "unit": "days", "cache_ttl": 30},
+		map[string]any{"id": "ab", "prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.a", "data.tables.x.columns.b"}, "retention": true, "unit": "days", "cache_ttl": 30},
+		map[string]any{"id": "ba", "prefix": "x:b", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.b", "data.tables.x.columns.a"}, "retention": true, "unit": "days", "cache_ttl": 30},
 	}}}, entries, "w")
 	if len(c.errs) != 0 {
 		t.Fatalf("key order reported as duplicate: %v", c.errs)

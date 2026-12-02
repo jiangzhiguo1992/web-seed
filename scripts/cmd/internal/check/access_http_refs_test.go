@@ -7,15 +7,15 @@ import (
 
 func TestAccessTargetRule(t *testing.T) {
 	c := &Checker{
-		accessBindings: map[string]accessPolicy{"cap.services.x.get": {}},
+		accessBindings: map[string]accessPolicy{"cap.services.x.services.get": {}},
 		httpOps:        map[string]httpOpInfo{},
 	}
 	c.checkAccessTargets()
 	mustContainRule(t, c.errs, "access-target")
 
 	c = &Checker{
-		accessBindings: map[string]accessPolicy{"cap.services.x.get": {}},
-		httpOps:        map[string]httpOpInfo{"getX": {Service: "cap.services.x.get"}},
+		accessBindings: map[string]accessPolicy{"cap.services.x.services.get": {}},
+		httpOps:        map[string]httpOpInfo{"getX": {Service: "cap.services.x.services.get"}},
 	}
 	c.checkAccessTargets()
 	if len(c.errs) != 0 {

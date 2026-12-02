@@ -29,193 +29,193 @@ kinds:
   - id: browse
     summary: "查看账号列表"
     input:
-      - { name: status, type: data.enums.account_status, required: false, description: "状态筛选" }
-      - { name: offset, type: _types.basics.integer.32, required: false, description: "分页偏移" }
-      - { name: limit, type: _types.basics.integer.32, required: false, description: "分页大小" }
+      - { id: status, type: data.enums.account.enums.account_status, required: false, description: "状态筛选" }
+      - { id: offset, type: _types.basics.integer.32, required: false, description: "分页偏移" }
+      - { id: limit, type: _types.basics.integer.32, required: false, description: "分页大小" }
     output:
-      - { name: page, type: cap.services.account.schemas.AccountPage, description: "账号分页结果" }
+      - { id: page, type: cap.services.account.schemas.AccountPage, description: "账号分页结果" }
     steps:
-      - { id: list, summary: "读取账号分页", layer: backend, protocols: [ cap.protocols.http.account.list ] }
+      - { id: list, summary: "读取账号分页", layer: backend, protocols: [ "cap.protocols.http.account.paths./admin.get" ] }
 
   - id: create
     summary: "创建账号"
     input:
-      - { name: number, type: _types.basics.account_number, required: true, description: "账号编号" }
-      - { name: nickname, type: _types.basics.account_nickname, required: true, description: "账号昵称" }
-      - { name: user_id, type: _types.basics.id, required: false, description: "关联用户 ID" }
+      - { id: number, type: _types.basics.account_number, required: true, description: "账号编号" }
+      - { id: nickname, type: _types.basics.account_nickname, required: true, description: "账号昵称" }
+      - { id: user_id, type: _types.basics.id, required: false, description: "关联用户 ID" }
     output:
-      - { name: account, type: data.entities.account, description: "创建后的账号" }
+      - { id: account, type: data.entities.account, description: "创建后的账号" }
     steps:
       - id: validate
         summary: "校验编号、昵称与编号唯一性"
         layer: backend
         rules:
-          - feature.flows.rules.account.number_format
-          - feature.flows.rules.account.nickname_length
-          - feature.flows.rules.account.number_unique
-      - { id: create, summary: "写入账号", layer: backend, protocols: [ cap.protocols.http.account.create ] }
+          - feature.flows.account.rules.number_format
+          - feature.flows.account.rules.nickname_length
+          - feature.flows.account.rules.number_unique
+      - { id: create, summary: "写入账号", layer: backend, protocols: [ "cap.protocols.http.account.paths./admin.post" ] }
 
   - id: view
     summary: "查看账号详情"
     input:
-      - { name: id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { id: id, type: _types.basics.id, required: true, description: "账号 ID" }
     output:
-      - { name: account, type: data.entities.account, description: "账号详情" }
+      - { id: account, type: data.entities.account, description: "账号详情" }
     steps:
-      - { id: read, summary: "读取账号", layer: backend, protocols: [ cap.protocols.http.account.get ] }
-      - { id: authorize, summary: "校验可见性", layer: backend, rules: [ feature.flows.rules.account.self_only ] }
+      - { id: read, summary: "读取账号", layer: backend, protocols: [ "cap.protocols.http.account.paths./admin/{id}.get" ] }
+      - { id: authorize, summary: "校验可见性", layer: backend, rules: [ feature.flows.account.rules.self_only ] }
 
   - id: update
     summary: "更新账号资料"
     input:
-      - { name: id, type: _types.basics.id, required: true, description: "账号 ID" }
-      - { name: nickname, type: _types.basics.account_nickname, required: true, description: "新昵称" }
+      - { id: id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { id: nickname, type: _types.basics.account_nickname, required: true, description: "新昵称" }
     output:
-      - { name: account, type: data.entities.account, description: "更新后的账号" }
+      - { id: account, type: data.entities.account, description: "更新后的账号" }
     steps:
       - id: authorize
         summary: "校验归属与删除状态"
         layer: backend
         rules:
-          - feature.flows.rules.account.self_only
-          - feature.flows.rules.account.deleted_cannot_modify
-      - { id: validate, summary: "校验昵称长度", layer: backend, rules: [ feature.flows.rules.account.nickname_length ] }
-      - { id: update, summary: "写入账号资料", layer: backend, protocols: [ cap.protocols.http.account.update ] }
+          - feature.flows.account.rules.self_only
+          - feature.flows.account.rules.deleted_cannot_modify
+      - { id: validate, summary: "校验昵称长度", layer: backend, rules: [ feature.flows.account.rules.nickname_length ] }
+      - { id: update, summary: "写入账号资料", layer: backend, protocols: [ "cap.protocols.http.account.paths./admin/{id}.patch" ] }
 
   - id: activate
     summary: "激活或解封账号"
     input:
-      - { name: id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { id: id, type: _types.basics.id, required: true, description: "账号 ID" }
     output:
-      - { name: account, type: data.entities.account, description: "激活后的账号" }
+      - { id: account, type: data.entities.account, description: "激活后的账号" }
     steps:
       - id: guard
         summary: "校验状态机前置状态"
         layer: backend
-        rules: [ feature.flows.rules.account.activate_requires_pending_or_suspended ]
-      - { id: activate, summary: "执行状态转换", layer: backend, protocols: [ cap.protocols.http.account.activate ] }
+        rules: [ feature.flows.account.rules.activate_requires_pending_or_suspended ]
+      - { id: activate, summary: "执行状态转换", layer: backend, protocols: [ "cap.protocols.http.account.paths./admin/{id}/activate.post" ] }
 
   - id: suspend
     summary: "封禁账号"
     input:
-      - { name: id, type: _types.basics.id, required: true, description: "账号 ID" }
-      - { name: reason, type: _types.basics.account_suspend_reason, required: true, description: "封禁原因" }
+      - { id: id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { id: reason, type: _types.basics.account_suspend_reason, required: true, description: "封禁原因" }
     output:
-      - { name: account, type: data.entities.account, description: "封禁后的账号" }
+      - { id: account, type: data.entities.account, description: "封禁后的账号" }
     steps:
       - id: guard
         summary: "校验状态机前置状态"
         layer: backend
-        rules: [ feature.flows.rules.account.suspend_requires_active ]
-      - { id: suspend, summary: "执行状态转换", layer: backend, protocols: [ cap.protocols.http.account.suspend ] }
+        rules: [ feature.flows.account.rules.suspend_requires_active ]
+      - { id: suspend, summary: "执行状态转换", layer: backend, protocols: [ "cap.protocols.http.account.paths./admin/{id}/suspend.post" ] }
 
   - id: delete
     summary: "软删账号"
     input:
-      - { name: id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { id: id, type: _types.basics.id, required: true, description: "账号 ID" }
     output:
-      - { name: err, type: error, description: "删除失败时返回错误" }
+      - { id: err, type: error, description: "删除失败时返回错误" }
     steps:
       - id: delete
         summary: "软删账号、吊销认证并校验状态一致性"
         layer: backend
-        protocols: [ cap.protocols.http.account.delete ]
+        protocols: [ "cap.protocols.http.account.paths./admin/{id}.delete" ]
         rules:
-          - feature.flows.rules.account.deleted_cannot_modify
-          - feature.flows.rules.account.delete_revokes_auth
-          - feature.flows.rules.account.deleted_status_consistent
+          - feature.flows.account.rules.deleted_cannot_modify
+          - feature.flows.account.rules.delete_revokes_auth
+          - feature.flows.account.rules.deleted_status_consistent
 
 rules:
   - id: number_format
     kind: constraint
     layers: [ frontend, backend ]
     summary: "账号编号只允许字母、数字、下划线和短横线，长度 4–64"
-    errors: [ platform.errors.ACCOUNT_NUMBER_INVALID ]
+    errors: [ platform.errors.account.errors.ACCOUNT_NUMBER_INVALID ]
     entity: data.entities.account
     field: number
     op: pattern
     value: "^[A-Za-z0-9_-]{4,64}$"
-    implemented_by: [ cap.services.account.create ]
+    implemented_by: [ cap.services.account.services.create ]
   - id: number_unique
     kind: policy
     layers: [ backend ]
     summary: "未删除账号内编号唯一"
-    errors: [ platform.errors.ACCOUNT_NUMBER_TAKEN ]
+    errors: [ platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN ]
     decision:
       - when: "request.number in existing_active_numbers"
         effect: deny
-        error: "platform.errors.ACCOUNT_NUMBER_TAKEN"
-    implemented_by: [ cap.services.account.create ]
+        error: "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN"
+    implemented_by: [ cap.services.account.services.create ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: nickname_length
     kind: invariant
     layers: [ frontend, backend ]
     summary: "昵称长度 1–100"
-    errors: [ platform.errors.ACCOUNT_NICKNAME_INVALID ]
+    errors: [ platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID ]
     assert: "len(nickname) >= 1 && len(nickname) <= 100"
-    implemented_by: [ cap.services.account.create, cap.services.account.update ]
+    implemented_by: [ cap.services.account.services.create, cap.services.account.services.update ]
     verified_by: [ scripts/cmd/internal/check/invariants_test.go ]
   - id: self_only
     kind: policy
     layers: [ backend ]
     summary: "非管理员只能查看和修改自己的账号"
-    errors: [ platform.errors.COMMON_FORBIDDEN ]
+    errors: [ platform.errors.common.errors.COMMON_FORBIDDEN ]
     decision:
       - when: "!current_user.is_admin && current_user.id != target_account.user_id"
         effect: deny
-        error: "platform.errors.COMMON_FORBIDDEN"
-    implemented_by: [ cap.services.account.get, cap.services.account.update ]
+        error: "platform.errors.common.errors.COMMON_FORBIDDEN"
+    implemented_by: [ cap.services.account.services.get, cap.services.account.services.update ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: deleted_cannot_modify
     kind: policy
     layers: [ backend ]
     summary: "已软删账号不可修改、不可再次删除"
-    errors: [ platform.errors.ACCOUNT_ALREADY_DELETED ]
+    errors: [ platform.errors.account.errors.ACCOUNT_ALREADY_DELETED ]
     decision:
       - when: "target_account.deleted_at != nil"
         effect: deny
-        error: "platform.errors.ACCOUNT_ALREADY_DELETED"
-    implemented_by: [ cap.services.account.delete, cap.services.account.update ]
+        error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
+    implemented_by: [ cap.services.account.services.delete, cap.services.account.services.update ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: delete_revokes_auth
     kind: policy
     layers: [ backend ]
     summary: "软删账号必须同时软删认证绑定并作废未消费验证体；已签发 JWT 由账号状态校验失效"
-    errors: [ platform.errors.COMMON_INTERNAL ]
+    errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
     decision:
       - when: "true"
         effect: call
-        target: cap.services.auth.revoke_all_for_account
+        target: cap.services.auth.services.revoke_all_for_account
         on_failure: "rollback"
-    implemented_by: [ cap.services.account.delete ]
+    implemented_by: [ cap.services.account.services.delete ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: deleted_status_consistent
     kind: invariant
     layers: [ backend ]
     summary: "status=deleted 当且仅当 deleted_at 非空"
-    errors: [ platform.errors.ACCOUNT_ILLEGAL_TRANSITION ]
+    errors: [ platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION ]
     assert: "(status == \"deleted\") == (deleted_at != nil)"
-    implemented_by: [ cap.services.account.delete ]
+    implemented_by: [ cap.services.account.services.delete ]
     verified_by: [ scripts/cmd/internal/check/invariants_test.go ]
   - id: activate_requires_pending_or_suspended
     kind: policy
     layers: [ backend ]
     summary: "只有 pending 或 suspended 账号可以激活"
-    errors: [ platform.errors.ACCOUNT_ILLEGAL_TRANSITION ]
+    errors: [ platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION ]
     decision:
       - when: "target_account.status != \"pending\" && target_account.status != \"suspended\""
         effect: deny
-        error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION"
-    implemented_by: [ cap.services.account.activate ]
+        error: "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+    implemented_by: [ cap.services.account.services.activate ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]
   - id: suspend_requires_active
     kind: policy
     layers: [ backend ]
     summary: "只有 active 账号可以封禁"
-    errors: [ platform.errors.ACCOUNT_ILLEGAL_TRANSITION ]
+    errors: [ platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION ]
     decision:
       - when: "target_account.status != \"active\""
         effect: deny
-        error: "platform.errors.ACCOUNT_ILLEGAL_TRANSITION"
-    implemented_by: [ cap.services.account.suspend ]
+        error: "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+    implemented_by: [ cap.services.account.services.suspend ]
     verified_by: [ scripts/cmd/internal/check/rules_policy_test.go ]

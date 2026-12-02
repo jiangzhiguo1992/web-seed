@@ -13,10 +13,10 @@ func TestBuildIncludesOperationsAndErrorCodes(t *testing.T) {
 	}
 	text := string(body)
 	for _, want := range []string{
-		`"cap.protocols.http.account.delete"`,
+		`"cap.protocols.http.account.paths./admin/{id}.delete"`,
 		`path: "/v1/account/admin/{id}"`,
 		`bodyKey: "input"`,
-		`2007: "platform.errors.ACCOUNT_ALREADY_DELETED"`,
+		`2007: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"`,
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("manifest is missing %q", want)

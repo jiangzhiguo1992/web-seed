@@ -39,7 +39,7 @@ func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) 
 
 // checkErrorI18n 校验 i18n 由错误码派生：errors.<code 小写，首个 _ 换成 .>。
 func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any) {
-	code, _ := m["code"].(string)
+	code, _ := m["id"].(string)
 	i18n, _ := m["i18n"].(string)
 	if code == "" || i18n == "" {
 		return
@@ -266,7 +266,7 @@ func (c *Checker) checkErrorFiles() {
 		}
 		for i, raw := range errs {
 			m, _ := asMap(raw)
-			code, _ := m["code"].(string)
+			code, _ := m["id"].(string)
 			if code == "" {
 				continue
 			}
@@ -339,7 +339,8 @@ func (c *Checker) checkErrorFiles() {
 		}
 	}
 	for code := range baseline {
-		if seen[strings.TrimPrefix(code, "platform.errors.")] == "" {
+		name := errorCodeName(code)
+		if seen[name] == "" {
 			c.rulef("schema.ref", "contracts/platform/errors/data_access.yaml: unknown common error %s", code)
 		}
 	}

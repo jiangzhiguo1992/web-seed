@@ -87,7 +87,7 @@ fields:
     description: "密码策略"
     fields:
       - { name: algorithm, type: _types.basics.string, required: true, enum: [ argon2id ], description: "密码哈希算法" }
-      - { name: hash_field, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.col\.[a-z][a-z0-9_]*$', description: "密码哈希列" }
+      - { name: hash_field, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "密码哈希列" }
       - { name: min_length, type: _types.basics.integer.32, required: true, min: 1, description: "最小长度" }
       - { name: require_mixed_case, type: _types.basics.boolean, required: true, description: "是否要求大小写混合" }
       - { name: max_attempts, type: _types.basics.integer.32, required: true, min: 1, description: "最大失败次数" }
@@ -125,7 +125,7 @@ fields:
     required: true
     description: "MFA 策略"
     fields:
-      - { name: required_for_roles, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "强制 MFA 的角色码" }
+      - { name: required_for_roles, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.security\.roles\.roles\.[a-z][a-z0-9_]*$', description: "强制 MFA 的角色 ID" }
       - { name: methods, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, enum: [ totp ], description: "MFA 方法" }
       - { name: recovery_codes, type: _types.basics.integer.32, required: true, min: 0, description: "恢复码数量" }
 
@@ -142,6 +142,6 @@ rules:
   - { id: auth-policy-jwt, text: "token.access/refresh 必须是 jwt，issuer 非空，claims_required 必须精确包含 iss/sub/aud/exp/iat/jti，pii_in_token 必须为 false，revocation.strategy=refresh_token 时 persistence/table 必须存在且一致", implemented_by: [ auth-policy-jwt ] }
   - { id: auth-policy-audience, text: "token.access/refresh.audience 必须来自 platform.http_conventions.audiences 与 project.yaml api app audience", implemented_by: [ auth-policy-audience ] }
   - { id: auth-policy-storage, text: "token.persistence、token.refresh.table、verification.table 与 password.hash_field 指向的表/列必须存在；password.hash_field 必须 sensitivity: secret；verification.code.secret_env 必须在 platform/config/env.json 登记且 secret: true", implemented_by: [ auth-policy-storage ] }
-  - { id: auth-policy-mfa, text: "mfa.required_for_roles 中的角色码必须存在于 platform.security.roles；角色契约不得再声明 mfa_required", implemented_by: [ auth-policy-mfa ] }
+  - { id: auth-policy-mfa, text: "mfa.required_for_roles 中的角色 ID 必须存在于 platform.security.roles；角色契约不得再声明 mfa_required", implemented_by: [ auth-policy-mfa ] }
   - { id: auth-policy-password, text: "页面 password 字段的 minLength 不得低于 auth_policy.password.min_length", implemented_by: [ auth-policy-password ] }
   - { id: auth-policy-hardening, text: "token.access.ttl 必须短于 token.refresh.ttl；access/refresh.algorithm 必须一致；token.storage 与 refresh.storage 必须一致；refresh.rotation=false 时 reuse_detection 不得为 true；password.lockout 与 verification.ttl 必须是正时长；mfa.recovery_codes 必须大于 0；authorization.deny_by_default 必须为 true", implemented_by: [ auth-policy-hardening ] }

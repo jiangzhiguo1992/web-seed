@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
@@ -58,7 +59,7 @@ func (c *Checker) checkReferences(tableIDs map[string]string) {
 			if target == "" || onDelete == "" {
 				continue
 			}
-			source := id + ".col." + name
+			source := contractid.TableColumnID(id, name)
 			decls = append(decls, referenceDecl{source: source, target: target, onDelete: onDelete, where: where})
 			if targetTable, _, ok := splitColumnRef(target); ok {
 				if inbound[targetTable] == nil {
@@ -178,7 +179,7 @@ func (c *Checker) columnStableUnique(table, col string) bool {
 func (c *Checker) columnBits(table, col string) (int, bool) {
 	seen := map[string]bool{}
 	for {
-		key := table + ".col." + col
+		key := table + ".columns." + col
 		if seen[key] {
 			return 0, false
 		}

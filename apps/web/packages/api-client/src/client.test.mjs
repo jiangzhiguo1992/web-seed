@@ -19,8 +19,8 @@ test('builds path, query and wrapped body from contract operation', async () => 
     },
   })
 
-  await client.call('cap.protocols.http.account.list', { status: 'active', offset: 0, limit: 20 })
-  await client.call('cap.protocols.http.account.update', { id: 7, nickname: 'Alice' })
+  await client.call('cap.protocols.http.account.paths./admin.get', { status: 'active', offset: 0, limit: 20 })
+  await client.call('cap.protocols.http.account.paths./admin/{id}.patch', { id: 7, nickname: 'Alice' })
 
   assert.equal(calls[0].url, '/v1/account/admin?status=active&offset=0&limit=20')
   assert.equal(calls[1].url, '/v1/account/admin/7')
@@ -34,10 +34,10 @@ test('maps numeric biz code to the contract error symbol', async () => {
   })
 
   await assert.rejects(
-    () => client.call('cap.protocols.http.account.delete', { id: 7 }),
+    () => client.call('cap.protocols.http.account.paths./admin/{id}.delete', { id: 7 }),
     (error) => {
       assert.ok(error instanceof ApiError)
-      assert.equal(error.code, 'platform.errors.ACCOUNT_ALREADY_DELETED')
+      assert.equal(error.code, 'platform.errors.account.errors.ACCOUNT_ALREADY_DELETED')
       assert.equal(error.status, 409)
       return true
     },
@@ -53,6 +53,6 @@ test('rejects missing path parameters before fetching', async () => {
     },
   })
 
-  await assert.rejects(() => client.call('cap.protocols.http.account.delete', {}), ApiError)
+  await assert.rejects(() => client.call('cap.protocols.http.account.paths./admin/{id}.delete', {}), ApiError)
   assert.equal(fetched, false)
 })

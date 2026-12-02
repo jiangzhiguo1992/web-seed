@@ -50,7 +50,7 @@ paths:
 - operation 的非 2xx response 只写业务 errors：
   ```yaml
   409:
-    errors: [platform.errors.ACCOUNT_NUMBER_TAKEN]
+    errors: [platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN]
   ```
 - `COMMON_*` 不在 operation 重复；基线状态由生成器注入。
 - 业务错误可以补在基线状态上（如受保护端点的 403 补 `ACCOUNT_SUSPENDED`），但不得写空的错误 response。
@@ -223,7 +223,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 - access 新增 `_meta/platform.security.access.yaml` 与 `access-coverage`：每个被 HTTP 暴露的 service 必须有 permissions/audit/rate_limit binding；补齐 token.refresh、token.verify、auth.bind_* 五个绑定。
 - `feature.routes`、`platform.environments`、`platform.security.access` 纳入 `checkPlatformContracts`；roles 增加继承环/深度/未知权限/默认角色校验。
 - `platform.http_conventions.status_codes` 由 `http-status` 脚本化；`*Page` schema 由 `service-page-schema` 强制 items/offset/limit/has_more。
-- 密码强度规则 `feature.flows.rules.auth.password_strength` 接入 bind_password create/update step，`AUTH_WEAK_PASSWORD` 进入 HTTP 422。
+- 密码强度规则 `feature.flows.auth.rules.password_strength` 接入 bind_password create/update step，`AUTH_WEAK_PASSWORD` 进入 HTTP 422。
 - `index.yaml` 的 enforcement 与 README 真相表对齐：无 checker/generator 的 platform 契约降为 `review-only`，不再宣称 tested/generated。
 
 ### 本轮边界

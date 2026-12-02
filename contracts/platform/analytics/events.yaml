@@ -22,130 +22,130 @@ common_properties:
 
 events:
   # ---------- 页面 ----------
-  - name: page.account_list_viewed
+  - id: page.account_list_viewed
     description: "账号列表页曝光"
     trigger: mount
     page: feature.pages.account_list
     properties:
       - { name: item_count, type: _types.basics.integer.32, pii: false }
-      - { name: filter_status, type: data.enums.account_status, pii: false }
+      - { name: filter_status, type: data.enums.account.enums.account_status, pii: false }
 
-  - name: page.login_viewed
+  - id: page.login_viewed
     description: "登录页曝光"
     trigger: mount
     page: feature.pages.login
     properties: [ ]
 
-  - name: page.current_account_viewed
+  - id: page.current_account_viewed
     description: "当前账号页曝光"
     trigger: mount
     page: feature.pages.current_account
     properties: [ ]
 
-  - name: page.account_security_viewed
+  - id: page.account_security_viewed
     description: "账号认证安全页曝光"
     trigger: mount
     page: feature.pages.account_security
     properties: [ ]
 
   # ---------- 动作 ----------
-  - name: account.create_clicked
+  - id: account.create_clicked
     description: "点击新建账号"
     trigger: click
     properties: [ ]
 
-  - name: account.created
+  - id: account.created
     description: "账号创建成功"
     trigger: api_success
-    ref: cap.protocols.http.account.create
+    ref: cap.protocols.http.account.paths./admin.post
     properties:
       - { name: account_id, type: _types.basics.string, pii: false }
       - { name: has_payload, type: _types.basics.boolean, pii: false }
       - { name: duration_ms, type: _types.basics.integer.32, pii: false }
 
-  - name: account.activated
+  - id: account.activated
     description: "账号激活成功"
     trigger: api_success
-    ref: cap.protocols.http.account.activate
+    ref: cap.protocols.http.account.paths./admin/{id}/activate.post
     properties:
       - { name: account_id, type: _types.basics.string, pii: false }
 
-  - name: account.suspended
+  - id: account.suspended
     description: "账号封禁成功"
     trigger: api_success
-    ref: cap.protocols.http.account.suspend
+    ref: cap.protocols.http.account.paths./admin/{id}/suspend.post
     properties:
       - { name: account_id, type: _types.basics.string, pii: false }
 
-  - name: account.deleted
+  - id: account.deleted
     description: "账号删除成功"
     trigger: api_success
-    ref: cap.protocols.http.account.delete
+    ref: cap.protocols.http.account.paths./admin/{id}.delete
     properties:
       - { name: account_id, type: _types.basics.string, pii: false }
 
   # ---------- 认证 ----------
-  - name: auth.login_succeeded
+  - id: auth.login_succeeded
     description: "登录成功"
     trigger: api_success
-    ref: cap.protocols.http.auth.login
+    ref: cap.protocols.http.auth.paths./login.post
     properties:
       - { name: account_id, type: _types.basics.string, pii: false }
 
-  - name: auth.login_failed
+  - id: auth.login_failed
     description: "登录失败"
     trigger: api_error
-    ref: cap.protocols.http.auth.login
+    ref: cap.protocols.http.auth.paths./login.post
     properties:
       - { name: error_code, type: _types.basics.string, pii: false }
 
-  - name: auth.token_refreshed
+  - id: auth.token_refreshed
     description: "刷新令牌成功"
     trigger: api_success
-    ref: cap.protocols.http.auth.refresh
+    ref: cap.protocols.http.auth.paths./refresh.post
     properties: [ ]
 
-  - name: auth.logged_out
+  - id: auth.logged_out
     description: "退出登录"
     trigger: api_success
-    ref: cap.protocols.http.auth.logout
+    ref: cap.protocols.http.auth.paths./logout.post
     properties: [ ]
 
-  - name: auth.verification_sent
+  - id: auth.verification_sent
     description: "验证码已发送"
     trigger: api_success
-    ref: cap.protocols.http.auth.verification_send
+    ref: cap.protocols.http.auth.paths./verification/send.post
     properties: [ ]
 
-  - name: auth.verification_verified
+  - id: auth.verification_verified
     description: "验证码校验成功"
     trigger: api_success
-    ref: cap.protocols.http.auth.verification_verify
+    ref: cap.protocols.http.auth.paths./verification/verify.post
     properties: [ ]
 
-  - name: auth.password_bound
+  - id: auth.password_bound
     description: "密码绑定变更成功"
     trigger: api_success
-    ref: cap.protocols.http.auth.bind_password
+    ref: cap.protocols.http.auth.paths./bind/password.post
     properties:
       - { name: account_id, type: _types.basics.string, pii: false }
 
-  - name: auth.phone_bound
+  - id: auth.phone_bound
     description: "手机号绑定变更成功"
     trigger: api_success
-    ref: cap.protocols.http.auth.bind_phone
+    ref: cap.protocols.http.auth.paths./bind/phone.post
     properties:
       - { name: account_id, type: _types.basics.string, pii: false }
 
-  - name: auth.email_bound
+  - id: auth.email_bound
     description: "邮箱绑定变更成功"
     trigger: api_success
-    ref: cap.protocols.http.auth.bind_email
+    ref: cap.protocols.http.auth.paths./bind/email.post
     properties:
       - { name: account_id, type: _types.basics.string, pii: false }
 
   # ---------- 失败 ----------
-  - name: request.failed
+  - id: request.failed
     description: "请求失败"
     trigger: api_error
     properties:

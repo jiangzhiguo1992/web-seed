@@ -195,9 +195,9 @@ func buildProtocols(root string) ([]byte, []coverageEntry, error) {
 		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["scenarios"]) {
 			scenario := asMap(raw)
-			name, _ := scenario["name"].(string)
+			name, _ := scenario["id"].(string)
 			pending, _ := scenario["pending"].(bool)
-			entry := protocolScenarioEntry{ID: fileID + "." + name, Pending: pending, Actor: asMap(scenario["actor"]), Given: asMap(scenario["given"])}
+			entry := protocolScenarioEntry{ID: fileID + ".scenarios." + name, Pending: pending, Actor: asMap(scenario["actor"]), Given: asMap(scenario["given"])}
 			for _, rawStep := range asList(scenario["steps"]) {
 				step := asMap(rawStep)
 				opID, _ := step["operation"].(string)
@@ -253,10 +253,10 @@ func buildPages(root string) ([]byte, []pageCoverageEntry, error) {
 		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["scenarios"]) {
 			scenario := asMap(raw)
-			name, _ := scenario["name"].(string)
+			name, _ := scenario["id"].(string)
 			flow, _ := scenario["flow"].(string)
 			pending, _ := scenario["pending"].(bool)
-			entry := pageScenarioEntry{ID: fileID + "." + name, Pending: pending, Flow: flow, Actor: asMap(scenario["actor"]), Given: asMap(scenario["given"])}
+			entry := pageScenarioEntry{ID: fileID + ".scenarios." + name, Pending: pending, Flow: flow, Actor: asMap(scenario["actor"]), Given: asMap(scenario["given"])}
 			pages := map[string]bool{}
 			for _, rawStep := range asList(scenario["steps"]) {
 				step := asMap(rawStep)
@@ -508,7 +508,7 @@ func buildTables(root string) ([]byte, []tableCoverageEntry, error) {
 			sc := asMap(raw)
 			name, _ := sc["id"].(string)
 			c := tableCaseEntry{
-				ID:        fileID + "." + name,
+				ID:        fileID + ".scenarios." + name,
 				Query:     stringValue(sc["query"]),
 				Dimension: stringValue(sc["dimension"]),
 				Given:     asMap(sc["given"]),
@@ -547,11 +547,11 @@ func buildTableCoverage(root string, byQuery map[string][]tableCaseEntry) []tabl
 		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["queries"]) {
 			item := asMap(raw)
-			name, _ := item["name"].(string)
+			name, _ := item["id"].(string)
 			if fileID == "" || name == "" {
 				continue
 			}
-			qid := fileID + "." + snakeCase(name)
+			qid := fileID + ".queries." + name
 			queries[qid] = queryMeta{id: qid, errors: stringValues(item["errors"])}
 		}
 	}

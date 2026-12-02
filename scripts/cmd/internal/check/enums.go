@@ -58,7 +58,7 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 				continue
 			}
 			name, _ := m["id"].(string)
-			id := enumIDPrefix + name
+			id := contractid.EnumID(fileID, name)
 			if prev, ok := names[name]; ok {
 				c.rulef("schema.unique-names", "%s: enums[%d]: duplicate name %s (also %s)", rel, i, name, prev)
 			}
@@ -261,7 +261,7 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 				if name == "" {
 					continue
 				}
-				owner := d.id + "." + name
+				owner := contractid.ServiceID(d.id, name)
 				c.collectServiceEnumRefs(service, serviceSchemas, func(enumID string) {
 					add(enumID, owner)
 				})

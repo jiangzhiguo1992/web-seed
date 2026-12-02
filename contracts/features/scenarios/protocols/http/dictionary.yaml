@@ -13,13 +13,13 @@ scenarios:
 
 
   - id: list_success_200
-    summary: "cap.protocols.http.dictionary.list 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -29,8 +29,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.dictionary.list
-        tables: [ scenario.tables.dictionary.list_root_dictionaries ]
+        operation: cap.protocols.http.dictionary.paths./admin.get
+        tables: [ scenario.tables.dictionary.scenarios.list_root_dictionaries ]
         when:
           query:
             offset: 0
@@ -45,13 +45,13 @@ scenarios:
             unchanged: strict
 
   - id: create_success_201
-    summary: "cap.protocols.http.dictionary.create 201 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin.post 201 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -60,8 +60,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.dictionary.create
-        tables: [ scenario.tables.dictionary.create_dictionary, scenario.tables.dictionary.exists_dictionary_code, scenario.tables.dictionary.get_dictionary_by_id ]
+        operation: cap.protocols.http.dictionary.paths./admin.post
+        tables: [ scenario.tables.dictionary.scenarios.create_dictionary, scenario.tables.dictionary.scenarios.exists_dictionary_code, scenario.tables.dictionary.scenarios.get_dictionary_by_id ]
         when:
           body:
             parent_id: null
@@ -83,13 +83,13 @@ scenarios:
             unchanged: strict
 
   - id: create_dictionary_code_taken
-    summary: "cap.protocols.http.dictionary.create 反向 platform.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin.post 反向 platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -99,8 +99,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.create
-        tables: [ scenario.tables.dictionary.create_dictionary, scenario.tables.dictionary.exists_dictionary_code, scenario.tables.dictionary.get_dictionary_by_id ]
+        operation: cap.protocols.http.dictionary.paths./admin.post
+        tables: [ scenario.tables.dictionary.scenarios.create_dictionary, scenario.tables.dictionary.scenarios.exists_dictionary_code, scenario.tables.dictionary.scenarios.get_dictionary_by_id ]
         when:
           body:
             parent_id: null
@@ -111,7 +111,7 @@ scenarios:
             remark: null
             extra: null
         then:
-          error: "platform.errors.DICTIONARY_CODE_TAKEN"
+          error: "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN"
           response:
             status: 409
             body:
@@ -125,13 +125,13 @@ scenarios:
             unchanged: strict
 
   - id: create_dictionary_invalid
-    summary: "cap.protocols.http.dictionary.create 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin.post 反向 platform.errors.dictionary.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -141,8 +141,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.create
-        tables: [ scenario.tables.dictionary.create_dictionary, scenario.tables.dictionary.exists_dictionary_code, scenario.tables.dictionary.get_dictionary_by_id ]
+        operation: cap.protocols.http.dictionary.paths./admin.post
+        tables: [ scenario.tables.dictionary.scenarios.create_dictionary, scenario.tables.dictionary.scenarios.exists_dictionary_code, scenario.tables.dictionary.scenarios.get_dictionary_by_id ]
         when:
           body:
             parent_id: null
@@ -153,7 +153,7 @@ scenarios:
             remark: null
             extra: null
         then:
-          error: "platform.errors.DICTIONARY_INVALID"
+          error: "platform.errors.dictionary.errors.DICTIONARY_INVALID"
           response:
             status: 422
             body:
@@ -167,13 +167,13 @@ scenarios:
             unchanged: strict
 
   - id: create_dictionary_parent_invalid
-    summary: "cap.protocols.http.dictionary.create 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin.post 反向 platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -183,8 +183,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.create
-        tables: [ scenario.tables.dictionary.create_dictionary, scenario.tables.dictionary.exists_dictionary_code, scenario.tables.dictionary.get_dictionary_by_id ]
+        operation: cap.protocols.http.dictionary.paths./admin.post
+        tables: [ scenario.tables.dictionary.scenarios.create_dictionary, scenario.tables.dictionary.scenarios.exists_dictionary_code, scenario.tables.dictionary.scenarios.get_dictionary_by_id ]
         when:
           body:
             parent_id: 9999
@@ -195,7 +195,7 @@ scenarios:
             remark: null
             extra: null
         then:
-          error: "platform.errors.DICTIONARY_PARENT_INVALID"
+          error: "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
           response:
             status: 422
             body:
@@ -209,13 +209,13 @@ scenarios:
             unchanged: strict
 
   - id: import_success_200
-    summary: "cap.protocols.http.dictionary.import 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/import.post 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -224,8 +224,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.dictionary.import
-        tables: [ scenario.tables.dictionary.bulk_create_dictionaries ]
+        operation: cap.protocols.http.dictionary.paths./admin/import.post
+        tables: [ scenario.tables.dictionary.scenarios.bulk_create_dictionaries ]
         when:
           body:
             items:
@@ -242,13 +242,13 @@ scenarios:
             unchanged: strict
 
   - id: import_dictionary_code_taken
-    summary: "cap.protocols.http.dictionary.import 反向 platform.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/import.post 反向 platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -258,14 +258,14 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.import
-        tables: [ scenario.tables.dictionary.bulk_create_dictionaries ]
+        operation: cap.protocols.http.dictionary.paths./admin/import.post
+        tables: [ scenario.tables.dictionary.scenarios.bulk_create_dictionaries ]
         when:
           body:
             items:
               - { parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
         then:
-          error: "platform.errors.DICTIONARY_CODE_TAKEN"
+          error: "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN"
           response:
             status: 409
             body:
@@ -279,13 +279,13 @@ scenarios:
             unchanged: strict
 
   - id: import_dictionary_invalid
-    summary: "cap.protocols.http.dictionary.import 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/import.post 反向 platform.errors.dictionary.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -295,14 +295,14 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.import
-        tables: [ scenario.tables.dictionary.bulk_create_dictionaries ]
+        operation: cap.protocols.http.dictionary.paths./admin/import.post
+        tables: [ scenario.tables.dictionary.scenarios.bulk_create_dictionaries ]
         when:
           body:
             items:
               - { parent_id: null, code: "bad_code", name: "", color: null, sort: 0, remark: null, extra: null }
         then:
-          error: "platform.errors.DICTIONARY_INVALID"
+          error: "platform.errors.dictionary.errors.DICTIONARY_INVALID"
           response:
             status: 422
             body:
@@ -316,13 +316,13 @@ scenarios:
             unchanged: strict
 
   - id: import_dictionary_parent_invalid
-    summary: "cap.protocols.http.dictionary.import 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/import.post 反向 platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -332,14 +332,14 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.import
-        tables: [ scenario.tables.dictionary.bulk_create_dictionaries ]
+        operation: cap.protocols.http.dictionary.paths./admin/import.post
+        tables: [ scenario.tables.dictionary.scenarios.bulk_create_dictionaries ]
         when:
           body:
             items:
               - { parent_id: 9999, code: "bad_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
         then:
-          error: "platform.errors.DICTIONARY_PARENT_INVALID"
+          error: "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
           response:
             status: 422
             body:
@@ -353,13 +353,13 @@ scenarios:
             unchanged: strict
 
   - id: get_by_code_success_200
-    summary: "cap.protocols.http.dictionary.get_by_code 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/code/{code}.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -369,8 +369,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.dictionary.get_by_code
-        tables: [ scenario.tables.dictionary.get_dictionary ]
+        operation: cap.protocols.http.dictionary.paths./admin/code/{code}.get
+        tables: [ scenario.tables.dictionary.scenarios.get_dictionary ]
         when:
           path:
             code: sample_code
@@ -384,13 +384,13 @@ scenarios:
             unchanged: strict
 
   - id: get_by_code_dictionary_not_found
-    summary: "cap.protocols.http.dictionary.get_by_code 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/code/{code}.get 反向 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -399,13 +399,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.get_by_code
-        tables: [ scenario.tables.dictionary.get_dictionary ]
+        operation: cap.protocols.http.dictionary.paths./admin/code/{code}.get
+        tables: [ scenario.tables.dictionary.scenarios.get_dictionary ]
         when:
           path:
             code: sample_code
         then:
-          error: "platform.errors.DICTIONARY_NOT_FOUND"
+          error: "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
           response:
             status: 404
             body:
@@ -419,13 +419,13 @@ scenarios:
             unchanged: strict
 
   - id: get_success_200
-    summary: "cap.protocols.http.dictionary.get 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -435,8 +435,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.dictionary.get
-        tables: [ scenario.tables.dictionary.get_dictionary_by_id ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}.get
+        tables: [ scenario.tables.dictionary.scenarios.get_dictionary_by_id ]
         when:
           path:
             id: 1001
@@ -450,13 +450,13 @@ scenarios:
             unchanged: strict
 
   - id: get_dictionary_not_found
-    summary: "cap.protocols.http.dictionary.get 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}.get 反向 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -465,13 +465,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.get
-        tables: [ scenario.tables.dictionary.get_dictionary_by_id ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}.get
+        tables: [ scenario.tables.dictionary.scenarios.get_dictionary_by_id ]
         when:
           path:
             id: 1001
         then:
-          error: "platform.errors.DICTIONARY_NOT_FOUND"
+          error: "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
           response:
             status: 404
             body:
@@ -485,13 +485,13 @@ scenarios:
             unchanged: strict
 
   - id: update_success_200
-    summary: "cap.protocols.http.dictionary.update 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}.patch 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -501,8 +501,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.dictionary.update
-        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.update_dictionary ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}.patch
+        tables: [ scenario.tables.dictionary.scenarios.get_dictionary_by_id, scenario.tables.dictionary.scenarios.update_dictionary ]
         when:
           path:
             id: 1001
@@ -525,13 +525,13 @@ scenarios:
             unchanged: strict
 
   - id: update_dictionary_not_found
-    summary: "cap.protocols.http.dictionary.update 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}.patch 反向 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -540,8 +540,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.update
-        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.update_dictionary ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}.patch
+        tables: [ scenario.tables.dictionary.scenarios.get_dictionary_by_id, scenario.tables.dictionary.scenarios.update_dictionary ]
         when:
           path:
             id: 1001
@@ -552,7 +552,7 @@ scenarios:
             remark: null
             extra: null
         then:
-          error: "platform.errors.DICTIONARY_NOT_FOUND"
+          error: "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
           response:
             status: 404
             body:
@@ -566,13 +566,13 @@ scenarios:
             unchanged: strict
 
   - id: update_dictionary_invalid
-    summary: "cap.protocols.http.dictionary.update 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}.patch 反向 platform.errors.dictionary.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -582,8 +582,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.update
-        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.update_dictionary ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}.patch
+        tables: [ scenario.tables.dictionary.scenarios.get_dictionary_by_id, scenario.tables.dictionary.scenarios.update_dictionary ]
         when:
           path:
             id: 1001
@@ -594,7 +594,7 @@ scenarios:
             remark: null
             extra: null
         then:
-          error: "platform.errors.DICTIONARY_INVALID"
+          error: "platform.errors.dictionary.errors.DICTIONARY_INVALID"
           response:
             status: 422
             body:
@@ -608,13 +608,13 @@ scenarios:
             unchanged: strict
 
   - id: delete_success_204
-    summary: "cap.protocols.http.dictionary.delete 204 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}.delete 204 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_delete
+        - platform.security.permissions.permissions.account_delete
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -624,8 +624,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.dictionary.delete
-        tables: [ scenario.tables.dictionary.exists_dictionary_children, scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.soft_delete_dictionary ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}.delete
+        tables: [ scenario.tables.dictionary.scenarios.exists_dictionary_children, scenario.tables.dictionary.scenarios.get_dictionary_by_id, scenario.tables.dictionary.scenarios.soft_delete_dictionary ]
         when:
           path:
             id: 1001
@@ -642,13 +642,13 @@ scenarios:
             unchanged: strict
 
   - id: delete_dictionary_not_found
-    summary: "cap.protocols.http.dictionary.delete 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}.delete 反向 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_delete
+        - platform.security.permissions.permissions.account_delete
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -657,13 +657,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.delete
-        tables: [ scenario.tables.dictionary.exists_dictionary_children, scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.soft_delete_dictionary ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}.delete
+        tables: [ scenario.tables.dictionary.scenarios.exists_dictionary_children, scenario.tables.dictionary.scenarios.get_dictionary_by_id, scenario.tables.dictionary.scenarios.soft_delete_dictionary ]
         when:
           path:
             id: 1001
         then:
-          error: "platform.errors.DICTIONARY_NOT_FOUND"
+          error: "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
           response:
             status: 404
             body:
@@ -677,13 +677,13 @@ scenarios:
             unchanged: strict
 
   - id: delete_dictionary_has_children
-    summary: "cap.protocols.http.dictionary.delete 反向 platform.errors.DICTIONARY_HAS_CHILDREN（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}.delete 反向 platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_delete
+        - platform.security.permissions.permissions.account_delete
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -694,13 +694,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.delete
-        tables: [ scenario.tables.dictionary.exists_dictionary_children, scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.soft_delete_dictionary ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}.delete
+        tables: [ scenario.tables.dictionary.scenarios.exists_dictionary_children, scenario.tables.dictionary.scenarios.get_dictionary_by_id, scenario.tables.dictionary.scenarios.soft_delete_dictionary ]
         when:
           path:
             id: 1001
         then:
-          error: "platform.errors.DICTIONARY_HAS_CHILDREN"
+          error: "platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN"
           response:
             status: 409
             body:
@@ -714,13 +714,13 @@ scenarios:
             unchanged: strict
 
   - id: children_success_200
-    summary: "cap.protocols.http.dictionary.children 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}/children.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -730,8 +730,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.dictionary.children
-        tables: [ scenario.tables.dictionary.list_dictionary_children ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}/children.get
+        tables: [ scenario.tables.dictionary.scenarios.list_dictionary_children ]
         when:
           path:
             id: 1001
@@ -748,13 +748,13 @@ scenarios:
             unchanged: strict
 
   - id: set_status_success_200
-    summary: "cap.protocols.http.dictionary.set_status 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}/status.post 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -764,8 +764,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.dictionary.set_status
-        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.set_dictionary_status ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}/status.post
+        tables: [ scenario.tables.dictionary.scenarios.get_dictionary_by_id, scenario.tables.dictionary.scenarios.set_dictionary_status ]
         when:
           path:
             id: 1001
@@ -784,13 +784,13 @@ scenarios:
             unchanged: strict
 
   - id: set_status_dictionary_not_found
-    summary: "cap.protocols.http.dictionary.set_status 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}/status.post 反向 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -799,15 +799,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.set_status
-        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.set_dictionary_status ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}/status.post
+        tables: [ scenario.tables.dictionary.scenarios.get_dictionary_by_id, scenario.tables.dictionary.scenarios.set_dictionary_status ]
         when:
           path:
             id: 1001
           body:
             status: "enabled"
         then:
-          error: "platform.errors.DICTIONARY_NOT_FOUND"
+          error: "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
           response:
             status: 404
             body:
@@ -821,13 +821,13 @@ scenarios:
             unchanged: strict
 
   - id: set_status_dictionary_illegal_transition
-    summary: "cap.protocols.http.dictionary.set_status 反向 platform.errors.DICTIONARY_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}/status.post 反向 platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -837,15 +837,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.set_status
-        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.set_dictionary_status ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}/status.post
+        tables: [ scenario.tables.dictionary.scenarios.get_dictionary_by_id, scenario.tables.dictionary.scenarios.set_dictionary_status ]
         when:
           path:
             id: 1001
           body:
             status: "enabled"
         then:
-          error: "platform.errors.DICTIONARY_ILLEGAL_TRANSITION"
+          error: "platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION"
           response:
             status: 409
             body:
@@ -859,13 +859,13 @@ scenarios:
             unchanged: strict
 
   - id: move_success_200
-    summary: "cap.protocols.http.dictionary.move 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}/move.post 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -876,8 +876,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.dictionary.move
-        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.move_dictionary ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}/move.post
+        tables: [ scenario.tables.dictionary.scenarios.get_dictionary_by_id, scenario.tables.dictionary.scenarios.move_dictionary ]
         when:
           path:
             id: 1001
@@ -896,13 +896,13 @@ scenarios:
             unchanged: strict
 
   - id: move_dictionary_not_found
-    summary: "cap.protocols.http.dictionary.move 反向 platform.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}/move.post 反向 platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -911,15 +911,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.move
-        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.move_dictionary ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}/move.post
+        tables: [ scenario.tables.dictionary.scenarios.get_dictionary_by_id, scenario.tables.dictionary.scenarios.move_dictionary ]
         when:
           path:
             id: 1001
           body:
             parent_id: null
         then:
-          error: "platform.errors.DICTIONARY_NOT_FOUND"
+          error: "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
           response:
             status: 404
             body:
@@ -933,13 +933,13 @@ scenarios:
             unchanged: strict
 
   - id: move_dictionary_parent_invalid
-    summary: "cap.protocols.http.dictionary.move 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.dictionary.paths./admin/{id}/move.post 反向 platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -949,15 +949,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.dictionary.move
-        tables: [ scenario.tables.dictionary.get_dictionary_by_id, scenario.tables.dictionary.move_dictionary ]
+        operation: cap.protocols.http.dictionary.paths./admin/{id}/move.post
+        tables: [ scenario.tables.dictionary.scenarios.get_dictionary_by_id, scenario.tables.dictionary.scenarios.move_dictionary ]
         when:
           path:
             id: 1001
           body:
             parent_id: 9999
         then:
-          error: "platform.errors.DICTIONARY_PARENT_INVALID"
+          error: "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
           response:
             status: 422
             body:

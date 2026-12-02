@@ -25,7 +25,7 @@ do_not: []
 app: web/admin
 layout: { default: default, auth: blank }
 routes:
-  - id: feature.routes.account_list
+  - id: feature.routes.routes.account_list
     path: /account
     name: account-list
     page: feature.pages.account_list
@@ -72,7 +72,7 @@ func TestPageActionEffects(t *testing.T) {
 		"actions": map[string]any{
 			"go": map[string]any{
 				"effects": []any{
-					map[string]any{"effect": "navigate", "route": "feature.routes.missing"},
+					map[string]any{"effect": "navigate", "route": "feature.routes.routes.missing"},
 					map[string]any{"effect": "open_page", "page": "feature.pages.missing"},
 					map[string]any{"effect": "refresh", "sources": []any{"missing"}},
 					map[string]any{"effect": "close_page"},
@@ -81,7 +81,7 @@ func TestPageActionEffects(t *testing.T) {
 		},
 	}
 	pi := buildPageInfo("feature.pages.x", doc)
-	c.checkPageActionEffects("x.yaml", doc, pi, map[string]bool{"feature.routes.account_list": true}, map[string]bool{})
+	c.checkPageActionEffects("x.yaml", doc, pi, map[string]bool{"feature.routes.routes.account_list": true}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	if strings.Count(got, "[page-action-effects]") != 4 {
 		t.Fatalf("page action effect errors = %v", c.errs)
@@ -90,9 +90,9 @@ func TestPageActionEffects(t *testing.T) {
 
 func TestPageParams(t *testing.T) {
 	c := &Checker{pageParamTypes: map[string]map[string]string{
-		"cap.services.x.get": {"id": "_types.basics.integer"},
+		"cap.services.x.services.get": {"id": "_types.basics.integer"},
 	}}
-	c.checkPageParams("x.yaml", "cap.services.x.get", map[string]any{
+	c.checkPageParams("x.yaml", "cap.services.x.services.get", map[string]any{
 		"params": map[string]any{
 			"bad": map[string]any{"type": "_types.basics.string"},
 			"id":  map[string]any{"type": "_types.basics.string"},
@@ -108,9 +108,9 @@ func TestPageParams(t *testing.T) {
 
 func TestPageParamEnumShape(t *testing.T) {
 	c := &Checker{pageParamTypes: map[string]map[string]string{
-		"cap.services.x.get": {"id": "_types.basics.integer", "status": "_types.basics.string"},
+		"cap.services.x.services.get": {"id": "_types.basics.integer", "status": "_types.basics.string"},
 	}}
-	c.checkPageParams("x.yaml", "cap.services.x.get", map[string]any{
+	c.checkPageParams("x.yaml", "cap.services.x.services.get", map[string]any{
 		"params": map[string]any{
 			"id":     map[string]any{"enum": 1},
 			"status": map[string]any{"enum": []any{}},
@@ -171,7 +171,7 @@ must_test:
   - { id: x }
   - { id: x }
 e2e:
-  required_scenarios: [scenario.protocols.http.x.missing]
+  required_scenarios: [scenario.protocols.http.x.scenarios.missing]
 forbidden: [x]
 gates:
   - { name: x, command: "make missing-target", blocking: true }
@@ -180,7 +180,7 @@ gates:
 	c := &Checker{root: root}
 	c.checkQuality()
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"unknown scenario.protocols.http.x.missing", "missing-target", "duplicate id", "[quality-refs]"} {
+	for _, want := range []string{"unknown scenario.protocols.http.x.scenarios.missing", "missing-target", "duplicate id", "[quality-refs]"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
@@ -193,7 +193,7 @@ stability: draft
 do_not: []
 coverage: {}
 must_test: [ { id: x } ]
-e2e: { required_scenarios: [scenario.protocols.http.x.missing] }
+e2e: { required_scenarios: [scenario.protocols.http.x.scenarios.missing] }
 forbidden: [x]
 gates:
   - { name: x, command: "make present", blocking: false }
@@ -329,7 +329,7 @@ fields:
   access: { format: opaque, audience: [ghost], pii_in_token: true, claims_required: [] }
   refresh: { format: opaque, table: data.tables.missing, pii_in_token: true, claims_required: [] }
   revocation: { strategy: server, note: "x" }
-password: { min_length: 12, hash_field: data.tables.missing.col.password_hash }
+password: { min_length: 12, hash_field: data.tables.missing.columns.password_hash }
 verification: { table: data.tables.missing }
 mfa: { required_for_roles: [ghost] }
 `)
@@ -807,7 +807,7 @@ func TestOpenPageDialogEffects(t *testing.T) {
 	host := map[string]any{
 		"presentation": "route",
 		"sources": map[string]any{
-			"detail": map[string]any{"capability": "cap.services.x.get"},
+			"detail": map[string]any{"capability": "cap.services.x.services.get"},
 		},
 		"actions": map[string]any{
 			"open": map[string]any{"effects": []any{

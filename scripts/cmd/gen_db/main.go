@@ -470,13 +470,13 @@ func applyCustomParams(c *column, params map[string]any) {
 	}
 }
 
-// resolveColumnRefs 把 data.tables.<t>.col.<c> 类型引用解析为目标列的确定性类型形状；
+// resolveColumnRefs 把 data.tables.<t>.columns.<c> 类型引用解析为目标列的确定性类型形状；
 // 引用列只继承类型与类型参数，不继承 nullable/default/comment/主键/自增。
 func resolveColumnRefs(tables []table) ([]table, error) {
 	byKey := map[string]column{}
 	for _, t := range tables {
 		for _, c := range t.Columns {
-			byKey[t.ID+".col."+c.Name] = c
+			byKey[t.ID+".columns."+c.Name] = c
 		}
 	}
 	resolved := map[string]column{}
@@ -499,7 +499,7 @@ func resolveColumnRefs(tables []table) ([]table, error) {
 			return column{}, fmt.Errorf("cyclic column ref at %s", key)
 		}
 		visiting[key] = true
-		target, err := resolve(tableID + ".col." + col)
+		target, err := resolve(tableID + ".columns." + col)
 		if err != nil {
 			return column{}, fmt.Errorf("column %s: %w", c.Name, err)
 		}
@@ -517,7 +517,7 @@ func resolveColumnRefs(tables []table) ([]table, error) {
 			if _, _, ok := contractspec.SplitColumnRef(c.Type); !ok {
 				continue
 			}
-			rc, err := resolve(t.ID + ".col." + c.Name)
+			rc, err := resolve(t.ID + ".columns." + c.Name)
 			if err != nil {
 				return nil, err
 			}

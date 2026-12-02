@@ -19,9 +19,9 @@ rules:
   - id: p1
     kind: policy
     summary: "p"
-    errors: [ platform.errors.COMMON_FORBIDDEN ]
+    errors: [ platform.errors.common.errors.COMMON_FORBIDDEN ]
 ` + decision + `
-    implemented_by: [ cap.services.x.create ]
+    implemented_by: [ cap.services.x.services.create ]
 `
 }
 
@@ -29,7 +29,7 @@ func TestPolicyDecisionRules(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "feature.flows")
 	rel := "contracts/features/flows/x.yaml"
-	services := map[string]bool{"cap.services.x.create": true, "cap.services.x.call": true}
+	services := map[string]bool{"cap.services.x.services.create": true, "cap.services.x.services.call": true}
 	cases := []struct {
 		name     string
 		decision string
@@ -44,12 +44,12 @@ func TestPolicyDecisionRules(t *testing.T) {
 		{"bad when", `    decision:
       - when: "len("
         effect: deny
-        error: platform.errors.COMMON_FORBIDDEN
+        error: platform.errors.common.errors.COMMON_FORBIDDEN
 `, "flow-rule-dsl", true},
 		{"unknown call target", `    decision:
       - when: "true"
         effect: call
-        target: cap.services.x.missing
+        target: cap.services.x.services.missing
 `, "policy-decision", true},
 		{"bad forbid value", `    decision:
       - when: "true"
@@ -60,17 +60,17 @@ func TestPolicyDecisionRules(t *testing.T) {
 		{"allow with target", `    decision:
       - when: "true"
         effect: allow
-        target: cap.services.x.call
+        target: cap.services.x.services.call
 `, "policy-decision", true},
 		{"valid deny", `    decision:
       - when: "true"
         effect: deny
-        error: platform.errors.COMMON_FORBIDDEN
+        error: platform.errors.common.errors.COMMON_FORBIDDEN
 `, "policy-decision", false},
 		{"valid call", `    decision:
       - when: "true"
         effect: call
-        target: cap.services.x.call
+        target: cap.services.x.services.call
         on_failure: rollback
 `, "policy-decision", false},
 	}
@@ -119,12 +119,12 @@ rules:
   - id: p1
     kind: policy
     summary: "p"
-    errors: [ platform.errors.COMMON_INTERNAL ]
+    errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
     decision:
       - when: "true"
         effect: set
         target: ` + target + `
-    implemented_by: [ cap.services.x.create ]
+    implemented_by: [ cap.services.x.services.create ]
 `
 	}
 	validTargets := `policy_targets:
@@ -154,7 +154,7 @@ rules:
 				t.Fatal(err)
 			}
 			c.errs = nil
-			c.checkRuleDoc(d, rel, schema, map[string]bool{"cap.services.x.create": true})
+			c.checkRuleDoc(d, rel, schema, map[string]bool{"cap.services.x.services.create": true})
 			got := strings.Contains(strings.Join(c.errs, "\n"), "policy-target")
 			if got != tc.want {
 				t.Fatalf("policy-target = %v, want %v: %s", got, tc.want, strings.Join(c.errs, "\n"))

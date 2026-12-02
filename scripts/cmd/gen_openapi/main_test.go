@@ -50,8 +50,8 @@ columns:
 `,
 		"ref.yaml": `id: data.tables.ref
 columns:
-  - { id: copy_code, type: data.tables.source.col.code, nullable: true }
-  - { id: base_id, type: data.tables.base.col.id, nullable: false }
+  - { id: copy_code, type: data.tables.source.columns.code, nullable: true }
+  - { id: base_id, type: data.tables.base.columns.id, nullable: false }
 `,
 	}
 	for name, body := range files {
@@ -63,11 +63,11 @@ columns:
 	if err != nil {
 		t.Fatal(err)
 	}
-	copyCode := columns["data.tables.ref.col.copy_code"]
+	copyCode := columns["data.tables.ref.columns.copy_code"]
 	if copyCode.typ != "_types.basics.string" || copyCode.params["max_len"] != 16 || copyCode.params["pattern"] != "^[a-z]+$" {
 		t.Fatalf("source ref = %+v", copyCode)
 	}
-	baseID := columns["data.tables.ref.col.base_id"]
+	baseID := columns["data.tables.ref.columns.base_id"]
 	if baseID.typ != "_types.basics.integer.64" {
 		t.Fatalf("base ref = %+v", baseID)
 	}
@@ -101,12 +101,12 @@ func TestScalarSchemaPolymorphicTypes(t *testing.T) {
 
 func TestEntitySchemaInheritsColumnParams(t *testing.T) {
 	columns := map[string]columnMeta{
-		"data.tables.x.col.name": {
+		"data.tables.x.columns.name": {
 			typ:    "_types.basics.string",
 			params: map[string]any{"min_len": 1, "max_len": 255, "pattern": "^[a-z]+$"},
 		},
 	}
-	fields := []any{map[string]any{"name": "Name", "source": map[string]any{"column": "data.tables.x.col.name"}}}
+	fields := []any{map[string]any{"name": "Name", "source": map[string]any{"column": "data.tables.x.columns.name"}}}
 	schema := entitySchema(fields, nil, columns, nil)
 	props, _ := schema["properties"].(map[string]any)
 	name, _ := props["name"].(map[string]any)
@@ -117,12 +117,12 @@ func TestEntitySchemaInheritsColumnParams(t *testing.T) {
 
 func TestEntitySchemaExcludesInheritedSecretColumns(t *testing.T) {
 	columns := map[string]columnMeta{
-		"data.tables.x.col.secret_value": {typ: "_types.basics.string", sensitivity: "secret"},
-		"data.tables.x.col.public_value": {typ: "_types.basics.string"},
+		"data.tables.x.columns.secret_value": {typ: "_types.basics.string", sensitivity: "secret"},
+		"data.tables.x.columns.public_value": {typ: "_types.basics.string"},
 	}
 	fields := []any{
-		map[string]any{"name": "SecretValue", "source": map[string]any{"column": "data.tables.x.col.secret_value"}},
-		map[string]any{"name": "PublicValue", "source": map[string]any{"column": "data.tables.x.col.public_value"}},
+		map[string]any{"name": "SecretValue", "source": map[string]any{"column": "data.tables.x.columns.secret_value"}},
+		map[string]any{"name": "PublicValue", "source": map[string]any{"column": "data.tables.x.columns.public_value"}},
 	}
 	schema := entitySchema(fields, nil, columns, nil)
 	props, _ := schema["properties"].(map[string]any)
@@ -136,13 +136,13 @@ func TestEntitySchemaExcludesInheritedSecretColumns(t *testing.T) {
 
 func TestResolveColumnMetaRefs(t *testing.T) {
 	columns := map[string]columnMeta{
-		"data.tables.sample.col.id":      {typ: "_types.basics.integer.64", params: map[string]any{"max_len": 10, "default": 5}},
-		"data.tables.sample.col.copy_id": {typ: "data.tables.sample.col.id", nullable: true, params: map[string]any{"default": 7}},
+		"data.tables.sample.columns.id":      {typ: "_types.basics.integer.64", params: map[string]any{"max_len": 10, "default": 5}},
+		"data.tables.sample.columns.copy_id": {typ: "data.tables.sample.columns.id", nullable: true, params: map[string]any{"default": 7}},
 	}
 	if err := resolveColumnMetaRefs(columns); err != nil {
 		t.Fatal(err)
 	}
-	got := columns["data.tables.sample.col.copy_id"]
+	got := columns["data.tables.sample.columns.copy_id"]
 	if got.typ != "_types.basics.integer.64" || !got.nullable {
 		t.Fatalf("resolved column meta = %+v", got)
 	}
@@ -151,8 +151,8 @@ func TestResolveColumnMetaRefs(t *testing.T) {
 	}
 
 	cycle := map[string]columnMeta{
-		"data.tables.cycle.col.a": {typ: "data.tables.cycle.col.b"},
-		"data.tables.cycle.col.b": {typ: "data.tables.cycle.col.a"},
+		"data.tables.cycle.columns.a": {typ: "data.tables.cycle.columns.b"},
+		"data.tables.cycle.columns.b": {typ: "data.tables.cycle.columns.a"},
 	}
 	if err := resolveColumnMetaRefs(cycle); err == nil || !strings.Contains(err.Error(), "cyclic column ref") {
 		t.Fatalf("cycle must be rejected, got %v", err)
@@ -280,7 +280,7 @@ paths:
   /x:
     get:
       id: "get"
-      service: "cap.services.x.get"
+      service: "cap.services.x.services.get"
       request: {}
       response:
         "200":
@@ -313,7 +313,7 @@ enums: []
 		t.Fatal(err)
 	}
 	out := string(files["generated/openapi/x.yaml"])
-	for _, want := range []string{"openapi: 3.1.0", "cap.protocols.http.x.get", "properties", "id:"} {
+	for _, want := range []string{"openapi: 3.1.0", "cap.protocols.http.x.paths./x.get", "properties", "id:"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("generated spec missing %q:\n%s", want, out)
 		}
@@ -363,7 +363,7 @@ paths:
   /x:
     get:
       id: "get"
-      service: "cap.services.x.get"
+      service: "cap.services.x.services.get"
       request: {}
       response:
         "200":
@@ -371,11 +371,11 @@ paths:
         "409":
           msg: "conflict"
           errors:
-            - platform.errors.X
+            - platform.errors.x.errors.X
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
-  - { code: X, biz_code: 9001, status: 409, message: "conflict" }
+  - { id: X, biz_code: 9001, status: 409, message: "conflict" }
 `)
 	for _, dir := range []string{"contracts/capabilities/services", "contracts/data/entities"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
@@ -394,7 +394,7 @@ errors:
 		if !strings.Contains(out, "url: /v1") {
 			t.Fatalf("%s missing mount-derived server /v1:\n%s", key, out)
 		}
-		if !strings.Contains(out, "cap.protocols.http.x.get") {
+		if !strings.Contains(out, "cap.protocols.http.x.paths./x.get") {
 			t.Fatalf("%s missing shared operation:\n%s", key, out)
 		}
 		if !strings.Contains(out, "biz_code: 9001") {
@@ -432,7 +432,7 @@ apps:
 	}
 	writeFixture(t, root, "contracts/capabilities/events/x.yaml", `id: cap.events.x
 topics:
-  - id: cap.events.x.created
+  - id: cap.events.x.topics.created
     name: x.created
     version: 1
     summary: "created"
@@ -503,7 +503,7 @@ paths:
   /`+item.name+`:
     get:
       id: "cap.protocols.http.`+item.name+`.get"
-      service: "cap.services.x.get"
+      service: "cap.services.x.services.get"
       request: {}
       response:
         "204": { msg: "OK" }
@@ -561,7 +561,7 @@ paths:
   /x:
     get:
       id: get
-      service: cap.services.x.get
+      service: cap.services.x.services.get
       request: {}
       response:
         "200":
@@ -621,7 +621,7 @@ paths:
   /x:
     post:
       id: cap.protocols.http.x.create
-      service: cap.services.x.create
+      service: cap.services.x.services.create
       request:
         headers:
           - { name: Content-Type, required: true, value: application/x-www-form-urlencoded, description: "body" }
@@ -685,7 +685,7 @@ paths:
   /x:
     post:
       id: cap.protocols.http.x.create
-      service: cap.services.x.create
+      service: cap.services.x.services.create
       request:
         headers:
           - { name: Content-Type, required: true, value: multipart/form-data, description: "body" }
@@ -763,8 +763,8 @@ mount:
 paths:
   /a:
     get:
-      id: "cap.protocols.http.a.get"
-      service: "cap.services.x.get"
+      id: "cap.protocols.http.a.paths./a.get"
+      service: "cap.services.x.services.get"
       request:
         headers:
           - { name: Authorization, required: true, auth: Bearer, description: "JWT access token" }
@@ -774,7 +774,7 @@ paths:
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
-  - { code: X, biz_code: 9001, status: 409, message: "conflict" }
+  - { id: X, biz_code: 9001, status: 409, message: "conflict" }
 `)
 	writeFixture(t, root, "contracts/capabilities/protocols/http/b.yaml", `id: "cap.protocols.http.b"
 mount:
@@ -785,7 +785,7 @@ paths:
   /b:
     get:
       id: "cap.protocols.http.b.get"
-      service: "cap.services.x.get"
+      service: "cap.services.x.services.get"
       request: {}
       response:
         "200":
@@ -871,8 +871,8 @@ mount:
 paths:
   /a:
     get:
-      id: cap.protocols.http.a.get
-      service: cap.services.x.get
+      id: cap.protocols.http.a.paths./a.get
+      service: cap.services.x.services.get
       summary: "a"
       used_by: [feature.pages.x]
       request:
@@ -888,7 +888,7 @@ paths:
             type: cap.services.x.schemas.X
         "409":
           msg: "conflict"
-          errors: [platform.errors.X]
+          errors: [platform.errors.x.errors.X]
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas:
@@ -900,7 +900,7 @@ services: []
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
-  - { code: X, biz_code: 9001, status: 409, message: "conflict" }
+  - { id: X, biz_code: 9001, status: 409, message: "conflict" }
 `)
 	for _, dir := range []string{"contracts/data/enums", "contracts/data/entities"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
@@ -961,7 +961,7 @@ paths:
   /a:
     post:
       id: "cap.protocols.http.a.create"
-      service: "cap.services.x.create"
+      service: "cap.services.x.services.create"
       request: {}
       response:
         "204":
@@ -969,7 +969,7 @@ paths:
         "409":
           msg: "conflict"
           errors:
-            - platform.errors.ACCOUNT_NUMBER_TAKEN
+            - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 schemas: {}
@@ -980,7 +980,7 @@ enums: []
 `)
 	writeFixture(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
 errors:
-  - { code: ACCOUNT_NUMBER_TAKEN, biz_code: 2002, status: 409, message: "taken" }
+  - { id: ACCOUNT_NUMBER_TAKEN, biz_code: 2002, status: 409, message: "taken" }
 `)
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
@@ -1023,7 +1023,7 @@ paths:
   /admin:
     get:
       id: "admin"
-      service: "cap.services.x.get"
+      service: "cap.services.x.services.get"
       request: {}
       response:
         "204":
@@ -1038,7 +1038,7 @@ paths:
   /user:
     get:
       id: "user"
-      service: "cap.services.x.get"
+      service: "cap.services.x.services.get"
       request: {}
       response:
         "204":
@@ -1059,10 +1059,10 @@ enums: []
 		t.Fatal(err)
 	}
 	out := string(files["generated/openapi/admin.yaml"])
-	if !strings.Contains(out, "cap.protocols.http.a.admin") {
+	if !strings.Contains(out, "cap.protocols.http.a.paths./admin.get") {
 		t.Fatalf("admin operation filtered out:\n%s", out)
 	}
-	if strings.Contains(out, "cap.protocols.http.b.user") || strings.Contains(out, "/user:") {
+	if strings.Contains(out, "cap.protocols.http.b.paths./user.get") || strings.Contains(out, "/user:") {
 		t.Fatalf("user operation leaked into admin spec:\n%s", out)
 	}
 }

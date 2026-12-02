@@ -53,7 +53,7 @@ type pageTrigger struct {
 }
 
 type pageField struct {
-	Name         string `yaml:"name"`
+	Name         string `yaml:"id"`
 	Render       string `yaml:"render"`
 	Widget       string `yaml:"widget"`
 	Label        string `yaml:"label"`
@@ -101,7 +101,7 @@ type pageEffect struct {
 }
 
 type pageFilter struct {
-	Name     string `yaml:"name"`
+	Name     string `yaml:"id"`
 	Label    string `yaml:"label"`
 	Enum     string `yaml:"enum"`
 	Multiple bool   `yaml:"multiple"`

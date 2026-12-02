@@ -7,6 +7,7 @@ package check
 
 import (
 	"fmt"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"path/filepath"
 	"strings"
 )
@@ -57,7 +58,7 @@ func (c *Checker) checkTableScenarios() {
 				c.rulef("table-scenario-structure", "%s: duplicate scenario name %s", where, name)
 			}
 			names[name] = true
-			c.checkTableScenarioItem(where, fileID+"."+name, sc)
+			c.checkTableScenarioItem(where, contractid.ScenarioID(fileID, name), sc)
 		}
 	}
 }
@@ -258,7 +259,7 @@ func (c *Checker) checkProtocolScenarios() {
 				c.rulef("protocol-scenario-structure", "%s: duplicate scenario name %s", where, name)
 			}
 			names[name] = true
-			c.checkProtocolScenarioItem(where, fileID+"."+name, sc, roles)
+			c.checkProtocolScenarioItem(where, contractid.ScenarioID(fileID, name), sc, roles)
 		}
 	}
 }
@@ -586,7 +587,7 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			c.rulef("page-scenario-refs", "%s: action %s is not declared on page %s", whereStep, actionName, pageID)
 			continue
 		}
-		owner := flowID + "." + kind
+		owner := flowID + ".kinds." + kind
 		if action.Kind != owner {
 			c.rulef("page-scenario-refs", "%s: page action %s.%s is bound to %s, not %s", whereStep, pageID, actionName, action.Kind, owner)
 		}
@@ -876,8 +877,8 @@ func (c *Checker) roleIDs() map[string]bool {
 	}
 	for _, raw := range asList(doc["roles"]) {
 		item, _ := asMap(raw)
-		if code, _ := item["code"].(string); code != "" {
-			out["platform.security.roles."+code] = true
+		if code, _ := item["id"].(string); code != "" {
+			out[contractid.RoleID(code)] = true
 		}
 	}
 	return out

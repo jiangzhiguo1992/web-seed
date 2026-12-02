@@ -39,7 +39,7 @@ scenarios:
   - name: create_account
     summary: "CreateAccount 数据层验收"
     dimension: positive
-    query: data.queries.account.create_account
+    query: data.queries.account.queries.create_account
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]

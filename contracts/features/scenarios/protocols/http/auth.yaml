@@ -45,13 +45,13 @@ scenarios:
     steps:
       - id: send
         dimension: positive
-        operation: cap.protocols.http.auth.verification_send
+        operation: cap.protocols.http.auth.paths./verification/send.post
         rules:
-          - feature.flows.rules.auth.verification_target_normalization
-          - feature.flows.rules.auth.verification_no_enumeration
-          - feature.flows.rules.auth.verification_resend
-          - feature.flows.rules.auth.verification_account_active
-        tables: [ scenario.tables.verification.create_verification, scenario.tables.verification.mark_verification_sent, scenario.tables.verification.revoke_active_verifications_by_auth, scenario.tables.verification.set_verification_status ]
+          - feature.flows.auth.rules.verification_target_normalization
+          - feature.flows.auth.rules.verification_no_enumeration
+          - feature.flows.auth.rules.verification_resend
+          - feature.flows.auth.rules.verification_account_active
+        tables: [ scenario.tables.verification.scenarios.create_verification, scenario.tables.verification.scenarios.mark_verification_sent, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth, scenario.tables.verification.scenarios.set_verification_status ]
         when:
           body:
             auth_type: phone
@@ -102,11 +102,11 @@ scenarios:
     steps:
       - id: verify
         dimension: negative
-        operation: cap.protocols.http.auth.verification_verify
+        operation: cap.protocols.http.auth.paths./verification/verify.post
         rules:
-          - feature.flows.rules.auth.verification_no_enumeration
-          - feature.flows.rules.auth.verification_auth_binding
-        tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
+          - feature.flows.auth.rules.verification_no_enumeration
+          - feature.flows.auth.rules.verification_auth_binding
+        tables: [ scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.verification.scenarios.consume_verification, scenario.tables.verification.scenarios.create_verification_action, scenario.tables.verification.scenarios.increment_verification_attempt ]
         when:
           body:
             auth_type: phone
@@ -114,7 +114,7 @@ scenarios:
             purpose: login
             code: "000000"
         then:
-          error: "platform.errors.AUTH_VERIFICATION_EXPIRED"
+          error: "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED"
           response:
             status: 422
             body:
@@ -160,15 +160,15 @@ scenarios:
     steps:
       - id: login
         dimension: positive
-        operation: cap.protocols.http.auth.login
+        operation: cap.protocols.http.auth.paths./login.post
         rules:
-          - feature.flows.rules.auth.auth_login_requires_verified
-          - feature.flows.rules.auth.auth_login_rejects_pending_account
-          - feature.flows.rules.auth.auth_login_rejects_suspended_account
-          - feature.flows.rules.auth.auth_login_rejects_deleted_account
-          - feature.flows.rules.auth.login_lockout
-          - feature.flows.rules.auth.auth_token_requires_active_account
-        tables: [ scenario.tables.auth.record_auth_pwd_login_failure, scenario.tables.auth.record_auth_pwd_login_success, scenario.tables.token.create_token ]
+          - feature.flows.auth.rules.auth_login_requires_verified
+          - feature.flows.auth.rules.auth_login_rejects_pending_account
+          - feature.flows.auth.rules.auth_login_rejects_suspended_account
+          - feature.flows.auth.rules.auth_login_rejects_deleted_account
+          - feature.flows.auth.rules.login_lockout
+          - feature.flows.auth.rules.auth_token_requires_active_account
+        tables: [ scenario.tables.auth.scenarios.record_auth_pwd_login_failure, scenario.tables.auth.scenarios.record_auth_pwd_login_success, scenario.tables.token.scenarios.create_token ]
         when:
           body:
             auth_type: phone
@@ -226,8 +226,8 @@ scenarios:
               data.tables.token: [ access_token_hash, refresh_token_hash ]
             unchanged: strict
           events:
-            - cap.events.token.issued
-            - cap.events.account.login_succeeded
+            - cap.events.token.topics.issued
+            - cap.events.account.topics.login_succeeded
 
   - id: verify_code_success
     summary: "验证码校验成功并消费验证体"
@@ -281,22 +281,22 @@ scenarios:
     steps:
       - id: verify
         dimension: positive
-        operation: cap.protocols.http.auth.verification_verify
+        operation: cap.protocols.http.auth.paths./verification/verify.post
         rules:
-          - feature.flows.rules.auth.verification_one_time
-          - feature.flows.rules.auth.verification_expiry
-          - feature.flows.rules.auth.verification_attempts
-          - feature.flows.rules.auth.verification_auth_binding
-          - feature.flows.rules.auth.verification_purpose_status
-          - feature.flows.rules.auth.verification_no_enumeration
-          - feature.flows.rules.auth.verification_register_account
-          - feature.flows.rules.auth.verification_account_active
-          - feature.flows.rules.auth.verification_success_sets_verified
-          - feature.flows.rules.auth.verification_action_recorded
-          - feature.flows.rules.auth.verification_action_append_only
-          - feature.flows.rules.auth.verification_consumed_consistent
+          - feature.flows.auth.rules.verification_one_time
+          - feature.flows.auth.rules.verification_expiry
+          - feature.flows.auth.rules.verification_attempts
+          - feature.flows.auth.rules.verification_auth_binding
+          - feature.flows.auth.rules.verification_purpose_status
+          - feature.flows.auth.rules.verification_no_enumeration
+          - feature.flows.auth.rules.verification_register_account
+          - feature.flows.auth.rules.verification_account_active
+          - feature.flows.auth.rules.verification_success_sets_verified
+          - feature.flows.auth.rules.verification_action_recorded
+          - feature.flows.auth.rules.verification_action_append_only
+          - feature.flows.auth.rules.verification_consumed_consistent
         clock: "2026-01-01T00:01:00Z"
-        tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
+        tables: [ scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.verification.scenarios.consume_verification, scenario.tables.verification.scenarios.create_verification_action, scenario.tables.verification.scenarios.increment_verification_attempt ]
         when:
           body:
             auth_type: phone
@@ -367,12 +367,12 @@ scenarios:
     steps:
       - id: bind_password
         dimension: positive
-        operation: cap.protocols.http.auth.bind_password
+        operation: cap.protocols.http.auth.paths./bind/password.post
         rules:
-          - feature.flows.rules.auth.password_strength
-          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-        tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.password_strength
+          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
+          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.scenarios.create_auth_pwd, scenario.tables.auth.scenarios.set_auth_pwd_status, scenario.tables.auth.scenarios.update_auth_pwd_hash, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: create
@@ -425,12 +425,12 @@ scenarios:
     steps:
       - id: bind_phone
         dimension: positive
-        operation: cap.protocols.http.auth.bind_phone
+        operation: cap.protocols.http.auth.paths./bind/phone.post
         rules:
-          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-          - feature.flows.rules.auth.verification_auth_change
-        tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
+          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
+          - feature.flows.auth.rules.verification_auth_change
+        tables: [ scenario.tables.auth.scenarios.create_auth_phone, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.auth.scenarios.soft_delete_auth_phone_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: create
@@ -479,12 +479,12 @@ scenarios:
     steps:
       - id: bind_email
         dimension: positive
-        operation: cap.protocols.http.auth.bind_email
+        operation: cap.protocols.http.auth.paths./bind/email.post
         rules:
-          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-          - feature.flows.rules.auth.verification_auth_change
-        tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
+          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
+          - feature.flows.auth.rules.verification_auth_change
+        tables: [ scenario.tables.auth.scenarios.create_auth_email, scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.soft_delete_auth_email_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: create
@@ -559,11 +559,11 @@ scenarios:
     steps:
       - id: bind_password
         dimension: positive
-        operation: cap.protocols.http.auth.bind_password
+        operation: cap.protocols.http.auth.paths./bind/password.post
         rules:
-          - feature.flows.rules.auth.password_strength
+          - feature.flows.auth.rules.password_strength
         clock: "2026-01-01T00:01:00Z"
-        tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        tables: [ scenario.tables.auth.scenarios.create_auth_pwd, scenario.tables.auth.scenarios.set_auth_pwd_status, scenario.tables.auth.scenarios.update_auth_pwd_hash, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: update
@@ -624,11 +624,11 @@ scenarios:
     steps:
       - id: bind_password
         dimension: positive
-        operation: cap.protocols.http.auth.bind_password
+        operation: cap.protocols.http.auth.paths./bind/password.post
         rules:
-          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-        tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
+          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.scenarios.create_auth_pwd, scenario.tables.auth.scenarios.set_auth_pwd_status, scenario.tables.auth.scenarios.update_auth_pwd_hash, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: enable
@@ -694,11 +694,11 @@ scenarios:
     steps:
       - id: bind_password
         dimension: positive
-        operation: cap.protocols.http.auth.bind_password
+        operation: cap.protocols.http.auth.paths./bind/password.post
         rules:
-          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-        tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
+          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.scenarios.create_auth_pwd, scenario.tables.auth.scenarios.set_auth_pwd_status, scenario.tables.auth.scenarios.update_auth_pwd_hash, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: disable
@@ -786,10 +786,10 @@ scenarios:
     steps:
       - id: bind_phone
         dimension: positive
-        operation: cap.protocols.http.auth.bind_phone
+        operation: cap.protocols.http.auth.paths./bind/phone.post
         rules:
-          - feature.flows.rules.auth.verification_auth_change
-        tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.verification_auth_change
+        tables: [ scenario.tables.auth.scenarios.create_auth_phone, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.auth.scenarios.soft_delete_auth_phone_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: replace
@@ -862,11 +862,11 @@ scenarios:
     steps:
       - id: bind_phone
         dimension: positive
-        operation: cap.protocols.http.auth.bind_phone
+        operation: cap.protocols.http.auth.paths./bind/phone.post
         rules:
-          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-        tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
+          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.scenarios.create_auth_phone, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.auth.scenarios.soft_delete_auth_phone_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: enable
@@ -948,11 +948,11 @@ scenarios:
     steps:
       - id: bind_phone
         dimension: positive
-        operation: cap.protocols.http.auth.bind_phone
+        operation: cap.protocols.http.auth.paths./bind/phone.post
         rules:
-          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-        tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
+          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.scenarios.create_auth_phone, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.auth.scenarios.soft_delete_auth_phone_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: disable
@@ -1045,10 +1045,10 @@ scenarios:
     steps:
       - id: bind_email
         dimension: positive
-        operation: cap.protocols.http.auth.bind_email
+        operation: cap.protocols.http.auth.paths./bind/email.post
         rules:
-          - feature.flows.rules.auth.verification_auth_change
-        tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.verification_auth_change
+        tables: [ scenario.tables.auth.scenarios.create_auth_email, scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.soft_delete_auth_email_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: replace
@@ -1123,11 +1123,11 @@ scenarios:
     steps:
       - id: bind_email
         dimension: positive
-        operation: cap.protocols.http.auth.bind_email
+        operation: cap.protocols.http.auth.paths./bind/email.post
         rules:
-          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-        tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
+          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.scenarios.create_auth_email, scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.soft_delete_auth_email_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: enable
@@ -1210,11 +1210,11 @@ scenarios:
     steps:
       - id: bind_email
         dimension: positive
-        operation: cap.protocols.http.auth.bind_email
+        operation: cap.protocols.http.auth.paths./bind/email.post
         rules:
-          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-        tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
+          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.scenarios.create_auth_email, scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.soft_delete_auth_email_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: disable
@@ -1282,17 +1282,17 @@ scenarios:
     steps:
       - id: bind_password
         dimension: negative
-        operation: cap.protocols.http.auth.bind_password
+        operation: cap.protocols.http.auth.paths./bind/password.post
         rules:
-          - feature.flows.rules.auth.password_strength
-        tables: [ scenario.tables.auth.create_auth_pwd, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.password_strength
+        tables: [ scenario.tables.auth.scenarios.create_auth_pwd, scenario.tables.auth.scenarios.set_auth_pwd_status, scenario.tables.auth.scenarios.update_auth_pwd_hash, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: create
             username: "weak"
             password: "short"
         then:
-          error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          error: "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
           response:
             status: 422
             body:
@@ -1368,18 +1368,18 @@ scenarios:
     steps:
       - id: bind_phone
         dimension: negative
-        operation: cap.protocols.http.auth.bind_phone
+        operation: cap.protocols.http.auth.paths./bind/phone.post
         rules:
-          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-        tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
+          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.scenarios.create_auth_phone, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.auth.scenarios.soft_delete_auth_phone_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: create
             code: "+86"
             number: "13900139000"
         then:
-          error: "platform.errors.ACCOUNT_ALREADY_DELETED"
+          error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
           response:
             status: 409
             body:
@@ -1456,18 +1456,18 @@ scenarios:
     steps:
       - id: bind_email
         dimension: negative
-        operation: cap.protocols.http.auth.bind_email
+        operation: cap.protocols.http.auth.paths./bind/email.post
         rules:
-          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-          - feature.flows.rules.auth.auth_binding_rejects_deleted_account
-        tables: [ scenario.tables.auth.create_auth_email, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
+          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
+        tables: [ scenario.tables.auth.scenarios.create_auth_email, scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.soft_delete_auth_email_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: create
             username: "acceptance"
             domain: "example.com"
         then:
-          error: "platform.errors.ACCOUNT_ALREADY_DELETED"
+          error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
           response:
             status: 409
             body:
@@ -1534,17 +1534,17 @@ scenarios:
     steps:
       - id: bind_phone
         dimension: negative
-        operation: cap.protocols.http.auth.bind_phone
+        operation: cap.protocols.http.auth.paths./bind/phone.post
         rules:
-          - feature.flows.rules.auth.auth_binding_rejects_suspended_account
-        tables: [ scenario.tables.auth.create_auth_phone, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+          - feature.flows.auth.rules.auth_binding_rejects_suspended_account
+        tables: [ scenario.tables.auth.scenarios.create_auth_phone, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.auth.scenarios.soft_delete_auth_phone_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: create
             code: "+86"
             number: "13900139002"
         then:
-          error: "platform.errors.ACCOUNT_SUSPENDED"
+          error: "platform.errors.account.errors.ACCOUNT_SUSPENDED"
           response:
             status: 403
             body:
@@ -1609,13 +1609,13 @@ scenarios:
     steps:
       - id: verify
         dimension: positive
-        operation: cap.protocols.http.auth.verification_verify
+        operation: cap.protocols.http.auth.paths./verification/verify.post
         rules:
-          - feature.flows.rules.auth.verification_one_time
-          - feature.flows.rules.auth.verification_attempts
-          - feature.flows.rules.auth.verification_action_recorded
-          - feature.flows.rules.auth.verification_action_append_only
-        tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
+          - feature.flows.auth.rules.verification_one_time
+          - feature.flows.auth.rules.verification_attempts
+          - feature.flows.auth.rules.verification_action_recorded
+          - feature.flows.auth.rules.verification_action_append_only
+        tables: [ scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.verification.scenarios.consume_verification, scenario.tables.verification.scenarios.create_verification_action, scenario.tables.verification.scenarios.increment_verification_attempt ]
         when:
           body:
             auth_type: phone
@@ -1701,11 +1701,11 @@ scenarios:
     steps:
       - id: verify
         dimension: negative
-        operation: cap.protocols.http.auth.verification_verify
+        operation: cap.protocols.http.auth.paths./verification/verify.post
         rules:
-          - feature.flows.rules.auth.verification_expiry
-          - feature.flows.rules.auth.verification_action_recorded
-        tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
+          - feature.flows.auth.rules.verification_expiry
+          - feature.flows.auth.rules.verification_action_recorded
+        tables: [ scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.verification.scenarios.consume_verification, scenario.tables.verification.scenarios.create_verification_action, scenario.tables.verification.scenarios.increment_verification_attempt ]
         when:
           body:
             auth_type: phone
@@ -1713,7 +1713,7 @@ scenarios:
             purpose: login
             code: "123456"
         then:
-          error: "platform.errors.AUTH_VERIFICATION_EXPIRED"
+          error: "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED"
           response:
             status: 422
             body:
@@ -1792,11 +1792,11 @@ scenarios:
     steps:
       - id: verify
         dimension: negative
-        operation: cap.protocols.http.auth.verification_verify
+        operation: cap.protocols.http.auth.paths./verification/verify.post
         rules:
-          - feature.flows.rules.auth.verification_attempts
-          - feature.flows.rules.auth.verification_action_recorded
-        tables: [ scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.increment_verification_attempt ]
+          - feature.flows.auth.rules.verification_attempts
+          - feature.flows.auth.rules.verification_action_recorded
+        tables: [ scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.verification.scenarios.consume_verification, scenario.tables.verification.scenarios.create_verification_action, scenario.tables.verification.scenarios.increment_verification_attempt ]
         when:
           body:
             auth_type: phone
@@ -1804,7 +1804,7 @@ scenarios:
             purpose: login
             code: "654321"
         then:
-          error: "platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED"
+          error: "platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED"
           response:
             status: 423
             body:
@@ -1832,7 +1832,7 @@ scenarios:
             unchanged: strict
 
   - id: login_auth_invalid_credentials
-    summary: "cap.protocols.http.auth.login 反向 platform.errors.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./login.post 反向 platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -1853,8 +1853,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.login
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.get_auth_email_by_username_domain, scenario.tables.auth.get_auth_phone_by_number, scenario.tables.auth.get_auth_pwd_by_username, scenario.tables.auth.record_auth_pwd_login_failure, scenario.tables.auth.record_auth_pwd_login_success, scenario.tables.token.create_token ]
+        operation: cap.protocols.http.auth.paths./login.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.get_auth_email_by_username_domain, scenario.tables.auth.scenarios.get_auth_phone_by_number, scenario.tables.auth.scenarios.get_auth_pwd_by_username, scenario.tables.auth.scenarios.record_auth_pwd_login_failure, scenario.tables.auth.scenarios.record_auth_pwd_login_success, scenario.tables.token.scenarios.create_token ]
         when:
           body:
             auth_type: "phone"
@@ -1863,7 +1863,7 @@ scenarios:
             code: null
             device_id: null
         then:
-          error: "platform.errors.AUTH_INVALID_CREDENTIALS"
+          error: "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS"
           response:
             status: 401
             body:
@@ -1877,7 +1877,7 @@ scenarios:
             unchanged: strict
 
   - id: login_auth_token_invalid
-    summary: "cap.protocols.http.auth.login 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现；需 token 签发故障注入，静态 fixture 不可达）"
+    summary: "cap.protocols.http.auth.paths./login.post 反向 platform.errors.token.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现；需 token 签发故障注入，静态 fixture 不可达）"
     pending: true
     actor:
       anonymous: true
@@ -1898,9 +1898,9 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.login
+        operation: cap.protocols.http.auth.paths./login.post
         faults: [ token.issue_invalid ]
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.get_auth_email_by_username_domain, scenario.tables.auth.get_auth_phone_by_number, scenario.tables.auth.get_auth_pwd_by_username, scenario.tables.auth.record_auth_pwd_login_failure, scenario.tables.auth.record_auth_pwd_login_success, scenario.tables.token.create_token ]
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.get_auth_email_by_username_domain, scenario.tables.auth.scenarios.get_auth_phone_by_number, scenario.tables.auth.scenarios.get_auth_pwd_by_username, scenario.tables.auth.scenarios.record_auth_pwd_login_failure, scenario.tables.auth.scenarios.record_auth_pwd_login_success, scenario.tables.token.scenarios.create_token ]
         when:
           body:
             auth_type: "phone"
@@ -1909,7 +1909,7 @@ scenarios:
             code: "+86"
             device_id: null
         then:
-          error: "platform.errors.AUTH_TOKEN_INVALID"
+          error: "platform.errors.token.errors.AUTH_TOKEN_INVALID"
           response:
             status: 401
             body:
@@ -1923,7 +1923,7 @@ scenarios:
             unchanged: strict
 
   - id: login_account_suspended
-    summary: "cap.protocols.http.auth.login 反向 platform.errors.ACCOUNT_SUSPENDED（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./login.post 反向 platform.errors.account.errors.ACCOUNT_SUSPENDED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -1944,8 +1944,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.login
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.get_auth_email_by_username_domain, scenario.tables.auth.get_auth_phone_by_number, scenario.tables.auth.get_auth_pwd_by_username, scenario.tables.auth.record_auth_pwd_login_failure, scenario.tables.auth.record_auth_pwd_login_success, scenario.tables.token.create_token ]
+        operation: cap.protocols.http.auth.paths./login.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.get_auth_email_by_username_domain, scenario.tables.auth.scenarios.get_auth_phone_by_number, scenario.tables.auth.scenarios.get_auth_pwd_by_username, scenario.tables.auth.scenarios.record_auth_pwd_login_failure, scenario.tables.auth.scenarios.record_auth_pwd_login_success, scenario.tables.token.scenarios.create_token ]
         when:
           body:
             auth_type: "phone"
@@ -1954,7 +1954,7 @@ scenarios:
             code: "+86"
             device_id: null
         then:
-          error: "platform.errors.ACCOUNT_SUSPENDED"
+          error: "platform.errors.account.errors.ACCOUNT_SUSPENDED"
           response:
             status: 403
             body:
@@ -1968,7 +1968,7 @@ scenarios:
             unchanged: strict
 
   - id: login_auth_locked
-    summary: "cap.protocols.http.auth.login 反向 platform.errors.AUTH_LOCKED（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./login.post 反向 platform.errors.auth.errors.AUTH_LOCKED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -1989,8 +1989,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.login
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.get_auth_email_by_username_domain, scenario.tables.auth.get_auth_phone_by_number, scenario.tables.auth.get_auth_pwd_by_username, scenario.tables.auth.record_auth_pwd_login_failure, scenario.tables.auth.record_auth_pwd_login_success, scenario.tables.token.create_token ]
+        operation: cap.protocols.http.auth.paths./login.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.get_auth_email_by_username_domain, scenario.tables.auth.scenarios.get_auth_phone_by_number, scenario.tables.auth.scenarios.get_auth_pwd_by_username, scenario.tables.auth.scenarios.record_auth_pwd_login_failure, scenario.tables.auth.scenarios.record_auth_pwd_login_success, scenario.tables.token.scenarios.create_token ]
         when:
           body:
             auth_type: "phone"
@@ -1999,7 +1999,7 @@ scenarios:
             code: "+86"
             device_id: null
         then:
-          error: "platform.errors.AUTH_LOCKED"
+          error: "platform.errors.auth.errors.AUTH_LOCKED"
           response:
             status: 423
             body:
@@ -2013,7 +2013,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_send_auth_email_invalid
-    summary: "cap.protocols.http.auth.verification_send 反向 platform.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/send.post 反向 platform.errors.auth.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2032,8 +2032,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.verification_send
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.verification.create_verification, scenario.tables.verification.mark_verification_sent, scenario.tables.verification.revoke_active_verifications_by_auth, scenario.tables.verification.set_verification_status ]
+        operation: cap.protocols.http.auth.paths./verification/send.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.resolve_verification_target, scenario.tables.verification.scenarios.create_verification, scenario.tables.verification.scenarios.mark_verification_sent, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth, scenario.tables.verification.scenarios.set_verification_status ]
         when:
           body:
             auth_type: email
@@ -2041,7 +2041,7 @@ scenarios:
             target: "bad"
             purpose: "login"
         then:
-          error: "platform.errors.AUTH_EMAIL_INVALID"
+          error: "platform.errors.auth.errors.AUTH_EMAIL_INVALID"
           response:
             status: 422
             body:
@@ -2055,7 +2055,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_send_auth_phone_invalid
-    summary: "cap.protocols.http.auth.verification_send 反向 platform.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/send.post 反向 platform.errors.auth.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2074,8 +2074,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.verification_send
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.verification.create_verification, scenario.tables.verification.mark_verification_sent, scenario.tables.verification.revoke_active_verifications_by_auth, scenario.tables.verification.set_verification_status ]
+        operation: cap.protocols.http.auth.paths./verification/send.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.resolve_verification_target, scenario.tables.verification.scenarios.create_verification, scenario.tables.verification.scenarios.mark_verification_sent, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth, scenario.tables.verification.scenarios.set_verification_status ]
         when:
           body:
             auth_type: phone
@@ -2083,7 +2083,7 @@ scenarios:
             target: "abc"
             purpose: "login"
         then:
-          error: "platform.errors.AUTH_PHONE_INVALID"
+          error: "platform.errors.auth.errors.AUTH_PHONE_INVALID"
           response:
             status: 422
             body:
@@ -2097,7 +2097,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_send_auth_verification_invalid
-    summary: "cap.protocols.http.auth.verification_send 反向 platform.errors.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/send.post 反向 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2116,8 +2116,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.verification_send
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.verification.create_verification, scenario.tables.verification.mark_verification_sent, scenario.tables.verification.revoke_active_verifications_by_auth, scenario.tables.verification.set_verification_status ]
+        operation: cap.protocols.http.auth.paths./verification/send.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.resolve_verification_target, scenario.tables.verification.scenarios.create_verification, scenario.tables.verification.scenarios.mark_verification_sent, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth, scenario.tables.verification.scenarios.set_verification_status ]
         when:
           body:
             auth_type: "phone"
@@ -2125,7 +2125,7 @@ scenarios:
             target: "13900139000"
             purpose: "login"
         then:
-          error: "platform.errors.AUTH_VERIFICATION_INVALID"
+          error: "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID"
           response:
             status: 422
             body:
@@ -2139,7 +2139,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_send_auth_verification_target_invalid
-    summary: "cap.protocols.http.auth.verification_send 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/send.post 反向 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2158,8 +2158,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.verification_send
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.verification.create_verification, scenario.tables.verification.mark_verification_sent, scenario.tables.verification.revoke_active_verifications_by_auth, scenario.tables.verification.set_verification_status ]
+        operation: cap.protocols.http.auth.paths./verification/send.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.resolve_verification_target, scenario.tables.verification.scenarios.create_verification, scenario.tables.verification.scenarios.mark_verification_sent, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth, scenario.tables.verification.scenarios.set_verification_status ]
         when:
           body:
             auth_type: pwd
@@ -2167,7 +2167,7 @@ scenarios:
             target: "bad"
             purpose: "login"
         then:
-          error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          error: "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
           response:
             status: 422
             body:
@@ -2181,7 +2181,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_verify_auth_verification_invalid
-    summary: "cap.protocols.http.auth.verification_verify 反向 platform.errors.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/verify.post 反向 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2202,8 +2202,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.verification_verify
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.get_latest_verification, scenario.tables.verification.increment_verification_attempt ]
+        operation: cap.protocols.http.auth.paths./verification/verify.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.resolve_verification_target, scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.verification.scenarios.consume_verification, scenario.tables.verification.scenarios.create_verification_action, scenario.tables.verification.scenarios.get_latest_verification, scenario.tables.verification.scenarios.increment_verification_attempt ]
         when:
           body:
             auth_type: "phone"
@@ -2212,7 +2212,7 @@ scenarios:
             purpose: "login"
             code: "123456"
         then:
-          error: "platform.errors.AUTH_VERIFICATION_INVALID"
+          error: "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID"
           response:
             status: 422
             body:
@@ -2226,7 +2226,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_verify_auth_verification_target_invalid
-    summary: "cap.protocols.http.auth.verification_verify 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/verify.post 反向 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2247,8 +2247,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.verification_verify
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.get_latest_verification, scenario.tables.verification.increment_verification_attempt ]
+        operation: cap.protocols.http.auth.paths./verification/verify.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.resolve_verification_target, scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.verification.scenarios.consume_verification, scenario.tables.verification.scenarios.create_verification_action, scenario.tables.verification.scenarios.get_latest_verification, scenario.tables.verification.scenarios.increment_verification_attempt ]
         when:
           body:
             auth_type: pwd
@@ -2257,7 +2257,7 @@ scenarios:
             purpose: "login"
             code: "123456"
         then:
-          error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          error: "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
           response:
             status: 422
             body:
@@ -2271,7 +2271,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_verify_auth_phone_invalid
-    summary: "cap.protocols.http.auth.verification_verify 反向 platform.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/verify.post 反向 platform.errors.auth.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2292,8 +2292,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.verification_verify
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.get_latest_verification, scenario.tables.verification.increment_verification_attempt ]
+        operation: cap.protocols.http.auth.paths./verification/verify.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.resolve_verification_target, scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.verification.scenarios.consume_verification, scenario.tables.verification.scenarios.create_verification_action, scenario.tables.verification.scenarios.get_latest_verification, scenario.tables.verification.scenarios.increment_verification_attempt ]
         when:
           body:
             auth_type: phone
@@ -2302,7 +2302,7 @@ scenarios:
             purpose: "login"
             code: "123456"
         then:
-          error: "platform.errors.AUTH_PHONE_INVALID"
+          error: "platform.errors.auth.errors.AUTH_PHONE_INVALID"
           response:
             status: 422
             body:
@@ -2316,7 +2316,7 @@ scenarios:
             unchanged: strict
 
   - id: verification_verify_auth_email_invalid
-    summary: "cap.protocols.http.auth.verification_verify 反向 platform.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./verification/verify.post 反向 platform.errors.auth.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: true
@@ -2337,8 +2337,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.verification_verify
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.resolve_verification_target, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.set_auth_phone_status, scenario.tables.verification.consume_verification, scenario.tables.verification.create_verification_action, scenario.tables.verification.get_latest_verification, scenario.tables.verification.increment_verification_attempt ]
+        operation: cap.protocols.http.auth.paths./verification/verify.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.resolve_verification_target, scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.verification.scenarios.consume_verification, scenario.tables.verification.scenarios.create_verification_action, scenario.tables.verification.scenarios.get_latest_verification, scenario.tables.verification.scenarios.increment_verification_attempt ]
         when:
           body:
             auth_type: email
@@ -2347,7 +2347,7 @@ scenarios:
             purpose: "login"
             code: "123456"
         then:
-          error: "platform.errors.AUTH_EMAIL_INVALID"
+          error: "platform.errors.auth.errors.AUTH_EMAIL_INVALID"
           response:
             status: 422
             body:
@@ -2361,13 +2361,13 @@ scenarios:
             unchanged: strict
 
   - id: refresh_success_200
-    summary: "cap.protocols.http.auth.refresh 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./refresh.post 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 2001 ]
@@ -2379,8 +2379,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.auth.refresh
-        tables: [ scenario.tables.account.get_account, scenario.tables.token.create_token, scenario.tables.token.get_token_by_refresh, scenario.tables.token.revoke_token, scenario.tables.token.revoke_tokens_by_account ]
+        operation: cap.protocols.http.auth.paths./refresh.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.token.scenarios.create_token, scenario.tables.token.scenarios.get_token_by_refresh, scenario.tables.token.scenarios.revoke_token, scenario.tables.token.scenarios.revoke_tokens_by_account ]
         when:
           body:
             refresh_token: "refresh-token"
@@ -2401,13 +2401,13 @@ scenarios:
             unchanged: strict
 
   - id: refresh_auth_token_expired
-    summary: "cap.protocols.http.auth.refresh 反向 platform.errors.AUTH_TOKEN_EXPIRED（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./refresh.post 反向 platform.errors.token.errors.AUTH_TOKEN_EXPIRED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2419,13 +2419,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.refresh
-        tables: [ scenario.tables.account.get_account, scenario.tables.token.create_token, scenario.tables.token.get_token_by_refresh, scenario.tables.token.revoke_token, scenario.tables.token.revoke_tokens_by_account ]
+        operation: cap.protocols.http.auth.paths./refresh.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.token.scenarios.create_token, scenario.tables.token.scenarios.get_token_by_refresh, scenario.tables.token.scenarios.revoke_token, scenario.tables.token.scenarios.revoke_tokens_by_account ]
         when:
           body:
             refresh_token: "sample"
         then:
-          error: "platform.errors.AUTH_TOKEN_EXPIRED"
+          error: "platform.errors.token.errors.AUTH_TOKEN_EXPIRED"
           response:
             status: 401
             body:
@@ -2439,13 +2439,13 @@ scenarios:
             unchanged: strict
 
   - id: refresh_auth_token_invalid
-    summary: "cap.protocols.http.auth.refresh 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./refresh.post 反向 platform.errors.token.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2456,13 +2456,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.refresh
-        tables: [ scenario.tables.account.get_account, scenario.tables.token.create_token, scenario.tables.token.get_token_by_refresh, scenario.tables.token.revoke_token, scenario.tables.token.revoke_tokens_by_account ]
+        operation: cap.protocols.http.auth.paths./refresh.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.token.scenarios.create_token, scenario.tables.token.scenarios.get_token_by_refresh, scenario.tables.token.scenarios.revoke_token, scenario.tables.token.scenarios.revoke_tokens_by_account ]
         when:
           body:
             refresh_token: "sample"
         then:
-          error: "platform.errors.AUTH_TOKEN_INVALID"
+          error: "platform.errors.token.errors.AUTH_TOKEN_INVALID"
           response:
             status: 401
             body:
@@ -2476,13 +2476,13 @@ scenarios:
             unchanged: strict
 
   - id: logout_success_204
-    summary: "cap.protocols.http.auth.logout 204 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./logout.post 204 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2492,8 +2492,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.auth.logout
-        tables: [ scenario.tables.token.get_token_by_refresh, scenario.tables.token.revoke_token ]
+        operation: cap.protocols.http.auth.paths./logout.post
+        tables: [ scenario.tables.token.scenarios.get_token_by_refresh, scenario.tables.token.scenarios.revoke_token ]
         when:
           body:
             refresh_token: "refresh-token"
@@ -2510,13 +2510,13 @@ scenarios:
             unchanged: strict
 
   - id: logout_auth_token_invalid
-    summary: "cap.protocols.http.auth.logout 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./logout.post 反向 platform.errors.token.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2525,13 +2525,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.logout
-        tables: [ scenario.tables.token.get_token_by_refresh, scenario.tables.token.revoke_token ]
+        operation: cap.protocols.http.auth.paths./logout.post
+        tables: [ scenario.tables.token.scenarios.get_token_by_refresh, scenario.tables.token.scenarios.revoke_token ]
         when:
           body:
             refresh_token: "sample"
         then:
-          error: "platform.errors.AUTH_TOKEN_INVALID"
+          error: "platform.errors.token.errors.AUTH_TOKEN_INVALID"
           response:
             status: 401
             body:
@@ -2545,13 +2545,13 @@ scenarios:
             unchanged: strict
 
   - id: bind_password_auth_invalid_credentials
-    summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/password.post 反向 platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2567,15 +2567,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.bind_password
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_pwd, scenario.tables.auth.get_auth_pwd_by_id, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        operation: cap.protocols.http.auth.paths./bind/password.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.create_auth_pwd, scenario.tables.auth.scenarios.get_auth_pwd_by_id, scenario.tables.auth.scenarios.set_auth_pwd_status, scenario.tables.auth.scenarios.update_auth_pwd_hash, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: "create"
             username: null
             password: "sample"
         then:
-          error: "platform.errors.AUTH_INVALID_CREDENTIALS"
+          error: "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS"
           response:
             status: 401
             body:
@@ -2589,13 +2589,13 @@ scenarios:
             unchanged: strict
 
   - id: bind_password_account_suspended
-    summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.ACCOUNT_SUSPENDED（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/password.post 反向 platform.errors.account.errors.ACCOUNT_SUSPENDED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2611,15 +2611,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.bind_password
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_pwd, scenario.tables.auth.get_auth_pwd_by_id, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        operation: cap.protocols.http.auth.paths./bind/password.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.create_auth_pwd, scenario.tables.auth.scenarios.get_auth_pwd_by_id, scenario.tables.auth.scenarios.set_auth_pwd_status, scenario.tables.auth.scenarios.update_auth_pwd_hash, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: "create"
             username: "alice"
             password: "sample"
         then:
-          error: "platform.errors.ACCOUNT_SUSPENDED"
+          error: "platform.errors.account.errors.ACCOUNT_SUSPENDED"
           response:
             status: 403
             body:
@@ -2633,13 +2633,13 @@ scenarios:
             unchanged: strict
 
   - id: bind_password_account_already_deleted
-    summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/password.post 反向 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2655,15 +2655,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.bind_password
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_pwd, scenario.tables.auth.get_auth_pwd_by_id, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        operation: cap.protocols.http.auth.paths./bind/password.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.create_auth_pwd, scenario.tables.auth.scenarios.get_auth_pwd_by_id, scenario.tables.auth.scenarios.set_auth_pwd_status, scenario.tables.auth.scenarios.update_auth_pwd_hash, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: "create"
             username: "alice"
             password: "sample"
         then:
-          error: "platform.errors.ACCOUNT_ALREADY_DELETED"
+          error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
           response:
             status: 409
             body:
@@ -2677,13 +2677,13 @@ scenarios:
             unchanged: strict
 
   - id: bind_password_auth_username_taken
-    summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.AUTH_USERNAME_TAKEN（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/password.post 反向 platform.errors.auth.errors.AUTH_USERNAME_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2699,15 +2699,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.bind_password
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_pwd, scenario.tables.auth.get_auth_pwd_by_id, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        operation: cap.protocols.http.auth.paths./bind/password.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.create_auth_pwd, scenario.tables.auth.scenarios.get_auth_pwd_by_id, scenario.tables.auth.scenarios.set_auth_pwd_status, scenario.tables.auth.scenarios.update_auth_pwd_hash, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: "create"
             username: "alice"
             password: "sample"
         then:
-          error: "platform.errors.AUTH_USERNAME_TAKEN"
+          error: "platform.errors.auth.errors.AUTH_USERNAME_TAKEN"
           response:
             status: 409
             body:
@@ -2721,13 +2721,13 @@ scenarios:
             unchanged: strict
 
   - id: bind_password_auth_weak_password
-    summary: "cap.protocols.http.auth.bind_password 反向 platform.errors.AUTH_WEAK_PASSWORD（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/password.post 反向 platform.errors.auth.errors.AUTH_WEAK_PASSWORD（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2743,15 +2743,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.bind_password
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_pwd, scenario.tables.auth.get_auth_pwd_by_id, scenario.tables.auth.set_auth_pwd_status, scenario.tables.auth.update_auth_pwd_hash, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        operation: cap.protocols.http.auth.paths./bind/password.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.create_auth_pwd, scenario.tables.auth.scenarios.get_auth_pwd_by_id, scenario.tables.auth.scenarios.set_auth_pwd_status, scenario.tables.auth.scenarios.update_auth_pwd_hash, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: "create"
             username: "alice"
             password: "short"
         then:
-          error: "platform.errors.AUTH_WEAK_PASSWORD"
+          error: "platform.errors.auth.errors.AUTH_WEAK_PASSWORD"
           response:
             status: 422
             body:
@@ -2765,13 +2765,13 @@ scenarios:
             unchanged: strict
 
   - id: bind_phone_auth_phone_taken
-    summary: "cap.protocols.http.auth.bind_phone 反向 platform.errors.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/phone.post 反向 platform.errors.auth.errors.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2787,15 +2787,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.bind_phone
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_phone, scenario.tables.auth.get_auth_phone_by_id, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        operation: cap.protocols.http.auth.paths./bind/phone.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.create_auth_phone, scenario.tables.auth.scenarios.get_auth_phone_by_id, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.auth.scenarios.soft_delete_auth_phone_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: "create"
             code: "+86"
             number: "13900139000"
         then:
-          error: "platform.errors.AUTH_PHONE_TAKEN"
+          error: "platform.errors.auth.errors.AUTH_PHONE_TAKEN"
           response:
             status: 409
             body:
@@ -2809,13 +2809,13 @@ scenarios:
             unchanged: strict
 
   - id: bind_phone_auth_phone_invalid
-    summary: "cap.protocols.http.auth.bind_phone 反向 platform.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/phone.post 反向 platform.errors.auth.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2831,15 +2831,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.bind_phone
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_phone, scenario.tables.auth.get_auth_phone_by_id, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        operation: cap.protocols.http.auth.paths./bind/phone.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.create_auth_phone, scenario.tables.auth.scenarios.get_auth_phone_by_id, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.auth.scenarios.soft_delete_auth_phone_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: "create"
             code: "+86"
             number: "abc"
         then:
-          error: "platform.errors.AUTH_PHONE_INVALID"
+          error: "platform.errors.auth.errors.AUTH_PHONE_INVALID"
           response:
             status: 422
             body:
@@ -2853,13 +2853,13 @@ scenarios:
             unchanged: strict
 
   - id: bind_phone_auth_verification_target_invalid
-    summary: "cap.protocols.http.auth.bind_phone 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/phone.post 反向 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2875,15 +2875,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.bind_phone
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_phone, scenario.tables.auth.get_auth_phone_by_id, scenario.tables.auth.set_auth_phone_status, scenario.tables.auth.soft_delete_auth_phone_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        operation: cap.protocols.http.auth.paths./bind/phone.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.create_auth_phone, scenario.tables.auth.scenarios.get_auth_phone_by_id, scenario.tables.auth.scenarios.set_auth_phone_status, scenario.tables.auth.scenarios.soft_delete_auth_phone_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: "create"
             code: "bad"
             number: "13900139000"
         then:
-          error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          error: "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
           response:
             status: 422
             body:
@@ -2897,13 +2897,13 @@ scenarios:
             unchanged: strict
 
   - id: bind_email_account_suspended
-    summary: "cap.protocols.http.auth.bind_email 反向 platform.errors.ACCOUNT_SUSPENDED（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/email.post 反向 platform.errors.account.errors.ACCOUNT_SUSPENDED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2919,15 +2919,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.bind_email
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_email, scenario.tables.auth.get_auth_email_by_id, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        operation: cap.protocols.http.auth.paths./bind/email.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.create_auth_email, scenario.tables.auth.scenarios.get_auth_email_by_id, scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.soft_delete_auth_email_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: "create"
             username: "alice"
             domain: "example.com"
         then:
-          error: "platform.errors.ACCOUNT_SUSPENDED"
+          error: "platform.errors.account.errors.ACCOUNT_SUSPENDED"
           response:
             status: 403
             body:
@@ -2941,13 +2941,13 @@ scenarios:
             unchanged: strict
 
   - id: bind_email_auth_email_taken
-    summary: "cap.protocols.http.auth.bind_email 反向 platform.errors.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/email.post 反向 platform.errors.auth.errors.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -2963,15 +2963,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.bind_email
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_email, scenario.tables.auth.get_auth_email_by_id, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        operation: cap.protocols.http.auth.paths./bind/email.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.create_auth_email, scenario.tables.auth.scenarios.get_auth_email_by_id, scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.soft_delete_auth_email_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: "create"
             username: "alice"
             domain: "example.com"
         then:
-          error: "platform.errors.AUTH_EMAIL_TAKEN"
+          error: "platform.errors.auth.errors.AUTH_EMAIL_TAKEN"
           response:
             status: 409
             body:
@@ -2985,13 +2985,13 @@ scenarios:
             unchanged: strict
 
   - id: bind_email_auth_email_invalid
-    summary: "cap.protocols.http.auth.bind_email 反向 platform.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/email.post 反向 platform.errors.auth.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -3007,15 +3007,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.bind_email
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_email, scenario.tables.auth.get_auth_email_by_id, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        operation: cap.protocols.http.auth.paths./bind/email.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.create_auth_email, scenario.tables.auth.scenarios.get_auth_email_by_id, scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.soft_delete_auth_email_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: "create"
             username: "alice"
             domain: "bad"
         then:
-          error: "platform.errors.AUTH_EMAIL_INVALID"
+          error: "platform.errors.auth.errors.AUTH_EMAIL_INVALID"
           response:
             status: 422
             body:
@@ -3029,13 +3029,13 @@ scenarios:
             unchanged: strict
 
   - id: bind_email_auth_verification_target_invalid
-    summary: "cap.protocols.http.auth.bind_email 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./bind/email.post 反向 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -3051,15 +3051,15 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.bind_email
-        tables: [ scenario.tables.account.get_account, scenario.tables.auth.create_auth_email, scenario.tables.auth.get_auth_email_by_id, scenario.tables.auth.set_auth_email_status, scenario.tables.auth.soft_delete_auth_email_by_account, scenario.tables.token.revoke_tokens_by_account, scenario.tables.verification.revoke_active_verifications_by_auth ]
+        operation: cap.protocols.http.auth.paths./bind/email.post
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.auth.scenarios.create_auth_email, scenario.tables.auth.scenarios.get_auth_email_by_id, scenario.tables.auth.scenarios.set_auth_email_status, scenario.tables.auth.scenarios.soft_delete_auth_email_by_account, scenario.tables.token.scenarios.revoke_tokens_by_account, scenario.tables.verification.scenarios.revoke_active_verifications_by_auth ]
         when:
           body:
             action: "create"
             username: "alice"
             domain: "bad"
         then:
-          error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          error: "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
           response:
             status: 422
             body:
@@ -3073,13 +3073,13 @@ scenarios:
             unchanged: strict
 
   - id: me_success_200
-    summary: "cap.protocols.http.auth.me 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./me.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -3091,8 +3091,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.auth.me
-        tables: [ scenario.tables.account.get_account, scenario.tables.token.get_token_by_access ]
+        operation: cap.protocols.http.auth.paths./me.get
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.token.scenarios.get_token_by_access ]
         when: { }
         then:
           response:
@@ -3104,13 +3104,13 @@ scenarios:
             unchanged: strict
 
   - id: me_auth_token_expired
-    summary: "cap.protocols.http.auth.me 反向 platform.errors.AUTH_TOKEN_EXPIRED（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./me.get 反向 platform.errors.token.errors.AUTH_TOKEN_EXPIRED（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -3122,11 +3122,11 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.me
-        tables: [ scenario.tables.account.get_account, scenario.tables.token.get_token_by_access ]
+        operation: cap.protocols.http.auth.paths./me.get
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.token.scenarios.get_token_by_access ]
         when: { }
         then:
-          error: "platform.errors.AUTH_TOKEN_EXPIRED"
+          error: "platform.errors.token.errors.AUTH_TOKEN_EXPIRED"
           response:
             status: 401
             body:
@@ -3140,13 +3140,13 @@ scenarios:
             unchanged: strict
 
   - id: me_auth_token_invalid
-    summary: "cap.protocols.http.auth.me 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.auth.paths./me.get 反向 platform.errors.token.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -3157,11 +3157,11 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.auth.me
-        tables: [ scenario.tables.account.get_account, scenario.tables.token.get_token_by_access ]
+        operation: cap.protocols.http.auth.paths./me.get
+        tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.token.scenarios.get_token_by_access ]
         when: { }
         then:
-          error: "platform.errors.AUTH_TOKEN_INVALID"
+          error: "platform.errors.token.errors.AUTH_TOKEN_INVALID"
           response:
             status: 401
             body:

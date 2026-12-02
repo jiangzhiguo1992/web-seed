@@ -62,7 +62,7 @@ COMMENT ON COLUMN "attachment"."original_name" IS '原始文件名；仅展示/�
 COMMENT ON COLUMN "attachment"."content_type" IS 'MIME 类型；服务端检测后写入';
 COMMENT ON COLUMN "attachment"."size_bytes" IS '对象大小（字节）';
 COMMENT ON COLUMN "attachment"."sha256" IS 'SHA-256 十六进制；完整性/去重校验，不唯一';
-COMMENT ON COLUMN "attachment"."visibility" IS '访问级别整数码；映射 data.enums.attachment_visibility（0=private,1=public）';
+COMMENT ON COLUMN "attachment"."visibility" IS '访问级别整数码；映射 data.enums.system.enums.attachment_visibility（0=private,1=public）';
 COMMENT ON COLUMN "attachment"."replaces_id" IS '被替换的旧附件 ID；用于更替链；旧行仍软删保留';
 CREATE UNIQUE INDEX "uq_attachment_object_key" ON "attachment" ("object_key");
 COMMENT ON INDEX "uq_attachment_object_key" IS '对象 key 全局唯一；软删后不释放';
@@ -235,7 +235,7 @@ COMMENT ON COLUMN "token"."refresh_token_hash" IS '刷新令牌哈希';
 COMMENT ON COLUMN "token"."access_expire_at" IS '访问令牌过期时间';
 COMMENT ON COLUMN "token"."refresh_expire_at" IS '刷新令牌过期时间';
 COMMENT ON COLUMN "token"."revoked_at" IS '吊销时间；为空表示未吊销';
-COMMENT ON COLUMN "token"."revoke_reason" IS '吊销原因整数码；映射 data.enums.token_revoke_reason';
+COMMENT ON COLUMN "token"."revoke_reason" IS '吊销原因整数码；映射 data.enums.account.enums.token_revoke_reason';
 COMMENT ON COLUMN "token"."replaced_by_id" IS '轮换后新令牌 ID（旧→新的前向指针）；不是吊销者 ID';
 CREATE UNIQUE INDEX "uq_token_access_hash" ON "token" ("access_token_hash");
 COMMENT ON INDEX "uq_token_access_hash" IS '访问令牌哈希全局唯一查找';
@@ -312,7 +312,7 @@ COMMENT ON COLUMN "verification_action"."updated_at" IS '更新时间；应用�
 COMMENT ON COLUMN "verification_action"."deleted_at" IS '软删时间；应用层写入；为空表示未删除';
 COMMENT ON COLUMN "verification_action"."verification_id" IS '验证体 ID；不建外键，验证体清理后允许悬空';
 COMMENT ON COLUMN "verification_action"."account_id" IS '账号 ID 快照；账号硬删后保留；验证体清理后仍可按账号追溯；不作为冗余副本声明';
-COMMENT ON COLUMN "verification_action"."result" IS '结果整数码；映射 data.enums.verification_result';
+COMMENT ON COLUMN "verification_action"."result" IS '结果整数码；映射 data.enums.account.enums.verification_result';
 COMMENT ON COLUMN "verification_action"."request_ip" IS '本次请求 IP 快照；风控与审计';
 COMMENT ON COLUMN "verification_action"."device_id" IS '客户端设备标识；与 LoginInput.device_id 对齐';
 COMMENT ON COLUMN "verification_action"."location" IS 'IP 派生的粗粒度地点（国家/省/市）；不存精确坐标';
@@ -350,9 +350,9 @@ COMMENT ON COLUMN "verification_body"."created_at" IS '创建时间；数据库�
 COMMENT ON COLUMN "verification_body"."updated_at" IS '更新时间；应用层写入';
 COMMENT ON COLUMN "verification_body"."deleted_at" IS '软删时间；应用层写入；为空表示未删除';
 COMMENT ON COLUMN "verification_body"."account_id" IS '账号 ID；验证体不早于 account 存在，不建数据库外键';
-COMMENT ON COLUMN "verification_body"."auth_type" IS '认证方式整数码；映射 data.enums.auth_type；只允许 phone/email';
+COMMENT ON COLUMN "verification_body"."auth_type" IS '认证方式整数码；映射 data.enums.account.enums.auth_type；只允许 phone/email';
 COMMENT ON COLUMN "verification_body"."auth_id" IS '认证绑定 ID；auth_type=phone 指向 auth_phone，auth_type=email 指向 auth_email；不建外键';
-COMMENT ON COLUMN "verification_body"."purpose" IS '验证用途整数码；映射 data.enums.verification_purpose，例如注册/登录/重置密码';
+COMMENT ON COLUMN "verification_body"."purpose" IS '验证用途整数码；映射 data.enums.account.enums.verification_purpose，例如注册/登录/重置密码';
 COMMENT ON COLUMN "verification_body"."code_hash" IS '验证码/令牌哈希；不存原文';
 COMMENT ON COLUMN "verification_body"."content" IS '发送正文快照；可能含验证码原文，按 secret 管理，禁止进入日志/响应/事件';
 COMMENT ON COLUMN "verification_body"."sent_at" IS '实际发送时间；发送失败为空';

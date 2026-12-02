@@ -11,7 +11,7 @@ import (
 func inputList(m map[string]any) []any {
 	var items []any
 	for name, value := range m {
-		items = append(items, map[string]any{"name": name, "value": value, "description": "x"})
+		items = append(items, map[string]any{"id": name, "value": value, "description": "x"})
 	}
 	return items
 }
@@ -21,7 +21,7 @@ func runServiceItem(t *testing.T, doc map[string]any, c *Checker) string {
 	if c.errCodeSet == nil {
 		c.errCodeSet = map[string]bool{"COMMON_INTERNAL": true}
 	}
-	c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
+	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	return strings.Join(c.errs, "\n")
 }
@@ -32,7 +32,7 @@ func logicStep(id string) map[string]any {
 
 func TestServiceQueryInputRequiredAndExact(t *testing.T) {
 	q := &queryInfo{
-		ID:      "data.queries.x.q",
+		ID:      "data.queries.x.queries.q",
 		Params:  []queryParam{{Name: "id"}, {Name: "note", Nullable: true}},
 		Returns: []queryReturn{{Name: "row", Kind: "scalar", Type: "string"}, {Name: "err", Kind: "error"}},
 	}
@@ -41,7 +41,7 @@ func TestServiceQueryInputRequiredAndExact(t *testing.T) {
 			"query": q.ID, "goto": "$end"}
 		return map[string]any{
 			"summary": "x", "tx_mode": "read_only",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   []any{step},
 		}
@@ -73,25 +73,25 @@ func TestServiceCallInputRequiredAndExact(t *testing.T) {
 		returns:        map[string]returnType{"value": {typ: "string"}},
 	}
 	base := func(input map[string]any) map[string]any {
-		step := map[string]any{"id": "call", "kind": "service", "summary": "x", "service": "cap.services.x.target", "goto": "$end"}
+		step := map[string]any{"id": "call", "kind": "service", "summary": "x", "service": "cap.services.x.services.target", "goto": "$end"}
 		if input != nil {
 			items := make([]any, 0, len(input))
 			for name, value := range input {
-				items = append(items, map[string]any{"name": name, "value": value, "description": "x"})
+				items = append(items, map[string]any{"id": name, "value": value, "description": "x"})
 			}
 			step["input"] = items
 		}
 		return map[string]any{
 			"summary": "x", "tx_mode": "read_only",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}, map[string]any{"name": "account_id", "type": "integer"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}, map[string]any{"id": "account_id", "type": "integer"}},
 			"returns": []any{},
 			"steps":   []any{step},
 		}
 	}
 	run := func(doc map[string]any) string {
 		c := &Checker{}
-		c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
-			map[string]serviceMeta{"cap.services.x.target": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
+			map[string]serviceMeta{"cap.services.x.services.target": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
 
@@ -121,7 +121,7 @@ func TestServiceChainOutputAndParamUsage(t *testing.T) {
 			"rules":  []any{},
 			"errors": []any{}, "output": []any{},
 			"goto": "$end",
-		}}, []any{map[string]any{"name": "ctx", "type": "context.Context"}}, []any{map[string]any{"name": "value", "type": "string"}})
+		}}, []any{map[string]any{"id": "ctx", "type": "context.Context"}}, []any{map[string]any{"id": "value", "type": "string"}})
 		if got := run(doc); (!strings.Contains(got, "return value requires value") && !strings.Contains(got, "references value")) || !strings.Contains(got, "[service-output-value]") {
 			t.Fatalf("missing return value not reported: %s", got)
 		}
@@ -133,7 +133,7 @@ func TestServiceChainOutputAndParamUsage(t *testing.T) {
 			"rules":  []any{},
 			"errors": []any{}, "output": []any{},
 			"goto": "$end",
-		}}, []any{map[string]any{"name": "ctx", "type": "context.Context"}}, []any{map[string]any{"name": "value", "type": "string", "value": "step.run.value"}})
+		}}, []any{map[string]any{"id": "ctx", "type": "context.Context"}}, []any{map[string]any{"id": "value", "type": "string", "value": "step.run.value"}})
 		if got := run(doc); !strings.Contains(got, "unknown step output value") || !strings.Contains(got, "[service-input-ref]") {
 			t.Fatalf("unknown return source not reported: %s", got)
 		}
@@ -143,9 +143,9 @@ func TestServiceChainOutputAndParamUsage(t *testing.T) {
 		doc := base([]any{map[string]any{
 			"id": "run", "kind": "logic", "summary": "x",
 			"rules":  []any{},
-			"errors": []any{}, "output": []any{map[string]any{"name": "other", "type": "string"}},
+			"errors": []any{}, "output": []any{map[string]any{"id": "other", "type": "string"}},
 			"goto": "$end",
-		}}, []any{map[string]any{"name": "ctx", "type": "context.Context"}}, []any{})
+		}}, []any{map[string]any{"id": "ctx", "type": "context.Context"}}, []any{})
 		if got := run(doc); !strings.Contains(got, "output other is not consumed") || !strings.Contains(got, "[service-chain]") {
 			t.Fatalf("unused output not reported: %s", got)
 		}
@@ -155,16 +155,16 @@ func TestServiceChainOutputAndParamUsage(t *testing.T) {
 		doc := base([]any{
 			map[string]any{
 				"id": "load", "kind": "logic", "summary": "x",
-				"rules": []any{}, "errors": []any{}, "output": []any{map[string]any{"name": "value", "type": "string"}},
+				"rules": []any{}, "errors": []any{}, "output": []any{map[string]any{"id": "value", "type": "string"}},
 				"goto": "use",
 			},
 			map[string]any{
 				"id": "use", "kind": "logic", "summary": "x",
-				"rules": []any{}, "errors": []any{}, "input": []any{map[string]any{"name": "v", "value": "step.load.value", "description": "x"}},
+				"rules": []any{}, "errors": []any{}, "input": []any{map[string]any{"id": "v", "value": "step.load.value", "description": "x"}},
 				"output": []any{},
 				"goto":   "$end",
 			},
-		}, []any{map[string]any{"name": "ctx", "type": "context.Context"}}, []any{})
+		}, []any{map[string]any{"id": "ctx", "type": "context.Context"}}, []any{})
 		if got := run(doc); len(strings.TrimSpace(got)) != 0 {
 			t.Fatalf("consumed output reported: %s", got)
 		}
@@ -174,10 +174,10 @@ func TestServiceChainOutputAndParamUsage(t *testing.T) {
 		doc := base([]any{
 			map[string]any{
 				"id": "load", "kind": "logic", "summary": "x",
-				"rules": []any{}, "errors": []any{}, "output": []any{map[string]any{"name": "value", "type": "string"}},
+				"rules": []any{}, "errors": []any{}, "output": []any{map[string]any{"id": "value", "type": "string"}},
 				"goto": "$end",
 			},
-		}, []any{map[string]any{"name": "ctx", "type": "context.Context"}}, []any{map[string]any{"name": "value", "type": "string", "value": "step.load.value"}})
+		}, []any{map[string]any{"id": "ctx", "type": "context.Context"}}, []any{map[string]any{"id": "value", "type": "string", "value": "step.load.value"}})
 		if got := run(doc); strings.Contains(got, "not consumed") {
 			t.Fatalf("return value did not consume output: %s", got)
 		}
@@ -190,8 +190,8 @@ func TestServiceChainOutputAndParamUsage(t *testing.T) {
 			"errors": []any{}, "output": []any{},
 			"goto": "$end",
 		}}, []any{
-			map[string]any{"name": "ctx", "type": "context.Context"},
-			map[string]any{"name": "value", "type": "string"},
+			map[string]any{"id": "ctx", "type": "context.Context"},
+			map[string]any{"id": "value", "type": "string"},
 		}, []any{})
 		if got := run(doc); !strings.Contains(got, "param value is not consumed") || !strings.Contains(got, "[service-chain]") {
 			t.Fatalf("unused param not reported: %s", got)
@@ -209,8 +209,8 @@ func TestServiceNestedInputPath(t *testing.T) {
 		},
 	}}
 	doc := map[string]any{"params": []any{
-		map[string]any{"name": "ctx", "type": "context.Context"},
-		map[string]any{"name": "filter", "type": "Filter"},
+		map[string]any{"id": "ctx", "type": "context.Context"},
+		map[string]any{"id": "filter", "type": "Filter"},
 	}}
 	c.checkServiceParamExpr("params.filter.status", doc, map[string]int{}, map[string]int{}, nil, nil, nil, "f", "s")
 	if len(c.errs) != 0 {
@@ -226,7 +226,7 @@ func TestServiceNestedInputPath(t *testing.T) {
 func TestServiceExprInputRejected(t *testing.T) {
 	c := &Checker{}
 	doc := map[string]any{"params": []any{
-		map[string]any{"name": "ctx", "type": "context.Context"},
+		map[string]any{"id": "ctx", "type": "context.Context"},
 	}}
 	c.checkServiceParamExpr("expr: hash(password)", doc, map[string]int{}, map[string]int{}, nil, nil, nil, "f", "s")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "inline expressions are not allowed") {
@@ -235,13 +235,13 @@ func TestServiceExprInputRejected(t *testing.T) {
 }
 
 func TestServiceInputSourceIsHardConstrained(t *testing.T) {
-	q := &queryInfo{ID: "data.queries.x.q", Params: []queryParam{{Name: "id"}}}
+	q := &queryInfo{ID: "data.queries.x.queries.q", Params: []queryParam{{Name: "id"}}}
 	run := func(input any) string {
 		step := map[string]any{"id": "run", "kind": "query", "summary": "x", "input": input,
 			"query": q.ID, "goto": "$end"}
 		doc := map[string]any{
 			"summary": "x", "tx_mode": "read_only",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}, map[string]any{"name": "id", "type": "integer"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}, map[string]any{"id": "id", "type": "integer"}},
 			"returns": []any{},
 			"steps":   []any{step},
 		}
@@ -268,25 +268,25 @@ func TestServiceInputSourceIsHardConstrained(t *testing.T) {
 
 func TestServiceParamDefault(t *testing.T) {
 	c := &Checker{}
-	c.checkServiceParamDefault(map[string]any{"name": "limit", "type": "integer", "nullable": true, "default": 20}, "f", "s")
+	c.checkServiceParamDefault(map[string]any{"id": "limit", "type": "integer", "nullable": true, "default": 20}, "f", "s")
 	if len(c.errs) != 0 {
 		t.Fatalf("valid default reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.checkServiceParamDefault(map[string]any{"name": "limit", "type": "integer", "default": 20}, "f", "s")
+	c.checkServiceParamDefault(map[string]any{"id": "limit", "type": "integer", "default": 20}, "f", "s")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "default requires nullable:true") {
 		t.Fatalf("non-nullable default not reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.checkServiceParamDefault(map[string]any{"name": "limit", "type": "integer", "nullable": true, "default": "x"}, "f", "s")
+	c.checkServiceParamDefault(map[string]any{"id": "limit", "type": "integer", "nullable": true, "default": "x"}, "f", "s")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "default must be an integer") {
 		t.Fatalf("wrong default type not reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.checkServiceParamDefault(map[string]any{"name": "ctx", "type": "context.Context", "default": "x"}, "f", "s")
+	c.checkServiceParamDefault(map[string]any{"id": "ctx", "type": "context.Context", "default": "x"}, "f", "s")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "ctx must not declare default") {
 		t.Fatalf("ctx default not reported: %v", c.errs)
 	}
@@ -294,10 +294,10 @@ func TestServiceParamDefault(t *testing.T) {
 
 func TestServiceTypeGrammar(t *testing.T) {
 	c := &Checker{
-		enumIDs:  map[string]bool{"data.enums.x": true},
+		enumIDs:  map[string]bool{"data.enums.account.enums.x": true},
 		entities: map[string]*entityInfo{"data.entities.e": {}},
 	}
-	for _, typ := range []string{"integer", "context.Context", "error", "any", "*data.entities.e", "List<data.entities.e>", "data.enums.x"} {
+	for _, typ := range []string{"integer", "context.Context", "error", "any", "*data.entities.e", "List<data.entities.e>", "data.enums.account.enums.x"} {
 		c.errs = nil
 		c.checkTypeName(typ, map[string]bool{"Local": true}, "x")
 		if len(c.errs) != 0 {
@@ -346,15 +346,15 @@ func TestServiceNestedRequiredTransactionRejected(t *testing.T) {
 	}
 	doc := map[string]any{
 		"summary": "x", "tx_mode": "read_only",
-		"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 		"returns": []any{},
 		"steps": []any{
-			map[string]any{"id": "call", "kind": "service", "summary": "x", "goto": "$end", "service": "cap.services.x.target"},
+			map[string]any{"id": "call", "kind": "service", "summary": "x", "goto": "$end", "service": "cap.services.x.services.target"},
 		},
 	}
 	c := &Checker{}
-	c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
-		map[string]serviceMeta{"cap.services.x.target": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
+		map[string]serviceMeta{"cap.services.x.services.target": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must not call tx_mode=required") || !strings.Contains(got, "[service-transaction]") {
 		t.Fatalf("nested required transaction not reported: %v", c.errs)
 	}
@@ -362,18 +362,18 @@ func TestServiceNestedRequiredTransactionRejected(t *testing.T) {
 
 func TestServiceInputTypeCompatibility(t *testing.T) {
 	q := &queryInfo{
-		ID:     "data.queries.x.q",
-		Params: []queryParam{{Name: "id", Type: "integer"}, {Name: "name", Type: "text"}, {Name: "ids", Type: "List<integer>"}, {Name: "status", Type: "integer"}, {Name: "state", Type: "data.enums.account_status"}},
+		ID:     "data.queries.x.queries.q",
+		Params: []queryParam{{Name: "id", Type: "integer"}, {Name: "name", Type: "text"}, {Name: "ids", Type: "List<integer>"}, {Name: "status", Type: "integer"}, {Name: "state", Type: "data.enums.account.enums.account_status"}},
 	}
 	doc := map[string]any{"params": []any{
-		map[string]any{"name": "ctx", "type": "context.Context"},
-		map[string]any{"name": "id", "type": "integer"},
-		map[string]any{"name": "name", "type": "string"},
-		map[string]any{"name": "code", "type": "page_limit"},
-		map[string]any{"name": "ids", "type": "List<integer>"},
-		map[string]any{"name": "status", "type": "data.enums.account_status"},
-		map[string]any{"name": "state", "type": "data.enums.account_status"},
-		map[string]any{"name": "raw", "type": "integer"},
+		map[string]any{"id": "ctx", "type": "context.Context"},
+		map[string]any{"id": "id", "type": "integer"},
+		map[string]any{"id": "name", "type": "string"},
+		map[string]any{"id": "code", "type": "page_limit"},
+		map[string]any{"id": "ids", "type": "List<integer>"},
+		map[string]any{"id": "status", "type": "data.enums.account.enums.account_status"},
+		map[string]any{"id": "state", "type": "data.enums.account.enums.account_status"},
+		map[string]any{"id": "raw", "type": "integer"},
 	}}
 	tc := stepTypeContext{doc: doc, stepIndex: map[string]int{}, steps: []any{}, stepOutputs: []map[string]returnType{}}
 	c := &Checker{valueTypes: contractspec.ValueTypes{
@@ -395,7 +395,7 @@ func TestServiceInputTypeCompatibility(t *testing.T) {
 	for _, want := range []string{
 		"input id type string is not compatible with integer",
 		"input ids type integer is not compatible with List<integer>",
-		"input state type integer is not compatible with data.enums.account_status",
+		"input state type integer is not compatible with data.enums.account.enums.account_status",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q: %s", want, got)
@@ -428,18 +428,18 @@ func TestServiceCallTypeCompatibility(t *testing.T) {
 		paramDecls:     map[string]string{"id": "integer", "label": "*string"},
 	}
 	doc := map[string]any{"params": []any{
-		map[string]any{"name": "ctx", "type": "context.Context"},
-		map[string]any{"name": "id", "type": "integer"},
-		map[string]any{"name": "label", "type": "string"},
+		map[string]any{"id": "ctx", "type": "context.Context"},
+		map[string]any{"id": "id", "type": "integer"},
+		map[string]any{"id": "label", "type": "string"},
 	}}
 	tc := stepTypeContext{doc: doc, stepIndex: map[string]int{}, steps: []any{}, stepOutputs: []map[string]returnType{}}
 	c := &Checker{}
-	c.checkServiceInput(map[string]any{"id": "params.id", "label": "params.label"}, target, "cap.services.x.y", "f", "s", tc)
+	c.checkServiceInput(map[string]any{"id": "params.id", "label": "params.label"}, target, "cap.services.x.services.y", "f", "s", tc)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid service input types reported: %v", c.errs)
 	}
 	c.errs = nil
-	c.checkServiceInput(map[string]any{"id": "params.label"}, target, "cap.services.x.y", "f", "s", tc)
+	c.checkServiceInput(map[string]any{"id": "params.label"}, target, "cap.services.x.services.y", "f", "s", tc)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "input id type string is not compatible with integer") {
 		t.Fatalf("service input type mismatch not reported: %v", c.errs)
 	}
@@ -447,16 +447,16 @@ func TestServiceCallTypeCompatibility(t *testing.T) {
 
 func TestServiceWriteClosure(t *testing.T) {
 	writes := computeServiceWriteClosure(
-		map[string]bool{"cap.services.x.writer": true},
+		map[string]bool{"cap.services.x.services.writer": true},
 		map[string][]string{
-			"cap.services.x.a": {"cap.services.x.b"},
-			"cap.services.x.b": {"cap.services.x.writer"},
+			"cap.services.x.services.a": {"cap.services.x.services.b"},
+			"cap.services.x.services.b": {"cap.services.x.services.writer"},
 		},
 	)
-	if !writes["cap.services.x.a"] || !writes["cap.services.x.b"] || !writes["cap.services.x.writer"] {
+	if !writes["cap.services.x.services.a"] || !writes["cap.services.x.services.b"] || !writes["cap.services.x.services.writer"] {
 		t.Fatalf("write closure not propagated: %v", writes)
 	}
-	if writes["cap.services.x.reader"] {
+	if writes["cap.services.x.services.reader"] {
 		t.Fatalf("unexpected write: %v", writes)
 	}
 }
@@ -470,22 +470,22 @@ func TestServiceReadOnlyRejectsTransitiveWriter(t *testing.T) {
 	}
 	doc := map[string]any{
 		"summary": "x", "tx_mode": "read_only",
-		"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 		"returns": []any{},
 		"steps": []any{
-			map[string]any{"id": "call", "kind": "service", "summary": "x", "goto": "$end", "service": "cap.services.x.writer"},
+			map[string]any{"id": "call", "kind": "service", "summary": "x", "goto": "$end", "service": "cap.services.x.services.writer"},
 		},
 	}
-	c := &Checker{serviceWrites: map[string]bool{"cap.services.x.writer": true}}
-	c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
-		map[string]serviceMeta{"cap.services.x.writer": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "tx_mode=read_only cannot call service cap.services.x.writer that writes tables") || !strings.Contains(got, "[service-transaction]") {
+	c := &Checker{serviceWrites: map[string]bool{"cap.services.x.services.writer": true}}
+	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
+		map[string]serviceMeta{"cap.services.x.services.writer": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "tx_mode=read_only cannot call service cap.services.x.services.writer that writes tables") || !strings.Contains(got, "[service-transaction]") {
 		t.Fatalf("transitive writer not reported: %v", c.errs)
 	}
 }
 
 func TestServiceQueryOutputMatchesReturns(t *testing.T) {
-	q := &queryInfo{ID: "data.queries.x.q"}
+	q := &queryInfo{ID: "data.queries.x.queries.q"}
 	run := func(output []any) string {
 		c := &Checker{
 			queries:          map[string]*queryInfo{q.ID: q},
@@ -493,7 +493,7 @@ func TestServiceQueryOutputMatchesReturns(t *testing.T) {
 		}
 		doc := map[string]any{
 			"summary": "x", "tx_mode": "none",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps": []any{map[string]any{
 				"id": "run", "kind": "query", "summary": "x", "goto": "$end",
@@ -501,31 +501,31 @@ func TestServiceQueryOutputMatchesReturns(t *testing.T) {
 				"query":  q.ID,
 			}},
 		}
-		c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
-	if got := run([]any{map[string]any{"name": "nope", "type": "string", "description": "x"}}); !strings.Contains(got, "has no return nope") || !strings.Contains(got, "[service-output]") {
+	if got := run([]any{map[string]any{"id": "nope", "type": "string", "description": "x"}}); !strings.Contains(got, "has no return nope") || !strings.Contains(got, "[service-output]") {
 		t.Fatalf("unknown query return not reported: %s", got)
 	}
-	if got := run([]any{map[string]any{"name": "value", "type": "integer", "description": "x"}}); !strings.Contains(got, "does not match") {
+	if got := run([]any{map[string]any{"id": "value", "type": "integer", "description": "x"}}); !strings.Contains(got, "does not match") {
 		t.Fatalf("query output type mismatch not reported: %s", got)
 	}
-	if got := run([]any{map[string]any{"name": "value", "type": "string", "description": "x"}}); !strings.Contains(got, "not consumed") {
+	if got := run([]any{map[string]any{"id": "value", "type": "string", "description": "x"}}); !strings.Contains(got, "not consumed") {
 		t.Fatalf("unconsumed query output not reported: %s", got)
 	}
 }
 
 func TestServiceReadOnlyRejectsWriteQuery(t *testing.T) {
 	q := &queryInfo{
-		ID:      "data.queries.x.write",
+		ID:      "data.queries.x.queries.write",
 		Targets: []string{"data.tables.x"},
 		Writes:  []string{"data.tables.x"},
 	}
 	base := func(transaction string) map[string]any {
 		return map[string]any{
 			"summary": "x", "tx_mode": transaction,
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps": []any{map[string]any{
 				"id": "run", "kind": "query", "summary": "x", "goto": "$end",
@@ -538,7 +538,7 @@ func TestServiceReadOnlyRejectsWriteQuery(t *testing.T) {
 			queries:          map[string]*queryInfo{q.ID: q},
 			queryReturnTypes: map[string]map[string]returnType{q.ID: {}},
 		}
-		c.checkServiceItem(base(transaction), "f", "cap.services.x.run", "x",
+		c.checkServiceItem(base(transaction), "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
@@ -555,12 +555,12 @@ func TestServiceReturnTypeMismatch(t *testing.T) {
 	base := func(retType, outType string) map[string]any {
 		return map[string]any{
 			"summary": "x", "tx_mode": "read_only",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
-			"returns": []any{map[string]any{"name": "account", "type": retType, "value": "step.run.account"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
+			"returns": []any{map[string]any{"id": "account", "type": retType, "value": "step.run.account"}},
 			"steps": []any{map[string]any{
 				"id": "run", "kind": "logic", "summary": "x", "goto": "$end",
 				"errors": []any{},
-				"output": []any{map[string]any{"name": "account", "type": outType}},
+				"output": []any{map[string]any{"id": "account", "type": outType}},
 			}},
 		}
 	}
@@ -581,17 +581,17 @@ func TestServiceReturnTypeMismatch(t *testing.T) {
 
 func TestServiceReturnNullability(t *testing.T) {
 	base := func(retNullable, outNullable bool) map[string]any {
-		ret := map[string]any{"name": "account", "type": "string", "value": "step.run.account"}
+		ret := map[string]any{"id": "account", "type": "string", "value": "step.run.account"}
 		if retNullable {
 			ret["nullable"] = true
 		}
-		out := map[string]any{"name": "account", "type": "string"}
+		out := map[string]any{"id": "account", "type": "string"}
 		if outNullable {
 			out["nullable"] = true
 		}
 		return map[string]any{
 			"summary": "x", "tx_mode": "read_only",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{ret},
 			"steps": []any{map[string]any{
 				"id": "run", "kind": "logic", "summary": "x", "goto": "$end",
@@ -623,26 +623,26 @@ func TestServiceEventsStep(t *testing.T) {
 		doc := map[string]any{
 			"summary": "x", "tx_mode": "none",
 			"params": []any{
-				map[string]any{"name": "ctx", "type": "context.Context"},
-				map[string]any{"name": "id", "type": "integer"},
-				map[string]any{"name": "code", "type": "string"},
+				map[string]any{"id": "ctx", "type": "context.Context"},
+				map[string]any{"id": "id", "type": "integer"},
+				map[string]any{"id": "code", "type": "string"},
 			},
 			"returns": []any{},
 			"steps":   []any{step},
 		}
-		c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{}, map[string]bool{}, eventIDs, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
-	events := map[string]bool{"cap.events.x.created": true}
+	events := map[string]bool{"cap.events.x.topics.created": true}
 	payloads := map[string]map[string]eventField{
-		"cap.events.x.created": {"id": {typ: "integer"}},
+		"cap.events.x.topics.created": {"id": {typ: "integer"}},
 	}
 
 	if got := run(map[string]any{
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"input":  []any{map[string]any{"name": "id", "value": "params.id", "description": "x"}},
-		"events": []any{map[string]any{"ref": "cap.events.x.created"}},
+		"input":  []any{map[string]any{"id": "id", "value": "params.id", "description": "x"}},
+		"events": []any{map[string]any{"ref": "cap.events.x.topics.created"}},
 	}, events, payloads); strings.Contains(got, "service-step-") || strings.Contains(got, "service-ref") {
 		t.Fatalf("valid events step reported: %s", got)
 	}
@@ -651,53 +651,53 @@ func TestServiceEventsStep(t *testing.T) {
 	}
 	if got := run(map[string]any{
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"events": []any{map[string]any{"ref": "cap.events.x.created"}},
-		"output": []any{map[string]any{"name": "x", "type": "string", "description": "x"}},
+		"events": []any{map[string]any{"ref": "cap.events.x.topics.created"}},
+		"output": []any{map[string]any{"id": "x", "type": "string", "description": "x"}},
 	}, events, payloads); !strings.Contains(got, "output must be empty") {
 		t.Fatalf("events step output not reported: %s", got)
 	}
 	if got := run(map[string]any{
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"events": []any{map[string]any{"ref": "cap.events.x.missing"}},
+		"events": []any{map[string]any{"ref": "cap.events.x.topics.missing"}},
 	}, events, payloads); !strings.Contains(got, "unknown event") {
 		t.Fatalf("unknown event not reported: %s", got)
 	}
 	if got := run(map[string]any{
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"input":  []any{map[string]any{"name": "nope", "value": "params.ctx", "description": "x"}},
-		"events": []any{map[string]any{"ref": "cap.events.x.created"}},
+		"input":  []any{map[string]any{"id": "nope", "value": "params.ctx", "description": "x"}},
+		"events": []any{map[string]any{"ref": "cap.events.x.topics.created"}},
 	}, events, payloads); !strings.Contains(got, "is not a payload field of any event in this step") {
 		t.Fatalf("unknown payload field not reported: %s", got)
 	}
 
-	multiEvents := map[string]bool{"cap.events.x.created": true, "cap.events.x.updated": true}
+	multiEvents := map[string]bool{"cap.events.x.topics.created": true, "cap.events.x.topics.updated": true}
 	multiPayloads := map[string]map[string]eventField{
-		"cap.events.x.created": {"id": {typ: "integer", required: true}},
-		"cap.events.x.updated": {"id": {typ: "integer", required: true}, "note": {typ: "string"}},
+		"cap.events.x.topics.created": {"id": {typ: "integer", required: true}},
+		"cap.events.x.topics.updated": {"id": {typ: "integer", required: true}, "note": {typ: "string"}},
 	}
 	multi := map[string]any{
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
 		"input": []any{
-			map[string]any{"name": "id", "value": "params.id", "description": "x"},
-			map[string]any{"name": "note", "value": "params.code", "description": "x"},
+			map[string]any{"id": "id", "value": "params.id", "description": "x"},
+			map[string]any{"id": "note", "value": "params.code", "description": "x"},
 		},
-		"events": []any{map[string]any{"ref": "cap.events.x.created"}, map[string]any{"ref": "cap.events.x.updated"}},
+		"events": []any{map[string]any{"ref": "cap.events.x.topics.created"}, map[string]any{"ref": "cap.events.x.topics.updated"}},
 	}
 	if got := run(multi, multiEvents, multiPayloads); got != "" {
 		t.Fatalf("valid multi-event step reported: %s", got)
 	}
 	missing := map[string]any{
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"input":  []any{map[string]any{"name": "note", "value": "params.code", "description": "x"}},
-		"events": []any{map[string]any{"ref": "cap.events.x.created"}, map[string]any{"ref": "cap.events.x.updated"}},
+		"input":  []any{map[string]any{"id": "note", "value": "params.code", "description": "x"}},
+		"events": []any{map[string]any{"ref": "cap.events.x.topics.created"}, map[string]any{"ref": "cap.events.x.topics.updated"}},
 	}
 	if got := run(missing, multiEvents, multiPayloads); !strings.Contains(got, "missing required payload field id") {
 		t.Fatalf("multi-event missing required not reported: %s", got)
 	}
 	dup := map[string]any{
 		"id": "emit", "kind": "events", "summary": "x", "goto": "$end",
-		"input":  []any{map[string]any{"name": "id", "value": "params.id", "description": "x"}},
-		"events": []any{map[string]any{"ref": "cap.events.x.created"}, map[string]any{"ref": "cap.events.x.created"}},
+		"input":  []any{map[string]any{"id": "id", "value": "params.id", "description": "x"}},
+		"events": []any{map[string]any{"ref": "cap.events.x.topics.created"}, map[string]any{"ref": "cap.events.x.topics.created"}},
 	}
 	if got := run(dup, multiEvents, multiPayloads); !strings.Contains(got, "duplicate event") {
 		t.Fatalf("duplicate event not reported: %s", got)
@@ -707,18 +707,18 @@ func TestServiceEventsStep(t *testing.T) {
 func TestServiceWhenBranches(t *testing.T) {
 	run := func(steps []any) string {
 		c := &Checker{enumValues: map[string]map[string]bool{
-			"data.enums.auth_type": {"phone": true, "email": true},
+			"data.enums.account.enums.auth_type": {"phone": true, "email": true},
 		}}
 		doc := map[string]any{
 			"summary": "x", "tx_mode": "none",
 			"params": []any{
-				map[string]any{"name": "ctx", "type": "context.Context"},
-				map[string]any{"name": "auth_type", "type": "data.enums.auth_type"},
+				map[string]any{"id": "ctx", "type": "context.Context"},
+				map[string]any{"id": "auth_type", "type": "data.enums.account.enums.auth_type"},
 			},
 			"returns": []any{},
 			"steps":   steps,
 		}
-		c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
@@ -726,8 +726,8 @@ func TestServiceWhenBranches(t *testing.T) {
 		branch := map[string]any{
 			"id": "branch", "kind": "when", "summary": "x",
 			"input": []any{
-				map[string]any{"name": "auth_type", "value": "params.auth_type", "description": "x"},
-				map[string]any{"name": "verified", "value": "step.check.verified", "description": "x"},
+				map[string]any{"id": "auth_type", "value": "params.auth_type", "description": "x"},
+				map[string]any{"id": "verified", "value": "step.check.verified", "description": "x"},
 			},
 			"when": when,
 		}
@@ -736,7 +736,7 @@ func TestServiceWhenBranches(t *testing.T) {
 			map[string]any{
 				"id": "check", "kind": "logic", "summary": "x", "goto": "branch",
 				"rules":  []any{},
-				"output": []any{map[string]any{"name": "verified", "type": "boolean", "description": "x"}},
+				"output": []any{map[string]any{"id": "verified", "type": "boolean", "description": "x"}},
 				"errors": []any{},
 			},
 			branch,
@@ -759,7 +759,7 @@ func TestServiceWhenBranches(t *testing.T) {
 		map[string]any{"input": "verified", "expr": "input.verified == true", "goto": "$end"},
 	}, "$end")
 	if b, ok := allEnd[1].(map[string]any); ok {
-		b["input"] = []any{map[string]any{"name": "verified", "value": "step.check.verified", "description": "x"}}
+		b["input"] = []any{map[string]any{"id": "verified", "value": "step.check.verified", "description": "x"}}
 	}
 	if got := run(allEnd); strings.Contains(got, "service-when") {
 		t.Fatalf("valid all-$end when reported: %s", got)
@@ -799,7 +799,7 @@ func TestServiceWhenBranches(t *testing.T) {
 }
 
 func TestServiceQueryOutputRejected(t *testing.T) {
-	q := &queryInfo{ID: "data.queries.x.q"}
+	q := &queryInfo{ID: "data.queries.x.queries.q"}
 	run := func(output any, extra []any) string {
 		c := &Checker{
 			queries:          map[string]*queryInfo{q.ID: q},
@@ -815,22 +815,22 @@ func TestServiceQueryOutputRejected(t *testing.T) {
 		steps := append([]any{step}, extra...)
 		doc := map[string]any{
 			"summary": "x", "tx_mode": "read_only",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   steps,
 		}
-		c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
 	use := func(value string) map[string]any {
 		return map[string]any{
 			"id": "use", "kind": "logic", "summary": "x", "goto": "$end",
-			"input":  []any{map[string]any{"name": "v", "value": value, "description": "x"}},
+			"input":  []any{map[string]any{"id": "v", "value": value, "description": "x"}},
 			"output": []any{}, "errors": []any{}, "rules": []any{},
 		}
 	}
-	if got := run([]any{map[string]any{"name": "value", "type": "string", "description": "x"}}, []any{use("step.q.value")}); got != "" {
+	if got := run([]any{map[string]any{"id": "value", "type": "string", "description": "x"}}, []any{use("step.q.value")}); got != "" {
 		t.Fatalf("declared query return reported: %s", got)
 	}
 	if got := run(nil, []any{use("step.q.value")}); !strings.Contains(got, "unknown step output value") {
@@ -850,25 +850,25 @@ func TestServiceServiceReturnReference(t *testing.T) {
 			}
 		}
 		c := &Checker{methodReturns: map[string]map[string]returnType{
-			"cap.services.x.target": {"value": {typ: "string"}},
+			"cap.services.x.services.target": {"value": {typ: "string"}},
 		}}
 		doc := map[string]any{
 			"summary": "x", "tx_mode": "none",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   steps,
 		}
-		c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
-			map[string]serviceMeta{"cap.services.x.target": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
+			map[string]serviceMeta{"cap.services.x.services.target": target}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
 	call := map[string]any{"id": "call", "kind": "service", "summary": "x", "goto": "$end",
-		"output":  []any{map[string]any{"name": "value", "type": "string", "description": "x"}},
-		"service": "cap.services.x.target"}
+		"output":  []any{map[string]any{"id": "value", "type": "string", "description": "x"}},
+		"service": "cap.services.x.services.target"}
 	use := func(value string) map[string]any {
 		return map[string]any{
 			"id": "use", "kind": "logic", "summary": "x", "goto": "$end",
-			"input":  []any{map[string]any{"name": "v", "value": value, "description": "x"}},
+			"input":  []any{map[string]any{"id": "v", "value": value, "description": "x"}},
 			"output": []any{}, "errors": []any{}, "rules": []any{},
 		}
 	}
@@ -888,21 +888,21 @@ func TestServiceStepReachability(t *testing.T) {
 		c := &Checker{}
 		doc := map[string]any{
 			"summary": "x", "tx_mode": "none",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   steps,
 		}
-		c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
 	a := logicStep("a")
-	a["output"] = []any{map[string]any{"name": "x", "type": "string", "description": "x"}}
+	a["output"] = []any{map[string]any{"id": "x", "type": "string", "description": "x"}}
 	a["goto"] = "d"
 	b := logicStep("b")
 	b["goto"] = "d"
 	c := logicStep("c")
-	c["input"] = []any{map[string]any{"name": "v", "value": "step.a.x", "description": "x"}}
+	c["input"] = []any{map[string]any{"id": "v", "value": "step.a.x", "description": "x"}}
 	c["goto"] = "$end"
 	d := logicStep("d")
 	d["goto"] = "$end"
@@ -924,11 +924,11 @@ func TestServiceLogicRequiresRules(t *testing.T) {
 		}
 		doc := map[string]any{
 			"summary": "x", "tx_mode": "none",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   []any{step},
 		}
-		c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
@@ -946,7 +946,7 @@ func TestServiceWhenConditionsOnlyUseInput(t *testing.T) {
 		branch := map[string]any{
 			"id": "branch", "kind": "when", "summary": "x", "goto": "$end",
 			"rules": []any{},
-			"input": []any{map[string]any{"name": "status", "value": "params.ctx", "description": "x"}},
+			"input": []any{map[string]any{"id": "status", "value": "params.ctx", "description": "x"}},
 			"when":  []any{map[string]any{"input": "status", "expr": "output.status == 'active'", "goto": "$end"}},
 		}
 		if output != nil {
@@ -956,15 +956,15 @@ func TestServiceWhenConditionsOnlyUseInput(t *testing.T) {
 		done["goto"] = "$end"
 		doc := map[string]any{
 			"summary": "x", "tx_mode": "none",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   []any{branch, done},
 		}
-		c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
-	statusOut := []any{map[string]any{"name": "status", "type": "string", "description": "x"}}
+	statusOut := []any{map[string]any{"id": "status", "type": "string", "description": "x"}}
 
 	if got := run(statusOut); !strings.Contains(got, "must be input.<path>") && !strings.Contains(got, "may only reference input") {
 		t.Fatalf("output condition not rejected: %s", got)
@@ -979,11 +979,11 @@ func TestServiceGoto(t *testing.T) {
 		c := &Checker{}
 		doc := map[string]any{
 			"summary": "x", "tx_mode": "none",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   steps,
 		}
-		c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
@@ -1016,19 +1016,19 @@ func TestServiceGoto(t *testing.T) {
 }
 
 func TestServiceAtomicKinds(t *testing.T) {
-	q := &queryInfo{ID: "data.queries.x.q"}
+	q := &queryInfo{ID: "data.queries.x.queries.q"}
 	target := serviceMeta{module: "x", visibility: "public", txMode: "none"}
 	run := func(step map[string]any) string {
 		c := &Checker{queries: map[string]*queryInfo{q.ID: q}}
 		doc := map[string]any{
 			"summary": "x", "tx_mode": "none",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 			"returns": []any{},
 			"steps":   []any{step},
 		}
-		c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
-			map[string]serviceMeta{"cap.services.x.target": target}, map[string]bool{},
-			map[string]bool{"cap.events.x.created": true}, map[string]bool{}, map[string]bool{})
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
+			map[string]serviceMeta{"cap.services.x.services.target": target}, map[string]bool{},
+			map[string]bool{"cap.events.x.topics.created": true}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
 
@@ -1051,8 +1051,8 @@ func TestServiceAtomicKinds(t *testing.T) {
 
 func TestServiceMergeCut(t *testing.T) {
 	params := []any{
-		map[string]any{"name": "ctx", "type": "context.Context"},
-		map[string]any{"name": "flag", "type": "boolean"},
+		map[string]any{"id": "ctx", "type": "context.Context"},
+		map[string]any{"id": "flag", "type": "boolean"},
 	}
 	run := func(steps []any) string {
 		c := &Checker{}
@@ -1060,20 +1060,20 @@ func TestServiceMergeCut(t *testing.T) {
 			"summary": "x", "tx_mode": "none",
 			"params": params, "returns": []any{}, "steps": steps,
 		}
-		c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
 	branch := func(defaultGoto string) map[string]any {
 		return map[string]any{
 			"id": "branch", "kind": "when", "summary": "x", "goto": defaultGoto,
-			"input": []any{map[string]any{"name": "flag", "value": "params.flag", "description": "x"}},
+			"input": []any{map[string]any{"id": "flag", "value": "params.flag", "description": "x"}},
 			"when":  []any{map[string]any{"input": "flag", "expr": "input.flag == true", "goto": "pa"}},
 		}
 	}
 	producer := func(id, out, next string) map[string]any {
 		s := logicStep(id)
-		s["output"] = []any{map[string]any{"name": out, "type": "string", "description": "x"}}
+		s["output"] = []any{map[string]any{"id": out, "type": "string", "description": "x"}}
 		s["goto"] = next
 		return s
 	}
@@ -1091,7 +1091,7 @@ func TestServiceMergeCut(t *testing.T) {
 	bad := run([]any{
 		branch("merge"),
 		producer("pa", "x", "merge"),
-		merge(map[string]any{"name": "a", "value": "step.pa.x", "description": "x"}),
+		merge(map[string]any{"id": "a", "value": "step.pa.x", "description": "x"}),
 	})
 	if !strings.Contains(bad, "[service-merge]") || !strings.Contains(bad, "without executing any of them") {
 		t.Fatalf("missing cut not reported: %s", bad)
@@ -1102,8 +1102,8 @@ func TestServiceMergeCut(t *testing.T) {
 		producer("pa", "x", "merge"),
 		producer("pb", "y", "merge"),
 		merge(
-			map[string]any{"name": "a", "value": "step.pa.x", "description": "x"},
-			map[string]any{"name": "b", "value": "step.pb.y", "description": "x"},
+			map[string]any{"id": "a", "value": "step.pa.x", "description": "x"},
+			map[string]any{"id": "b", "value": "step.pb.y", "description": "x"},
 		),
 	})
 	if strings.Contains(good, "[service-merge]") {
@@ -1113,14 +1113,14 @@ func TestServiceMergeCut(t *testing.T) {
 
 func TestServiceNullableInput(t *testing.T) {
 	q := &queryInfo{
-		ID:     "data.queries.x.q",
+		ID:     "data.queries.x.queries.q",
 		Params: []queryParam{{Name: "id"}, {Name: "note", Nullable: true}},
 	}
 	doc := map[string]any{"params": []any{
-		map[string]any{"name": "ctx", "type": "context.Context"},
-		map[string]any{"name": "opt", "type": "string", "nullable": true},
-		map[string]any{"name": "num", "type": "integer", "nullable": true},
-		map[string]any{"name": "n", "type": "integer"},
+		map[string]any{"id": "ctx", "type": "context.Context"},
+		map[string]any{"id": "opt", "type": "string", "nullable": true},
+		map[string]any{"id": "num", "type": "integer", "nullable": true},
+		map[string]any{"id": "n", "type": "integer"},
 	}}
 	tc := stepTypeContext{doc: doc, stepIndex: map[string]int{}, steps: []any{}, stepOutputs: []map[string]returnType{}}
 	c := &Checker{}
@@ -1140,21 +1140,21 @@ func TestServiceNullableInput(t *testing.T) {
 		paramNullable: map[string]bool{"id": false, "note": true},
 	}
 	c.errs = nil
-	c.checkServiceInput(map[string]any{"id": "params.opt"}, target, "cap.services.x.y", "f", "s", tc)
+	c.checkServiceInput(map[string]any{"id": "params.opt"}, target, "cap.services.x.services.y", "f", "s", tc)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "source is nullable but target param is not") {
 		t.Fatalf("nullable service input not reported: %v", c.errs)
 	}
 	c.errs = nil
-	c.checkServiceInput(map[string]any{"note": "params.opt"}, target, "cap.services.x.y", "f", "s", tc)
+	c.checkServiceInput(map[string]any{"note": "params.opt"}, target, "cap.services.x.services.y", "f", "s", tc)
 	if len(c.errs) != 0 {
 		t.Fatalf("nullable service target reported: %v", c.errs)
 	}
 
 	c.errs = nil
 	c.eventPayloads = map[string]map[string]eventField{
-		"cap.events.x.created": {"id": {typ: "integer"}},
+		"cap.events.x.topics.created": {"id": {typ: "integer"}},
 	}
-	c.checkEventInput(map[string]any{"id": "params.num"}, "cap.events.x.created", "f", "s", tc)
+	c.checkEventInput(map[string]any{"id": "params.num"}, "cap.events.x.topics.created", "f", "s", tc)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "target payload field is not") {
 		t.Fatalf("nullable event input not reported: %v", c.errs)
 	}
@@ -1180,39 +1180,39 @@ func TestServiceStateGate(t *testing.T) {
 		"lifecycles": []any{"cap.lifecycles.x.transitions.activate"},
 		"state_gate": gate("cap.lifecycles.x", "pending"),
 	}
-	c.checkServiceStateGate(step, "f", "cap.services.x.run.run")
+	c.checkServiceStateGate(step, "f", "cap.services.x.services.run.steps.run")
 	if len(c.errs) != 0 {
 		t.Fatalf("valid state_gate reported: %v", c.errs)
 	}
 
 	step["state_gate"] = gate("cap.lifecycles.x", "active")
 	c.errs = nil
-	c.checkServiceStateGate(step, "f", "cap.services.x.run.run")
+	c.checkServiceStateGate(step, "f", "cap.services.x.services.run.steps.run")
 	mustContainRule(t, c.errs, "service-state-gate")
 
 	delete(step, "state_gate")
 	c.errs = nil
-	c.checkServiceStateGate(step, "f", "cap.services.x.run.run")
+	c.checkServiceStateGate(step, "f", "cap.services.x.services.run.steps.run")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "requires state_gate") {
 		t.Fatalf("missing transition state_gate not reported: %v", c.errs)
 	}
 
 	step["lifecycles"] = []any{"cap.lifecycles.x.create"}
 	c.errs = nil
-	c.checkServiceStateGate(step, "f", "cap.services.x.run.run")
+	c.checkServiceStateGate(step, "f", "cap.services.x.services.run.steps.run")
 	if len(c.errs) != 0 {
 		t.Fatalf("create without state_gate reported: %v", c.errs)
 	}
 	step["state_gate"] = gate("cap.lifecycles.x", "pending", "active")
 	c.errs = nil
-	c.checkServiceStateGate(step, "f", "cap.services.x.run.run")
+	c.checkServiceStateGate(step, "f", "cap.services.x.services.run.steps.run")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "must be omitted") {
 		t.Fatalf("all-state create state_gate not reported: %v", c.errs)
 	}
 
 	step["state_gate"] = gate("cap.lifecycles.x", "*")
 	c.errs = nil
-	c.checkServiceStateGate(step, "f", "cap.services.x.run.run")
+	c.checkServiceStateGate(step, "f", "cap.services.x.services.run.steps.run")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "must omit *") {
 		t.Fatalf("wildcard state_gate not reported: %v", c.errs)
 	}
@@ -1220,7 +1220,7 @@ func TestServiceStateGate(t *testing.T) {
 	delete(step, "lifecycles")
 	delete(step, "state_gate")
 	c.errs = nil
-	c.checkServiceStateGate(step, "f", "cap.services.x.run.run")
+	c.checkServiceStateGate(step, "f", "cap.services.x.services.run.steps.run")
 	if len(c.errs) != 0 {
 		t.Fatalf("non-action without state_gate reported: %v", c.errs)
 	}
@@ -1228,18 +1228,18 @@ func TestServiceStateGate(t *testing.T) {
 	c.lifecycleStates["cap.lifecycles.y"] = map[string]bool{"active": true}
 	step["state_gate"] = gate("cap.lifecycles.y", "active")
 	c.errs = nil
-	c.checkServiceStateGate(step, "f", "cap.services.x.run.run")
+	c.checkServiceStateGate(step, "f", "cap.services.x.services.run.steps.run")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "not related") {
 		t.Fatalf("unrelated state_gate not reported: %v", c.errs)
 	}
 
-	c.queries = map[string]*queryInfo{"data.queries.x.get": {Targets: []string{"data.tables.x"}}}
+	c.queries = map[string]*queryInfo{"data.queries.x.queries.get": {Targets: []string{"data.tables.x"}}}
 	c.lifecycleSubjectTables = map[string]map[string]bool{"cap.lifecycles.x": {"data.tables.x": true}}
 	step["kind"] = "query"
-	step["query"] = "data.queries.x.get"
+	step["query"] = "data.queries.x.queries.get"
 	step["state_gate"] = gate("cap.lifecycles.x", "pending")
 	c.errs = nil
-	c.checkServiceStateGate(step, "f", "cap.services.x.run.run")
+	c.checkServiceStateGate(step, "f", "cap.services.x.services.run.steps.run")
 	if len(c.errs) != 0 {
 		t.Fatalf("touched state_gate reported: %v", c.errs)
 	}
@@ -1248,21 +1248,21 @@ func TestServiceStateGate(t *testing.T) {
 func TestServiceErrorSubset(t *testing.T) {
 	doc := map[string]any{
 		"summary": "x", "tx_mode": "read_only",
-		"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 		"returns": []any{},
 		"steps": []any{map[string]any{
 			"id": "run", "kind": "service", "summary": "x", "goto": "$end",
-			"service": "cap.services.x.child",
+			"service": "cap.services.x.services.child",
 			"input":   []any{}, "output": []any{},
-			"errors": []any{"platform.errors.OTHER"},
+			"errors": []any{"platform.errors.common.errors.OTHER"},
 		}},
 	}
 	meta := map[string]serviceMeta{
-		"cap.services.x.run":   {module: "x", visibility: "public", errors: map[string]bool{}},
-		"cap.services.x.child": {module: "x", visibility: "public", errors: map[string]bool{"platform.errors.CHILD": true}},
+		"cap.services.x.services.run":   {module: "x", visibility: "public", errors: map[string]bool{}},
+		"cap.services.x.services.child": {module: "x", visibility: "public", errors: map[string]bool{"platform.errors.common.errors.CHILD": true}},
 	}
 	c := &Checker{errCodeSet: map[string]bool{"CHILD": true, "OTHER": true}}
-	c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
+	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 		meta, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	mustContainRule(t, c.errs, "service-errors")
 }
@@ -1270,28 +1270,28 @@ func TestServiceErrorSubset(t *testing.T) {
 func TestServiceRuleErrorsCovered(t *testing.T) {
 	doc := map[string]any{
 		"summary": "x", "tx_mode": "read_only",
-		"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
+		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
 		"returns": []any{},
 		"steps": []any{map[string]any{
 			"id": "run", "kind": "logic", "summary": "x", "goto": "$end",
 			"errors": []any{}, "output": []any{},
-			"rules": []any{map[string]any{"rule": "feature.flows.x.r"}},
+			"rules": []any{map[string]any{"rule": "feature.flows.x.kinds.r"}},
 		}},
 	}
-	meta := map[string]serviceMeta{"cap.services.x.run": {module: "x", visibility: "public", errors: map[string]bool{}}}
+	meta := map[string]serviceMeta{"cap.services.x.services.run": {module: "x", visibility: "public", errors: map[string]bool{}}}
 	c := &Checker{
 		errCodeSet: map[string]bool{"A": true},
-		ruleErrors: map[string][]string{"feature.flows.x.r": {"platform.errors.A"}},
+		ruleErrors: map[string][]string{"feature.flows.x.kinds.r": {"platform.errors.common.errors.A"}},
 	}
-	c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
-		meta, map[string]bool{"feature.flows.x.r": true}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
+		meta, map[string]bool{"feature.flows.x.kinds.r": true}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	mustContainRule(t, c.errs, "service-errors")
 
-	doc["steps"].([]any)[0].(map[string]any)["errors"] = []any{"platform.errors.A"}
-	meta["cap.services.x.run"] = serviceMeta{module: "x", visibility: "public", errors: map[string]bool{"platform.errors.A": true}}
+	doc["steps"].([]any)[0].(map[string]any)["errors"] = []any{"platform.errors.common.errors.A"}
+	meta["cap.services.x.services.run"] = serviceMeta{module: "x", visibility: "public", errors: map[string]bool{"platform.errors.common.errors.A": true}}
 	c.errs = nil
-	c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
-		meta, map[string]bool{"feature.flows.x.r": true}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
+		meta, map[string]bool{"feature.flows.x.kinds.r": true}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	if len(c.errs) != 0 {
 		t.Fatalf("declared rule error reported: %v", c.errs)
 	}
@@ -1300,11 +1300,11 @@ func TestServiceRuleErrorsCovered(t *testing.T) {
 	doc["steps"].([]any)[0].(map[string]any)["goto"] = "other"
 	doc["steps"] = append(doc["steps"].([]any), map[string]any{
 		"id": "other", "kind": "logic", "summary": "x", "goto": "$end",
-		"errors": []any{"platform.errors.A"}, "output": []any{}, "rules": []any{},
+		"errors": []any{"platform.errors.common.errors.A"}, "output": []any{}, "rules": []any{},
 	})
 	c.errs = nil
-	c.checkServiceItem(doc, "f", "cap.services.x.run", "x",
-		meta, map[string]bool{"feature.flows.x.r": true}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
+		meta, map[string]bool{"feature.flows.x.kinds.r": true}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	mustContainRule(t, c.errs, "service-errors")
 }
 
@@ -1355,7 +1355,7 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 		}},
 	}
 	q := &queryInfo{
-		ID: "data.queries.dictionary.bulk_create_dictionaries",
+		ID: "data.queries.dictionary.queries.bulk_create_dictionaries",
 		Params: []queryParam{
 			{Name: "ctx", Type: "context.Context"},
 			{
@@ -1368,7 +1368,7 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 		},
 	}
 	tc := stepTypeContext{doc: map[string]any{"params": []any{
-		map[string]any{"name": "input", "type": schemaPrefix + "DictionaryImportInput"},
+		map[string]any{"id": "input", "type": schemaPrefix + "DictionaryImportInput"},
 	}}}
 	c.checkQueryInput(map[string]any{"items": "params.input.items"}, q, q.ID, "f", "s", tc)
 	if len(c.errs) != 0 {
@@ -1394,7 +1394,7 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 
 	c.errs = nil
 	scalarTC := stepTypeContext{doc: map[string]any{"params": []any{
-		map[string]any{"name": "input", "type": schemaPrefix + "DictionaryScalarInput"},
+		map[string]any{"id": "input", "type": schemaPrefix + "DictionaryScalarInput"},
 	}}}
 	q.Params[1].Fields = nil
 	q.Params[1].HasFields = false
@@ -1405,7 +1405,7 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 
 	c.errs = nil
 	rawTC := stepTypeContext{doc: map[string]any{"params": []any{
-		map[string]any{"name": "raw", "type": "_types.structures.list<_types.structures.object>"},
+		map[string]any{"id": "raw", "type": "_types.structures.list<_types.structures.object>"},
 	}}}
 	c.checkQueryInput(map[string]any{"items": "params.raw"}, q, q.ID, "f", "s", rawTC)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "requires a typed source service schema") {
@@ -1428,7 +1428,7 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 
 	c.errs = nil
 	refTC := stepTypeContext{doc: map[string]any{"params": []any{
-		map[string]any{"name": "input", "ref": schemaPrefix + "DictionaryRefInput"},
+		map[string]any{"id": "input", "ref": schemaPrefix + "DictionaryRefInput"},
 	}}}
 	q.Params[1].Fields = []queryParamField{
 		{Name: "parent_id", Type: "_types.basics.id"},

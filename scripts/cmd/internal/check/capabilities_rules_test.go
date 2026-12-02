@@ -14,9 +14,9 @@ import (
 func TestServiceCycle(t *testing.T) {
 	c := &Checker{}
 	c.checkServiceCycles(map[string][]string{
-		"cap.services.a.get": {"cap.services.b.get"},
-		"cap.services.b.get": {"cap.services.c.get"},
-		"cap.services.c.get": {},
+		"cap.services.a.services.get": {"cap.services.b.services.get"},
+		"cap.services.b.services.get": {"cap.services.c.services.get"},
+		"cap.services.c.services.get": {},
 	})
 	if len(c.errs) != 0 {
 		t.Fatalf("acyclic services reported: %v", c.errs)
@@ -24,15 +24,15 @@ func TestServiceCycle(t *testing.T) {
 
 	c.errs = nil
 	c.checkServiceCycles(map[string][]string{
-		"cap.services.a.get": {"cap.services.b.get"},
-		"cap.services.b.get": {"cap.services.a.get"},
+		"cap.services.a.services.get": {"cap.services.b.services.get"},
+		"cap.services.b.services.get": {"cap.services.a.services.get"},
 	})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[service-cycle]") {
 		t.Fatalf("cycle not reported: %v", c.errs)
 	}
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "cap.services.a.get -> cap.services.b.get -> cap.services.a.get") &&
-		!strings.Contains(errs, "cap.services.b.get -> cap.services.a.get -> cap.services.b.get") {
+	if !strings.Contains(errs, "cap.services.a.services.get -> cap.services.b.services.get -> cap.services.a.services.get") &&
+		!strings.Contains(errs, "cap.services.b.services.get -> cap.services.a.services.get -> cap.services.b.services.get") {
 		t.Fatalf("cycle path not reported: %v", c.errs)
 	}
 }
@@ -40,7 +40,7 @@ func TestServiceCycle(t *testing.T) {
 func TestServiceParamExpr(t *testing.T) {
 	doc := map[string]any{
 		"params": []any{
-			map[string]any{"name": "id", "type": "_types.basics.integer"},
+			map[string]any{"id": "id", "type": "_types.basics.integer"},
 		},
 	}
 	stepIndex := map[string]int{"load": 0}
@@ -49,7 +49,7 @@ func TestServiceParamExpr(t *testing.T) {
 			"id":   "load",
 			"kind": "logic",
 			"output": []any{
-				map[string]any{"name": "account", "type": "data.entities.account"},
+				map[string]any{"id": "account", "type": "data.entities.account"},
 			},
 		},
 	}
@@ -98,7 +98,7 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 			"tx_mode": "none",
 			"params":  []any{},
 			"returns": []any{
-				map[string]any{"name": "account", "type": "_types.basics.any", "value": "step.create.account"},
+				map[string]any{"id": "account", "type": "_types.basics.any", "value": "step.create.account"},
 			},
 			"steps": []any{
 				map[string]any{
@@ -106,20 +106,20 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 					"kind":    "logic",
 					"summary": "x",
 					"rules":   []any{},
-					"errors":  []any{"platform.errors.COMMON_INTERNAL"},
+					"errors":  []any{"platform.errors.common.errors.COMMON_INTERNAL"},
 					"output":  output,
 					"goto":    "$end",
 				},
 			},
 		}
 	}
-	c.checkServiceItem(doc([]any{map[string]any{"name": "account", "type": "_types.basics.any"}}), "f", "cap.services.x.create", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	c.checkServiceItem(doc([]any{map[string]any{"id": "account", "type": "_types.basics.any"}}), "f", "cap.services.x.services.create", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	if len(c.errs) != 0 {
 		t.Fatalf("covered output reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.checkServiceItem(doc([]any{}), "f", "cap.services.x.create", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	c.checkServiceItem(doc([]any{}), "f", "cap.services.x.services.create", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown step output account") {
 		t.Fatalf("missing return not reported: %v", c.errs)
 	}
@@ -184,7 +184,7 @@ services:
     visibility: public
     tx_mode: read_only
     steps:
-      - {id: call, kind: service, summary: "x", goto: "$end", service: {ref: cap.services.b.get}}
+      - {id: call, kind: service, summary: "x", goto: "$end", service: {ref: cap.services.b.services.get}}
 `)
 	writeCapFile(t, root, "contracts/capabilities/services/b.yaml", `id: cap.services.b
 summary: "b"
@@ -198,7 +198,7 @@ services:
     visibility: public
     tx_mode: read_only
     steps:
-      - {id: call, kind: service, summary: "x", goto: "$end", service: {ref: cap.services.a.get}}
+      - {id: call, kind: service, summary: "x", goto: "$end", service: {ref: cap.services.a.services.get}}
 `)
 
 	c := &Checker{root: root}
@@ -221,7 +221,7 @@ paths:
       id: "createX"
       contract:
         id: "cap.protocols.http.x.create"
-        service: "cap.services.x.create"
+        service: "cap.services.x.services.create"
       request:
         headers:
           - { name: Content-Type, required: true, value: application/json, description: "请求体媒体类型" }
@@ -238,18 +238,18 @@ shared:
   schemas:
     WrongInput:
       source:
-        service_type: "cap.services.x.schemas.OtherInput"`)
+        service_type: "cap.services.x.services.schemas.OtherInput"`)
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.create": {
+		"cap.services.x.services.create": {
 			visibility:     "public",
 			params:         map[string]bool{"input": true},
 			requiredParams: map[string]bool{"input": true},
-			paramTypes:     map[string]bool{"cap.services.x.schemas.XInput": true},
-			paramDecls:     map[string]string{"input": "cap.services.x.schemas.XInput"},
+			paramTypes:     map[string]bool{"cap.services.x.services.schemas.XInput": true},
+			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.XInput"},
 		},
-	}, map[string]bool{"cap.services.x.schemas.OtherInput": true}, map[string]bool{})
+	}, map[string]bool{"cap.services.x.services.schemas.OtherInput": true}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-service-type]") {
 		t.Fatalf("requestBody type mismatch not reported: %v", c.errs)
 	}
@@ -268,7 +268,7 @@ paths:
       id: "createX"
       contract:
         id: "cap.protocols.http.x.create"
-        service: "cap.services.x.create"
+        service: "cap.services.x.services.create"
       request:
         headers:
           - { name: Content-Type, required: true, value: application/json, description: "请求体媒体类型" }
@@ -285,18 +285,18 @@ shared:
   schemas:
     WrongInput:
       source:
-        service_type: "cap.services.x.schemas.OtherInput"`)
+        service_type: "cap.services.x.services.schemas.OtherInput"`)
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.create": {
+		"cap.services.x.services.create": {
 			visibility:     "public",
 			params:         map[string]bool{"input": true},
 			requiredParams: map[string]bool{"input": true},
-			paramTypes:     map[string]bool{"cap.services.x.schemas.XInput": true},
-			paramDecls:     map[string]string{"input": "cap.services.x.schemas.XInput"},
+			paramTypes:     map[string]bool{"cap.services.x.services.schemas.XInput": true},
+			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.XInput"},
 		},
-	}, map[string]bool{"cap.services.x.schemas.OtherInput": true}, map[string]bool{})
+	}, map[string]bool{"cap.services.x.services.schemas.OtherInput": true}, map[string]bool{})
 	if got := strings.Count(strings.Join(c.errs, "\n"), "[http-service-type]"); got != 1 {
 		t.Fatalf("want 1 http-service-type error for application/json, got %d: %v", got, c.errs)
 	}
@@ -315,7 +315,7 @@ paths:
       id: "createX"
       contract:
         id: "cap.protocols.http.x.create"
-        service: "cap.services.x.create"
+        service: "cap.services.x.services.create"
       request:
         headers:
           - { name: Content-Type, required: true, value: application/json, description: "请求体媒体类型" }
@@ -338,7 +338,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.create": {
+		"cap.services.x.services.create": {
 			visibility:     "public",
 			params:         map[string]bool{"id": true},
 			requiredParams: map[string]bool{"id": true},
@@ -402,18 +402,18 @@ transport_headers: []
 func TestCheckRuleDoc(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "feature.flows")
-	serviceIDs := map[string]bool{"cap.services.x.create": true}
+	serviceIDs := map[string]bool{"cap.services.x.services.create": true}
 	rel := "contracts/features/flows/x.yaml"
 	writeCapFile(t, root, rel, flowRuleDoc(`  - name: r1
     kind: policy
     layers: [ backend ]
     summary: "x"
-    errors: [platform.errors.COMMON_INTERNAL]
+    errors: [platform.errors.common.errors.COMMON_INTERNAL]
     decision:
       - when: "true"
         effect: deny
-        error: platform.errors.COMMON_INTERNAL
-    implemented_by: [cap.services.x.create]
+        error: platform.errors.common.errors.COMMON_INTERNAL
+    implemented_by: [cap.services.x.services.create]
 `))
 	doc, err := loadYAML(filepath.Join(root, rel))
 	if err != nil {
@@ -429,7 +429,7 @@ func TestCheckRuleDoc(t *testing.T) {
     kind: constraint
     layers: [ backend ]
     summary: "x"
-    implemented_by: [cap.services.x.create]
+    implemented_by: [cap.services.x.services.create]
 `))
 	doc, err = loadYAML(filepath.Join(root, rel))
 	if err != nil {
@@ -445,7 +445,7 @@ func TestCheckRuleDoc(t *testing.T) {
     kind: policy
     layers: [ backend ]
     summary: "x"
-    implemented_by: [cap.services.missing.create]
+    implemented_by: [cap.services.missing.services.create]
 `))
 	doc, err = loadYAML(filepath.Join(root, rel))
 	if err != nil {
@@ -453,16 +453,16 @@ func TestCheckRuleDoc(t *testing.T) {
 	}
 	c.errs = nil
 	c.checkRuleDoc(doc, rel, schema, serviceIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown service cap.services.missing.create") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown service cap.services.missing.services.create") {
 		t.Fatalf("unknown service not reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, flowRuleDoc(`  - id: feature.flows.x.r4
+	writeCapFile(t, root, rel, flowRuleDoc(`  - id: feature.flows.x.kinds.r4
     kind: policy
     layers: [ backend ]
     summary: "x"
-    on_violation: platform.errors.COMMON_INTERNAL
-    implemented_by: [cap.services.x.create]
+    on_violation: platform.errors.common.errors.COMMON_INTERNAL
+    implemented_by: [cap.services.x.services.create]
 `))
 	doc, err = loadYAML(filepath.Join(root, rel))
 	if err != nil {
@@ -480,14 +480,14 @@ func TestCheckLifecycleDoc(t *testing.T) {
 	schema := copyMeta(t, root, "cap.lifecycles")
 	rel := "contracts/capabilities/lifecycles/x.yaml"
 	stepIDs := map[string]bool{
-		"cap.services.x.create.create":       true,
-		"cap.services.x.delete.soft_delete":  true,
-		"cap.services.x.activate.transition": true,
+		"cap.services.x.services.create.steps.create":       true,
+		"cap.services.x.services.delete.steps.soft_delete":  true,
+		"cap.services.x.services.activate.steps.transition": true,
 	}
 	actionSteps := map[string][]string{
-		"cap.lifecycles.x.create":               {"cap.services.x.create.create"},
-		"cap.lifecycles.x.destroy":              {"cap.services.x.delete.soft_delete"},
-		"cap.lifecycles.x.transitions.activate": {"cap.services.x.activate.transition"},
+		"cap.lifecycles.x.create":               {"cap.services.x.services.create.steps.create"},
+		"cap.lifecycles.x.destroy":              {"cap.services.x.services.delete.steps.soft_delete"},
+		"cap.lifecycles.x.transitions.activate": {"cap.services.x.services.activate.steps.transition"},
 	}
 	valid := `id: cap.lifecycles.x
 summary: "x"
@@ -506,17 +506,17 @@ states:
   final: [deleted]
 create:
   requires: [ ]
-  implemented_by: [cap.services.x.create.create]
+  implemented_by: [cap.services.x.services.create.steps.create]
 destroy:
   requires: [ ]
-  implemented_by: [cap.services.x.delete.soft_delete]
+  implemented_by: [cap.services.x.services.delete.steps.soft_delete]
 transitions:
   - id: activate
     description: "a"
     from: [pending]
     to: active
     requires: [ ]
-    implemented_by: [cap.services.x.activate.transition]
+    implemented_by: [cap.services.x.services.activate.steps.transition]
 `
 	writeCapFile(t, root, rel, valid)
 	doc, err := loadYAML(filepath.Join(root, rel))
@@ -526,8 +526,8 @@ transitions:
 	c := &Checker{
 		root:       root,
 		errCodeSet: map[string]bool{"COMMON_INTERNAL": true},
-		enumValues: map[string]map[string]bool{"data.enums.x_status": {"pending": true, "active": true, "deleted": true}},
-		entities:   map[string]*entityInfo{"data.entities.x": {OwnerModule: "x", Primary: "data.tables.x", Fields: []entityFieldInfo{{Name: "Status", JSONName: "status", Type: "data.enums.x_status", SourceColumnRef: "data.tables.x.col.status"}}}},
+		enumValues: map[string]map[string]bool{"data.enums.x.enums.x_status": {"pending": true, "active": true, "deleted": true}},
+		entities:   map[string]*entityInfo{"data.entities.x": {OwnerModule: "x", Primary: "data.tables.x", Fields: []entityFieldInfo{{Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status"}}}},
 	}
 	c.checkLifecycleDoc(doc, rel, schema, stepIDs, actionSteps, map[string]map[string]bool{})
 	if len(c.errs) != 0 {
@@ -569,7 +569,7 @@ shared:
   schemas:
     X:
       source:
-        service_type: "cap.services.x.schemas.X"
+        service_type: "cap.services.x.services.schemas.X"
       type: "object"
       properties:
         id:
@@ -577,14 +577,14 @@ shared:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {
+		"cap.services.x.services.get": {
 			visibility: "public",
 			paramTypes: map[string]bool{},
 			typeSchemas: map[string]map[string]any{
-				"cap.services.x.schemas.X": {"properties": map[string]any{"id": map[string]any{"type": "_types.basics.integer"}}},
+				"cap.services.x.services.schemas.X": {"properties": map[string]any{"id": map[string]any{"type": "_types.basics.integer"}}},
 			},
 		},
-	}, map[string]bool{"cap.services.x.schemas.X": true}, map[string]bool{})
+	}, map[string]bool{"cap.services.x.services.schemas.X": true}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "[http-components]") {
 		t.Fatalf("component properties not reported: %v", c.errs)
@@ -621,7 +621,7 @@ func TestHTTPSharedValidation(t *testing.T) {
 		"schemas": map[string]any{
 			"NoSource": map[string]any{"type": "object"},
 			"Both": map[string]any{
-				"source": map[string]any{"enum": "data.enums.x", "entity": "data.entities.x"},
+				"source": map[string]any{"enum": "data.enums.x.enums.x", "entity": "data.entities.x"},
 			},
 		},
 	}, "x.yaml", false)
@@ -663,7 +663,7 @@ paths:
       id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
-        service: "cap.services.x.get"
+        service: "cap.services.x.services.get"
       request: {}
       response:
         "204":
@@ -673,7 +673,7 @@ shared:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {visibility: "public"},
+		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	if got := strings.Count(strings.Join(c.errs, "\n"), "[http-version]"); got != 1 {
 		t.Fatalf("want 1 http-version error, got %d: %v", got, c.errs)
@@ -693,7 +693,7 @@ paths:
       id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
-        service: "cap.services.x.get"
+        service: "cap.services.x.services.get"
       request:
         query:
           - name: id
@@ -708,7 +708,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {visibility: "public"},
+		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-service-params]") {
 		t.Fatalf("unknown service field not reported: %v", c.errs)
@@ -728,7 +728,7 @@ paths:
       id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
-        service: "cap.services.x.get"
+        service: "cap.services.x.services.get"
       request: {}
       response:
         "204":
@@ -736,7 +736,7 @@ paths:
         "500":
           msg: "internal"
           errors:
-            - "platform.errors.COMMON_INTERNAL"
+            - "platform.errors.common.errors.COMMON_INTERNAL"
 shared:
   schemas: {}`)
 	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
@@ -746,9 +746,9 @@ errors:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {
+		"cap.services.x.services.get": {
 			visibility: "public",
-			errors:     map[string]bool{"platform.errors.COMMON_INTERNAL": true},
+			errors:     map[string]bool{"platform.errors.common.errors.COMMON_INTERNAL": true},
 		},
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-errors]") {
@@ -769,7 +769,7 @@ paths:
       id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
-        service: "cap.services.x.get"
+        service: "cap.services.x.services.get"
       request: {}
       parameters: []
       responses:
@@ -780,7 +780,7 @@ shared:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {visibility: "public"},
+		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-shape]") {
 		t.Fatalf("legacy shape not reported: %v", c.errs)
@@ -833,7 +833,7 @@ paths:
       id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
-        service: "cap.services.x.get"
+        service: "cap.services.x.services.get"
       request:
         headers:
           - { name: Authorization, required: true, description: "token" }
@@ -844,7 +844,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {visibility: "public"},
+		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "Authorization header requires auth: Bearer") {
 		t.Fatalf("invalid Authorization header not reported: %v", c.errs)
@@ -864,7 +864,7 @@ paths:
       id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
-        service: "cap.services.x.get"
+        service: "cap.services.x.services.get"
       request: {}
       response:
         "204":
@@ -872,10 +872,10 @@ paths:
 `)
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, accessBindings: map[string]accessPolicy{
-		"cap.services.x.get": {permissions: []string{"x"}},
+		"cap.services.x.services.get": {permissions: []string{"x"}},
 	}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {visibility: "public"},
+		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-security]") {
 		t.Fatalf("permission-protected service without Bearer not reported: %v", c.errs)
@@ -895,7 +895,7 @@ paths:
       id: "postX"
       contract:
         id: "cap.protocols.http.x.post"
-        service: "cap.services.x.post"
+        service: "cap.services.x.services.post"
       request:
         headers:
           - { name: Authorization, required: true, auth: Bearer, description: "token" }
@@ -906,7 +906,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.post": {
+		"cap.services.x.services.post": {
 			visibility:     "public",
 			requiredParams: map[string]bool{"account_id": true},
 			paramDecls:     map[string]string{"account_id": "_types.basics.integer"},
@@ -930,7 +930,7 @@ paths:
       id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
-        service: "cap.services.x.get"
+        service: "cap.services.x.services.get"
       request:
         headers:
           - { name: Authorization, required: true, auth: Bearer, description: "token" }
@@ -942,7 +942,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {
+		"cap.services.x.services.get": {
 			visibility:     "public",
 			requiredParams: map[string]bool{"account_id": true},
 			paramDecls:     map[string]string{"account_id": "_types.basics.integer"},
@@ -989,7 +989,7 @@ paths:
   /x:
     get:
       id: get
-      service: cap.services.x.get
+      service: cap.services.x.services.get
       summary: "x"
       used_by: [feature.pages.x]
       request:
@@ -1007,7 +1007,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, strictHTTP: true}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {visibility: "public"},
+		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "[http-headers]") || !strings.Contains(got, "transport-managed") {
@@ -1028,7 +1028,7 @@ paths:
       id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
-        service: "cap.services.x.get"
+        service: "cap.services.x.services.get"
       request: {}
       response:
         "204":
@@ -1037,7 +1037,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {visibility: "public"},
+		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "[http-path-params]") || !strings.Contains(got, "{id}") {
@@ -1050,14 +1050,14 @@ func TestCheckLifecycleDocErrors(t *testing.T) {
 	schema := copyMeta(t, root, "cap.lifecycles")
 	rel := "contracts/capabilities/lifecycles/x.yaml"
 	stepIDs := map[string]bool{
-		"cap.services.x.create.create":       true,
-		"cap.services.x.delete.soft_delete":  true,
-		"cap.services.x.activate.transition": true,
+		"cap.services.x.services.create.steps.create":       true,
+		"cap.services.x.services.delete.steps.soft_delete":  true,
+		"cap.services.x.services.activate.steps.transition": true,
 	}
 	actionSteps := map[string][]string{
-		"cap.lifecycles.x.create":               {"cap.services.x.create.create"},
-		"cap.lifecycles.x.destroy":              {"cap.services.x.delete.soft_delete"},
-		"cap.lifecycles.x.transitions.activate": {"cap.services.x.activate.transition"},
+		"cap.lifecycles.x.create":               {"cap.services.x.services.create.steps.create"},
+		"cap.lifecycles.x.destroy":              {"cap.services.x.services.delete.steps.soft_delete"},
+		"cap.lifecycles.x.transitions.activate": {"cap.services.x.services.activate.steps.transition"},
 	}
 	valid := `id: cap.lifecycles.x
 summary: "x"
@@ -1076,17 +1076,17 @@ states:
   final: [deleted]
 create:
   requires: [ ]
-  implemented_by: [cap.services.x.create.create]
+  implemented_by: [cap.services.x.services.create.steps.create]
 destroy:
   requires: [ ]
-  implemented_by: [cap.services.x.delete.soft_delete]
+  implemented_by: [cap.services.x.services.delete.steps.soft_delete]
 transitions:
   - id: activate
     description: "a"
     from: [pending]
     to: active
     requires: [ ]
-    implemented_by: [cap.services.x.activate.transition]
+    implemented_by: [cap.services.x.services.activate.steps.transition]
 `
 	cases := []struct {
 		name string
@@ -1100,17 +1100,17 @@ transitions:
 		},
 		{
 			name: "unreachable final",
-			body: strings.Replace(valid, "destroy:\n  requires: [ ]\n  implemented_by: [cap.services.x.delete.soft_delete]\n", "", 1),
+			body: strings.Replace(valid, "destroy:\n  requires: [ ]\n  implemented_by: [cap.services.x.services.delete.steps.soft_delete]\n", "", 1),
 			want: "[lifecycle-exhaustive]",
 		},
 		{
 			name: "unknown implemented_by step",
-			body: strings.Replace(valid, "implemented_by: [cap.services.x.activate.transition]", "implemented_by: [cap.services.missing.activate]", 1),
+			body: strings.Replace(valid, "implemented_by: [cap.services.x.services.activate.steps.transition]", "implemented_by: [cap.services.missing.services.activate]", 1),
 			want: "[lifecycle-anchors]",
 		},
 		{
 			name: "missing create step back-reference",
-			body: strings.Replace(valid, "implemented_by: [cap.services.x.create.create]", "implemented_by: [cap.services.x.other.create]", 1),
+			body: strings.Replace(valid, "implemented_by: [cap.services.x.services.create.steps.create]", "implemented_by: [cap.services.x.services.other.steps.create]", 1),
 			want: "[lifecycle-anchors]",
 		},
 		{
@@ -1134,8 +1134,8 @@ transitions:
 			c := &Checker{
 				root:       root,
 				errCodeSet: map[string]bool{"COMMON_INTERNAL": true},
-				enumValues: map[string]map[string]bool{"data.enums.x_status": {"pending": true, "active": true, "deleted": true}},
-				entities:   map[string]*entityInfo{"data.entities.x": {OwnerModule: "x", Primary: "data.tables.x", Fields: []entityFieldInfo{{Name: "Status", JSONName: "status", Type: "data.enums.x_status", SourceColumnRef: "data.tables.x.col.status"}}}},
+				enumValues: map[string]map[string]bool{"data.enums.x.enums.x_status": {"pending": true, "active": true, "deleted": true}},
+				entities:   map[string]*entityInfo{"data.entities.x": {OwnerModule: "x", Primary: "data.tables.x", Fields: []entityFieldInfo{{Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status"}}}},
 			}
 			c.checkLifecycleDoc(doc, rel, schema, stepIDs, actionSteps, map[string]map[string]bool{})
 			if !strings.Contains(strings.Join(c.errs, "\n"), tc.want) {
@@ -1149,8 +1149,8 @@ func TestCheckLifecycleRequires(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.lifecycles")
 	rel := "contracts/capabilities/lifecycles/x.yaml"
-	stepIDs := map[string]bool{"cap.services.x.activate.transition": true, "cap.services.x.create.create": true}
-	actionSteps := map[string][]string{"cap.lifecycles.x.transitions.activate": {"cap.services.x.activate.transition"}, "cap.lifecycles.x.create": {"cap.services.x.create.create"}}
+	stepIDs := map[string]bool{"cap.services.x.services.activate.steps.transition": true, "cap.services.x.services.create.steps.create": true}
+	actionSteps := map[string][]string{"cap.lifecycles.x.transitions.activate": {"cap.services.x.services.activate.steps.transition"}, "cap.lifecycles.x.create": {"cap.services.x.services.create.steps.create"}}
 	lifecycleStates := map[string]map[string]bool{
 		"cap.lifecycles.x": {"pending": true, "active": true, "deleted": true},
 		"cap.lifecycles.y": {"active": true},
@@ -1171,14 +1171,14 @@ states:
   final: [ ]
 create:
   requires: [ ]
-  implemented_by: [cap.services.x.create.create]
+  implemented_by: [cap.services.x.services.create.steps.create]
 transitions:
   - id: activate
     description: "a"
     from: [pending]
     to: active
-    requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.COMMON_INTERNAL } ]
-    implemented_by: [cap.services.x.activate.transition]
+    requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.common.errors.COMMON_INTERNAL } ]
+    implemented_by: [cap.services.x.services.activate.steps.transition]
 `
 	check := func(body string) string {
 		writeCapFile(t, root, rel, body)
@@ -1189,9 +1189,9 @@ transitions:
 		c := &Checker{
 			root:       root,
 			errCodeSet: map[string]bool{"COMMON_INTERNAL": true},
-			enumValues: map[string]map[string]bool{"data.enums.x_status": {"pending": true, "active": true}},
+			enumValues: map[string]map[string]bool{"data.enums.x.enums.x_status": {"pending": true, "active": true}},
 			entities: map[string]*entityInfo{"data.entities.x": {OwnerModule: "x", Primary: "data.tables.x", Fields: []entityFieldInfo{{
-				Name: "Status", JSONName: "status", Type: "data.enums.x_status", SourceColumnRef: "data.tables.x.col.status",
+				Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status",
 			}}}},
 		}
 		c.checkLifecycleDoc(doc, rel, schema, stepIDs, actionSteps, lifecycleStates)
@@ -1207,13 +1207,13 @@ transitions:
 	if got := check(strings.Replace(valid, "states: [active]", "states: [missing]", 1)); !strings.Contains(got, "[lifecycle-requires]") {
 		t.Fatalf("unknown requires state not reported: %s", got)
 	}
-	if got := check(strings.Replace(valid, ", on_violation: platform.errors.COMMON_INTERNAL", "", 1)); !strings.Contains(got, "requires on_violation") {
+	if got := check(strings.Replace(valid, ", on_violation: platform.errors.common.errors.COMMON_INTERNAL", "", 1)); !strings.Contains(got, "requires on_violation") {
 		t.Fatalf("missing requires on_violation not reported: %s", got)
 	}
 	if got := check(strings.Replace(valid, "cap.lifecycles.y", "cap.lifecycles.x", 1)); !strings.Contains(got, "requires itself") {
 		t.Fatalf("self requires not reported: %s", got)
 	}
-	repeat := strings.Replace(valid, "requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.COMMON_INTERNAL } ]",
+	repeat := strings.Replace(valid, "requires: [ { lifecycle: cap.lifecycles.y, states: [active], on_violation: platform.errors.common.errors.COMMON_INTERNAL } ]",
 		"requires: [ { lifecycle: cap.lifecycles.y, states: [active] }, { lifecycle: cap.lifecycles.y, states: [active] } ]", 1)
 	if got := check(repeat); !strings.Contains(got, "repeats lifecycle") {
 		t.Fatalf("repeated requires lifecycle not reported: %s", got)
@@ -1224,8 +1224,8 @@ func TestCheckLifecycleImplementedByAnchor(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.lifecycles")
 	rel := "contracts/capabilities/lifecycles/x.yaml"
-	stepIDs := map[string]bool{"cap.services.x.create.create": true}
-	actionSteps := map[string][]string{"cap.lifecycles.x.create": {"cap.services.x.create.create"}}
+	stepIDs := map[string]bool{"cap.services.x.services.create.steps.create": true}
+	actionSteps := map[string][]string{"cap.lifecycles.x.create": {"cap.services.x.services.create.steps.create"}}
 	body := `id: cap.lifecycles.x
 summary: "x"
 owner_module: x
@@ -1241,7 +1241,7 @@ states:
   final: [active]
 create:
   requires: [ ]
-  implemented_by: [cap.services.x.create.create]
+  implemented_by: [cap.services.x.services.create.steps.create]
 `
 	check := func(body string) string {
 		writeCapFile(t, root, rel, body)
@@ -1252,9 +1252,9 @@ create:
 		c := &Checker{
 			root:       root,
 			errCodeSet: map[string]bool{},
-			enumValues: map[string]map[string]bool{"data.enums.x_status": {"active": true}},
+			enumValues: map[string]map[string]bool{"data.enums.x.enums.x_status": {"active": true}},
 			entities: map[string]*entityInfo{"data.entities.x": {OwnerModule: "x", Primary: "data.tables.x", Fields: []entityFieldInfo{{
-				Name: "Status", JSONName: "status", Type: "data.enums.x_status", SourceColumnRef: "data.tables.x.col.status",
+				Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status",
 			}}}},
 		}
 		c.checkLifecycleDoc(doc, rel, schema, stepIDs, actionSteps, map[string]map[string]bool{})
@@ -1263,7 +1263,7 @@ create:
 	if got := check(body); got != "" {
 		t.Fatalf("valid implemented_by reported: %s", got)
 	}
-	wrong := strings.Replace(body, "cap.services.x.create.create", "cap.services.x.create.other", 1)
+	wrong := strings.Replace(body, "cap.services.x.services.create.steps.create", "cap.services.x.services.create.steps.other", 1)
 	if got := check(wrong); !strings.Contains(got, "[lifecycle-anchors]") {
 		t.Fatalf("unknown implemented_by step not reported: %s", got)
 	}
@@ -1375,9 +1375,9 @@ states:
 	c := &Checker{
 		root:       root,
 		errCodeSet: map[string]bool{},
-		enumValues: map[string]map[string]bool{"data.enums.account_status": {"active": true}},
+		enumValues: map[string]map[string]bool{"data.enums.account.enums.account_status": {"active": true}},
 		entities: map[string]*entityInfo{"data.entities.account": {OwnerModule: "account", Primary: "data.tables.account", Fields: []entityFieldInfo{{
-			Name: "Status", JSONName: "status", Type: "data.enums.account_status", SourceColumnRef: "data.tables.account.col.status",
+			Name: "Status", JSONName: "status", Type: "data.enums.account.enums.account_status", SourceColumnRef: "data.tables.account.columns.status",
 		}}}},
 	}
 	c.checkCapabilities()
@@ -1387,10 +1387,10 @@ states:
 }
 
 func TestLifecycleEnumCoverage(t *testing.T) {
-	c := &Checker{enumValues: map[string]map[string]bool{"data.enums.x": {"a": true, "b": true}}}
+	c := &Checker{enumValues: map[string]map[string]bool{"data.enums.x.enums.x": {"a": true, "b": true}}}
 	c.checkLifecycleEnumCoverage(
-		map[string]map[string]bool{"data.enums.x": {"a": true}},
-		map[string]map[string]bool{"data.enums.x": {"cap.lifecycles.x": true}},
+		map[string]map[string]bool{"data.enums.x.enums.x": {"a": true}},
+		map[string]map[string]bool{"data.enums.x.enums.x": {"cap.lifecycles.x": true}},
 	)
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "value b is not declared") || !strings.Contains(got, "[lifecycle-enum-coverage]") {
 		t.Fatalf("missing enum value not reported: %v", c.errs)
@@ -1398,8 +1398,8 @@ func TestLifecycleEnumCoverage(t *testing.T) {
 
 	c.errs = nil
 	c.checkLifecycleEnumCoverage(
-		map[string]map[string]bool{"data.enums.x": {"a": true, "b": true}},
-		map[string]map[string]bool{"data.enums.x": {"cap.lifecycles.x": true}},
+		map[string]map[string]bool{"data.enums.x.enums.x": {"a": true, "b": true}},
+		map[string]map[string]bool{"data.enums.x.enums.x": {"cap.lifecycles.x": true}},
 	)
 	if len(c.errs) != 0 {
 		t.Fatalf("full coverage reported: %v", c.errs)
@@ -1424,7 +1424,7 @@ topics:
     publish:
       payload:
         type: data.entities.account
-      emitted_by: [cap.services.x.create]
+      emitted_by: [cap.services.x.services.create]
 `
 	writeCapFile(t, root, rel, valid)
 	c := &Checker{
@@ -1432,14 +1432,14 @@ topics:
 		entities:       map[string]*entityInfo{"data.entities.account": {}},
 		methodTypeDefs: map[string]map[string]any{"AuthResult": {}},
 	}
-	c.checkEventsDoc(schema, map[string]serviceMeta{}, map[string]bool{"cap.services.x.create": true})
+	c.checkEventsDoc(schema, map[string]serviceMeta{}, map[string]bool{"cap.services.x.services.create": true})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid ref reported: %v", c.errs)
 	}
 
 	writeCapFile(t, root, rel, strings.Replace(valid, "data.entities.account", "data.entities.missing", 1))
 	c.errs = nil
-	c.checkEventsDoc(schema, map[string]serviceMeta{}, map[string]bool{"cap.services.x.create": true})
+	c.checkEventsDoc(schema, map[string]serviceMeta{}, map[string]bool{"cap.services.x.services.create": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[service-ref]") {
 		t.Fatalf("unknown ref not reported: %v", c.errs)
 	}
@@ -1465,47 +1465,47 @@ topics:
         kind: _types.schemas.object
         properties:
           - { name: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
-      emitted_by: [cap.services.x.emit]
+      emitted_by: [cap.services.x.services.emit]
     subscribe:
       - id: consume
         summary: "x"
-        service: cap.services.x.get
+        service: cap.services.x.services.get
         concurrency: {key: x_consume, ttl: 1h}
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
-		"cap.services.x.emit": {module: "x"},
-		"cap.services.x.get":  {module: "x"},
+		"cap.services.x.services.emit": {module: "x"},
+		"cap.services.x.services.get":  {module: "x"},
 	}
-	serviceIDs := map[string]bool{"cap.services.x.emit": true}
+	serviceIDs := map[string]bool{"cap.services.x.services.emit": true}
 	c := &Checker{root: root}
 	asyncServices := c.checkEventsDoc(schema, services, serviceIDs)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid events reported: %v", c.errs)
 	}
-	if !asyncServices["cap.services.x.get"] {
+	if !asyncServices["cap.services.x.services.get"] {
 		t.Fatalf("subscribe service not collected: %v", asyncServices)
 	}
 
-	writeCapFile(t, root, rel, strings.Replace(valid, "cap.services.x.get", "cap.services.y.get", 1))
+	writeCapFile(t, root, rel, strings.Replace(valid, "cap.services.x.services.get", "cap.services.y.services.get", 1))
 	c.errs = nil
 	yServices := map[string]serviceMeta{
-		"cap.services.x.emit": {module: "x"},
-		"cap.services.y.get":  {module: "y"},
+		"cap.services.x.services.emit": {module: "x"},
+		"cap.services.y.services.get":  {module: "y"},
 	}
 	c.checkEventsDoc(schema, yServices, serviceIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[async-service]") {
 		t.Fatalf("cross-module service not reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [cap.services.x.emit]", "emitted_by: [cap.services.x.missing]", 1))
+	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [cap.services.x.services.emit]", "emitted_by: [cap.services.x.services.missing]", 1))
 	c.errs = nil
 	c.checkEventsDoc(schema, services, serviceIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[event-structure]") {
 		t.Fatalf("unknown emitter not reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, strings.Replace(valid, "service: cap.services.x.get", "service: cap.services.x.missing", 1))
+	writeCapFile(t, root, rel, strings.Replace(valid, "service: cap.services.x.services.get", "service: cap.services.x.services.missing", 1))
 	c.errs = nil
 	c.checkEventsDoc(schema, services, serviceIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[async-service]") {
@@ -1534,37 +1534,37 @@ topics:
         properties:
           - { name: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
           - { name: extra, schema: { type: _types.basics.string }, description: "payload 可多出未被消费的字段" }
-      emitted_by: [ cap.services.x.emit ]
+      emitted_by: [ cap.services.x.services.emit ]
     subscribe:
       - id: consume
         summary: "x"
-        service: cap.services.x.get
+        service: cap.services.x.services.get
       - id: consume_second
         summary: "x"
-        service: cap.services.x.get2
+        service: cap.services.x.services.get2
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
-		"cap.services.x.emit": {module: "x"},
-		"cap.services.x.get": {
+		"cap.services.x.services.emit": {module: "x"},
+		"cap.services.x.services.get": {
 			module: "x", params: map[string]bool{"ctx": true, "id": true},
 			requiredParams: map[string]bool{"id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer"},
 		},
-		"cap.services.x.get2": {
+		"cap.services.x.services.get2": {
 			module: "x", params: map[string]bool{"ctx": true, "id": true},
 			requiredParams: map[string]bool{"id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer"},
 		},
 	}
-	serviceIDs := map[string]bool{"cap.services.x.emit": true}
+	serviceIDs := map[string]bool{"cap.services.x.services.emit": true}
 	c := &Checker{root: root}
 	c.checkEventsDoc(schema, services, serviceIDs)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid subscribe payload reported: %v", c.errs)
 	}
 
-	services["cap.services.x.get"] = serviceMeta{
+	services["cap.services.x.services.get"] = serviceMeta{
 		module: "x", params: map[string]bool{"ctx": true, "missing": true},
 		requiredParams: map[string]bool{"missing": true},
 		paramDecls:     map[string]string{"missing": "_types.basics.string"},
@@ -1593,22 +1593,22 @@ topics:
     idempotent: false
     publish:
       payload: { type: data.entities.account }
-      emitted_by: [ cap.services.x.emit ]
+      emitted_by: [ cap.services.x.services.emit ]
     subscribe:
       - id: consume
         summary: "x"
-        service: cap.services.x.get
+        service: cap.services.x.services.get
 `)
 	services := map[string]serviceMeta{
-		"cap.services.x.emit": {module: "x"},
-		"cap.services.x.get": {
+		"cap.services.x.services.emit": {module: "x"},
+		"cap.services.x.services.get": {
 			module: "x", params: map[string]bool{"ctx": true, "id": true},
 			requiredParams: map[string]bool{"id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer"},
 		},
 	}
 	c := &Checker{root: root, entities: map[string]*entityInfo{"data.entities.account": {}}}
-	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.emit": true})
+	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.emit": true})
 	if len(c.errs) != 0 {
 		t.Fatalf("entity payload subscribe must not be statically field-matched: %v", c.errs)
 	}
@@ -1631,57 +1631,57 @@ dispatches:
       kind: _types.schemas.object
       properties:
         - { name: order_id, schema: { type: _types.basics.integer }, required: true, description: "id" }
-    service: cap.services.x.send
-    emitted_by: [ cap.services.x.issue ]
+    service: cap.services.x.services.send
+    emitted_by: [ cap.services.x.services.issue ]
     delay: 30m
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
-		"cap.services.x.send": {
+		"cap.services.x.services.send": {
 			module: "x", params: map[string]bool{"ctx": true, "order_id": true},
 			requiredParams: map[string]bool{"order_id": true},
 			paramDecls:     map[string]string{"order_id": "_types.basics.integer"},
 		},
-		"cap.services.x.issue": {module: "x"},
+		"cap.services.x.services.issue": {module: "x"},
 	}
 	c := &Checker{root: root}
-	async := c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.send": true, "cap.services.x.issue": true})
+	async := c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send": true, "cap.services.x.services.issue": true})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid dispatch reported: %v", c.errs)
 	}
 
 	c.errs = nil
 	writeCapFile(t, root, rel, strings.Replace(valid, "name: order_id", "name: missing", 1))
-	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.send": true, "cap.services.x.issue": true})
+	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send": true, "cap.services.x.services.issue": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "has no consumer param") {
 		t.Fatalf("unknown payload field not reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	services["cap.services.x.send"] = serviceMeta{
+	services["cap.services.x.services.send"] = serviceMeta{
 		module: "x", params: map[string]bool{"ctx": true, "order_id": true, "extra": true},
 		requiredParams: map[string]bool{"order_id": true, "extra": true},
 		paramDecls:     map[string]string{"order_id": "_types.basics.integer", "extra": "_types.basics.string"},
 	}
 	writeCapFile(t, root, rel, valid)
-	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.send": true, "cap.services.x.issue": true})
+	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send": true, "cap.services.x.services.issue": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "consumer param extra has no payload field") {
 		t.Fatalf("extra consumer param not reported: %v", c.errs)
 	}
-	if !async["cap.services.x.send"] {
+	if !async["cap.services.x.services.send"] {
 		t.Fatalf("dispatch service not collected: %v", async)
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [ cap.services.x.issue ]", "emitted_by: [ ]", 1))
-	async = c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.send": true, "cap.services.x.issue": true})
+	writeCapFile(t, root, rel, strings.Replace(valid, "emitted_by: [ cap.services.x.services.issue ]", "emitted_by: [ ]", 1))
+	async = c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send": true, "cap.services.x.services.issue": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.generated-range]") {
 		t.Fatalf("empty dispatch emitted_by not reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, strings.Replace(valid, "cap.services.x.send", "cap.services.y.send", 1))
+	writeCapFile(t, root, rel, strings.Replace(valid, "cap.services.x.services.send", "cap.services.y.services.send", 1))
 	c.errs = nil
-	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.y.send": {module: "y"}}, map[string]bool{})
+	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.y.services.send": {module: "y"}}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[async-service]") {
 		t.Fatalf("cross-module dispatch service not reported: %v", c.errs)
 	}
@@ -1689,11 +1689,11 @@ dispatches:
 
 func TestCheckStepEventsAcceptsDispatch(t *testing.T) {
 	c := &Checker{eventPayloads: map[string]map[string]eventField{
-		"cap.events.x.send": {"order_id": {typ: "_types.basics.integer", required: true}},
+		"cap.events.x.topics.send": {"order_id": {typ: "_types.basics.integer", required: true}},
 	}}
-	step := map[string]any{"events": []any{map[string]any{"ref": "cap.events.x.send"}}}
+	step := map[string]any{"events": []any{map[string]any{"ref": "cap.events.x.topics.send"}}}
 	input := map[string]any{"order_id": "params.order_id"}
-	c.checkStepEvents(step, input, "x.yaml", "emit", map[string]bool{"cap.events.x.send": true}, stepTypeContext{})
+	c.checkStepEvents(step, input, "x.yaml", "emit", map[string]bool{"cap.events.x.topics.send": true}, stepTypeContext{})
 	if len(c.errs) != 0 {
 		t.Fatalf("dispatch ref rejected: %v", c.errs)
 	}
@@ -1722,11 +1722,11 @@ topics:
     idempotent: false
     publish:
       payload: { type: _types.basics.integer }
-      emitted_by: [cap.services.x.get]
+      emitted_by: [cap.services.x.services.get]
 `
 	writeCapFile(t, root, rel, valid)
-	services := map[string]serviceMeta{"cap.services.x.get": {module: "x"}}
-	serviceIDs := map[string]bool{"cap.services.x.get": true}
+	services := map[string]serviceMeta{"cap.services.x.services.get": {module: "x"}}
+	serviceIDs := map[string]bool{"cap.services.x.services.get": true}
 	c := &Checker{root: root}
 	c.checkEventsDoc(schema, services, serviceIDs)
 	if len(c.errs) != 0 {
@@ -1759,11 +1759,11 @@ topics:
     idempotent: false
     publish:
       payload: { type: _types.basics.integer }
-      emitted_by: [cap.services.x.get]
+      emitted_by: [cap.services.x.services.get]
 crons:
   - id: created
     summary: "x"
-    service: cap.services.x.get
+    service: cap.services.x.services.get
     schedule: "0 3 * * *"
     overlap: forbid
 `)
@@ -1808,12 +1808,12 @@ do_not: []
 crons:
   - id: cleanup
     summary: "x"
-    service: cap.services.x.get
+    service: cap.services.x.services.get
     schedule: "*/15 0-6 1,15 * 1-5"
     overlap: forbid
 `
 	writeCapFile(t, root, rel, valid)
-	services := map[string]serviceMeta{"cap.services.x.get": {module: "x"}}
+	services := map[string]serviceMeta{"cap.services.x.services.get": {module: "x"}}
 	c := &Checker{root: root}
 	c.checkEventsDoc(schema, services, map[string]bool{})
 	if len(c.errs) != 0 {
@@ -1844,7 +1844,7 @@ paths:
       id: "job"
       contract:
         id: "cap.protocols.http.x.job"
-        service: "cap.services.x.job"
+        service: "cap.services.x.services.job"
       request: {}
       response:
         "200":
@@ -1854,8 +1854,8 @@ shared:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.job": {visibility: "public", paramTypes: map[string]bool{}},
-	}, map[string]bool{}, map[string]bool{"cap.services.x.job": true})
+		"cap.services.x.services.job": {visibility: "public", paramTypes: map[string]bool{}},
+	}, map[string]bool{}, map[string]bool{"cap.services.x.services.job": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "used by a cap.events job") {
 		t.Fatalf("job service http binding not reported: %v", c.errs)
 	}
@@ -1873,7 +1873,7 @@ paths:
   /x:
     get:
       id: get
-      service: "cap.services.x.get"
+      service: "cap.services.x.services.get"
       request: {}
       response:
         "200":
@@ -1881,7 +1881,7 @@ paths:
 
     post:
       id: get
-      service: "cap.services.x.get"
+      service: "cap.services.x.services.get"
       request: {}
       response:
         "200":
@@ -1889,9 +1889,23 @@ paths:
 default_error_responses:
   - 418
   - 503`)
+	writeCapFile(t, root, "contracts/capabilities/protocols/http/y.yaml", `id: "cap.http.x"
+summary: "x"
+schema_version: 1
+stability: "draft"
+paths:
+  /x:
+    get:
+      id: get
+      service: "cap.services.x.services.get"
+      request: {}
+      response:
+        "200":
+          msg: "OK"
+`)
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {visibility: "public", paramTypes: map[string]bool{}},
+		"cap.services.x.services.get": {visibility: "public", paramTypes: map[string]bool{}},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
@@ -1957,15 +1971,15 @@ func TestLogicRulesValidated(t *testing.T) {
 		"steps": []any{map[string]any{
 			"id": "t", "kind": "logic", "summary": "x",
 			"lifecycles": []any{"cap.lifecycles.x.transitions.t"},
-			"rules":      []any{map[string]any{"rule": "feature.flows.x.missing"}},
+			"rules":      []any{map[string]any{"rule": "feature.flows.x.kinds.missing"}},
 			"output":     []any{},
 			"errors":     []any{},
 		}},
 	}
-	c.checkServiceItem(doc, "contracts/capabilities/services/x.yaml", "cap.services.x.get", "x",
+	c.checkServiceItem(doc, "contracts/capabilities/services/x.yaml", "cap.services.x.services.get", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{},
 		map[string]bool{"cap.lifecycles.x.transitions.t": true}, map[string]bool{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown rule feature.flows.x.missing") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown rule feature.flows.x.kinds.missing") {
 		t.Fatalf("logic rule not validated: %v", c.errs)
 	}
 }
@@ -1982,7 +1996,7 @@ paths:
   /x:
     get:
       id: get
-      service: "cap.services.x.get"
+      service: "cap.services.x.services.get"
       request: {}
       response:
         "204":
@@ -1990,37 +2004,37 @@ paths:
         "409":
           msg: "conflict"
           errors:
-            - "platform.errors.X"
+            - "platform.errors.common.errors.X"
         "422":
           msg: "unprocessable"
           errors:
-            - "platform.errors.Y"
+            - "platform.errors.common.errors.Y"
         "500":
           msg: "internal"
           errors:
-            - "platform.errors.COMMON_INTERNAL"
+            - "platform.errors.common.errors.COMMON_INTERNAL"
       x-typo: true`)
 	c := &Checker{root: root,
 		errCodeSet:  map[string]bool{"X": true, "Y": true, "Z": true, "COMMON_INTERNAL": true},
 		errorStatus: map[string]int{"X": 409, "Y": 409, "COMMON_INTERNAL": 500},
 	}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {
+		"cap.services.x.services.get": {
 			visibility: "public",
 			errors: map[string]bool{
-				"platform.errors.X":               true,
-				"platform.errors.Y":               true,
-				"platform.errors.Z":               true,
-				"platform.errors.COMMON_INTERNAL": true,
+				"platform.errors.common.errors.X":               true,
+				"platform.errors.common.errors.Y":               true,
+				"platform.errors.common.errors.Z":               true,
+				"platform.errors.common.errors.COMMON_INTERNAL": true,
 			},
 		},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"unknown operation extension x-typo",
-		"platform.errors.COMMON_INTERNAL is a platform error",
-		"platform.errors.Y has status 409 but is listed under response 422",
-		"missing error platform.errors.Z",
+		"platform.errors.common.errors.COMMON_INTERNAL is a platform error",
+		"platform.errors.common.errors.Y has status 409 but is listed under response 422",
+		"missing error platform.errors.common.errors.Z",
 		"[http-errors]",
 		"[http-operation]",
 	} {
@@ -2039,12 +2053,12 @@ schema_version: 1
 stability: draft
 do_not: []
 bindings:
-  - { target: cap.services.x.get, permissions: [platform.security.permissions.missing] }
-  - { target: cap.services.x.create, audit: "yes", rate_limt: { requests: 1, window_seconds: 1 } }
-  - { target: cap.services.x.missing, audit: true }
+  - { target: cap.services.x.services.get, permissions: [platform.security.permissions.missing] }
+  - { target: cap.services.x.services.create, audit: "yes", rate_limt: { requests: 1, window_seconds: 1 } }
+  - { target: cap.services.x.services.missing, audit: true }
 `)
 	c := &Checker{root: root, permissionSet: map[string]bool{}}
-	c.checkAccess(map[string]bool{"cap.services.x.get": true, "cap.services.x.create": true})
+	c.checkAccess(map[string]bool{"cap.services.x.services.get": true, "cap.services.x.services.create": true})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"unknown permission platform.security.permissions.missing",
@@ -2067,15 +2081,15 @@ schema_version: 1
 stability: draft
 do_not: []
 bindings:
-  - { target: cap.services.x.list, rate_limit: { requests: 60, window_seconds: 60 } }
-  - { target: cap.services.x.get, rate_limit: { requests: 0, window_seconds: 0, extra: 1 } }
+  - { target: cap.services.x.services.list, rate_limit: { requests: 60, window_seconds: 60 } }
+  - { target: cap.services.x.services.get, rate_limit: { requests: 0, window_seconds: 0, extra: 1 } }
 `)
 	c := &Checker{root: root}
 	c.checkAccess(map[string]bool{
-		"cap.services.x.list": true,
-		"cap.services.x.get":  true,
+		"cap.services.x.services.list": true,
+		"cap.services.x.services.get":  true,
 	})
-	if !c.accessBindings["cap.services.x.list"].rateLimited {
+	if !c.accessBindings["cap.services.x.services.list"].rateLimited {
 		t.Fatalf("valid rate_limit not recorded: %v", c.errs)
 	}
 	got := strings.Join(c.errs, "\n")
@@ -2092,9 +2106,9 @@ bindings:
 
 func TestQueryErrorPropagation(t *testing.T) {
 	query := &queryInfo{
-		ID:     "data.queries.x.q",
+		ID:     "data.queries.x.queries.q",
 		File:   "contracts/data/queries/x.yaml",
-		Errors: []string{"platform.errors.A"},
+		Errors: []string{"platform.errors.common.errors.A"},
 	}
 	base := func(step map[string]any) map[string]any {
 		return map[string]any{
@@ -2107,9 +2121,9 @@ func TestQueryErrorPropagation(t *testing.T) {
 		t.Helper()
 		c := &Checker{
 			errCodeSet: map[string]bool{"A": true, "B": true},
-			queries:    map[string]*queryInfo{"data.queries.x.q": query},
+			queries:    map[string]*queryInfo{"data.queries.x.queries.q": query},
 		}
-		c.checkServiceItem(doc, "f", "cap.services.x.run", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return c.errs
 	}
 	want := func(t *testing.T, errs []string, text string) {
@@ -2122,7 +2136,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 	t.Run("query step inherits query errors", func(t *testing.T) {
 		doc := base(map[string]any{
 			"id": "run", "kind": "query", "summary": "x",
-			"query": "data.queries.x.q",
+			"query": "data.queries.x.queries.q",
 		})
 		if errs := check(t, doc); len(errs) != 0 {
 			t.Fatalf("valid query error reported: %v", errs)
@@ -2132,10 +2146,10 @@ func TestQueryErrorPropagation(t *testing.T) {
 	t.Run("query step may add local errors", func(t *testing.T) {
 		doc := base(map[string]any{
 			"id": "run", "kind": "query", "summary": "x",
-			"query":  "data.queries.x.q",
-			"errors": []any{"platform.errors.B"},
+			"query":  "data.queries.x.queries.q",
+			"errors": []any{"platform.errors.common.errors.B"},
 		})
-		want(t, check(t, doc), "does not declare query error platform.errors.A")
+		want(t, check(t, doc), "does not declare query error platform.errors.common.errors.A")
 	})
 }
 
@@ -2271,22 +2285,22 @@ func TestSchemaPropertyDefault(t *testing.T) {
 				"integer": {Description: "integer"},
 			},
 		},
-		enumIDs: map[string]bool{"data.enums.mode": true},
+		enumIDs: map[string]bool{"data.enums.mode.enums.mode": true},
 		enumValues: map[string]map[string]bool{
-			"data.enums.mode": {"a": true, "b": true},
+			"data.enums.mode.enums.mode": {"a": true, "b": true},
 		},
 	}
 	c.validateSchemaNode(map[string]any{
 		"kind": "_types.schemas.object",
 		"properties": []any{
-			map[string]any{"name": "ok_enum", "schema": map[string]any{"type": "data.enums.mode"}, "default": "a", "description": "ok"},
-			map[string]any{"name": "bad_enum", "schema": map[string]any{"type": "data.enums.mode"}, "default": "z", "description": "bad"},
+			map[string]any{"name": "ok_enum", "schema": map[string]any{"type": "data.enums.mode.enums.mode"}, "default": "a", "description": "ok"},
+			map[string]any{"name": "bad_enum", "schema": map[string]any{"type": "data.enums.mode.enums.mode"}, "default": "z", "description": "bad"},
 			map[string]any{"name": "bad_int", "schema": map[string]any{"type": "_types.basics.integer"}, "default": "x", "description": "bad"},
 		},
 	}, "x")
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		`x.properties[1].default: z is not a value of data.enums.mode`,
+		`x.properties[1].default: z is not a value of data.enums.mode.enums.mode`,
 		`x.properties[2].default: must be integer for type integer`,
 	} {
 		if !strings.Contains(got, want) {
@@ -2481,7 +2495,7 @@ func TestNodeValidationKinds(t *testing.T) {
 			}},
 		},
 		propertyKeys:   propertyKeys,
-		methodTypeDefs: map[string]map[string]any{"cap.services.x.schemas.X": {"kind": "_types.schemas.object"}},
+		methodTypeDefs: map[string]map[string]any{"cap.services.x.services.schemas.X": {"kind": "_types.schemas.object"}},
 		valueTypes: contractspec.ValueTypes{
 			TypeFamilies: map[string]contractspec.ValueTypeFamily{"string": {Description: "string"}},
 		},
@@ -2492,7 +2506,7 @@ func TestNodeValidationKinds(t *testing.T) {
 	c.validateSchemaNode(map[string]any{"type": "_types.basics.string", "validation": []any{
 		map[string]any{"rule": "value.x != null", "message": "bad"},
 	}}, "scalar_bad")
-	c.validateSchemaNode(map[string]any{"type": "cap.services.x.schemas.X", "validation": []any{
+	c.validateSchemaNode(map[string]any{"type": "cap.services.x.services.schemas.X", "validation": []any{
 		map[string]any{"rule": "value.status != null", "message": "ok"},
 	}}, "ref_ok")
 	c.validateSchemaNode(map[string]any{"kind": "_types.schemas.array", "items": map[string]any{"type": "_types.basics.string"}, "validation": []any{
@@ -2526,7 +2540,7 @@ func TestRefValidationEntityPath(t *testing.T) {
 		},
 		entities: map[string]*entityInfo{
 			"data.entities.account": {Fields: []entityFieldInfo{
-				{Name: "Status", JSONName: "status", Type: "data.enums.account_status"},
+				{Name: "Status", JSONName: "status", Type: "data.enums.account.enums.account_status"},
 				{Name: "Own", JSONName: "own", Type: "data.entities.own"},
 			}},
 			"data.entities.own": {Fields: []entityFieldInfo{
@@ -2534,7 +2548,7 @@ func TestRefValidationEntityPath(t *testing.T) {
 			}},
 		},
 		enumValues: map[string]map[string]bool{
-			"data.enums.account_status": {"pending": true, "active": true},
+			"data.enums.account.enums.account_status": {"pending": true, "active": true},
 		},
 	}
 	c.validateSchemaNode(map[string]any{
@@ -2555,7 +2569,7 @@ func TestRefValidationEntityPath(t *testing.T) {
 		"x.validation[2].rule: unknown entity field missing",
 		"x.validation[3].rule: unknown entity field missing",
 		"x.validation[4].rule: status is not an entity; cannot traverse",
-		`x.validation[5].rule: "deleted" is not a value of data.enums.account_status`,
+		`x.validation[5].rule: "deleted" is not a value of data.enums.account.enums.account_status`,
 		"x.validation[6].rule: value.own is an entity; compare with null only",
 	} {
 		if !strings.Contains(got, want) {
@@ -2571,11 +2585,11 @@ func TestRefValidationEntityPath(t *testing.T) {
 
 func TestSchemaCycle(t *testing.T) {
 	c := &Checker{methodTypeDefs: map[string]map[string]any{
-		"cap.services.x.schemas.A": {"kind": "_types.schemas.object", "properties": []any{
-			map[string]any{"name": "b", "schema": map[string]any{"type": "cap.services.x.schemas.B"}, "description": "b"},
+		"cap.services.x.services.schemas.A": {"kind": "_types.schemas.object", "properties": []any{
+			map[string]any{"name": "b", "schema": map[string]any{"type": "cap.services.x.services.schemas.B"}, "description": "b"},
 		}},
-		"cap.services.x.schemas.B": {"kind": "_types.schemas.object", "properties": []any{
-			map[string]any{"name": "a", "schema": map[string]any{"type": "cap.services.x.schemas.A"}, "description": "a"},
+		"cap.services.x.services.schemas.B": {"kind": "_types.schemas.object", "properties": []any{
+			map[string]any{"name": "a", "schema": map[string]any{"type": "cap.services.x.services.schemas.A"}, "description": "a"},
 		}},
 	}}
 	c.checkSchemaCycles()
@@ -2724,18 +2738,18 @@ func TestServiceStepRuleIDs(t *testing.T) {
 	}{
 		{"target", baseStep("query"), "service-step-target"},
 		{"shape", func() map[string]any { s := baseStep("logic"); delete(s, "rules"); return s }(), "service-step-shape"},
-		{"fields", func() map[string]any { s := baseStep("logic"); s["query"] = "data.queries.x.q"; return s }(), "service-step-fields"},
+		{"fields", func() map[string]any { s := baseStep("logic"); s["query"] = "data.queries.x.queries.q"; return s }(), "service-step-fields"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			c := &Checker{errCodeSet: map[string]bool{}, permissionSet: map[string]bool{}}
 			doc := map[string]any{
-				"name": "get", "summary": "x", "visibility": "public", "tx_mode": "read_only",
-				"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
-				"returns": []any{map[string]any{"name": "err", "type": "error"}},
+				"id": "get", "summary": "x", "visibility": "public", "tx_mode": "read_only",
+				"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
+				"returns": []any{map[string]any{"id": "err", "type": "error"}},
 				"steps":   []any{tc.step},
 			}
-			c.checkServiceItem(doc, "contracts/capabilities/services/x.yaml", "cap.services.x.get", "x",
+			c.checkServiceItem(doc, "contracts/capabilities/services/x.yaml", "cap.services.x.services.get", "x",
 				map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 			got := strings.Join(c.errs, "\n")
 			if !strings.Contains(got, "["+tc.want+"]") {
@@ -2747,11 +2761,11 @@ func TestServiceStepRuleIDs(t *testing.T) {
 
 func TestServiceInputRuleIDs(t *testing.T) {
 	tc := stepTypeContext{doc: map[string]any{"params": []any{
-		map[string]any{"name": "id", "type": "_types.basics.integer"},
-		map[string]any{"name": "maybe", "type": "integer", "nullable": true},
+		map[string]any{"id": "id", "type": "_types.basics.integer"},
+		map[string]any{"id": "maybe", "type": "integer", "nullable": true},
 	}}}
 	q := &queryInfo{
-		ID: "data.queries.x.q", File: "x",
+		ID: "data.queries.x.queries.q", File: "x",
 		Params: []queryParam{
 			{Name: "ctx", Type: "context.Context"},
 			{Name: "id", Type: "integer"},
@@ -2767,14 +2781,14 @@ func TestServiceInputRuleIDs(t *testing.T) {
 		{"name", q, map[string]any{"id": "params.id", "extra": "params.id"}, "service-input-name"},
 		{"nullable", q, map[string]any{"id": "params.maybe"}, "service-input-nullable"},
 		{"required", q, map[string]any{}, "service-input-required"},
-		{"type", &queryInfo{ID: "data.queries.x.q", File: "x", Params: []queryParam{{Name: "ctx", Type: "context.Context"}, {Name: "id", Type: "_types.basics.string"}}}, map[string]any{"id": "params.id"}, "service-input-type"},
+		{"type", &queryInfo{ID: "data.queries.x.queries.q", File: "x", Params: []queryParam{{Name: "ctx", Type: "context.Context"}, {Name: "id", Type: "_types.basics.string"}}}, map[string]any{"id": "params.id"}, "service-input-type"},
 		{"default", nil, nil, "service-param-default"},
 	}
 	for _, tcCase := range cases {
 		t.Run(tcCase.name, func(t *testing.T) {
 			c := &Checker{errCodeSet: map[string]bool{}, permissionSet: map[string]bool{}}
 			if tcCase.name == "default" {
-				c.checkServiceParamDefault(map[string]any{"name": "id", "type": "integer", "default": 1}, "x", "get")
+				c.checkServiceParamDefault(map[string]any{"id": "id", "type": "integer", "default": 1}, "x", "get")
 			} else {
 				c.checkQueryInput(tcCase.input, tcCase.q, tcCase.q.ID, "x", "s", tc)
 			}
@@ -2799,7 +2813,7 @@ paths:
       id: "getX"
       contract:
         id: "cap.protocols.http.x.get"
-        service: "cap.services.x.get"
+        service: "cap.services.x.services.get"
       request: {}
       response:
         "200":
@@ -2816,7 +2830,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {visibility: "public", returns: map[string]returnType{}},
+		"cap.services.x.services.get": {visibility: "public", returns: map[string]returnType{}},
 	}, map[string]bool{}, map[string]bool{})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[http-service-return]") {
 		t.Fatalf("missing service return not reported: %v", c.errs)
@@ -2844,9 +2858,9 @@ components:
 	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
 sources:
   get:
-    capability: cap.services.x.get
+    capability: cap.services.x.services.get
   page_only:
-    capability: cap.services.x.page_only
+    capability: cap.services.x.services.page_only
 `)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 summary: "x"
@@ -2862,7 +2876,7 @@ paths:
     get:
       summary: "x"
       id: ok
-      service: cap.services.x.get
+      service: cap.services.x.services.get
       used_by: [feature.pages.x]
       request: {}
       response:
@@ -2872,7 +2886,7 @@ paths:
     get:
       summary: "x"
       id: open
-      service: cap.services.x.open
+      service: cap.services.x.services.open
       request: {}
       response:
         "204":
@@ -2881,7 +2895,7 @@ paths:
     get:
       summary: "x"
       id: orphan
-      service: cap.services.x.orphan
+      service: cap.services.x.services.orphan
       request: {}
       response:
         "204":
@@ -2890,7 +2904,7 @@ paths:
     get:
       summary: "x"
       id: missing
-      service: cap.services.x.get
+      service: cap.services.x.services.get
       request: {}
       response:
         "204":
@@ -2898,15 +2912,15 @@ paths:
 `)
 	c := &Checker{root: root, strictHTTP: true}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get":       {visibility: "public"},
-		"cap.services.x.open":      {visibility: "public"},
-		"cap.services.x.orphan":    {visibility: "public"},
-		"cap.services.x.page_only": {visibility: "public"},
+		"cap.services.x.services.get":       {visibility: "public"},
+		"cap.services.x.services.open":      {visibility: "public"},
+		"cap.services.x.services.orphan":    {visibility: "public"},
+		"cap.services.x.services.page_only": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"missing used_by feature.pages.x",
-		"service cap.services.x.page_only is referenced by pages but has no http operation",
+		"service cap.services.x.services.page_only is referenced by pages but has no http operation",
 		"[http-consumer]",
 		"[http-default-errors]",
 		"[http-retry-after]",
@@ -2940,7 +2954,7 @@ paths:
   /x:
     get:
       id: get
-      service: cap.services.x.get
+      service: cap.services.x.services.get
       summary: "x"
       request: { headers: [] }
       response:
@@ -2950,7 +2964,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, strictHTTP: true}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {visibility: "public"},
+		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "field summary must come before service") {
 		t.Fatalf("operation field order not reported: %v", c.errs)
@@ -2986,20 +3000,20 @@ func TestServiceErrorClosure(t *testing.T) {
 services:
   - id: child
     steps:
-      - { id: a, kind: logic, errors: [platform.errors.CHILD], rules: [] }
-      - { id: b, kind: logic, errors: [], rules: [{ rule: feature.flows.x.rule }] }
+      - { id: a, kind: logic, errors: [platform.errors.common.errors.CHILD], rules: [] }
+      - { id: b, kind: logic, errors: [], rules: [{ rule: feature.flows.x.kinds.rule }] }
   - id: parent_inherit
     steps:
-      - { id: c, kind: service, service: cap.services.x.child }
+      - { id: c, kind: service, service: cap.services.x.services.child }
   - id: parent_subset
     steps:
-      - { id: d, kind: service, service: cap.services.x.child, errors: [platform.errors.OWN] }
+      - { id: d, kind: service, service: cap.services.x.services.child, errors: [platform.errors.common.errors.OWN] }
   - id: parent_query
     steps:
-      - { id: e, kind: query, query: data.queries.x.get, errors: [platform.errors.OWN] }
+      - { id: e, kind: query, query: data.queries.x.queries.get, errors: [platform.errors.common.errors.OWN] }
 `)
 	queries := map[string]*queryInfo{
-		"data.queries.x.get": {Errors: []string{"platform.errors.QUERY"}},
+		"data.queries.x.queries.get": {Errors: []string{"platform.errors.common.errors.QUERY"}},
 	}
 	got := computeServiceErrorClosure(
 		[]string{filepath.Join(root, rel)},
@@ -3007,7 +3021,7 @@ services:
 	)
 	check := func(service string, want ...string) {
 		t.Helper()
-		gotSet := got["cap.services.x."+service]
+		gotSet := got["cap.services.x.services."+service]
 		if len(gotSet) != len(want) {
 			t.Fatalf("%s errors = %v, want %v", service, gotSet, want)
 		}
@@ -3017,10 +3031,10 @@ services:
 			}
 		}
 	}
-	check("child", "platform.errors.CHILD")
-	check("parent_inherit", "platform.errors.CHILD")
-	check("parent_subset", "platform.errors.OWN")
-	check("parent_query", "platform.errors.QUERY", "platform.errors.OWN")
+	check("child", "platform.errors.common.errors.CHILD")
+	check("parent_inherit", "platform.errors.common.errors.CHILD")
+	check("parent_subset", "platform.errors.common.errors.OWN")
+	check("parent_query", "platform.errors.common.errors.QUERY", "platform.errors.common.errors.OWN")
 }
 
 func TestHTTPFormBody(t *testing.T) {
@@ -3035,7 +3049,7 @@ paths:
   /x:
     post:
       id: create
-      service: cap.services.x.create
+      service: cap.services.x.services.create
       summary: "x"
       used_by: [feature.pages.x]
       request:
@@ -3051,12 +3065,12 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.create": {
+		"cap.services.x.services.create": {
 			visibility:     "public",
 			requiredParams: map[string]bool{"input": true},
-			paramDecls:     map[string]string{"input": "cap.services.x.schemas.Input"},
+			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
 			typeSchemas: map[string]map[string]any{
-				"cap.services.x.schemas.Input": {"properties": []any{
+				"cap.services.x.services.schemas.Input": {"properties": []any{
 					map[string]any{"name": "username", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
 				}},
 			},
@@ -3080,7 +3094,7 @@ paths:
   /x:
     post:
       id: create
-      service: cap.services.x.create
+      service: cap.services.x.services.create
       summary: "x"
       used_by: [feature.pages.x]
       request:
@@ -3096,12 +3110,12 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.create": {
+		"cap.services.x.services.create": {
 			visibility:     "public",
 			requiredParams: map[string]bool{"input": true},
-			paramDecls:     map[string]string{"input": "cap.services.x.schemas.Input"},
+			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
 			typeSchemas: map[string]map[string]any{
-				"cap.services.x.schemas.Input": {"properties": []any{
+				"cap.services.x.services.schemas.Input": {"properties": []any{
 					map[string]any{"name": "username", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
 					map[string]any{"name": "nickname", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
 				}},
@@ -3125,7 +3139,7 @@ paths:
   /x:
     post:
       id: post
-      service: cap.services.x.post
+      service: cap.services.x.services.post
       summary: "x"
       request:
         headers:
@@ -3140,7 +3154,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.post": {
+		"cap.services.x.services.post": {
 			visibility:     "public",
 			requiredParams: map[string]bool{"input": true},
 			paramDecls:     map[string]string{"input": "_types.basics.string"},
@@ -3163,7 +3177,7 @@ paths:
   /x:
     get:
       id: get
-      service: cap.services.x.get
+      service: cap.services.x.services.get
       summary: "x"
       request: {}
       response:
@@ -3178,7 +3192,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {
+		"cap.services.x.services.get": {
 			visibility: "public",
 			returns:    map[string]returnType{"data": {typ: "_types.basics.string"}},
 		},
@@ -3200,7 +3214,7 @@ paths:
   /x:
     post:
       id: create
-      service: cap.services.x.create
+      service: cap.services.x.services.create
       summary: "x"
       used_by: [feature.pages.x]
       request:
@@ -3208,7 +3222,7 @@ paths:
           - { name: Content-Type, required: true, value: application/json, description: "请求体媒体类型" }
         body:
           kind: json
-          type: cap.services.x.schemas.Input
+          type: cap.services.x.services.schemas.Input
           required: false
           to: "params.input"
       response:
@@ -3217,11 +3231,11 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.create": {
+		"cap.services.x.services.create": {
 			visibility:     "public",
 			requiredParams: map[string]bool{"input": true},
-			paramDecls:     map[string]string{"input": "cap.services.x.schemas.Input"},
-			paramTypes:     map[string]bool{"cap.services.x.schemas.Input": true},
+			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
+			paramTypes:     map[string]bool{"cap.services.x.services.schemas.Input": true},
 		},
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "requestBody must be required") {
@@ -3243,7 +3257,7 @@ paths:
     get:
       id: a
       summary: "a"
-      service: cap.services.x.get
+      service: cap.services.x.services.get
       request: { headers: [] }
       response:
         "204": { msg: OK }
@@ -3252,7 +3266,7 @@ paths:
     get:
       id: b
       summary: "b"
-      service: cap.services.x.get
+      service: cap.services.x.services.get
       request: { headers: [] }
       response:
         "204": { msg: OK }
@@ -3261,7 +3275,7 @@ paths:
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, strictHTTP: true}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {visibility: "public"},
+		"cap.services.x.services.get": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "bound by 2 operations") {
 		t.Fatalf("duplicate service binding not reported: %v", c.errs)
@@ -3428,9 +3442,9 @@ func TestCanonicalTypeRef(t *testing.T) {
 		{"_types.basics.integer.32", "integer.32"},
 		{"_types.basics.page_limit", "integer.32"},
 		{"_types.basics.money", "decimal"},
-		{"data.enums.x", "data.enums.x"},
+		{"data.enums.x.enums.x", "data.enums.x.enums.x"},
 		{"_types.schemas.object", "object"},
-		{"data.tables.x.col.id", "data.tables.x.col.id"},
+		{"data.tables.x.columns.id", "data.tables.x.columns.id"},
 		{"_types.structures.map<_types.structures.list<_types.structures.set<_types.basics.id>>>", "map<List<set<integer.64>>>"},
 	}
 	for _, tc := range cases {
@@ -3450,7 +3464,7 @@ func TestCanonicalTypeRef(t *testing.T) {
 	if c.sameServiceType("_types.structures.set<_types.basics.id>", "_types.structures.set<_types.basics.integer.32>") {
 		t.Fatal("set of integer.64 must not equal set of integer.32")
 	}
-	if c.sameServiceType("data.tables.x.col.id", "_types.basics.id") {
+	if c.sameServiceType("data.tables.x.columns.id", "_types.basics.id") {
 		t.Fatal("column ref must not equal a type ref")
 	}
 	if !c.sameServiceType(
@@ -3504,7 +3518,7 @@ paths:
     get:
       id: get
       summary: "x"
-      service: cap.services.x.get
+      service: cap.services.x.services.get
       request:
         query:
           - { name: id, type: _types.basics.integer.32, required: true, description: "id", to: params.id }
@@ -3519,7 +3533,7 @@ paths:
 		},
 	}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.get": {
+		"cap.services.x.services.get": {
 			visibility:     "public",
 			requiredParams: map[string]bool{"id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.id"},
@@ -3543,7 +3557,7 @@ paths:
   /x:
     post:
       id: create
-      service: cap.services.x.create
+      service: cap.services.x.services.create
       summary: "x"
       used_by: [feature.pages.x]
       request:
@@ -3564,12 +3578,12 @@ paths:
 		},
 	}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.create": {
+		"cap.services.x.services.create": {
 			visibility:     "public",
 			requiredParams: map[string]bool{"input": true},
-			paramDecls:     map[string]string{"input": "cap.services.x.schemas.Input"},
+			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
 			typeSchemas: map[string]map[string]any{
-				"cap.services.x.schemas.Input": {"properties": []any{
+				"cap.services.x.services.schemas.Input": {"properties": []any{
 					map[string]any{"name": "sort", "schema": map[string]any{"type": "_types.basics.integer.32"}, "required": true},
 				}},
 			},
@@ -3584,10 +3598,10 @@ paths:
 func TestServiceUsedByMismatch(t *testing.T) {
 	c := &Checker{
 		serviceUsedBy: map[string]map[string]bool{
-			"cap.services.a.svc": {"cap.services.b.call": true},
+			"cap.services.a.services.svc": {"cap.services.b.services.call": true},
 		},
 		serviceUsedByDeclared: map[string]map[string]bool{
-			"cap.services.a.svc": {"cap.services.b.other": true},
+			"cap.services.a.services.svc": {"cap.services.b.services.other": true},
 		},
 	}
 	c.checkServiceUsedBy()
@@ -3599,10 +3613,10 @@ func TestServiceUsedByMismatch(t *testing.T) {
 func TestLifecycleStateStepsMismatch(t *testing.T) {
 	c := &Checker{
 		lifecycleStateSteps: map[string]map[string]map[string]bool{
-			"cap.lifecycles.x": {"active": {"cap.services.x.s.create": true}},
+			"cap.lifecycles.x": {"active": {"cap.services.x.services.s.steps.create": true}},
 		},
 	}
-	values := []any{map[string]any{"value": "active", "steps": []any{"cap.services.x.s.other"}}}
+	values := []any{map[string]any{"value": "active", "steps": []any{"cap.services.x.services.s.steps.other"}}}
 	c.checkLifecycleStateSteps("x.yaml", "cap.lifecycles.x", values)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[lifecycle-anchors]") {
 		t.Fatalf("state steps mismatch not reported: %v", c.errs)
@@ -3612,17 +3626,17 @@ func TestLifecycleStateStepsMismatch(t *testing.T) {
 func TestServiceUsedByUnion(t *testing.T) {
 	c := &Checker{
 		serviceUsedBy: map[string]map[string]bool{
-			"cap.services.a.svc": {
-				"cap.protocols.http.x.get":     true,
-				"cap.events.x.created.consume": true,
-				"cap.services.b.call":          true,
+			"cap.services.a.services.svc": {
+				"cap.protocols.http.x.get":            true,
+				"cap.events.x.topics.created.consume": true,
+				"cap.services.b.services.call":        true,
 			},
 		},
 		serviceUsedByDeclared: map[string]map[string]bool{
-			"cap.services.a.svc": {
-				"cap.protocols.http.x.get":     true,
-				"cap.events.x.created.consume": true,
-				"cap.services.b.call":          true,
+			"cap.services.a.services.svc": {
+				"cap.protocols.http.x.get":            true,
+				"cap.events.x.topics.created.consume": true,
+				"cap.services.b.services.call":        true,
 			},
 		},
 	}

@@ -1,59 +1,59 @@
 schema_version: 1
 generated_from: contracts/capabilities/events
 topics:
-  - id: cap.events.account.activated
+  - id: cap.events.account.topics.activated
     name: account.activated
     version: 1
     idempotent: true
     emitted_by:
-      - cap.services.account.activate
-  - id: cap.events.account.created
+      - cap.services.account.services.activate
+  - id: cap.events.account.topics.created
     name: account.created
     version: 1
     idempotent: true
     emitted_by:
-      - cap.services.account.create
-  - id: cap.events.account.deleted
+      - cap.services.account.services.create
+  - id: cap.events.account.topics.deleted
     name: account.deleted
     version: 1
     idempotent: true
     emitted_by:
-      - cap.services.account.delete
-  - id: cap.events.account.login_failed
+      - cap.services.account.services.delete
+  - id: cap.events.account.topics.login_failed
     name: account.login_failed
     version: 1
     idempotent: false
     emitted_by:
-      - cap.services.auth.login
-      - cap.services.auth.record_login_failure
-  - id: cap.events.account.login_succeeded
+      - cap.services.auth.services.login
+      - cap.services.auth.services.record_login_failure
+  - id: cap.events.account.topics.login_succeeded
     name: account.login_succeeded
     version: 1
     idempotent: false
     emitted_by:
-      - cap.services.auth.record_login_success
-  - id: cap.events.account.reactivated
+      - cap.services.auth.services.record_login_success
+  - id: cap.events.account.topics.reactivated
     name: account.reactivated
     version: 1
     idempotent: true
     emitted_by:
-      - cap.services.account.activate
-  - id: cap.events.account.suspended
+      - cap.services.account.services.activate
+  - id: cap.events.account.topics.suspended
     name: account.suspended
     version: 1
     idempotent: true
     emitted_by:
-      - cap.services.account.suspend
-  - id: cap.events.token.issued
+      - cap.services.account.services.suspend
+  - id: cap.events.token.topics.issued
     name: token.issued
     version: 1
     idempotent: true
     emitted_by:
-      - cap.services.token.issue
+      - cap.services.token.services.issue
     subscribers:
-      - id: cap.events.token.record_issued
+      - id: cap.events.token.topics.issued.subscribe.record_issued
         name: record_issued
-        service: cap.services.token.record_issued
+        service: cap.services.token.services.record_issued
         retry:
           max_attempts: 3
           backoff: exponential
@@ -62,9 +62,9 @@ topics:
           key: token_record_issued
           ttl: 1m
 crons:
-  - id: cap.events.attachment.cleanup_stale_uploads
+  - id: cap.events.attachment.crons.cleanup_stale_uploads
     name: cleanup_stale_uploads
-    service: cap.services.attachment.cleanup_stale_uploads
+    service: cap.services.attachment.services.cleanup_stale_uploads
     schedule: '*/30 * * * *'
     overlap: forbid
     retry:
@@ -74,9 +74,9 @@ crons:
     concurrency:
       key: attachment_cleanup_stale
       ttl: 30m
-  - id: cap.events.token.expire_tokens
+  - id: cap.events.token.crons.expire_tokens
     name: expire_tokens
-    service: cap.services.token.expire
+    service: cap.services.token.services.expire
     schedule: 0 * * * *
     overlap: forbid
     retry:
@@ -86,9 +86,9 @@ crons:
     concurrency:
       key: token_expire
       ttl: 1h
-  - id: cap.events.token.purge_expired
+  - id: cap.events.token.crons.purge_expired
     name: purge_expired
-    service: cap.services.token.purge_expired
+    service: cap.services.token.services.purge_expired
     schedule: 30 3 * * *
     overlap: forbid
     retry:
@@ -98,9 +98,9 @@ crons:
     concurrency:
       key: token_purge
       ttl: 1h
-  - id: cap.events.verification.cleanup
+  - id: cap.events.verification.crons.cleanup
     name: cleanup
-    service: cap.services.verification.cleanup
+    service: cap.services.verification.services.cleanup
     schedule: '*/15 * * * *'
     overlap: forbid
     retry:
@@ -111,11 +111,11 @@ crons:
       key: verification_cleanup
       ttl: 15m
 dispatches:
-  - id: cap.events.account.notify_deleted
+  - id: cap.events.account.dispatches.notify_deleted
     name: notify_deleted
-    service: cap.services.account.notify_deleted
+    service: cap.services.account.services.notify_deleted
     emitted_by:
-      - cap.services.account.delete
+      - cap.services.account.services.delete
     timeout: 1h
     retry:
       max_attempts: 3

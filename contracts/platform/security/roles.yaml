@@ -8,37 +8,37 @@ do_not:
   - "角色只增不改；删除必须走弃用流程"
 
 roles:
-  - code: admin
+  - id: admin
     name: 管理员
     description: "全部权限"
     inherits: [ ]
     permissions: [ "*" ]
 
-  - code: operator
+  - id: operator
     name: 运营
     description: "可管理账号，不可删除"
-    inherits: [ platform.security.roles.viewer ]
+    inherits: [ platform.security.roles.roles.viewer ]
     permissions:
-      - platform.security.permissions.account_read
-      - platform.security.permissions.account_write
+      - platform.security.permissions.permissions.account_read
+      - platform.security.permissions.permissions.account_write
 
-  - code: viewer
+  - id: viewer
     name: 只读
     description: "仅查看"
     inherits: [ ]
     permissions:
-      - platform.security.permissions.account_read
+      - platform.security.permissions.permissions.account_read
 
-  - code: auditor
+  - id: auditor
     name: 审计员
     description: "只读 + 审计日志"
-    inherits: [ platform.security.roles.viewer ]
+    inherits: [ platform.security.roles.roles.viewer ]
     permissions:
-      - platform.security.permissions.audit_read
+      - platform.security.permissions.permissions.audit_read
 
 constraints:
   max_inheritance_depth: 2
   cycle_forbidden: true
   unknown_permission_forbidden: true
 
-default_role: platform.security.roles.viewer
+default_role: platform.security.roles.roles.viewer

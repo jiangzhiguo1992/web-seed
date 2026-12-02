@@ -161,7 +161,7 @@ func (c *Checker) checkLifecycleStateSteps(rel, fileID string, rawValues any) {
 	}
 }
 
-// findEntityFieldByJSONName 按 json_name（snake_case）查实体字段。
+// findEntityFieldByJSONName 按字段 id（wire 名）查实体字段。
 func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Schema, stepIDs map[string]bool, actionSteps map[string][]string, lifecycleStates map[string]map[string]bool) {
 	c.validateDoc(doc, schema.Fields, rel)
 	c.checkFieldOrder(rel, schema.Fields, orderRules{})

@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
@@ -111,8 +112,8 @@ func (c *Checker) checkServiceStepFields(schema *Schema) {
 }
 
 const (
-	queryRefPattern   = `^data\.queries\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`
-	serviceRefPattern = `^cap\.services\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`
+	queryRefPattern   = `^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$`
+	serviceRefPattern = `^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$`
 )
 
 func (c *Checker) checkServiceDoc(doc map[string]any, rel string, schema *Schema, typeNames map[string]bool) {
@@ -136,7 +137,7 @@ func (c *Checker) checkServiceDoc(doc map[string]any, rel string, schema *Schema
 	for _, raw := range asList(doc["services"]) {
 		item, _ := asMap(raw)
 		name, _ := item["id"].(string)
-		c.addServiceUsedByDeclared(fileID+"."+name, item["used_by"])
+		c.addServiceUsedByDeclared(contractid.ServiceID(fileID, name), item["used_by"])
 		if seen[name] {
 			c.rulef("service-unique", "%s: duplicate service %s", rel, name)
 		}
@@ -144,13 +145,13 @@ func (c *Checker) checkServiceDoc(doc map[string]any, rel string, schema *Schema
 		params := asList(item["params"])
 		if len(params) == 0 {
 			c.rulef("service-signature", "%s.%s: params[0] must be ctx", rel, name)
-		} else if first, _ := asMap(params[0]); first["name"] != "ctx" || first["type"] != "context.Context" {
+		} else if first, _ := asMap(params[0]); first["id"] != "ctx" || first["type"] != "context.Context" {
 			c.rulef("service-signature", "%s.%s: params[0] must be ctx context.Context", rel, name)
 		}
 		seenParams := map[string]bool{}
 		for _, rawParam := range params {
 			pm, _ := asMap(rawParam)
-			if pn, _ := pm["name"].(string); pn != "" {
+			if pn, _ := pm["id"].(string); pn != "" {
 				if seenParams[pn] {
 					c.rulef("service-signature", "%s.%s: duplicate param %s", rel, name, pn)
 				}
@@ -161,13 +162,13 @@ func (c *Checker) checkServiceDoc(doc map[string]any, rel string, schema *Schema
 		returns := asList(item["returns"])
 		if len(returns) == 0 {
 			c.rulef("service-signature", "%s.%s: returns must end with err error", rel, name)
-		} else if last, _ := asMap(returns[len(returns)-1]); last["name"] != "err" || last["type"] != "error" {
+		} else if last, _ := asMap(returns[len(returns)-1]); last["id"] != "err" || last["type"] != "error" {
 			c.rulef("service-signature", "%s.%s: returns must end with err error", rel, name)
 		}
 		seenReturns := map[string]bool{}
 		for _, rawReturn := range returns {
 			rm, _ := asMap(rawReturn)
-			rn, _ := rm["name"].(string)
+			rn, _ := rm["id"].(string)
 			if rn != "" {
 				if seenReturns[rn] {
 					c.rulef("service-signature", "%s.%s: duplicate return %s", rel, name, rn)
@@ -186,7 +187,7 @@ func (c *Checker) checkServiceDoc(doc map[string]any, rel string, schema *Schema
 		}
 		for _, rawReturn := range asList(item["returns"]) {
 			rm, _ := asMap(rawReturn)
-			if rn, _ := rm["name"].(string); rn == "err" {
+			if rn, _ := rm["id"].(string); rn == "err" {
 				continue
 			}
 			c.checkTypeName(rm["type"], typeNames, rel+":"+name)
@@ -286,7 +287,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		if target, _ := step["goto"].(string); target != "" {
 			c.checkGoto(rel, stepID, target, allIndex, i)
 		}
-		c.checkServiceStateGateWithID(step, rel, stepID, id+"."+stepID)
+		c.checkServiceStateGateWithID(step, rel, stepID, contractid.PathID(id, "steps", stepID))
 		allowed := map[string]bool{
 			"id": true, "kind": true, "summary": true, "state_gate": true, "errors": true, "lifecycles": true, "validations": true, "goto": true,
 		}
@@ -307,7 +308,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if qid == "" {
 				c.rulef("service-step-target", "%s: step %s kind=query requires query ref", rel, stepID)
 			} else if !match(queryRefPattern, qid) {
-				c.rulef("service-ref", "%s: step %s query ref %s does not match data.queries.<file>.<name>", rel, stepID, qid)
+				c.rulef("service-ref", "%s: step %s query ref %s does not match data.queries.<file>.queries.<id>", rel, stepID, qid)
 			} else if q, ok := c.queries[qid]; !ok {
 				c.rulef("service-ref", "%s: step %s unknown query %s", rel, stepID, qid)
 			} else {
@@ -326,7 +327,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if ref == "" {
 				c.rulef("service-step-target", "%s: step %s kind=service requires service ref", rel, stepID)
 			} else if !match(serviceRefPattern, ref) {
-				c.rulef("service-ref", "%s: step %s service ref %s does not match cap.services.<file>.<name>", rel, stepID, ref)
+				c.rulef("service-ref", "%s: step %s service ref %s does not match cap.services.<file>.services.<id>", rel, stepID, ref)
 			} else if target, ok := serviceMeta[ref]; !ok {
 				c.rulef("service-ref", "%s: step %s unknown service %s", rel, stepID, ref)
 			} else {
@@ -390,7 +391,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			seenOut := map[string]bool{}
 			for _, rawOut := range asList(step["output"]) {
 				om, _ := asMap(rawOut)
-				name, _ := om["name"].(string)
+				name, _ := om["id"].(string)
 				typ, _ := om["type"].(string)
 				if seenOut[name] {
 					c.rulef("service-unique", "%s: step %s duplicate output %s", rel, stepID, name)
@@ -468,7 +469,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 	// 业务返回值必须有显式来源；来源的静态类型与 nullable 必须与 returns 声明一致。
 	for _, rawReturn := range asList(doc["returns"]) {
 		rm, _ := asMap(rawReturn)
-		rn, _ := rm["name"].(string)
+		rn, _ := rm["id"].(string)
 		if rn == "" {
 			continue
 		}
@@ -524,7 +525,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 
 	for _, rawParam := range asList(doc["params"]) {
 		pm, _ := asMap(rawParam)
-		name, _ := pm["name"].(string)
+		name, _ := pm["id"].(string)
 		if name == "" || name == "ctx" {
 			continue
 		}
@@ -558,7 +559,7 @@ func (c *Checker) parseInputMap(v any, rel, stepID, where string) map[string]any
 	seen := map[string]bool{}
 	for _, raw := range items {
 		item, _ := asMap(raw)
-		name, _ := item["name"].(string)
+		name, _ := item["id"].(string)
 		value, _ := item["value"].(string)
 		if name == "" || value == "" {
 			c.rulef("service-step-fields", "%s: step %s %s input item requires name and value", rel, stepID, where)
@@ -981,7 +982,7 @@ func (c *Checker) checkWhenLiteral(typ string, value any, rel, stepID, name stri
 func (c *Checker) checkStepOutputTarget(step map[string]any, target map[string]returnType, where, rel, stepID string) {
 	for _, raw := range asList(step["output"]) {
 		om, _ := asMap(raw)
-		name, _ := om["name"].(string)
+		name, _ := om["id"].(string)
 		typ, _ := om["type"].(string)
 		if name == "" || typ == "" {
 			continue // 结构错误由通用校验报

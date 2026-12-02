@@ -99,7 +99,7 @@ func TestObjectValidationLiterals(t *testing.T) {
 		want string
 	}{
 		{name: "valid enum", rule: `input.auth_type != "pwd"`},
-		{name: "invalid enum", rule: `input.auth_type != "bogus"`, want: `"bogus" is not a value of data.enums.auth_type`},
+		{name: "invalid enum", rule: `input.auth_type != "bogus"`, want: `"bogus" is not a value of data.enums.auth.enums.auth_type`},
 		{name: "enum requires string", rule: `input.auth_type != 1`, want: "requires a string literal"},
 		{name: "integer type", rule: `input.count != "x"`, want: "is not an integer for _types.basics.integer.32"},
 		{name: "custom integer type", rule: `input.account_id != "x"`, want: "is not an integer for _types.basics.id"},
@@ -108,9 +108,9 @@ func TestObjectValidationLiterals(t *testing.T) {
 		{name: "custom string type", rule: `input.identifier != 1`, want: "is not a string for _types.basics.auth_identifier"},
 		{name: "null is allowed", rule: `input.account != null`},
 		{name: "container null is allowed", rule: `input.tags != null`},
-		{name: "nested expression enum", rule: `(input.auth_type == "pwd" && input.password != null) || input.auth_type == "bogus"`, want: `"bogus" is not a value of data.enums.auth_type`},
+		{name: "nested expression enum", rule: `(input.auth_type == "pwd" && input.password != null) || input.auth_type == "bogus"`, want: `"bogus" is not a value of data.enums.auth.enums.auth_type`},
 		{name: "nested expression valid", rule: `(input.auth_type == "pwd" || input.auth_type == "phone") && input.password != null`},
-		{name: "negated expression enum", rule: `!(input.auth_type == "bogus")`, want: `"bogus" is not a value of data.enums.auth_type`},
+		{name: "negated expression enum", rule: `!(input.auth_type == "bogus")`, want: `"bogus" is not a value of data.enums.auth.enums.auth_type`},
 		{name: "negated expression valid", rule: `!(input.auth_type != "pwd")`},
 	}
 	for _, tc := range cases {
@@ -118,7 +118,7 @@ func TestObjectValidationLiterals(t *testing.T) {
 			var node map[string]any
 			body := `kind: _types.schemas.object
 properties:
-  - { name: auth_type, schema: { type: data.enums.auth_type }, required: true, description: "认证类型" }
+  - { name: auth_type, schema: { type: data.enums.auth.enums.auth_type }, required: true, description: "认证类型" }
   - { name: count, schema: { type: _types.basics.integer.32 }, description: "计数" }
   - { name: account_id, schema: { type: _types.basics.id }, description: "账号 ID" }
   - { name: account, schema: { type: data.entities.account }, description: "账号" }
@@ -135,7 +135,7 @@ validation:
 				nodeKinds:    schema.NodeKinds,
 				propertyKeys: schema.PropertyKeys,
 				valueTypes:   schema.ValueTypes,
-				enumValues:   map[string]map[string]bool{"data.enums.auth_type": {"pwd": true, "phone": true}},
+				enumValues:   map[string]map[string]bool{"data.enums.auth.enums.auth_type": {"pwd": true, "phone": true}},
 				entities:     map[string]*entityInfo{"data.entities.account": {ID: "data.entities.account"}},
 			}
 			c.validateSchemaNode(node, "schemas.X")

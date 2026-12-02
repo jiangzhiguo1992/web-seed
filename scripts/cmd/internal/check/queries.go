@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
@@ -209,7 +210,7 @@ func parseQuery(m map[string]any, rel, fileID, owner string) *queryInfo {
 			continue
 		}
 		p := queryParam{}
-		p.Name, _ = pm["name"].(string)
+		p.Name, _ = pm["id"].(string)
 		p.Type, _ = pm["type"].(string)
 		p.Column, _ = pm["column"].(string)
 		if _, ok := pm["expr"]; ok {
@@ -244,7 +245,7 @@ func parseQuery(m map[string]any, rel, fileID, owner string) *queryInfo {
 			continue
 		}
 		r := queryReturn{}
-		r.Name, _ = rm["name"].(string)
+		r.Name, _ = rm["id"].(string)
 		r.Kind, _ = rm["kind"].(string)
 		if r.Kind == "entity" {
 			r.Entity, _ = rm["type"].(string)
@@ -823,7 +824,7 @@ func (c *Checker) checkColumnProjection(where string, q *queryInfo, columns []st
 	for _, ref := range columns {
 		t, col, ok := splitColumnRef(ref)
 		if !ok {
-			c.rulef("query-return-columns", "%s: column %q must be data.tables.<t>.col.<c>", where, ref)
+			c.rulef("query-return-columns", "%s: column %q must be data.tables.<t>.columns.<c>", where, ref)
 			continue
 		}
 		if !q.tableSet()[t] {
@@ -871,17 +872,16 @@ func queryReturnsAffectedRows(q *queryInfo) bool {
 	return false
 }
 
-// splitIndexRef 拆分 data.tables.<t>.<pk|index-name>。
+// splitIndexRef 拆分 data.tables.<t>.indexes.<id>。
 func splitIndexRef(ref string) (table, name string, ok bool) {
-	i := strings.LastIndex(ref, ".")
-	if i <= 0 || i+1 >= len(ref) {
+	parts := strings.Split(ref, ".indexes.")
+	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
 		return "", "", false
 	}
-	table, name = ref[:i], ref[i+1:]
-	if !strings.HasPrefix(table, "data.tables.") {
+	if !strings.HasPrefix(parts[0], "data.tables.") {
 		return "", "", false
 	}
-	return table, name, true
+	return parts[0], parts[1], true
 }
 
 // checkQueryUsedBy 对账 query.used_by 与 method.queries 的反向索引。
@@ -896,7 +896,7 @@ func (c *Checker) checkQueryUsedBy() {
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
 			name, _ := item["id"].(string)
-			serviceID := fileID + "." + name
+			serviceID := contractid.ServiceID(fileID, name)
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
 				var qids []string

@@ -10,15 +10,15 @@ func TestPageRouteBindings(t *testing.T) {
 	copyMeta(t, root, "feature.pages")
 	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
 routes:
-  - { id: feature.routes.r1, page: feature.pages.p2 }
+  - { id: r1, page: feature.pages.p2 }
 `)
 	writeCapFile(t, root, "contracts/features/pages/p1.yaml", `id: feature.pages.p1
 page: p1
-route: feature.routes.r1
+route: feature.routes.routes.r1
 `)
 	writeCapFile(t, root, "contracts/features/pages/p2.yaml", `id: feature.pages.p2
 page: p2
-route: feature.routes.r2
+route: feature.routes.routes.r2
 `)
 	c := &Checker{root: root}
 	c.checkPageRouteBindings()

@@ -2,6 +2,7 @@
 package check
 
 import (
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"path/filepath"
 )
 
@@ -17,12 +18,12 @@ func (c *Checker) checkRoles() {
 	order := []string{}
 	for _, raw := range asList(doc["roles"]) {
 		item, _ := asMap(raw)
-		code, _ := item["code"].(string)
+		code, _ := item["id"].(string)
 		if code == "" {
 			continue
 		}
-		roles["platform.security.roles."+code] = item
-		order = append(order, "platform.security.roles."+code)
+		roles[contractid.RoleID(code)] = item
+		order = append(order, contractid.RoleID(code))
 	}
 	constraints, _ := asMap(doc["constraints"])
 	maxDepth, _ := toInt(constraints["max_inheritance_depth"])
@@ -111,7 +112,7 @@ func (c *Checker) checkPermissions() {
 	}
 	for i, raw := range asList(doc["permissions"]) {
 		item, _ := asMap(raw)
-		code, _ := item["code"].(string)
+		code, _ := item["id"].(string)
 		resource, _ := item["resource"].(string)
 		action, _ := item["action"].(string)
 		if code == "" || resource == "" || action == "" {

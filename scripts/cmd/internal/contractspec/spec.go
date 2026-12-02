@@ -81,10 +81,10 @@ func SplitTypeRef(ref string) (class, name string, ok bool) {
 	return "", "", false
 }
 
-// SplitColumnRef 拆列引用 `data.tables.<table>.col.<column>`。
+// SplitColumnRef 拆列引用 `data.tables.<table>.columns.<column>`。
 // 列引用只表达“类型同源”，不是外键；解析目标由各消费方按自己的表索引完成。
 func SplitColumnRef(ref string) (tableID, column string, ok bool) {
-	parts := strings.Split(ref, ".col.")
+	parts := strings.Split(ref, ".columns.")
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
 		return "", "", false
 	}

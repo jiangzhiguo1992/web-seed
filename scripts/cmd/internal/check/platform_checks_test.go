@@ -38,7 +38,7 @@ func TestAuthHashFieldSensitivity(t *testing.T) {
 			"data.tables.x": {"h": {sensitivity: "public"}},
 		},
 	}
-	doc := map[string]any{"password": map[string]any{"hash_field": "data.tables.x.col.h"}}
+	doc := map[string]any{"password": map[string]any{"hash_field": "data.tables.x.columns.h"}}
 	c.checkAuthStorage("x.yaml", doc)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "must have sensitivity: secret") {
 		t.Fatalf("public hash field not reported: %v", c.errs)
@@ -174,7 +174,7 @@ func TestAuthPolicyProjectAudience(t *testing.T) {
   access: { format: opaque, audience: [ghost], pii_in_token: true, claims_required: [] }
   refresh: { format: opaque, table: data.tables.missing, pii_in_token: true, claims_required: [] }
   revocation: { strategy: none }
-password: { min_length: 12, hash_field: data.tables.missing.col.password_hash }
+password: { min_length: 12, hash_field: data.tables.missing.columns.password_hash }
 verification: { table: data.tables.missing }
 mfa: { required_for_roles: [] }
 `)

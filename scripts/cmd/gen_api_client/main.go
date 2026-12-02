@@ -47,8 +47,9 @@ type body struct {
 }
 
 type errorDoc struct {
+	ID     string `yaml:"id"`
 	Errors []struct {
-		Code    string `yaml:"code"`
+		Code    string `yaml:"id"`
 		BizCode int    `yaml:"biz_code"`
 	} `yaml:"errors"`
 }
@@ -123,7 +124,7 @@ func build(root string) ([]byte, error) {
 				if op.Request.Body != nil {
 					bodyKey = lastSegment(op.Request.Body.To)
 				}
-				fullID := contractid.HTTPOperationID(doc.ID, op.ID)
+				fullID := contractid.HTTPOperationID(doc.ID, path, method)
 				specs[fullID] = operationSpec{
 					ID:          fullID,
 					Method:      method,
@@ -190,7 +191,7 @@ func loadErrorCodes(root string) (map[int]string, error) {
 		}
 		for _, item := range doc.Errors {
 			if item.Code != "" && item.BizCode > 0 {
-				out[item.BizCode] = "platform.errors." + item.Code
+				out[item.BizCode] = doc.ID + ".errors." + item.Code
 			}
 		}
 	}

@@ -139,13 +139,13 @@ type queryTableScaffold struct {
 }
 
 type queryReturnScaffold struct {
-	Name string `yaml:"name"`
+	Name string `yaml:"id"`
 	Kind string `yaml:"kind"`
 	Type string `yaml:"type,omitempty"`
 }
 
 type queryParamScaffold struct {
-	Name   string `yaml:"name"`
+	Name   string `yaml:"id"`
 	Type   string `yaml:"type"`
 	Column string `yaml:"column,omitempty"`
 }
@@ -316,7 +316,7 @@ func RenderEntity(s *Schema, name, tableID, ownerModule, summary string) ([]byte
 		return nil, fmt.Errorf("RenderEntity: fields is missing in schema")
 	}
 	if err := requireSupported(fieldsField.ItemFields, map[string]bool{
-		"name": true, "json_name": true, "description": true, "type": true,
+		"name": true, "id": true, "description": true, "type": true,
 		"source": true, "sensitivity": true,
 	}, "data.entities.fields"); err != nil {
 		return nil, err
@@ -393,7 +393,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, erro
 		return nil, fmt.Errorf("RenderQuery: params is missing in schema")
 	}
 	if err := requireSupported(paramsField.ItemFields, map[string]bool{
-		"name": true, "type": true,
+		"id": true, "type": true,
 	}, "data.queries.queries.params"); err != nil {
 		return nil, err
 	}
@@ -402,7 +402,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, erro
 		return nil, fmt.Errorf("RenderQuery: returns is missing in schema")
 	}
 	if err := requireSupported(returnsField.ItemFields, map[string]bool{
-		"name": true, "kind": true,
+		"id": true, "kind": true,
 	}, "data.queries.queries.returns"); err != nil {
 		return nil, err
 	}
@@ -418,13 +418,13 @@ func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, erro
 		OwnerModule:   module,
 		DoNot:         []string{},
 		Queries: []queryItemScaffold{{
-			ID:          "Exists" + pascal(name),
+			ID:          "exists_" + name,
 			Description: "TODO: 查询语义",
 			Tables:      []queryTableScaffold{{Table: tableID}},
-			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "id", Type: "_types.basics.id", Column: tableID + ".col.id"}},
+			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "id", Type: "_types.basics.id"}},
 			Returns:     []queryReturnScaffold{{Name: "exists", Kind: "scalar", Type: "_types.basics.boolean"}, {Name: "err", Kind: "error"}},
 			Errors:      []string{},
-			IndexRef:    []queryIndexRefScaffold{{Index: tableID + ".pk", Columns: []string{"id"}}},
+			IndexRef:    []queryIndexRefScaffold{{Index: tableID + ".indexes.pk", Columns: []string{"id"}}},
 			UsedBy:      []string{},
 		}},
 	}
@@ -798,19 +798,19 @@ type ruleRefScaffold struct {
 }
 
 type inputScaffold struct {
-	Name        string `yaml:"name"`
+	Name        string `yaml:"id"`
 	Value       string `yaml:"value"`
 	Description string `yaml:"description"`
 }
 
 type outputScaffold struct {
-	Name        string `yaml:"name"`
+	Name        string `yaml:"id"`
 	Type        string `yaml:"type"`
 	Description string `yaml:"description"`
 }
 
 type methodArgScaffold struct {
-	Name     string `yaml:"name"`
+	Name     string `yaml:"id"`
 	Type     string `yaml:"type"`
 	Value    string `yaml:"value,omitempty"`
 	Nullable bool   `yaml:"nullable,omitempty"`
@@ -844,7 +844,7 @@ type flowKindScaffold struct {
 }
 
 type flowIOScaffold struct {
-	Name        string `yaml:"name"`
+	Name        string `yaml:"id"`
 	Type        string `yaml:"type,omitempty"`
 	Required    bool   `yaml:"required,omitempty"`
 	Description string `yaml:"description"`
@@ -1011,23 +1011,23 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 				return nil, err
 			}
 			if output, ok := FindField(steps.ItemFields, "output"); ok {
-				if err := requireSupported(output.ItemFields, map[string]bool{"name": true, "type": true, "description": true, "nullable": true}, "cap.services.steps.output"); err != nil {
+				if err := requireSupported(output.ItemFields, map[string]bool{"id": true, "type": true, "description": true, "nullable": true}, "cap.services.steps.output"); err != nil {
 					return nil, err
 				}
 			}
 			if input, ok := FindField(steps.ItemFields, "input"); ok {
-				if err := requireSupported(input.ItemFields, map[string]bool{"name": true, "value": true, "description": true}, "cap.services.steps.input"); err != nil {
+				if err := requireSupported(input.ItemFields, map[string]bool{"id": true, "value": true, "description": true}, "cap.services.steps.input"); err != nil {
 					return nil, err
 				}
 			}
 		}
 		if f, ok := FindField(f.ItemFields, "params"); ok {
-			if err := requireSupported(f.ItemFields, map[string]bool{"name": true, "type": true, "nullable": true, "default": true}, "cap.services.params"); err != nil {
+			if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "type": true, "nullable": true, "default": true}, "cap.services.params"); err != nil {
 				return nil, err
 			}
 		}
 		if f, ok := FindField(f.ItemFields, "returns"); ok {
-			if err := requireSupported(f.ItemFields, map[string]bool{"name": true, "type": true, "value": true, "nullable": true}, "cap.services.returns"); err != nil {
+			if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "type": true, "value": true, "nullable": true}, "cap.services.returns"); err != nil {
 				return nil, err
 			}
 		}
@@ -1068,7 +1068,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 					Summary: "TODO: 实现步骤",
 					Input:   []inputScaffold{{Name: "input", Value: "params.input", Description: "TODO: 入参用途"}},
 					Output:  []outputScaffold{{Name: "value", Type: "_types.basics.any", Description: "TODO: 产出说明"}},
-					Errors:  []string{"platform.errors.COMMON_INTERNAL"},
+					Errors:  []string{"platform.errors.common.errors.COMMON_INTERNAL"},
 					Rules:   []ruleRefScaffold{},
 					Goto:    "$end",
 				},
@@ -1106,12 +1106,12 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 			return nil, err
 		}
 		if input, ok := FindField(f.ItemFields, "input"); ok {
-			if err := requireSupported(input.ItemFields, map[string]bool{"name": true, "type": true, "required": true, "description": true}, "feature.flows.kinds.input"); err != nil {
+			if err := requireSupported(input.ItemFields, map[string]bool{"id": true, "type": true, "required": true, "description": true}, "feature.flows.kinds.input"); err != nil {
 				return nil, err
 			}
 		}
 		if output, ok := FindField(f.ItemFields, "output"); ok {
-			if err := requireSupported(output.ItemFields, map[string]bool{"name": true, "type": true, "description": true}, "feature.flows.kinds.output"); err != nil {
+			if err := requireSupported(output.ItemFields, map[string]bool{"id": true, "type": true, "description": true}, "feature.flows.kinds.output"); err != nil {
 				return nil, err
 			}
 		}
@@ -1144,8 +1144,8 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 				ID:        "example",
 				Summary:   "TODO: 执行步骤",
 				Layer:     "backend",
-				Protocols: []string{"cap.protocols.http." + name + ".create"},
-				Rules:     []string{"feature.flows.rules." + name + ".example"},
+				Protocols: []string{"cap.protocols.http." + name + ".paths./" + name + ".get"},
+				Rules:     []string{"feature.flows." + name + ".rules.example"},
 			}},
 		}},
 		Rules: []ruleScaffold{{
@@ -1214,7 +1214,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		},
 		Create: lifecycleActionScaffold{
 			Requires:      []lifecycleRequireScaffold{},
-			ImplementedBy: []string{"cap.services." + name + ".create.create"},
+			ImplementedBy: []string{"cap.services." + name + ".services.create.steps.create"},
 		},
 	}
 	b, err := marshal2(doc)
@@ -1371,7 +1371,7 @@ type pageUIScaffold struct {
 }
 
 type pageFieldScaffold struct {
-	Name   string `yaml:"name"`
+	Name   string `yaml:"id"`
 	Widget string `yaml:"widget,omitempty"`
 	Label  string `yaml:"label,omitempty"`
 	Render string `yaml:"render,omitempty"`
@@ -1705,8 +1705,10 @@ func pageScaffold(layoutName string, layout pagedef.Layout, body pagedef.SlotRul
 }
 
 func scaffoldSource(operation string) map[string]any {
+	parts := strings.Split(operation, ".")
+	file, item := parts[0], parts[len(parts)-1]
 	return map[string]any{
-		"capability": "cap.services." + operation,
-		"operation":  "cap.protocols.http." + operation,
+		"capability": "cap.services." + file + ".services." + item,
+		"operation":  "cap.protocols.http." + file + ".paths./" + item + ".get",
 	}
 }

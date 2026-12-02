@@ -14,7 +14,7 @@ scenarios:
   - id: list_root_dictionaries
     summary: "ListRootDictionaries 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.dictionary.list_root_dictionaries
+    query: data.queries.dictionary.queries.list_root_dictionaries
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -36,7 +36,7 @@ scenarios:
   - id: list_dictionary_children
     summary: "ListDictionaryChildren 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.dictionary.list_dictionary_children
+    query: data.queries.dictionary.queries.list_dictionary_children
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -60,7 +60,7 @@ scenarios:
   - id: get_dictionary
     summary: "GetDictionary 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.dictionary.get_dictionary
+    query: data.queries.dictionary.queries.get_dictionary
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -81,7 +81,7 @@ scenarios:
   - id: get_dictionary_by_id
     summary: "GetDictionaryByID 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.dictionary.get_dictionary_by_id
+    query: data.queries.dictionary.queries.get_dictionary_by_id
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -102,7 +102,7 @@ scenarios:
   - id: exists_dictionary_code
     summary: "ExistsDictionaryCode 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.dictionary.exists_dictionary_code
+    query: data.queries.dictionary.queries.exists_dictionary_code
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -123,7 +123,7 @@ scenarios:
   - id: exists_dictionary_children
     summary: "ExistsDictionaryChildren 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.dictionary.exists_dictionary_children
+    query: data.queries.dictionary.queries.exists_dictionary_children
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -145,7 +145,7 @@ scenarios:
   - id: create_dictionary
     summary: "CreateDictionary 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.dictionary.create_dictionary
+    query: data.queries.dictionary.queries.create_dictionary
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -173,9 +173,9 @@ scenarios:
         unchanged: strict
 
   - id: create_dictionary_dictionary_code_taken
-    summary: "CreateDictionary 反向 platform.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
+    summary: "CreateDictionary 反向 platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.dictionary.create_dictionary
+    query: data.queries.dictionary.queries.create_dictionary
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -193,7 +193,7 @@ scenarios:
       extra: null
       status: 0
     expect:
-      error: "platform.errors.DICTIONARY_CODE_TAKEN"
+      error: "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN"
       db:
         added: { }
         changed: { }
@@ -201,9 +201,9 @@ scenarios:
         unchanged: strict
 
   - id: create_dictionary_dictionary_parent_invalid
-    summary: "CreateDictionary 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    summary: "CreateDictionary 反向 platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.dictionary.create_dictionary
+    query: data.queries.dictionary.queries.create_dictionary
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -221,7 +221,7 @@ scenarios:
       extra: null
       status: 0
     expect:
-      error: "platform.errors.DICTIONARY_PARENT_INVALID"
+      error: "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
       db:
         added: { }
         changed: { }
@@ -229,9 +229,9 @@ scenarios:
         unchanged: strict
 
   - id: create_dictionary_dictionary_invalid
-    summary: "CreateDictionary 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
+    summary: "CreateDictionary 反向 platform.errors.dictionary.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.dictionary.create_dictionary
+    query: data.queries.dictionary.queries.create_dictionary
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -249,7 +249,7 @@ scenarios:
       extra: null
       status: 0
     expect:
-      error: "platform.errors.DICTIONARY_INVALID"
+      error: "platform.errors.dictionary.errors.DICTIONARY_INVALID"
       db:
         added: { }
         changed: { }
@@ -259,7 +259,7 @@ scenarios:
   - id: update_dictionary
     summary: "UpdateDictionary 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.dictionary.update_dictionary
+    query: data.queries.dictionary.queries.update_dictionary
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -286,9 +286,9 @@ scenarios:
         unchanged: strict
 
   - id: update_dictionary_dictionary_invalid
-    summary: "UpdateDictionary 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
+    summary: "UpdateDictionary 反向 platform.errors.dictionary.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.dictionary.update_dictionary
+    query: data.queries.dictionary.queries.update_dictionary
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -303,7 +303,7 @@ scenarios:
       remark: null
       extra: null
     expect:
-      error: "platform.errors.DICTIONARY_INVALID"
+      error: "platform.errors.dictionary.errors.DICTIONARY_INVALID"
       db:
         added: { }
         changed: { }
@@ -313,7 +313,7 @@ scenarios:
   - id: set_dictionary_status
     summary: "SetDictionaryStatus 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.dictionary.set_dictionary_status
+    query: data.queries.dictionary.queries.set_dictionary_status
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -336,9 +336,9 @@ scenarios:
         unchanged: strict
 
   - id: set_dictionary_status_dictionary_illegal_transition
-    summary: "SetDictionaryStatus 反向 platform.errors.DICTIONARY_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "SetDictionaryStatus 反向 platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.dictionary.set_dictionary_status
+    query: data.queries.dictionary.queries.set_dictionary_status
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -349,7 +349,7 @@ scenarios:
       id: 1001
       status: 0
     expect:
-      error: "platform.errors.DICTIONARY_ILLEGAL_TRANSITION"
+      error: "platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION"
       db:
         added: { }
         changed: { }
@@ -359,7 +359,7 @@ scenarios:
   - id: soft_delete_dictionary
     summary: "SoftDeleteDictionary 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.dictionary.soft_delete_dictionary
+    query: data.queries.dictionary.queries.soft_delete_dictionary
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -382,9 +382,9 @@ scenarios:
         unchanged: strict
 
   - id: soft_delete_dictionary_dictionary_has_children
-    summary: "SoftDeleteDictionary 反向 platform.errors.DICTIONARY_HAS_CHILDREN（结构性；runner 待实现）"
+    summary: "SoftDeleteDictionary 反向 platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.dictionary.soft_delete_dictionary
+    query: data.queries.dictionary.queries.soft_delete_dictionary
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -396,7 +396,7 @@ scenarios:
       id: 1001
       status: 2
     expect:
-      error: "platform.errors.DICTIONARY_HAS_CHILDREN"
+      error: "platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN"
       db:
         added: { }
         changed: { }
@@ -406,7 +406,7 @@ scenarios:
   - id: move_dictionary
     summary: "MoveDictionary 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.dictionary.move_dictionary
+    query: data.queries.dictionary.queries.move_dictionary
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -430,9 +430,9 @@ scenarios:
         unchanged: strict
 
   - id: move_dictionary_dictionary_parent_invalid
-    summary: "MoveDictionary 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    summary: "MoveDictionary 反向 platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.dictionary.move_dictionary
+    query: data.queries.dictionary.queries.move_dictionary
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -443,7 +443,7 @@ scenarios:
       id: 1001
       parent_id: 9999
     expect:
-      error: "platform.errors.DICTIONARY_PARENT_INVALID"
+      error: "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
       db:
         added: { }
         changed: { }
@@ -453,7 +453,7 @@ scenarios:
   - id: bulk_create_dictionaries
     summary: "BulkCreateDictionaries 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.dictionary.bulk_create_dictionaries
+    query: data.queries.dictionary.queries.bulk_create_dictionaries
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -474,9 +474,9 @@ scenarios:
         unchanged: strict
 
   - id: bulk_create_dictionaries_dictionary_code_taken
-    summary: "BulkCreateDictionaries 反向 platform.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
+    summary: "BulkCreateDictionaries 反向 platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.dictionary.bulk_create_dictionaries
+    query: data.queries.dictionary.queries.bulk_create_dictionaries
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -487,7 +487,7 @@ scenarios:
       items:
         - { parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     expect:
-      error: "platform.errors.DICTIONARY_CODE_TAKEN"
+      error: "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN"
       db:
         added: { }
         changed: { }
@@ -495,9 +495,9 @@ scenarios:
         unchanged: strict
 
   - id: bulk_create_dictionaries_dictionary_parent_invalid
-    summary: "BulkCreateDictionaries 反向 platform.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
+    summary: "BulkCreateDictionaries 反向 platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.dictionary.bulk_create_dictionaries
+    query: data.queries.dictionary.queries.bulk_create_dictionaries
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -508,7 +508,7 @@ scenarios:
       items:
         - { parent_id: 9999, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     expect:
-      error: "platform.errors.DICTIONARY_PARENT_INVALID"
+      error: "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
       db:
         added: { }
         changed: { }
@@ -516,9 +516,9 @@ scenarios:
         unchanged: strict
 
   - id: bulk_create_dictionaries_dictionary_invalid
-    summary: "BulkCreateDictionaries 反向 platform.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
+    summary: "BulkCreateDictionaries 反向 platform.errors.dictionary.errors.DICTIONARY_INVALID（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.dictionary.bulk_create_dictionaries
+    query: data.queries.dictionary.queries.bulk_create_dictionaries
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -529,7 +529,7 @@ scenarios:
       items:
         - { parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     expect:
-      error: "platform.errors.DICTIONARY_INVALID"
+      error: "platform.errors.dictionary.errors.DICTIONARY_INVALID"
       db:
         added: { }
         changed: { }

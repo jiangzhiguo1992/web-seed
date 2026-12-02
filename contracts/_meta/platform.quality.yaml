@@ -77,7 +77,7 @@ fields:
     description: "端到端策略"
     fields:
       - { name: tool, type: _types.basics.string, required: true, description: "E2E 工具" }
-      - { name: required_scenarios, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, pattern: '^scenario\.(protocols\.http|pages)\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "必跑验收场景" }
+      - { name: required_scenarios, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, pattern: '^scenario\.(protocols\.http|pages)\.[a-z][a-z0-9_]*\.scenarios\.[a-z][a-z0-9_]*$', description: "必跑验收场景" }
       - { name: base_url_source, type: _types.basics.string, required: true, description: "base URL 来源" }
 
   - name: forbidden

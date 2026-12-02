@@ -1,7 +1,11 @@
 // access.go 校验 platform.security.access：入口权限、审计与限流绑定。
 package check
 
-import "path/filepath"
+import (
+	"path/filepath"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+)
 
 type accessPolicy struct {
 	permissions []string
@@ -16,8 +20,8 @@ func (c *Checker) permissionExists(id string) bool {
 		if err == nil {
 			for _, raw := range asList(doc["permissions"]) {
 				if m, ok := asMap(raw); ok {
-					if code, _ := m["code"].(string); code != "" {
-						c.permissionSet["platform.security.permissions."+code] = true
+					if code, _ := m["id"].(string); code != "" {
+						c.permissionSet[contractid.PermissionID(code)] = true
 					}
 				}
 			}

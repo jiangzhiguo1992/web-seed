@@ -54,7 +54,7 @@ table:
 constraints:
   - id: ck_a_code
     expr: "code IS NOT NULL"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.errors.COMMON_INTERNAL
     used_by: []
 indexes:
   - id: uq_a_code
@@ -72,7 +72,7 @@ table:
   entities: []
   queries: []
 columns:
-  - { id: account_id, type: integer, references: { column: data.tables.a.col.id, on_delete: cascade } }
+  - { id: account_id, type: integer, references: { column: data.tables.a.columns.id, on_delete: cascade } }
 `)
 	writeFixture(t, root, "contracts/data/entities/e1.yaml", `# entity e1
 id: data.entities.e1
@@ -83,11 +83,11 @@ model:
   queries: []
   included_by: []
 fields:
-  - { name: E2, type: data.entities.e2, source: { join: { from: data.tables.a.col.id, to: data.tables.b.col.id } }, description: "e2" }
+  - { name: E2, type: data.entities.e2, source: { join: { from: data.tables.a.columns.id, to: data.tables.b.columns.id } }, description: "e2" }
 validation:
-  - name: v
+  - id: v
     expr: "id > 0"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.errors.COMMON_INTERNAL
     used_by: []
 `)
 	writeFixture(t, root, "contracts/data/entities/e2.yaml", `# entity e2
@@ -101,15 +101,15 @@ model:
 `)
 	writeFixture(t, root, "contracts/data/queries/q.yaml", `id: data.queries.q
 queries:
-  - id: GetA
+  - id: get_a
     returns:
       - { name: e1, kind: entity, type: data.entities.e1 }
     tables: [ data.tables.a ]
-    constraints: [ data.tables.a.ck_a_code ]
+    constraints: [ data.tables.a.constraints.ck_a_code ]
     index_ref:
-      - { index: data.tables.a.uq_a_code, columns: [ code ] }
+      - { index: data.tables.a.indexes.uq_a_code, columns: [ code ] }
     used_by: []
-  - id: GetB
+  - id: get_b
     returns:
       - { name: exists, kind: scalar, type: boolean }
     tables: [ data.tables.b ]
@@ -121,8 +121,8 @@ services:
     steps:
       - id: load
         kind: logic
-        query: data.queries.q.get_a
-        validations: [ data.entities.e1.v ]
+        query: data.queries.q.queries.get_a
+        validations: [ data.entities.e1.validation.v ]
 `)
 	return root
 }
@@ -133,10 +133,10 @@ func TestCompute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := snap.Tables["data.tables.a"].Queries; len(got) != 1 || got[0] != "data.queries.q.get_a" {
+	if got := snap.Tables["data.tables.a"].Queries; len(got) != 1 || got[0] != "data.queries.q.queries.get_a" {
 		t.Fatalf("table a queries = %v", got)
 	}
-	if got := snap.Tables["data.tables.a"].ReferencedBy; len(got) != 1 || got[0] != "data.tables.b.col.account_id" {
+	if got := snap.Tables["data.tables.a"].ReferencedBy; len(got) != 1 || got[0] != "data.tables.b.columns.account_id" {
 		t.Fatalf("table a referenced_by = %v", got)
 	}
 	if got := snap.Tables["data.tables.a"].Entities; len(got) != 1 || got[0] != "data.entities.e1" {
@@ -145,19 +145,19 @@ func TestCompute(t *testing.T) {
 	if got := snap.Tables["data.tables.b"].Entities; len(got) != 1 || got[0] != "data.entities.e2" {
 		t.Fatalf("table b entities = %v", got)
 	}
-	if got := snap.Constraints["data.tables.a.ck_a_code"]; len(got) != 1 || got[0] != "data.queries.q.get_a" {
+	if got := snap.Constraints["data.tables.a.constraints.ck_a_code"]; len(got) != 1 || got[0] != "data.queries.q.queries.get_a" {
 		t.Fatalf("constraint used_by = %v", got)
 	}
-	if got := snap.Tables["data.tables.a"].Indexes["uq_a_code"]; len(got) != 1 || got[0] != "data.queries.q.get_a" {
+	if got := snap.Tables["data.tables.a"].Indexes["uq_a_code"]; len(got) != 1 || got[0] != "data.queries.q.queries.get_a" {
 		t.Fatalf("index used_by = %v", got)
 	}
-	if got := snap.Validations["data.entities.e1.v"]; len(got) != 1 || got[0] != "cap.services.x.get.load" {
+	if got := snap.Validations["data.entities.e1.validation.v"]; len(got) != 1 || got[0] != "cap.services.x.services.get.steps.load" {
 		t.Fatalf("validation used_by = %v", got)
 	}
-	if got := snap.Tables["data.tables.b"].References; len(got) != 1 || got[0] != "data.tables.a.col.id" {
+	if got := snap.Tables["data.tables.b"].References; len(got) != 1 || got[0] != "data.tables.a.columns.id" {
 		t.Fatalf("table b references = %v", got)
 	}
-	if got := snap.Entities["data.entities.e1"].Queries; len(got) != 1 || got[0] != "data.queries.q.get_a" {
+	if got := snap.Entities["data.entities.e1"].Queries; len(got) != 1 || got[0] != "data.queries.q.queries.get_a" {
 		t.Fatalf("entity e1 queries = %v", got)
 	}
 	if got := snap.Entities["data.entities.e1"].Includes; len(got) != 1 || got[0].Entity != "data.entities.e2" || got[0].Cardinality != "one_to_one" {
@@ -166,7 +166,7 @@ func TestCompute(t *testing.T) {
 	if got := snap.Entities["data.entities.e2"].IncludedBy; len(got) != 1 || got[0].Entity != "data.entities.e1" || got[0].Cardinality != "one_to_one" {
 		t.Fatalf("entity e2 included_by = %v", got)
 	}
-	if got := snap.Queries["data.queries.q.get_a"]; len(got) != 1 || got[0] != "cap.services.x.get" {
+	if got := snap.Queries["data.queries.q.queries.get_a"]; len(got) != 1 || got[0] != "cap.services.x.services.get" {
 		t.Fatalf("query get_a used_by = %v", got)
 	}
 }
@@ -187,7 +187,7 @@ model:
 `)
 	writeFixture(t, root, "custom/queries/q.yaml", `id: data.queries.q
 queries:
-  - id: GetA
+  - id: get_a
     returns:
       - { name: e1, kind: entity, type: data.entities.e1 }
     tables: [ data.tables.a ]
@@ -197,10 +197,10 @@ queries:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := snap.Tables["data.tables.a"].Queries; len(got) != 1 || got[0] != "data.queries.q.get_a" {
+	if got := snap.Tables["data.tables.a"].Queries; len(got) != 1 || got[0] != "data.queries.q.queries.get_a" {
 		t.Fatalf("custom table queries = %v", got)
 	}
-	if got := snap.Entities["data.entities.e1"].Queries; len(got) != 1 || got[0] != "data.queries.q.get_a" {
+	if got := snap.Entities["data.entities.e1"].Queries; len(got) != 1 || got[0] != "data.queries.q.queries.get_a" {
 		t.Fatalf("custom entity queries = %v", got)
 	}
 }
@@ -248,23 +248,23 @@ func TestWriteAndCheck(t *testing.T) {
 	if !strings.Contains(string(a), "# table a") {
 		t.Fatalf("comment lost:\n%s", a)
 	}
-	if !strings.Contains(string(a), "queries:\n    - data.queries.q.get_a") {
+	if !strings.Contains(string(a), "queries:\n    - data.queries.q.queries.get_a") {
 		t.Fatalf("table a queries not written:\n%s", a)
 	}
 	if !strings.Contains(string(a), "references: []") {
 		t.Fatalf("table a references not written:\n%s", a)
 	}
-	if !strings.Contains(string(a), "referenced_by:\n    - data.tables.b.col.account_id") {
+	if !strings.Contains(string(a), "referenced_by:\n    - data.tables.b.columns.account_id") {
 		t.Fatalf("table a referenced_by not written:\n%s", a)
 	}
-	if !strings.Contains(string(a), "used_by:\n      - data.queries.q.get_a") {
+	if !strings.Contains(string(a), "used_by:\n      - data.queries.q.queries.get_a") {
 		t.Fatalf("constraint used_by not written:\n%s", a)
 	}
 	b, _ := os.ReadFile(filepath.Join(root, "contracts/data/tables/b.yaml"))
-	if !strings.Contains(string(b), "references:\n    - data.tables.a.col.id") {
+	if !strings.Contains(string(b), "references:\n    - data.tables.a.columns.id") {
 		t.Fatalf("table b references not written:\n%s", b)
 	}
-	if !strings.Contains(string(b), "data.queries.q.get_b") {
+	if !strings.Contains(string(b), "data.queries.q.queries.get_b") {
 		t.Fatalf("table b queries not written:\n%s", b)
 	}
 	if !strings.Contains(string(b), "entities:\n    - data.entities.e2") {
@@ -274,10 +274,10 @@ func TestWriteAndCheck(t *testing.T) {
 	if !strings.Contains(string(e1), "{ field: E2, entity: data.entities.e2, cardinality: one_to_one }") {
 		t.Fatalf("entity e1 includes not written:\n%s", e1)
 	}
-	if !strings.Contains(string(e1), "queries:\n    - data.queries.q.get_a") {
+	if !strings.Contains(string(e1), "queries:\n    - data.queries.q.queries.get_a") {
 		t.Fatalf("entity e1 queries not written:\n%s", e1)
 	}
-	if !strings.Contains(string(e1), "used_by:\n      - cap.services.x.get.load") {
+	if !strings.Contains(string(e1), "used_by:\n      - cap.services.x.services.get.steps.load") {
 		t.Fatalf("validation used_by not written:\n%s", e1)
 	}
 	e2, _ := os.ReadFile(filepath.Join(root, "contracts/data/entities/e2.yaml"))
@@ -288,7 +288,7 @@ func TestWriteAndCheck(t *testing.T) {
 		t.Fatalf("entity e2 included_by not written:\n%s", e2)
 	}
 	q, _ := os.ReadFile(filepath.Join(root, "contracts/data/queries/q.yaml"))
-	if !strings.Contains(string(q), "used_by:\n      - cap.services.x.get") {
+	if !strings.Contains(string(q), "used_by:\n      - cap.services.x.services.get") {
 		t.Fatalf("query used_by not written:\n%s", q)
 	}
 
@@ -316,15 +316,15 @@ services:
     steps:
       - id: load
         kind: query
-        query: data.queries.q.get_a
-        validations: [ data.entities.e1.v ]
+        query: data.queries.q.queries.get_a
+        validations: [ data.entities.e1.validation.v ]
 `)
 	snap, err := Compute(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := snap.Validations["data.entities.e1.v"]
-	if len(got) != 2 || got[0] != "cap.services.other.get.load" || got[1] != "cap.services.x.get.load" {
+	got := snap.Validations["data.entities.e1.validation.v"]
+	if len(got) != 2 || got[0] != "cap.services.other.services.get.steps.load" || got[1] != "cap.services.x.services.get.steps.load" {
 		t.Fatalf("cross-module validation step attribution = %v", got)
 	}
 }
@@ -340,7 +340,7 @@ table:
 constraints:
   - id: ck_a_orphan
     expr: "code IS NOT NULL"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.errors.COMMON_INTERNAL
     used_by: []
 `)
 	writeFixture(t, root, "contracts/data/entities/e1.yaml", `id: data.entities.e1
@@ -351,20 +351,20 @@ model:
   queries: []
   included_by: []
 validation:
-  - name: v
+  - id: v
     expr: "id > 0"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: platform.errors.common.errors.COMMON_INTERNAL
     used_by: []
 `)
 	snap, err := Compute(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(snap.Constraints["data.tables.a.ck_a_orphan"]) != 0 {
-		t.Fatalf("orphan constraint must have empty used_by: %v", snap.Constraints["data.tables.a.ck_a_orphan"])
+	if len(snap.Constraints["data.tables.a.constraints.ck_a_orphan"]) != 0 {
+		t.Fatalf("orphan constraint must have empty used_by: %v", snap.Constraints["data.tables.a.constraints.ck_a_orphan"])
 	}
-	if len(snap.Validations["data.entities.e1.v"]) != 0 {
-		t.Fatalf("orphan validation must have empty used_by: %v", snap.Validations["data.entities.e1.v"])
+	if len(snap.Validations["data.entities.e1.validation.v"]) != 0 {
+		t.Fatalf("orphan validation must have empty used_by: %v", snap.Validations["data.entities.e1.validation.v"])
 	}
 	if _, err := snap.Write(root); err != nil {
 		t.Fatal(err)
@@ -396,7 +396,7 @@ func TestWriteIndexUsedBy(t *testing.T) {
 		t.Fatal(err)
 	}
 	table, _ := os.ReadFile(filepath.Join(root, "contracts/data/tables/a.yaml"))
-	if !strings.Contains(string(table), "used_by:\n      - data.queries.q.get_a") {
+	if !strings.Contains(string(table), "used_by:\n      - data.queries.q.queries.get_a") {
 		t.Fatalf("index used_by not written:\n%s", table)
 	}
 	drift, err := snap.Check(root)
@@ -427,7 +427,7 @@ func TestDuplicateQueryIDs(t *testing.T) {
 	root := t.TempDir()
 	writeTargets(t, root, "contracts/data/tables", "contracts/data/entities", "contracts/data/queries")
 	ensureDirs(t, root, "contracts/data/tables", "contracts/data/entities", "contracts/data/queries")
-	writeFixture(t, root, "contracts/data/queries/a.yaml", "queries:\n  - id: GetAccount\n    tables: [ data.tables.a ]\n  - id: GetACCOUNT\n    tables: [ data.tables.a ]\n")
+	writeFixture(t, root, "contracts/data/queries/a.yaml", "queries:\n  - id: get_account\n    tables: [ data.tables.a ]\n  - id: get_account\n    tables: [ data.tables.a ]\n")
 	if _, err := Compute(root); err == nil || !strings.Contains(err.Error(), "duplicate query id") {
 		t.Fatalf("duplicate derived query id not reported: %v", err)
 	}
@@ -445,12 +445,12 @@ func TestMalformedYAML(t *testing.T) {
 
 func TestApplyNestedListReplacesAndInserts(t *testing.T) {
 	src := []byte("id: data.tables.a\ntable:\n  name: a\n  entities: []\n\ncolumns: []\n")
-	out, err := applyNestedList(src, "table", "entities", "queries", []string{"data.queries.q.get_a"})
+	out, err := applyNestedList(src, "table", "entities", "queries", []string{"data.queries.q.queries.get_a"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	text := string(out)
-	if !strings.Contains(text, "entities: []\n  queries:\n    - data.queries.q.get_a\n\ncolumns: []") {
+	if !strings.Contains(text, "entities: []\n  queries:\n    - data.queries.q.queries.get_a\n\ncolumns: []") {
 		t.Fatalf("nested queries not inserted after entities:\n%s", text)
 	}
 	out, err = applyNestedList(out, "table", "entities", "queries", nil)
@@ -506,7 +506,7 @@ table:
   entities: []
   queries: []
 columns:
-  - { id: account_id, type: integer, references: { column: data.tables.missing.col.id, on_delete: cascade } }
+  - { id: account_id, type: integer, references: { column: data.tables.missing.columns.id, on_delete: cascade } }
 `)
 	if _, err := Compute(root); err == nil || !strings.Contains(err.Error(), "is not a data.tables contract") {
 		t.Fatalf("unknown reference target not reported: %v", err)

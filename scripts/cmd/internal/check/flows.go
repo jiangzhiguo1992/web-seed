@@ -57,7 +57,7 @@ func (c *Checker) checkFeatureFlows() {
 		}
 		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		contractid.NormalizeFlowRules(doc, stem)
-		rulePrefix := "feature.flows.rules." + stem + "."
+		rulePrefix := "feature.flows." + stem + ".rules."
 		if fileID == "" {
 			continue
 		}
@@ -120,7 +120,7 @@ func (c *Checker) checkFeatureFlows() {
 			if kindID == "" {
 				continue
 			}
-			kindKey := fileID + "." + kindID
+			kindKey := fileID + ".kinds." + kindID
 			c.flowKinds[fileID][kindID] = true
 			where := fmt.Sprintf("%s.kinds.%s", rel, kindID)
 			stepIDs := map[string]bool{}
@@ -354,7 +354,7 @@ func (c *Checker) checkFlowKindIO(where string, kind map[string]any, closure map
 	seen := map[string]bool{}
 	for _, raw := range asList(kind["input"]) {
 		item, _ := asMap(raw)
-		name := stringValue(item["name"])
+		name := stringValue(item["id"])
 		if name == "" {
 			continue
 		}
@@ -374,7 +374,7 @@ func (c *Checker) checkFlowKindIO(where string, kind map[string]any, closure map
 	seen = map[string]bool{}
 	for _, raw := range asList(kind["output"]) {
 		item, _ := asMap(raw)
-		name := stringValue(item["name"])
+		name := stringValue(item["id"])
 		if name == "" {
 			continue
 		}
@@ -409,7 +409,7 @@ func (c *Checker) scenarioRuleIndex() map[string]map[string]bool {
 			fileID, _ := doc["id"].(string)
 			for _, raw := range asList(doc["scenarios"]) {
 				item, _ := asMap(raw)
-				name, _ := item["name"].(string)
+				name, _ := item["id"].(string)
 				if fileID == "" || name == "" {
 					continue
 				}
@@ -576,13 +576,13 @@ func (c *Checker) checkPageRuleGuards() {
 	}
 }
 
-// splitFlowKind 把 feature.flows.<flow>.<kind> 拆成 flow 与 kind。
+// splitFlowKind 把 feature.flows.<flow>.kinds.<kind> 拆成 flow 与 kind。
 func splitFlowKind(owner string) (string, string) {
-	idx := strings.LastIndex(owner, ".")
+	idx := strings.LastIndex(owner, ".kinds.")
 	if idx < 0 {
 		return owner, ""
 	}
-	return owner[:idx], owner[idx+1:]
+	return owner[:idx], owner[idx+len(".kinds."):]
 }
 
 // checkFeatureDataBoundary 强制只有 features/scenarios 可以引用 data 持久化对象。

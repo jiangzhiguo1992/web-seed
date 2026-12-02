@@ -70,10 +70,10 @@ fields:
     type: _types.structures.list<_types.structures.object>
     required: false
     min_items: 1
-    unique_key: code
+    unique_key: id
     description: "错误码项"
     item_fields:
-      - { name: code, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Z0-9_]*$', description: "错误码" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Z0-9_]*$', description: "错误码 ID" }
       - { name: biz_code, type: _types.basics.integer.32, required: true, min: 1, max: 9999, description: "业务码" }
       - { name: status, type: _types.basics.integer.32, required: true, min: 100, max: 599, description: "HTTP 状态码" }
       - { name: retryable, type: _types.basics.boolean, required: true, description: "是否可重试" }
@@ -84,7 +84,7 @@ fields:
     required: false
     unique: true
     min_items: 1
-    pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$'
+    pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$'
     description: "基础设施错误基线"
 
 rules:

@@ -40,7 +40,7 @@ const tabs_account_tabs: TabItem[] = [{"value":"overview","label":"概览"},{"va
 export const pageMeta = {
   "id": "feature.pages.current_account",
   "presentation": "route",
-  "route": "feature.routes.current_account",
+  "route": "feature.routes.routes.current_account",
   "layout": "detail",
   "actions": [
     {
@@ -53,7 +53,7 @@ export const pageMeta = {
       "effects": [
         {
           "effect": "navigate",
-          "route": "feature.routes.login"
+          "route": "feature.routes.routes.login"
         }
       ],
       "onError": null,
@@ -69,19 +69,19 @@ export const pageMeta = {
       "effects": [
         {
           "effect": "navigate",
-          "route": "feature.routes.login"
+          "route": "feature.routes.routes.login"
         }
       ],
       "onError": [
         {
-          "error": "platform.errors.AUTH_TOKEN_INVALID",
+          "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
           "ui": "toast"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.token.logout",
-          "operation": "cap.protocols.http.auth.logout",
+          "capability": "cap.services.token.services.logout",
+          "operation": "cap.protocols.http.auth.paths./logout.post",
           "params": {
             "input": {
               "from": "auth.refresh_token",
@@ -102,18 +102,18 @@ export const pageMeta = {
       "effects": [],
       "onError": [
         {
-          "error": "platform.errors.AUTH_TOKEN_EXPIRED",
+          "error": "platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
           "ui": "toast"
         },
         {
-          "error": "platform.errors.AUTH_TOKEN_INVALID",
+          "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
           "ui": "toast"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.token.refresh",
-          "operation": "cap.protocols.http.auth.refresh",
+          "capability": "cap.services.token.services.refresh",
+          "operation": "cap.protocols.http.auth.paths./refresh.post",
           "params": {
             "input": {
               "from": "auth.refresh_token",

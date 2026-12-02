@@ -49,7 +49,7 @@ const columns_account_table: TableColumn[] = [
 export const pageMeta = {
   "id": "feature.pages.account_list",
   "presentation": "route",
-  "route": "feature.routes.account_list",
+  "route": "feature.routes.routes.account_list",
   "layout": "list",
   "actions": [
     {
@@ -58,26 +58,26 @@ export const pageMeta = {
       "confirm": false,
       "danger": false,
       "pending": "",
-      "permission": "platform.security.permissions.account_write",
+      "permission": "platform.security.permissions.permissions.account_write",
       "effects": [],
       "onError": [
         {
-          "error": "platform.errors.ACCOUNT_NOT_FOUND",
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
           "ui": "toast"
         },
         {
-          "error": "platform.errors.ACCOUNT_ALREADY_DELETED",
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
           "ui": "toast"
         },
         {
-          "error": "platform.errors.ACCOUNT_ILLEGAL_TRANSITION",
+          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
           "ui": "toast"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.account.activate",
-          "operation": "cap.protocols.http.account.activate",
+          "capability": "cap.services.account.services.activate",
+          "operation": "cap.protocols.http.account.paths./admin/{id}/activate.post",
           "params": {
             "id": {
               "from": "row.id",
@@ -94,11 +94,11 @@ export const pageMeta = {
       "confirm": false,
       "danger": false,
       "pending": "",
-      "permission": "platform.security.permissions.account_write",
+      "permission": "platform.security.permissions.permissions.account_write",
       "effects": [
         {
           "effect": "navigate",
-          "route": "feature.routes.account_create"
+          "route": "feature.routes.routes.account_create"
         }
       ],
       "onError": null,
@@ -110,26 +110,26 @@ export const pageMeta = {
       "confirm": true,
       "danger": true,
       "pending": "",
-      "permission": "platform.security.permissions.account_delete",
+      "permission": "platform.security.permissions.permissions.account_delete",
       "effects": [],
       "onError": [
         {
-          "error": "platform.errors.ACCOUNT_NOT_FOUND",
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
           "ui": "toast"
         },
         {
-          "error": "platform.errors.ACCOUNT_ALREADY_DELETED",
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
           "ui": "toast"
         },
         {
-          "error": "platform.errors.ACCOUNT_ILLEGAL_TRANSITION",
+          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
           "ui": "toast"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.account.delete",
-          "operation": "cap.protocols.http.account.delete",
+          "capability": "cap.services.account.services.delete",
+          "operation": "cap.protocols.http.account.paths./admin/{id}.delete",
           "params": {
             "id": {
               "from": "row.id",

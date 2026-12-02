@@ -27,7 +27,7 @@ func (c *Checker) inputPathType(doc map[string]any, field string) (string, error
 	found := false
 	for _, raw := range asList(doc["params"]) {
 		pm, _ := asMap(raw)
-		if name, _ := pm["name"].(string); name == root.name {
+		if name, _ := pm["id"].(string); name == root.name {
 			typ, _ = pm["type"].(string)
 			found = true
 			break
@@ -843,7 +843,7 @@ func (c *Checker) inputPathSchema(doc map[string]any, field string) (map[string]
 	found := false
 	for _, raw := range asList(doc["params"]) {
 		pm, _ := asMap(raw)
-		if name, _ := pm["name"].(string); name == root.name {
+		if name, _ := pm["id"].(string); name == root.name {
 			typ, _ = pm["type"].(string)
 			found = true
 			break

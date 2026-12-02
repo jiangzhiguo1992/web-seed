@@ -13,10 +13,10 @@ export const pageLoaders = {
 } as const
 
 export const pageRoutes = {
-  "feature.routes.account_create": "feature.pages.account_create",
-  "feature.routes.account_detail": "feature.pages.account_detail",
-  "feature.routes.account_list": "feature.pages.account_list",
-  "feature.routes.account_security": "feature.pages.account_security",
-  "feature.routes.current_account": "feature.pages.current_account",
-  "feature.routes.login": "feature.pages.login",
+  "feature.routes.routes.account_create": "feature.pages.account_create",
+  "feature.routes.routes.account_detail": "feature.pages.account_detail",
+  "feature.routes.routes.account_list": "feature.pages.account_list",
+  "feature.routes.routes.account_security": "feature.pages.account_security",
+  "feature.routes.routes.current_account": "feature.pages.current_account",
+  "feature.routes.routes.login": "feature.pages.login",
 } as const

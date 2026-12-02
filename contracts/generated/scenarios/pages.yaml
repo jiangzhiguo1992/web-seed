@@ -1,137 +1,12 @@
 coverage: []
 generated_from: contracts/features/scenarios/pages
 scenarios:
-  - id: scenario.pages.account.
+  - id: scenario.pages.account.scenarios.activate_success
     flow: feature.flows.account
     actor:
       anonymous: false
       permissions:
-        - platform.security.permissions.account_write
-    given:
-      clock: "2026-01-01T00:00:00Z"
-      db:
-        data.tables.account: []
-      id_seq:
-        - 1001
-    pages:
-      - feature.pages.account_create
-    steps:
-      - id: create
-        dimension: positive
-        kind: create
-        page: feature.pages.account_create
-        action: submit
-        rules:
-          - feature.flows.rules.account.number_format
-          - feature.flows.rules.account.number_unique
-          - feature.flows.rules.account.nickname_length
-        protocols:
-          - scenario.protocols.http.account.create_success
-        services:
-          - cap.services.account.create
-        scenario:
-          action: submit
-          dimension: positive
-          id: create
-          input:
-            nickname: Carol
-            number: A-101
-            user_id: null
-          kind: create
-          page: feature.pages.account_create
-          protocols:
-            - scenario.protocols.http.account.create_success
-          rules:
-            - feature.flows.rules.account.number_format
-            - feature.flows.rules.account.number_unique
-            - feature.flows.rules.account.nickname_length
-          then:
-            db:
-              added:
-                data.tables.account:
-                  - created_at: "2026-01-01T00:00:00Z"
-                    deleted_at: null
-                    id: 1001
-                    nickname: Carol
-                    number: A-101
-                    status: 0
-                    updated_at: "2026-01-01T00:00:00Z"
-                    user_id: null
-              changed: {}
-              removed: {}
-              unchanged: strict
-            events:
-              - cap.events.account.created
-            route: feature.routes.account_detail
-  - id: scenario.pages.account.
-    flow: feature.flows.account
-    actor:
-      anonymous: false
-      permissions:
-        - platform.security.permissions.account_write
-    given:
-      clock: "2026-01-01T00:00:00Z"
-      db:
-        data.tables.account:
-          - created_at: "2026-01-01T00:00:00Z"
-            deleted_at: null
-            id: 1001
-            nickname: Old
-            number: P-001
-            status: 1
-            updated_at: "2026-01-01T00:00:00Z"
-            user_id: null
-      id_seq:
-        - 1
-    pages:
-      - feature.pages.account_detail
-    steps:
-      - id: edit
-        dimension: positive
-        kind: update
-        page: feature.pages.account_detail
-        action: edit
-        rules:
-          - feature.flows.rules.account.nickname_length
-          - feature.flows.rules.account.deleted_cannot_modify
-        protocols:
-          - scenario.protocols.http.account.update_success
-        services:
-          - cap.services.account.update
-        scenario:
-          action: edit
-          clock: "2026-01-01T00:01:00Z"
-          dimension: positive
-          id: edit
-          input:
-            nickname: New
-          kind: update
-          page: feature.pages.account_detail
-          path_params:
-            id: 1001
-          protocols:
-            - scenario.protocols.http.account.update_success
-          rules:
-            - feature.flows.rules.account.nickname_length
-            - feature.flows.rules.account.deleted_cannot_modify
-          then:
-            db:
-              added: {}
-              changed:
-                data.tables.account:
-                  - key:
-                      id: 1001
-                    set:
-                      nickname: New
-                      updated_at: "2026-01-01T00:01:00Z"
-              removed: {}
-              unchanged: strict
-  - id: scenario.pages.account.
-    flow: feature.flows.account
-    actor:
-      anonymous: false
-      permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
@@ -155,11 +30,11 @@ scenarios:
         page: feature.pages.account_detail
         action: activate
         rules:
-          - feature.flows.rules.account.activate_requires_pending_or_suspended
+          - feature.flows.account.rules.activate_requires_pending_or_suspended
         protocols:
-          - scenario.protocols.http.account.create_then_activate
+          - scenario.protocols.http.account.scenarios.create_then_activate
         services:
-          - cap.services.account.activate
+          - cap.services.account.services.activate
         scenario:
           action: activate
           dimension: positive
@@ -169,9 +44,9 @@ scenarios:
           path_params:
             id: 1001
           protocols:
-            - scenario.protocols.http.account.create_then_activate
+            - scenario.protocols.http.account.scenarios.create_then_activate
           rules:
-            - feature.flows.rules.account.activate_requires_pending_or_suspended
+            - feature.flows.account.rules.activate_requires_pending_or_suspended
           then:
             db:
               added: {}
@@ -184,74 +59,75 @@ scenarios:
               removed: {}
               unchanged: strict
             events:
-              - cap.events.account.activated
-  - id: scenario.pages.account.
+              - cap.events.account.topics.activated
+  - id: scenario.pages.account.scenarios.create_success
     flow: feature.flows.account
     actor:
       anonymous: false
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
-          - created_at: "2026-01-01T00:00:00Z"
-            deleted_at: null
-            id: 1001
-            nickname: Bob
-            number: P-003
-            status: 1
-            updated_at: "2026-01-01T00:00:00Z"
-            user_id: null
+        data.tables.account: []
       id_seq:
-        - 1
+        - 1001
     pages:
-      - feature.pages.account_detail
+      - feature.pages.account_create
     steps:
-      - id: suspend
+      - id: create
         dimension: positive
-        kind: suspend
-        page: feature.pages.account_detail
-        action: suspend
+        kind: create
+        page: feature.pages.account_create
+        action: submit
         rules:
-          - feature.flows.rules.account.suspend_requires_active
+          - feature.flows.account.rules.number_format
+          - feature.flows.account.rules.number_unique
+          - feature.flows.account.rules.nickname_length
         protocols:
-          - scenario.protocols.http.account.suspend_success
+          - scenario.protocols.http.account.scenarios.create_success
         services:
-          - cap.services.account.suspend
+          - cap.services.account.services.create
         scenario:
-          action: suspend
+          action: submit
           dimension: positive
-          id: suspend
+          id: create
           input:
-            reason: spam
-          kind: suspend
-          page: feature.pages.account_detail
-          path_params:
-            id: 1001
+            nickname: Carol
+            number: A-101
+            user_id: null
+          kind: create
+          page: feature.pages.account_create
           protocols:
-            - scenario.protocols.http.account.suspend_success
+            - scenario.protocols.http.account.scenarios.create_success
           rules:
-            - feature.flows.rules.account.suspend_requires_active
+            - feature.flows.account.rules.number_format
+            - feature.flows.account.rules.number_unique
+            - feature.flows.account.rules.nickname_length
           then:
             db:
-              added: {}
-              changed:
+              added:
                 data.tables.account:
-                  - key:
-                      id: 1001
-                    set:
-                      status: 2
+                  - created_at: "2026-01-01T00:00:00Z"
+                    deleted_at: null
+                    id: 1001
+                    nickname: Carol
+                    number: A-101
+                    status: 0
+                    updated_at: "2026-01-01T00:00:00Z"
+                    user_id: null
+              changed: {}
               removed: {}
               unchanged: strict
             events:
-              - cap.events.account.suspended
-  - id: scenario.pages.account.
+              - cap.events.account.topics.created
+            route: feature.routes.routes.account_detail
+  - id: scenario.pages.account.scenarios.delete_success
     flow: feature.flows.account
     actor:
       anonymous: false
       permissions:
-        - platform.security.permissions.account_delete
+        - platform.security.permissions.permissions.account_delete
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
@@ -280,13 +156,13 @@ scenarios:
         page: feature.pages.account_detail
         action: delete
         rules:
-          - feature.flows.rules.account.deleted_cannot_modify
-          - feature.flows.rules.account.delete_revokes_auth
-          - feature.flows.rules.account.deleted_status_consistent
+          - feature.flows.account.rules.deleted_cannot_modify
+          - feature.flows.account.rules.delete_revokes_auth
+          - feature.flows.account.rules.deleted_status_consistent
         protocols:
-          - scenario.protocols.http.account.delete_success
+          - scenario.protocols.http.account.scenarios.delete_success
         services:
-          - cap.services.account.delete
+          - cap.services.account.services.delete
         scenario:
           action: delete
           dimension: positive
@@ -296,11 +172,11 @@ scenarios:
           path_params:
             id: 1001
           protocols:
-            - scenario.protocols.http.account.delete_success
+            - scenario.protocols.http.account.scenarios.delete_success
           rules:
-            - feature.flows.rules.account.deleted_cannot_modify
-            - feature.flows.rules.account.delete_revokes_auth
-            - feature.flows.rules.account.deleted_status_consistent
+            - feature.flows.account.rules.deleted_cannot_modify
+            - feature.flows.account.rules.delete_revokes_auth
+            - feature.flows.account.rules.deleted_status_consistent
           then:
             db:
               added: {}
@@ -314,15 +190,15 @@ scenarios:
               removed: {}
               unchanged: strict
             events:
-              - cap.events.account.deleted
-              - cap.events.account.notify_deleted
-            route: feature.routes.account_list
-  - id: scenario.pages.account.
+              - cap.events.account.topics.deleted
+              - cap.events.account.dispatches.notify_deleted
+            route: feature.routes.routes.account_list
+  - id: scenario.pages.account.scenarios.list_activate_success
     flow: feature.flows.account
     actor:
       anonymous: false
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
@@ -346,11 +222,11 @@ scenarios:
         page: feature.pages.account_list
         action: activate
         rules:
-          - feature.flows.rules.account.activate_requires_pending_or_suspended
+          - feature.flows.account.rules.activate_requires_pending_or_suspended
         protocols:
-          - scenario.protocols.http.account.create_then_activate
+          - scenario.protocols.http.account.scenarios.create_then_activate
         services:
-          - cap.services.account.activate
+          - cap.services.account.services.activate
         scenario:
           action: activate
           dimension: positive
@@ -358,13 +234,13 @@ scenarios:
           kind: activate
           page: feature.pages.account_list
           protocols:
-            - scenario.protocols.http.account.create_then_activate
+            - scenario.protocols.http.account.scenarios.create_then_activate
           row:
             key:
               id: 1001
             table: account_table
           rules:
-            - feature.flows.rules.account.activate_requires_pending_or_suspended
+            - feature.flows.account.rules.activate_requires_pending_or_suspended
           then:
             db:
               added: {}
@@ -377,13 +253,13 @@ scenarios:
               removed: {}
               unchanged: strict
             events:
-              - cap.events.account.activated
-  - id: scenario.pages.account.
+              - cap.events.account.topics.activated
+  - id: scenario.pages.account.scenarios.list_delete_success
     flow: feature.flows.account
     actor:
       anonymous: false
       permissions:
-        - platform.security.permissions.account_delete
+        - platform.security.permissions.permissions.account_delete
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
@@ -412,13 +288,13 @@ scenarios:
         page: feature.pages.account_list
         action: delete
         rules:
-          - feature.flows.rules.account.deleted_cannot_modify
-          - feature.flows.rules.account.delete_revokes_auth
-          - feature.flows.rules.account.deleted_status_consistent
+          - feature.flows.account.rules.deleted_cannot_modify
+          - feature.flows.account.rules.delete_revokes_auth
+          - feature.flows.account.rules.deleted_status_consistent
         protocols:
-          - scenario.protocols.http.account.delete_success
+          - scenario.protocols.http.account.scenarios.delete_success
         services:
-          - cap.services.account.delete
+          - cap.services.account.services.delete
         scenario:
           action: delete
           dimension: positive
@@ -426,15 +302,15 @@ scenarios:
           kind: delete
           page: feature.pages.account_list
           protocols:
-            - scenario.protocols.http.account.delete_success
+            - scenario.protocols.http.account.scenarios.delete_success
           row:
             key:
               id: 1001
             table: account_table
           rules:
-            - feature.flows.rules.account.deleted_cannot_modify
-            - feature.flows.rules.account.delete_revokes_auth
-            - feature.flows.rules.account.deleted_status_consistent
+            - feature.flows.account.rules.deleted_cannot_modify
+            - feature.flows.account.rules.delete_revokes_auth
+            - feature.flows.account.rules.deleted_status_consistent
           then:
             db:
               added: {}
@@ -448,9 +324,665 @@ scenarios:
               removed: {}
               unchanged: strict
             events:
-              - cap.events.account.deleted
-              - cap.events.account.notify_deleted
-  - id: scenario.pages.auth.
+              - cap.events.account.topics.deleted
+              - cap.events.account.dispatches.notify_deleted
+  - id: scenario.pages.account.scenarios.suspend_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Bob
+            number: P-003
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+      id_seq:
+        - 1
+    pages:
+      - feature.pages.account_detail
+    steps:
+      - id: suspend
+        dimension: positive
+        kind: suspend
+        page: feature.pages.account_detail
+        action: suspend
+        rules:
+          - feature.flows.account.rules.suspend_requires_active
+        protocols:
+          - scenario.protocols.http.account.scenarios.suspend_success
+        services:
+          - cap.services.account.services.suspend
+        scenario:
+          action: suspend
+          dimension: positive
+          id: suspend
+          input:
+            reason: spam
+          kind: suspend
+          page: feature.pages.account_detail
+          path_params:
+            id: 1001
+          protocols:
+            - scenario.protocols.http.account.scenarios.suspend_success
+          rules:
+            - feature.flows.account.rules.suspend_requires_active
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.account:
+                  - key:
+                      id: 1001
+                    set:
+                      status: 2
+              removed: {}
+              unchanged: strict
+            events:
+              - cap.events.account.topics.suspended
+  - id: scenario.pages.account.scenarios.update_success
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+            id: 1001
+            nickname: Old
+            number: P-001
+            status: 1
+            updated_at: "2026-01-01T00:00:00Z"
+            user_id: null
+      id_seq:
+        - 1
+    pages:
+      - feature.pages.account_detail
+    steps:
+      - id: edit
+        dimension: positive
+        kind: update
+        page: feature.pages.account_detail
+        action: edit
+        rules:
+          - feature.flows.account.rules.nickname_length
+          - feature.flows.account.rules.deleted_cannot_modify
+        protocols:
+          - scenario.protocols.http.account.scenarios.update_success
+        services:
+          - cap.services.account.services.update
+        scenario:
+          action: edit
+          clock: "2026-01-01T00:01:00Z"
+          dimension: positive
+          id: edit
+          input:
+            nickname: New
+          kind: update
+          page: feature.pages.account_detail
+          path_params:
+            id: 1001
+          protocols:
+            - scenario.protocols.http.account.scenarios.update_success
+          rules:
+            - feature.flows.account.rules.nickname_length
+            - feature.flows.account.rules.deleted_cannot_modify
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.account:
+                  - key:
+                      id: 1001
+                    set:
+                      nickname: New
+                      updated_at: "2026-01-01T00:01:00Z"
+              removed: {}
+              unchanged: strict
+  - id: scenario.pages.auth.scenarios.account_security_bind_email_success
+    pending: true
+    flow: feature.flows.auth
+    actor:
+      account_id: 1001
+      anonymous: false
+      permissions:
+        - platform.security.permissions.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: 0
+            deleted_at: null
+            id: 1001
+            nickname: Alice
+            number: A-001
+            status: 1
+            updated_at: 0
+            user_id: null
+        data.tables.token:
+          - access_expire_at: 0
+            access_token_hash: access-hash
+            account_id: 1001
+            created_at: 0
+            deleted_at: null
+            device_id: null
+            id: 1001
+            refresh_expire_at: 100
+            refresh_token_hash: refresh-hash
+            replaced_by_id: null
+            revoke_reason: null
+            revoked_at: null
+            status: 0
+            updated_at: 0
+            user_id: null
+        data.tables.verification_body:
+          - account_id: 1001
+            attempt_count: 0
+            auth_id: 1001
+            auth_type: 2
+            code_hash: hash
+            consumed_at: null
+            content: null
+            created_at: 0
+            deleted_at: null
+            expire_at: 100
+            id: 1001
+            purpose: 4
+            sent_at: 0
+            status: 1
+            updated_at: 0
+      id_seq:
+        - 1001
+    pages:
+      - feature.pages.account_security
+    steps:
+      - id: bind_email
+        dimension: positive
+        kind: bind_email
+        page: feature.pages.account_security
+        action: bind_email
+        protocols:
+          - scenario.protocols.http.auth.scenarios.bind_email_success
+        services:
+          - cap.services.auth.services.bind_email
+        scenario:
+          action: bind_email
+          dimension: positive
+          id: bind_email
+          input:
+            action: create
+            email: alice@example.com
+            username: alice
+          kind: bind_email
+          page: feature.pages.account_security
+          path_params:
+            id: 1001
+          protocols:
+            - scenario.protocols.http.auth.scenarios.bind_email_success
+          then:
+            db:
+              added:
+                data.tables.auth_email:
+                  - account_id: 1001
+                    created_at: 0
+                    deleted_at: null
+                    domain: example.com
+                    entity: null
+                    id: 1001
+                    status: 1
+                    tld: null
+                    updated_at: 0
+                    username: alice
+              changed: {}
+              removed: {}
+              unchanged: strict
+  - id: scenario.pages.auth.scenarios.account_security_bind_password_success
+    pending: true
+    flow: feature.flows.auth
+    actor:
+      account_id: 1001
+      anonymous: false
+      permissions:
+        - platform.security.permissions.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: 0
+            deleted_at: null
+            id: 1001
+            nickname: Alice
+            number: A-001
+            status: 1
+            updated_at: 0
+            user_id: null
+        data.tables.token:
+          - access_expire_at: 0
+            access_token_hash: access-hash
+            account_id: 1001
+            created_at: 0
+            deleted_at: null
+            device_id: null
+            id: 1001
+            refresh_expire_at: 100
+            refresh_token_hash: refresh-hash
+            replaced_by_id: null
+            revoke_reason: null
+            revoked_at: null
+            status: 0
+            updated_at: 0
+            user_id: null
+        data.tables.verification_body:
+          - account_id: 1001
+            attempt_count: 0
+            auth_id: 1001
+            auth_type: 1
+            code_hash: hash
+            consumed_at: null
+            content: null
+            created_at: 0
+            deleted_at: null
+            expire_at: 100
+            id: 1001
+            purpose: 3
+            sent_at: 0
+            status: 1
+            updated_at: 0
+      id_seq:
+        - 1001
+    pages:
+      - feature.pages.account_security
+    steps:
+      - id: bind_password
+        dimension: positive
+        kind: bind_password
+        page: feature.pages.account_security
+        action: bind_password
+        rules:
+          - feature.flows.auth.rules.password_strength
+        protocols:
+          - scenario.protocols.http.auth.scenarios.bind_password_success
+        services:
+          - cap.services.auth.services.bind_password
+        scenario:
+          action: bind_password
+          dimension: positive
+          id: bind_password
+          input:
+            action: create
+            password: correcthorsebattery
+            username: alice
+          kind: bind_password
+          page: feature.pages.account_security
+          path_params:
+            id: 1001
+          protocols:
+            - scenario.protocols.http.auth.scenarios.bind_password_success
+          rules:
+            - feature.flows.auth.rules.password_strength
+          then:
+            db:
+              added:
+                data.tables.auth_pwd:
+                  - account_id: 1001
+                    created_at: 0
+                    deleted_at: null
+                    failed_login_count: 0
+                    id: 1001
+                    locked_until: null
+                    password_hash: hash
+                    status: 1
+                    updated_at: 0
+                    username: alice
+              changed: {}
+              removed: {}
+              unchanged: strict
+  - id: scenario.pages.auth.scenarios.account_security_bind_phone_success
+    pending: true
+    flow: feature.flows.auth
+    actor:
+      account_id: 1001
+      anonymous: false
+      permissions:
+        - platform.security.permissions.permissions.account_write
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: 0
+            deleted_at: null
+            id: 1001
+            nickname: Alice
+            number: A-001
+            status: 1
+            updated_at: 0
+            user_id: null
+        data.tables.token:
+          - access_expire_at: 0
+            access_token_hash: access-hash
+            account_id: 1001
+            created_at: 0
+            deleted_at: null
+            device_id: null
+            id: 1001
+            refresh_expire_at: 100
+            refresh_token_hash: refresh-hash
+            replaced_by_id: null
+            revoke_reason: null
+            revoked_at: null
+            status: 0
+            updated_at: 0
+            user_id: null
+        data.tables.verification_body:
+          - account_id: 1001
+            attempt_count: 0
+            auth_id: 1001
+            auth_type: 1
+            code_hash: hash
+            consumed_at: null
+            content: null
+            created_at: 0
+            deleted_at: null
+            expire_at: 100
+            id: 1001
+            purpose: 3
+            sent_at: 0
+            status: 1
+            updated_at: 0
+      id_seq:
+        - 1001
+    pages:
+      - feature.pages.account_security
+    steps:
+      - id: bind_phone
+        dimension: positive
+        kind: bind_phone
+        page: feature.pages.account_security
+        action: bind_phone
+        protocols:
+          - scenario.protocols.http.auth.scenarios.bind_phone_success
+        services:
+          - cap.services.auth.services.bind_phone
+        scenario:
+          action: bind_phone
+          dimension: positive
+          id: bind_phone
+          input:
+            action: create
+            code: "123456"
+            phone: "13900139000"
+          kind: bind_phone
+          page: feature.pages.account_security
+          path_params:
+            id: 1001
+          protocols:
+            - scenario.protocols.http.auth.scenarios.bind_phone_success
+          then:
+            db:
+              added:
+                data.tables.auth_phone:
+                  - account_id: 1001
+                    code: "+86"
+                    created_at: 0
+                    deleted_at: null
+                    id: 1001
+                    number: "13900139000"
+                    operator: null
+                    status: 1
+                    updated_at: 0
+              changed: {}
+              removed: {}
+              unchanged: strict
+  - id: scenario.pages.auth.scenarios.current_account_logout_success
+    pending: true
+    flow: feature.flows.auth
+    actor:
+      account_id: 1001
+      anonymous: false
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.token:
+          - access_expire_at: 0
+            access_token_hash: access-hash
+            account_id: 1001
+            created_at: 0
+            deleted_at: null
+            device_id: null
+            id: 1001
+            refresh_expire_at: 100
+            refresh_token_hash: refresh-hash
+            replaced_by_id: null
+            revoke_reason: null
+            revoked_at: null
+            status: 0
+            updated_at: 0
+            user_id: null
+      id_seq:
+        - 1001
+    pages:
+      - feature.pages.current_account
+    steps:
+      - id: logout
+        dimension: positive
+        kind: logout
+        page: feature.pages.current_account
+        action: logout
+        protocols:
+          - scenario.protocols.http.auth.scenarios.logout_success_204
+        services:
+          - cap.services.token.services.logout
+        scenario:
+          action: logout
+          dimension: positive
+          id: logout
+          kind: logout
+          page: feature.pages.current_account
+          protocols:
+            - scenario.protocols.http.auth.scenarios.logout_success_204
+          then:
+            db:
+              added: {}
+              changed:
+                data.tables.token:
+                  - key:
+                      id: 1001
+                    set:
+                      revoke_reason: 2
+                      revoked_at: 0
+                      status: 1
+              removed: {}
+              unchanged: strict
+            route: feature.routes.routes.login
+  - id: scenario.pages.auth.scenarios.current_account_refresh_success
+    pending: true
+    flow: feature.flows.auth
+    actor:
+      account_id: 1001
+      anonymous: false
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: 0
+            deleted_at: null
+            id: 1001
+            nickname: Alice
+            number: A-001
+            status: 1
+            updated_at: 0
+            user_id: null
+        data.tables.token:
+          - access_expire_at: 0
+            access_token_hash: access-hash
+            account_id: 1001
+            created_at: 0
+            deleted_at: null
+            device_id: null
+            id: 1001
+            refresh_expire_at: 100
+            refresh_token_hash: refresh-hash
+            replaced_by_id: null
+            revoke_reason: null
+            revoked_at: null
+            status: 0
+            updated_at: 0
+            user_id: null
+      id_seq:
+        - 1001
+    pages:
+      - feature.pages.current_account
+    steps:
+      - id: refresh
+        dimension: positive
+        kind: refresh
+        page: feature.pages.current_account
+        action: refresh
+        protocols:
+          - scenario.protocols.http.auth.scenarios.refresh_success_200
+        services:
+          - cap.services.token.services.refresh
+        scenario:
+          action: refresh
+          dimension: positive
+          id: refresh
+          kind: refresh
+          page: feature.pages.current_account
+          protocols:
+            - scenario.protocols.http.auth.scenarios.refresh_success_200
+          then:
+            db:
+              added:
+                data.tables.token:
+                  - access_expire_at: 0
+                    account_id: 1001
+                    created_at: 0
+                    deleted_at: null
+                    device_id: null
+                    id: 2001
+                    refresh_expire_at: 100
+                    replaced_by_id: null
+                    revoke_reason: null
+                    revoked_at: null
+                    status: 0
+                    updated_at: 0
+                    user_id: null
+              changed:
+                data.tables.token:
+                  - key:
+                      id: 1001
+                    set:
+                      replaced_by_id: 2001
+                      revoke_reason: 0
+                      revoked_at: 0
+                      status: 1
+              ignore_columns:
+                data.tables.token:
+                  - access_token_hash
+                  - refresh_token_hash
+              removed: {}
+              unchanged: strict
+  - id: scenario.pages.auth.scenarios.login_send_code_success
+    pending: true
+    flow: feature.flows.auth
+    actor:
+      anonymous: true
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      db:
+        data.tables.account:
+          - created_at: 0
+            deleted_at: null
+            id: 1001
+            nickname: Alice
+            number: A-001
+            status: 1
+            updated_at: 0
+            user_id: null
+        data.tables.auth_email:
+          - account_id: 1001
+            created_at: 0
+            deleted_at: null
+            domain: example.com
+            entity: null
+            id: 1001
+            status: 1
+            tld: null
+            updated_at: 0
+            username: alice
+        data.tables.auth_phone:
+          - account_id: 1001
+            code: "+86"
+            created_at: 0
+            deleted_at: null
+            id: 1001
+            number: "13900139000"
+            operator: null
+            status: 1
+            updated_at: 0
+      id_seq:
+        - 1001
+    pages:
+      - feature.pages.login
+    steps:
+      - id: send_code
+        dimension: positive
+        kind: send_code
+        page: feature.pages.login
+        action: send_code
+        protocols:
+          - scenario.protocols.http.auth.scenarios.send_code_success
+        services:
+          - cap.services.verification.services.send
+        scenario:
+          action: send_code
+          dimension: positive
+          id: send_code
+          input:
+            account_id: 1001
+            auth_type: 1
+            identifier: "13900139000"
+            purpose: 1
+          kind: send_code
+          page: feature.pages.login
+          protocols:
+            - scenario.protocols.http.auth.scenarios.send_code_success
+          then:
+            db:
+              added:
+                data.tables.verification_body:
+                  - account_id: 1001
+                    attempt_count: 0
+                    auth_id: 1001
+                    auth_type: 1
+                    consumed_at: null
+                    created_at: 0
+                    deleted_at: null
+                    expire_at: 100
+                    id: 1001
+                    purpose: 1
+                    sent_at: 0
+                    status: 1
+                    updated_at: 0
+              changed: {}
+              ignore_columns:
+                data.tables.verification_body:
+                  - code_hash
+                  - content
+              removed: {}
+              unchanged: strict
+  - id: scenario.pages.auth.scenarios.login_submit_success
     pending: true
     flow: feature.flows.auth
     actor:
@@ -510,9 +1042,9 @@ scenarios:
         page: feature.pages.login
         action: submit
         protocols:
-          - scenario.protocols.http.auth.login_phone_success
+          - scenario.protocols.http.auth.scenarios.login_phone_success
         services:
-          - cap.services.auth.login
+          - cap.services.auth.services.login
         scenario:
           action: submit
           dimension: positive
@@ -524,7 +1056,7 @@ scenarios:
           kind: login
           page: feature.pages.login
           protocols:
-            - scenario.protocols.http.auth.login_phone_success
+            - scenario.protocols.http.auth.scenarios.login_phone_success
           then:
             db:
               added:
@@ -549,97 +1081,8 @@ scenarios:
                   - refresh_token_hash
               removed: {}
               unchanged: strict
-            route: feature.routes.account_list
-  - id: scenario.pages.auth.
-    pending: true
-    flow: feature.flows.auth
-    actor:
-      anonymous: true
-    given:
-      clock: "2026-01-01T00:00:00Z"
-      db:
-        data.tables.account:
-          - created_at: 0
-            deleted_at: null
-            id: 1001
-            nickname: Alice
-            number: A-001
-            status: 1
-            updated_at: 0
-            user_id: null
-        data.tables.auth_email:
-          - account_id: 1001
-            created_at: 0
-            deleted_at: null
-            domain: example.com
-            entity: null
-            id: 1001
-            status: 1
-            tld: null
-            updated_at: 0
-            username: alice
-        data.tables.auth_phone:
-          - account_id: 1001
-            code: "+86"
-            created_at: 0
-            deleted_at: null
-            id: 1001
-            number: "13900139000"
-            operator: null
-            status: 1
-            updated_at: 0
-      id_seq:
-        - 1001
-    pages:
-      - feature.pages.login
-    steps:
-      - id: send_code
-        dimension: positive
-        kind: send_code
-        page: feature.pages.login
-        action: send_code
-        protocols:
-          - scenario.protocols.http.auth.send_code_success
-        services:
-          - cap.services.verification.send
-        scenario:
-          action: send_code
-          dimension: positive
-          id: send_code
-          input:
-            account_id: 1001
-            auth_type: 1
-            identifier: "13900139000"
-            purpose: 1
-          kind: send_code
-          page: feature.pages.login
-          protocols:
-            - scenario.protocols.http.auth.send_code_success
-          then:
-            db:
-              added:
-                data.tables.verification_body:
-                  - account_id: 1001
-                    attempt_count: 0
-                    auth_id: 1001
-                    auth_type: 1
-                    consumed_at: null
-                    created_at: 0
-                    deleted_at: null
-                    expire_at: 100
-                    id: 1001
-                    purpose: 1
-                    sent_at: 0
-                    status: 1
-                    updated_at: 0
-              changed: {}
-              ignore_columns:
-                data.tables.verification_body:
-                  - code_hash
-                  - content
-              removed: {}
-              unchanged: strict
-  - id: scenario.pages.auth.
+            route: feature.routes.routes.account_list
+  - id: scenario.pages.auth.scenarios.login_verify_code_success
     pending: true
     flow: feature.flows.auth
     actor:
@@ -704,9 +1147,9 @@ scenarios:
         page: feature.pages.login
         action: verify_code
         protocols:
-          - scenario.protocols.http.auth.verify_code_success
+          - scenario.protocols.http.auth.scenarios.verify_code_success
         services:
-          - cap.services.verification.verify
+          - cap.services.verification.services.verify
         scenario:
           action: verify_code
           dimension: positive
@@ -720,7 +1163,7 @@ scenarios:
           kind: verify_code
           page: feature.pages.login
           protocols:
-            - scenario.protocols.http.auth.verify_code_success
+            - scenario.protocols.http.auth.scenarios.verify_code_success
           then:
             db:
               added:
@@ -747,449 +1190,6 @@ scenarios:
               ignore_columns:
                 data.tables.verification_action:
                   - input_hash
-              removed: {}
-              unchanged: strict
-  - id: scenario.pages.auth.
-    pending: true
-    flow: feature.flows.auth
-    actor:
-      account_id: 1001
-      anonymous: false
-    given:
-      clock: "2026-01-01T00:00:00Z"
-      db:
-        data.tables.account:
-          - created_at: 0
-            deleted_at: null
-            id: 1001
-            nickname: Alice
-            number: A-001
-            status: 1
-            updated_at: 0
-            user_id: null
-        data.tables.token:
-          - access_expire_at: 0
-            access_token_hash: access-hash
-            account_id: 1001
-            created_at: 0
-            deleted_at: null
-            device_id: null
-            id: 1001
-            refresh_expire_at: 100
-            refresh_token_hash: refresh-hash
-            replaced_by_id: null
-            revoke_reason: null
-            revoked_at: null
-            status: 0
-            updated_at: 0
-            user_id: null
-      id_seq:
-        - 1001
-    pages:
-      - feature.pages.current_account
-    steps:
-      - id: refresh
-        dimension: positive
-        kind: refresh
-        page: feature.pages.current_account
-        action: refresh
-        protocols:
-          - scenario.protocols.http.auth.refresh_success_200
-        services:
-          - cap.services.token.refresh
-        scenario:
-          action: refresh
-          dimension: positive
-          id: refresh
-          kind: refresh
-          page: feature.pages.current_account
-          protocols:
-            - scenario.protocols.http.auth.refresh_success_200
-          then:
-            db:
-              added:
-                data.tables.token:
-                  - access_expire_at: 0
-                    account_id: 1001
-                    created_at: 0
-                    deleted_at: null
-                    device_id: null
-                    id: 2001
-                    refresh_expire_at: 100
-                    replaced_by_id: null
-                    revoke_reason: null
-                    revoked_at: null
-                    status: 0
-                    updated_at: 0
-                    user_id: null
-              changed:
-                data.tables.token:
-                  - key:
-                      id: 1001
-                    set:
-                      replaced_by_id: 2001
-                      revoke_reason: 0
-                      revoked_at: 0
-                      status: 1
-              ignore_columns:
-                data.tables.token:
-                  - access_token_hash
-                  - refresh_token_hash
-              removed: {}
-              unchanged: strict
-  - id: scenario.pages.auth.
-    pending: true
-    flow: feature.flows.auth
-    actor:
-      account_id: 1001
-      anonymous: false
-    given:
-      clock: "2026-01-01T00:00:00Z"
-      db:
-        data.tables.token:
-          - access_expire_at: 0
-            access_token_hash: access-hash
-            account_id: 1001
-            created_at: 0
-            deleted_at: null
-            device_id: null
-            id: 1001
-            refresh_expire_at: 100
-            refresh_token_hash: refresh-hash
-            replaced_by_id: null
-            revoke_reason: null
-            revoked_at: null
-            status: 0
-            updated_at: 0
-            user_id: null
-      id_seq:
-        - 1001
-    pages:
-      - feature.pages.current_account
-    steps:
-      - id: logout
-        dimension: positive
-        kind: logout
-        page: feature.pages.current_account
-        action: logout
-        protocols:
-          - scenario.protocols.http.auth.logout_success_204
-        services:
-          - cap.services.token.logout
-        scenario:
-          action: logout
-          dimension: positive
-          id: logout
-          kind: logout
-          page: feature.pages.current_account
-          protocols:
-            - scenario.protocols.http.auth.logout_success_204
-          then:
-            db:
-              added: {}
-              changed:
-                data.tables.token:
-                  - key:
-                      id: 1001
-                    set:
-                      revoke_reason: 2
-                      revoked_at: 0
-                      status: 1
-              removed: {}
-              unchanged: strict
-            route: feature.routes.login
-  - id: scenario.pages.auth.
-    pending: true
-    flow: feature.flows.auth
-    actor:
-      account_id: 1001
-      anonymous: false
-      permissions:
-        - platform.security.permissions.account_write
-    given:
-      clock: "2026-01-01T00:00:00Z"
-      db:
-        data.tables.account:
-          - created_at: 0
-            deleted_at: null
-            id: 1001
-            nickname: Alice
-            number: A-001
-            status: 1
-            updated_at: 0
-            user_id: null
-        data.tables.token:
-          - access_expire_at: 0
-            access_token_hash: access-hash
-            account_id: 1001
-            created_at: 0
-            deleted_at: null
-            device_id: null
-            id: 1001
-            refresh_expire_at: 100
-            refresh_token_hash: refresh-hash
-            replaced_by_id: null
-            revoke_reason: null
-            revoked_at: null
-            status: 0
-            updated_at: 0
-            user_id: null
-        data.tables.verification_body:
-          - account_id: 1001
-            attempt_count: 0
-            auth_id: 1001
-            auth_type: 1
-            code_hash: hash
-            consumed_at: null
-            content: null
-            created_at: 0
-            deleted_at: null
-            expire_at: 100
-            id: 1001
-            purpose: 3
-            sent_at: 0
-            status: 1
-            updated_at: 0
-      id_seq:
-        - 1001
-    pages:
-      - feature.pages.account_security
-    steps:
-      - id: bind_password
-        dimension: positive
-        kind: bind_password
-        page: feature.pages.account_security
-        action: bind_password
-        rules:
-          - feature.flows.rules.auth.password_strength
-        protocols:
-          - scenario.protocols.http.auth.bind_password_success
-        services:
-          - cap.services.auth.bind_password
-        scenario:
-          action: bind_password
-          dimension: positive
-          id: bind_password
-          input:
-            action: create
-            password: correcthorsebattery
-            username: alice
-          kind: bind_password
-          page: feature.pages.account_security
-          path_params:
-            id: 1001
-          protocols:
-            - scenario.protocols.http.auth.bind_password_success
-          rules:
-            - feature.flows.rules.auth.password_strength
-          then:
-            db:
-              added:
-                data.tables.auth_pwd:
-                  - account_id: 1001
-                    created_at: 0
-                    deleted_at: null
-                    failed_login_count: 0
-                    id: 1001
-                    locked_until: null
-                    password_hash: hash
-                    status: 1
-                    updated_at: 0
-                    username: alice
-              changed: {}
-              removed: {}
-              unchanged: strict
-  - id: scenario.pages.auth.
-    pending: true
-    flow: feature.flows.auth
-    actor:
-      account_id: 1001
-      anonymous: false
-      permissions:
-        - platform.security.permissions.account_write
-    given:
-      clock: "2026-01-01T00:00:00Z"
-      db:
-        data.tables.account:
-          - created_at: 0
-            deleted_at: null
-            id: 1001
-            nickname: Alice
-            number: A-001
-            status: 1
-            updated_at: 0
-            user_id: null
-        data.tables.token:
-          - access_expire_at: 0
-            access_token_hash: access-hash
-            account_id: 1001
-            created_at: 0
-            deleted_at: null
-            device_id: null
-            id: 1001
-            refresh_expire_at: 100
-            refresh_token_hash: refresh-hash
-            replaced_by_id: null
-            revoke_reason: null
-            revoked_at: null
-            status: 0
-            updated_at: 0
-            user_id: null
-        data.tables.verification_body:
-          - account_id: 1001
-            attempt_count: 0
-            auth_id: 1001
-            auth_type: 1
-            code_hash: hash
-            consumed_at: null
-            content: null
-            created_at: 0
-            deleted_at: null
-            expire_at: 100
-            id: 1001
-            purpose: 3
-            sent_at: 0
-            status: 1
-            updated_at: 0
-      id_seq:
-        - 1001
-    pages:
-      - feature.pages.account_security
-    steps:
-      - id: bind_phone
-        dimension: positive
-        kind: bind_phone
-        page: feature.pages.account_security
-        action: bind_phone
-        protocols:
-          - scenario.protocols.http.auth.bind_phone_success
-        services:
-          - cap.services.auth.bind_phone
-        scenario:
-          action: bind_phone
-          dimension: positive
-          id: bind_phone
-          input:
-            action: create
-            code: "123456"
-            phone: "13900139000"
-          kind: bind_phone
-          page: feature.pages.account_security
-          path_params:
-            id: 1001
-          protocols:
-            - scenario.protocols.http.auth.bind_phone_success
-          then:
-            db:
-              added:
-                data.tables.auth_phone:
-                  - account_id: 1001
-                    code: "+86"
-                    created_at: 0
-                    deleted_at: null
-                    id: 1001
-                    number: "13900139000"
-                    operator: null
-                    status: 1
-                    updated_at: 0
-              changed: {}
-              removed: {}
-              unchanged: strict
-  - id: scenario.pages.auth.
-    pending: true
-    flow: feature.flows.auth
-    actor:
-      account_id: 1001
-      anonymous: false
-      permissions:
-        - platform.security.permissions.account_write
-    given:
-      clock: "2026-01-01T00:00:00Z"
-      db:
-        data.tables.account:
-          - created_at: 0
-            deleted_at: null
-            id: 1001
-            nickname: Alice
-            number: A-001
-            status: 1
-            updated_at: 0
-            user_id: null
-        data.tables.token:
-          - access_expire_at: 0
-            access_token_hash: access-hash
-            account_id: 1001
-            created_at: 0
-            deleted_at: null
-            device_id: null
-            id: 1001
-            refresh_expire_at: 100
-            refresh_token_hash: refresh-hash
-            replaced_by_id: null
-            revoke_reason: null
-            revoked_at: null
-            status: 0
-            updated_at: 0
-            user_id: null
-        data.tables.verification_body:
-          - account_id: 1001
-            attempt_count: 0
-            auth_id: 1001
-            auth_type: 2
-            code_hash: hash
-            consumed_at: null
-            content: null
-            created_at: 0
-            deleted_at: null
-            expire_at: 100
-            id: 1001
-            purpose: 4
-            sent_at: 0
-            status: 1
-            updated_at: 0
-      id_seq:
-        - 1001
-    pages:
-      - feature.pages.account_security
-    steps:
-      - id: bind_email
-        dimension: positive
-        kind: bind_email
-        page: feature.pages.account_security
-        action: bind_email
-        protocols:
-          - scenario.protocols.http.auth.bind_email_success
-        services:
-          - cap.services.auth.bind_email
-        scenario:
-          action: bind_email
-          dimension: positive
-          id: bind_email
-          input:
-            action: create
-            email: alice@example.com
-            username: alice
-          kind: bind_email
-          page: feature.pages.account_security
-          path_params:
-            id: 1001
-          protocols:
-            - scenario.protocols.http.auth.bind_email_success
-          then:
-            db:
-              added:
-                data.tables.auth_email:
-                  - account_id: 1001
-                    created_at: 0
-                    deleted_at: null
-                    domain: example.com
-                    entity: null
-                    id: 1001
-                    status: 1
-                    tld: null
-                    updated_at: 0
-                    username: alice
-              changed: {}
               removed: {}
               unchanged: strict
 schema_version: 1

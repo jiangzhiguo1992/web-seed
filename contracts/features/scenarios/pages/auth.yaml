@@ -34,13 +34,13 @@ scenarios:
         kind: login
         page: feature.pages.login
         action: submit
-        protocols: [ scenario.protocols.http.auth.login_phone_success ]
+        protocols: [ scenario.protocols.http.auth.scenarios.login_phone_success ]
         input:
           auth_type: 1
           identifier: "13900139000"
           password: "correcthorsebattery"
         then:
-          route: feature.routes.account_list
+          route: feature.routes.routes.account_list
           db:
             added:
               data.tables.token:
@@ -72,7 +72,7 @@ scenarios:
         kind: send_code
         page: feature.pages.login
         action: send_code
-        protocols: [ scenario.protocols.http.auth.send_code_success ]
+        protocols: [ scenario.protocols.http.auth.scenarios.send_code_success ]
         input:
           auth_type: 1
           identifier: "13900139000"
@@ -112,7 +112,7 @@ scenarios:
         kind: verify_code
         page: feature.pages.login
         action: verify_code
-        protocols: [ scenario.protocols.http.auth.verify_code_success ]
+        protocols: [ scenario.protocols.http.auth.scenarios.verify_code_success ]
         input:
           auth_type: 1
           identifier: "13900139000"
@@ -153,7 +153,7 @@ scenarios:
         kind: refresh
         page: feature.pages.current_account
         action: refresh
-        protocols: [ scenario.protocols.http.auth.refresh_success_200 ]
+        protocols: [ scenario.protocols.http.auth.scenarios.refresh_success_200 ]
         then:
           db:
             added:
@@ -186,9 +186,9 @@ scenarios:
         kind: logout
         page: feature.pages.current_account
         action: logout
-        protocols: [ scenario.protocols.http.auth.logout_success_204 ]
+        protocols: [ scenario.protocols.http.auth.scenarios.logout_success_204 ]
         then:
-          route: feature.routes.login
+          route: feature.routes.routes.login
           db:
             added: { }
             changed:
@@ -205,7 +205,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -222,8 +222,8 @@ scenarios:
         kind: bind_password
         page: feature.pages.account_security
         action: bind_password
-        rules: [ feature.flows.rules.auth.password_strength ]
-        protocols: [ scenario.protocols.http.auth.bind_password_success ]
+        rules: [ feature.flows.auth.rules.password_strength ]
+        protocols: [ scenario.protocols.http.auth.scenarios.bind_password_success ]
         input:
           action: "create"
           username: "alice"
@@ -245,7 +245,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -262,7 +262,7 @@ scenarios:
         kind: bind_phone
         page: feature.pages.account_security
         action: bind_phone
-        protocols: [ scenario.protocols.http.auth.bind_phone_success ]
+        protocols: [ scenario.protocols.http.auth.scenarios.bind_phone_success ]
         input:
           action: "create"
           code: "123456"
@@ -284,7 +284,7 @@ scenarios:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -301,7 +301,7 @@ scenarios:
         kind: bind_email
         page: feature.pages.account_security
         action: bind_email
-        protocols: [ scenario.protocols.http.auth.bind_email_success ]
+        protocols: [ scenario.protocols.http.auth.scenarios.bind_email_success ]
         input:
           action: "create"
           username: "alice"

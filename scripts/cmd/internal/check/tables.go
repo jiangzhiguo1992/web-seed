@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
@@ -512,7 +513,7 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 		}
 		c.checkDefaultExclusive(m, rel, i, name)
 		if t, _ := m["type"].(string); !isColumnType(t, schema.ValueTypes) {
-			c.rulef("column-type", "%s: columns[%d] (%s): unsupported type %q (type_families/custom_types %v or data.tables.<t>.col.<c>)", rel, i, name, t, valueTypeNames(schema.ValueTypes))
+			c.rulef("column-type", "%s: columns[%d] (%s): unsupported type %q (type_families/custom_types %v or data.tables.<t>.columns.<c>)", rel, i, name, t, valueTypeNames(schema.ValueTypes))
 		} else {
 			family, _, isBasics := contractspec.SplitBasicsRef(t)
 			if !isBasics {
@@ -543,7 +544,7 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 		if c.constraintIDs == nil {
 			c.constraintIDs = map[string]bool{}
 		}
-		c.constraintIDs[id+"."+name] = true
+		c.constraintIDs[contractid.TableConstraintID(id, name)] = true
 		c.checkConstraintUsedBy(m, id, rel, i, name)
 	}
 
@@ -613,7 +614,7 @@ func (c *Checker) checkConstraintUsedBy(m map[string]any, tableID, rel string, i
 	if bad {
 		return
 	}
-	want := c.constraintRefs[tableID+"."+name]
+	want := c.constraintRefs[contractid.TableConstraintID(tableID, name)]
 	if !sameSet(declared, want) {
 		c.rulef("constraint-used-by", "%s: constraints[%d] (%s): used_by must be %v, got %v", rel, i, name, sortedKeys(want), sortedKeys(declared))
 	}
@@ -622,12 +623,12 @@ func (c *Checker) checkConstraintUsedBy(m map[string]any, tableID, rel string, i
 // checkConstraintRefs 校验 query.constraints[] 指向写表上的已声明 ck_ 约束。
 func (c *Checker) checkConstraintRefs() {
 	for cid, queries := range c.constraintRefs {
-		idx := strings.Index(cid, ".ck_")
-		if idx < 0 || !strings.HasPrefix(cid, "data.tables.") {
+		parts := strings.Split(cid, ".constraints.")
+		if len(parts) != 2 || !strings.HasPrefix(parts[0], "data.tables.") {
 			c.rulef("constraint-ref", "malformed constraint ID %s", cid)
 			continue
 		}
-		tableID := cid[:idx]
+		tableID := parts[0]
 		if !c.constraintIDs[cid] {
 			c.rulef("constraint-ref", "%s: unknown constraint", cid)
 			continue
@@ -941,7 +942,7 @@ func (c *Checker) checkColumnRefChains() {
 				seen[typ] = true
 				target, found := c.tableColumns[refTable][refCol]
 				if !found {
-					c.rulef("column-type", "%s.col.%s: column type ref target %s not found", table, name, typ)
+					c.rulef("column-type", "%s.columns.%s: column type ref target %s not found", table, name, typ)
 					missing = true
 					break
 				}
@@ -951,7 +952,7 @@ func (c *Checker) checkColumnRefChains() {
 				typ = target.typ
 			}
 			if cycle {
-				c.rulef("column-type", "%s.col.%s: column type ref %s forms a cycle", table, name, meta.typ)
+				c.rulef("column-type", "%s.columns.%s: column type ref %s forms a cycle", table, name, meta.typ)
 				continue
 			}
 			if missing {
@@ -961,10 +962,10 @@ func (c *Checker) checkColumnRefChains() {
 				typ = family
 			}
 			if typ == "any" {
-				c.rulef("column-type-supported", "%s.col.%s: column type ref %s resolves to _types.basics.any", table, name, meta.typ)
+				c.rulef("column-type-supported", "%s.columns.%s: column type ref %s resolves to _types.basics.any", table, name, meta.typ)
 			}
 			if sensitivityRank(meta.sensitivity) < sensitivityRank(targetSensitivity) {
-				c.rulef("column-type", "%s.col.%s: column type ref sensitivity %s must not be lower than target %s", table, name, normalizeSensitivity(meta.sensitivity), normalizeSensitivity(targetSensitivity))
+				c.rulef("column-type", "%s.columns.%s: column type ref sensitivity %s must not be lower than target %s", table, name, normalizeSensitivity(meta.sensitivity), normalizeSensitivity(targetSensitivity))
 			}
 		}
 	}

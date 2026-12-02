@@ -8,15 +8,15 @@ import (
 
 func TestServiceBranchMatrix(t *testing.T) {
 	params := func(names ...string) []any {
-		out := []any{map[string]any{"name": "ctx", "type": "context.Context"}}
+		out := []any{map[string]any{"id": "ctx", "type": "context.Context"}}
 		for _, name := range names {
-			out = append(out, map[string]any{"name": name, "type": "boolean"})
+			out = append(out, map[string]any{"id": name, "type": "boolean"})
 		}
 		return out
 	}
 	producer := func(id, out, next string) map[string]any {
 		step := logicStep(id)
-		step["output"] = []any{map[string]any{"name": out, "type": "string", "description": "x"}}
+		step["output"] = []any{map[string]any{"id": out, "type": "string", "description": "x"}}
 		step["goto"] = next
 		return step
 	}
@@ -27,7 +27,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 		inputs := []any{}
 		whens := []any{}
 		for _, cond := range conditions {
-			inputs = append(inputs, map[string]any{"name": cond[0], "value": "params." + cond[0], "description": "x"})
+			inputs = append(inputs, map[string]any{"id": cond[0], "value": "params." + cond[0], "description": "x"})
 			whens = append(whens, map[string]any{"input": cond[0], "expr": "input." + cond[0] + " == true", "goto": cond[1]})
 		}
 		step["input"] = inputs
@@ -68,9 +68,9 @@ func TestServiceBranchMatrix(t *testing.T) {
 			producer("pb", "y", "merge"),
 			producer("pc", "z", "merge"),
 			mergeStep(
-				map[string]any{"name": "a", "value": "step.pa.x", "description": "x"},
-				map[string]any{"name": "b", "value": "step.pb.y", "description": "x"},
-				map[string]any{"name": "c", "value": "step.pc.z", "description": "x"},
+				map[string]any{"id": "a", "value": "step.pa.x", "description": "x"},
+				map[string]any{"id": "b", "value": "step.pb.y", "description": "x"},
+				map[string]any{"id": "c", "value": "step.pc.z", "description": "x"},
 			),
 		}, params("flag1", "flag2"))
 		if strings.TrimSpace(got) != "" {
@@ -84,8 +84,8 @@ func TestServiceBranchMatrix(t *testing.T) {
 			producer("a", "x", "b"),
 			producer("b", "y", "merge"),
 			mergeStep(
-				map[string]any{"name": "a", "value": "step.a.x", "description": "x"},
-				map[string]any{"name": "b", "value": "step.b.y", "description": "x"},
+				map[string]any{"id": "a", "value": "step.a.x", "description": "x"},
+				map[string]any{"id": "b", "value": "step.b.y", "description": "x"},
 			),
 		}, params("flag"))
 		if !strings.Contains(got, "[service-merge]") || !strings.Contains(got, "both can execute on the same path") {
@@ -99,7 +99,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 			producer("load", "x", "ok"),
 			endStep("ok"),
 			endStep("fail"),
-		}, params("flag"), map[string]any{"name": "value", "type": "string", "value": "step.load.x"})
+		}, params("flag"), map[string]any{"id": "value", "type": "string", "value": "step.load.x"})
 		if strings.TrimSpace(got) != "" {
 			t.Fatalf("multi-exit return reported: %s", got)
 		}
@@ -112,7 +112,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 			endStep("endA"),
 			endStep("endB"),
 			endStep("merge"),
-		}, params("f1", "f2"), map[string]any{"name": "value", "type": "string", "value": "step.load.x"})
+		}, params("f1", "f2"), map[string]any{"id": "value", "type": "string", "value": "step.load.x"})
 		if strings.TrimSpace(got) != "" {
 			t.Fatalf("multi-condition multi-exit reported: %s", got)
 		}
@@ -125,9 +125,9 @@ func TestServiceBranchMatrix(t *testing.T) {
 			producer("pb", "y", "merge"),
 			producer("pc", "z", "merge"),
 			mergeStep(
-				map[string]any{"name": "a", "value": "step.pa.x", "description": "x"},
-				map[string]any{"name": "b", "value": "step.pb.y", "description": "x"},
-				map[string]any{"name": "c", "value": "step.pc.z", "description": "x"},
+				map[string]any{"id": "a", "value": "step.pa.x", "description": "x"},
+				map[string]any{"id": "b", "value": "step.pb.y", "description": "x"},
+				map[string]any{"id": "c", "value": "step.pc.z", "description": "x"},
 			),
 		}, params("f1", "f2", "f3"))
 		if !strings.Contains(got, "[service-merge]") || !strings.Contains(got, "without executing any of them") {
@@ -144,7 +144,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 				step["goto"] = "sink"
 				return step
 			}(),
-		}, params("flag"), map[string]any{"name": "value", "type": "string", "value": "step.src.x"})
+		}, params("flag"), map[string]any{"id": "value", "type": "string", "value": "step.src.x"})
 		if !strings.Contains(got, "[service-merge]") || !strings.Contains(got, "cannot reach service end") {
 			t.Fatalf("unreachable return not reported: %s", got)
 		}
@@ -154,7 +154,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 		got := run([]any{
 			branch("$end", [2]string{"f1", "pa"}, [2]string{"f2", "pa"}),
 			producer("pa", "x", "$end"),
-		}, params("f1", "f2"), map[string]any{"name": "value", "type": "string", "value": "step.pa.x"})
+		}, params("f1", "f2"), map[string]any{"id": "value", "type": "string", "value": "step.pa.x"})
 		if strings.TrimSpace(got) != "" {
 			t.Fatalf("duplicate when target reported: %s", got)
 		}
@@ -166,7 +166,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 			producer("pa", "x", "merge"),
 			func() map[string]any {
 				step := logicStep("merge")
-				step["input"] = []any{map[string]any{"name": "x", "value": "step.pa.x", "description": "x"}}
+				step["input"] = []any{map[string]any{"id": "x", "value": "step.pa.x", "description": "x"}}
 				step["goto"] = "$end"
 				return step
 			}(),
@@ -184,7 +184,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 			endStep("b"),
 			func() map[string]any {
 				step := logicStep("merge")
-				step["input"] = []any{map[string]any{"name": "x", "value": "step.p.x", "description": "x"}}
+				step["input"] = []any{map[string]any{"id": "x", "value": "step.p.x", "description": "x"}}
 				step["goto"] = "$end"
 				return step
 			}(),
@@ -205,7 +205,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 			}(),
 			func() map[string]any {
 				step := logicStep("merge")
-				step["input"] = []any{map[string]any{"name": "x", "value": "step.pa.x", "description": "x"}}
+				step["input"] = []any{map[string]any{"id": "x", "value": "step.pa.x", "description": "x"}}
 				step["goto"] = "$end"
 				return step
 			}(),
@@ -221,7 +221,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 			producer("orphan", "x", "$end"),
 			func() map[string]any {
 				step := logicStep("use")
-				step["input"] = []any{map[string]any{"name": "x", "value": "step.orphan.x", "description": "x"}}
+				step["input"] = []any{map[string]any{"id": "x", "value": "step.orphan.x", "description": "x"}}
 				step["goto"] = "$end"
 				return step
 			}(),
@@ -240,7 +240,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 			producer("pa", "x", "merge"),
 			func() map[string]any {
 				step := logicStep("merge")
-				step["input"] = []any{map[string]any{"name": "x", "value": "step.pa.x", "description": "x"}}
+				step["input"] = []any{map[string]any{"id": "x", "value": "step.pa.x", "description": "x"}}
 				step["goto"] = "$end"
 				return step
 			}(),
@@ -256,7 +256,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 			producer("orphan", "x", "$end"),
 			func() map[string]any {
 				step := logicStep("merge")
-				step["input"] = []any{map[string]any{"name": "x", "value": "step.orphan.x", "description": "x"}}
+				step["input"] = []any{map[string]any{"id": "x", "value": "step.orphan.x", "description": "x"}}
 				step["goto"] = "$end"
 				return step
 			}(),
@@ -316,8 +316,8 @@ func TestServiceBranchMatrix(t *testing.T) {
 			func() map[string]any {
 				step := logicStep("merge")
 				step["input"] = []any{
-					map[string]any{"name": "a", "value": "step.pa.x", "description": "x"},
-					map[string]any{"name": "b", "value": "step.pb.y", "description": "x"},
+					map[string]any{"id": "a", "value": "step.pa.x", "description": "x"},
+					map[string]any{"id": "b", "value": "step.pb.y", "description": "x"},
 				}
 				step["goto"] = "$end"
 				return step
@@ -334,7 +334,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 			producer("pa", "x", "use"),
 			func() map[string]any {
 				step := logicStep("use")
-				step["input"] = []any{map[string]any{"name": "x", "value": "step.pa.x", "description": "x"}}
+				step["input"] = []any{map[string]any{"id": "x", "value": "step.pa.x", "description": "x"}}
 				step["goto"] = "$end"
 				return step
 			}(),
@@ -350,7 +350,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 			producer("pa", "x", "$end"),
 			func() map[string]any {
 				step := logicStep("use")
-				step["input"] = []any{map[string]any{"name": "x", "value": "step.pa.x", "description": "x"}}
+				step["input"] = []any{map[string]any{"id": "x", "value": "step.pa.x", "description": "x"}}
 				step["goto"] = "$end"
 				return step
 			}(),

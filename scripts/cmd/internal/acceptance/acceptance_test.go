@@ -52,7 +52,7 @@ func TestRunScenarioPasses(t *testing.T) {
 	doer := &fakeDoer{status: 201, body: `{"code":0,"msg":"ok","data":{"id":1001,"status":0,"number":"A-001"}}`}
 	runner := &Runner{BaseURL: "http://api.test", Client: doer, Store: store}
 	scenario := Scenario{
-		ID:    "scenario.protocols.http.x.create",
+		ID:    "scenario.protocols.http.x.scenarios.create",
 		Flow:  "feature.flows.x",
 		Actor: Actor{Anonymous: false, Permissions: []string{"platform.security.permissions.account_write"}},
 		Given: Given{
@@ -158,7 +158,7 @@ func TestDiffSnapshots(t *testing.T) {
 
 func TestParseManifest(t *testing.T) {
 	data := []byte(`scenarios:
-  - id: scenario.protocols.http.x.create
+  - id: scenario.protocols.http.x.scenarios.create
     flow: feature.flows.x
     actor:
       anonymous: false
@@ -173,11 +173,11 @@ func TestParseManifest(t *testing.T) {
       - id: create
         kind: create
         operation: cap.protocols.http.x.create
-        rules: [ feature.flows.x.r1 ]
+        rules: [ feature.flows.x.kinds.r1 ]
         http:
           method: post
           path: /x
-          service: cap.services.x.create
+          service: cap.services.x.services.create
         scenario:
           when:
             body: { name: "a" }
@@ -296,7 +296,7 @@ func TestRunScenarioIgnoresOptionalField(t *testing.T) {
 
 func TestParseManifestPending(t *testing.T) {
 	manifest, err := ParseManifest([]byte(`scenarios:
-  - id: scenario.protocols.http.x.pending
+  - id: scenario.protocols.http.x.scenarios.pending
     pending: true
     actor: { anonymous: true }
     given: { clock: "2026-01-01T00:00:00Z", id_seq: [ 1 ], db: { } }

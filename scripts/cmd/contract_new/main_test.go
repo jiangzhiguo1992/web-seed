@@ -91,7 +91,7 @@ func TestScaffoldPassesStructureCheck(t *testing.T) {
 			return contractspec.RenderEvents(s, "scaffold_note", "account", "备注事件")
 		}},
 		{"cap.protocols.http", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderHTTP(s, "scaffold_note", "account", "备注HTTP", "cap.services.account.get", "/scaffold_note", "get")
+			return contractspec.RenderHTTP(s, "scaffold_note", "account", "备注HTTP", "cap.services.account.services.get", "/scaffold_note", "get")
 		}},
 	}
 	for _, tc := range cases {
@@ -130,7 +130,6 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 		t.Fatal(err)
 	}
 	qb = []byte(strings.ReplaceAll(string(qb), "TODO", "说明"))
-	qb = []byte(strings.Replace(string(qb), "    params:", "    caches:\n      - data.tables.account.cache.id\n    params:", 1))
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/data/queries/scaffold.yaml"), qb, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +143,7 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 		t.Fatal(err)
 	}
 	rb = []byte(strings.ReplaceAll(string(rb), "TODO", "说明"))
-	rb = []byte(strings.ReplaceAll(string(rb), "cap.protocols.http.scaffold.create", "cap.protocols.http.scaffold.get"))
+	rb = []byte(strings.ReplaceAll(string(rb), "cap.protocols.http.scaffold.paths./scaffold.get", "cap.protocols.http.scaffold.paths./admin.get"))
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/flows/scaffold.yaml"), rb, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -231,7 +230,6 @@ func TestScaffoldCheckRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	qb = []byte(strings.ReplaceAll(string(qb), "TODO", "说明"))
-	qb = []byte(strings.Replace(string(qb), "    params:", "    caches:\n      - data.tables.account.cache.id\n    params:", 1))
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/data/queries/scaffold.yaml"), qb, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -245,7 +243,7 @@ func TestScaffoldCheckRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	rb = []byte(strings.ReplaceAll(string(rb), "TODO", "说明"))
-	rb = []byte(strings.ReplaceAll(string(rb), "cap.protocols.http.scaffold.create", "cap.protocols.http.scaffold.get"))
+	rb = []byte(strings.ReplaceAll(string(rb), "cap.protocols.http.scaffold.paths./scaffold.get", "cap.protocols.http.scaffold.paths./admin.get"))
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/flows/scaffold.yaml"), rb, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -267,29 +265,29 @@ services:
     visibility: public
     tx_mode: read_only
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id }
     returns:
-      - { name: result, type: cap.services.scaffold.schemas.ExistsResult, value: step.wrap.result }
-      - { name: err, type: error, value: "*" }
+      - { id: result, type: cap.services.scaffold.schemas.ExistsResult, value: step.wrap.result }
+      - { id: err, type: error, value: "*" }
     steps:
       - id: load
         kind: query
         summary: "调用脚手架查询"
         input:
-          - { name: id, value: params.id, description: "主键" }
+          - { id: id, value: params.id, description: "主键" }
         output:
-          - { name: exists, type: _types.basics.boolean, description: "是否存在" }
+          - { id: exists, type: _types.basics.boolean, description: "是否存在" }
         errors: []
-        query: data.queries.scaffold.exists_scaffold
+        query: data.queries.scaffold.queries.exists_scaffold
         goto: wrap
       - id: wrap
         kind: logic
         summary: "包装结果"
         input:
-          - { name: exists, value: step.load.exists, description: "是否存在" }
+          - { id: exists, value: step.load.exists, description: "是否存在" }
         output:
-          - { name: result, type: cap.services.scaffold.schemas.ExistsResult, description: "结果" }
+          - { id: result, type: cap.services.scaffold.schemas.ExistsResult, description: "结果" }
         errors: []
         rules: []
         goto: note
@@ -299,9 +297,9 @@ services:
         input: []
         output: []
         errors:
-          - platform.errors.COMMON_INTERNAL
+          - platform.errors.common.errors.COMMON_INTERNAL
         rules:
-          - { rule: feature.flows.rules.scaffold.example }
+          - { rule: feature.flows.scaffold.rules.example }
         goto: "$end"
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/capabilities/services/scaffold.yaml"), []byte(service), 0o644); err != nil {
@@ -324,7 +322,7 @@ paths:
     get:
       id: get
       summary: "读取脚手架查询"
-      service: cap.services.scaffold.get
+      service: cap.services.scaffold.services.get
       request:
         headers: []
         query:
@@ -356,7 +354,7 @@ paths:
 		}
 	}
 	replaceFile("contracts/project.yaml", "      - cap.protocols.http.account", "      - cap.protocols.http.account\n      - cap.protocols.http.scaffold")
-	replaceFile("contracts/platform/security/access.yaml", "bindings:\n", "bindings:\n  - { target: cap.services.scaffold.get, audit: true }\n")
+	replaceFile("contracts/platform/security/access.yaml", "bindings:\n", "bindings:\n  - { target: cap.services.scaffold.services.get, audit: true }\n")
 
 	indexPath := filepath.Join(tmp, "contracts/index.yaml")
 	indexBytes, err := os.ReadFile(indexPath)

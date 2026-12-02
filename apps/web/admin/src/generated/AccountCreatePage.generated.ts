@@ -37,7 +37,7 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.account_create",
   "presentation": "route",
-  "route": "feature.routes.account_create",
+  "route": "feature.routes.routes.account_create",
   "layout": "form",
   "actions": [
     {
@@ -46,31 +46,31 @@ export const pageMeta = {
       "confirm": false,
       "danger": false,
       "pending": "disable",
-      "permission": "platform.security.permissions.account_write",
+      "permission": "platform.security.permissions.permissions.account_write",
       "effects": [
         {
           "effect": "navigate",
-          "route": "feature.routes.account_detail"
+          "route": "feature.routes.routes.account_detail"
         }
       ],
       "onError": [
         {
-          "error": "platform.errors.ACCOUNT_NUMBER_INVALID",
+          "error": "platform.errors.account.errors.ACCOUNT_NUMBER_INVALID",
           "ui": "field"
         },
         {
-          "error": "platform.errors.ACCOUNT_NUMBER_TAKEN",
+          "error": "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN",
           "ui": "field"
         },
         {
-          "error": "platform.errors.ACCOUNT_NICKNAME_INVALID",
+          "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
           "ui": "field"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.account.create",
-          "operation": "cap.protocols.http.account.create",
+          "capability": "cap.services.account.services.create",
+          "operation": "cap.protocols.http.account.paths./admin.post",
           "params": {
             "nickname": {
               "from": "form.nickname",

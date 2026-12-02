@@ -79,7 +79,7 @@ actions:
     effects:
       - { effect: navigate, route: feature.routes.account_list }
     on_error:
-      - { error: "platform.errors.AUTH_INVALID_CREDENTIALS", ui: "inline" }
+      - { error: "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS", ui: "inline" }
 
 regions:
   body:
@@ -148,7 +148,7 @@ rules:
     kind: constraint
     layers: [ frontend, backend ]
     summary: "账号编号格式"
-    errors: [ platform.errors.ACCOUNT_NUMBER_INVALID ]
+    errors: [ platform.errors.account.errors.ACCOUNT_NUMBER_INVALID ]
     entity: data.entities.account
     field: number
     op: pattern

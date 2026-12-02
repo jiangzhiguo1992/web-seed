@@ -11,7 +11,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"gopkg.in/yaml.v3"
 )
 
@@ -162,7 +161,7 @@ func Build(root string) (*Doc, error) {
 			if kind.ID == "" {
 				continue
 			}
-			kindKey := flowID + "." + kind.ID
+			kindKey := flowID + ".kinds." + kind.ID
 			apiSeen := map[string]bool{}
 			ruleSeen := map[string]bool{}
 			for _, rawStep := range asList(kindDoc["steps"]) {
@@ -292,9 +291,9 @@ func loadIndex(root string) (*index, error) {
 		fileID := stringValue(doc["id"])
 		for _, raw := range asList(doc["services"]) {
 			item := asMap(raw)
-			name := stringValue(item["name"])
+			name := stringValue(item["id"])
 			if fileID != "" && name != "" {
-				idx.services[fileID+"."+name] = item
+				idx.services[fileID+".services."+name] = item
 			}
 		}
 	}
@@ -306,11 +305,11 @@ func loadIndex(root string) (*index, error) {
 		fileID := stringValue(doc["id"])
 		for _, raw := range asList(doc["queries"]) {
 			item := asMap(raw)
-			name := stringValue(item["name"])
+			name := stringValue(item["id"])
 			if fileID == "" || name == "" {
 				continue
 			}
-			q := Query{ID: fileID + "." + contractspec.SnakeCase(name)}
+			q := Query{ID: fileID + ".queries." + name}
 			for _, rawTable := range asList(item["tables"]) {
 				table := asMap(rawTable)
 				id := stringValue(table["table"])

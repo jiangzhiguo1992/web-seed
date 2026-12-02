@@ -6,11 +6,11 @@ schema_version: 3
 stability: draft
 do_not:
   - "不要在本页收集密码/手机号/邮箱；认证信息由 auth 模块单独创建"
-  - "不要硬编码编号格式，引用 feature.flows.rules.account.number_format"
+  - "不要硬编码编号格式，引用 feature.flows.account.rules.number_format"
 
 page: account_create
 presentation: route
-route: feature.routes.account_create
+route: feature.routes.routes.account_create
 layout: form
 
 ui:
@@ -25,18 +25,18 @@ ui:
     - { id: form_error, widget: alert, variant: error, states: [ error ] }
     - { id: form_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
-    - name: number
+    - id: number
       widget: string
       required: true
       minLength: 4
       maxLength: 64
       label: "账号编号"
-    - name: nickname
+    - id: nickname
       widget: string
       required: true
       maxLength: 100
       label: "昵称"
-    - name: user_id
+    - id: user_id
       widget: integer
       optional: true
       label: "关联用户"
@@ -51,23 +51,23 @@ ui:
 
 actions:
   submit:
-    kind: feature.flows.account.create
+    kind: feature.flows.account.kinds.create
     calls:
-      - capability: cap.services.account.create
-        operation: cap.protocols.http.account.create
+      - capability: cap.services.account.services.create
+        operation: cap.protocols.http.account.paths./admin.post
         params:
           number: { from: form.number, type: _types.basics.string, required: true }
           nickname: { from: form.nickname, type: _types.basics.string, required: true }
           user_id: { from: form.user_id, type: _types.basics.id, optional: true }
-    rules: [ feature.flows.rules.account.number_format, feature.flows.rules.account.nickname_length ]
-    permission: platform.security.permissions.account_write
+    rules: [ feature.flows.account.rules.number_format, feature.flows.account.rules.nickname_length ]
+    permission: platform.security.permissions.permissions.account_write
     label: "创建"
     effects:
-      - { effect: navigate, route: feature.routes.account_detail }
+      - { effect: navigate, route: feature.routes.routes.account_detail }
     on_error:
-      - { error: "platform.errors.ACCOUNT_NUMBER_INVALID", ui: "field" }
-      - { error: "platform.errors.ACCOUNT_NUMBER_TAKEN", ui: "field" }
-      - { error: "platform.errors.ACCOUNT_NICKNAME_INVALID", ui: "field" }
+      - { error: "platform.errors.account.errors.ACCOUNT_NUMBER_INVALID", ui: "field" }
+      - { error: "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN", ui: "field" }
+      - { error: "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID", ui: "field" }
     pending: disable
 
 regions:

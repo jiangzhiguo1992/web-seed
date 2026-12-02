@@ -59,12 +59,12 @@ fields:
     min_items: 1
     description: "路由列表"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^feature\.routes\.[a-z][a-z0-9_]*$', description: "路由 ID" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "路由本地 ID" }
       - { name: path, type: _types.basics.string, required: true, pattern: &route_path '^/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*)(/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*))*$|^/$', description: "URL 路径；参数用 :name" }
       - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9-]*$', description: "路由名" }
       - { name: page, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "页面 ID" }
       - { name: layout, type: _types.basics.string, required: true, description: "布局名；必须在 layout 注册表中" }
-      - { name: permission, type: _types.basics.string, required: false, pattern: '^platform\.security\.permissions\.[a-z][a-z0-9_]*$', description: "权限 ID；公开路由为 null" }
+      - { name: permission, type: _types.basics.string, required: false, pattern: '^platform\.security\.permissions\.permissions\.[a-z][a-z0-9_]*$', description: "权限 ID；公开路由为 null" }
       - name: menu
         type: _types.structures.object
         required: false
@@ -100,5 +100,5 @@ fields:
       - { name: layout, type: _types.basics.string, required: true, description: "布局名" }
 
 rules:
-  - { id: route-structure, text: "id 必须为 feature.routes；route id/path/name 唯一；page 必须存在且回指本路由（page.route == route.id）；layout 必须在 layout 注册表中；permission 必须存在于 platform.security.permissions；meta.public:true 的路由不得声明 permission；app 必须出现在 contracts/index.yaml feature.routes.consumers", implemented_by: [ route-structure ] }
+  - { id: route-structure, text: "id 必须为 feature.routes；route id/path/name 唯一；page 必须存在且回指本路由（page.route == route.id）；layout 必须在 layout 注册表中；permission 必须存在于 platform.security.permissions；meta.public:true 的路由不得声明 permission；app 必须出现在 contracts/index.yaml feature.routes.routes.<route>", implemented_by: [ route-structure ] }
   - { id: route-redirect, text: "redirects.from/to 与 not_found.layout 必须是合法路径/布局；not_found.page 必须存在", implemented_by: [ route-redirect ] }

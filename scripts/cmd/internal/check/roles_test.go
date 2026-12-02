@@ -18,7 +18,7 @@ do_not: []
 permissions: []
 boundaries:
   wildcard:
-    allowed_for: [platform.security.roles.admin]
+    allowed_for: [platform.security.roles.roles.admin]
 `)
 	writeCapFile(t, root, "contracts/platform/security/roles.yaml", `id: platform.security.roles
 summary: "x"
@@ -26,11 +26,11 @@ schema_version: 1
 stability: draft
 do_not: []
 roles:
-  - { code: admin, name: "x", description: "x", inherits: [], permissions: ["*"] }
-  - { code: a, name: "x", description: "x", inherits: [platform.security.roles.b], permissions: [platform.security.permissions.missing] }
-  - { code: b, name: "x", description: "x", inherits: [platform.security.roles.a], permissions: ["*"] }
+  - { id: admin, name: "x", description: "x", inherits: [], permissions: ["*"] }
+  - { id: a, name: "x", description: "x", inherits: [platform.security.roles.roles.b], permissions: [platform.security.permissions.permissions.missing] }
+  - { id: b, name: "x", description: "x", inherits: [platform.security.roles.roles.a], permissions: ["*"] }
 constraints: { max_inheritance_depth: 1, cycle_forbidden: true, unknown_permission_forbidden: true }
-default_role: platform.security.roles.missing
+default_role: platform.security.roles.roles.missing
 `)
 	c := &Checker{root: root}
 	c.checkRoles()

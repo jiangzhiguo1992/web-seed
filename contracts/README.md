@@ -158,10 +158,10 @@ contracts/
 
 | 组 | 示例 |
 |---|---|
-| data | `data.tables.account`、`data.tables.account.col.number`、`data.tables.account.constraint.ck_account_deleted_consistent`、`data.enums.account_status`、`data.queries.account.get_account`、`data.storage`、`data.tables.base` |
-| capabilities | `cap.services.account.get`、`cap.lifecycles.account`、`cap.events.verification.purge_expired`、`feature.flows.rules.account.number_format`、`cap.events.account.created`、`cap.protocols.http.account.create` |
+| data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
+| capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.events.verification.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.events.account.topics.created`、`cap.protocols.http.account.paths./admin.post` |
 | features | `feature.routes.account_list`、`feature.pages.account_list` |
-| platform | `platform.errors.ACCOUNT_NOT_FOUND`、`platform.security.permissions.account_read`、`platform.security.roles.admin`、`platform.analytics.events.page.account_list_viewed` |
+| platform | `platform.errors.account.errors.ACCOUNT_NOT_FOUND`、`platform.security.permissions.permissions.account_read`、`platform.security.roles.roles.admin`、`platform.analytics.events.events.page.account_list_viewed` |
 
 规则：
 
@@ -173,7 +173,7 @@ contracts/
 
 | 集合文件 | 文件 ID | 项 ID |
 |---|---|---|
-| `data/tables/<file>.yaml` | `data.tables.<file>` | `data.tables.<file>.col.<column>` / `data.tables.<file>.constraint.<name>` |
+| `data/tables/<file>.yaml` | `data.tables.<file>` | `data.tables.<file>.columns.<column>` / `data.tables.<file>.constraints.<name>` |
 | `data/queries/<scope>.yaml` | `data.queries.<scope>` | `data.queries.<scope>.<snake_case(name)>`（name 显式） |
 | `data/enums/<module>.yaml` | `data.enums.<module>` | `data.enums.<name>`（name 派生，不写 id；跨文件全局唯一） |
 | `platform/security/permissions.yaml` | `platform.security.permissions` | `platform.security.permissions.<code>` |
@@ -241,7 +241,7 @@ capabilities 内部允许 `services → lifecycles/rules/events`：`kind: logic/
 
 ```bash
 make contract-graph     # 校验 + 按需生成 graph / lineage
-make contract-impact id=data.tables.account.col.number
+make contract-impact id=data.tables.account.columns.number
 ```
 
 | 检查 | 失败 |
@@ -258,10 +258,10 @@ make contract-impact id=data.tables.account.col.number
 ```
 feature.pages.account_list
   ├─ cap.protocols.http.account.list ─service→ cap.services.account.list
-  │    └─ kind=logic → data.queries.account.list_accounts
-  └─ cap.protocols.http.account.create ─service→ cap.services.account.create
-       ├─ kind=logic → data.queries.account.create_account
-       └─ rules → feature.flows.rules.account.*
+  │    └─ kind=logic → data.queries.account.queries.list_accounts
+  └─ cap.protocols.http.account.paths./admin.post ─service→ cap.services.account.create
+       ├─ kind=logic → data.queries.account.queries.create_account
+       └─ rules → feature.flows.account.rules.*
             └─ implemented_by → cap.services.account.create
 
 cap.lifecycles.account ─subjects(status)→ data.entities.account ─table→ data.tables.account

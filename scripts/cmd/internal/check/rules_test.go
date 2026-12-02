@@ -54,7 +54,7 @@ func TestTypeExpressionPatterns(t *testing.T) {
 			path: []string{"services", "params", "type"},
 			accept: []string{
 				"_types.basics.string", "*_types.basics.string", "_types.structures.list<_types.basics.string>",
-				"data.enums.account_status", "_types.structures.list<data.enums.account_status>",
+				"data.enums.account.enums.account_status", "_types.structures.list<data.enums.account.enums.account_status>",
 				"data.entities.account", "*data.entities.account",
 				"cap.services.account.schemas.AccountPage",
 				"*cap.services.account.schemas.AccountPage",
@@ -64,7 +64,7 @@ func TestTypeExpressionPatterns(t *testing.T) {
 			reject: []string{
 				"string", "List<string>", "data.tables.account", "@inline/1",
 				"*List<string>", "List<*string>", "List<List<string>>", "**string",
-				"List<string", "cap.services.account.schemas.bad-name",
+				"List<string", "cap.services.account.schemas.steps.bad-name",
 				"data.enums.AccountStatus",
 			},
 		},
@@ -73,12 +73,12 @@ func TestTypeExpressionPatterns(t *testing.T) {
 			typ:  "data.entities",
 			path: []string{"fields", "type"},
 			accept: []string{
-				"_types.basics.string", "*_types.basics.timestamp", "data.enums.account_status",
+				"_types.basics.string", "*_types.basics.timestamp", "data.enums.account.enums.account_status",
 				"data.entities.account", "_types.structures.list<data.entities.account>",
 			},
 			reject: []string{
 				"string", "List<data.entities.account>", "data.tables.account",
-				"_types.structures.list<data.enums.account_status>", "@inline/1",
+				"_types.structures.list<data.enums.account.enums.account_status>", "@inline/1",
 				"data.enums.AccountStatus",
 			},
 		},
@@ -88,8 +88,8 @@ func TestTypeExpressionPatterns(t *testing.T) {
 			path: []string{"queries", "params", "type"},
 			accept: []string{
 				"_types.basics.string", "*_types.basics.string", "_types.structures.list<_types.basics.string>",
-				"data.enums.account_status",
-				"_types.structures.list<data.enums.account_status>", "context.Context",
+				"data.enums.account.enums.account_status",
+				"_types.structures.list<data.enums.account.enums.account_status>", "context.Context",
 			},
 			reject: []string{
 				"string", "bigint", "List<string>", "data.tables.account",
@@ -204,7 +204,7 @@ func TestRuleValueValidation(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			c := &Checker{}
-			c.checkRuleValue("contracts/features/flows/x.yaml", "feature.flows.x.r", tc.field, tc.op, tc.value)
+			c.checkRuleValue("contracts/features/flows/x.yaml", "feature.flows.x.kinds.r", tc.field, tc.op, tc.value)
 			got := strings.Contains(strings.Join(c.errs, "\n"), "[flow-rule-value]")
 			if got != tc.reject {
 				t.Fatalf("checkRuleValue(%s, %v) = %v, want reject=%v; errs=%v", tc.op, tc.value, got, tc.reject, c.errs)
@@ -227,17 +227,17 @@ schemas:
   Filter:
     kind: _types.schemas.object
     properties:
-      - { name: status, schema: { type: data.enums.x_status }, required: true, description: "status" }
+      - { name: status, schema: { type: data.enums.x.enums.x_status }, required: true, description: "status" }
 services:
   - id: get
     summary: "x"
     visibility: public
     tx_mode: readonly
     params:
-      - { name: ctx, type: context.Context }
-      - { name: filter, type: cap.services.x.schemas.Filter }
+      - { id: ctx, type: context.Context }
+      - { id: filter, type: cap.services.x.schemas.Filter }
     returns:
-      - { name: err, type: error }
+      - { id: err, type: error }
     steps: []
 `)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
@@ -249,11 +249,11 @@ paths:
   /x:
     get:
       id: list
-      service: cap.services.x.get
+      service: cap.services.x.services.get
       request:
         query:
           - name: status
-            type: data.enums.x_status
+            type: data.enums.x.enums.x_status
             required: false
             description: "status"
             to: params.filter.status
@@ -273,27 +273,27 @@ topics:
       payload:
         kind: _types.schemas.object
         properties:
-          - { name: status, schema: { type: data.enums.x_status }, required: true, description: "status" }
+          - { name: status, schema: { type: data.enums.x.enums.x_status }, required: true, description: "status" }
       emitted_by: []
 `)
 	c := &Checker{root: root}
-	u := c.enumUsages()["data.enums.x_status"]
+	u := c.enumUsages()["data.enums.x.enums.x_status"]
 	if u == nil {
 		t.Fatal("enum usage not recorded")
 	}
-	if !u.capabilities["cap.services.x.get"] {
+	if !u.capabilities["cap.services.x.services.get"] {
 		t.Fatalf("service item usage missing: %v", u.capabilities)
 	}
 	if u.capabilities["cap.services.x"] {
 		t.Fatalf("file-level service usage must not be recorded: %v", u.capabilities)
 	}
-	if !u.capabilities["cap.events.x.created"] {
+	if !u.capabilities["cap.events.x.topics.created"] {
 		t.Fatalf("event topic usage missing: %v", u.capabilities)
 	}
 	if u.capabilities["cap.events.x"] {
 		t.Fatalf("file-level event usage must not be recorded: %v", u.capabilities)
 	}
-	if !u.capabilities["cap.protocols.http.x.list"] {
+	if !u.capabilities["cap.protocols.http.x.paths./x.get"] {
 		t.Fatalf("http operation usage missing: %v", u.capabilities)
 	}
 	if u.capabilities["cap.protocols.http.x"] {

@@ -227,7 +227,7 @@ func (c *Checker) checkCapabilities() {
 			if name == "" {
 				continue
 			}
-			id := fileID + "." + name
+			id := contractid.ServiceID(fileID, name)
 			if serviceIDs[id] {
 				c.rulef("service-id", "%s: duplicate service id %s", relPath(c.root, file), id)
 			}
@@ -249,7 +249,7 @@ func (c *Checker) checkCapabilities() {
 			}
 			for _, rawParam := range asList(item["params"]) {
 				pm, _ := asMap(rawParam)
-				pn, _ := pm["name"].(string)
+				pn, _ := pm["id"].(string)
 				if pn != "" {
 					params[pn] = true
 					// ctx 由生成器注入，不作为调用方 input。
@@ -302,7 +302,7 @@ func (c *Checker) checkCapabilities() {
 			returns := map[string]returnType{}
 			for _, rawReturn := range asList(item["returns"]) {
 				rm, _ := asMap(rawReturn)
-				rn, _ := rm["name"].(string)
+				rn, _ := rm["id"].(string)
 				rt, _ := rm["type"].(string)
 				nullable, _ := rm["nullable"].(bool)
 				if rn != "" && rt != "" && rn != "err" {
@@ -339,7 +339,7 @@ func (c *Checker) checkCapabilities() {
 				if sid == "" {
 					continue
 				}
-				stepID := id + "." + sid
+				stepID := contractid.PathID(id, "steps", sid)
 				stepIDs[stepID] = true
 				c.serviceStepIDs[stepID] = true
 				c.stepService[stepID] = id
@@ -606,7 +606,7 @@ func (c *Checker) checkCapabilities() {
 			if name == "" {
 				continue
 			}
-			c.checkServiceItem(item, relPath(c.root, file), fileID+"."+name, module, serviceMetaByID, ruleIDs, eventIDs, lifecycleActions, typeNames)
+			c.checkServiceItem(item, relPath(c.root, file), contractid.ServiceID(fileID, name), module, serviceMetaByID, ruleIDs, eventIDs, lifecycleActions, typeNames)
 		}
 	}
 
@@ -660,7 +660,7 @@ func computeServiceErrorClosure(serviceFiles []string, queries map[string]*query
 			if name == "" {
 				continue
 			}
-			id := fileID + "." + name
+			id := contractid.ServiceID(fileID, name)
 			src := &sources{direct: map[string]bool{}, children: map[string]bool{}}
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)

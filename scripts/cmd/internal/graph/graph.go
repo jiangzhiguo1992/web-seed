@@ -15,6 +15,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/check"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
@@ -200,7 +201,7 @@ func Compute(root string) (*Snapshot, error) {
 			m, _ := asMap(raw)
 			name, _ := m["id"].(string)
 			if name != "" {
-				constraintQueries[id+"."+name] = map[string]bool{}
+				constraintQueries[contractid.TableConstraintID(id, name)] = map[string]bool{}
 			}
 		}
 	}
@@ -219,7 +220,7 @@ func Compute(root string) (*Snapshot, error) {
 				continue
 			}
 			if ts := tables[targetTable]; ts != nil {
-				ts.referencedBy[id+".col."+name] = true
+				ts.referencedBy[contractid.TableColumnID(id, name)] = true
 				tables[id].references[target] = true
 			} else {
 				return nil, fmt.Errorf("%s: columns.%s.references target %s is not a data.tables contract", tableFiles[id], name, target)
@@ -256,9 +257,9 @@ func Compute(root string) (*Snapshot, error) {
 	for id, doc := range entityDocs {
 		for _, raw := range asList(doc["validation"]) {
 			m, _ := asMap(raw)
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			if name != "" {
-				validationServices[id+"."+name] = map[string]bool{}
+				validationServices[contractid.EntityValidationID(id, name)] = map[string]bool{}
 			}
 		}
 	}
@@ -277,16 +278,17 @@ func Compute(root string) (*Snapshot, error) {
 			}
 			target := entities[targetID]
 			if target == nil {
-				name, _ := field["name"].(string)
+				name, _ := field["id"].(string)
 				return nil, fmt.Errorf("%s: fields.%s type %s is not a data.entities contract", entityFiles[id], name, typ)
 			}
 			card := relationCardinalityFromDoc(field, tableUnique)
 			if card == "" {
 				continue
 			}
+			fieldID, _ := field["id"].(string)
 			fieldName, _ := field["name"].(string)
-			key := relationKey(targetID, fieldName)
-			target.includedBy[relationKey(id, fieldName)] = EntityRelation{Field: fieldName, Entity: id, Cardinality: inverseCardinality(card)}
+			key := relationKey(targetID, fieldID)
+			target.includedBy[relationKey(id, fieldID)] = EntityRelation{Field: fieldName, Entity: id, Cardinality: inverseCardinality(card)}
 			entities[id].includes[key] = EntityRelation{Field: fieldName, Entity: targetID, Cardinality: card}
 		}
 	}
@@ -366,7 +368,7 @@ func Compute(root string) (*Snapshot, error) {
 			if name == "" {
 				continue
 			}
-			serviceID := fileID + "." + name
+			serviceID := contractid.ServiceID(fileID, name)
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
 				var qids []string
@@ -383,7 +385,7 @@ func Compute(root string) (*Snapshot, error) {
 						return nil, fmt.Errorf("%s: validations %s is not a data.entities.* validation", rel(root, f), vid)
 					}
 					if stepID != "" {
-						validationServices[vid][serviceID+"."+stepID] = true
+						validationServices[vid][contractid.ServiceStepID(fileID, name, stepID)] = true
 					}
 				}
 				for _, qid := range qids {
@@ -452,11 +454,12 @@ func (s *Snapshot) AddEnums(root string) error {
 			return err
 		}
 		relFile := rel(root, f)
+		fileID, _ := doc["id"].(string)
 		var ids []string
 		for _, raw := range asList(doc["enums"]) {
 			m, _ := asMap(raw)
 			if name, _ := m["id"].(string); name != "" {
-				ids = append(ids, "data.enums."+name)
+				ids = append(ids, contractid.EnumID(fileID, name))
 			}
 		}
 		files[relFile] = ids
@@ -512,7 +515,7 @@ func (s *Snapshot) Write(root string) ([]string, error) {
 			if name == "" {
 				continue
 			}
-			ok, err := syncItemFieldBlock(filepath.Join(root, file), "constraints", "id", name, "used_by", s.Constraints[id+"."+name])
+			ok, err := syncItemFieldBlock(filepath.Join(root, file), "constraints", "id", name, "used_by", s.Constraints[contractid.TableConstraintID(id, name)])
 			if err != nil {
 				return changed, err
 			}
@@ -567,11 +570,11 @@ func (s *Snapshot) Write(root string) ([]string, error) {
 		}
 		for _, raw := range asList(doc["validation"]) {
 			m, _ := asMap(raw)
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			if name == "" {
 				continue
 			}
-			ok, err := syncItemFieldBlock(filepath.Join(root, file), "validation", "name", name, "used_by", s.Validations[id+"."+name])
+			ok, err := syncItemFieldBlock(filepath.Join(root, file), "validation", "id", name, "used_by", s.Validations[contractid.EntityValidationID(id, name)])
 			if err != nil {
 				return changed, err
 			}
@@ -661,7 +664,7 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 				continue
 			}
 			gotUsed := stringList(m["used_by"])
-			wantUsed := s.Constraints[id+"."+name]
+			wantUsed := s.Constraints[contractid.TableConstraintID(id, name)]
 			if !sameSet(gotUsed, wantUsed) {
 				drift = append(drift, fmt.Sprintf("%s: constraints[%s].used_by must be %v, got %v", file, name, wantUsed, gotUsed))
 			}
@@ -702,12 +705,12 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		}
 		for _, raw := range asList(doc["validation"]) {
 			m, _ := asMap(raw)
-			name, _ := m["name"].(string)
+			name, _ := m["id"].(string)
 			if name == "" {
 				continue
 			}
 			gotUsed := stringList(m["used_by"])
-			wantUsed := s.Validations[id+"."+name]
+			wantUsed := s.Validations[contractid.EntityValidationID(id, name)]
 			if !sameSet(gotUsed, wantUsed) {
 				drift = append(drift, fmt.Sprintf("%s: validation[%s].used_by must be %v, got %v", file, name, wantUsed, gotUsed))
 			}
@@ -965,22 +968,22 @@ func nestedListValue(doc map[string]any, parentKey, childKey string) ([]string, 
 	return stringList(raw), true
 }
 
-// splitTableColumnRef 解析 data.tables.<t>.col.<c>。
+// splitTableColumnRef 解析 data.tables.<t>.columns.<c>。
 func splitTableColumnRef(ref string) (table, col string, ok bool) {
-	parts := strings.Split(ref, ".col.")
+	parts := strings.Split(ref, ".columns.")
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
 		return "", "", false
 	}
 	return parts[0], parts[1], true
 }
 
-// splitTableIndexRef 拆 data.tables.<table>.pk 或 data.tables.<table>.<idx|uq>。
+// splitTableIndexRef 拆 data.tables.<table>.indexes.<id>。
 func splitTableIndexRef(ref string) (table, name string, ok bool) {
 	parts := strings.Split(ref, ".")
-	if len(parts) != 4 || parts[0] != "data" || parts[1] != "tables" || parts[2] == "" || parts[3] == "" {
+	if len(parts) != 5 || parts[0] != "data" || parts[1] != "tables" || parts[2] == "" || parts[3] != "indexes" || parts[4] == "" {
 		return "", "", false
 	}
-	return "data.tables." + parts[2], parts[3], true
+	return "data.tables." + parts[2], parts[4], true
 }
 
 // queryItemUsedBy 按 queries 列表顺序返回每项的 used_by。

@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
@@ -43,10 +44,10 @@ var storageEntryFields = storageFieldSet("table", "description", "retention", "u
 
 // storageArchiveFields 是归档条目的字段集：archive_of 指向原表，promotable 决定能否回迁，
 // on_conflict 是回迁冲突策略，table 是归档物理表名。
-var storageArchiveFields = storageFieldSet("archive_of", "description", "promotable", "on_conflict", "table", "retention", "unit", "ttl", "age_by", "after_unit", "after")
+var storageArchiveFields = storageFieldSet("id", "archive_of", "description", "promotable", "on_conflict", "table", "retention", "unit", "ttl", "age_by", "after_unit", "after")
 
 // storageCacheFields 是非权威副本条目的字段集。
-var storageCacheFields = storageFieldSet("cache_of", "key", "prefix", "retention", "unit", "cache_ttl")
+var storageCacheFields = storageFieldSet("id", "cache_of", "key", "prefix", "retention", "unit", "cache_ttl")
 
 // storageEntry 是一张权威表在 storage.yaml 中的登记。
 type storageEntry struct {
@@ -64,6 +65,7 @@ type storageRetention struct {
 // storageArchiveEntry 是一条归档条目：把 archive_of 的冷数据封存到 table；
 // promotable 表示归档数据能否回迁热表。
 type storageArchiveEntry struct {
+	ref        string
 	engine     string
 	name       string
 	source     string
@@ -77,13 +79,9 @@ type storageArchiveEntry struct {
 
 // storageCacheEntry 是一条逻辑缓存：同表同 key 跨引擎视为同一逻辑缓存。
 type storageCacheEntry struct {
+	ref   string
 	table string
 	key   []string
-}
-
-// storageCacheRef 由 cache_of 与 key 派生缓存引用：data.tables.<t>.cache.<k>[+<k>]。
-func storageCacheRef(table string, key []string) string {
-	return table + ".cache." + strings.Join(key, "+")
 }
 
 // storageUnitMinutes 把保留/归档时长归一化为分钟；未知单位返回 0。
@@ -286,6 +284,11 @@ func (c *Checker) checkStorageCaches(doc map[string]any, entries map[string]*sto
 					c.rulef("storage-cache-prefix", "%s: prefix %q must start with %q", where, prefix, project+":")
 				}
 			}
+			cacheID, _ := entry["id"].(string)
+			if cacheID == "" {
+				c.rulef("storage-registry", "%s: id is required", where)
+				continue
+			}
 			id, _ := entry["cache_of"].(string)
 			if id == "" {
 				c.rulef("storage-registry", "%s: cache_of is required", where)
@@ -332,7 +335,7 @@ func (c *Checker) checkStorageCaches(doc map[string]any, entries map[string]*sto
 					validKey = false
 					continue
 				}
-				cols = append(cols, col)
+				cols = append(cols, ref)
 			}
 			keyID := id + "\x00" + strings.Join(cols, ",")
 			if seen[keyID] {
@@ -343,12 +346,12 @@ func (c *Checker) checkStorageCaches(doc map[string]any, entries map[string]*sto
 			if !validKey {
 				continue
 			}
-			ref := storageCacheRef(id, cols)
+			ref := contractid.StorageCacheID(engine, cacheID)
 			if c.cacheEntries == nil {
 				c.cacheEntries = map[string]storageCacheEntry{}
 			}
 			if _, ok := c.cacheEntries[ref]; !ok {
-				c.cacheEntries[ref] = storageCacheEntry{table: id, key: cols}
+				c.cacheEntries[ref] = storageCacheEntry{ref: ref, table: id, key: cols}
 			}
 			retention := c.parseStorageRetention(entry, where, true)
 			if retention == nil || authority.retention == nil || authority.retention.ttl < 1 {
@@ -529,6 +532,12 @@ func (c *Checker) parseStorageArchive(engine string, rawArchiveOf any, entry map
 	} else if _, ok := entry["on_conflict"]; ok {
 		c.rulef("storage-archive-source", "%s: on_conflict is only allowed when promotable is true", where)
 	}
+	id, _ := entry["id"].(string)
+	if id == "" {
+		c.rulef("storage-archive-source", "%s: id is required", where)
+		return nil
+	}
+	ref := contractid.StorageTableID(engine, id)
 	name, _ := entry["table"].(string)
 	if name == "" {
 		c.rulef("storage-archive-source", "%s: table is required", where)
@@ -556,7 +565,7 @@ func (c *Checker) parseStorageArchive(engine string, rawArchiveOf any, entry map
 		c.rulef("storage-archive-source", "%s: after must be an integer >= 1", where)
 		return nil
 	}
-	return &storageArchiveEntry{engine: engine, name: name, source: archiveOf, promotable: promotable, onConflict: onConflict, ageBy: ageBy, unit: afterUnit, after: after, where: where}
+	return &storageArchiveEntry{ref: ref, engine: engine, name: name, source: archiveOf, promotable: promotable, onConflict: onConflict, ageBy: ageBy, unit: afterUnit, after: after, where: where}
 }
 
 // checkStorageArchives 校验归档条目：原表已登记、一表一条、表名唯一、age_by 存在。
@@ -596,20 +605,17 @@ func (c *Checker) checkStorageArchives(archives []storageArchiveEntry, registere
 		if c.archiveEntries == nil {
 			c.archiveEntries = map[string]storageArchiveEntry{}
 		}
-		c.archiveEntries[a.source] = a
+		c.archiveEntries[a.ref] = a
 	}
 }
 
 // cacheKeyColumn 解析缓存 key：支持 account_id、col.account_id 与完整列引用。
 func cacheKeyColumn(ref, table string) (string, bool) {
-	if strings.HasPrefix(ref, "col.") {
-		col := strings.TrimPrefix(ref, "col.")
-		return col, col != ""
+	t, col, ok := splitColumnRef(ref)
+	if !ok || t != table {
+		return "", false
 	}
-	if t, col, ok := splitColumnRef(ref); ok {
-		return col, t == table
-	}
-	return ref, ref != ""
+	return col, true
 }
 
 // physicalTableName 取物理表名；缺失时回退到契约 ID 的 file stem。

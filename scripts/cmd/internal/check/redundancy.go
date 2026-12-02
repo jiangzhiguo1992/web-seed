@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
 // redundancyRef 是 columns[].redundancy 的一项。
@@ -66,7 +68,7 @@ func (c *Checker) checkRedundancy(tableIDs map[string]string) {
 			if !valid {
 				continue // 结构错误由 schema 校验报出
 			}
-			owner := id + ".col." + name
+			owner := contractid.TableColumnID(id, name)
 			key := redundancyKey(refs)
 			wellFormed := len(refs) >= 2
 			seen := map[string]bool{}

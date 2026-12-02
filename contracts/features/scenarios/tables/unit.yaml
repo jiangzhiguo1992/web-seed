@@ -14,7 +14,7 @@ scenarios:
   - id: get_unit_by_code
     summary: "GetUnitByCode 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.unit.get_unit_by_code
+    query: data.queries.unit.queries.get_unit_by_code
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -35,7 +35,7 @@ scenarios:
   - id: list_units
     summary: "ListUnits 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.unit.list_units
+    query: data.queries.unit.queries.list_units
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -58,7 +58,7 @@ scenarios:
   - id: list_unit_children
     summary: "ListUnitChildren 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.unit.list_unit_children
+    query: data.queries.unit.queries.list_unit_children
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]

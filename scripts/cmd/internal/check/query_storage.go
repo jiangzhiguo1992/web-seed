@@ -4,7 +4,8 @@ package check
 import (
 	"fmt"
 	"sort"
-	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
 // checkQueryStorageRefs 校验：
@@ -66,16 +67,12 @@ func (c *Checker) checkQueryStorageRefs() {
 			}
 		}
 		for _, ref := range q.Archive {
-			source, ok := archiveRefSource(ref.Archive)
-			if !ok {
-				c.rulef("query-archive-ref", "%s: malformed archive ref %q", where, ref.Archive)
-				continue
-			}
-			entry, ok := c.archiveEntries[source]
+			entry, ok := c.archiveEntries[ref.Archive]
 			if !ok {
 				c.rulef("query-archive-ref", "%s: archive %s is not declared in storage.tables", where, ref.Archive)
 				continue
 			}
+			source := entry.source
 			if !ref.HasPromotable {
 				c.rulef("query-archive-ref", "%s: archive %s requires promotable", where, ref.Archive)
 			} else if ref.Promotable != entry.promotable {
@@ -92,7 +89,7 @@ func (c *Checker) checkQueryStorageRefs() {
 				c.rulef("query-archive-ref", "%s: archive %s age_by is only allowed when promotable is true", where, ref.Archive)
 			}
 			if ref.Promotable {
-				usedArchives[source] = true
+				usedArchives[ref.Archive] = true
 			}
 			if ref.Promotable && ref.AgeBy != entry.ageBy {
 				c.rulef("query-archive-ref", "%s: archive %s age_by %q must match storage age_by %q", where, ref.Archive, ref.AgeBy, entry.ageBy)
@@ -111,7 +108,7 @@ func (c *Checker) checkQueryStorageRefs() {
 	sort.Strings(sources)
 	for _, source := range sources {
 		if c.archiveEntries[source].promotable && !usedArchives[source] {
-			c.rulef("query-archive-used-by", "archive %s.archive is promotable but no query declares archive.promotable:true", source)
+			c.rulef("query-archive-used-by", "archive %s is promotable but no query declares archive.promotable:true", source)
 		}
 	}
 }
@@ -120,9 +117,9 @@ func (c *Checker) checkQueryStorageRefs() {
 func (c *Checker) cacheKeySources(q *queryInfo, table string) map[string]bool {
 	out := map[string]bool{}
 	for _, p := range q.Params {
-		t, col, ok := splitColumnRef(p.Column)
+		t, _, ok := splitColumnRef(p.Column)
 		if ok && t == table {
-			out[col] = true
+			out[p.Column] = true
 		}
 	}
 	for _, ref := range q.IndexRef {
@@ -131,7 +128,7 @@ func (c *Checker) cacheKeySources(q *queryInfo, table string) map[string]bool {
 			continue
 		}
 		for _, col := range ref.Columns {
-			out[col] = true
+			out[contractid.TableColumnID(table, col)] = true
 		}
 	}
 	return out
@@ -144,9 +141,9 @@ func (c *Checker) cacheKeysBound(q *queryInfo, entry storageCacheEntry) bool {
 	}
 	bound := map[string]bool{}
 	for _, p := range q.Params {
-		t, col, ok := splitColumnRef(p.Column)
+		t, _, ok := splitColumnRef(p.Column)
 		if ok && t == entry.table {
-			bound[col] = true
+			bound[p.Column] = true
 		}
 	}
 	for _, col := range entry.key {
@@ -165,17 +162,4 @@ func (c *Checker) sortedCacheRefs() []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-// archiveRefSource 解析 data.tables.<t>.archive 的源表 ID。
-func archiveRefSource(ref string) (string, bool) {
-	const prefix = "data.tables."
-	if !strings.HasPrefix(ref, prefix) || !strings.HasSuffix(ref, ".archive") {
-		return "", false
-	}
-	source := strings.TrimSuffix(ref, ".archive")
-	if source == prefix {
-		return "", false
-	}
-	return source, true
 }

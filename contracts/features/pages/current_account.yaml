@@ -5,19 +5,19 @@ summary: "当前账号页"
 schema_version: 3
 stability: draft
 do_not:
-  - "认证状态只能通过 cap.services.token.verify 获取，不要解析 JWT"
+  - "认证状态只能通过 cap.services.token.services.verify 获取，不要解析 JWT"
   - "access JWT 只存内存，不写 localStorage/sessionStorage"
   - "refresh JWT 只由 auth 层存储（browser localStorage / mobile Keychain），不进入页面组件状态或 URL"
 
 page: current_account
 presentation: route
-route: feature.routes.current_account
+route: feature.routes.routes.current_account
 layout: detail
 
 sources:
   current:
-    capability: cap.services.token.verify
-    operation: cap.protocols.http.auth.me
+    capability: cap.services.token.services.verify
+    operation: cap.protocols.http.auth.paths./me.get
 
 ui:
   widgets:
@@ -54,9 +54,9 @@ ui:
     - { id: account_error, widget: alert, variant: error, states: [ error ] }
     - { id: account_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
-    - name: number
+    - id: number
       render: code
-    - name: status
+    - id: status
       enum: cap.lifecycles.account.states.values
       render: badge
   view_states:
@@ -70,33 +70,33 @@ ui:
 
 actions:
   refresh:
-    kind: feature.flows.auth.refresh
+    kind: feature.flows.auth.kinds.refresh
     calls:
-      - capability: cap.services.token.refresh
-        operation: cap.protocols.http.auth.refresh
+      - capability: cap.services.token.services.refresh
+        operation: cap.protocols.http.auth.paths./refresh.post
         params:
           input: { from: auth.refresh_token, type: cap.services.token.schemas.RefreshInput, required: true }
     label: "刷新 JWT"
     on_error:
-      - { error: "platform.errors.AUTH_TOKEN_EXPIRED", ui: "toast" }
-      - { error: "platform.errors.AUTH_TOKEN_INVALID", ui: "toast" }
+      - { error: "platform.errors.token.errors.AUTH_TOKEN_EXPIRED", ui: "toast" }
+      - { error: "platform.errors.token.errors.AUTH_TOKEN_INVALID", ui: "toast" }
   logout:
-    kind: feature.flows.auth.logout
+    kind: feature.flows.auth.kinds.logout
     calls:
-      - capability: cap.services.token.logout
-        operation: cap.protocols.http.auth.logout
+      - capability: cap.services.token.services.logout
+        operation: cap.protocols.http.auth.paths./logout.post
         params:
           input: { from: auth.refresh_token, type: cap.services.token.schemas.RefreshInput, required: true }
     label: "退出登录"
     confirm: true
     effects:
-      - { effect: navigate, route: feature.routes.login }
+      - { effect: navigate, route: feature.routes.routes.login }
     on_error:
-      - { error: "platform.errors.AUTH_TOKEN_INVALID", ui: "toast" }
+      - { error: "platform.errors.token.errors.AUTH_TOKEN_INVALID", ui: "toast" }
   back_to_login:
     label: "返回登录"
     effects:
-      - { effect: navigate, route: feature.routes.login }
+      - { effect: navigate, route: feature.routes.routes.login }
 
 regions:
   body:

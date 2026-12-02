@@ -2,6 +2,7 @@
 package check
 
 import (
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -151,7 +152,7 @@ func (c *Checker) scenarioIDs() map[string]bool {
 			for _, raw := range asList(doc["scenarios"]) {
 				item, _ := asMap(raw)
 				if name, _ := item["id"].(string); fileID != "" && name != "" {
-					out[fileID+"."+name] = true
+					out[contractid.ScenarioID(fileID, name)] = true
 				}
 			}
 		}

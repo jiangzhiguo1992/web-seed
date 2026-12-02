@@ -27,7 +27,7 @@ func TestSyncItemFieldBlockFlow(t *testing.T) {
 	}
 
 	write("constraints:\n  - { name: ck_x, expr: \"x > 0\", used_by: [] }\n")
-	changed, err := syncItemFieldBlock(path, "constraints", "name", "ck_x", "used_by", []string{"data.queries.q.get"})
+	changed, err := syncItemFieldBlock(path, "constraints", "name", "ck_x", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,14 +35,14 @@ func TestSyncItemFieldBlockFlow(t *testing.T) {
 		t.Fatal("expected flow item update")
 	}
 	got := read()
-	if !strings.Contains(got, "used_by: [ data.queries.q.get ]") {
+	if !strings.Contains(got, "used_by: [ data.queries.q.queries.get ]") {
 		t.Fatalf("flow used_by not replaced:\n%s", got)
 	}
 	if !strings.Contains(got, "expr: \"x > 0\"") {
 		t.Fatalf("other fields lost:\n%s", got)
 	}
 
-	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_x", "used_by", []string{"data.queries.q.get"})
+	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_x", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestSyncItemFieldBlockFlow(t *testing.T) {
 	}
 
 	write("constraints:\n  - { name: ck_y, expr: \"y > 0\", source: { join: { from: a, to: b } } }\n")
-	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_y", "used_by", []string{"data.queries.q.get"})
+	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_y", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestSyncItemFieldBlockFlow(t *testing.T) {
 	if !strings.Contains(got, "source: { join: { from: a, to: b } }") {
 		t.Fatalf("nested flow map lost:\n%s", got)
 	}
-	if !strings.Contains(got, ", used_by: [ data.queries.q.get ]") {
+	if !strings.Contains(got, ", used_by: [ data.queries.q.queries.get ]") {
 		t.Fatalf("flow used_by not inserted:\n%s", got)
 	}
 
@@ -98,7 +98,7 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 	}
 
 	write("constraints:\n  - { name: ck_m,\n      expr: \"m > 0\",\n      used_by: [] }\n")
-	changed, err := syncItemFieldBlock(path, "constraints", "name", "ck_m", "used_by", []string{"data.queries.q.get"})
+	changed, err := syncItemFieldBlock(path, "constraints", "name", "ck_m", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 		t.Fatal("expected multiline flow item update")
 	}
 	got := read()
-	if !strings.Contains(got, "used_by: [ data.queries.q.get ]") {
+	if !strings.Contains(got, "used_by: [ data.queries.q.queries.get ]") {
 		t.Fatalf("multiline used_by not replaced:\n%s", got)
 	}
 	if !strings.Contains(got, "\n      expr: \"m > 0\"") {
@@ -114,7 +114,7 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 	}
 
 	write("constraints:\n  - { name: ck_n,\n      expr: \"n > 0\" }\n")
-	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_n", "used_by", []string{"data.queries.q.get"})
+	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_n", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 		t.Fatal("expected multiline flow item insertion")
 	}
 	got = read()
-	if !strings.Contains(got, ", used_by: [ data.queries.q.get ]") {
+	if !strings.Contains(got, ", used_by: [ data.queries.q.queries.get ]") {
 		t.Fatalf("multiline used_by not inserted:\n%s", got)
 	}
 	if !strings.Contains(got, "\n      expr: \"n > 0\"") {
@@ -130,7 +130,7 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 	}
 
 	write("constraints:\n  - { name: ck_s, expr: \"a,b:c\", used_by: [] }\n")
-	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_s", "used_by", []string{"data.queries.q.get"})
+	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_s", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 	}
 
 	write("constraints:\n  - { name: ck_c, used_by: [] } # keep\n")
-	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_c", "used_by", []string{"data.queries.q.get"})
+	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_c", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 	}
 
 	write("constraints:\n  - { \"name\": \"ck_q\", \"used_by\": [] }\n")
-	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_q", "used_by", []string{"data.queries.q.get"})
+	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_q", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,12 +164,12 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 		t.Fatal("expected quoted key update")
 	}
 	got = read()
-	if !strings.Contains(got, "\"used_by\": [ data.queries.q.get ]") {
+	if !strings.Contains(got, "\"used_by\": [ data.queries.q.queries.get ]") {
 		t.Fatalf("quoted key not preserved:\n%s", got)
 	}
 
 	write("constraints:\n  -  { name: ck_sp, used_by: [] }\n")
-	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_sp", "used_by", []string{"data.queries.q.get"})
+	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_sp", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 		t.Fatal("expected extra-space flow item update")
 	}
 	got = read()
-	if !strings.Contains(got, "used_by: [ data.queries.q.get ]") {
+	if !strings.Contains(got, "used_by: [ data.queries.q.queries.get ]") {
 		t.Fatalf("extra-space flow item not updated:\n%s", got)
 	}
 }
@@ -188,7 +188,7 @@ func TestSyncItemFieldBlockFlowSkipsOtherMultilineItem(t *testing.T) {
 	if err := os.WriteFile(path, []byte("constraints:\n  - { name: other,\n      used_by: [] }\n  - { name: ck_t, used_by: [] }\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncItemFieldBlock(path, "constraints", "name", "ck_t", "used_by", []string{"data.queries.q.get"})
+	changed, err := syncItemFieldBlock(path, "constraints", "name", "ck_t", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ func TestSyncItemFieldBlockFlowSkipsOtherMultilineItem(t *testing.T) {
 	if !strings.Contains(got, "- { name: other,\n      used_by: [] }") {
 		t.Fatalf("other multiline item changed:\n%s", got)
 	}
-	if !strings.Contains(got, "- { name: ck_t, used_by: [ data.queries.q.get ] }") {
+	if !strings.Contains(got, "- { name: ck_t, used_by: [ data.queries.q.queries.get ] }") {
 		t.Fatalf("target item not updated:\n%s", got)
 	}
 }

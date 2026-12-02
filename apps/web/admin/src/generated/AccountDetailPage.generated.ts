@@ -44,7 +44,7 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.account_detail",
   "presentation": "route",
-  "route": "feature.routes.account_detail",
+  "route": "feature.routes.routes.account_detail",
   "layout": "detail",
   "actions": [
     {
@@ -53,26 +53,26 @@ export const pageMeta = {
       "confirm": false,
       "danger": false,
       "pending": "",
-      "permission": "platform.security.permissions.account_write",
+      "permission": "platform.security.permissions.permissions.account_write",
       "effects": [],
       "onError": [
         {
-          "error": "platform.errors.ACCOUNT_NOT_FOUND",
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.ACCOUNT_ALREADY_DELETED",
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.ACCOUNT_ILLEGAL_TRANSITION",
+          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
           "ui": "toast"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.account.activate",
-          "operation": "cap.protocols.http.account.activate",
+          "capability": "cap.services.account.services.activate",
+          "operation": "cap.protocols.http.account.paths./admin/{id}/activate.post",
           "params": {
             "id": {
               "from": "route.params.id",
@@ -89,31 +89,31 @@ export const pageMeta = {
       "confirm": true,
       "danger": true,
       "pending": "",
-      "permission": "platform.security.permissions.account_delete",
+      "permission": "platform.security.permissions.permissions.account_delete",
       "effects": [
         {
           "effect": "navigate",
-          "route": "feature.routes.account_list"
+          "route": "feature.routes.routes.account_list"
         }
       ],
       "onError": [
         {
-          "error": "platform.errors.ACCOUNT_NOT_FOUND",
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.ACCOUNT_ALREADY_DELETED",
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.ACCOUNT_ILLEGAL_TRANSITION",
+          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
           "ui": "toast"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.account.delete",
-          "operation": "cap.protocols.http.account.delete",
+          "capability": "cap.services.account.services.delete",
+          "operation": "cap.protocols.http.account.paths./admin/{id}.delete",
           "params": {
             "id": {
               "from": "route.params.id",
@@ -130,26 +130,26 @@ export const pageMeta = {
       "confirm": false,
       "danger": false,
       "pending": "disable",
-      "permission": "platform.security.permissions.account_write",
+      "permission": "platform.security.permissions.permissions.account_write",
       "effects": [],
       "onError": [
         {
-          "error": "platform.errors.ACCOUNT_NOT_FOUND",
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.ACCOUNT_ALREADY_DELETED",
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.ACCOUNT_NICKNAME_INVALID",
+          "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
           "ui": "field"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.account.update",
-          "operation": "cap.protocols.http.account.update",
+          "capability": "cap.services.account.services.update",
+          "operation": "cap.protocols.http.account.paths./admin/{id}.patch",
           "params": {
             "id": {
               "from": "route.params.id",
@@ -190,26 +190,26 @@ export const pageMeta = {
       "confirm": true,
       "danger": false,
       "pending": "",
-      "permission": "platform.security.permissions.account_write",
+      "permission": "platform.security.permissions.permissions.account_write",
       "effects": [],
       "onError": [
         {
-          "error": "platform.errors.ACCOUNT_NOT_FOUND",
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.ACCOUNT_ALREADY_DELETED",
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.ACCOUNT_ILLEGAL_TRANSITION",
+          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
           "ui": "toast"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.account.suspend",
-          "operation": "cap.protocols.http.account.suspend",
+          "capability": "cap.services.account.services.suspend",
+          "operation": "cap.protocols.http.account.paths./admin/{id}/suspend.post",
           "params": {
             "id": {
               "from": "route.params.id",

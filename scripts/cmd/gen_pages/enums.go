@@ -25,6 +25,7 @@ func loadPageEnums(root string) (map[string][]pageEnumOption, error) {
 			return nil, err
 		}
 		var doc struct {
+			ID    string `yaml:"id"`
 			Enums []struct {
 				ID     string `yaml:"id"`
 				Values []any  `yaml:"values"`
@@ -37,7 +38,7 @@ func loadPageEnums(root string) (map[string][]pageEnumOption, error) {
 			if enum.ID == "" {
 				continue
 			}
-			out["data.enums."+enum.ID] = enumOptions(enum.Values)
+			out[doc.ID+".enums."+enum.ID] = enumOptions(enum.Values)
 		}
 	}
 	for _, file := range glob(root, "contracts/capabilities/lifecycles/*.yaml") {
@@ -59,7 +60,7 @@ func loadPageEnums(root string) (map[string][]pageEnumOption, error) {
 		}
 		options := enumOptions(doc.States.Values)
 		domain := strings.TrimPrefix(doc.ID, "cap.lifecycles.")
-		if labels, ok := out["data.enums."+domain+"_status"]; ok {
+		if labels, ok := out["data.enums."+domain+".enums."+domain+"_status"]; ok {
 			byValue := map[string]string{}
 			for _, label := range labels {
 				byValue[label.Value] = label.Label

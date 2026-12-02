@@ -65,14 +65,14 @@ func TestTypeVocabularyExternalRefs(t *testing.T) {
 	c := &Checker{
 		enumIDs:        map[string]bool{"data.enums.x": true},
 		entities:       map[string]*entityInfo{"data.entities.x": {}},
-		methodTypeDefs: map[string]map[string]any{"cap.services.x.schemas.T": {}},
+		methodTypeDefs: map[string]map[string]any{"cap.services.x.services.schemas.T": {}},
 		tableColumns:   map[string]map[string]columnMeta{"data.tables.x": {"id": {}}},
 	}
 	for _, ref := range []string{
 		"data.enums.x",
 		"data.entities.x",
-		"cap.services.x.schemas.T",
-		"data.tables.x.col.id",
+		"cap.services.x.services.schemas.T",
+		"data.tables.x.columns.id",
 	} {
 		c.errs = nil
 		c.checkTypeRef(ref, "p")
@@ -83,8 +83,8 @@ func TestTypeVocabularyExternalRefs(t *testing.T) {
 	for _, ref := range []string{
 		"data.enums.y",
 		"data.entities.y",
-		"cap.services.x.schemas.Missing",
-		"data.tables.x.col.missing",
+		"cap.services.x.services.schemas.Missing",
+		"data.tables.x.columns.missing",
 		"data.tables.x.col",
 	} {
 		c.errs = nil
@@ -112,12 +112,12 @@ func TestTypeVocabularySuppressesDomainError(t *testing.T) {
 		t.Fatalf("vocabulary error without domain fallback missing: %v", c.errs)
 	}
 
-	domainType := "[service-ref] contracts/x.yaml:issue: unknown type cap.services.x.schemas.Missing"
+	domainType := "[service-ref] contracts/x.yaml:issue: unknown type cap.services.x.services.schemas.Missing"
 	c = &Checker{
 		errs:           []string{domainType},
 		methodTypeDefs: map[string]map[string]any{},
 	}
-	c.checkTypeRef("cap.services.x.schemas.Missing", "contracts/x.yaml.services[0].returns[0].type")
+	c.checkTypeRef("cap.services.x.services.schemas.Missing", "contracts/x.yaml.services[0].returns[0].type")
 	if len(c.errs) != 1 || c.errs[0] != domainType {
 		t.Fatalf("same missing type should suppress vocabulary duplicate: %v", c.errs)
 	}

@@ -57,16 +57,16 @@ schema_version: 1
 stability: stable
 do_not: []
 errors:
-  - { code: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: x, message: "x" }
-  - { code: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: x, message: "x" }
-  - { code: WRONG_INTERNAL, biz_code: 1002, status: 400, retryable: true, i18n: x, message: "x" }
+  - { id: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: x, message: "x" }
+  - { id: COMMON_INTERNAL, biz_code: 1001, status: 500, retryable: true, i18n: x, message: "x" }
+  - { id: WRONG_INTERNAL, biz_code: 1002, status: 400, retryable: true, i18n: x, message: "x" }
 `)
 	writeCapFile(t, root, "contracts/platform/errors/data_access.yaml", `id: platform.errors.data_access
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-common_errors: [platform.errors.MISSING]
+common_errors: [platform.errors.common.errors.MISSING]
 `)
 	c := &Checker{root: root}
 	c.checkErrorFiles()
@@ -76,7 +76,7 @@ common_errors: [platform.errors.MISSING]
 		"[error-naming]",
 		"common error code must start with COMMON_",
 		"status 400 is not in mapping_rules",
-		"unknown common error platform.errors.MISSING",
+		"unknown common error platform.errors.common.errors.MISSING",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
@@ -87,14 +87,14 @@ common_errors: [platform.errors.MISSING]
 func TestErrorI18nDerivation(t *testing.T) {
 	c := &Checker{}
 	c.checkErrorI18n("token.yaml", 0, map[string]any{
-		"code": "AUTH_TOKEN_INVALID", "i18n": "errors.auth.wrong",
+		"id": "AUTH_TOKEN_INVALID", "i18n": "errors.auth.wrong",
 	})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[error-i18n-derivation]") || !strings.Contains(got, "errors.auth.token_invalid") {
 		t.Fatalf("i18n mismatch not reported: %v", c.errs)
 	}
 	c.errs = nil
 	c.checkErrorI18n("token.yaml", 0, map[string]any{
-		"code": "AUTH_TOKEN_INVALID", "i18n": "errors.auth.token_invalid",
+		"id": "AUTH_TOKEN_INVALID", "i18n": "errors.auth.token_invalid",
 	})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid i18n reported: %v", c.errs)

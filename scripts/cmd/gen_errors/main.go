@@ -19,7 +19,8 @@ import (
 )
 
 type errorEntry struct {
-	Code      string `yaml:"code"`
+	Code      string `yaml:"id"`
+	ErrorID   string `yaml:"-"`
 	BizCode   int    `yaml:"biz_code"`
 	Status    int    `yaml:"status"`
 	Retryable bool   `yaml:"retryable"`
@@ -77,7 +78,10 @@ func main() {
 		if !ok || len(doc.Errors) == 0 {
 			fail(fmt.Errorf("_base.yaml order references missing/empty error file %s", stem))
 		}
-		entries = append(entries, doc.Errors...)
+		for _, e := range doc.Errors {
+			e.ErrorID = doc.ID + ".errors." + e.Code
+			entries = append(entries, e)
+		}
 		used[stem] = true
 	}
 	for stem, doc := range docs {
@@ -161,7 +165,11 @@ func renderGo(entries []errorEntry) string {
 	b.WriteString("// ErrorCatalog 以 platform.errors.<CODE> 为键索引错误目录。\n")
 	b.WriteString("var ErrorCatalog = map[string]ErrorCode{\n")
 	for _, e := range entries {
-		fmt.Fprintf(&b, "\t\"platform.errors.%s\": {BizCode: %s, Status: %d, Retryable: %t},\n", e.Code, goName(e.Code), e.Status, e.Retryable)
+		id := e.ErrorID
+		if id == "" {
+			id = "platform.errors.common.errors." + e.Code
+		}
+		fmt.Fprintf(&b, "\t\"%s\": {BizCode: %s, Status: %d, Retryable: %t},\n", id, goName(e.Code), e.Status, e.Retryable)
 	}
 	b.WriteString("}\n")
 	return b.String()

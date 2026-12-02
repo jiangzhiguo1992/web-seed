@@ -13,13 +13,13 @@ scenarios:
 
 
   - id: list_success_200
-    summary: "cap.protocols.http.attachment.list 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -29,8 +29,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.attachment.list
-        tables: [ scenario.tables.attachment.list_attachments ]
+        operation: cap.protocols.http.attachment.paths./admin.get
+        tables: [ scenario.tables.attachment.scenarios.list_attachments ]
         when:
           query:
             owner_table_name: account
@@ -48,13 +48,13 @@ scenarios:
             unchanged: strict
 
   - id: create_upload_success_201
-    summary: "cap.protocols.http.attachment.create_upload 201 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin.post 201 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -63,8 +63,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.attachment.create_upload
-        tables: [ scenario.tables.attachment.create_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin.post
+        tables: [ scenario.tables.attachment.scenarios.create_attachment ]
         when:
           body:
             owner_table_name: "account"
@@ -89,13 +89,13 @@ scenarios:
             unchanged: strict
 
   - id: create_upload_attachment_object_key_taken
-    summary: "cap.protocols.http.attachment.create_upload 反向 platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN（结构性；runner 待实现；需对象 key 碰撞注入，静态 fixture 不可达）"
+    summary: "cap.protocols.http.attachment.paths./admin.post 反向 platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN（结构性；runner 待实现；需对象 key 碰撞注入，静态 fixture 不可达）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -105,9 +105,9 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.attachment.create_upload
+        operation: cap.protocols.http.attachment.paths./admin.post
         faults: [ attachment.object_key_collision ]
-        tables: [ scenario.tables.attachment.create_attachment ]
+        tables: [ scenario.tables.attachment.scenarios.create_attachment ]
         when:
           body:
             owner_table_name: "account"
@@ -121,7 +121,7 @@ scenarios:
             visibility: "private"
             replaces_id: null
         then:
-          error: "platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN"
+          error: "platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN"
           response:
             status: 409
             body:
@@ -135,13 +135,13 @@ scenarios:
             unchanged: strict
 
   - id: create_upload_attachment_invalid
-    summary: "cap.protocols.http.attachment.create_upload 反向 platform.errors.ATTACHMENT_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin.post 反向 platform.errors.attachment.errors.ATTACHMENT_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -151,8 +151,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.attachment.create_upload
-        tables: [ scenario.tables.attachment.create_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin.post
+        tables: [ scenario.tables.attachment.scenarios.create_attachment ]
         when:
           body:
             owner_table_name: "account"
@@ -166,7 +166,7 @@ scenarios:
             visibility: "private"
             replaces_id: null
         then:
-          error: "platform.errors.ATTACHMENT_INVALID"
+          error: "platform.errors.attachment.errors.ATTACHMENT_INVALID"
           response:
             status: 422
             body:
@@ -180,13 +180,13 @@ scenarios:
             unchanged: strict
 
   - id: create_upload_attachment_owner_invalid
-    summary: "cap.protocols.http.attachment.create_upload 反向 platform.errors.ATTACHMENT_OWNER_INVALID（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin.post 反向 platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -196,8 +196,8 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.attachment.create_upload
-        tables: [ scenario.tables.attachment.create_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin.post
+        tables: [ scenario.tables.attachment.scenarios.create_attachment ]
         when:
           body:
             owner_table_name: "unknown"
@@ -211,7 +211,7 @@ scenarios:
             visibility: "private"
             replaces_id: null
         then:
-          error: "platform.errors.ATTACHMENT_OWNER_INVALID"
+          error: "platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID"
           response:
             status: 422
             body:
@@ -225,13 +225,13 @@ scenarios:
             unchanged: strict
 
   - id: get_success_200
-    summary: "cap.protocols.http.attachment.get 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -241,8 +241,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.attachment.get
-        tables: [ scenario.tables.attachment.get_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}.get
+        tables: [ scenario.tables.attachment.scenarios.get_attachment ]
         when:
           path:
             id: 1001
@@ -256,13 +256,13 @@ scenarios:
             unchanged: strict
 
   - id: get_attachment_not_found
-    summary: "cap.protocols.http.attachment.get 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}.get 反向 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -271,13 +271,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.attachment.get
-        tables: [ scenario.tables.attachment.get_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}.get
+        tables: [ scenario.tables.attachment.scenarios.get_attachment ]
         when:
           path:
             id: 1001
         then:
-          error: "platform.errors.ATTACHMENT_NOT_FOUND"
+          error: "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
           response:
             status: 404
             body:
@@ -291,13 +291,13 @@ scenarios:
             unchanged: strict
 
   - id: delete_success_204
-    summary: "cap.protocols.http.attachment.delete 204 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}.delete 204 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_delete
+        - platform.security.permissions.permissions.account_delete
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -307,8 +307,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.attachment.delete
-        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.soft_delete_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}.delete
+        tables: [ scenario.tables.attachment.scenarios.get_attachment, scenario.tables.attachment.scenarios.soft_delete_attachment ]
         when:
           path:
             id: 1001
@@ -325,13 +325,13 @@ scenarios:
             unchanged: strict
 
   - id: delete_attachment_not_found
-    summary: "cap.protocols.http.attachment.delete 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}.delete 反向 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_delete
+        - platform.security.permissions.permissions.account_delete
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -340,13 +340,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.attachment.delete
-        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.soft_delete_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}.delete
+        tables: [ scenario.tables.attachment.scenarios.get_attachment, scenario.tables.attachment.scenarios.soft_delete_attachment ]
         when:
           path:
             id: 1001
         then:
-          error: "platform.errors.ATTACHMENT_NOT_FOUND"
+          error: "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
           response:
             status: 404
             body:
@@ -360,13 +360,13 @@ scenarios:
             unchanged: strict
 
   - id: delete_attachment_illegal_transition
-    summary: "cap.protocols.http.attachment.delete 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}.delete 反向 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_delete
+        - platform.security.permissions.permissions.account_delete
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -376,13 +376,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.attachment.delete
-        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.soft_delete_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}.delete
+        tables: [ scenario.tables.attachment.scenarios.get_attachment, scenario.tables.attachment.scenarios.soft_delete_attachment ]
         when:
           path:
             id: 1001
         then:
-          error: "platform.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+          error: "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
           response:
             status: 409
             body:
@@ -396,13 +396,13 @@ scenarios:
             unchanged: strict
 
   - id: complete_success_200
-    summary: "cap.protocols.http.attachment.complete 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}/complete.post 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -412,8 +412,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.attachment.complete
-        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status, scenario.tables.attachment.soft_delete_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}/complete.post
+        tables: [ scenario.tables.attachment.scenarios.get_attachment, scenario.tables.attachment.scenarios.set_attachment_status, scenario.tables.attachment.scenarios.soft_delete_attachment ]
         when:
           path:
             id: 1001
@@ -430,13 +430,13 @@ scenarios:
             unchanged: strict
 
   - id: complete_attachment_not_found
-    summary: "cap.protocols.http.attachment.complete 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}/complete.post 反向 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -445,13 +445,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.attachment.complete
-        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status, scenario.tables.attachment.soft_delete_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}/complete.post
+        tables: [ scenario.tables.attachment.scenarios.get_attachment, scenario.tables.attachment.scenarios.set_attachment_status, scenario.tables.attachment.scenarios.soft_delete_attachment ]
         when:
           path:
             id: 1001
         then:
-          error: "platform.errors.ATTACHMENT_NOT_FOUND"
+          error: "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
           response:
             status: 404
             body:
@@ -465,13 +465,13 @@ scenarios:
             unchanged: strict
 
   - id: complete_attachment_illegal_transition
-    summary: "cap.protocols.http.attachment.complete 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}/complete.post 反向 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -481,13 +481,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.attachment.complete
-        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status, scenario.tables.attachment.soft_delete_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}/complete.post
+        tables: [ scenario.tables.attachment.scenarios.get_attachment, scenario.tables.attachment.scenarios.set_attachment_status, scenario.tables.attachment.scenarios.soft_delete_attachment ]
         when:
           path:
             id: 1001
         then:
-          error: "platform.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+          error: "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
           response:
             status: 409
             body:
@@ -501,13 +501,13 @@ scenarios:
             unchanged: strict
 
   - id: complete_attachment_invalid
-    summary: "cap.protocols.http.attachment.complete 反向 platform.errors.ATTACHMENT_INVALID（结构性；runner 待实现；需对象存储元数据不一致，静态 fixture 不可达）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}/complete.post 反向 platform.errors.attachment.errors.ATTACHMENT_INVALID（结构性；runner 待实现；需对象存储元数据不一致，静态 fixture 不可达）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -517,14 +517,14 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.attachment.complete
+        operation: cap.protocols.http.attachment.paths./admin/{id}/complete.post
         faults: [ attachment.object_metadata_mismatch ]
-        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status, scenario.tables.attachment.soft_delete_attachment ]
+        tables: [ scenario.tables.attachment.scenarios.get_attachment, scenario.tables.attachment.scenarios.set_attachment_status, scenario.tables.attachment.scenarios.soft_delete_attachment ]
         when:
           path:
             id: 1001
         then:
-          error: "platform.errors.ATTACHMENT_INVALID"
+          error: "platform.errors.attachment.errors.ATTACHMENT_INVALID"
           response:
             status: 422
             body:
@@ -538,13 +538,13 @@ scenarios:
             unchanged: strict
 
   - id: download_success_200
-    summary: "cap.protocols.http.attachment.download 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}/download.get 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -554,8 +554,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.attachment.download
-        tables: [ scenario.tables.attachment.get_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}/download.get
+        tables: [ scenario.tables.attachment.scenarios.get_attachment ]
         when:
           path:
             id: 1001
@@ -569,13 +569,13 @@ scenarios:
             unchanged: strict
 
   - id: download_attachment_not_found
-    summary: "cap.protocols.http.attachment.download 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}/download.get 反向 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -584,13 +584,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.attachment.download
-        tables: [ scenario.tables.attachment.get_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}/download.get
+        tables: [ scenario.tables.attachment.scenarios.get_attachment ]
         when:
           path:
             id: 1001
         then:
-          error: "platform.errors.ATTACHMENT_NOT_FOUND"
+          error: "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
           response:
             status: 404
             body:
@@ -604,13 +604,13 @@ scenarios:
             unchanged: strict
 
   - id: download_attachment_illegal_transition
-    summary: "cap.protocols.http.attachment.download 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}/download.get 反向 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_read
+        - platform.security.permissions.permissions.account_read
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -620,13 +620,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.attachment.download
-        tables: [ scenario.tables.attachment.get_attachment ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}/download.get
+        tables: [ scenario.tables.attachment.scenarios.get_attachment ]
         when:
           path:
             id: 1001
         then:
-          error: "platform.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+          error: "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
           response:
             status: 409
             body:
@@ -640,13 +640,13 @@ scenarios:
             unchanged: strict
 
   - id: fail_success_200
-    summary: "cap.protocols.http.attachment.fail 200 正向用例（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}/fail.post 200 正向用例（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -656,8 +656,8 @@ scenarios:
     steps:
       - id: step
         dimension: positive
-        operation: cap.protocols.http.attachment.fail
-        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}/fail.post
+        tables: [ scenario.tables.attachment.scenarios.get_attachment, scenario.tables.attachment.scenarios.set_attachment_status ]
         when:
           path:
             id: 1001
@@ -674,13 +674,13 @@ scenarios:
             unchanged: strict
 
   - id: fail_attachment_not_found
-    summary: "cap.protocols.http.attachment.fail 反向 platform.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}/fail.post 反向 platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -689,13 +689,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.attachment.fail
-        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}/fail.post
+        tables: [ scenario.tables.attachment.scenarios.get_attachment, scenario.tables.attachment.scenarios.set_attachment_status ]
         when:
           path:
             id: 1001
         then:
-          error: "platform.errors.ATTACHMENT_NOT_FOUND"
+          error: "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND"
           response:
             status: 404
             body:
@@ -709,13 +709,13 @@ scenarios:
             unchanged: strict
 
   - id: fail_attachment_illegal_transition
-    summary: "cap.protocols.http.attachment.fail 反向 platform.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
+    summary: "cap.protocols.http.attachment.paths./admin/{id}/fail.post 反向 platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION（结构性；runner 待实现）"
     pending: true
     actor:
       anonymous: false
       account_id: 1001
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -725,13 +725,13 @@ scenarios:
     steps:
       - id: step
         dimension: negative
-        operation: cap.protocols.http.attachment.fail
-        tables: [ scenario.tables.attachment.get_attachment, scenario.tables.attachment.set_attachment_status ]
+        operation: cap.protocols.http.attachment.paths./admin/{id}/fail.post
+        tables: [ scenario.tables.attachment.scenarios.get_attachment, scenario.tables.attachment.scenarios.set_attachment_status ]
         when:
           path:
             id: 1001
         then:
-          error: "platform.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+          error: "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
           response:
             status: 409
             body:

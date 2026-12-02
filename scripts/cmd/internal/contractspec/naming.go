@@ -24,10 +24,10 @@ func SnakeCase(s string) string {
 	return b.String()
 }
 
-// QueryID 由查询文件 ID 与 item name 派生 query 项 ID；name 为空时返回空。
-func QueryID(fileID, name string) string {
-	if fileID == "" || name == "" {
+// QueryID 由查询文件 ID 与 item id 派生 query 项 ID；id 为空时返回空。
+func QueryID(fileID, id string) string {
+	if fileID == "" || id == "" {
 		return ""
 	}
-	return fileID + "." + SnakeCase(name)
+	return fileID + ".queries." + id
 }

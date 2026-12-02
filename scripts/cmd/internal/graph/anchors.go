@@ -104,11 +104,11 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			if name == "" {
 				continue
 			}
-			serviceID := fileID + "." + name
+			serviceID := contractid.ServiceID(fileID, name)
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
 				stepID, _ := step["id"].(string)
-				fullStepID := serviceID + "." + stepID
+				fullStepID := contractid.PathID(serviceID, "steps", stepID)
 				if stepID != "" {
 					if parsed := parseStateGate(step["state_gate"]); len(parsed) > 0 {
 						stepStates[fullStepID] = parsed
@@ -400,7 +400,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 	for _, file := range sortedStringKeys(a.EventFiles) {
 		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, id := range a.EventFiles[file] {
-			full := contractid.EventItemID(fileID, id)
+			full := contractid.EventTopicID(fileID, id)
 			ok, err := syncItemNestedField(filepath.Join(root, file), "topics", "id", id, "publish", "emitted_by", a.Events[full])
 			if err != nil {
 				return changed, err
@@ -413,7 +413,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 	for _, file := range sortedStringKeys(a.DispatchFiles) {
 		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, id := range a.DispatchFiles[file] {
-			full := contractid.EventItemID(fileID, id)
+			full := contractid.EventDispatchID(fileID, id)
 			ok, err := syncItemField(filepath.Join(root, file), "dispatches", "id", id, "emitted_by", a.Events[full])
 			if err != nil {
 				return changed, err
@@ -437,7 +437,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 				if name == "" {
 					continue
 				}
-				ok, err := syncItemFieldBlock(filepath.Join(root, relFile), "services", "id", name, "used_by", a.ServiceUsedBy[fileID+"."+name])
+				ok, err := syncItemFieldBlock(filepath.Join(root, relFile), "services", "id", name, "used_by", a.ServiceUsedBy[contractid.ServiceID(fileID, name)])
 				if err != nil {
 					return changed, err
 				}
@@ -528,7 +528,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			if publish != nil {
 				got = stringList(publish["emitted_by"])
 			}
-			full := contractid.EventItemID(fileID, id)
+			full := contractid.EventTopicID(fileID, id)
 			if !sameSet(got, a.Events[full]) {
 				drift = append(drift, fmt.Sprintf("%s: %s.publish.emitted_by must be %v, got %v", file, id, a.Events[full], got))
 			}
@@ -547,7 +547,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 				continue
 			}
 			got := stringList(item["emitted_by"])
-			full := contractid.EventItemID(fileID, id)
+			full := contractid.EventDispatchID(fileID, id)
 			if !sameSet(got, a.Events[full]) {
 				drift = append(drift, fmt.Sprintf("%s: %s.emitted_by must be %v, got %v", file, id, a.Events[full], got))
 			}
@@ -563,12 +563,12 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			relFile := rel(root, f)
 			for _, raw := range asList(doc["services"]) {
 				item, _ := asMap(raw)
-				name, _ := item["name"].(string)
+				name, _ := item["id"].(string)
 				if name == "" {
 					continue
 				}
 				got := stringList(item["used_by"])
-				want := a.ServiceUsedBy[fileID+"."+name]
+				want := a.ServiceUsedBy[contractid.ServiceID(fileID, name)]
 				if !sameSet(got, want) {
 					drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", relFile, fileID+"."+name, want, got))
 				}

@@ -495,15 +495,16 @@ func loadErrorInfo(root string) (map[string]errorInfo, error) {
 		if err != nil {
 			return nil, err
 		}
+		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["errors"]) {
 			item := asMap(raw)
-			code, _ := item["code"].(string)
+			code, _ := item["id"].(string)
 			biz, ok := toInt(item["biz_code"])
 			if code == "" || !ok {
 				continue
 			}
 			message, _ := item["message"].(string)
-			out["platform.errors."+code] = errorInfo{BizCode: biz, Message: message}
+			out[fileID+".errors."+code] = errorInfo{BizCode: biz, Message: message}
 		}
 	}
 	return out, nil
@@ -522,8 +523,14 @@ func expandErrorCodes(resp map[string]any, raw any, infos map[string]errorInfo) 
 		if !ok {
 			return fmt.Errorf("x-error-codes references unknown %s", id)
 		}
+		code := id
+		if i := strings.LastIndex(code, ".errors."); i >= 0 {
+			code = code[i+len(".errors."):]
+		} else {
+			code = strings.TrimPrefix(code, "platform.errors.")
+		}
 		out = append(out, map[string]any{
-			"code":     strings.TrimPrefix(id, "platform.errors."),
+			"code":     code,
 			"biz_code": info.BizCode,
 			"msg":      info.Message,
 		})
@@ -1130,7 +1137,7 @@ func loadTableColumns(root string) (map[string]columnMeta, error) {
 				}
 			}
 			if name != "" && typ != "" {
-				out[id+".col."+name] = columnMeta{typ: typ, nullable: nullable, sensitivity: sensitivity, params: params}
+				out[id+".columns."+name] = columnMeta{typ: typ, nullable: nullable, sensitivity: sensitivity, params: params}
 			}
 		}
 	}
@@ -1162,7 +1169,7 @@ func resolveColumnMetaRefs(columns map[string]columnMeta) error {
 			return columnMeta{}, fmt.Errorf("cyclic column ref at %s", ref)
 		}
 		visiting[ref] = true
-		target, err := resolve(table + ".col." + col)
+		target, err := resolve(table + ".columns." + col)
 		if err != nil {
 			return columnMeta{}, err
 		}
@@ -1456,7 +1463,7 @@ func entitySchema(fields []any, enums map[string][]any, columns map[string]colum
 			continue
 		}
 		name, _ := f["name"].(string)
-		jsonName, _ := f["json_name"].(string)
+		jsonName, _ := f["id"].(string)
 		if jsonName == "" {
 			jsonName = contractspec.SnakeCase(name)
 		}

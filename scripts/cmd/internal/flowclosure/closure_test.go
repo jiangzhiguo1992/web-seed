@@ -26,36 +26,36 @@ kinds:
   - id: create
     summary: "create"
     input:
-      - { name: name, type: _types.basics.string, required: true, description: "name" }
+      - { id: name, type: _types.basics.string, required: true, description: "name" }
     output:
-      - { name: result, description: "result" }
+      - { id: result, description: "result" }
     steps:
       - id: create
         summary: "create"
         layer: backend
-        protocols: [ cap.protocols.http.x.create ]
-        rules: [ feature.flows.x.r1 ]
+        protocols: [ cap.protocols.http.x.paths./x.post ]
+        rules: [ feature.flows.x.rules.r1 ]
 rules:
-  - id: feature.flows.x.r1
+  - id: feature.flows.x.rules.r1
     kind: policy
     layers: [ backend ]
     summary: "r1"
-    errors: [ platform.errors.X ]
-    implemented_by: [ cap.services.x.create ]
+    errors: [ platform.errors.common.errors.X ]
+    implemented_by: [ cap.services.x.services.create ]
 `)
 	write("contracts/features/pages/x.yaml", `id: feature.pages.x
 actions:
   submit:
-    kind: feature.flows.x.create
+    kind: feature.flows.x.kinds.create
     calls:
-      - capability: cap.services.x.create
-        operation: cap.protocols.http.x.create
+      - capability: cap.services.x.services.create
+        operation: cap.protocols.http.x.paths./x.post
         params:
           name: { from: form.name, type: _types.basics.string, required: true }
     effects:
-      - { effect: navigate, route: feature.routes.x }
+      - { effect: navigate, route: feature.routes.routes.x }
     on_error:
-      - { error: "platform.errors.X", ui: "toast" }
+      - { error: "platform.errors.common.errors.X", ui: "toast" }
 `)
 	write("contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 mount:
@@ -63,32 +63,32 @@ mount:
 paths:
   /x:
     post:
-      id: cap.protocols.http.x.create
-      service: cap.services.x.create
+      id: cap.protocols.http.x.paths./x.post
+      service: cap.services.x.services.create
 `)
 	write("contracts/capabilities/services/x.yaml", `id: cap.services.x
 services:
-  - name: create
+  - id: create
     steps:
       - id: validate
         kind: logic
         rules:
-          - { rule: feature.flows.x.r1 }
-        errors: [ platform.errors.X ]
+          - { rule: feature.flows.x.rules.r1 }
+        errors: [ platform.errors.common.errors.X ]
         goto: write
       - id: write
         kind: query
-        query: data.queries.x.create_thing
+        query: data.queries.x.queries.create_thing
         lifecycles: [ cap.lifecycles.x.create ]
         goto: emit
       - id: emit
         kind: events
         events:
-          - ref: cap.events.x.created
+          - ref: cap.events.x.topics.created
         goto: done
       - id: sub
         kind: service
-        service: cap.services.y.do
+        service: cap.services.y.services.do
         goto: done
       - id: done
         kind: logic
@@ -96,21 +96,21 @@ services:
 `)
 	write("contracts/capabilities/services/y.yaml", `id: cap.services.y
 services:
-  - name: do
+  - id: do
     steps:
       - id: q
         kind: query
-        query: data.queries.y.touch
+        query: data.queries.y.queries.touch
 `)
 	write("contracts/data/queries/x.yaml", `id: data.queries.x
 queries:
-  - name: CreateThing
+  - id: create_thing
     tables:
       - { table: data.tables.x, write: true }
 `)
 	write("contracts/data/queries/y.yaml", `id: data.queries.y
 queries:
-  - name: Touch
+  - id: touch
     tables:
       - { table: data.tables.y, write: true }
 `)
@@ -128,7 +128,7 @@ queries:
 	if len(kind.Triggers) != 1 || len(kind.Triggers[0].Calls) != 1 {
 		t.Fatalf("triggers = %+v", kind.Triggers)
 	}
-	if len(kind.Triggers[0].Effects) != 1 || kind.Triggers[0].Effects[0].Effect != "navigate" || kind.Triggers[0].Effects[0].Route != "feature.routes.x" {
+	if len(kind.Triggers[0].Effects) != 1 || kind.Triggers[0].Effects[0].Effect != "navigate" || kind.Triggers[0].Effects[0].Route != "feature.routes.routes.x" {
 		t.Fatalf("effects = %+v", kind.Triggers[0].Effects)
 	}
 	if len(kind.APIs) != 1 || kind.APIs[0].Method != "POST" {
@@ -141,13 +141,13 @@ queries:
 		t.Fatalf("services = %+v", kind.Services)
 	}
 	create := kind.Services[0]
-	if create.ID != "cap.services.x.create" {
+	if create.ID != "cap.services.x.services.create" {
 		t.Fatalf("first service = %s", create.ID)
 	}
 	if len(create.Queries) != 1 || len(create.Queries[0].Writes) != 1 {
 		t.Fatalf("queries = %+v", create.Queries)
 	}
-	if len(create.Rules) != 1 || create.Rules[0] != "feature.flows.x.r1" {
+	if len(create.Rules) != 1 || create.Rules[0] != "feature.flows.x.rules.r1" {
 		t.Fatalf("rules = %+v", create.Rules)
 	}
 	if len(create.Events) != 1 || len(create.Lifecycles) != 1 || len(create.Errors) != 1 {

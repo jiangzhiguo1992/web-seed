@@ -62,7 +62,7 @@ export const pageMeta = {
       "confirm": true,
       "danger": true,
       "pending": "disable",
-      "permission": "platform.security.permissions.account_delete",
+      "permission": "platform.security.permissions.permissions.account_delete",
       "effects": [
         {
           "effect": "close_page"
@@ -73,22 +73,22 @@ export const pageMeta = {
       ],
       "onError": [
         {
-          "error": "platform.errors.ACCOUNT_NOT_FOUND",
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.ACCOUNT_ALREADY_DELETED",
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.ACCOUNT_ILLEGAL_TRANSITION",
+          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
           "ui": "panel"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.account.delete",
-          "operation": "cap.protocols.http.account.delete",
+          "capability": "cap.services.account.services.delete",
+          "operation": "cap.protocols.http.account.paths./admin/{id}.delete",
           "params": {
             "id": {
               "from": "route.params.id",

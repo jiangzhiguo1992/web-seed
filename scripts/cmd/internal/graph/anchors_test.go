@@ -40,22 +40,22 @@ services:
     steps:
       - id: create
         kind: logic
-        rules: [ { rule: feature.flows.rules.x.r1 } ]
+        rules: [ { rule: feature.flows.x.rules.r1 } ]
         lifecycles: [cap.lifecycles.x.create]
       - id: emit_created
         kind: events
-        events: [{ref: cap.events.x.created}]
+        events: [{ref: cap.events.x.topics.created}]
   - id: activate
     steps:
       - id: transition
         kind: logic
-        rules: [ { rule: feature.flows.rules.x.r1 } ]
+        rules: [ { rule: feature.flows.x.rules.r1 } ]
         lifecycles: [cap.lifecycles.x.transitions.activate]
         state_gate:
           - { lifecycle: cap.lifecycles.x, values: [pending] }
       - id: emit_activated
         kind: events
-        events: [{ref: cap.events.x.activated}]
+        events: [{ref: cap.events.x.topics.activated}]
   - id: delete
     steps:
       - id: soft_delete
@@ -135,7 +135,7 @@ topics:
 	}
 
 	checks := map[string]string{
-		"contracts/features/flows/x.yaml": "implemented_by: [ cap.services.x.activate, cap.services.x.create ]",
+		"contracts/features/flows/x.yaml": "implemented_by: [ cap.services.x.services.activate, cap.services.x.services.create ]",
 	}
 	for file, want := range checks {
 		b, err := os.ReadFile(filepath.Join(root, file))
@@ -151,11 +151,11 @@ topics:
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"implemented_by:\n    - cap.services.x.create.create",
-		"implemented_by:\n    - cap.services.x.delete.soft_delete",
-		"implemented_by:\n      - cap.services.x.activate.transition",
-		"{ value: pending, steps: [ cap.services.x.activate.transition, cap.services.x.delete.soft_delete ] }",
-		"{ value: active, steps: [ cap.services.x.delete.soft_delete ] }",
+		"implemented_by:\n    - cap.services.x.services.create.steps.create",
+		"implemented_by:\n    - cap.services.x.services.delete.steps.soft_delete",
+		"implemented_by:\n      - cap.services.x.services.activate.steps.transition",
+		"{ value: pending, steps: [ cap.services.x.services.activate.steps.transition, cap.services.x.services.delete.steps.soft_delete ] }",
+		"{ value: active, steps: [ cap.services.x.services.delete.steps.soft_delete ] }",
 		"{ value: deleted, steps: [] }",
 	} {
 		if !strings.Contains(string(lifecycle), want) {
@@ -167,9 +167,9 @@ topics:
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"emitted_by:\n        - cap.services.x.create",
-		"emitted_by:\n        - cap.services.x.activate",
-		"emitted_by:\n        - cap.services.x.create\n\n  - id: activated",
+		"emitted_by:\n        - cap.services.x.services.create",
+		"emitted_by:\n        - cap.services.x.services.activate",
+		"emitted_by:\n        - cap.services.x.services.create\n\n  - id: activated",
 	} {
 		if !strings.Contains(string(events), want) {
 			t.Fatalf("events missing %q:\n%s", want, events)
@@ -219,17 +219,17 @@ states:
   final: [deleted]
 create:
   implemented_by:
-    - cap.services.x.create.old
+    - cap.services.x.services.create.steps.old
 destroy:
   implemented_by:
-    - cap.services.x.delete.old
+    - cap.services.x.services.delete.steps.old
 transitions:
   - id: activate
     description: "a"
     from: [pending]
     to: active
     implemented_by:
-      - cap.services.x.activate.old
+      - cap.services.x.services.activate.steps.old
 `)
 
 	target, err := resolveTarget(root, "cap.services")
@@ -259,9 +259,9 @@ transitions:
 	}
 	text := string(lifecycle)
 	for _, want := range []string{
-		"implemented_by:\n    - cap.services.x.create.create",
-		"implemented_by:\n    - cap.services.x.delete.soft_delete",
-		"implemented_by:\n      - cap.services.x.activate.transition",
+		"implemented_by:\n    - cap.services.x.services.create.steps.create",
+		"implemented_by:\n    - cap.services.x.services.delete.steps.soft_delete",
+		"implemented_by:\n      - cap.services.x.services.activate.steps.transition",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("lifecycle missing %q:\n%s", want, text)

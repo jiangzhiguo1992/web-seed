@@ -68,7 +68,7 @@ test('form input feeds action params', async ({ page }) => {
 
   const calls = await page.evaluate(() => (window as unknown as { __calls: { operation: string; params: Record<string, unknown> }[] }).__calls)
   expect(calls[0]).toMatchObject({
-    operation: 'cap.protocols.http.account.create',
+    operation: 'cap.protocols.http.account.paths./admin.post',
     params: { number: 'A-101', nickname: 'Carol' },
   })
 })

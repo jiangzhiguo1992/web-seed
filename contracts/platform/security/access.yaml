@@ -5,39 +5,39 @@ stability: draft
 do_not:
   - "入口策略只在此绑定；service 契约不重复声明"
 bindings:
-  - { target: cap.services.account.get, permissions: [ platform.security.permissions.account_read ] }
-  - { target: cap.services.account.list, permissions: [ platform.security.permissions.account_read ], rate_limit: { requests: 60, window_seconds: 60 } }
-  - { target: cap.services.account.create, permissions: [ platform.security.permissions.account_write ], audit: true }
-  - { target: cap.services.account.update, permissions: [ platform.security.permissions.account_write ], audit: true }
-  - { target: cap.services.account.delete, permissions: [ platform.security.permissions.account_delete ], audit: true }
-  - { target: cap.services.account.activate, permissions: [ platform.security.permissions.account_write ], audit: true }
-  - { target: cap.services.account.suspend, permissions: [ platform.security.permissions.account_write ], audit: true }
-  - { target: cap.services.auth.login, audit: true, rate_limit: { requests: 10, window_seconds: 60 } }
-  - { target: cap.services.verification.send, audit: true, rate_limit: { requests: 5, window_seconds: 60 } }
-  - { target: cap.services.verification.verify, audit: true, rate_limit: { requests: 10, window_seconds: 60 } }
-  - { target: cap.services.token.logout, audit: true }
-  - { target: cap.services.token.refresh, audit: true, rate_limit: { requests: 30, window_seconds: 60 } }
-  - { target: cap.services.dictionary.list_roots, permissions: [ platform.security.permissions.dictionary_read ], rate_limit: { requests: 60, window_seconds: 60 } }
-  - { target: cap.services.dictionary.list_children, permissions: [ platform.security.permissions.dictionary_read ] }
-  - { target: cap.services.dictionary.get, permissions: [ platform.security.permissions.dictionary_read ] }
-  - { target: cap.services.dictionary.get_by_id, permissions: [ platform.security.permissions.dictionary_read ] }
-  - { target: cap.services.dictionary.create, permissions: [ platform.security.permissions.dictionary_write ], audit: true }
-  - { target: cap.services.dictionary.update, permissions: [ platform.security.permissions.dictionary_write ], audit: true }
-  - { target: cap.services.dictionary.import, permissions: [ platform.security.permissions.dictionary_write ], audit: true }
-  - { target: cap.services.dictionary.move, permissions: [ platform.security.permissions.dictionary_write ], audit: true }
-  - { target: cap.services.dictionary.set_status, permissions: [ platform.security.permissions.dictionary_write ], audit: true }
-  - { target: cap.services.dictionary.delete, permissions: [ platform.security.permissions.dictionary_delete ], audit: true }
-  - { target: cap.services.attachment.list, permissions: [ platform.security.permissions.attachment_read ], rate_limit: { requests: 60, window_seconds: 60 } }
-  - { target: cap.services.attachment.get, permissions: [ platform.security.permissions.attachment_read ] }
-  - { target: cap.services.attachment.create_upload, permissions: [ platform.security.permissions.attachment_write ], audit: true }
-  - { target: cap.services.attachment.complete_upload, permissions: [ platform.security.permissions.attachment_write ], audit: true }
-  - { target: cap.services.attachment.get_download_url, permissions: [ platform.security.permissions.attachment_read ] }
-  - { target: cap.services.attachment.delete, permissions: [ platform.security.permissions.attachment_delete ], audit: true }
-  - { target: cap.services.attachment.fail_upload, permissions: [ platform.security.permissions.attachment_write ], audit: true }
-  - { target: cap.services.unit.get, permissions: [ platform.security.permissions.unit_read ] }
-  - { target: cap.services.unit.list, permissions: [ platform.security.permissions.unit_read ], rate_limit: { requests: 60, window_seconds: 60 } }
-  - { target: cap.services.unit.list_children, permissions: [ platform.security.permissions.unit_read ] }
-  - { target: cap.services.token.verify, rate_limit: { requests: 120, window_seconds: 60 } }
-  - { target: cap.services.auth.bind_password, permissions: [ platform.security.permissions.account_write ], audit: true }
-  - { target: cap.services.auth.bind_phone, permissions: [ platform.security.permissions.account_write ], audit: true }
-  - { target: cap.services.auth.bind_email, permissions: [ platform.security.permissions.account_write ], audit: true }
+  - { target: cap.services.account.services.get, permissions: [ platform.security.permissions.permissions.account_read ] }
+  - { target: cap.services.account.services.list, permissions: [ platform.security.permissions.permissions.account_read ], rate_limit: { requests: 60, window_seconds: 60 } }
+  - { target: cap.services.account.services.create, permissions: [ platform.security.permissions.permissions.account_write ], audit: true }
+  - { target: cap.services.account.services.update, permissions: [ platform.security.permissions.permissions.account_write ], audit: true }
+  - { target: cap.services.account.services.delete, permissions: [ platform.security.permissions.permissions.account_delete ], audit: true }
+  - { target: cap.services.account.services.activate, permissions: [ platform.security.permissions.permissions.account_write ], audit: true }
+  - { target: cap.services.account.services.suspend, permissions: [ platform.security.permissions.permissions.account_write ], audit: true }
+  - { target: cap.services.auth.services.login, audit: true, rate_limit: { requests: 10, window_seconds: 60 } }
+  - { target: cap.services.verification.services.send, audit: true, rate_limit: { requests: 5, window_seconds: 60 } }
+  - { target: cap.services.verification.services.verify, audit: true, rate_limit: { requests: 10, window_seconds: 60 } }
+  - { target: cap.services.token.services.logout, audit: true }
+  - { target: cap.services.token.services.refresh, audit: true, rate_limit: { requests: 30, window_seconds: 60 } }
+  - { target: cap.services.dictionary.services.list_roots, permissions: [ platform.security.permissions.permissions.dictionary_read ], rate_limit: { requests: 60, window_seconds: 60 } }
+  - { target: cap.services.dictionary.services.list_children, permissions: [ platform.security.permissions.permissions.dictionary_read ] }
+  - { target: cap.services.dictionary.services.get, permissions: [ platform.security.permissions.permissions.dictionary_read ] }
+  - { target: cap.services.dictionary.services.get_by_id, permissions: [ platform.security.permissions.permissions.dictionary_read ] }
+  - { target: cap.services.dictionary.services.create, permissions: [ platform.security.permissions.permissions.dictionary_write ], audit: true }
+  - { target: cap.services.dictionary.services.update, permissions: [ platform.security.permissions.permissions.dictionary_write ], audit: true }
+  - { target: cap.services.dictionary.services.import, permissions: [ platform.security.permissions.permissions.dictionary_write ], audit: true }
+  - { target: cap.services.dictionary.services.move, permissions: [ platform.security.permissions.permissions.dictionary_write ], audit: true }
+  - { target: cap.services.dictionary.services.set_status, permissions: [ platform.security.permissions.permissions.dictionary_write ], audit: true }
+  - { target: cap.services.dictionary.services.delete, permissions: [ platform.security.permissions.permissions.dictionary_delete ], audit: true }
+  - { target: cap.services.attachment.services.list, permissions: [ platform.security.permissions.permissions.attachment_read ], rate_limit: { requests: 60, window_seconds: 60 } }
+  - { target: cap.services.attachment.services.get, permissions: [ platform.security.permissions.permissions.attachment_read ] }
+  - { target: cap.services.attachment.services.create_upload, permissions: [ platform.security.permissions.permissions.attachment_write ], audit: true }
+  - { target: cap.services.attachment.services.complete_upload, permissions: [ platform.security.permissions.permissions.attachment_write ], audit: true }
+  - { target: cap.services.attachment.services.get_download_url, permissions: [ platform.security.permissions.permissions.attachment_read ] }
+  - { target: cap.services.attachment.services.delete, permissions: [ platform.security.permissions.permissions.attachment_delete ], audit: true }
+  - { target: cap.services.attachment.services.fail_upload, permissions: [ platform.security.permissions.permissions.attachment_write ], audit: true }
+  - { target: cap.services.unit.services.get, permissions: [ platform.security.permissions.permissions.unit_read ] }
+  - { target: cap.services.unit.services.list, permissions: [ platform.security.permissions.permissions.unit_read ], rate_limit: { requests: 60, window_seconds: 60 } }
+  - { target: cap.services.unit.services.list_children, permissions: [ platform.security.permissions.permissions.unit_read ] }
+  - { target: cap.services.token.services.verify, rate_limit: { requests: 120, window_seconds: 60 } }
+  - { target: cap.services.auth.services.bind_password, permissions: [ platform.security.permissions.permissions.account_write ], audit: true }
+  - { target: cap.services.auth.services.bind_phone, permissions: [ platform.security.permissions.permissions.account_write ], audit: true }
+  - { target: cap.services.auth.services.bind_email, permissions: [ platform.security.permissions.permissions.account_write ], audit: true }

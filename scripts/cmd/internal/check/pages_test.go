@@ -38,34 +38,45 @@ states:
   final: [deleted]
 create:
   requires: [ ]
-  implemented_by: [cap.services.x.create.step]
+  implemented_by: [cap.services.x.services.create.steps.step]
 destroy:
   requires: [ ]
-  implemented_by: [cap.services.x.delete.step]
+  implemented_by: [cap.services.x.services.delete.steps.step]
 transitions:
-  - { name: activate, description: "a", from: [active], to: deleted, requires: [ ], implemented_by: [cap.services.x.create.step] }
+  - { name: activate, description: "a", from: [active], to: deleted, requires: [ ], implemented_by: [cap.services.x.services.create.steps.step] }
 `)
 	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 services:
   - id: create
     params:
-      - { name: ctx, type: context.Context }
-      - { name: status, type: _types.basics.string }
-      - { name: count, type: _types.basics.integer.32 }
-      - { name: bucket, type: _types.basics.string }
+      - { id: ctx, type: context.Context }
+      - { id: status, type: _types.basics.string }
+      - { id: count, type: _types.basics.integer.32 }
+      - { id: bucket, type: _types.basics.string }
   - id: delete
 `)
 	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+app: x
+layout: { default: default, auth: blank }
 routes:
-  - { id: feature.routes.x, page: feature.pages.x }
+  - { id: x, path: /x, name: x, page: feature.pages.x, layout: default }
 `)
 	writeCapFile(t, root, "contracts/index.yaml", `schema_version: 1
 entries:
   - { id: feature.routes, path: features/routes.yaml }
 `)
 	writeCapFile(t, root, "contracts/platform/security/permissions.yaml", `id: platform.security.permissions
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: []
+naming: { pattern: "<resource>_<action>", actions: [ read, write, delete, manage ] }
 permissions:
-  - { code: account_read }
+  - { id: account_read, resource: account, action: read, description: "查看账号" }
 `)
 	valid := `id: feature.pages.x
 summary: "x"
@@ -74,12 +85,12 @@ stability: draft
 do_not: []
 page: x
 presentation: route
-route: feature.routes.x
+route: feature.routes.routes.x
 layout: detail
 sources:
   detail:
-    capability: cap.services.x.create
-    operation: cap.protocols.http.x.get
+    capability: cap.services.x.services.create
+    operation: cap.protocols.http.x.paths./x.get
     params:
       status: { from: query.status, enum: cap.lifecycles.x.states.values }
       count: { from: query.count, type: _types.basics.integer.32 }
@@ -95,13 +106,13 @@ ui:
     - { id: error_panel, widget: alert, variant: error, states: [ error ] }
     - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
-    - name: status
+    - id: status
       widget: string
       minLength: 1
       maxLength: 10
-    - name: count
+    - id: count
       render: text
-    - name: bucket
+    - id: bucket
       render: text
   pagination:
     style: offset
@@ -115,11 +126,11 @@ ui:
     forbidden: {}
 actions:
   delete:
-    kind: feature.flows.x.delete
+    kind: feature.flows.x.kinds.delete
     calls:
-      - capability: cap.services.x.delete
-        operation: cap.protocols.http.x.delete
-    permission: platform.security.permissions.account_read
+      - capability: cap.services.x.services.delete
+        operation: cap.protocols.http.x.paths./x.delete
+    permission: platform.security.permissions.permissions.account_read
     available_when: { transition: cap.lifecycles.x.destroy, state_not: [deleted] }
 regions:
   body:
@@ -136,12 +147,12 @@ regions:
 	check := func(body string) string {
 		writeCapFile(t, root, "contracts/features/pages/x.yaml", body)
 		c := &Checker{root: root, httpOps: map[string]httpOpInfo{
-			"cap.protocols.http.x.get": {
-				Path: "/x", Method: "get", Service: "cap.services.x.create",
+			"cap.protocols.http.x.paths./x.get": {
+				Path: "/x", Method: "get", Service: "cap.services.x.services.create",
 				Statuses: map[int]bool{200: true}, UsedBy: []string{"feature.pages.x"},
 			},
-			"cap.protocols.http.x.delete": {
-				Path: "/x", Method: "delete", Service: "cap.services.x.delete",
+			"cap.protocols.http.x.paths./x.delete": {
+				Path: "/x", Method: "delete", Service: "cap.services.x.services.delete",
 				Statuses: map[int]bool{204: true}, UsedBy: []string{"feature.pages.x"},
 			},
 		}}
@@ -159,10 +170,10 @@ regions:
 	}{
 		{"unknown transition", strings.Replace(valid, "cap.lifecycles.x.destroy", "cap.lifecycles.x.missing", 1), "unknown lifecycle action", "page-refs"},
 		{"unknown state", strings.Replace(valid, "state_not: [deleted]", "state_not: [missing]", 1), "unknown state missing", "page-refs"},
-		{"unknown capability", strings.Replace(valid, "capability: cap.services.x.create", "capability: cap.services.x.missing", 1), "unknown capability", "page-refs"},
-		{"unknown permission", strings.Replace(valid, "platform.security.permissions.account_read", "platform.security.permissions.missing", 1), "unknown permission", "page-refs"},
+		{"unknown capability", strings.Replace(valid, "capability: cap.services.x.services.create", "capability: cap.services.x.services.missing", 1), "unknown capability", "page-refs"},
+		{"unknown permission", strings.Replace(valid, "platform.security.permissions.permissions.account_read", "platform.security.permissions.permissions.missing", 1), "unknown permission", "page-refs"},
 		{"unknown enum reference", strings.Replace(valid, "enum: cap.lifecycles.x.states.values", "enum: garbage", 1), "must be a data.enums.* or cap.lifecycles.* reference", "page-refs"},
-		{"unknown route", strings.Replace(valid, "route: feature.routes.x", "route: feature.routes.missing", 1), "unknown route", "page-refs"},
+		{"unknown route", strings.Replace(valid, "route: feature.routes.routes.x", "route: feature.routes.routes.missing", 1), "unknown route", "page-refs"},
 		{"missing forbidden state", strings.Replace(valid, "    forbidden: {}\n", "", 1), "view_states missing forbidden", "page-structure"},
 		{"page mismatch", strings.Replace(valid, "page: x", "page: y", 1), `page "y" must be "x"`, "page-structure"},
 		{"id mismatch", strings.Replace(valid, "id: feature.pages.x", "id: feature.pages.y", 1), `id "feature.pages.y" must be "feature.pages.x"`, "page-structure"},
@@ -175,7 +186,7 @@ regions:
 		{"unbound state", strings.Replace(valid, "states: [ loading ]", "states: [ ]", 1), "view_state loading is not bound", "page-widget-binding"},
 		{"layout missing widget", strings.Replace(valid, "    - { widget: empty_state }\n", "", 1), "top-level widget empty_state must be placed exactly once", "page-layout"},
 		{"span removed", strings.Replace(valid, "    - { widget: delete_btn }", "    - { widget: delete_btn, span: half }", 1), `unknown field "span"`, "schema.unknown-field"},
-		{"action kind missing", strings.Replace(valid, "    kind: feature.flows.x.delete\n", "", 1), "does not declare kind", "page-action-flow"},
+		{"action kind missing", strings.Replace(valid, "    kind: feature.flows.x.kinds.delete\n", "", 1), "does not declare kind", "page-action-flow"},
 		{"bad effect", strings.Replace(valid, "    available_when: { transition: cap.lifecycles.x.destroy, state_not: [deleted] }\n", "    available_when: { transition: cap.lifecycles.x.destroy, state_not: [deleted] }\n    effects: [ { effect: refresh, sources: [ missing ] } ]\n", 1), "unknown source missing", "page-action-effects"},
 	}
 	for _, tc := range cases {
@@ -295,7 +306,7 @@ func TestPageTypeCompatibleIntegerWidth(t *testing.T) {
 func TestPageProtocolRules(t *testing.T) {
 	c := &Checker{httpOps: map[string]httpOpInfo{
 		"cap.protocols.http.x.get": {
-			Path: "/x", Method: "get", Service: "cap.services.x.get",
+			Path: "/x", Method: "get", Service: "cap.services.x.services.get",
 			Statuses: map[int]bool{200: true}, UsedBy: []string{"feature.pages.x"},
 		},
 	}}

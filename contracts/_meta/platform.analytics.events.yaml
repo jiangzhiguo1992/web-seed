@@ -56,7 +56,7 @@ fields:
     min_items: 1
     description: "事件列表"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, description: "事件名" }
+      - { name: id, type: _types.basics.string, required: true, description: "事件 ID" }
       - { name: description, type: _types.basics.string, required: true, description: "说明" }
       - { name: trigger, type: _types.basics.string, required: true, enum: [ mount, click, api_success, api_error ], description: "触发点" }
       - { name: ref, type: _types.basics.string, required: false, description: "HTTP operation ID" }

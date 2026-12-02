@@ -75,12 +75,12 @@ func TestRenderVerificationResultConstraint(t *testing.T) {
 func TestRenderConstraintErrors(t *testing.T) {
 	got := string(renderConstraintErrors([]table{{
 		Checks: []check{
-			{Name: "ck_b", OnViolation: "platform.errors.B"},
-			{Name: "ck_a", OnViolation: "platform.errors.A"},
+			{Name: "ck_b", OnViolation: "platform.errors.common.errors.B"},
+			{Name: "ck_a", OnViolation: "platform.errors.common.errors.A"},
 			{Name: "ck_no_error"},
 		},
 	}}))
-	if !strings.Contains(got, `"ck_a": "platform.errors.A"`) || !strings.Contains(got, `"ck_b": "platform.errors.B"`) {
+	if !strings.Contains(got, `"ck_a": "platform.errors.common.errors.A"`) || !strings.Contains(got, `"ck_b": "platform.errors.common.errors.B"`) {
 		t.Fatalf("constraint mapping missing: %s", got)
 	}
 	if strings.Contains(got, "ck_no_error") {
@@ -159,8 +159,8 @@ columns:
 		"ref.yaml": `id: data.tables.ref
 table: { name: ref, extends: [ data.tables.base ] }
 columns:
-  - { id: copy_code, type: data.tables.source.col.code, nullable: true }
-  - { id: base_id, type: data.tables.base.col.id, nullable: false }
+  - { id: copy_code, type: data.tables.source.columns.code, nullable: true }
+  - { id: base_id, type: data.tables.base.columns.id, nullable: false }
 `,
 	}
 	for name, body := range files {
@@ -301,8 +301,8 @@ func TestColumnRefResolution(t *testing.T) {
 		{
 			ID: "data.tables.sample",
 			Columns: []column{
-				{Name: "copy_id", Type: "data.tables.source.col.id", Nullable: true},
-				{Name: "base_id", Type: "data.tables.base.col.id", Nullable: true},
+				{Name: "copy_id", Type: "data.tables.source.columns.id", Nullable: true},
+				{Name: "base_id", Type: "data.tables.base.columns.id", Nullable: true},
 			},
 		},
 	}
@@ -328,8 +328,8 @@ func TestColumnRefResolution(t *testing.T) {
 	cycle := []table{{
 		ID: "data.tables.cycle",
 		Columns: []column{
-			{Name: "a", Type: "data.tables.cycle.col.b"},
-			{Name: "b", Type: "data.tables.cycle.col.a"},
+			{Name: "a", Type: "data.tables.cycle.columns.b"},
+			{Name: "b", Type: "data.tables.cycle.columns.a"},
 		},
 	}}
 	if _, err := resolveColumnRefs(cycle); err == nil || !strings.Contains(err.Error(), "cyclic column ref") {

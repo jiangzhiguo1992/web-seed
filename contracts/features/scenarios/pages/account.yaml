@@ -15,7 +15,7 @@ scenarios:
     actor:
       anonymous: false
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -28,16 +28,16 @@ scenarios:
         page: feature.pages.account_create
         action: submit
         rules:
-          - feature.flows.rules.account.number_format
-          - feature.flows.rules.account.number_unique
-          - feature.flows.rules.account.nickname_length
-        protocols: [ scenario.protocols.http.account.create_success ]
+          - feature.flows.account.rules.number_format
+          - feature.flows.account.rules.number_unique
+          - feature.flows.account.rules.nickname_length
+        protocols: [ scenario.protocols.http.account.scenarios.create_success ]
         input:
           number: "A-101"
           nickname: "Carol"
           user_id: null
         then:
-          route: feature.routes.account_detail
+          route: feature.routes.routes.account_detail
           db:
             added:
               data.tables.account:
@@ -53,7 +53,7 @@ scenarios:
             removed: { }
             unchanged: strict
           events:
-            - cap.events.account.created
+            - cap.events.account.topics.created
 
   - id: update_success
     summary: "详情页保存昵称"
@@ -61,7 +61,7 @@ scenarios:
     actor:
       anonymous: false
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1 ]
@@ -82,10 +82,10 @@ scenarios:
         page: feature.pages.account_detail
         action: edit
         rules:
-          - feature.flows.rules.account.nickname_length
-          - feature.flows.rules.account.deleted_cannot_modify
+          - feature.flows.account.rules.nickname_length
+          - feature.flows.account.rules.deleted_cannot_modify
         clock: "2026-01-01T00:01:00Z"
-        protocols: [ scenario.protocols.http.account.update_success ]
+        protocols: [ scenario.protocols.http.account.scenarios.update_success ]
         input: { nickname: "New" }
         path_params: { id: 1001 }
         then:
@@ -106,7 +106,7 @@ scenarios:
     actor:
       anonymous: false
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1 ]
@@ -127,8 +127,8 @@ scenarios:
         page: feature.pages.account_detail
         action: activate
         rules:
-          - feature.flows.rules.account.activate_requires_pending_or_suspended
-        protocols: [ scenario.protocols.http.account.create_then_activate ]
+          - feature.flows.account.rules.activate_requires_pending_or_suspended
+        protocols: [ scenario.protocols.http.account.scenarios.create_then_activate ]
         path_params: { id: 1001 }
         then:
           db:
@@ -141,7 +141,7 @@ scenarios:
             removed: { }
             unchanged: strict
           events:
-            - cap.events.account.activated
+            - cap.events.account.topics.activated
 
   - id: suspend_success
     summary: "详情页封禁 active 账号"
@@ -149,7 +149,7 @@ scenarios:
     actor:
       anonymous: false
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1 ]
@@ -170,8 +170,8 @@ scenarios:
         page: feature.pages.account_detail
         action: suspend
         rules:
-          - feature.flows.rules.account.suspend_requires_active
-        protocols: [ scenario.protocols.http.account.suspend_success ]
+          - feature.flows.account.rules.suspend_requires_active
+        protocols: [ scenario.protocols.http.account.scenarios.suspend_success ]
         input: { reason: "spam" }
         path_params: { id: 1001 }
         then:
@@ -185,7 +185,7 @@ scenarios:
             removed: { }
             unchanged: strict
           events:
-            - cap.events.account.suspended
+            - cap.events.account.topics.suspended
 
   - id: delete_success
     summary: "详情页软删账号"
@@ -193,7 +193,7 @@ scenarios:
     actor:
       anonymous: false
       permissions:
-        - platform.security.permissions.account_delete
+        - platform.security.permissions.permissions.account_delete
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1 ]
@@ -219,13 +219,13 @@ scenarios:
         page: feature.pages.account_detail
         action: delete
         rules:
-          - feature.flows.rules.account.deleted_cannot_modify
-          - feature.flows.rules.account.delete_revokes_auth
-          - feature.flows.rules.account.deleted_status_consistent
-        protocols: [ scenario.protocols.http.account.delete_success ]
+          - feature.flows.account.rules.deleted_cannot_modify
+          - feature.flows.account.rules.delete_revokes_auth
+          - feature.flows.account.rules.deleted_status_consistent
+        protocols: [ scenario.protocols.http.account.scenarios.delete_success ]
         path_params: { id: 1001 }
         then:
-          route: feature.routes.account_list
+          route: feature.routes.routes.account_list
           db:
             added: { }
             changed:
@@ -237,8 +237,8 @@ scenarios:
             removed: { }
             unchanged: strict
           events:
-            - cap.events.account.deleted
-            - cap.events.account.notify_deleted
+            - cap.events.account.topics.deleted
+            - cap.events.account.dispatches.notify_deleted
 
   - id: list_activate_success
     summary: "列表行动作激活账号"
@@ -246,7 +246,7 @@ scenarios:
     actor:
       anonymous: false
       permissions:
-        - platform.security.permissions.account_write
+        - platform.security.permissions.permissions.account_write
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1 ]
@@ -267,8 +267,8 @@ scenarios:
         page: feature.pages.account_list
         action: activate
         rules:
-          - feature.flows.rules.account.activate_requires_pending_or_suspended
-        protocols: [ scenario.protocols.http.account.create_then_activate ]
+          - feature.flows.account.rules.activate_requires_pending_or_suspended
+        protocols: [ scenario.protocols.http.account.scenarios.create_then_activate ]
         row: { table: account_table, key: { id: 1001 } }
         then:
           db:
@@ -281,7 +281,7 @@ scenarios:
             removed: { }
             unchanged: strict
           events:
-            - cap.events.account.activated
+            - cap.events.account.topics.activated
 
   - id: list_delete_success
     summary: "列表行动作软删账号"
@@ -289,7 +289,7 @@ scenarios:
     actor:
       anonymous: false
       permissions:
-        - platform.security.permissions.account_delete
+        - platform.security.permissions.permissions.account_delete
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1 ]
@@ -315,10 +315,10 @@ scenarios:
         page: feature.pages.account_list
         action: delete
         rules:
-          - feature.flows.rules.account.deleted_cannot_modify
-          - feature.flows.rules.account.delete_revokes_auth
-          - feature.flows.rules.account.deleted_status_consistent
-        protocols: [ scenario.protocols.http.account.delete_success ]
+          - feature.flows.account.rules.deleted_cannot_modify
+          - feature.flows.account.rules.delete_revokes_auth
+          - feature.flows.account.rules.deleted_status_consistent
+        protocols: [ scenario.protocols.http.account.scenarios.delete_success ]
         row: { table: account_table, key: { id: 1001 } }
         then:
           db:
@@ -332,5 +332,5 @@ scenarios:
             removed: { }
             unchanged: strict
           events:
-            - cap.events.account.deleted
-            - cap.events.account.notify_deleted
+            - cap.events.account.topics.deleted
+            - cap.events.account.dispatches.notify_deleted

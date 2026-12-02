@@ -37,7 +37,7 @@ token:
 
 password:
   algorithm: argon2id
-  hash_field: data.tables.auth_pwd.col.password_hash
+  hash_field: data.tables.auth_pwd.columns.password_hash
   min_length: 12
   require_mixed_case: false
   max_attempts: 5
@@ -59,7 +59,7 @@ verification:
     email: lowercase
 
 mfa:
-  required_for_roles: [ admin ]
+  required_for_roles: [ platform.security.roles.roles.admin ]
   methods: [ totp ]
   recovery_codes: 10
 

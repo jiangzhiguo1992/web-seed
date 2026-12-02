@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
@@ -1046,14 +1047,14 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 	pi.Elements = pi.Widgets
 	for _, raw := range asList(ui["fields"]) {
 		item, _ := asMap(raw)
-		if name := stringValue(item["name"]); name != "" {
+		if name := stringValue(item["id"]); name != "" {
 			pi.Fields[name] = true
 			pi.FieldWidget[name] = stringValue(item["widget"])
 		}
 	}
 	for _, raw := range asList(ui["filters"]) {
 		item, _ := asMap(raw)
-		if name := stringValue(item["name"]); name != "" {
+		if name := stringValue(item["id"]); name != "" {
 			pi.Filters[name] = true
 		}
 	}
@@ -1080,7 +1081,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 	seenField := map[string]bool{}
 	for i, raw := range asList(uiDoc["fields"]) {
 		field, _ := asMap(raw)
-		name := stringValue(field["name"])
+		name := stringValue(field["id"])
 		if name == "" {
 			continue
 		}
@@ -1092,7 +1093,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 	seenFilter := map[string]bool{}
 	for i, raw := range asList(uiDoc["filters"]) {
 		filter, _ := asMap(raw)
-		name := stringValue(filter["name"])
+		name := stringValue(filter["id"])
 		if name == "" {
 			continue
 		}
@@ -1500,7 +1501,7 @@ func (c *Checker) checkPageFieldRefs(rel string, doc map[string]any) {
 	ui, _ := asMap(doc["ui"])
 	for i, raw := range asList(ui["fields"]) {
 		field, _ := asMap(raw)
-		name, _ := field["name"].(string)
+		name, _ := field["id"].(string)
 		if name == "" {
 			continue
 		}
@@ -1523,7 +1524,7 @@ func (c *Checker) checkPageFieldRefs(rel string, doc map[string]any) {
 	}
 	for i, raw := range asList(ui["filters"]) {
 		filter, _ := asMap(raw)
-		name, _ := filter["name"].(string)
+		name, _ := filter["id"].(string)
 		if name == "" {
 			continue
 		}
@@ -1890,7 +1891,7 @@ func (c *Checker) pageServiceIndex() map[string]bool {
 		for _, raw := range asList(doc["services"]) {
 			item, _ := asMap(raw)
 			if name, _ := item["id"].(string); fileID != "" && name != "" {
-				ids[fileID+"."+name] = true
+				ids[contractid.ServiceID(fileID, name)] = true
 			}
 		}
 	}
@@ -1922,7 +1923,7 @@ func (c *Checker) pageRouteIndex() map[string]bool {
 	for _, raw := range asList(doc["routes"]) {
 		item, _ := asMap(raw)
 		if id, _ := item["id"].(string); id != "" {
-			ids[id] = true
+			ids[contractid.RouteID(id)] = true
 		}
 	}
 	return ids
@@ -2055,7 +2056,7 @@ func (c *Checker) buildPageParamTypes() map[string]map[string]string {
 			fields := map[string]string{}
 			for _, rawParam := range asList(item["params"]) {
 				pm, _ := asMap(rawParam)
-				pname, _ := pm["name"].(string)
+				pname, _ := pm["id"].(string)
 				if pname == "" || pname == "ctx" {
 					continue
 				}
@@ -2067,7 +2068,7 @@ func (c *Checker) buildPageParamTypes() map[string]map[string]string {
 					}
 				}
 			}
-			out[fileID+"."+name] = fields
+			out[contractid.ServiceID(fileID, name)] = fields
 		}
 	}
 	return out
@@ -2257,7 +2258,7 @@ func (c *Checker) analyticsEventNames() map[string]bool {
 	out := map[string]bool{}
 	for _, raw := range asList(doc["events"]) {
 		item, _ := asMap(raw)
-		if name, _ := item["name"].(string); name != "" {
+		if name, _ := item["id"].(string); name != "" {
 			out[name] = true
 		}
 	}
@@ -2296,7 +2297,7 @@ func (c *Checker) checkPageRouteBindings() {
 			id, _ := item["id"].(string)
 			page, _ := item["page"].(string)
 			if id != "" && page != "" {
-				routePages[id] = page
+				routePages[contractid.RouteID(id)] = page
 			}
 		}
 	}

@@ -244,9 +244,9 @@ func TestAutoIncrementConflicts(t *testing.T) {
 
 func TestEnumCodeLiteralRule(t *testing.T) {
 	c := &Checker{
-		enumCodes: map[string]map[int]bool{"data.enums.x": {1: true}},
+		enumCodes: map[string]map[int]bool{"data.enums.x.enums.x": {1: true}},
 		entities: map[string]*entityInfo{"data.entities.x": {Fields: []entityFieldInfo{{
-			Type: "data.enums.x", SourceColumnRef: "data.tables.x.col.status",
+			Type: "data.enums.x.enums.x", SourceColumnRef: "data.tables.x.columns.status",
 			ColumnTable: "data.tables.x", Column: "status",
 		}}}},
 		tableDocs: map[string]map[string]any{
@@ -292,7 +292,7 @@ func TestQueryRuleIDs(t *testing.T) {
 		c := &Checker{}
 		c.checkQueryErrors(&queryInfo{
 			File: "x.yaml", ID: "data.queries.x",
-			Errors: []string{"platform.errors.UNKNOWN"},
+			Errors: []string{"platform.errors.common.errors.UNKNOWN"},
 		})
 		mustContainRule(t, c.errs, "query-errors")
 	})
@@ -323,7 +323,7 @@ services:
 		c := &Checker{
 			root:       root,
 			queryOrder: []string{"data.queries.x"},
-			queries:    map[string]*queryInfo{"data.queries.x": {ID: "data.queries.x", UsedBy: []string{"cap.services.y.get"}}},
+			queries:    map[string]*queryInfo{"data.queries.x": {ID: "data.queries.x", UsedBy: []string{"cap.services.y.services.get"}}},
 		}
 		c.checkQueryUsedBy()
 		mustContainRule(t, c.errs, "query-used-by")
@@ -349,8 +349,8 @@ func TestRuleDocRuleIDUnique(t *testing.T) {
 	c.checkRuleDoc(map[string]any{
 		"id": "feature.flows.wrong",
 		"rules": []any{
-			map[string]any{"id": "feature.flows.wrong.a"},
-			map[string]any{"id": "feature.flows.wrong.a"},
+			map[string]any{"id": "feature.flows.wrong.kinds.a"},
+			map[string]any{"id": "feature.flows.wrong.kinds.a"},
 		},
 	}, "contracts/features/flows/x.yaml", schema, map[string]bool{})
 	mustContainRule(t, c.errs, "flow-refs")
@@ -359,9 +359,9 @@ func TestRuleDocRuleIDUnique(t *testing.T) {
 func TestServiceStructuralRules(t *testing.T) {
 	base := func() map[string]any {
 		return map[string]any{
-			"name": "run", "summary": "x", "visibility": "public", "tx_mode": "read_only",
-			"params":  []any{map[string]any{"name": "ctx", "type": "context.Context"}},
-			"returns": []any{map[string]any{"name": "err", "type": "error", "value": "*"}},
+			"id": "run", "summary": "x", "visibility": "public", "tx_mode": "read_only",
+			"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
+			"returns": []any{map[string]any{"id": "err", "type": "error", "value": "*"}},
 			"steps":   []any{},
 		}
 	}
@@ -376,7 +376,7 @@ func TestServiceStructuralRules(t *testing.T) {
 			t.Fatal(err)
 		}
 		d := base()
-		d["params"] = []any{map[string]any{"name": "id", "type": "integer"}}
+		d["params"] = []any{map[string]any{"id": "id", "type": "integer"}}
 		c := &Checker{root: root}
 		c.checkServiceDoc(map[string]any{"id": "cap.services.x", "services": []any{d}}, "contracts/capabilities/services/x.yaml", schema, map[string]bool{})
 		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "params[0] must be ctx") || !strings.Contains(got, "[service-signature]") {
@@ -394,7 +394,7 @@ func TestServiceStructuralRules(t *testing.T) {
 			t.Fatal(err)
 		}
 		d := base()
-		d["returns"] = []any{map[string]any{"name": "err", "type": "error", "value": "step.x.err"}}
+		d["returns"] = []any{map[string]any{"id": "err", "type": "error", "value": "step.x.err"}}
 		c := &Checker{root: root}
 		c.checkServiceDoc(map[string]any{"id": "cap.services.x", "services": []any{d}}, "contracts/capabilities/services/x.yaml", schema, map[string]bool{})
 		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, `return err must declare value "*"`) || !strings.Contains(got, "[service-signature]") {
@@ -435,11 +435,11 @@ func TestServiceStructuralRules(t *testing.T) {
 			"input":   []any{},
 			"output":  []any{},
 			"errors":  []any{},
-			"service": "cap.services.other.run",
+			"service": "cap.services.other.services.run",
 		}}
 		c := &Checker{errCodeSet: map[string]bool{"COMMON_INTERNAL": true}}
-		c.checkServiceItem(d, "f", "cap.services.x.run", "billing",
-			map[string]serviceMeta{"cap.services.other.run": {visibility: "internal", module: "other"}},
+		c.checkServiceItem(d, "f", "cap.services.x.services.run", "billing",
+			map[string]serviceMeta{"cap.services.other.services.run": {visibility: "internal", module: "other"}},
 			map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		if !strings.Contains(strings.Join(c.errs, "\n"), "cannot call internal") || !strings.Contains(strings.Join(c.errs, "\n"), "[service-visibility]") {
 			t.Fatalf("missing service-visibility: %v", c.errs)
@@ -458,7 +458,7 @@ services:
   - id: run
     owner_module: billing
     steps:
-      - { id: write, kind: query, query: data.queries.x.write }
+      - { id: write, kind: query, query: data.queries.x.queries.write }
 `
 	if err := os.WriteFile(filepath.Join(dir, "x.yaml"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -466,8 +466,8 @@ services:
 	c := &Checker{
 		root:        root,
 		tableOwners: map[string]string{"data.tables.account": "account"},
-		queries: map[string]*queryInfo{"data.queries.x.write": {
-			ID: "data.queries.x.write", Writes: []string{"data.tables.account"},
+		queries: map[string]*queryInfo{"data.queries.x.queries.write": {
+			ID: "data.queries.x.queries.write", Writes: []string{"data.tables.account"},
 		}},
 	}
 	c.checkCapabilityWrites(map[string]string{"data.tables.account": "account.yaml"})
@@ -650,7 +650,7 @@ tables:
 func TestStorageCacheUsedByRule(t *testing.T) {
 	c := &Checker{
 		queries:        map[string]*queryInfo{"data.queries.x": {ID: "data.queries.x"}},
-		cacheEntries:   map[string]storageCacheEntry{"data.tables.x.cache.id": {table: "data.tables.x", key: []string{"id"}}},
+		cacheEntries:   map[string]storageCacheEntry{"data.storage.caches.redis.id": {table: "data.tables.x", key: []string{"id"}}},
 		archiveEntries: map[string]storageArchiveEntry{},
 	}
 	c.checkQueryStorageRefs()
@@ -666,8 +666,9 @@ func TestStorageTTLBoundRule(t *testing.T) {
 	}
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
 		map[string]any{
+			"id":       "x",
 			"prefix":   "x",
-			"cache_of": "data.tables.x", "key": []any{"col.id"},
+			"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.id"},
 			"retention": true, "unit": "minutes", "cache_ttl": 60,
 		},
 	}}}, entries, "contracts/data/storage.yaml")
@@ -678,7 +679,7 @@ func TestStorageCachePrefixRule(t *testing.T) {
 	c := &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"id": {typ: "integer"}}}}
 	entries := map[string]*storageEntry{"data.tables.x": {table: "data.tables.x", engine: "mysql"}}
 	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{"cache_of": "data.tables.x", "key": []any{"id"}, "retention": true, "unit": "days", "cache_ttl": 30},
+		map[string]any{"id": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.id"}, "retention": true, "unit": "days", "cache_ttl": 30},
 	}}}, entries, "w")
 	mustContainRule(t, c.errs, "storage-cache-prefix")
 }
@@ -745,24 +746,24 @@ schema_version: 1
 stability: draft
 do_not: []
 crons:
-  - id: cap.events.a.job
-    name: job
+  - id: job
     summary: "x"
-    service: cap.services.a.get
+    service: cap.services.a.services.get
     schedule: "* * * * *"
-  - id: cap.events.a.job2
-    name: job
+    overlap: forbid
+  - id: job
     summary: "x"
-    service: cap.services.a.other
+    service: cap.services.a.services.other
     schedule: "* * * * *"
+    overlap: forbid
 `
 	if err := os.WriteFile(filepath.Join(dir, "a.yaml"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	c := &Checker{root: tmp}
 	c.checkEventsDoc(schema, map[string]serviceMeta{
-		"cap.services.a.get":   {module: "a"},
-		"cap.services.a.other": {module: "a"},
+		"cap.services.a.services.get":   {module: "a"},
+		"cap.services.a.services.other": {module: "a"},
 	}, map[string]bool{})
 	mustContainRule(t, c.errs, "async-structure")
 }
@@ -802,7 +803,7 @@ table:
   entities: []
   referenced_by: []
 columns:
-  - { name: id, type: data.tables.base.col.id }
+  - { name: id, type: data.tables.base.columns.id }
 indexes: []
 constraints: []
 `
@@ -829,7 +830,7 @@ stability: draft
 do_not: []
 table:
   name: x
-  queries: [ data.queries.other.q ]
+  queries: [ data.queries.other.queries.q ]
   entities: []
   referenced_by: []
 columns: []
@@ -842,8 +843,8 @@ constraints: []
 	c := &Checker{
 		root:       tmp,
 		baseID:     "data.tables.base",
-		queries:    map[string]*queryInfo{"data.queries.x.q": {ID: "data.queries.x.q", Targets: []string{"data.tables.x"}}},
-		queryOrder: []string{"data.queries.x.q"},
+		queries:    map[string]*queryInfo{"data.queries.x.queries.q": {ID: "data.queries.x.queries.q", Targets: []string{"data.tables.x"}}},
+		queryOrder: []string{"data.queries.x.queries.q"},
 	}
 	c.checkUsedBy(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
 	mustContainRule(t, c.errs, "table-queries-generated")
@@ -852,10 +853,10 @@ constraints: []
 func TestQueryIndexUsedByRule(t *testing.T) {
 	c := &Checker{
 		tableIndexes: map[string][]tableIndex{
-			"data.tables.x": {{name: "idx_x", usedBy: map[string]bool{"data.queries.x.q": true}}},
+			"data.tables.x": {{name: "idx_x", usedBy: map[string]bool{"data.queries.x.queries.q": true}}},
 		},
-		queries:     map[string]*queryInfo{"data.queries.x.q": {ID: "data.queries.x.q", Targets: []string{"data.tables.x"}}},
-		queryTables: map[string]map[string]bool{"data.queries.x.q": {"data.tables.x": true}},
+		queries:     map[string]*queryInfo{"data.queries.x.queries.q": {ID: "data.queries.x.queries.q", Targets: []string{"data.tables.x"}}},
+		queryTables: map[string]map[string]bool{"data.queries.x.queries.q": {"data.tables.x": true}},
 	}
 	c.checkQueryIndexRefs()
 	mustContainRule(t, c.errs, "query-index-used-by")
@@ -866,7 +867,7 @@ func TestQueryArchiveRules(t *testing.T) {
 		queryOrder: []string{"data.queries.x"},
 		queries: map[string]*queryInfo{"data.queries.x": {
 			ID: "data.queries.x", File: "x.yaml", Targets: []string{"data.tables.x"},
-			Archive: []queryArchiveRef{{Archive: "data.tables.x.archive", AgeBy: "wrong"}},
+			Archive: []queryArchiveRef{{Archive: "data.storage.tables.postgres.x_archive", AgeBy: "wrong"}},
 		}},
 		archiveEntries: map[string]storageArchiveEntry{
 			"data.tables.x": {source: "data.tables.x", promotable: true, ageBy: "created_at"},

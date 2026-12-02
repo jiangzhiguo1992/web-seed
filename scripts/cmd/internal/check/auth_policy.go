@@ -194,7 +194,7 @@ func (c *Checker) checkAuthMFA(rel string, doc map[string]any) {
 		if code == "" {
 			continue
 		}
-		if !roles["platform.security.roles."+code] {
+		if !roles[code] {
 			c.rulef("auth-policy-mfa", "%s: mfa.required_for_roles references unknown role %s", rel, code)
 		}
 	}

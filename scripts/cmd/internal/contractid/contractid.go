@@ -1,5 +1,5 @@
 // Package contractid 统一实现契约实例项 ID 的“本地名 → 全限定 ID”派生。
-// 实例 YAML 只写本地名，外部引用仍使用全限定 ID。
+// 严格规则：fileID + YAML 字段名序列 + 项 id；不得使用缩写、别名或大小写派生。
 package contractid
 
 import "strings"
@@ -17,61 +17,176 @@ func PrefixID(prefix, id string) string {
 	return prefix + id
 }
 
-// EventItemID 把 topic/cron/dispatch/subscribe 的本地 ID 变成 cap.events.<file>.<local>。
-func EventItemID(fileID, id string) string {
-	if fileID == "" {
-		return id
+// PathID 按“文件头 ID + 各级 YAML 字段 + 终点局部 ID”拼接全限定 ID。
+// 中间段允许 HTTP 路径这类包含 / 或 {} 的字段名，不做转义。
+func PathID(fileID string, parts ...string) string {
+	out := fileID
+	for _, part := range parts {
+		if part == "" {
+			continue
+		}
+		if out == "" {
+			out = part
+			continue
+		}
+		out += "." + part
 	}
-	return PrefixID(fileID+".", id)
+	return out
 }
 
-// HTTPOperationID 把 operation 的本地 ID 变成 cap.protocols.http.<file>.<local>。
-func HTTPOperationID(fileID, id string) string {
-	if fileID == "" {
-		return id
-	}
-	return PrefixID(fileID+".", id)
+// TableColumnID 是表列 ID：<table>.columns.<column>。
+func TableColumnID(tableID, column string) string { return PathID(tableID, "columns", column) }
+
+// TableConstraintID 是表约束 ID：<table>.constraints.<id>。
+func TableConstraintID(tableID, id string) string { return PathID(tableID, "constraints", id) }
+
+// TableIndexID 是表索引 ID：<table>.indexes.<id>。
+func TableIndexID(tableID, id string) string { return PathID(tableID, "indexes", id) }
+
+// TablePKID 是表主键索引 ID：<table>.indexes.pk。
+func TablePKID(tableID string) string { return PathID(tableID, "indexes", "pk") }
+
+// QueryItemID 是查询项 ID：<file>.queries.<id>。
+func QueryItemID(fileID, item string) string { return PathID(fileID, "queries", item) }
+
+// ServiceID 是服务项 ID：<file>.services.<id>。
+func ServiceID(fileID, service string) string { return PathID(fileID, "services", service) }
+
+// ServiceStepID 是服务步骤 ID：<file>.services.<service>.steps.<step>。
+func ServiceStepID(fileID, service, step string) string {
+	return PathID(ServiceID(fileID, service), "steps", step)
 }
 
-// FlowRuleID 把规则本地 ID 变成 feature.flows.rules.<file>.<local>。
+// EventTopicID 是主题 ID：<file>.topics.<id>。
+func EventTopicID(fileID, topic string) string { return PathID(fileID, "topics", topic) }
+
+// EventSubscribeID 是订阅 ID：<file>.topics.<topic>.subscribe.<id>。
+func EventSubscribeID(fileID, topic, sub string) string {
+	return PathID(EventTopicID(fileID, topic), "subscribe", sub)
+}
+
+// EventCronID 是定时任务 ID：<file>.crons.<id>。
+func EventCronID(fileID, cron string) string { return PathID(fileID, "crons", cron) }
+
+// EventDispatchID 是命令任务 ID：<file>.dispatches.<id>。
+func EventDispatchID(fileID, dispatch string) string { return PathID(fileID, "dispatches", dispatch) }
+
+// HTTPOperationID 是 HTTP operation ID：<file>.paths.<path>.<method>。
+func HTTPOperationID(fileID, path, method string) string {
+	return PathID(fileID, "paths", path, method)
+}
+
+// FlowRuleID 是流程规则 ID：feature.flows.<stem>.rules.<id>。
 func FlowRuleID(stem, id string) string {
 	if stem == "" {
 		return id
 	}
-	return PrefixID("feature.flows.rules."+stem+".", id)
+	return PathID("feature.flows."+stem, "rules", id)
 }
 
-// NormalizeEventDoc 原地补齐 cap.events 项的全限定 ID：ID 由 name 派生。
+// FlowKindID 是流程 kind ID：feature.flows.<stem>.kinds.<id>。
+func FlowKindID(stem, id string) string {
+	if stem == "" {
+		return id
+	}
+	return PathID("feature.flows."+stem, "kinds", id)
+}
+
+// EntityFieldID 是实体字段 ID：<entity>.fields.<id>。
+func EntityFieldID(entityID, field string) string { return PathID(entityID, "fields", field) }
+
+// EntityValidationID 是实体校验 ID：<entity>.validation.<id>。
+func EntityValidationID(entityID, id string) string { return PathID(entityID, "validation", id) }
+
+// EnumID 是枚举 ID：data.enums.<file>.enums.<id>。
+func EnumID(fileID, enum string) string { return PathID(fileID, "enums", enum) }
+
+// ErrorID 是错误码 ID：platform.errors.<file>.errors.<id>。
+func ErrorID(fileID, id string) string { return PathID(fileID, "errors", id) }
+
+// PermissionID 是权限 ID：platform.security.permissions.permissions.<id>。
+func PermissionID(id string) string {
+	return PathID("platform.security.permissions", "permissions", id)
+}
+
+// RoleID 是角色 ID：platform.security.roles.roles.<id>。
+func RoleID(id string) string { return PathID("platform.security.roles", "roles", id) }
+
+// AnalyticsEventID 是埋点事件 ID：platform.analytics.events.events.<id>。
+func AnalyticsEventID(id string) string { return PathID("platform.analytics.events", "events", id) }
+
+// RouteID 是路由 ID：feature.routes.routes.<id>。
+func RouteID(id string) string { return PathID("feature.routes", "routes", id) }
+
+// ScenarioID 是验收场景 ID：<file>.scenarios.<id>。
+func ScenarioID(fileID, id string) string { return PathID(fileID, "scenarios", id) }
+
+// StorageTableID 是 storage 表条目 ID：data.storage.tables.<engine>.<id>。
+func StorageTableID(engine, id string) string { return PathID("data.storage", "tables", engine, id) }
+
+// StorageCacheID 是 storage 缓存条目 ID：data.storage.caches.<engine>.<id>。
+func StorageCacheID(engine, id string) string { return PathID("data.storage", "caches", engine, id) }
+
+// NormalizeEventDoc 原地补齐 cap.events 项的全限定 ID。
 func NormalizeEventDoc(doc map[string]any) {
 	fileID, _ := doc["id"].(string)
-	normalizeItems(doc["topics"], fileID, true)
-	normalizeItems(doc["crons"], fileID, false)
-	normalizeItems(doc["dispatches"], fileID, false)
-}
-
-func normalizeItems(raw any, fileID string, nested bool) {
-	for _, item := range asList(raw) {
+	for _, item := range asList(doc["topics"]) {
 		node, _ := item.(map[string]any)
 		if node == nil {
 			continue
 		}
-		if id, _ := node["id"].(string); id != "" {
-			node["name"] = id
-			node["id"] = EventItemID(fileID, id)
+		topicID, _ := node["id"].(string)
+		if topicID == "" {
+			continue
 		}
-		if nested {
-			normalizeItems(node["subscribe"], fileID, false)
+		node["name"] = topicID
+		node["id"] = EventTopicID(fileID, topicID)
+		for _, sub := range asList(node["subscribe"]) {
+			subNode, _ := sub.(map[string]any)
+			if subNode == nil {
+				continue
+			}
+			subID, _ := subNode["id"].(string)
+			if subID == "" {
+				continue
+			}
+			subNode["name"] = subID
+			subNode["id"] = EventSubscribeID(fileID, topicID, subID)
 		}
+	}
+	for _, item := range asList(doc["crons"]) {
+		node, _ := item.(map[string]any)
+		if node == nil {
+			continue
+		}
+		id, _ := node["id"].(string)
+		if id == "" {
+			continue
+		}
+		node["name"] = id
+		node["id"] = EventCronID(fileID, id)
+	}
+	for _, item := range asList(doc["dispatches"]) {
+		node, _ := item.(map[string]any)
+		if node == nil {
+			continue
+		}
+		id, _ := node["id"].(string)
+		if id == "" {
+			continue
+		}
+		node["name"] = id
+		node["id"] = EventDispatchID(fileID, id)
 	}
 }
 
-// NormalizeHTTPDoc 原地把 HTTP operation 的全限定 ID 补进 id；ID 由 name 派生。
+// NormalizeHTTPDoc 原地把 HTTP operation 的全限定 ID 补进 id。
 func NormalizeHTTPDoc(doc map[string]any) {
 	fileID, _ := doc["id"].(string)
 	paths, _ := doc["paths"].(map[string]any)
-	for _, rawPath := range paths {
-		path, _ := rawPath.(map[string]any)
-		for method, rawOp := range path {
+	for path, rawPath := range paths {
+		pathNode, _ := rawPath.(map[string]any)
+		for method, rawOp := range pathNode {
 			if !httpMethods[method] {
 				continue
 			}
@@ -85,7 +200,7 @@ func NormalizeHTTPDoc(doc map[string]any) {
 				}
 			}
 			if id, _ := op["id"].(string); id != "" {
-				op["id"] = HTTPOperationID(fileID, id)
+				op["id"] = HTTPOperationID(fileID, path, method)
 			}
 		}
 	}
@@ -99,6 +214,7 @@ func NormalizeFlowRules(doc map[string]any, stem string) {
 			continue
 		}
 		if id, _ := node["id"].(string); id != "" {
+			node["name"] = id
 			node["id"] = FlowRuleID(stem, id)
 		}
 	}

@@ -954,72 +954,71 @@ func (s *VerificationStatus) UnmarshalJSON(data []byte) error {
 
 // Account 是 data.entities.account 的标量投影；关系字段按需加载。
 type Account struct {
-	ID        int64         `json:"id"`
-	Status    AccountStatus `json:"status"`
-	CreatedAt int64         `json:"created_at"`
-	UpdatedAt int64         `json:"updated_at"`
-	DeletedAt *int64        `json:"deleted_at"`
-	Number    string        `json:"number"`
-	Nickname  string        `json:"nickname"`
-	UserID    *int64        `json:"user_id"`
+	ID        int64  `json:"id"`
+	Status    int32  `json:"status"`
+	CreatedAt int64  `json:"created_at"`
+	UpdatedAt int64  `json:"updated_at"`
+	DeletedAt *int64 `json:"deleted_at"`
+	Number    string `json:"number"`
+	Nickname  string `json:"nickname"`
+	UserID    *int64 `json:"user_id"`
 }
 
 // Attachment 是 data.entities.attachment 的标量投影；关系字段按需加载。
 type Attachment struct {
-	ID             int64                `json:"id"`
-	Status         AttachmentStatus     `json:"status"`
-	CreatedAt      int64                `json:"created_at"`
-	UpdatedAt      int64                `json:"updated_at"`
-	DeletedAt      *int64               `json:"deleted_at"`
-	OwnerTableName string               `json:"owner_table_name"`
-	OwnerID        int64                `json:"owner_id"`
-	Purpose        string               `json:"purpose"`
-	Sort           int32                `json:"sort"`
-	ObjectKey      string               `json:"object_key"`
-	OriginalName   string               `json:"original_name"`
-	ContentType    string               `json:"content_type"`
-	SizeBytes      int64                `json:"size_bytes"`
-	Sha256         *string              `json:"sha256"`
-	Visibility     AttachmentVisibility `json:"visibility"`
-	ReplacesID     *int64               `json:"replaces_id"`
+	ID             int64   `json:"id"`
+	Status         int32   `json:"status"`
+	CreatedAt      int64   `json:"created_at"`
+	UpdatedAt      int64   `json:"updated_at"`
+	DeletedAt      *int64  `json:"deleted_at"`
+	OwnerTableName string  `json:"owner_table_name"`
+	OwnerID        int64   `json:"owner_id"`
+	Purpose        string  `json:"purpose"`
+	Sort           int32   `json:"sort"`
+	ObjectKey      string  `json:"object_key"`
+	OriginalName   string  `json:"original_name"`
+	ContentType    string  `json:"content_type"`
+	SizeBytes      int64   `json:"size_bytes"`
+	Sha256         *string `json:"sha256"`
+	ReplacesID     *int64  `json:"replaces_id"`
 }
 
 // authEmail 是 data.entities.auth_email 的内部标量投影；关系字段按需加载。
 type authEmail struct {
-	ID        int64      `json:"id"`
-	Status    AuthStatus `json:"status"`
-	CreatedAt int64      `json:"created_at"`
-	UpdatedAt int64      `json:"updated_at"`
-	DeletedAt *int64     `json:"deleted_at"`
-	AccountID *int64     `json:"account_id"`
-	Username  string     `json:"username"`
-	Domain    string     `json:"domain"`
-	Entity    *string    `json:"entity"`
-	TLD       *string    `json:"tld"`
+	ID        int64   `json:"id"`
+	Status    int32   `json:"status"`
+	CreatedAt int64   `json:"created_at"`
+	UpdatedAt int64   `json:"updated_at"`
+	DeletedAt *int64  `json:"deleted_at"`
+	AccountID *int64  `json:"account_id"`
+	Username  string  `json:"username"`
+	Domain    string  `json:"domain"`
+	Entity    *string `json:"entity"`
+	TLD       *string `json:"tld"`
 }
 
 // authPhone 是 data.entities.auth_phone 的内部标量投影；关系字段按需加载。
 type authPhone struct {
-	ID        int64      `json:"id"`
-	Status    AuthStatus `json:"status"`
-	CreatedAt int64      `json:"created_at"`
-	UpdatedAt int64      `json:"updated_at"`
-	DeletedAt *int64     `json:"deleted_at"`
-	AccountID *int64     `json:"account_id"`
-	Code      string     `json:"code"`
-	Number    string     `json:"number"`
-	Operator  *string    `json:"operator"`
+	ID        int64   `json:"id"`
+	Status    int32   `json:"status"`
+	CreatedAt int64   `json:"created_at"`
+	UpdatedAt int64   `json:"updated_at"`
+	DeletedAt *int64  `json:"deleted_at"`
+	AccountID *int64  `json:"account_id"`
+	Code      string  `json:"code"`
+	Number    string  `json:"number"`
+	Operator  *string `json:"operator"`
 }
 
 // authPwd 是 data.entities.auth_pwd 的内部标量投影；关系字段按需加载。
 type authPwd struct {
-	ID               int64      `json:"id"`
-	Status           AuthStatus `json:"status"`
-	CreatedAt        int64      `json:"created_at"`
-	UpdatedAt        int64      `json:"updated_at"`
-	DeletedAt        *int64     `json:"deleted_at"`
-	AccountID        *int64     `json:"account_id"`
-	Username         string     `json:"username"`
+	ID               int64  `json:"id"`
+	Status           int32  `json:"status"`
+	CreatedAt        int64  `json:"created_at"`
+	UpdatedAt        int64  `json:"updated_at"`
+	DeletedAt        *int64 `json:"deleted_at"`
+	AccountID        *int64 `json:"account_id"`
+	Username         string `json:"username"`
 	passwordHash     string
 	FailedLoginCount int32  `json:"failed_login_count"`
 	LockedUntil      *int64 `json:"locked_until"`
@@ -1027,84 +1026,80 @@ type authPwd struct {
 
 // Dictionary 是 data.entities.dictionary 的标量投影；关系字段按需加载。
 type Dictionary struct {
-	ID        int64            `json:"id"`
-	Status    DictionaryStatus `json:"status"`
-	CreatedAt int64            `json:"created_at"`
-	UpdatedAt int64            `json:"updated_at"`
-	DeletedAt *int64           `json:"deleted_at"`
-	ParentID  *int64           `json:"parent_id"`
-	Code      string           `json:"code"`
-	Name      string           `json:"name"`
-	Color     *string          `json:"color"`
-	Sort      int32            `json:"sort"`
-	Remark    *string          `json:"remark"`
-	Extra     json.RawMessage  `json:"extra"`
+	ID        int64           `json:"id"`
+	Status    int32           `json:"status"`
+	CreatedAt int64           `json:"created_at"`
+	UpdatedAt int64           `json:"updated_at"`
+	DeletedAt *int64          `json:"deleted_at"`
+	ParentID  *int64          `json:"parent_id"`
+	Code      string          `json:"code"`
+	Name      string          `json:"name"`
+	Color     *string         `json:"color"`
+	Sort      int32           `json:"sort"`
+	Remark    *string         `json:"remark"`
+	Extra     json.RawMessage `json:"extra"`
 }
 
 // token 是 data.entities.token 的内部标量投影；关系字段按需加载。
 type token struct {
-	ID               int64       `json:"id"`
-	Status           TokenStatus `json:"status"`
-	CreatedAt        int64       `json:"created_at"`
-	UpdatedAt        int64       `json:"updated_at"`
-	DeletedAt        *int64      `json:"deleted_at"`
-	AccountID        int64       `json:"account_id"`
-	UserID           *int64      `json:"user_id"`
-	DeviceID         *string     `json:"device_id"`
+	ID               int64   `json:"id"`
+	Status           int32   `json:"status"`
+	CreatedAt        int64   `json:"created_at"`
+	UpdatedAt        int64   `json:"updated_at"`
+	DeletedAt        *int64  `json:"deleted_at"`
+	AccountID        int64   `json:"account_id"`
+	UserID           *int64  `json:"user_id"`
+	DeviceID         *string `json:"device_id"`
 	accessTokenHash  string
 	refreshTokenHash string
-	AccessExpireAt   int64              `json:"access_expire_at"`
-	RefreshExpireAt  int64              `json:"refresh_expire_at"`
-	RevokedAt        *int64             `json:"revoked_at"`
-	RevokeReason     *TokenRevokeReason `json:"revoke_reason"`
-	ReplacedByID     *int64             `json:"replaced_by_id"`
+	AccessExpireAt   int64  `json:"access_expire_at"`
+	RefreshExpireAt  int64  `json:"refresh_expire_at"`
+	RevokedAt        *int64 `json:"revoked_at"`
+	ReplacedByID     *int64 `json:"replaced_by_id"`
 }
 
 // Unit 是 data.entities.unit 的标量投影；关系字段按需加载。
 type Unit struct {
-	ID        int64      `json:"id"`
-	Status    UnitStatus `json:"status"`
-	CreatedAt int64      `json:"created_at"`
-	UpdatedAt int64      `json:"updated_at"`
-	DeletedAt *int64     `json:"deleted_at"`
-	ParentID  *int64     `json:"parent_id"`
-	Code      string     `json:"code"`
-	Name      string     `json:"name"`
-	Dimension string     `json:"dimension"`
-	Rate      *int64     `json:"rate"`
-	Symbol    *string    `json:"symbol"`
-	Step      int32      `json:"step"`
-	Sort      int32      `json:"sort"`
-	Remark    *string    `json:"remark"`
+	ID        int64   `json:"id"`
+	Status    int32   `json:"status"`
+	CreatedAt int64   `json:"created_at"`
+	UpdatedAt int64   `json:"updated_at"`
+	DeletedAt *int64  `json:"deleted_at"`
+	ParentID  *int64  `json:"parent_id"`
+	Code      string  `json:"code"`
+	Name      string  `json:"name"`
+	Dimension string  `json:"dimension"`
+	Rate      *int64  `json:"rate"`
+	Symbol    *string `json:"symbol"`
+	Step      int32   `json:"step"`
+	Sort      int32   `json:"sort"`
+	Remark    *string `json:"remark"`
 }
 
 // verificationAction 是 data.entities.verification_action 的内部标量投影；关系字段按需加载。
 type verificationAction struct {
-	ID             int64              `json:"id"`
-	Status         int32              `json:"status"`
-	CreatedAt      int64              `json:"created_at"`
-	UpdatedAt      int64              `json:"updated_at"`
-	DeletedAt      *int64             `json:"deleted_at"`
-	VerificationID int64              `json:"verification_id"`
-	AccountID      int64              `json:"account_id"`
-	Result         VerificationResult `json:"result"`
-	RequestIP      *string            `json:"request_ip"`
-	DeviceID       *string            `json:"device_id"`
-	Location       *string            `json:"location"`
+	ID             int64   `json:"id"`
+	Status         int32   `json:"status"`
+	CreatedAt      int64   `json:"created_at"`
+	UpdatedAt      int64   `json:"updated_at"`
+	DeletedAt      *int64  `json:"deleted_at"`
+	VerificationID int64   `json:"verification_id"`
+	AccountID      int64   `json:"account_id"`
+	RequestIP      *string `json:"request_ip"`
+	DeviceID       *string `json:"device_id"`
+	Location       *string `json:"location"`
 	inputHash      string
 }
 
 // verificationBody 是 data.entities.verification_body 的内部标量投影；关系字段按需加载。
 type verificationBody struct {
-	ID           int64               `json:"id"`
-	Status       VerificationStatus  `json:"status"`
-	CreatedAt    int64               `json:"created_at"`
-	UpdatedAt    int64               `json:"updated_at"`
-	DeletedAt    *int64              `json:"deleted_at"`
-	AccountID    int64               `json:"account_id"`
-	AuthType     AuthType            `json:"auth_type"`
-	AuthID       int64               `json:"auth_id"`
-	Purpose      VerificationPurpose `json:"purpose"`
+	ID           int64  `json:"id"`
+	Status       int32  `json:"status"`
+	CreatedAt    int64  `json:"created_at"`
+	UpdatedAt    int64  `json:"updated_at"`
+	DeletedAt    *int64 `json:"deleted_at"`
+	AccountID    int64  `json:"account_id"`
+	AuthID       int64  `json:"auth_id"`
 	codeHash     string
 	content      *string
 	SentAt       *int64 `json:"sent_at"`

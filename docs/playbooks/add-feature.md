@@ -67,11 +67,11 @@ ui:
 
 actions:
   <action>:
-    kind: feature.flows.<feature>.<kind>   # 有 calls 时必填
+    kind: feature.flows.<feature>.kinds.<kind>   # 有 calls 时必填
     calls:
       - capability: cap.services.<service>.<method>
         operation: cap.protocols.http.<file>.<operation>
-    rules: [ feature.flows.rules.<feature>.<frontend rule> ]
+    rules: [ feature.flows.<feature>.rules.<frontend rule> ]
     effects:
       - { effect: navigate, route: feature.routes.<page> }
 
@@ -122,7 +122,7 @@ rules:
 - `output` 必须命中服务返回名/返回字段；失败输出可写 `{ name: err, type: error }`。
 - `layers` 含 `backend` 的规则必须有非空 `implemented_by`（`make gen-graph` 写回），且在引用它的 kind 闭包内。
 - `layers` 含 `frontend` 的规则必须被至少一个页面动作的 `rules` 或 `available_when.rules` 引用。
-- `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.rules.<feature>.<rule>`。
+- `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.rules.<rule>`。
 - `policy` / `invariant` 必须有 `verified_by`：指向 `scenario.protocols.http.*` / `scenario.pages.*` 的步骤 `rules`，或 `scripts/cmd/internal/check/*_test.go`（policy 用 `policyExpectations`，invariant 用 `invariantAssertions`）。
 - 非 `call` 的 `decision.target` 必须先在 `policy_targets` 注册。
 
@@ -154,7 +154,7 @@ scenarios:
       - id: <step>
         dimension: negative
         operation: cap.protocols.http.<...>
-        rules: [ feature.flows.rules.<feature>.<rule> ]
+        rules: [ feature.flows.<feature>.rules.<rule> ]
         tables: [ scenario.tables.<file>.<name> ]
         when: { ... }
         then:
@@ -177,7 +177,7 @@ scenarios:
         kind: <kind>
         page: feature.pages.<page>
         action: <action>
-        rules: [ feature.flows.rules.<feature>.<rule> ]
+        rules: [ feature.flows.<feature>.rules.<rule> ]
         protocols: [ scenario.protocols.http.<file>.<name> ]
         input: { ... }
         then:

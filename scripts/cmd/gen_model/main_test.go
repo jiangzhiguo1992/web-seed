@@ -53,8 +53,8 @@ func TestResolveColumnSpecRefs(t *testing.T) {
 		},
 		"data.tables.sample": {
 			"id":      {Family: "integer", Bits: 64},
-			"copy_id": {Family: "data.tables.sample.col.id", Nullable: true},
-			"base_id": {Family: "data.tables.base.col.id", Nullable: true},
+			"copy_id": {Family: "data.tables.sample.columns.id", Nullable: true},
+			"base_id": {Family: "data.tables.base.columns.id", Nullable: true},
 		},
 	}
 	if err := resolveColumnSpecRefs(tables); err != nil {
@@ -69,8 +69,8 @@ func TestResolveColumnSpecRefs(t *testing.T) {
 
 	cycle := map[string]map[string]columnSpec{
 		"data.tables.cycle": {
-			"a": {Family: "data.tables.cycle.col.b"},
-			"b": {Family: "data.tables.cycle.col.a"},
+			"a": {Family: "data.tables.cycle.columns.b"},
+			"b": {Family: "data.tables.cycle.columns.a"},
 		},
 	}
 	if err := resolveColumnSpecRefs(cycle); err == nil || !strings.Contains(err.Error(), "cyclic column ref") {

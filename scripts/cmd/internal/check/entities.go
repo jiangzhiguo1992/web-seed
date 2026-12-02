@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
@@ -175,7 +176,7 @@ func (c *Checker) loadTableColumns(tableIDs map[string]string) {
 }
 
 func splitColumnRef(ref string) (table, col string, ok bool) {
-	parts := strings.Split(ref, ".col.")
+	parts := strings.Split(ref, ".columns.")
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
 		return "", "", false
 	}
@@ -247,7 +248,7 @@ func parseEntityField(m map[string]any) *entityFieldInfo {
 		return nil
 	}
 	f := &entityFieldInfo{Name: name}
-	f.JSONName, _ = m["json_name"].(string)
+	f.JSONName, _ = m["id"].(string)
 	if _, ok := m["description"]; ok {
 		f.HasDescription = true
 	}
@@ -360,7 +361,7 @@ func (c *Checker) parseEntity(doc map[string]any, rel string) *entityInfo {
 }
 
 // applyEntityFieldDefaults 用来源列补齐实体字段的机械事实：
-// json_name/type/sensitivity；description/validation/source 必须显式。
+// id/type/sensitivity；description/validation/source 必须显式。
 // 只补可确定的事实，不猜语义（枚举/关系/computed/soft 仍需显式）。
 func (c *Checker) applyEntityFieldDefaults(e *entityInfo) {
 	for i := range e.Fields {
@@ -659,7 +660,7 @@ func (c *Checker) checkEntityBase(schema *Schema) {
 		if f == nil {
 			continue
 		}
-		ref := "data.tables.base.col." + snakeCase(name)
+		ref := contractid.TableColumnID("data.tables.base", snakeCase(name))
 		if f.HasType {
 			c.rulef("entity-base-shape", "%s: type must be inherited from tables/_base; do not redeclare", where)
 		} else if meta, ok := baseColumnMeta()[snakeCase(name)]; ok {
@@ -942,7 +943,7 @@ func isExportedName(s string) bool {
 	return s != "" && s[0] >= 'A' && s[0] <= 'Z'
 }
 
-// checkEntityFieldMetadata 校验字段名与 json_name 这类生成语义。
+// checkEntityFieldMetadata 校验字段名与 id 这类生成语义。
 func (c *Checker) checkEntityFieldMetadata(e *entityInfo) {
 	jsonNames := map[string]string{}
 	for _, f := range e.Fields {
@@ -952,11 +953,11 @@ func (c *Checker) checkEntityFieldMetadata(e *entityInfo) {
 		}
 		jsonName := f.JSONName
 		if jsonName == "" {
-			c.rulef("entity-field-json-name", "%s: json_name is required", where)
+			c.rulef("entity-field-json-name", "%s: id is required", where)
 			continue
 		}
 		if prev, ok := jsonNames[jsonName]; ok {
-			c.rulef("entity-field-json-name", "%s: json_name %q already used by field %s", where, jsonName, prev)
+			c.rulef("entity-field-json-name", "%s: id %q already used by field %s", where, jsonName, prev)
 		} else {
 			jsonNames[jsonName] = f.Name
 		}
@@ -1199,10 +1200,10 @@ func (c *Checker) checkEntityValidation(e *entityInfo) {
 		if !ok {
 			continue
 		}
-		name, _ := m["name"].(string)
+		name, _ := m["id"].(string)
 		where := fmt.Sprintf("%s: validation.%s", e.Rel, name)
 		if seen[name] {
-			c.rulef("schema.unique-names", "%s: duplicate validation name %s", e.Rel, name)
+			c.rulef("schema.unique-names", "%s: duplicate validation id %s", e.Rel, name)
 		}
 		seen[name] = true
 		if code, _ := m["on_violation"].(string); code != "" {
@@ -1224,7 +1225,7 @@ func (c *Checker) checkEntityValidationUsedBy(e *entityInfo, m map[string]any, w
 	}
 	bad := false
 	for stepID := range declared {
-		if !strings.HasPrefix(stepID, "cap.services.") || strings.Count(stepID, ".") != 4 {
+		if !strings.HasPrefix(stepID, "cap.services.") || !strings.Contains(stepID, ".steps.") {
 			c.rulef("entity-validation-used-by", "%s: used_by must be cap.services.* step IDs, got %s", where, stepID)
 			bad = true
 			continue
@@ -1250,7 +1251,7 @@ func (c *Checker) checkEntityValidationUsedBy(e *entityInfo, m map[string]any, w
 	if bad {
 		return
 	}
-	want := c.validationRefs[e.ID+"."+name]
+	want := c.validationRefs[contractid.EntityValidationID(e.ID, name)]
 	if !sameSet(declared, want) {
 		c.rulef("entity-validation-used-by", "%s: used_by must be %v, got %v", where, sortedKeys(want), sortedKeys(declared))
 	}
@@ -1308,17 +1309,17 @@ func (c *Checker) checkValidationRefs() {
 
 // lookupValidation 解析 data.entities.<entity>.<name> 并确认校验项存在。
 func (c *Checker) lookupValidation(vid string) (*entityInfo, string, bool) {
-	parts := strings.Split(vid, ".")
-	if len(parts) != 4 || parts[0] != "data" || parts[1] != "entities" {
+	parts := strings.Split(vid, ".validation.")
+	if len(parts) != 2 || !strings.HasPrefix(parts[0], "data.entities.") {
 		return nil, "", false
 	}
-	e := c.entities["data.entities."+parts[2]]
+	e := c.entities[parts[0]]
 	if e == nil {
 		return nil, "", false
 	}
 	for _, raw := range asList(e.Doc["validation"]) {
 		m, _ := asMap(raw)
-		if n, _ := m["name"].(string); n == parts[3] {
+		if n, _ := m["id"].(string); n == parts[1] {
 			return e, n, true
 		}
 	}
@@ -1388,7 +1389,7 @@ func (c *Checker) errorCodes() map[string]bool {
 		}
 		for _, raw := range asList(doc["errors"]) {
 			if m, ok := asMap(raw); ok {
-				if code, _ := m["code"].(string); code != "" {
+				if code, _ := m["id"].(string); code != "" {
 					c.errCodeSet[code] = true
 				}
 			}
@@ -1397,14 +1398,16 @@ func (c *Checker) errorCodes() map[string]bool {
 	return c.errCodeSet
 }
 
-// errorCodeDeclared 判断 platform.errors.<CODE> 是否已声明。
-// 注册表未加载（空）时返回 false，调用方自行决定是否跳过。
+// errorCodeDeclared 判断错误码 ID 是否已声明；兼容旧的裸 platform.errors.<CODE>。
 func (c *Checker) errorCodeDeclared(ref string) bool {
-	code, ok := strings.CutPrefix(ref, "platform.errors.")
-	if !ok || code == "" {
+	if i := strings.LastIndex(ref, ".errors."); i >= 0 {
+		ref = ref[i+len(".errors."):]
+	} else if code, ok := strings.CutPrefix(ref, "platform.errors."); ok {
+		ref = code
+	} else {
 		return false
 	}
-	return c.errorCodes()[code]
+	return ref != "" && c.errorCodes()[ref]
 }
 
 // dataAccessErrors 返回数据访问基础设施错误基线。

@@ -9,7 +9,7 @@ func TestValidateRejectsDanglingRef(t *testing.T) {
 			"/x": map[string]any{
 				"get": map[string]any{
 					"operationId": "getX",
-					"x-service":   "cap.services.x.get",
+					"x-service":   "cap.services.x.services.get",
 					"responses": map[string]any{
 						"200": map[string]any{
 							"description": "OK",
@@ -56,7 +56,7 @@ func TestValidateAcceptsMinimalSpec(t *testing.T) {
 			"/x": map[string]any{
 				"get": map[string]any{
 					"operationId": "getX",
-					"x-service":   "cap.services.x.get",
+					"x-service":   "cap.services.x.services.get",
 					"responses":   map[string]any{"200": map[string]any{"description": "OK"}},
 				},
 			},
@@ -75,7 +75,7 @@ func TestValidateRejectsMissingPathParameter(t *testing.T) {
 			"/x/{id}": map[string]any{
 				"get": map[string]any{
 					"operationId": "getX",
-					"x-service":   "cap.services.x.get",
+					"x-service":   "cap.services.x.services.get",
 					"responses":   map[string]any{"200": map[string]any{"description": "OK"}},
 				},
 			},
@@ -93,7 +93,7 @@ func TestValidateRejectsUnknownOperationKey(t *testing.T) {
 			"/x": map[string]any{
 				"get": map[string]any{
 					"operationId": "getX",
-					"x-service":   "cap.services.x.get",
+					"x-service":   "cap.services.x.services.get",
 					"respones":    map[string]any{"200": map[string]any{"description": "OK"}},
 				},
 			},
@@ -112,7 +112,7 @@ func TestValidateRejectsBadResponse(t *testing.T) {
 				"/x": map[string]any{
 					"get": map[string]any{
 						"operationId": "getX",
-						"x-service":   "cap.services.x.get",
+						"x-service":   "cap.services.x.services.get",
 						"responses":   responses,
 					},
 				},

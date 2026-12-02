@@ -1411,7 +1411,7 @@ openapi: 3.1.0
 paths:
   /account/admin:
     get:
-      operationId: cap.protocols.http.account.list
+      operationId: cap.protocols.http.account.paths./admin.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1453,57 +1453,23 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 列出账号
     post:
-      operationId: cap.protocols.http.account.create
+      operationId: cap.protocols.http.account.paths./admin.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1533,28 +1499,12 @@ paths:
                 type: string
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -1564,16 +1514,8 @@ paths:
           x-response-msg: 状态冲突
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         422:
           $ref: '#/components/responses/UnprocessableEntity'
           x-error-codes:
@@ -1586,34 +1528,16 @@ paths:
           x-response-msg: 语义校验失败
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 创建账号
   /account/admin/{id}:
     delete:
-      operationId: cap.protocols.http.account.delete
+      operationId: cap.protocols.http.account.paths./admin/{id}.delete
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1634,22 +1558,10 @@ paths:
           description: 已删除
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -1659,10 +1571,6 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -1675,33 +1583,15 @@ paths:
           x-response-msg: 状态冲突
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 删除账号（软删）
     get:
-      operationId: cap.protocols.http.account.get
+      operationId: cap.protocols.http.account.paths./admin/{id}.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1726,22 +1616,10 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -1751,39 +1629,17 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 获取账号
     patch:
-      operationId: cap.protocols.http.account.update
+      operationId: cap.protocols.http.account.paths./admin/{id}.patch
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1814,22 +1670,10 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -1839,10 +1683,6 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -1852,16 +1692,8 @@ paths:
           x-response-msg: 状态冲突
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         422:
           $ref: '#/components/responses/UnprocessableEntity'
           x-error-codes:
@@ -1871,34 +1703,16 @@ paths:
           x-response-msg: 语义校验失败
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 更新账号资料
   /account/admin/{id}/activate:
     post:
-      operationId: cap.protocols.http.account.activate
+      operationId: cap.protocols.http.account.paths./admin/{id}/activate.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -1923,22 +1737,10 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -1948,10 +1750,6 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -1964,34 +1762,16 @@ paths:
           x-response-msg: 状态冲突
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 激活账号
   /account/admin/{id}/suspend:
     post:
-      operationId: cap.protocols.http.account.suspend
+      operationId: cap.protocols.http.account.paths./admin/{id}/suspend.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2022,22 +1802,10 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -2047,10 +1815,6 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -2063,46 +1827,20 @@ paths:
           x-response-msg: 状态冲突
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 封禁账号
   /attachment/admin:
     get:
-      operationId: cap.protocols.http.attachment.list
+      operationId: cap.protocols.http.attachment.paths./admin.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2156,57 +1894,23 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 列出附件
     post:
-      operationId: cap.protocols.http.attachment.create_upload
+      operationId: cap.protocols.http.attachment.paths./admin.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2231,28 +1935,12 @@ paths:
           description: 已创建
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -2262,16 +1950,8 @@ paths:
           x-response-msg: 状态冲突
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         422:
           $ref: '#/components/responses/UnprocessableEntity'
           x-error-codes:
@@ -2284,34 +1964,16 @@ paths:
           x-response-msg: 语义校验失败
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 创建附件并返回预签名上传票据
   /attachment/admin/{id}:
     delete:
-      operationId: cap.protocols.http.attachment.delete
+      operationId: cap.protocols.http.attachment.paths./admin/{id}.delete
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2332,22 +1994,10 @@ paths:
           description: 已删除
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -2357,10 +2007,6 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -2370,33 +2016,15 @@ paths:
           x-response-msg: 状态冲突
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 删除附件（软删）
     get:
-      operationId: cap.protocols.http.attachment.get
+      operationId: cap.protocols.http.attachment.paths./admin/{id}.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2421,22 +2049,10 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -2446,40 +2062,18 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 获取附件
   /attachment/admin/{id}/complete:
     post:
-      operationId: cap.protocols.http.attachment.complete
+      operationId: cap.protocols.http.attachment.paths./admin/{id}/complete.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2504,22 +2098,10 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -2529,10 +2111,6 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -2549,34 +2127,16 @@ paths:
           x-response-msg: 语义校验失败
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 完成附件上传
   /attachment/admin/{id}/download:
     get:
-      operationId: cap.protocols.http.attachment.download
+      operationId: cap.protocols.http.attachment.paths./admin/{id}/download.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2601,22 +2161,10 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -2626,10 +2174,6 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -2639,34 +2183,16 @@ paths:
           x-response-msg: 状态冲突
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 签发附件下载 URL
   /attachment/admin/{id}/fail:
     post:
-      operationId: cap.protocols.http.attachment.fail
+      operationId: cap.protocols.http.attachment.paths./admin/{id}/fail.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2691,22 +2217,10 @@ paths:
           description: 已标记失败
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -2716,10 +2230,6 @@ paths:
           x-response-msg: 附件不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -2729,34 +2239,16 @@ paths:
           x-response-msg: 当前状态不允许标记失败
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 标记附件上传失败
   /auth/bind/email:
     post:
-      operationId: cap.protocols.http.auth.bind_email
+      operationId: cap.protocols.http.auth.paths./bind/email.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2781,32 +2273,17 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
           x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
             - biz_code: 2005
               code: ACCOUNT_SUSPENDED
               msg: 账号已被封禁
           x-response-msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -2819,16 +2296,8 @@ paths:
           x-response-msg: 状态冲突
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         422:
           $ref: '#/components/responses/UnprocessableEntity'
           x-error-codes:
@@ -2841,34 +2310,16 @@ paths:
           x-response-msg: 语义校验失败
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 创建、换绑或启停邮箱认证绑定
   /auth/bind/password:
     post:
-      operationId: cap.protocols.http.auth.bind_password
+      operationId: cap.protocols.http.auth.paths./bind/password.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -2893,16 +2344,9 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
           x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
             - biz_code: 3001
               code: AUTH_INVALID_CREDENTIALS
               msg: 账号标识或凭据不正确
@@ -2910,19 +2354,12 @@ paths:
         403:
           $ref: '#/components/responses/Forbidden'
           x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
             - biz_code: 2005
               code: ACCOUNT_SUSPENDED
               msg: 账号已被封禁
           x-response-msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -2935,16 +2372,8 @@ paths:
           x-response-msg: 状态冲突
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         422:
           $ref: '#/components/responses/UnprocessableEntity'
           x-error-codes:
@@ -2957,34 +2386,16 @@ paths:
           x-response-msg: 语义校验失败
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 创建、修改或启停密码认证绑定
   /auth/bind/phone:
     post:
-      operationId: cap.protocols.http.auth.bind_phone
+      operationId: cap.protocols.http.auth.paths./bind/phone.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3009,32 +2420,17 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
           x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
             - biz_code: 2005
               code: ACCOUNT_SUSPENDED
               msg: 账号已被封禁
           x-response-msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -3047,16 +2443,8 @@ paths:
           x-response-msg: 状态冲突
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         422:
           $ref: '#/components/responses/UnprocessableEntity'
           x-error-codes:
@@ -3069,34 +2457,16 @@ paths:
           x-response-msg: 语义校验失败
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 创建、换绑或启停手机号认证绑定
   /auth/login:
     post:
-      operationId: cap.protocols.http.auth.login
+      operationId: cap.protocols.http.auth.paths./login.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3121,10 +2491,6 @@ paths:
           description: 登录成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
           x-error-codes:
@@ -3144,22 +2510,10 @@ paths:
           x-response-msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         423:
           $ref: '#/components/responses/Locked'
           x-error-codes:
@@ -3169,33 +2523,15 @@ paths:
           x-response-msg: 认证锁定中，可稍后重试
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security: []
       summary: 登录
   /auth/logout:
     post:
-      operationId: cap.protocols.http.auth.logout
+      operationId: cap.protocols.http.auth.paths./logout.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3216,10 +2552,6 @@ paths:
           description: 已吊销
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
           x-error-codes:
@@ -3229,51 +2561,21 @@ paths:
           x-response-msg: 未认证
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security: []
       summary: 吊销 refresh JWT
   /auth/me:
     get:
-      operationId: cap.protocols.http.auth.me
+      operationId: cap.protocols.http.auth.paths./me.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3292,16 +2594,9 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
           x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
             - biz_code: 5002
               code: AUTH_TOKEN_EXPIRED
               msg: 令牌已过期
@@ -3311,46 +2606,20 @@ paths:
           x-response-msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 校验访问令牌并返回当前账号
   /auth/refresh:
     post:
-      operationId: cap.protocols.http.auth.refresh
+      operationId: cap.protocols.http.auth.paths./refresh.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3375,10 +2644,6 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
           x-error-codes:
@@ -3391,51 +2656,21 @@ paths:
           x-response-msg: 未认证
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security: []
       summary: 刷新 JWT
   /auth/verification/send:
     post:
-      operationId: cap.protocols.http.auth.verification_send
+      operationId: cap.protocols.http.auth.paths./verification/send.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3460,28 +2695,12 @@ paths:
           description: 已受理
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         422:
           $ref: '#/components/responses/UnprocessableEntity'
           x-error-codes:
@@ -3500,33 +2719,15 @@ paths:
           x-response-msg: 语义校验失败
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security: []
       summary: 发送验证码
   /auth/verification/verify:
     post:
-      operationId: cap.protocols.http.auth.verification_verify
+      operationId: cap.protocols.http.auth.paths./verification/verify.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3551,28 +2752,12 @@ paths:
           description: 校验成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         422:
           $ref: '#/components/responses/UnprocessableEntity'
           x-error-codes:
@@ -3601,33 +2786,15 @@ paths:
           x-response-msg: 认证锁定中，可稍后重试
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security: []
       summary: 校验验证码
   /dictionary/admin:
     get:
-      operationId: cap.protocols.http.dictionary.list
+      operationId: cap.protocols.http.dictionary.paths./admin.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3663,57 +2830,23 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 列出顶级字典
     post:
-      operationId: cap.protocols.http.dictionary.create
+      operationId: cap.protocols.http.dictionary.paths./admin.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3743,28 +2876,12 @@ paths:
                 type: string
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -3774,16 +2891,8 @@ paths:
           x-response-msg: 状态冲突
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         422:
           $ref: '#/components/responses/UnprocessableEntity'
           x-error-codes:
@@ -3796,34 +2905,16 @@ paths:
           x-response-msg: 语义校验失败
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 创建字典
   /dictionary/admin/{id}:
     delete:
-      operationId: cap.protocols.http.dictionary.delete
+      operationId: cap.protocols.http.dictionary.paths./admin/{id}.delete
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3844,22 +2935,10 @@ paths:
           description: 已删除
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -3869,10 +2948,6 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -3882,33 +2957,15 @@ paths:
           x-response-msg: 状态冲突
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 删除字典（软删）
     get:
-      operationId: cap.protocols.http.dictionary.get
+      operationId: cap.protocols.http.dictionary.paths./admin/{id}.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -3933,22 +2990,10 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -3958,39 +3003,17 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 获取字典
     patch:
-      operationId: cap.protocols.http.dictionary.update
+      operationId: cap.protocols.http.dictionary.paths./admin/{id}.patch
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4021,22 +3044,10 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -4046,22 +3057,10 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         422:
           $ref: '#/components/responses/UnprocessableEntity'
           x-error-codes:
@@ -4071,34 +3070,16 @@ paths:
           x-response-msg: 语义校验失败
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 更新字典
   /dictionary/admin/{id}/children:
     get:
-      operationId: cap.protocols.http.dictionary.children
+      operationId: cap.protocols.http.dictionary.paths./admin/{id}/children.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4140,58 +3121,24 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 列出字典子节点
   /dictionary/admin/{id}/move:
     post:
-      operationId: cap.protocols.http.dictionary.move
+      operationId: cap.protocols.http.dictionary.paths./admin/{id}/move.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4222,22 +3169,10 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -4247,22 +3182,10 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         422:
           $ref: '#/components/responses/UnprocessableEntity'
           x-error-codes:
@@ -4272,34 +3195,16 @@ paths:
           x-response-msg: 语义校验失败
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 移动字典节点
   /dictionary/admin/{id}/status:
     post:
-      operationId: cap.protocols.http.dictionary.set_status
+      operationId: cap.protocols.http.dictionary.paths./admin/{id}/status.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4330,22 +3235,10 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -4355,10 +3248,6 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -4368,46 +3257,20 @@ paths:
           x-response-msg: 状态冲突
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 启用或停用字典
   /dictionary/admin/code/{code}:
     get:
-      operationId: cap.protocols.http.dictionary.get_by_code
+      operationId: cap.protocols.http.dictionary.paths./admin/code/{code}.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4432,22 +3295,10 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -4457,40 +3308,18 @@ paths:
           x-response-msg: 资源不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 按编码获取字典
   /dictionary/admin/import:
     post:
-      operationId: cap.protocols.http.dictionary.import
+      operationId: cap.protocols.http.dictionary.paths./admin/import.post
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4515,28 +3344,12 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
@@ -4546,16 +3359,8 @@ paths:
           x-response-msg: 状态冲突
         413:
           $ref: '#/components/responses/PayloadTooLarge'
-          x-error-codes:
-            - biz_code: 1011
-              code: COMMON_PAYLOAD_TOO_LARGE
-              msg: 请求体超过上限
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
-          x-error-codes:
-            - biz_code: 1012
-              code: COMMON_UNSUPPORTED_MEDIA_TYPE
-              msg: 不支持的 Content-Type
         422:
           $ref: '#/components/responses/UnprocessableEntity'
           x-error-codes:
@@ -4568,34 +3373,16 @@ paths:
           x-response-msg: 语义校验失败
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 批量导入字典
   /unit/admin:
     get:
-      operationId: cap.protocols.http.unit.list
+      operationId: cap.protocols.http.unit.paths./admin.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4637,58 +3424,24 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 按量纲分页列出计量单位
   /unit/admin/{code}:
     get:
-      operationId: cap.protocols.http.unit.get
+      operationId: cap.protocols.http.unit.paths./admin/{code}.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4713,22 +3466,10 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         404:
           $ref: '#/components/responses/NotFound'
           x-error-codes:
@@ -4738,40 +3479,18 @@ paths:
           x-response-msg: 计量单位不存在
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 按编码获取计量单位
   /unit/admin/{id}/children:
     get:
-      operationId: cap.protocols.http.unit.list_children
+      operationId: cap.protocols.http.unit.paths./admin/{id}/children.get
       parameters:
         - description: 期望响应媒体类型
           in: header
@@ -4813,52 +3532,18 @@ paths:
           description: 成功
         400:
           $ref: '#/components/responses/BadRequest'
-          x-error-codes:
-            - biz_code: 1001
-              code: COMMON_BAD_REQUEST
-              msg: 请求参数不合法
         401:
           $ref: '#/components/responses/Unauthorized'
-          x-error-codes:
-            - biz_code: 1002
-              code: COMMON_UNAUTHORIZED
-              msg: 未认证
         403:
           $ref: '#/components/responses/Forbidden'
-          x-error-codes:
-            - biz_code: 1003
-              code: COMMON_FORBIDDEN
-              msg: 无权限
         405:
           $ref: '#/components/responses/MethodNotAllowed'
-          x-error-codes:
-            - biz_code: 1014
-              code: COMMON_METHOD_NOT_ALLOWED
-              msg: 方法不允许
         429:
           $ref: '#/components/responses/TooManyRequests'
-          x-error-codes:
-            - biz_code: 1006
-              code: COMMON_RATE_LIMITED
-              msg: 请求过于频繁
         500:
           $ref: '#/components/responses/Internal'
-          x-error-codes:
-            - biz_code: 1007
-              code: COMMON_INTERNAL
-              msg: 服务端错误
-            - biz_code: 1008
-              code: COMMON_AUDIT_FAILED
-              msg: 审计写入失败
         503:
           $ref: '#/components/responses/ServiceUnavailable'
-          x-error-codes:
-            - biz_code: 1009
-              code: COMMON_LOOP_EXHAUSTED
-              msg: 循环次数超过上限，请稍后重试
-            - biz_code: 1010
-              code: COMMON_UNAVAILABLE
-              msg: 服务暂不可用
       security:
         - Bearer: []
       summary: 按父单位分页列出直接子单位

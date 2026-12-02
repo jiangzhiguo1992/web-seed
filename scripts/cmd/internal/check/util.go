@@ -108,8 +108,8 @@ func toFloat(v any) (float64, bool) {
 	return 0, false
 }
 
-// tableColumnTypeRe 是表列类型引用的硬约束：只允许 data.tables.<t>.col.<c>。
-var tableColumnTypeRe = regexp.MustCompile(`^data\.tables\.[a-z][a-z0-9_]*\.col\.[a-z][a-z0-9_]*$`)
+// tableColumnTypeRe 是表列类型引用的硬约束：只允许 data.tables.<t>.columns.<c>。
+var tableColumnTypeRe = regexp.MustCompile(`^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$`)
 
 func isColumnType(t string, ct ValueTypes) bool {
 	if isTableColumnType(t) {
@@ -232,7 +232,7 @@ func (c *Checker) columnExists(table, col string) bool {
 
 // canonicalTypeRef 归一类型引用：去指针/List 包装，basics 保留 variant，custom 解析为底层类型。
 // 与 normalizeContractType 不同，它不会丢掉 integer.32/64 的位宽信息。
-// data.tables.*.col.* 是列引用而不是类型，保持原样，不做解析。
+// data.tables.*.columns.* 是列引用而不是类型，保持原样，不做解析。
 func (c *Checker) canonicalTypeRef(typ string) string {
 	s := strings.TrimSpace(typ)
 	for strings.HasPrefix(s, "*") {

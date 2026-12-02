@@ -14,7 +14,7 @@ scenarios:
   - id: create_auth_pwd
     summary: "CreateAuthPwd 数据层验收"
     dimension: positive
-    query: data.queries.auth.create_auth_pwd
+    query: data.queries.auth.queries.create_auth_pwd
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -40,7 +40,7 @@ scenarios:
   - id: update_auth_pwd_hash
     summary: "UpdateAuthPwdHash 数据层验收"
     dimension: positive
-    query: data.queries.auth.update_auth_pwd_hash
+    query: data.queries.auth.queries.update_auth_pwd_hash
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -65,7 +65,7 @@ scenarios:
   - id: record_auth_pwd_login_success
     summary: "RecordAuthPwdLoginSuccess 数据层验收"
     dimension: positive
-    query: data.queries.auth.record_auth_pwd_login_success
+    query: data.queries.auth.queries.record_auth_pwd_login_success
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -89,7 +89,7 @@ scenarios:
   - id: record_auth_pwd_login_failure
     summary: "RecordAuthPwdLoginFailure 数据层验收"
     dimension: positive
-    query: data.queries.auth.record_auth_pwd_login_failure
+    query: data.queries.auth.queries.record_auth_pwd_login_failure
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -114,7 +114,7 @@ scenarios:
   - id: create_auth_phone
     summary: "CreateAuthPhone 数据层验收"
     dimension: positive
-    query: data.queries.auth.create_auth_phone
+    query: data.queries.auth.queries.create_auth_phone
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -141,7 +141,7 @@ scenarios:
   - id: create_auth_email
     summary: "CreateAuthEmail 数据层验收"
     dimension: positive
-    query: data.queries.auth.create_auth_email
+    query: data.queries.auth.queries.create_auth_email
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -169,7 +169,7 @@ scenarios:
   - id: soft_delete_auth_pwd_by_account
     summary: "SoftDeleteAuthPwdByAccount 数据层验收"
     dimension: positive
-    query: data.queries.auth.soft_delete_auth_pwd_by_account
+    query: data.queries.auth.queries.soft_delete_auth_pwd_by_account
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -193,7 +193,7 @@ scenarios:
   - id: soft_delete_auth_phone_by_account
     summary: "SoftDeleteAuthPhoneByAccount 数据层验收"
     dimension: positive
-    query: data.queries.auth.soft_delete_auth_phone_by_account
+    query: data.queries.auth.queries.soft_delete_auth_phone_by_account
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -217,7 +217,7 @@ scenarios:
   - id: soft_delete_auth_email_by_account
     summary: "SoftDeleteAuthEmailByAccount 数据层验收"
     dimension: positive
-    query: data.queries.auth.soft_delete_auth_email_by_account
+    query: data.queries.auth.queries.soft_delete_auth_email_by_account
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -241,7 +241,7 @@ scenarios:
   - id: set_auth_phone_status
     summary: "SetAuthPhoneStatus 数据层验收"
     dimension: positive
-    query: data.queries.auth.set_auth_phone_status
+    query: data.queries.auth.queries.set_auth_phone_status
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -266,7 +266,7 @@ scenarios:
   - id: set_auth_email_status
     summary: "SetAuthEmailStatus 数据层验收"
     dimension: positive
-    query: data.queries.auth.set_auth_email_status
+    query: data.queries.auth.queries.set_auth_email_status
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -291,7 +291,7 @@ scenarios:
   - id: set_auth_pwd_status
     summary: "SetAuthPwdStatus 数据层验收"
     dimension: positive
-    query: data.queries.auth.set_auth_pwd_status
+    query: data.queries.auth.queries.set_auth_pwd_status
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -316,7 +316,7 @@ scenarios:
   - id: get_auth_pwd_by_username
     summary: "GetAuthPwdByUsername 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.auth.get_auth_pwd_by_username
+    query: data.queries.auth.queries.get_auth_pwd_by_username
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -335,9 +335,9 @@ scenarios:
         unchanged: strict
 
   - id: create_auth_pwd_auth_username_taken
-    summary: "CreateAuthPwd 反向 platform.errors.AUTH_USERNAME_TAKEN（结构性；runner 待实现）"
+    summary: "CreateAuthPwd 反向 platform.errors.auth.errors.AUTH_USERNAME_TAKEN（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.auth.create_auth_pwd
+    query: data.queries.auth.queries.create_auth_pwd
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -351,7 +351,7 @@ scenarios:
       username: "alice"
       password_hash: "hash"
     expect:
-      error: "platform.errors.AUTH_USERNAME_TAKEN"
+      error: "platform.errors.auth.errors.AUTH_USERNAME_TAKEN"
       db:
         added: { }
         changed: { }
@@ -359,9 +359,9 @@ scenarios:
         unchanged: strict
 
   - id: create_auth_pwd_auth_invalid_credentials
-    summary: "CreateAuthPwd 反向 platform.errors.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
+    summary: "CreateAuthPwd 反向 platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.auth.create_auth_pwd
+    query: data.queries.auth.queries.create_auth_pwd
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -375,7 +375,7 @@ scenarios:
       username: "alice"
       password_hash: "hash"
     expect:
-      error: "platform.errors.AUTH_INVALID_CREDENTIALS"
+      error: "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS"
       db:
         added: { }
         changed: { }
@@ -385,7 +385,7 @@ scenarios:
   - id: get_auth_phone_by_number
     summary: "GetAuthPhoneByNumber 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.auth.get_auth_phone_by_number
+    query: data.queries.auth.queries.get_auth_phone_by_number
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -405,9 +405,9 @@ scenarios:
         unchanged: strict
 
   - id: create_auth_phone_auth_phone_taken
-    summary: "CreateAuthPhone 反向 platform.errors.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
+    summary: "CreateAuthPhone 反向 platform.errors.auth.errors.AUTH_PHONE_TAKEN（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.auth.create_auth_phone
+    query: data.queries.auth.queries.create_auth_phone
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -422,7 +422,7 @@ scenarios:
       number: "13900139000"
       operator: null
     expect:
-      error: "platform.errors.AUTH_PHONE_TAKEN"
+      error: "platform.errors.auth.errors.AUTH_PHONE_TAKEN"
       db:
         added: { }
         changed: { }
@@ -432,7 +432,7 @@ scenarios:
   - id: resolve_verification_target
     summary: "ResolveVerificationTarget 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.auth.resolve_verification_target
+    query: data.queries.auth.queries.resolve_verification_target
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -461,9 +461,9 @@ scenarios:
         unchanged: strict
 
   - id: resolve_verification_target_auth_verification_target_invalid
-    summary: "ResolveVerificationTarget 反向 platform.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
+    summary: "ResolveVerificationTarget 反向 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.auth.resolve_verification_target
+    query: data.queries.auth.queries.resolve_verification_target
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -482,7 +482,7 @@ scenarios:
       username: "alice"
       domain: "example.com"
     expect:
-      error: "platform.errors.AUTH_VERIFICATION_TARGET_INVALID"
+      error: "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
       db:
         added: { }
         changed: { }
@@ -490,9 +490,9 @@ scenarios:
         unchanged: strict
 
   - id: resolve_verification_target_auth_phone_invalid
-    summary: "ResolveVerificationTarget 反向 platform.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
+    summary: "ResolveVerificationTarget 反向 platform.errors.auth.errors.AUTH_PHONE_INVALID（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.auth.resolve_verification_target
+    query: data.queries.auth.queries.resolve_verification_target
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -511,7 +511,7 @@ scenarios:
       username: "alice"
       domain: "example.com"
     expect:
-      error: "platform.errors.AUTH_PHONE_INVALID"
+      error: "platform.errors.auth.errors.AUTH_PHONE_INVALID"
       db:
         added: { }
         changed: { }
@@ -519,9 +519,9 @@ scenarios:
         unchanged: strict
 
   - id: resolve_verification_target_auth_email_invalid
-    summary: "ResolveVerificationTarget 反向 platform.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    summary: "ResolveVerificationTarget 反向 platform.errors.auth.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.auth.resolve_verification_target
+    query: data.queries.auth.queries.resolve_verification_target
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -540,7 +540,7 @@ scenarios:
       username: "alice"
       domain: "example.com"
     expect:
-      error: "platform.errors.AUTH_EMAIL_INVALID"
+      error: "platform.errors.auth.errors.AUTH_EMAIL_INVALID"
       db:
         added: { }
         changed: { }
@@ -550,7 +550,7 @@ scenarios:
   - id: get_auth_email_by_username_domain
     summary: "GetAuthEmailByUsernameDomain 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.auth.get_auth_email_by_username_domain
+    query: data.queries.auth.queries.get_auth_email_by_username_domain
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -570,9 +570,9 @@ scenarios:
         unchanged: strict
 
   - id: create_auth_email_auth_email_taken
-    summary: "CreateAuthEmail 反向 platform.errors.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
+    summary: "CreateAuthEmail 反向 platform.errors.auth.errors.AUTH_EMAIL_TAKEN（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.auth.create_auth_email
+    query: data.queries.auth.queries.create_auth_email
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -588,7 +588,7 @@ scenarios:
       entity: null
       tld: null
     expect:
-      error: "platform.errors.AUTH_EMAIL_TAKEN"
+      error: "platform.errors.auth.errors.AUTH_EMAIL_TAKEN"
       db:
         added: { }
         changed: { }
@@ -596,9 +596,9 @@ scenarios:
         unchanged: strict
 
   - id: create_auth_email_auth_email_invalid
-    summary: "CreateAuthEmail 反向 platform.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
+    summary: "CreateAuthEmail 反向 platform.errors.auth.errors.AUTH_EMAIL_INVALID（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.auth.create_auth_email
+    query: data.queries.auth.queries.create_auth_email
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -614,7 +614,7 @@ scenarios:
       entity: null
       tld: null
     expect:
-      error: "platform.errors.AUTH_EMAIL_INVALID"
+      error: "platform.errors.auth.errors.AUTH_EMAIL_INVALID"
       db:
         added: { }
         changed: { }
@@ -624,7 +624,7 @@ scenarios:
   - id: get_auth_pwd_by_id
     summary: "GetAuthPwdById 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.auth.get_auth_pwd_by_id
+    query: data.queries.auth.queries.get_auth_pwd_by_id
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -645,7 +645,7 @@ scenarios:
   - id: get_auth_phone_by_id
     summary: "GetAuthPhoneById 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.auth.get_auth_phone_by_id
+    query: data.queries.auth.queries.get_auth_phone_by_id
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -666,7 +666,7 @@ scenarios:
   - id: get_auth_email_by_id
     summary: "GetAuthEmailById 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.auth.get_auth_email_by_id
+    query: data.queries.auth.queries.get_auth_email_by_id
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]

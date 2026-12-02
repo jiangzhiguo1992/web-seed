@@ -207,12 +207,12 @@ func buildManifest(docs []eventsDoc) manifest {
 			emitted := append([]string{}, t.Publish.EmittedBy...)
 			sort.Strings(emitted)
 			entry := topicEntry{
-				ID: contractid.EventItemID(doc.ID, t.ID), Name: topicName(doc.ID, t.ID), Version: t.Version,
+				ID: contractid.EventTopicID(doc.ID, t.ID), Name: topicName(doc.ID, t.ID), Version: t.Version,
 				Idempotent: t.Idempotent, EmittedBy: emitted,
 			}
 			for _, s := range t.Subscribe {
 				entry.Subscribers = append(entry.Subscribers, subscriberEntry{
-					ID: contractid.EventItemID(doc.ID, s.ID), Name: s.ID, Service: s.Service,
+					ID: contractid.EventSubscribeID(doc.ID, t.ID, s.ID), Name: s.ID, Service: s.Service,
 					Retry: s.Retry, Concurrency: s.Concurrency,
 				})
 			}
@@ -221,13 +221,13 @@ func buildManifest(docs []eventsDoc) manifest {
 		}
 		for _, c := range doc.Crons {
 			m.Crons = append(m.Crons, cronEntry{
-				ID: contractid.EventItemID(doc.ID, c.ID), Name: c.ID, Service: c.Service, Schedule: c.Schedule,
+				ID: contractid.EventCronID(doc.ID, c.ID), Name: c.ID, Service: c.Service, Schedule: c.Schedule,
 				Overlap: c.Overlap, Retry: c.Retry, Concurrency: c.Concurrency,
 			})
 		}
 		for _, d := range doc.Dispatches {
 			m.Dispatches = append(m.Dispatches, dispatchEntry{
-				ID: contractid.EventItemID(doc.ID, d.ID), Name: d.ID, Service: d.Service,
+				ID: contractid.EventDispatchID(doc.ID, d.ID), Name: d.ID, Service: d.Service,
 				EmittedBy: append([]string{}, d.EmittedBy...),
 				Delay:     d.Delay, Timeout: d.Timeout, Retry: d.Retry, Concurrency: d.Concurrency,
 			})

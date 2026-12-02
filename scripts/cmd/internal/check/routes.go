@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
 func (c *Checker) checkFeatureRoutes() {
@@ -47,8 +49,9 @@ func (c *Checker) checkFeatureRoutes() {
 			c.rulef("route-structure", "%s: duplicate route id %s", where, id)
 		}
 		ids[id] = true
-		c.routeIDSet[id] = true
-		c.routePaths[id] = path
+		full := contractid.RouteID(id)
+		c.routeIDSet[full] = true
+		c.routePaths[full] = path
 		if paths[path] {
 			c.rulef("route-structure", "%s: duplicate route path %s", where, path)
 		}

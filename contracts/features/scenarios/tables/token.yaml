@@ -14,7 +14,7 @@ scenarios:
   - id: create_token
     summary: "CreateToken 数据层验收"
     dimension: positive
-    query: data.queries.token.create_token
+    query: data.queries.token.queries.create_token
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -43,7 +43,7 @@ scenarios:
   - id: revoke_token
     summary: "RevokeToken 数据层验收"
     dimension: positive
-    query: data.queries.token.revoke_token
+    query: data.queries.token.queries.revoke_token
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -70,7 +70,7 @@ scenarios:
   - id: revoke_tokens_by_account
     summary: "RevokeTokensByAccount 数据层验收"
     dimension: positive
-    query: data.queries.token.revoke_tokens_by_account
+    query: data.queries.token.queries.revoke_tokens_by_account
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -97,7 +97,7 @@ scenarios:
   - id: expire_tokens
     summary: "ExpireTokens 数据层验收"
     dimension: positive
-    query: data.queries.token.expire_tokens
+    query: data.queries.token.queries.expire_tokens
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -123,7 +123,7 @@ scenarios:
   - id: delete_expired_tokens
     summary: "DeleteExpiredTokens 数据层验收"
     dimension: positive
-    query: data.queries.token.delete_expired_tokens
+    query: data.queries.token.queries.delete_expired_tokens
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -147,7 +147,7 @@ scenarios:
   - id: get_token_by_refresh
     summary: "GetTokenByRefresh 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.token.get_token_by_refresh
+    query: data.queries.token.queries.get_token_by_refresh
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -168,7 +168,7 @@ scenarios:
   - id: get_token_by_access
     summary: "GetTokenByAccess 正向用例（结构性；runner 待实现）"
     dimension: positive
-    query: data.queries.token.get_token_by_access
+    query: data.queries.token.queries.get_token_by_access
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -187,9 +187,9 @@ scenarios:
         unchanged: strict
 
   - id: revoke_token_auth_token_invalid
-    summary: "RevokeToken 反向 platform.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
+    summary: "RevokeToken 反向 platform.errors.token.errors.AUTH_TOKEN_INVALID（结构性；runner 待实现）"
     dimension: negative
-    query: data.queries.token.revoke_token
+    query: data.queries.token.queries.revoke_token
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
@@ -202,7 +202,7 @@ scenarios:
       revoke_reason: 0
       replaced_by_id: 1001
     expect:
-      error: "platform.errors.AUTH_TOKEN_INVALID"
+      error: "platform.errors.token.errors.AUTH_TOKEN_INVALID"
       db:
         added: { }
         changed: { }

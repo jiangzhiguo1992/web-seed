@@ -56,9 +56,9 @@
 - effects 收敛为五种：`navigate`、`open_page`（可带 `refresh_on_close`）、`close_page`、`refresh`（本页 source key）、`toast`。删除 `close_and_redirect`/`open_dialog`/`close_dialog`/`show`/`hide`（0 使用）。
 - 非路由页必须被至少一个 `open_page` 打开；`close_page` 只能出现在非路由页。`account_delete_confirm` 是真实 dialog 样例：`account_detail.open_delete_confirm` 打开它，弹窗内 `confirm`/`cancel` 关闭它；`account_filter_drawer` 是 drawer 样例：`account_list.open_filters_drawer` 打开它，`apply`/`cancel` 关闭它。`/pages/account_detail` 与 `/pages/account_list` 的 Playwright 用例验证打开与关闭。
 
-### 6. 规则命名空间改为 `feature.flows.rules.<flow>.<name>`
+### 6. 规则命名空间改为 `feature.flows.<flow>.rules.<name>`
 
-- `feature.flows` 文件 ID 仍是 `feature.flows.<flow>`；规则 ID 从 `feature.flows.<flow>.<name>` 改为 `feature.flows.rules.<flow>.<name>`。
+- `feature.flows` 文件 ID 仍是 `feature.flows.<flow>`；规则 ID 从 `feature.flows.<flow>.<name>` 改为 `feature.flows.<flow>.rules.<name>`。
 - `cap.services`、`feature.pages`、`scenario.*` 的规则引用同步改；`implemented_by` 仍由 `gen-graph` 反向生成并精确比对。
 - 场景步的 `then.data` 改为 `then.sources`，只允许引用本页 source key。
 

@@ -70,8 +70,8 @@ fields:
         min_items: 1
         description: "业务入参；必须是 kind 的协议/服务入参集合，不得凭空声明"
         item_fields:
-          - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "参数名" }
-          - { name: type, type: _types.basics.string, required: false, pattern: '^(_types\.(basics|structures)\.[a-z][a-zA-Z0-9_.<>]*|data\.(entities|enums)\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "参数 ID" }
+          - { name: type, type: _types.basics.string, required: false, pattern: '^(_types\.(basics|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
           - { name: required, type: _types.basics.boolean, required: false, description: "是否必填" }
           - { name: description, type: _types.basics.string, required: true, description: "参数说明" }
       - name: output
@@ -80,8 +80,8 @@ fields:
         min_items: 1
         description: "业务出参；必须是 kind 的协议/服务返回字段集合，不得凭空声明"
         item_fields:
-          - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "结果名" }
-          - { name: type, type: _types.basics.string, required: false, pattern: '^(_types\.(basics|structures)\.[a-z][a-zA-Z0-9_.<>]*|data\.(entities|enums)\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "结果 ID" }
+          - { name: type, type: _types.basics.string, required: false, pattern: '^(_types\.(basics|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
           - { name: description, type: _types.basics.string, required: true, description: "结果说明" }
       - name: steps
         type: _types.structures.list<_types.structures.object>
@@ -92,8 +92,8 @@ fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "步骤 ID；本 kind 内唯一" }
           - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
           - { name: layer, type: _types.basics.string, required: true, enum: [ frontend, backend ], description: "执行层；frontend 由页面实现，backend 由 service 实现" }
-          - { name: protocols, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤触发的 HTTP operation；顺序即调用顺序" }
-          - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.rules\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步骤必须满足的规则；顺序即执行顺序，必须属于 feature.flows.rules.<flow>" }
+          - { name: protocols, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}-]+\.[a-z]+$', description: "本步骤触发的 HTTP operation；顺序即调用顺序" }
+          - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*$', description: "本步骤必须满足的规则；顺序即执行顺序，必须属于 feature.flows.<flow>.rules" }
 
   - name: policy_targets
     type: _types.structures.list<_types.structures.object>
@@ -103,7 +103,7 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$', description: "逻辑目标名，供 decision.target 引用" }
       - { name: entity, type: _types.basics.string, required: true, pattern: '^data\.entities\.[a-z][a-z0-9_]*$', description: "目标实体" }
-      - { name: field, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "目标字段（json_name）" }
+      - { name: field, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "目标字段 ID" }
       - { name: also, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.entities\.[a-z][a-z0-9_]*$', description: "同一逻辑目标对应的其他实体" }
 
   - name: rules
@@ -116,9 +116,9 @@ fields:
       - { name: kind, type: _types.basics.string, required: true, enum: [ constraint, invariant, policy ], description: "constraint=字段级校验；invariant=断言；policy=决策表" }
       - { name: layers, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(frontend|backend)$', description: "规则执行层；backend 必须由 service 实现，frontend 必须被页面动作引用" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: errors, type: _types.structures.set<_types.basics.string>, required: false, unique: true, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "违反规则时可能返回的错误码；实现该规则的 service 必须声明" }
+      - { name: errors, type: _types.structures.set<_types.basics.string>, required: false, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "违反规则时可能返回的错误码；实现该规则的 service 必须声明" }
       - { name: entity, type: _types.basics.string, required: false, pattern: '^data\.entities\.[a-z][a-z0-9_]*$', description: "constraint 的实体" }
-      - { name: field, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "constraint 的字段名（json_name）" }
+      - { name: field, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "constraint 的字段 ID" }
       - { name: op, type: _types.basics.string, required: false, enum: [ eq, ne, gt, ge, lt, le, in, not_in, pattern, min_len, max_len, required, not_null ], description: "constraint 的比较操作" }
       - { name: value, type: _types.basics.any, required: false, description: "constraint 的期望值" }
       - { name: assert, type: _types.basics.string, required: false, description: "invariant 的可执行表达式：字段路径、字符串/数字/布尔/null、len()、比较、in/not in、&&/||/!、括号" }
@@ -130,12 +130,12 @@ fields:
         item_fields:
           - { name: when, type: _types.basics.string, required: true, description: "rulesdsl 条件表达式" }
           - { name: effect, type: _types.basics.string, required: true, enum: [ deny, allow, call, set, normalize, record, create, revoke, forbid ], description: "命中时的效果" }
-          - { name: error, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "effect=deny 的错误码" }
+          - { name: error, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "effect=deny 的错误码" }
           - { name: target, type: _types.basics.string, required: false, description: "effect=call 为 cap.services.*；其他 effect 为逻辑字段/表名" }
           - { name: value, type: _types.basics.any, required: false, description: "effect=set 的写入值；effect=forbid 的 update/delete" }
           - { name: on_failure, type: _types.basics.string, required: false, enum: [ rollback, ignore ], description: "effect=call 失败时的处理" }
-      - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "实现该规则的 service 项；由 gen-graph 写入；frontend-only 规则允许为空" }
-      - { name: verified_by, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^(scenario\.(protocols\.http|pages)\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*|scripts/cmd/internal/check/[a-z][a-z0-9_]*_test\.go)$', description: "验证该规则的 scenario 或测试文件；policy/invariant 必填，checker 校验关联真实存在" }
+      - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "实现该规则的 service 项；由 gen-graph 写入；frontend-only 规则允许为空" }
+      - { name: verified_by, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^(scenario\.(protocols\.http|pages)\.[a-z][a-z0-9_]*\.scenarios\.[a-z][a-z0-9_]*|scripts/cmd/internal/check/[a-z][a-z0-9_]*_test\.go)$', description: "验证该规则的 scenario 或测试文件；policy/invariant 必填，checker 校验关联真实存在" }
 
 rules:
   - { id: flow-structure, text: "id 必须由 targets 派生；kinds 非空且 kind id 唯一；journeys 非空且路径 id 唯一；每条路径的 kind 必须存在且不重复；每个 kind 必须至少出现在一条路径中", implemented_by: [ flow-structure ] }

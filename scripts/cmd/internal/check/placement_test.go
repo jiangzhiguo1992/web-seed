@@ -187,11 +187,11 @@ func TestDoNotViolations(t *testing.T) {
 
 func TestErrorCodeDeclared(t *testing.T) {
 	c := &Checker{root: t.TempDir()}
-	if c.errorCodeDeclared("platform.errors.X") {
+	if c.errorCodeDeclared("platform.errors.common.errors.X") {
 		t.Fatal("empty registry must not declare codes")
 	}
 	c.errCodeSet = map[string]bool{"X": true}
-	if !c.errorCodeDeclared("platform.errors.X") {
+	if !c.errorCodeDeclared("platform.errors.common.errors.X") {
 		t.Fatal("declared code not recognized")
 	}
 	if c.errorCodeDeclared("X") {

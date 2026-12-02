@@ -58,6 +58,6 @@
 
 以下错误由 repository / transaction 层统一映射，不写入每个 query 的 errors：
 
-- `platform.errors.COMMON_INTERNAL`
-- `platform.errors.COMMON_UNAVAILABLE`
-- `platform.errors.COMMON_CONFLICT`
+- `platform.errors.common.errors.COMMON_INTERNAL`
+- `platform.errors.common.errors.COMMON_UNAVAILABLE`
+- `platform.errors.common.errors.COMMON_CONFLICT`

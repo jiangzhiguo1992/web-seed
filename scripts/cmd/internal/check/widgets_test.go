@@ -583,7 +583,7 @@ func TestPagePresentationRoutePolicy(t *testing.T) {
 		t.Fatalf("fixture failed:\n%s", errs)
 	}
 	pi := &pageInfo{ID: "feature.pages.x"}
-	c.checkPagePresentation("x.yaml", map[string]any{"presentation": "route", "route": "feature.routes.x"}, pi)
+	c.checkPagePresentation("x.yaml", map[string]any{"presentation": "route", "route": "feature.routes.routes.x"}, pi)
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
 		t.Fatalf("valid route presentation rejected:\n%s", errs)
 	}
@@ -593,7 +593,7 @@ func TestPagePresentationRoutePolicy(t *testing.T) {
 		t.Fatalf("missing route not reported:\n%s", strings.Join(c.errs, "\n"))
 	}
 	c.errs = nil
-	c.checkPagePresentation("x.yaml", map[string]any{"presentation": "dialog", "route": "feature.routes.x"}, pi)
+	c.checkPagePresentation("x.yaml", map[string]any{"presentation": "dialog", "route": "feature.routes.routes.x"}, pi)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "presentation dialog must not declare a route") {
 		t.Fatalf("dialog route not reported:\n%s", strings.Join(c.errs, "\n"))
 	}

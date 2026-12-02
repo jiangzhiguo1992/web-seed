@@ -16,14 +16,14 @@ func newQueryStorageChecker(q *queryInfo, caches map[string]storageCacheEntry, a
 }
 
 func TestQueryCacheRefs(t *testing.T) {
-	cacheRef := "data.tables.x.cache.code"
+	cacheRef := "data.storage.caches.redis.code"
 	caches := map[string]storageCacheEntry{
-		cacheRef: {table: "data.tables.x", key: []string{"code"}},
+		cacheRef: {table: "data.tables.x", key: []string{"data.tables.x.columns.code"}},
 	}
 	readQ := &queryInfo{
-		ID: "data.queries.x.q", File: "x.yaml",
+		ID: "data.queries.x.queries.q", File: "x.yaml",
 		Targets: []string{"data.tables.x"},
-		Params:  []queryParam{{Name: "code", Column: "data.tables.x.col.code"}},
+		Params:  []queryParam{{Name: "code", Column: "data.tables.x.columns.code"}},
 		Caches:  []string{cacheRef},
 	}
 
@@ -34,7 +34,7 @@ func TestQueryCacheRefs(t *testing.T) {
 	}
 
 	badRefQ := *readQ
-	badRefQ.Caches = []string{"data.tables.x.cache.missing"}
+	badRefQ.Caches = []string{"data.storage.caches.redis.missing"}
 	c = newQueryStorageChecker(&badRefQ, caches, nil)
 	c.checkQueryStorageRefs()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "is not declared in storage.caches") || !strings.Contains(got, "[query-cache-ref]") {
@@ -50,7 +50,7 @@ func TestQueryCacheRefs(t *testing.T) {
 	}
 
 	indexOnlyQ := unboundQ
-	indexOnlyQ.IndexRef = []queryIndexRef{{Index: "data.tables.x.idx_x_code", Columns: []string{"code"}}}
+	indexOnlyQ.IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code", Columns: []string{"code"}}}
 	c = newQueryStorageChecker(&indexOnlyQ, caches, nil)
 	c.checkQueryStorageRefs()
 	if len(c.errs) != 0 {
@@ -66,7 +66,7 @@ func TestQueryCacheRefs(t *testing.T) {
 	}
 
 	writeQ := &queryInfo{
-		ID: "data.queries.x.w", File: "x.yaml",
+		ID: "data.queries.x.queries.w", File: "x.yaml",
 		Targets: []string{"data.tables.x"}, Writes: []string{"data.tables.x"},
 	}
 	c = newQueryStorageChecker(writeQ, caches, nil)
@@ -84,7 +84,7 @@ func TestQueryCacheRefs(t *testing.T) {
 	}
 
 	unknownQ := *readQ
-	unknownQ.Caches = []string{"data.tables.x.cache.missing"}
+	unknownQ.Caches = []string{"data.storage.caches.redis.missing"}
 	c = newQueryStorageChecker(&unknownQ, caches, nil)
 	c.checkQueryStorageRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared in storage.caches") {
@@ -114,10 +114,10 @@ func TestQueryCacheRefs(t *testing.T) {
 
 func TestQueryArchiveRefs(t *testing.T) {
 	archive := storageArchiveEntry{source: "data.tables.x", promotable: true, ageBy: "created_at"}
-	archives := map[string]storageArchiveEntry{"data.tables.x": archive}
-	ref := queryArchiveRef{Archive: "data.tables.x.archive", Promotable: true, HasPromotable: true, AgeBy: "created_at"}
+	archives := map[string]storageArchiveEntry{"data.storage.tables.postgres.x_archive": archive}
+	ref := queryArchiveRef{Archive: "data.storage.tables.postgres.x_archive", Promotable: true, HasPromotable: true, AgeBy: "created_at"}
 	readQ := &queryInfo{
-		ID: "data.queries.x.q", File: "x.yaml",
+		ID: "data.queries.x.queries.q", File: "x.yaml",
 		Targets: []string{"data.tables.x"},
 		Archive: []queryArchiveRef{ref},
 	}
@@ -160,7 +160,7 @@ func TestQueryArchiveRefs(t *testing.T) {
 		t.Fatalf("archive age_by mismatch not reported: %v", c.errs)
 	}
 
-	notPromotable := map[string]storageArchiveEntry{"data.tables.x": {source: "data.tables.x", promotable: false, ageBy: "created_at"}}
+	notPromotable := map[string]storageArchiveEntry{"data.storage.tables.postgres.x_archive": {source: "data.tables.x", promotable: false, ageBy: "created_at"}}
 	readOnlyRef := queryArchiveRef{Archive: ref.Archive, Promotable: false, HasPromotable: true}
 	readOnlyQ := *readQ
 	readOnlyQ.Archive = []queryArchiveRef{readOnlyRef}
@@ -179,7 +179,7 @@ func TestQueryArchiveRefs(t *testing.T) {
 	}
 
 	unknownQ := *readQ
-	unknownQ.Archive = []queryArchiveRef{{Archive: "data.tables.y.archive", Promotable: true, HasPromotable: true, AgeBy: "created_at"}}
+	unknownQ.Archive = []queryArchiveRef{{Archive: "data.storage.tables.postgres.y_archive", Promotable: true, HasPromotable: true, AgeBy: "created_at"}}
 	c = newQueryStorageChecker(&unknownQ, nil, archives)
 	c.checkQueryStorageRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared in storage.tables") {
@@ -194,30 +194,11 @@ func TestQueryArchiveRefs(t *testing.T) {
 		t.Fatalf("unreferenced promotable archive not reported: %v", c.errs)
 	}
 
-	malformedQ := *readQ
-	malformedQ.Archive = []queryArchiveRef{{Archive: "data.tables.x.archived", Promotable: true, HasPromotable: true, AgeBy: "created_at"}}
-	c = newQueryStorageChecker(&malformedQ, nil, archives)
+	undeclaredNameQ := *readQ
+	undeclaredNameQ.Archive = []queryArchiveRef{{Archive: "data.storage.tables.postgres.x_archived", Promotable: true, HasPromotable: true, AgeBy: "created_at"}}
+	c = newQueryStorageChecker(&undeclaredNameQ, nil, archives)
 	c.checkQueryStorageRefs()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "malformed archive ref") {
-		t.Fatalf("malformed archive ref not reported: %v", c.errs)
-	}
-}
-
-func TestArchiveRefSource(t *testing.T) {
-	cases := []struct {
-		ref  string
-		want string
-		ok   bool
-	}{
-		{"data.tables.x.archive", "data.tables.x", true},
-		{"data.tables.x.cache.code", "", false},
-		{"data.tables..archive", "", false},
-		{"archive", "", false},
-	}
-	for _, tc := range cases {
-		got, ok := archiveRefSource(tc.ref)
-		if got != tc.want || ok != tc.ok {
-			t.Fatalf("archiveRefSource(%q) = (%q, %v), want (%q, %v)", tc.ref, got, ok, tc.want, tc.ok)
-		}
+	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared in storage.tables") {
+		t.Fatalf("undeclared archive name not reported: %v", c.errs)
 	}
 }

@@ -15,12 +15,12 @@ layout:
   auth: blank
 
 routes:
-  - id: feature.routes.account_list
+  - id: account_list
     path: /account
     name: account-list
     page: feature.pages.account_list
     layout: default
-    permission: platform.security.permissions.account_read
+    permission: platform.security.permissions.permissions.account_read
     menu:
       group: 系统管理
       label: "账号"
@@ -29,37 +29,37 @@ routes:
     meta:
       title: "账号列表"
 
-  - id: feature.routes.account_create
+  - id: account_create
     path: /account/new
     name: account-create
     page: feature.pages.account_create
     layout: default
-    permission: platform.security.permissions.account_write
+    permission: platform.security.permissions.permissions.account_write
     menu: null
     meta:
       title: "新建账号"
 
-  - id: feature.routes.account_detail
+  - id: account_detail
     path: /account/:id
     name: account-detail
     page: feature.pages.account_detail
     layout: default
-    permission: platform.security.permissions.account_read
+    permission: platform.security.permissions.permissions.account_read
     menu: null
     meta:
       title: "账号详情"
 
-  - id: feature.routes.account_security
+  - id: account_security
     path: /account/:id/security
     name: account-security
     page: feature.pages.account_security
     layout: default
-    permission: platform.security.permissions.account_read
+    permission: platform.security.permissions.permissions.account_read
     menu: null
     meta:
       title: "认证安全"
 
-  - id: feature.routes.login
+  - id: login
     path: /login
     name: login
     page: feature.pages.login
@@ -70,7 +70,7 @@ routes:
       title: "登录"
       public: true
 
-  - id: feature.routes.current_account
+  - id: current_account
     path: /me
     name: current-account
     page: feature.pages.current_account

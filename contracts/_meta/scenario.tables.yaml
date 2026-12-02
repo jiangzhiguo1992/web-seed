@@ -49,7 +49,7 @@ fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "场景 ID；项 ID 为 scenario.tables.<file>.<id>" }
       - { name: summary, type: _types.basics.string, required: true, description: "场景说明" }
       - { name: dimension, type: _types.basics.string, required: true, enum: [ positive, negative ], description: "正向或反向用例；positive 不得期望错误，negative 必须期望错误" }
-      - { name: query, type: _types.basics.string, required: true, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "被测 query ID；必须存在" }
+      - { name: query, type: _types.basics.string, required: true, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "被测 query ID；必须存在" }
       - name: given
         type: _types.structures.object
         required: true
@@ -69,7 +69,7 @@ fields:
         description: "期望结果"
         fields:
           - { name: returns, type: _types.basics.any, soft: true, required: false, description: "query 返回名 → 期望值；key 必须是 query returns，entity 返回值按实体字段校验" }
-          - { name: error, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "期望错误码；dimension=negative 必填，且必须属于 query.errors" }
+          - { name: error, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "期望错误码；dimension=negative 必填，且必须属于 query.errors" }
           - name: db
             type: _types.structures.object
             required: true

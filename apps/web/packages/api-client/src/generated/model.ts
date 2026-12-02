@@ -143,7 +143,7 @@ export type VerificationStatus = (typeof VerificationStatus)[keyof typeof Verifi
 
 export interface Account {
   id: number
-  status: AccountStatus
+  status: number
   created_at: number
   updated_at: number
   deleted_at?: number | null
@@ -154,7 +154,7 @@ export interface Account {
 
 export interface Attachment {
   id: number
-  status: AttachmentStatus
+  status: number
   created_at: number
   updated_at: number
   deleted_at?: number | null
@@ -167,13 +167,12 @@ export interface Attachment {
   content_type: string
   size_bytes: number
   sha256?: string | null
-  visibility: AttachmentVisibility
   replaces_id?: number | null
 }
 
 export interface Dictionary {
   id: number
-  status: DictionaryStatus
+  status: number
   created_at: number
   updated_at: number
   deleted_at?: number | null
@@ -188,7 +187,7 @@ export interface Dictionary {
 
 export interface Unit {
   id: number
-  status: UnitStatus
+  status: number
   created_at: number
   updated_at: number
   deleted_at?: number | null

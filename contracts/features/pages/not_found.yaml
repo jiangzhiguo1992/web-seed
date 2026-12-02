@@ -32,7 +32,7 @@ actions:
   back_home:
     label: "返回首页"
     effects:
-      - { effect: navigate, route: feature.routes.account_list }
+      - { effect: navigate, route: feature.routes.routes.account_list }
 
 regions:
   body:

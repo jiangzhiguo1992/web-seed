@@ -38,7 +38,7 @@ type HTTPOperationMeta struct {
 // CollectHTTPOperationMeta 读取每个 operation 的 audience/used_by，键是契约 ID。
 func CollectHTTPOperationMeta(doc map[string]any) map[string]HTTPOperationMeta {
 	out := map[string]HTTPOperationMeta{}
-	for _, rawItem := range asMap(doc["paths"]) {
+	for path, rawItem := range asMap(doc["paths"]) {
 		for method, rawOp := range asMap(rawItem) {
 			op := asMap(rawOp)
 			if op == nil || !isHTTPMethod(method) {
@@ -54,7 +54,7 @@ func CollectHTTPOperationMeta(doc map[string]any) map[string]HTTPOperationMeta {
 				continue
 			}
 			fileID, _ := doc["id"].(string)
-			id = contractid.HTTPOperationID(fileID, id)
+			id = contractid.HTTPOperationID(fileID, path, method)
 			meta := HTTPOperationMeta{}
 			for _, raw := range asList(op["used_by"]) {
 				if value, ok := raw.(string); ok {

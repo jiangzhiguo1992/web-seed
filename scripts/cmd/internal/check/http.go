@@ -697,7 +697,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			}
 			if ref, _ := s["x-enum"].(string); ref != "" {
 				sources++
-				if !match(`^data\.enums\.[a-z][a-z0-9_]*$`, ref) {
+				if !match(`^data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*$`, ref) {
 					c.rulef("http-components", "%s: components.schemas.%s.source.enum must match data.enums.<name>", rel, name)
 				} else if !c.enumDeclared(ref) {
 					c.rulef("http-components", "%s: components.schemas.%s.source.enum references unknown enum %s", rel, name, ref)
@@ -861,8 +861,8 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				switch {
 				case contractID == "":
 					c.rulef("http-operation", "%s %s %s: x-contract-id required", rel, method, path)
-				case !match(`^cap\.protocols\.http\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`, contractID):
-					c.rulef("http-operation", "%s %s %s: x-contract-id %q must match cap.protocols.http.<file>.<operation>", rel, method, path, contractID)
+				case !match(`^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}-]+\.[a-z]+$`, contractID):
+					c.rulef("http-operation", "%s %s %s: x-contract-id %q must match cap.protocols.http.<file>.paths.<path>.<method>", rel, method, path, contractID)
 				default:
 					if prev, exists := contractIDs[contractID]; exists {
 						c.rulef("http-operation", "%s %s %s: duplicate x-contract-id %s (also in %s)", rel, method, path, contractID, prev)
@@ -1068,6 +1068,7 @@ type rawHTTPOperation struct {
 // rawHTTPOps 从源契约读取 operation 元数据；normalizer 失败时仍可用它登记
 // service/operation 的存在性，避免后续检查产生级联误报。
 func rawHTTPOps(doc map[string]any, mount openapispec.HTTPMount, policy httpPolicy, stability string) []rawHTTPOperation {
+	fileID, _ := doc["id"].(string)
 	paths, _ := asMap(doc["paths"])
 	var out []rawHTTPOperation
 	for path, rawPath := range paths {
@@ -1147,7 +1148,7 @@ func rawHTTPOps(doc map[string]any, mount openapispec.HTTPMount, policy httpPoli
 				}
 			}
 			out = append(out, rawHTTPOperation{
-				ID:            id,
+				ID:            contractid.HTTPOperationID(fileID, path, method),
 				Service:       service,
 				Method:        method,
 				Path:          strings.TrimSuffix(mount.Path, "/") + path,
@@ -1519,6 +1520,14 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 	}
 }
 
+// errorCodeName 取错误码的短名；兼容裸 CODE 与全限定 platform.errors.<file>.errors.<CODE>。
+func errorCodeName(ref string) string {
+	if i := strings.LastIndex(ref, ".errors."); i >= 0 {
+		return ref[i+len(".errors."):]
+	}
+	return strings.TrimPrefix(ref, "platform.errors.")
+}
+
 // checkHTTPErrors 校验 response.<status>.errors 与 service 错误集精确一致。
 func (c *Checker) checkHTTPErrors(rel, method, path string, op map[string]any, target serviceMeta, responses map[string]any, policy httpPolicy, deprecated bool) {
 	got := map[string]bool{}
@@ -1544,7 +1553,7 @@ func (c *Checker) checkHTTPErrors(rel, method, path string, op map[string]any, t
 				c.rulef("http-errors", "%s %s %s: response %s errors must be non-empty platform.errors.* IDs", rel, method, path, status)
 				continue
 			}
-			short := strings.TrimPrefix(codeID, "platform.errors.")
+			short := errorCodeName(codeID)
 			if !c.errorCodes()[short] {
 				c.rulef("http-errors", "%s %s %s: unknown error %s", rel, method, path, codeID)
 				continue
@@ -1568,7 +1577,7 @@ func (c *Checker) checkHTTPErrors(rel, method, path string, op map[string]any, t
 	}
 	secured := len(asList(op["security"])) > 0
 	for code := range target.errors {
-		short := strings.TrimPrefix(code, "platform.errors.")
+		short := errorCodeName(code)
 		status := c.errorStatus[short]
 		if status == 0 {
 			continue
@@ -1586,7 +1595,7 @@ func (c *Checker) checkHTTPErrors(rel, method, path string, op map[string]any, t
 	}
 	want := map[string]bool{}
 	for code := range target.errors {
-		short := strings.TrimPrefix(code, "platform.errors.")
+		short := errorCodeName(code)
 		if !strings.HasPrefix(short, "COMMON_") {
 			want[code] = true
 		}

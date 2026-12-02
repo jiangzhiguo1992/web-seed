@@ -4,6 +4,8 @@ package check
 import (
 	"path/filepath"
 	"sort"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
 type tableIndex struct {
@@ -143,7 +145,7 @@ func (c *Checker) checkQueryIndexRefs() {
 				if q == nil || !c.queryTables[qid][table] {
 					continue // 未知查询/表不匹配由 index-used-by-ref 报出
 				}
-				if !refInList(q.IndexRef, table+"."+idx.name) {
+				if !refInList(q.IndexRef, contractid.TableIndexID(table, idx.name)) {
 					c.rulef("query-index-used-by", "query %s: index %s lists the query but index_ref does not", qid, idx.name)
 				}
 			}

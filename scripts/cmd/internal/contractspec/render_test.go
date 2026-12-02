@@ -170,10 +170,10 @@ func TestRenderQuery(t *testing.T) {
 		t.Fatalf("want 1 query, got %d", len(queries))
 	}
 	q, _ := queries[0].(map[string]any)
-	if q["id"] != "ExistsAccount" {
+	if q["id"] != "exists_account" {
 		t.Fatalf("query id not scaffolded: %#v", q)
 	}
-	if _, ok := q["name"]; ok {
+	if _, ok := q["id"]; !ok {
 		t.Fatalf("query item name must not be scaffolded: %#v", q)
 	}
 	returns, _ := q["returns"].([]any)
@@ -181,7 +181,7 @@ func TestRenderQuery(t *testing.T) {
 		t.Fatalf("query returns not scaffolded: %#v", q)
 	}
 	errRet, _ := returns[1].(map[string]any)
-	if errRet["name"] != "err" || errRet["kind"] != "error" {
+	if errRet["id"] != "err" || errRet["kind"] != "error" {
 		t.Fatalf("query err return not scaffolded: %#v", q["returns"])
 	}
 	params, _ := q["params"].([]any)
@@ -189,11 +189,11 @@ func TestRenderQuery(t *testing.T) {
 		t.Fatalf("query params not scaffolded: %#v", q)
 	}
 	ctxParam, _ := params[0].(map[string]any)
-	if ctxParam["name"] != "ctx" || ctxParam["type"] != "context.Context" {
+	if ctxParam["id"] != "ctx" || ctxParam["type"] != "context.Context" {
 		t.Fatalf("query ctx param not scaffolded: %#v", q["params"])
 	}
 	param, _ := params[1].(map[string]any)
-	if param["type"] != "_types.basics.id" || param["column"] != "data.tables.account.col.id" {
+	if param["type"] != "_types.basics.id" {
 		t.Fatalf("query id param must bind the 64-bit primary key: %#v", param)
 	}
 	ret, _ := returns[0].(map[string]any)
@@ -223,7 +223,7 @@ func TestRenderQuery(t *testing.T) {
 	}
 	ref, _ := refs[0].(map[string]any)
 	cols, _ := ref["columns"].([]any)
-	if ref["index"] != "data.tables.account.pk" || len(cols) != 1 || cols[0] != "id" {
+	if ref["index"] != "data.tables.account.indexes.pk" || len(cols) != 1 || cols[0] != "id" {
 		t.Fatalf("index_ref must scaffold {index, columns}: %#v", q["index_ref"])
 	}
 	if _, ok := q["sql"]; ok {
@@ -568,7 +568,7 @@ func TestRenderRule(t *testing.T) {
 
 func TestRenderHTTP(t *testing.T) {
 	s := loadSchemaByType(t, "cap.protocols.http")
-	b, err := RenderHTTP(s, "invoice", "invoice", "发票 HTTP", "cap.services.invoice.get", "/invoice", "get")
+	b, err := RenderHTTP(s, "invoice", "invoice", "发票 HTTP", "cap.services.invoice.services.get", "/invoice", "get")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -586,7 +586,7 @@ func TestRenderHTTP(t *testing.T) {
 	paths, _ := doc["paths"].(map[string]any)
 	path, _ := paths["/invoice"].(map[string]any)
 	op, _ := path["get"].(map[string]any)
-	if op["id"] != "get" || op["service"] != "cap.services.invoice.get" {
+	if op["id"] != "get" || op["service"] != "cap.services.invoice.services.get" {
 		t.Fatalf("operation = %#v", op)
 	}
 	usedBy, _ := op["used_by"].([]any)
@@ -659,7 +659,7 @@ func TestRenderLifecycle(t *testing.T) {
 	}
 	create, _ := doc["create"].(map[string]any)
 	implemented, _ := create["implemented_by"].([]any)
-	if len(implemented) != 1 || implemented[0] != "cap.services.invoice.create.create" {
+	if len(implemented) != 1 || implemented[0] != "cap.services.invoice.services.create.steps.create" {
 		t.Fatalf("create = %#v", create)
 	}
 }

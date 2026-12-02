@@ -49,7 +49,7 @@ paths:
     get:
       id: cap.protocols.http.x.get
       name: getX
-      service: cap.services.x.get
+      service: cap.services.x.services.get
       summary: "x"
       used_by: [feature.pages.x]
       request:
@@ -70,18 +70,18 @@ paths:
 
 func TestTableCoverageGaps(t *testing.T) {
 	coverage := []tableCoverageEntry{
-		{Query: "data.queries.x.none"},
-		{Query: "data.queries.x.no_positive", Cases: 1, Negative: 1},
-		{Query: "data.queries.x.missing_error", Cases: 1, Positive: 1, MissingErrors: []string{"platform.errors.X"}},
+		{Query: "data.queries.x.queries.none"},
+		{Query: "data.queries.x.queries.no_positive", Cases: 1, Negative: 1},
+		{Query: "data.queries.x.queries.missing_error", Cases: 1, Positive: 1, MissingErrors: []string{"platform.errors.common.errors.X"}},
 	}
 	gaps := tableCoverageGaps(coverage)
 	if len(gaps) != 3 {
 		t.Fatalf("gaps = %v", gaps)
 	}
-	if gaps[0] != "data.queries.x.none: no table scenario" {
+	if gaps[0] != "data.queries.x.queries.none: no table scenario" {
 		t.Fatalf("gaps[0] = %q", gaps[0])
 	}
-	if !strings.Contains(gaps[2], "no scenario for platform.errors.X") {
+	if !strings.Contains(gaps[2], "no scenario for platform.errors.common.errors.X") {
 		t.Fatalf("gaps[2] = %q", gaps[2])
 	}
 }
@@ -107,15 +107,15 @@ func TestBuildTables(t *testing.T) {
 	}
 	write("contracts/data/queries/x.yaml", `id: data.queries.x
 queries:
-  - name: CreateThing
+  - id: create_thing
     tables:
       - { table: data.tables.x, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id }
     returns:
-      - { name: row, kind: entity, type: data.entities.x }
-    errors: [ platform.errors.X_TAKEN ]
+      - { id: row, kind: entity, type: data.entities.x }
+    errors: [ platform.errors.common.errors.X_TAKEN ]
 `)
 	write("contracts/features/scenarios/tables/x.yaml", `id: scenario.tables.x
 summary: "x"
@@ -123,10 +123,10 @@ schema_version: 1
 stability: draft
 do_not: []
 scenarios:
-  - name: create_thing
+  - id: create_thing
     summary: "x"
     dimension: positive
-    query: data.queries.x.create_thing
+    query: data.queries.x.queries.create_thing
     given:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1 ]
@@ -147,7 +147,7 @@ scenarios:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(b), "data.queries.x.create_thing") {
+	if !strings.Contains(string(b), "data.queries.x.queries.create_thing") {
 		t.Fatalf("manifest missing query:\n%s", b)
 	}
 	if len(coverage) != 1 || coverage[0].Cases != 1 || coverage[0].Positive != 1 {

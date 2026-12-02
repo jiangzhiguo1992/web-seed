@@ -13,7 +13,7 @@ func httpDoc(operation map[string]any) map[string]any {
 	if operation["contract"] == nil {
 		operation["contract"] = map[string]any{
 			"id":      "cap.protocols.http.x.post",
-			"service": "cap.services.x.post",
+			"service": "cap.services.x.services.post",
 		}
 	}
 	return map[string]any{
@@ -217,12 +217,13 @@ func TestNormalizeHTTPDocumentQueryRequiredDefaultsTrue(t *testing.T) {
 
 func TestNormalizeHTTPDocumentAllowsOptionalContentType(t *testing.T) {
 	doc := map[string]any{
+		"id":    "cap.protocols.http.x",
 		"mount": map[string]any{"api_version": "v1", "path": "/", "audience": []any{"admin"}},
 		"paths": map[string]any{
 			"/x": map[string]any{"post": map[string]any{
 				"id":      "cap.protocols.http.x.post",
 				"name":    "postX",
-				"service": "cap.services.x.post",
+				"service": "cap.services.x.services.post",
 				"request": map[string]any{
 					"headers": []any{
 						map[string]any{"name": "Content-Type", "value": "application/json", "required": false, "description": "body"},
@@ -240,12 +241,13 @@ func TestNormalizeHTTPDocumentAllowsOptionalContentType(t *testing.T) {
 
 func TestNormalizeHTTPDocumentRejectsLegacySchemaField(t *testing.T) {
 	doc := map[string]any{
+		"id":    "cap.protocols.http.x",
 		"mount": map[string]any{"api_version": "v1", "path": "/", "audience": []any{"admin"}},
 		"paths": map[string]any{
 			"/x": map[string]any{"post": map[string]any{
 				"id":      "cap.protocols.http.x.post",
 				"name":    "postX",
-				"service": "cap.services.x.post",
+				"service": "cap.services.x.services.post",
 				"request": map[string]any{
 					"headers": []any{
 						map[string]any{"name": "Content-Type", "value": "application/json", "description": "body"},
@@ -409,7 +411,7 @@ func TestNormalizeHTTPDocumentErrorCodes(t *testing.T) {
 		"request": map[string]any{},
 		"response": map[string]any{
 			"204": map[string]any{"msg": "ok"},
-			"409": map[string]any{"msg": "conflict", "errors": []any{"platform.errors.ACCOUNT_NUMBER_TAKEN"}},
+			"409": map[string]any{"msg": "conflict", "errors": []any{"platform.errors.common.errors.ACCOUNT_NUMBER_TAKEN"}},
 		},
 	})
 	if err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
@@ -421,7 +423,7 @@ func TestNormalizeHTTPDocumentErrorCodes(t *testing.T) {
 		t.Fatalf("409 must map to Conflict: %v", resp)
 	}
 	codes := asList(resp["x-error-codes"])
-	if len(codes) != 1 || codes[0] != "platform.errors.ACCOUNT_NUMBER_TAKEN" {
+	if len(codes) != 1 || codes[0] != "platform.errors.common.errors.ACCOUNT_NUMBER_TAKEN" {
 		t.Fatalf("x-error-codes not preserved: %v", resp)
 	}
 	if resp["x-response-msg"] != "conflict" {
@@ -463,7 +465,7 @@ func TestNormalizeHTTPDocumentRejectsFlatErrors(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request":  map[string]any{},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
-		"errors":   []any{"platform.errors.ACCOUNT_NOT_FOUND"},
+		"errors":   []any{"platform.errors.common.errors.ACCOUNT_NOT_FOUND"},
 	})
 	err := NormalizeHTTPDocument(doc, testResolve, false, testNormalizeOptions())
 	if err == nil || !strings.Contains(err.Error(), "response.<status>.errors") {
@@ -484,6 +486,7 @@ func TestNormalizeHTTPDocumentRejectsEmptyCodes(t *testing.T) {
 
 func TestCollectHTTPOperationMeta(t *testing.T) {
 	doc := map[string]any{
+		"id":    "cap.protocols.http.x",
 		"mount": map[string]any{"api_version": "v1", "path": "/", "audience": []any{"admin"}},
 		"paths": map[string]any{
 			"/x": map[string]any{
@@ -495,7 +498,7 @@ func TestCollectHTTPOperationMeta(t *testing.T) {
 		},
 	}
 	meta := CollectHTTPOperationMeta(doc)
-	got := meta["cap.protocols.http.x.get"]
+	got := meta["cap.protocols.http.x.paths./x.get"]
 	if len(got.UsedBy) != 1 || got.UsedBy[0] != "feature.pages.x" {
 		t.Fatalf("used_by not collected: %v", got)
 	}

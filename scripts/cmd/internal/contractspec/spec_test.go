@@ -412,7 +412,7 @@ func TestMetaGeneratedFieldsAreMarked(t *testing.T) {
 
 // TestMetaErrorPatternsCanonical 统一 platform.errors 引用的正则，避免前缀匹配吞掉空错误码。
 func TestMetaErrorPatternsCanonical(t *testing.T) {
-	const canonical = `^platform\.errors\.[A-Z][A-Z0-9_]*$`
+	const canonical = `^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$`
 	for _, s := range loadMetaSchemas(t) {
 		walkMetaFields(s.Fields, func(f Field) {
 			if (f.Name == "errors" || f.Name == "on_violation") && f.Pattern != "" && f.Pattern != canonical {

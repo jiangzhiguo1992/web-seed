@@ -27,7 +27,7 @@ kinds:
       - { page: feature.pages.account_detail, action: activate }
       - { page: feature.pages.account_list, action: activate }
     api: [ cap.protocols.http.account.activate ]
-    rules: [ feature.flows.rules.account.activate_requires_pending_or_suspended ]
+    rules: [ feature.flows.account.rules.activate_requires_pending_or_suspended ]
 ```
 
 - 一个 kind = 一个用户可执行、可验收的业务操作；`journey` 必须恰好覆盖全部 kind 一次，表达模板的业务闭环顺序，不表达分支（分支属于 `cap.lifecycles`）。

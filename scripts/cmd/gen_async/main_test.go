@@ -15,7 +15,7 @@ func TestBuildManifestProjectsPolicies(t *testing.T) {
 				{
 					ID: "b", Version: 1, Idempotent: true,
 					Subscribe: []subscribe{{
-						ID: "sub", Service: "cap.services.x.sub",
+						ID: "sub", Service: "cap.services.x.services.sub",
 						Retry:       &retryPolicy{MaxAttempts: 3, Backoff: "exponential", DeadLetter: true},
 						Concurrency: &concurrencyPolicy{Key: "k", TTL: "1m"},
 					}},
@@ -23,21 +23,21 @@ func TestBuildManifestProjectsPolicies(t *testing.T) {
 				{ID: "a", Version: 1},
 			},
 			Crons: []cron{{
-				ID: "cron", Service: "cap.services.x.cron",
+				ID: "cron", Service: "cap.services.x.services.cron",
 				Schedule: "0 * * * *", Overlap: "forbid",
 				Retry: &retryPolicy{MaxAttempts: 2, Backoff: "fixed", DeadLetter: false},
 			}},
 			Dispatches: []dispatch{{
-				ID: "d", Service: "cap.services.x.d",
-				EmittedBy: []string{"cap.services.x.a"}, Delay: "1s", Timeout: "1h",
+				ID: "d", Service: "cap.services.x.services.d",
+				EmittedBy: []string{"cap.services.x.services.a"}, Delay: "1s", Timeout: "1h",
 			}},
 		},
 	}
 	m := buildManifest(docs)
-	if len(m.Topics) != 2 || m.Topics[0].ID != "cap.events.x.a" {
+	if len(m.Topics) != 2 || m.Topics[0].ID != "cap.events.x.topics.a" {
 		t.Fatalf("topics not sorted: %+v", m.Topics)
 	}
-	if len(m.Topics[1].Subscribers) != 1 || m.Topics[1].Subscribers[0].ID != "cap.events.x.sub" {
+	if len(m.Topics[1].Subscribers) != 1 || m.Topics[1].Subscribers[0].ID != "cap.events.x.topics.b.subscribe.sub" {
 		t.Fatalf("subscriber not projected: %+v", m.Topics[1])
 	}
 	if len(m.Crons) != 1 || m.Crons[0].Overlap != "forbid" {
@@ -99,7 +99,7 @@ topics:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(b), "cap.events.x.t") {
+	if !strings.Contains(string(b), "cap.events.x.topics.t") {
 		t.Fatalf("topic missing:\n%s", b)
 	}
 }
@@ -136,8 +136,8 @@ func TestBuildRejectsInvalidYAML(t *testing.T) {
 }
 
 func TestBuildManifestDeterministic(t *testing.T) {
-	a := eventsDoc{Topics: []topic{{ID: "cap.events.x.a"}, {ID: "cap.events.x.b"}}}
-	b := eventsDoc{Topics: []topic{{ID: "cap.events.x.b"}, {ID: "cap.events.x.a"}}}
+	a := eventsDoc{Topics: []topic{{ID: "cap.events.x.topics.a"}, {ID: "cap.events.x.topics.b"}}}
+	b := eventsDoc{Topics: []topic{{ID: "cap.events.x.topics.b"}, {ID: "cap.events.x.topics.a"}}}
 	left, err := marshal(buildManifest([]eventsDoc{a}))
 	if err != nil {
 		t.Fatal(err)

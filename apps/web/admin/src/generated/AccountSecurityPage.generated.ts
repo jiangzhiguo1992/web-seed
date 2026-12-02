@@ -43,7 +43,7 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.account_security",
   "presentation": "route",
-  "route": "feature.routes.account_security",
+  "route": "feature.routes.routes.account_security",
   "layout": "form",
   "actions": [
     {
@@ -52,30 +52,30 @@ export const pageMeta = {
       "confirm": false,
       "danger": false,
       "pending": "",
-      "permission": "platform.security.permissions.account_write",
+      "permission": "platform.security.permissions.permissions.account_write",
       "effects": [],
       "onError": [
         {
-          "error": "platform.errors.ACCOUNT_SUSPENDED",
+          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.ACCOUNT_ALREADY_DELETED",
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.AUTH_EMAIL_TAKEN",
+          "error": "platform.errors.auth.errors.AUTH_EMAIL_TAKEN",
           "ui": "field"
         },
         {
-          "error": "platform.errors.AUTH_EMAIL_INVALID",
+          "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
           "ui": "field"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.auth.bind_email",
-          "operation": "cap.protocols.http.auth.bind_email",
+          "capability": "cap.services.auth.services.bind_email",
+          "operation": "cap.protocols.http.auth.paths./bind/email.post",
           "params": {
             "account_id": {
               "from": "route.params.id",
@@ -107,30 +107,30 @@ export const pageMeta = {
       "confirm": false,
       "danger": false,
       "pending": "",
-      "permission": "platform.security.permissions.account_write",
+      "permission": "platform.security.permissions.permissions.account_write",
       "effects": [],
       "onError": [
         {
-          "error": "platform.errors.ACCOUNT_SUSPENDED",
+          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.ACCOUNT_ALREADY_DELETED",
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.AUTH_WEAK_PASSWORD",
+          "error": "platform.errors.auth.errors.AUTH_WEAK_PASSWORD",
           "ui": "field"
         },
         {
-          "error": "platform.errors.AUTH_USERNAME_TAKEN",
+          "error": "platform.errors.auth.errors.AUTH_USERNAME_TAKEN",
           "ui": "field"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.auth.bind_password",
-          "operation": "cap.protocols.http.auth.bind_password",
+          "capability": "cap.services.auth.services.bind_password",
+          "operation": "cap.protocols.http.auth.paths./bind/password.post",
           "params": {
             "account_id": {
               "from": "route.params.id",
@@ -163,30 +163,30 @@ export const pageMeta = {
       "confirm": false,
       "danger": false,
       "pending": "",
-      "permission": "platform.security.permissions.account_write",
+      "permission": "platform.security.permissions.permissions.account_write",
       "effects": [],
       "onError": [
         {
-          "error": "platform.errors.ACCOUNT_SUSPENDED",
+          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.ACCOUNT_ALREADY_DELETED",
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
           "ui": "panel"
         },
         {
-          "error": "platform.errors.AUTH_PHONE_TAKEN",
+          "error": "platform.errors.auth.errors.AUTH_PHONE_TAKEN",
           "ui": "field"
         },
         {
-          "error": "platform.errors.AUTH_PHONE_INVALID",
+          "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
           "ui": "field"
         }
       ],
       "calls": [
         {
-          "capability": "cap.services.auth.bind_phone",
-          "operation": "cap.protocols.http.auth.bind_phone",
+          "capability": "cap.services.auth.services.bind_phone",
+          "operation": "cap.protocols.http.auth.paths./bind/phone.post",
           "params": {
             "account_id": {
               "from": "route.params.id",
