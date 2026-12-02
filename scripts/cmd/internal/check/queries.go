@@ -597,7 +597,7 @@ func (c *Checker) checkQueryParamColumns(q *queryInfo) {
 			continue
 		}
 		where := fmt.Sprintf("%s: query %s param %s", q.File, q.ID, p.Name)
-		t, col, ok := splitColumnRef(p.Column)
+		t, col, ok := contractid.SplitTableColumn(p.Column)
 		if !ok {
 			c.rulef("query-param-column", "%s: malformed column %q", where, p.Column)
 			continue
@@ -822,7 +822,7 @@ func (c *Checker) checkEntitySecretProjection(where string, q *queryInfo, e *ent
 // checkColumnProjection 校验 kind=columns 的列引用、所属查询表与 secret 作用域。
 func (c *Checker) checkColumnProjection(where string, q *queryInfo, columns []string) {
 	for _, ref := range columns {
-		t, col, ok := splitColumnRef(ref)
+		t, col, ok := contractid.SplitTableColumn(ref)
 		if !ok {
 			c.rulef("query-return-columns", "%s: column %q must be data.tables.<t>.columns.<c>", where, ref)
 			continue
@@ -870,18 +870,6 @@ func queryReturnsAffectedRows(q *queryInfo) bool {
 		}
 	}
 	return false
-}
-
-// splitIndexRef 拆分 data.tables.<t>.indexes.<id>。
-func splitIndexRef(ref string) (table, name string, ok bool) {
-	parts := strings.Split(ref, ".indexes.")
-	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-		return "", "", false
-	}
-	if !strings.HasPrefix(parts[0], "data.tables.") {
-		return "", "", false
-	}
-	return parts[0], parts[1], true
 }
 
 // checkQueryUsedBy 对账 query.used_by 与 method.queries 的反向索引。

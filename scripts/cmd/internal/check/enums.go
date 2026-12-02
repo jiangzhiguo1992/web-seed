@@ -300,7 +300,7 @@ func (c *Checker) collectServiceEnumRefs(v any, schemas map[string]map[string]an
 			for k, child := range m {
 				if k == "type" || k == "ref" {
 					if s, ok := child.(string); ok {
-						if id, ok := serviceSchemaID(s); ok && !seen[id] {
+						if id, ok := contractid.ServiceSchemaID(s); ok && !seen[id] {
 							seen[id] = true
 							if def := schemas[id]; def != nil {
 								c.collectEnumRefs(def, fn)
@@ -429,7 +429,7 @@ func (c *Checker) collectHTTPEnumRefs(doc map[string]any, fileID string, service
 				}
 			}
 			if serviceRef != "" {
-				if id, ok := serviceSchemaID(serviceRef); ok {
+				if id, ok := contractid.ServiceSchemaID(serviceRef); ok {
 					if def := serviceSchemas[id]; def != nil {
 						c.collectServiceEnumRefs(def, serviceSchemas, func(enumID string) {
 							add(enumID, owner)
@@ -470,17 +470,6 @@ func (c *Checker) collectHTTPEnumRefs(doc map[string]any, fileID string, service
 			walkNode(op, owner, map[string]bool{})
 		}
 	}
-}
-
-func serviceSchemaID(v string) (string, bool) {
-	base, ok := parseServiceType(v)
-	if !ok {
-		return "", false
-	}
-	if strings.HasPrefix(base, "cap.services.") && strings.Contains(base, ".schemas.") {
-		return base, true
-	}
-	return "", false
 }
 
 func enumUsageFor(usages map[string]*enumUsage, id string) *enumUsage {

@@ -629,12 +629,11 @@ func (c *Checker) checkConstraintUsedBy(m map[string]any, tableID, rel string, i
 // checkConstraintRefs 校验 query.constraints[] 指向写表上的已声明 ck_ 约束。
 func (c *Checker) checkConstraintRefs() {
 	for cid, queries := range c.constraintRefs {
-		parts := strings.Split(cid, ".constraints.")
-		if len(parts) != 2 || !strings.HasPrefix(parts[0], "data.tables.") {
+		tableID, _, ok := contractid.SplitTableConstraint(cid)
+		if !ok {
 			c.rulef("constraint-ref", "malformed constraint ID %s", cid)
 			continue
 		}
-		tableID := parts[0]
 		if !c.constraintIDs[cid] {
 			c.rulef("constraint-ref", "%s: unknown constraint", cid)
 			continue
@@ -715,7 +714,7 @@ func (c *Checker) checkDoNotSpecificity(doc map[string]any, rel, stem string, ta
 		}
 	}
 	add(stem)
-	add("data.tables." + stem)
+	add(contractid.PathID("data.tables", stem))
 	if table != nil {
 		if n, ok := table["name"].(string); ok {
 			add(n)

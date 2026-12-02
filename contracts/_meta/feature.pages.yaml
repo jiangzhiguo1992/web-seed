@@ -264,7 +264,7 @@ fields:
     required: false
     description: "埋点"
     fields:
-      - { name: page_view, type: _types.basics.string, required: true, description: "页面浏览事件" }
+      - { name: page_view, type: _types.basics.string, required: true, pattern: '^platform\.analytics\.events\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "页面浏览事件 ID" }
       - { name: actions, type: _types.structures.map<_types.basics.string>, required: false, description: "动作事件映射；key 必须是本页动作" }
 
 rules:

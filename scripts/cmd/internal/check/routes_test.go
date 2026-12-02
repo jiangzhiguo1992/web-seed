@@ -212,10 +212,10 @@ id: platform.analytics.events
 summary: "x"
 stability: draft
 do_not: []
-naming: { pattern: "x", property_case: snake_case, id_policy: x }
+naming: { pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', property_case: snake_case, id_policy: x }
 common_properties: []
 events:
-  - name: BadName
+  - id: BadName
     description: "x"
     trigger: api_success
     ref: cap.protocols.http.x.missing
@@ -227,7 +227,7 @@ provider: { default: ghost, options: [noop] }
 	c := &Checker{root: root}
 	c.checkAnalytics()
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"must match", "not an HTTP operation", "forbidden", "provider.default ghost", "[analytics-refs]"} {
+	for _, want := range []string{"does not match naming.pattern", "not an HTTP operation", "forbidden", "provider.default ghost", "[analytics-refs]"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
@@ -437,13 +437,13 @@ id: platform.analytics.events
 summary: "x"
 stability: draft
 do_not: []
-naming: { pattern: "x", property_case: snake_case, id_policy: x }
+naming: { pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', property_case: snake_case, id_policy: x }
 common_properties:
   - { name: email, type: _types.basics.string, pii: false }
   - { name: email, type: _types.basics.string, pii: false }
 events:
-  - { name: page.x_viewed, description: "x", trigger: mount, properties: [] }
-  - { name: auth.login_succeeded, description: "x", trigger: api_success, properties: [ { name: x, type: _types.basics.string, pii: false }, { name: x, type: _types.basics.string, pii: false } ] }
+  - { id: page.x_viewed, description: "x", trigger: mount, properties: [] }
+  - { id: auth.login_succeeded, description: "x", trigger: api_success, properties: [ { name: x, type: _types.basics.string, pii: false }, { name: x, type: _types.basics.string, pii: false } ] }
 forbidden_properties: [email]
 provider: { default: noop, options: [noop] }
 `)
@@ -471,7 +471,8 @@ do_not: ["x"]
 customs:
   account_number: { type: _types.basics.string, description: "x" }
 `)
-	writeCapFile(t, root, "contracts/data/enums/account.yaml", `enums:
+	writeCapFile(t, root, "contracts/data/enums/account.yaml", `id: data.enums.account
+enums:
   - id: account_status
     values: [ { value: active, code: 1 } ]
 `)
@@ -480,16 +481,16 @@ id: platform.analytics.events
 summary: "x"
 stability: draft
 do_not: []
-naming: { pattern: "x", property_case: snake_case, id_policy: x }
+naming: { pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', property_case: snake_case, id_policy: x }
 common_properties: []
 events:
-  - name: auth.login_clicked
+  - id: auth.login_clicked
     description: "x"
     trigger: click
     properties:
       - { name: a, type: _types.basics.string, pii: false }
       - { name: b, type: _types.customs.account_number, pii: false }
-      - { name: c, type: data.enums.account_status, pii: false }
+      - { name: c, type: data.enums.account.enums.account_status, pii: false }
       - { name: d, type: _types.basics.ghost, pii: false }
       - { name: e, type: _types.customs.ghost, pii: false }
 forbidden_properties: []
@@ -520,10 +521,10 @@ id: platform.analytics.events
 summary: "x"
 stability: draft
 do_not: []
-naming: { pattern: "x", property_case: snake_case, id_policy: x }
+naming: { pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', property_case: snake_case, id_policy: x }
 common_properties: []
 events:
-  - name: auth.login_clicked
+  - id: auth.login_clicked
     description: "x"
     trigger: click
     properties:
@@ -550,11 +551,11 @@ id: platform.analytics.events
 summary: "x"
 stability: draft
 do_not: []
-naming: { pattern: "x", property_case: snake_case, id_policy: x }
+naming: { pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', property_case: snake_case, id_policy: x }
 common_properties:
   - { name: email, type: _types.basics.string, pii: true }
 events:
-  - name: auth.login_clicked
+  - id: auth.login_clicked
     description: "x"
     trigger: click
     properties:
@@ -608,11 +609,11 @@ id: platform.analytics.events
 summary: "x"
 stability: draft
 do_not: []
-naming: { pattern: "x", property_case: snake_case, id_policy: x }
+naming: { pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', property_case: snake_case, id_policy: x }
 common_properties:
   - { name: secret_code, type: _types.basics.string, pii: true }
 events:
-  - name: auth.login_clicked
+  - id: auth.login_clicked
     description: "x"
     trigger: click
     properties:
@@ -839,5 +840,21 @@ func TestOpenPageDialogEffects(t *testing.T) {
 	c.checkPageActionEffects("dialog.yaml", dialog, buildPageInfo("feature.pages.dialog", dialog), nil, map[string]bool{})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid close_page reported: %v", c.errs)
+	}
+}
+
+func TestPageParamsBidirectional(t *testing.T) {
+	c := &Checker{pageParamTypes: map[string]map[string]string{
+		"cap.services.x.services.get": {"id": "_types.basics.integer", "name": "_types.basics.string"},
+	}}
+	c.checkPageParams("x.yaml", "cap.services.x.services.get", map[string]any{
+		"params": map[string]any{
+			"id":   map[string]any{"type": "_types.basics.string"},
+			"name": map[string]any{"type": "_types.basics.integer"},
+		},
+	})
+	got := strings.Join(c.errs, "\n")
+	if strings.Count(got, "[page-params]") != 2 {
+		t.Fatalf("page params must reject both directions: %v", c.errs)
 	}
 }

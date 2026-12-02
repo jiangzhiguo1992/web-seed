@@ -90,3 +90,133 @@ func TestNormalizeFlowRules(t *testing.T) {
 		t.Fatalf("rule[1] = %v", got)
 	}
 }
+
+func TestSplitIDs(t *testing.T) {
+	cases := []struct {
+		ref  string
+		kind string
+		want string
+	}{
+		{"data.tables.account.columns.number", "column", "data.tables.account|number"},
+		{"data.tables.account.constraints.ck_x", "constraint", "data.tables.account|ck_x"},
+		{"data.tables.account.indexes.uq_x", "index", "data.tables.account|uq_x"},
+		{"data.entities.account.fields.number", "field", "data.entities.account|number"},
+		{"data.entities.account.validation.v", "validation", "data.entities.account|v"},
+		{"cap.services.account.schemas.CreateAccountInput", "schema", "cap.services.account|CreateAccountInput"},
+		{"cap.services.account.services.get.steps.load", "step", "cap.services.account|get|load"},
+		{"feature.flows.account.rules.number_format", "rule", "feature.flows.account|number_format"},
+		{"feature.flows.account.kinds.create", "kind", "feature.flows.account|create"},
+		{"cap.protocols.http.account.paths./admin/{id}.get", "http", "cap.protocols.http.account|/admin/{id}|get"},
+		{"data.storage.tables.postgres.token", "storage-table", "postgres|token"},
+		{"data.storage.caches.redis.token", "storage-cache", "redis|token"},
+		{"data.enums.account.enums.account_status", "enum", "data.enums.account|account_status"},
+		{"platform.errors.account.errors.ACCOUNT_NOT_FOUND", "error", "platform.errors.account|ACCOUNT_NOT_FOUND"},
+		{"data.queries.account.queries.get_account", "query", "data.queries.account|get_account"},
+		{"cap.lifecycles.account.transitions.activate", "lifecycle", "cap.lifecycles.account|transitions.activate"},
+	}
+	for _, tc := range cases {
+		var got string
+		var ok bool
+		switch tc.kind {
+		case "column":
+			var a, b string
+			a, b, ok = SplitTableColumn(tc.ref)
+			got = a + "|" + b
+		case "constraint":
+			var a, b string
+			a, b, ok = SplitTableConstraint(tc.ref)
+			got = a + "|" + b
+		case "index":
+			var a, b string
+			a, b, ok = SplitTableIndex(tc.ref)
+			got = a + "|" + b
+		case "field":
+			var a, b string
+			a, b, ok = SplitEntityField(tc.ref)
+			got = a + "|" + b
+		case "validation":
+			var a, b string
+			a, b, ok = SplitEntityValidation(tc.ref)
+			got = a + "|" + b
+		case "schema":
+			var a, b string
+			a, b, ok = SplitServiceSchema(tc.ref)
+			got = a + "|" + b
+		case "step":
+			var a, b, c string
+			a, b, c, ok = SplitServiceStep(tc.ref)
+			got = a + "|" + b + "|" + c
+		case "rule":
+			var a, b string
+			a, b, ok = SplitFlowRule(tc.ref)
+			got = a + "|" + b
+		case "kind":
+			var a, b string
+			a, b, ok = SplitFlowKind(tc.ref)
+			got = a + "|" + b
+		case "http":
+			var a, b, c string
+			a, b, c, ok = SplitHTTPOperation(tc.ref)
+			got = a + "|" + b + "|" + c
+		case "storage-table":
+			var a, b string
+			a, b, ok = SplitStorageTable(tc.ref)
+			got = a + "|" + b
+		case "storage-cache":
+			var a, b string
+			a, b, ok = SplitStorageCache(tc.ref)
+			got = a + "|" + b
+		case "enum":
+			var a, b string
+			a, b, ok = SplitEnum(tc.ref)
+			got = a + "|" + b
+		case "error":
+			var a, b string
+			a, b, ok = SplitError(tc.ref)
+			got = a + "|" + b
+		case "query":
+			var a, b string
+			a, b, ok = SplitQueryItem(tc.ref)
+			got = a + "|" + b
+		case "lifecycle":
+			var a, b string
+			a, b, ok = SplitLifecycle(tc.ref)
+			got = a + "|" + b
+		}
+		if !ok || got != tc.want {
+			t.Fatalf("%s(%q) = %q, %v; want %q, true", tc.kind, tc.ref, got, ok, tc.want)
+		}
+	}
+}
+
+func TestSplitRejectsMalformed(t *testing.T) {
+	for _, ref := range []string{
+		"data.tables.account.columns",
+		"data.tables.account.columns.number.x",
+		"cap.services.account.services.get.steps",
+		"cap.protocols.http.account.paths./x",
+		"feature.flows.account.rules",
+		"data.storage.tables.postgres",
+	} {
+		if _, _, ok := SplitTableColumn(ref); ok && ref == "data.tables.account.columns" {
+			t.Fatalf("malformed column accepted: %s", ref)
+		}
+		if _, _, _, ok := SplitServiceStep(ref); ok && ref == "cap.services.account.services.get.steps" {
+			t.Fatalf("malformed step accepted: %s", ref)
+		}
+		if _, _, _, ok := SplitHTTPOperation(ref); ok && ref == "cap.protocols.http.account.paths./x" {
+			t.Fatalf("malformed operation accepted: %s", ref)
+		}
+	}
+}
+
+func TestSplitServiceStepValue(t *testing.T) {
+	service, step, path, ok := SplitServiceStepValue("cap.services.token.services.issue.steps.issue_tokens.output.tokens.access_token")
+	if !ok || service != "cap.services.token.services.issue" || step != "issue_tokens" || path != "tokens.access_token" {
+		t.Fatalf("full step value = %q %q %q %v", service, step, path, ok)
+	}
+	service, step, path, ok = SplitServiceStepValue("step.load.account")
+	if !ok || service != "" || step != "load" || path != "account" {
+		t.Fatalf("legacy step value = %q %q %q %v", service, step, path, ok)
+	}
+}

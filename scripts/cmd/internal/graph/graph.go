@@ -215,7 +215,7 @@ func Compute(root string) (*Snapshot, error) {
 			col, _ := asMap(raw)
 			ref, _ := asMap(col["references"])
 			target, _ := ref["column"].(string)
-			targetTable, _, ok := splitTableColumnRef(target)
+			targetTable, _, ok := contractid.SplitTableColumn(target)
 			if !ok {
 				continue
 			}
@@ -346,7 +346,7 @@ func Compute(root string) (*Snapshot, error) {
 			for _, rawRef := range asList(m["index_ref"]) {
 				ref, _ := asMap(rawRef)
 				index, _ := ref["index"].(string)
-				table, name, ok := splitTableIndexRef(index)
+				table, name, ok := contractid.SplitTableIndex(index)
 				if !ok || name == "pk" {
 					continue
 				}
@@ -980,24 +980,6 @@ func nestedListValue(doc map[string]any, parentKey, childKey string) ([]string, 
 	return stringList(raw), true
 }
 
-// splitTableColumnRef 解析 data.tables.<t>.columns.<c>。
-func splitTableColumnRef(ref string) (table, col string, ok bool) {
-	parts := strings.Split(ref, ".columns.")
-	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-		return "", "", false
-	}
-	return parts[0], parts[1], true
-}
-
-// splitTableIndexRef 拆 data.tables.<table>.indexes.<id>。
-func splitTableIndexRef(ref string) (table, name string, ok bool) {
-	parts := strings.Split(ref, ".")
-	if len(parts) != 5 || parts[0] != "data" || parts[1] != "tables" || parts[2] == "" || parts[3] != "indexes" || parts[4] == "" {
-		return "", "", false
-	}
-	return contractid.PathID("data.tables", parts[2]), parts[4], true
-}
-
 // queryItemUsedBy 按 queries 列表顺序返回每项的 used_by。
 func queryItemUsedBy(doc map[string]any) [][]string {
 	var out [][]string
@@ -1407,8 +1389,8 @@ func relationCardinalityFromDoc(field map[string]any, tableUnique map[string]map
 	}
 	from, _ := join["from"].(string)
 	to, _ := join["to"].(string)
-	fromTable, fromCol, ok1 := splitTableColumnRef(from)
-	toTable, toCol, ok2 := splitTableColumnRef(to)
+	fromTable, fromCol, ok1 := contractid.SplitTableColumn(from)
+	toTable, toCol, ok2 := contractid.SplitTableColumn(to)
 	if !ok1 || !ok2 {
 		return ""
 	}

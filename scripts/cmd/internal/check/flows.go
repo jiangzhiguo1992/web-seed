@@ -57,7 +57,7 @@ func (c *Checker) checkFeatureFlows() {
 		}
 		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		contractid.NormalizeFlowRules(doc, stem)
-		rulePrefix := "feature.flows." + stem + ".rules."
+		rulePrefix := contractid.FlowRuleID(stem, "") + "."
 		if fileID == "" {
 			continue
 		}

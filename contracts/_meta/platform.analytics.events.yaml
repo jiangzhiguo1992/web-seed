@@ -39,7 +39,7 @@ fields:
     required: true
     description: "命名规则"
     fields:
-      - { name: pattern, type: _types.basics.string, required: true, description: "事件名模式" }
+      - { name: pattern, type: _types.basics.string, required: true, description: "事件名正则（锚定）" }
       - { name: property_case, type: _types.basics.string, required: true, enum: [ snake_case ], description: "属性命名风格" }
       - { name: id_policy, type: _types.basics.string, required: true, description: "标识策略" }
   - name: common_properties

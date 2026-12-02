@@ -3,6 +3,7 @@ package check
 
 import (
 	"encoding/json"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"os"
 	"path/filepath"
 	"strings"
@@ -232,7 +233,7 @@ func (c *Checker) checkErrorFiles() {
 				c.rulef("schema.non-empty", "%s: summary must not be empty", rel)
 			}
 		}
-		wantID := "platform.errors." + strings.TrimPrefix(stem, "_")
+		wantID := contractid.PrefixID("platform.errors.", strings.TrimPrefix(stem, "_"))
 		if id, _ := doc["id"].(string); id != wantID {
 			c.rulef("schema.id-from-file", "%s: id must be %s, got %q", rel, wantID, id)
 		}

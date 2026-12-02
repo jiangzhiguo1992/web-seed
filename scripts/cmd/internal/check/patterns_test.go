@@ -1,6 +1,7 @@
 package check
 
 import (
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"strings"
 	"testing"
 
@@ -33,7 +34,7 @@ func TestLocalSchemaTypeMustBeQualified(t *testing.T) {
 
 func TestServiceTypeRefKeepsQualification(t *testing.T) {
 	ref := "cap.services.x.services.schemas.X"
-	got, ok := serviceTypeRef(ref)
+	got, ok := contractid.ServiceSchemaID(ref)
 	if !ok || got != ref {
 		t.Fatalf("serviceTypeRef(%q) = %q, %v; want %q, true", ref, got, ok, ref)
 	}

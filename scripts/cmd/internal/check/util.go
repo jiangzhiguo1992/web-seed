@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
@@ -108,9 +109,6 @@ func toFloat(v any) (float64, bool) {
 	return 0, false
 }
 
-// tableColumnTypeRe 是表列类型引用的硬约束：只允许 data.tables.<t>.columns.<c>。
-var tableColumnTypeRe = regexp.MustCompile(`^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$`)
-
 func isColumnType(t string, ct ValueTypes) bool {
 	if isTableColumnType(t) {
 		return true
@@ -133,7 +131,8 @@ func isColumnType(t string, ct ValueTypes) bool {
 }
 
 func isTableColumnType(t string) bool {
-	return tableColumnTypeRe.MatchString(t)
+	_, _, ok := contractid.SplitTableColumn(t)
+	return ok
 }
 
 func containsString(list []string, want string) bool {

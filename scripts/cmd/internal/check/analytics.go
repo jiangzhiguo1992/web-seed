@@ -2,13 +2,13 @@
 package check
 
 import (
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 )
 
-var analyticsNameRe = regexp.MustCompile(`^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`)
 var analyticsPropRe = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 func (c *Checker) checkAnalytics() {
@@ -18,6 +18,12 @@ func (c *Checker) checkAnalytics() {
 		return
 	}
 	rel := relPath(c.root, path)
+	naming, _ := asMap(doc["naming"])
+	namePattern := stringValue(naming["pattern"])
+	nameRe, nameReErr := regexp.Compile(namePattern)
+	if namePattern == "" || nameReErr != nil {
+		c.rulef("analytics-refs", "%s.naming.pattern: must be a valid regular expression", rel)
+	}
 	pages := c.featurePageIDs()
 	forbidden := map[string]bool{}
 	for _, raw := range asList(doc["forbidden_properties"]) {
@@ -94,7 +100,7 @@ func (c *Checker) checkAnalytics() {
 	seen := map[string]bool{}
 	for i, raw := range asList(doc["events"]) {
 		item, _ := asMap(raw)
-		name, _ := item["name"].(string)
+		name, _ := item["id"].(string)
 		where := rel + ".events[" + strconv.Itoa(i) + "]"
 		if name == "" {
 			continue
@@ -103,8 +109,8 @@ func (c *Checker) checkAnalytics() {
 			c.rulef("analytics-refs", "%s: duplicate event %s", where, name)
 		}
 		seen[name] = true
-		if !analyticsNameRe.MatchString(name) {
-			c.rulef("analytics-refs", "%s: event name %s must match <domain>.<past_tense>", where, name)
+		if nameRe != nil && !nameRe.MatchString(name) {
+			c.rulef("analytics-refs", "%s: event name %s does not match naming.pattern %s", where, name, namePattern)
 		}
 		trigger, _ := item["trigger"].(string)
 		ref, _ := item["ref"].(string)
@@ -124,8 +130,8 @@ func (c *Checker) checkAnalytics() {
 			c.rulef("analytics-refs", "%s: trigger mount requires page", where)
 		}
 		if trigger == "mount" && page != "" {
-			if pv := pageViews[page]; pv != name {
-				c.rulef("analytics-refs", "%s: page %s analytics.page_view must be %s, got %q", where, page, name, pv)
+			if pv := pageViews[page]; pv != contractid.AnalyticsEventID(name) {
+				c.rulef("analytics-refs", "%s: page %s analytics.page_view must be %s, got %q", where, page, contractid.AnalyticsEventID(name), pv)
 			}
 		}
 		propSeen := map[string]bool{}
@@ -195,10 +201,11 @@ func (c *Checker) analyticsTypes() map[string]bool {
 		if err != nil {
 			continue
 		}
+		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["enums"]) {
 			item, _ := asMap(raw)
 			if name, _ := item["id"].(string); name != "" {
-				out["data.enums."+name] = true
+				out[contractid.EnumID(fileID, name)] = true
 			}
 		}
 	}

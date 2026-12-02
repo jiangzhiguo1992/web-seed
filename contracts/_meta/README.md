@@ -48,6 +48,8 @@
 
 **引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.events.<file>.topics.<id>`、`cap.events.<file>.crons.<id>`、`cap.events.<file>.dispatches.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.kinds.<id>`、`feature.routes.routes.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<file>.errors.<CODE>`、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`platform.analytics.events.events.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
 
+所有 ID 的构造与拆解只在 `scripts/cmd/internal/contractid` 维护一份；字段能放哪些 ID、允许哪些格式，由 `_meta/<type>.yaml` 的 `pattern` / `enum` / `item_fields` 声明，checker 只读取这些约束并校验，不再在脚本里另写白名单或重复正则。
+
 `scripts/contract/scaffold.sh`（`make contract-new`）与 `scripts/contract/validate.sh`
 （`make contract-check`）是薄适配器；`scripts/cmd/` 是独立 Go module，schema 解析与校验都在那里。
 
@@ -59,7 +61,7 @@
 
 - `_meta/_types.yaml` 的 `basics` 定义标量族、参数与具体落型（`types.<variant>.{go,pg,ts}`）：位宽和时区形态只由 variant 表达（`integer.8/16/32/64`、`float.32/64`、`timestamp.time/long`、`datetime.timezone/time`），单变体族的 key 是族名本身（`string`/`boolean`/`decimal`/`json`/`bytes`/`any`/`bit`/`xml`），`geometry` 暂不实现；`pg` 是兼容集合（含 `json`/`jsonb`、`numeric`、`text`/`char`/`tsvector`/`tsquery`、`date`/`time`/`timetz`、`bit`/`varbit`、`xml`）；integer 的 `pg` 同时列基础类型与 `smallserial`/`serial`/`bigserial`，自增由 `auto_increment` 参数选择（仅表列），参数化由生成器追加（`min_len`/`max_len`/`pattern`/`precision`/...），`commons.basics_params` 定义所有 basics 族共享的参数（当前只有 `default`），`structures` 定义 `list`/`set`/`array`/`map`/`object` 五种容器（list/set/map 的集合大小参数是 `min_items`/`max_items`，array 用 `len`，map 另有 `key_patterns`；元素、map value 或 object field 的 `type` 可以是 `_types.basics.*` 或 `_types.structures.*`，递归包含类型族、自定义类型与容器），`schemas` 定义 `object`/`array`/`map`/`scalar`/`ref` 五种值域节点；这是元层，不随业务增长；
 - `any` 没有 `types`：具体 apps 实现时再决定落型，契约不约束；实例仍写 `_types.basics.any`。
-- `contracts/data/types.yaml` 的 `customs` 的 `type` 固定一个具体 basics 类型（如 `_types.basics.integer.64` / `_types.basics.string`）并附加固定参数，供表列与 schema 标量复用；这是 data 层词汇，随项目开发增长；
+- `contracts/data/types.yaml` 的文件 ID 是 `_types`，`customs` 的 key 是终点 ID；外部只写 `_types.customs.<id>`，不写文件路径。`customs` 的 `type` 固定一个具体 basics 类型（如 `_types.basics.integer.64` / `_types.basics.string`）并附加固定参数，供表列与 schema 标量复用；这是 data 层词汇，随项目开发增长；
 - **所有契约**（含 `_meta` 字段规范）的 `type` 必须写具体类型：多变体族写 `_types.basics.integer.32` / `_types.basics.float.64`，单变体族写 `_types.basics.string`，自定义类型写 `_types.customs.id`；裸写多变体族（`_types.basics.integer`）和给单变体族加冗余 variant（`_types.basics.string.string`）都报 `schema.type-concrete`。`Field.type` 统一写 `_types.basics.*` 或 `_types.structures.*`，泛型写 `_types.structures.list<_types.structures.object>` / `_types.structures.map<_types.basics.string>`，可嵌套到 `_types.structures.list<_types.structures.map<_types.structures.object>>`；`data.queries.params[].fields` 用字段树描述对象批量参数的元素结构（仅 `_types.structures.object` / `_types.structures.list<_types.structures.object>`，非空），不要用 `_types.basics.json` 代替；`list<map<object>>` 的 `item_fields` 描述 map value 的字段；`list<map>` 不合法，`map` 必须显式给出 value 类型；`map` 的 key 默认 `string`，可写 `_types.structures.map<_types.basics.integer.32, _types.structures.object>` 指定 `integer` key；`key_patterns` 是 string key 的正则列表，全部匹配；`_types.yaml` 自身也必须使用全限定名；
 - `structures.list` / `set` / `array` 声明 `fields.item`，`map` 声明 `fields.key` / `value`（均为 `type: "*"`、`required: true`），生成器与实现层统一使用这些名字；checker 按 `Field.type` 递归校验，不再为每个容器组合维护独立分支；`key_patterns` 是 AND 语义，多个正则必须同时匹配，且只允许 string key；
 - `list<object>` / `set<object>` / `array<object>` 必须声明 `item_fields`；空对象列表用 `list<any>`，不要用无字段的 `list<object>`；
@@ -68,11 +70,13 @@
 - `normalize` 由 `gen_openapi` 输出为 `x-normalize`，runtime 在写入前执行 lower/upper；`min_len`/`max_len`/`pattern`/`min`/`max`/`default` 由 OpenAPI 输出。
 - 新增族参数必须由生成器或检查器实际消费；消费点由 `TestTypeTableMatchesColumnType` / `TestTypeTableMatchesScalarMapping` 和生成器单测锁定，不再维护单独的消费方登记表。
 
+`_types`（`contracts/data/types.yaml`）是类型词汇单例，不登记 `contracts/index.yaml`；index 只登记可被业务消费的契约实例，`_types` 由 `LoadSharedTypes`/`LoadCustomTypes` 直接读取。
+
 ### 1.2 `data.storage`
 
 `data.storage` 是物理事实单例，不是表契约：
 
-- `tables.<engine>` 是 `表 ID -> 条目` 的 map；表 ID 是寻址键，条目内的 `table` 指向 `data.tables.<table>`。普通条目写 `table` / `description` / 可选 `retention`；归档条目的 key 是归档表名（如 `token_archive`），`table` 是归档物理表名，并用 `archive_of` 指向源表。
+- `tables.<engine>` 是 `表 ID -> 条目` 的 map；表 ID 是寻址键，条目内的 `table` 指向 `data.tables.<table>`。普通条目写 `table` / `description` / 可选 `retention`；归档条目的 key 是归档表名（如 `token_archive`），只写 `archive_of` 指向源表，不写 `table`（`table` 与 `archive_of` 二选一）。
 - `caches.<engine>` 是 `缓存 key -> 条目` 的 map；key 同时是 Redis 前缀（如 `web-seed-token`），条目内不再写 `id` / `prefix`，只写 `cache_of` / `key` / `retention` / `unit` / `cache_ttl`。
 - 外部引用表时一律写 `data.storage.tables.<engine>.<id>`（缓存写 `data.storage.caches.<engine>.<key>`）；只有引用列、约束、索引时才写 `data.tables.<table>.columns|constraints|indexes.<id>`。
 - `data.tables.<table>` 本身只作为 storage 条目里的 `table` 值或表内部引用使用，不作为业务契约的外部表引用。

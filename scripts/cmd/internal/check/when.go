@@ -2,6 +2,7 @@ package check
 
 import (
 	"fmt"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"strconv"
 	"strings"
 )
@@ -93,15 +94,6 @@ func whenFields(n *whenNode, prefix string) []string {
 	}
 	walk(n)
 	return fields
-}
-
-// splitStepField 拆分 step.<id>.<path> 为 id 与 path。
-func splitStepField(field string) (string, string, bool) {
-	parts := strings.Split(field, ".")
-	if len(parts) < 3 || parts[0] != "step" || parts[1] == "" {
-		return "", "", false
-	}
-	return parts[1], strings.Join(parts[2:], "."), true
 }
 
 type whenRange struct {
@@ -284,7 +276,7 @@ func compareConstraint(n *whenNode) map[string]map[string]whenConstraint {
 		return nil
 	}
 	path, _ := field.value.(string)
-	step, rest, ok := splitStepField(path)
+	step, rest, ok := contractid.SplitStepField(path)
 	if !ok {
 		rest, ok = splitInputField(path)
 		if !ok {

@@ -2083,11 +2083,11 @@ func (c *Checker) buildPageParamTypes() map[string]map[string]string {
 // objectFields 解析 cap.services.<file>.schemas.<Type> 的 properties。
 func objectFields(schemas map[string]any, typ string) map[string]string {
 	out := map[string]string{}
-	parts := strings.Split(typ, ".")
-	if len(parts) < 5 || parts[0] != "cap" || parts[1] != "services" || parts[3] != "schemas" {
+	_, name, ok := contractid.SplitServiceSchema(typ)
+	if !ok {
 		return out
 	}
-	schema, _ := asMap(schemas[parts[4]])
+	schema, _ := asMap(schemas[name])
 	if schema == nil {
 		return out
 	}
@@ -2141,11 +2141,11 @@ func pageLifecycleID(doc map[string]any) string {
 
 // lifecycleRefID 从 cap.lifecycles.<name>[.*] 取 cap.lifecycles.<name>。
 func lifecycleRefID(ref string) string {
-	parts := strings.Split(ref, ".")
-	if len(parts) < 3 || parts[0] != "cap" || parts[1] != "lifecycles" {
+	id, _, ok := contractid.SplitLifecycle(ref)
+	if !ok {
 		return ""
 	}
-	return strings.Join(parts[:3], ".")
+	return id
 }
 
 func (c *Checker) checkPageNode(rel string, node any, lifecycleID string, lifecycleIDs, lifecycleActions map[string]bool, lifecycleStates map[string]map[string]bool, serviceIDs map[string]bool, routeIDs map[string]bool) {
@@ -2234,16 +2234,16 @@ func pageLifecycleStateValues(raw any) []string {
 }
 
 func (c *Checker) checkLifecycleStatesRef(rel, ref string, lifecycleIDs map[string]bool) {
-	parts := strings.Split(ref, ".")
-	lifecycleID := strings.Join(parts[:3], ".")
-	if !lifecycleIDs[lifecycleID] {
+	lifecycleID, action, ok := contractid.SplitLifecycle(ref)
+	if !ok || !lifecycleIDs[lifecycleID] {
 		c.rulef("page-refs", "%s: unknown lifecycle %s", rel, lifecycleID)
 		return
 	}
+	parts := strings.Split(action, ".")
 	switch {
-	case len(parts) == 3:
-	case len(parts) == 4 && parts[3] == "states":
-	case len(parts) == 5 && parts[3] == "states" && parts[4] == "values":
+	case action == "":
+	case len(parts) == 1 && parts[0] == "states":
+	case len(parts) == 2 && parts[0] == "states" && parts[1] == "values":
 	default:
 		c.rulef("page-refs", "%s: invalid lifecycle states reference %s", rel, ref)
 	}
@@ -2265,7 +2265,7 @@ func (c *Checker) analyticsEventNames() map[string]bool {
 	for _, raw := range asList(doc["events"]) {
 		item, _ := asMap(raw)
 		if name, _ := item["id"].(string); name != "" {
-			out[name] = true
+			out[contractid.AnalyticsEventID(name)] = true
 		}
 	}
 	return out

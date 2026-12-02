@@ -123,6 +123,6 @@ regions:
     - { widget: pager }
 
 analytics:
-  page_view: page.account_list_viewed
+  page_view: platform.analytics.events.events.page.account_list_viewed
   actions:
-    create: account.create_clicked
+    create: platform.analytics.events.events.account.create_clicked

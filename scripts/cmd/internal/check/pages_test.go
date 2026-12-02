@@ -500,3 +500,18 @@ func TestPageRendererCoverageRejectsUnsupportedGeneratedWidget(t *testing.T) {
 		t.Fatalf("unsupported generated page widget not reported: %v", c.errs)
 	}
 }
+
+func TestPageOperationBidirectional(t *testing.T) {
+	c := &Checker{httpOps: map[string]httpOpInfo{
+		"cap.protocols.http.x.paths./x.get": {
+			Path: "/x", Method: "get", Service: "cap.services.x.services.get",
+			Statuses: map[int]bool{200: true}, UsedBy: []string{"feature.pages.x"},
+		},
+	}}
+	c.checkPageOperation("pages/x.yaml", "sources.items", "cap.protocols.http.x.paths./x.get", "cap.services.x.services.other", "feature.pages.x")
+	c.checkPageOperation("pages/x.yaml", "sources.items", "cap.protocols.http.x.paths./x.get", "cap.services.x.services.get", "feature.pages.other")
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "not cap.services.x.services.other") || !strings.Contains(got, "does not declare used_by") {
+		t.Fatalf("page operation binding must reject both directions: %v", c.errs)
+	}
+}

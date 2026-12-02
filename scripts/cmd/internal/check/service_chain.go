@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
 // checkServiceParamExpr 校验 input 值：params.* 必须存在于 service params，
@@ -21,7 +23,7 @@ func (c *Checker) checkServiceParamExpr(v any, doc map[string]any, stepIndex, al
 			c.rulef("service-input-ref", "%s: step %s input references %s: %v", rel, stepID, expr, err)
 		}
 	case strings.HasPrefix(expr, "step.") || strings.HasPrefix(expr, "cap.services."):
-		service, ref, path, ok := splitServiceStepValue(expr)
+		service, ref, path, ok := contractid.SplitServiceStepValue(expr)
 		if !ok {
 			c.rulef("service-input-format", "%s: step %s input %q is not a valid step reference", rel, stepID, expr)
 			return
@@ -308,7 +310,7 @@ func (c *Checker) inputValueType(value string, tc stepTypeContext) (string, erro
 	case strings.HasPrefix(value, "params."):
 		return c.inputPathType(tc.doc, value)
 	case strings.HasPrefix(value, "step.") || strings.HasPrefix(value, "cap.services."):
-		service, ref, path, ok := splitServiceStepValue(value)
+		service, ref, path, ok := contractid.SplitServiceStepValue(value)
 		if !ok {
 			return "", fmt.Errorf("invalid step reference")
 		}
@@ -348,7 +350,7 @@ func (c *Checker) inputValueNullable(value string, tc stepTypeContext) (nullable
 		}
 		return false, false
 	case strings.HasPrefix(value, "step.") || strings.HasPrefix(value, "cap.services."):
-		_, ref, path, ok := splitServiceStepValue(value)
+		_, ref, path, ok := contractid.SplitServiceStepValue(value)
 		if !ok {
 			return false, false
 		}
@@ -721,35 +723,4 @@ func (c *Checker) checkServiceCycles(edges map[string][]string) {
 			visit(n)
 		}
 	}
-}
-
-// splitServiceStepValue 解析 step 引用：旧式 step.<id>.<path> 或
-// <service>.services.<id>.steps.<id>.output.<path>。返回 service 为空表示旧式。
-func splitServiceStepValue(expr string) (service, step, path string, ok bool) {
-	if strings.HasPrefix(expr, "step.") {
-		step, path, ok = splitStepField(expr)
-		return "", step, path, ok
-	}
-	rest, ok := strings.CutPrefix(expr, "cap.services.")
-	if !ok {
-		return "", "", "", false
-	}
-	parts := strings.SplitN(rest, ".services.", 2)
-	if len(parts) != 2 {
-		return "", "", "", false
-	}
-	service = "cap.services." + parts[0]
-	stepPart := strings.SplitN(parts[1], ".steps.", 2)
-	if len(stepPart) != 2 {
-		return "", "", "", false
-	}
-	stepPart = strings.SplitN(stepPart[1], ".output.", 2)
-	if len(stepPart) != 2 {
-		return "", "", "", false
-	}
-	step, path = stepPart[0], stepPart[1]
-	if service == "" || step == "" || path == "" {
-		return "", "", "", false
-	}
-	return service, step, path, true
 }

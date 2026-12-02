@@ -276,7 +276,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				if root, ok := inputExprRoot(expr); ok {
 					usedParams[root] = true
 				}
-				if _, ref, field, ok := splitServiceStepValue(expr); ok {
+				if _, ref, field, ok := contractid.SplitServiceStepValue(expr); ok {
 					consumed[ref+"."+outputRoot(field)] = true
 					stepRefs[i][ref] = true
 				}
@@ -500,7 +500,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		} else if nullable, known := c.inputValueNullable(value, tc); known && nullable != rnullable {
 			c.rulef("service-output-nullable", "%s: return %s nullability (nullable=%t) does not match source %s nullable=%t", rel, rn, rnullable, value, nullable)
 		}
-		if _, ref, field, ok := splitServiceStepValue(value); ok {
+		if _, ref, field, ok := contractid.SplitServiceStepValue(value); ok {
 			consumed[ref+"."+outputRoot(field)] = true
 			exitRefs[ref] = true
 		}

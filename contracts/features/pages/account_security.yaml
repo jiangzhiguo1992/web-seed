@@ -156,4 +156,4 @@ regions:
     - { widget: security_forbidden }
 
 analytics:
-  page_view: page.account_security_viewed
+  page_view: platform.analytics.events.events.page.account_security_viewed

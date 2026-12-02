@@ -910,7 +910,7 @@ func TestStorageCacheRetentionFlatFields(t *testing.T) {
 func TestStorageArchiveEntryShape(t *testing.T) {
 	c := &Checker{}
 	a := c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
-		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "skip", "table": "src_archive",
+		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "skip",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if len(c.errs) != 0 {
@@ -922,7 +922,7 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 
 	c = &Checker{}
 	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
-		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "table": "src_archive",
+		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true,
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if got := entityErrs(c); !strings.Contains(got, "promotable archive requires on_conflict") || !strings.Contains(got, "[storage-archive-source]") {
@@ -931,7 +931,7 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 
 	c = &Checker{}
 	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
-		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "merge", "table": "src_archive",
+		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "merge",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if !strings.Contains(entityErrs(c), "on_conflict must be skip/overwrite/error") {
@@ -940,7 +940,7 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 
 	c = &Checker{}
 	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
-		"archive_of": "data.tables.src", "description": "src 归档", "promotable": false, "on_conflict": "skip", "table": "src_archive",
+		"archive_of": "data.tables.src", "description": "src 归档", "promotable": false, "on_conflict": "skip",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if !strings.Contains(entityErrs(c), "on_conflict is only allowed when promotable is true") {
@@ -948,14 +948,13 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 	}
 
 	c = &Checker{}
-	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
-		"archive_of": "data.tables.src", "description": "src 归档", "table": "Archive Table",
+	c.parseStorageArchive("postgres", "Archive Table", "data.tables.src", map[string]any{
+		"archive_of": "data.tables.src", "description": "src 归档",
 		"age_by": "deleted_at", "after_unit": "weeks", "after": 0, "entities": []any{},
 	}, "storage tables.postgres[0]")
 	errs := entityErrs(c)
 	for _, want := range []string{
 		`field "entities" is not allowed for archive entries`,
-		`archive table "Archive Table" must be snake_case`,
 		`age_by must be created_at or updated_at, got "deleted_at"`,
 		"after_unit must be minutes/hours/days",
 		"after must be an integer >= 1",
@@ -967,10 +966,11 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 
 	c = &Checker{}
 	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
-		"archive_of": "data.tables.src", "description": "src 归档", "age_by": "created_at", "after_unit": "days", "after": 90,
+		"archive_of": "data.tables.src", "description": "src 归档", "table": "src_archive",
+		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
-	if !strings.Contains(entityErrs(c), "table is required") {
-		t.Fatalf("missing archive table not reported: %v", c.errs)
+	if !strings.Contains(entityErrs(c), `field "table" is not allowed for archive entries`) {
+		t.Fatalf("archive table field not reported: %v", c.errs)
 	}
 }
 
@@ -4185,5 +4185,21 @@ func TestRawHTTPOpsSecuredStatuses(t *testing.T) {
 		if !ops[0].Statuses[status] {
 			t.Fatalf("status %d missing: %v", status, ops[0].Statuses)
 		}
+	}
+}
+
+func TestStorageEntryTableAndArchiveExclusive(t *testing.T) {
+	c := &Checker{}
+	c.checkStorageTables(map[string]any{
+		"postgres": map[string]any{
+			"x_archive": map[string]any{
+				"table":       "data.tables.x",
+				"archive_of":  "data.tables.x",
+				"description": "x",
+			},
+		},
+	}, map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"}, "contracts/data/storage.yaml")
+	if got := entityErrs(c); !strings.Contains(got, "table and archive_of are mutually exclusive") {
+		t.Fatalf("table/archive_of exclusivity not reported: %v", c.errs)
 	}
 }

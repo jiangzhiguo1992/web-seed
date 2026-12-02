@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/ruletests"
 	"gopkg.in/yaml.v3"
@@ -71,12 +72,11 @@ func checkColumnRef(c *Checker, ref string, tableIDs map[string]string, cols map
 	if ref == "" {
 		return
 	}
-	parts := strings.Split(ref, ".columns.")
-	if len(parts) != 2 {
+	tid, col, ok := contractid.SplitTableColumn(ref)
+	if !ok {
 		c.rulef("schema.ref", "%s: column ref must be <table-id>.columns.<column>, got %s", where, ref)
 		return
 	}
-	tid, col := parts[0], parts[1]
 	if _, ok := tableIDs[tid]; !ok {
 		c.rulef("schema.ref", "%s: column ref points to unknown table %s", where, tid)
 		return
@@ -89,7 +89,14 @@ func checkColumnRef(c *Checker, ref string, tableIDs map[string]string, cols map
 // isBaseTableRef 判断引用是否指向非物理的基类表。
 // 基类只提供列定义，不能被实体、查询或能力当作物理表引用。
 func (c *Checker) isBaseTableRef(ref string) bool {
-	return c.baseID != "" && (ref == c.baseID || strings.HasPrefix(ref, c.baseID+".columns."))
+	if c.baseID == "" {
+		return false
+	}
+	if ref == c.baseID {
+		return true
+	}
+	table, _, ok := contractid.SplitTableColumn(ref)
+	return ok && table == c.baseID
 }
 
 func (c *Checker) checkCapabilityWrites(tableIDs map[string]string) {

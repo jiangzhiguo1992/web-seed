@@ -117,13 +117,13 @@ func (c *Checker) checkQueryStorageRefs() {
 func (c *Checker) cacheKeySources(q *queryInfo, table string) map[string]bool {
 	out := map[string]bool{}
 	for _, p := range q.Params {
-		t, _, ok := splitColumnRef(p.Column)
+		t, _, ok := contractid.SplitTableColumn(p.Column)
 		if ok && t == table {
 			out[p.Column] = true
 		}
 	}
 	for _, ref := range q.IndexRef {
-		t, _, ok := splitIndexRef(ref.Index)
+		t, _, ok := contractid.SplitTableIndex(ref.Index)
 		if !ok || t != table {
 			continue
 		}
@@ -141,7 +141,7 @@ func (c *Checker) cacheKeysBound(q *queryInfo, entry storageCacheEntry) bool {
 	}
 	bound := map[string]bool{}
 	for _, p := range q.Params {
-		t, _, ok := splitColumnRef(p.Column)
+		t, _, ok := contractid.SplitTableColumn(p.Column)
 		if ok && t == entry.table {
 			bound[p.Column] = true
 		}

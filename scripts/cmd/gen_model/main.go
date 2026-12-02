@@ -480,7 +480,7 @@ func entityField(m map[string]any, tables map[string]map[string]columnSpec, prim
 	var spec columnSpec
 	if typ == "" {
 		if ref := stringValue(source["column"]); ref != "" {
-			table, col, ok := splitColumnRef(ref)
+			table, col, ok := contractid.SplitTableColumn(ref)
 			if ok {
 				spec = tables[table][col]
 				if !hasNullable {
@@ -497,7 +497,7 @@ func entityField(m map[string]any, tables map[string]map[string]columnSpec, prim
 			return fieldSpec{}, false
 		}
 		if ref := stringValue(source["column"]); ref != "" {
-			table, col, ok := splitColumnRef(ref)
+			table, col, ok := contractid.SplitTableColumn(ref)
 			if ok {
 				colSpec := tables[table][col]
 				if !hasNullable {
@@ -854,14 +854,6 @@ func loadYAML(path string) (map[string]any, error) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	return doc, nil
-}
-
-func splitColumnRef(ref string) (table, col string, ok bool) {
-	parts := strings.Split(ref, ".columns.")
-	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-		return "", "", false
-	}
-	return parts[0], parts[1], true
 }
 
 func asMap(v any) (map[string]any, bool) {

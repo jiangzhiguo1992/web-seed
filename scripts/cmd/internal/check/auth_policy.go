@@ -3,6 +3,7 @@ package check
 
 import (
 	"encoding/json"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -238,7 +239,7 @@ func (c *Checker) checkAuthStorage(rel string, doc map[string]any) {
 	if ref == "" {
 		return
 	}
-	table, col, ok := splitColumnRef(ref)
+	table, col, ok := contractid.SplitTableColumn(ref)
 	if !ok || c.isBaseTableRef(table) || !c.hasTable(table) || !c.hasColumn(table, col) {
 		c.rulef("auth-policy-storage", "%s: password.hash_field %s is not a declared table column", rel, ref)
 		return

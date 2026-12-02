@@ -23,7 +23,8 @@ func storageNormalEntries(doc map[string]any) []storageDescription {
 	tables, _ := asMap(doc["tables"])
 	var out []storageDescription
 	for _, raw := range tables {
-		for _, rawEntry := range asList(raw) {
+		entries, _ := asMap(raw)
+		for _, rawEntry := range entries {
 			entry, _ := asMap(rawEntry)
 			if entry == nil {
 				continue
@@ -39,6 +40,7 @@ func storageNormalEntries(doc map[string]any) []storageDescription {
 			out = append(out, storageDescription{table: table, desc: desc})
 		}
 	}
+	sort.Slice(out, func(i, j int) bool { return out[i].table < out[j].table })
 	return out
 }
 
@@ -164,11 +166,12 @@ func storageDescriptionNodes(root *yaml.Node) []storageDescriptionNode {
 	}
 	var out []storageDescriptionNode
 	for i := 0; i+1 < len(tables.Content); i += 2 {
-		seq := tables.Content[i+1]
-		if seq.Kind != yaml.SequenceNode {
+		entries := tables.Content[i+1]
+		if entries.Kind != yaml.MappingNode {
 			continue
 		}
-		for _, entry := range seq.Content {
+		for j := 0; j+1 < len(entries.Content); j += 2 {
+			entry := entries.Content[j+1]
 			if entry.Kind != yaml.MappingNode {
 				continue
 			}

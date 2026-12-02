@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 
 	"gopkg.in/yaml.v3"
@@ -1143,8 +1144,8 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 				ID:        "example",
 				Summary:   "TODO: 执行步骤",
 				Layer:     "backend",
-				Protocols: []string{"cap.protocols.http." + name + ".paths./" + name + ".get"},
-				Rules:     []string{"feature.flows." + name + ".rules.example"},
+				Protocols: []string{contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get")},
+				Rules:     []string{contractid.FlowRuleID(name, "example")},
 			}},
 		}},
 		Rules: []ruleScaffold{{
@@ -1205,7 +1206,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		OwnerModule:   module,
-		Subjects:      []lifecycleSubjectScaffold{{Entity: "data.entities." + name, Field: "status"}},
+		Subjects:      []lifecycleSubjectScaffold{{Entity: contractid.PathID("data.entities", name), Field: "status"}},
 		States: lifecycleStatesScaffold{
 			Values:  []lifecycleStateScaffold{{Value: "active", Steps: []string{}}},
 			Initial: "active",
@@ -1213,7 +1214,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		},
 		Create: lifecycleActionScaffold{
 			Requires:      []lifecycleRequireScaffold{},
-			ImplementedBy: []string{"cap.services." + name + ".services.create.steps.create"},
+			ImplementedBy: []string{contractid.ServiceStepID(contractid.PrefixID("cap.services.", name), "create", "create")},
 		},
 	}
 	b, err := marshal2(doc)
@@ -1314,7 +1315,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	op := httpOperationScaffold{
 		Service: service,
 		Summary: summary,
-		UsedBy:  []string{"feature.pages." + name},
+		UsedBy:  []string{contractid.PathID("feature.pages", name)},
 		Request: map[string]any{"headers": []any{}},
 		Response: map[string]httpResponseScaffold{
 			"204": {
@@ -1702,11 +1703,11 @@ func pageScaffold(layoutName string, layout pagedef.Layout, body pagedef.SlotRul
 	return c, nil
 }
 
-func scaffoldSource(operation string) map[string]any {
-	parts := strings.Split(operation, ".")
-	file, item := parts[0], parts[len(parts)-1]
+func scaffoldSource(item string) map[string]any {
+	parts := strings.Split(item, ".")
+	file, name := parts[0], parts[len(parts)-1]
 	return map[string]any{
-		"capability": "cap.services." + file + ".services." + item,
-		"operation":  "cap.protocols.http." + file + ".paths./" + item + ".get",
+		"capability": contractid.ServiceID(contractid.PrefixID("cap.services.", file), name),
+		"operation":  contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", file), "/"+name, "get"),
 	}
 }

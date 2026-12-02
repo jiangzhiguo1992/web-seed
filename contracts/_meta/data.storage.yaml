@@ -67,12 +67,12 @@ fields:
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
     description: "engine -> 表 ID -> 条目；表 ID 是寻址键，条目内 table 指向 data.tables 物理表"
     item_fields:
-      - { name: table, type: _types.basics.string, required: true, description: "条目内指向的 data.tables 物理表或归档表名" }
+      - { name: table, type: _types.basics.string, required: false, description: "普通条目指向的 data.tables 权威物理表；归档条目禁止写" }
+      - { name: archive_of, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "归档源表；归档表名是 tables.<engine> 的 key，与 table 二选一" }
       - { name: description, type: _types.basics.string, required: true, description: "条目说明" }
       - { name: retention, type: _types.basics.boolean, required: false, description: "是否开启保留" }
       - { name: unit, type: _types.basics.string, required: false, enum: [ minutes, hours, days ], description: "保留时长单位" }
       - { name: ttl, type: _types.basics.integer.32, required: false, min: 1, description: "过期时长" }
-      - { name: archive_of, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "归档源表" }
       - { name: promotable, type: _types.basics.boolean, required: false, description: "归档能否回迁" }
       - { name: on_conflict, type: _types.basics.string, required: false, enum: [ skip, overwrite, error ], description: "回迁冲突策略" }
       - { name: age_by, type: _types.basics.string, required: false, enum: [ created_at, updated_at ], description: "数据年龄列" }
@@ -92,10 +92,10 @@ fields:
       - { name: cache_ttl, type: _types.basics.integer.32, required: false, min: 1, description: "缓存保留时长" }
 
 rules:
-  - { id: storage-registry, text: "storage.tables 是 engine -> table ID -> object：table 必填、同引擎内不重复、覆盖每张物理表且只引用已存在的表；每张表只能出现在一个权威引擎下；基类不是物理表；caches 是 engine -> cache key -> object，cache_of 必须引用已登记的权威表", implemented_by: [ storage-registry ] }
+  - { id: storage-registry, text: "storage.tables 是 engine -> table ID -> object：普通条目 table 必填，归档条目 archive_of 必填且 table 禁止，table 与 archive_of 二选一；普通表同引擎内不重复、覆盖每张物理表且只引用已存在的表；每张表只能出现在一个权威引擎下；基类不是物理表；caches 是 engine -> cache key -> object，cache_of 必须引用已登记的权威表", implemented_by: [ storage-registry ] }
   - { id: storage-entry-fields, text: "普通条目只允许 table/description/retention/unit/ttl", implemented_by: [ storage-entry-fields ] }
   - { id: storage-cache-fields, text: "caches 条目只允许 cache_of/key/retention/unit/cache_ttl", implemented_by: [ storage-cache-fields ] }
-  - { id: storage-archive-fields, text: "归档条目只允许 archive_of/description/promotable/on_conflict/table/retention/unit/ttl/age_by/after_unit/after", implemented_by: [ storage-archive-fields ] }
+  - { id: storage-archive-fields, text: "归档条目只允许 archive_of/description/promotable/on_conflict/retention/unit/ttl/age_by/after_unit/after；table 是普通条目字段，归档条目禁止写", implemented_by: [ storage-archive-fields ] }
   - { id: storage-cache-prefix, text: "caches[].prefix 在同一引擎内唯一，且必须以 project.name + \":\" 开头", implemented_by: [ storage-cache-prefix ] }
   - { id: storage-entry-description, text: "tables 每条必须有 description；普通条目 description 必须等于对应 data.tables 的 summary（由 gen-graph 写入），归档条目必须写 archive_of，description 说明归档用途；archive_of 只允许出现在归档条目", implemented_by: [ storage-entry-description ] }
   - { id: storage-cache-key, text: "caches 的 key 是非空去重列名列表（account_id / col.account_id / 完整列引用），表由 cache_of 确定，每列必须属于该表（含继承列）；同一引擎内 (cache_of,key) 唯一，key 顺序参与比较；跨引擎同 (cache_of,key) 视为同一逻辑缓存", implemented_by: [ storage-cache-key ] }
@@ -104,5 +104,5 @@ rules:
   - { id: storage-retention, text: "retention 是布尔开关；cache 条目必须写 retention:true；未开启（false/省略/非布尔）时禁止 unit 与 ttl", implemented_by: [ storage-retention ] }
   - { id: storage-duration, text: "retention:true 时表条目必须写 unit 和 ttl，cache 条目必须写 unit/cache_ttl；unit 只能是 minutes/hours/days；时长必须 >= 1", implemented_by: [ storage-duration ] }
   - { id: storage-ttl-bound, text: "cache_ttl 不得超过权威表条目的 ttl（若声明）", implemented_by: [ storage-ttl-bound ] }
-  - { id: storage-archive-source, text: "归档条目必须写 archive_of/promotable/table/age_by/after_unit/after；promotable 是布尔；on_conflict 只能是 skip/overwrite/error，promotable:true 时必须写，false 时禁止；table 必须是 snake_case；age_by 只能是 created_at/updated_at；after_unit 只能是 minutes/hours/days；after >= 1", implemented_by: [ storage-archive-source ] }
+  - { id: storage-archive-source, text: "归档条目必须写 archive_of/promotable/age_by/after_unit/after；promotable 是布尔；on_conflict 只能是 skip/overwrite/error，promotable:true 时必须写，false 时禁止；归档表名是 tables.<engine> 的 key，必须是 snake_case；age_by 只能是 created_at/updated_at；after_unit 只能是 minutes/hours/days；after >= 1", implemented_by: [ storage-archive-source ] }
   - { id: storage-archive-ref, text: "archive_of 必须是已登记的权威表且一表只能有一条归档；归档表名不得与物理表或其他归档表重名；age_by 必须是源表列", implemented_by: [ storage-archive-ref ] }

@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
@@ -154,7 +155,7 @@ func (c *Checker) checkTypeRef(v any, path string) {
 		}
 		return
 	case strings.HasPrefix(s, "data.tables.") && strings.Contains(s, ".columns."):
-		table, col, ok := splitColumnRef(s)
+		table, col, ok := contractid.SplitTableColumn(s)
 		if !ok {
 			c.typeVocabularyf(path, s, "%s: malformed column ref %s", path, s)
 			return

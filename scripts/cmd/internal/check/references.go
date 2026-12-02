@@ -61,7 +61,7 @@ func (c *Checker) checkReferences(tableIDs map[string]string) {
 			}
 			source := contractid.TableColumnID(id, name)
 			decls = append(decls, referenceDecl{source: source, target: target, onDelete: onDelete, where: where})
-			if targetTable, _, ok := splitColumnRef(target); ok {
+			if targetTable, _, ok := contractid.SplitTableColumn(target); ok {
 				if inbound[targetTable] == nil {
 					inbound[targetTable] = map[string]bool{}
 				}
@@ -118,7 +118,7 @@ func (c *Checker) checkTableReferencedBy(tableIDs map[string]string, inbound map
 
 // checkReferenceDecl 校验单条逻辑外键的目标与动作。
 func (c *Checker) checkReferenceDecl(source, target, onDelete, where string) {
-	sourceTable, sourceCol, ok := splitColumnRef(source)
+	sourceTable, sourceCol, ok := contractid.SplitTableColumn(source)
 	if !ok {
 		return
 	}
@@ -130,7 +130,7 @@ func (c *Checker) checkReferenceDecl(source, target, onDelete, where string) {
 	if !ok {
 		return
 	}
-	targetTable, targetCol, ok := splitColumnRef(target)
+	targetTable, targetCol, ok := contractid.SplitTableColumn(target)
 	if !ok {
 		return
 	}
@@ -209,7 +209,7 @@ func (c *Checker) columnBits(table, col string) (int, bool) {
 			bits, err := strconv.Atoi(variant)
 			return bits, err == nil
 		}
-		nextTable, nextCol, ok := splitColumnRef(typ)
+		nextTable, nextCol, ok := contractid.SplitTableColumn(typ)
 		if !ok {
 			return 0, false
 		}

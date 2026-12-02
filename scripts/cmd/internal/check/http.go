@@ -691,7 +691,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				sources++
 				if !match(`^cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*$`, ref) {
 					c.rulef("http-components", "%s: components.schemas.%s.source.service_type must match cap.services.<file>.schemas.<Type>", rel, name)
-				} else if typ, ok := serviceTypeRef(ref); !ok || !typeNames[typ] {
+				} else if typ, ok := contractid.ServiceSchemaID(ref); !ok || !typeNames[typ] {
 					c.rulef("http-components", "%s: components.schemas.%s.source.service_type references unknown %s", rel, name, ref)
 				}
 			}
@@ -1384,18 +1384,6 @@ func schemaPropertyMap(v any) map[string]any {
 	return out
 }
 
-func serviceTypeRef(ref string) (string, bool) {
-	if !strings.HasPrefix(ref, "cap.services.") {
-		return "", false
-	}
-	rest := strings.TrimPrefix(ref, "cap.services.")
-	parts := strings.Split(rest, ".schemas.")
-	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-		return "", false
-	}
-	return ref, true
-}
-
 // httpComponentSource 返回 component 的溯源种类与类型 ID。
 func httpComponentSource(comp map[string]any) (string, string) {
 	if comp == nil {
@@ -1520,12 +1508,12 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 	}
 }
 
-// errorCodeName 取错误码的短名；兼容裸 CODE 与全限定 platform.errors.<file>.errors.<CODE>。
+// errorCodeName 取错误码短名；错误码必须是全限定 platform.errors.<file>.errors.<CODE>。
 func errorCodeName(ref string) string {
-	if i := strings.LastIndex(ref, ".errors."); i >= 0 {
-		return ref[i+len(".errors."):]
+	if _, code, ok := contractid.SplitError(ref); ok {
+		return code
 	}
-	return strings.TrimPrefix(ref, "platform.errors.")
+	return ref
 }
 
 // checkHTTPErrors 校验 response.<status>.errors 与 service 错误集精确一致。

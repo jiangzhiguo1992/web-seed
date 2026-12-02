@@ -10,9 +10,9 @@ do_not:
   - "session_id/account_id 当前视为非 PII 的关联 ID；若合规要求，改成 pii: true"
 
 naming:
-  pattern: "<domain>.<past_tense>"
+  pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$'
   property_case: snake_case
-  id_policy: "埋点事件使用 name 作为唯一标识，不进入 ID 图；图校验只检查事件名集合"
+  id_policy: "埋点事件使用 id 作为唯一标识，不进入 ID 图；图校验只检查事件名集合"
 
 common_properties:
   - { name: app, type: _types.basics.string, pii: false }

@@ -92,7 +92,7 @@ func (c *Checker) checkQueryIndexRefs() {
 			continue
 		}
 		for _, ref := range q.IndexRef {
-			table, name, ok := splitIndexRef(ref.Index)
+			table, name, ok := contractid.SplitTableIndex(ref.Index)
 			if !ok {
 				c.rulef("query-index-ref", "query %s: malformed index_ref %q", qid, ref.Index)
 				continue

@@ -512,3 +512,20 @@ func TestSharedTypesRejectUnknownVariant(t *testing.T) {
 		t.Fatalf("unknown variant accepted: %v", err)
 	}
 }
+
+func TestLoadSharedTypesRequiresDataTypesTarget(t *testing.T) {
+	root := t.TempDir()
+	body, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeMeta(t, root, "_types.yaml", string(body))
+	if _, err := LoadSharedTypes(filepath.Join(root, "contracts/_meta")); err != nil {
+		t.Fatalf("valid _types.yaml rejected: %v", err)
+	}
+	bad := strings.Replace(string(body), "  dir: \"data\"", "  dir: \"data/types\"", 1)
+	writeMeta(t, root, "_types.yaml", bad)
+	if _, err := LoadSharedTypes(filepath.Join(root, "contracts/_meta")); err == nil || !strings.Contains(err.Error(), "targets.dir must be data") {
+		t.Fatalf("wrong targets.dir accepted: %v", err)
+	}
+}

@@ -21,7 +21,7 @@ func (c *Checker) checkRuleDoc(doc map[string]any, rel string, schema *Schema, s
 	if fileID != want {
 		c.rulef("flow-refs", "%s: id %q must be %q", rel, fileID, want)
 	}
-	rulePrefix := "feature.flows." + strings.TrimSuffix(filepath.Base(rel), ".yaml") + ".rules."
+	rulePrefix := contractid.FlowRuleID(strings.TrimSuffix(filepath.Base(rel), ".yaml"), "") + "."
 	targets := c.policyTargets(doc, rel)
 	seen := map[string]bool{}
 	for _, raw := range asList(doc["rules"]) {

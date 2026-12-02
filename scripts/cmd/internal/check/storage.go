@@ -7,7 +7,6 @@ package check
 import (
 	"fmt"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 
@@ -36,15 +35,13 @@ func (c *Checker) projectName() string {
 	return name
 }
 
-var storageNameRe = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
-
 // storageEntryFields 是普通表条目的字段集（storage-entry-fields）。
 // 当前各引擎没有字段差异；出现差异时再按引擎拆分。
 var storageEntryFields = storageFieldSet("table", "description", "retention", "unit", "ttl")
 
 // storageArchiveFields 是归档条目的字段集：archive_of 指向原表，promotable 决定能否回迁，
-// on_conflict 是回迁冲突策略，table 是归档物理表名。
-var storageArchiveFields = storageFieldSet("archive_of", "description", "promotable", "on_conflict", "table", "retention", "unit", "ttl", "age_by", "after_unit", "after")
+// on_conflict 是回迁冲突策略；归档表名是 tables.<engine> 的 key，不写 table。
+var storageArchiveFields = storageFieldSet("archive_of", "description", "promotable", "on_conflict", "retention", "unit", "ttl", "age_by", "after_unit", "after")
 
 // storageCacheFields 是非权威副本条目的字段集。
 var storageCacheFields = storageFieldSet("cache_of", "key", "retention", "unit", "cache_ttl")
@@ -62,7 +59,7 @@ type storageRetention struct {
 	ttl  int
 }
 
-// storageArchiveEntry 是一条归档条目：把 archive_of 的冷数据封存到 table；
+// storageArchiveEntry 是一条归档条目：把 archive_of 的冷数据封存到 key 对应的归档表；
 // promotable 表示归档数据能否回迁热表。
 type storageArchiveEntry struct {
 	ref        string
@@ -194,7 +191,13 @@ func (c *Checker) checkStorageTables(rawTables map[string]any, tableIDs map[stri
 				c.rulef("storage-registry", "%s must be an object", where)
 				continue
 			}
-			if archiveOf, isArchive := entry["archive_of"]; isArchive {
+			_, hasTable := entry["table"]
+			archiveOf, hasArchive := entry["archive_of"]
+			if hasTable && hasArchive {
+				c.rulef("storage-registry", "%s: table and archive_of are mutually exclusive", where)
+				continue
+			}
+			if hasArchive {
 				if a := c.parseStorageArchive(engine, key, archiveOf, entry, where); a != nil {
 					archives = append(archives, *a)
 				}
@@ -499,7 +502,7 @@ func (c *Checker) retentionUnit(entry map[string]any, where string) string {
 	return unit
 }
 
-// parseStorageArchive 解析归档条目：archive_of 指向原表，table 是归档物理表名。
+// parseStorageArchive 解析归档条目：archive_of 指向原表，归档表名是条目 key。
 func (c *Checker) parseStorageArchive(engine, id string, rawArchiveOf any, entry map[string]any, where string) *storageArchiveEntry {
 	archiveOf, _ := rawArchiveOf.(string)
 	if archiveOf == "" {
@@ -539,14 +542,7 @@ func (c *Checker) parseStorageArchive(engine, id string, rawArchiveOf any, entry
 		c.rulef("storage-archive-source", "%s: on_conflict is only allowed when promotable is true", where)
 	}
 	ref := contractid.StorageTableID(engine, id)
-	name, _ := entry["table"].(string)
-	if name == "" {
-		c.rulef("storage-archive-source", "%s: table is required", where)
-		return nil
-	}
-	if !storageNameRe.MatchString(name) {
-		c.rulef("storage-archive-source", "%s: archive table %q must be snake_case", where, name)
-	}
+	name := id
 	c.parseStorageRetention(entry, where, false)
 	ageBy, _ := entry["age_by"].(string)
 	if ageBy != "created_at" && ageBy != "updated_at" {
@@ -612,7 +608,7 @@ func (c *Checker) checkStorageArchives(archives []storageArchiveEntry, registere
 
 // cacheKeyColumn 解析缓存 key：支持 account_id、col.account_id 与完整列引用。
 func cacheKeyColumn(ref, table string) (string, bool) {
-	t, col, ok := splitColumnRef(ref)
+	t, col, ok := contractid.SplitTableColumn(ref)
 	if !ok || t != table {
 		return "", false
 	}

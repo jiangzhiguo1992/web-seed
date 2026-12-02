@@ -175,14 +175,6 @@ func (c *Checker) loadTableColumns(tableIDs map[string]string) {
 	}
 }
 
-func splitColumnRef(ref string) (table, col string, ok bool) {
-	parts := strings.Split(ref, ".columns.")
-	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-		return "", "", false
-	}
-	return parts[0], parts[1], true
-}
-
 // loadEntities 读取 entity 文件并建立解析索引；结构错误在 checkEntities 中报。
 func (c *Checker) loadEntities(schema *Schema) {
 	c.entityDocs = nil
@@ -267,20 +259,20 @@ func parseEntityField(m map[string]any) *entityFieldInfo {
 		f.SourceColumnRef, _ = src["column"].(string)
 		f.SourceComputed, _ = src["computed"].(string)
 		f.SourceSoft, _ = src["soft"].(string)
-		if t, col, ok := splitColumnRef(f.SourceColumnRef); ok {
+		if t, col, ok := contractid.SplitTableColumn(f.SourceColumnRef); ok {
 			f.ColumnTable, f.Column = t, col
 		}
 		if join, ok := asMap(src["join"]); ok {
 			f.HasJoin = true
 			if v, ok := join["from"].(string); ok && v != "" {
 				f.JoinFromRef, f.IsRelation = v, true
-				if t, col, ok := splitColumnRef(v); ok {
+				if t, col, ok := contractid.SplitTableColumn(v); ok {
 					f.JoinFromTable, f.JoinFromColumn = t, col
 				}
 			}
 			if v, ok := join["to"].(string); ok && v != "" {
 				f.JoinToRef, f.IsRelation = v, true
-				if t, col, ok := splitColumnRef(v); ok {
+				if t, col, ok := contractid.SplitTableColumn(v); ok {
 					f.JoinToTable, f.JoinToColumn = t, col
 				}
 			}
@@ -289,10 +281,10 @@ func parseEntityField(m map[string]any) *entityFieldInfo {
 				f.ThroughTable, _ = through["table"].(string)
 				f.ThroughFromRef, _ = through["from"].(string)
 				f.ThroughToRef, _ = through["to"].(string)
-				if t, col, ok := splitColumnRef(f.ThroughFromRef); ok {
+				if t, col, ok := contractid.SplitTableColumn(f.ThroughFromRef); ok {
 					f.ThroughFromTable, f.ThroughFromColumn = t, col
 				}
-				if t, col, ok := splitColumnRef(f.ThroughToRef); ok {
+				if t, col, ok := contractid.SplitTableColumn(f.ThroughToRef); ok {
 					f.ThroughToTable, f.ThroughToColumn = t, col
 				}
 			}
@@ -589,7 +581,7 @@ func (c *Checker) checkBaseFieldFirst(ed entityDoc) {
 
 func (c *Checker) checkEntityDoNot(ed entityDoc, short string) {
 	// 实体可用自身短名、契约 ID 或任一字段名作为具体标识。
-	names := map[string]bool{short: true, "data.entities." + short: true}
+	names := map[string]bool{short: true, contractid.PathID("data.entities", short): true}
 	for _, bf := range c.entityBaseFields {
 		if bf.Name != "" {
 			names[bf.Name] = true
@@ -1057,7 +1049,7 @@ func (c *Checker) checkRelationThrough(r *entityFieldInfo, where string) {
 		return
 	}
 	for _, ref := range []string{r.ThroughFromRef, r.ThroughToRef} {
-		t, _, ok := splitColumnRef(ref)
+		t, _, ok := contractid.SplitTableColumn(ref)
 		if !ok || t != r.ThroughTable {
 			c.rulef("entity-relation-via", "%s: through column %s must belong to %s", where, ref, r.ThroughTable)
 			return
@@ -1186,7 +1178,7 @@ func (c *Checker) resolvedColumnType(typ string) string {
 			return typ
 		}
 		seen[typ] = true
-		t, col, ok := splitColumnRef(typ)
+		t, col, ok := contractid.SplitTableColumn(typ)
 		if !ok {
 			return typ
 		}
@@ -1314,17 +1306,17 @@ func (c *Checker) checkValidationRefs() {
 
 // lookupValidation 解析 data.entities.<entity>.<name> 并确认校验项存在。
 func (c *Checker) lookupValidation(vid string) (*entityInfo, string, bool) {
-	parts := strings.Split(vid, ".validation.")
-	if len(parts) != 2 || !strings.HasPrefix(parts[0], "data.entities.") {
+	entityID, name, ok := contractid.SplitEntityValidation(vid)
+	if !ok {
 		return nil, "", false
 	}
-	e := c.entities[parts[0]]
+	e := c.entities[entityID]
 	if e == nil {
 		return nil, "", false
 	}
 	for _, raw := range asList(e.Doc["validation"]) {
 		m, _ := asMap(raw)
-		if n, _ := m["id"].(string); n == parts[1] {
+		if n, _ := m["id"].(string); n == name {
 			return e, n, true
 		}
 	}
@@ -1405,14 +1397,8 @@ func (c *Checker) errorCodes() map[string]bool {
 
 // errorCodeDeclared 判断错误码 ID 是否已声明；兼容旧的裸 platform.errors.<CODE>。
 func (c *Checker) errorCodeDeclared(ref string) bool {
-	if i := strings.LastIndex(ref, ".errors."); i >= 0 {
-		ref = ref[i+len(".errors."):]
-	} else if code, ok := strings.CutPrefix(ref, "platform.errors."); ok {
-		ref = code
-	} else {
-		return false
-	}
-	return ref != "" && c.errorCodes()[ref]
+	_, code, ok := contractid.SplitError(ref)
+	return ok && c.errorCodes()[code]
 }
 
 // dataAccessErrors 返回数据访问基础设施错误基线。

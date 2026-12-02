@@ -216,7 +216,7 @@
 | feature.pages | page-widget-binding | page-widget-binding | 1 | 1 |
 | feature.pages | page-action-flow | page-action-flow | 0 | 1 |
 | feature.pages | page-action-effects | page-action-effects | 1 | 1 |
-| feature.pages | page-params | page-params | 2 | 0 |
+| feature.pages | page-params | page-params | 3 | 0 |
 | feature.pages | page-protocol | page-protocol | 1 | 1 |
 | feature.pages | page-limits | page-limits | 0 | 1 |
 | feature.pages | page-refs | page-refs | 2 | 1 |

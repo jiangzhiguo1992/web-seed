@@ -192,7 +192,7 @@ func (c *Checker) redundancyMemberMetas(decl *redundancyDecl, reported map[strin
 
 // checkRedundancyRef 校验列引用存在且是本表自声明列；继承列与基类列不允许进入冗余组。
 func (c *Checker) checkRedundancyRef(owner, ref string, reported map[string]bool) (string, string, bool) {
-	table, col, ok := splitColumnRef(ref)
+	table, col, ok := contractid.SplitTableColumn(ref)
 	if ok && table == baseContractID {
 		if !reported[ref] {
 			c.rulef("redundant-ref", "%s: redundancy column %q is a base column; members must be physical table columns", owner, ref)

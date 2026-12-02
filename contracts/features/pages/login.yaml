@@ -135,4 +135,4 @@ regions:
     - { widget: login_forbidden }
 
 analytics:
-  page_view: page.login_viewed
+  page_view: platform.analytics.events.events.page.login_viewed

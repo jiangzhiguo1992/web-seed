@@ -115,10 +115,10 @@ func TestPageViewEvents(t *testing.T) {
 	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
 page: x
 analytics:
-  page_view: page.x_viewed
+  page_view: platform.analytics.events.events.page.x_viewed
 `)
 	c := &Checker{root: root}
-	if got := c.pageViewEvents()["feature.pages.x"]; got != "page.x_viewed" {
+	if got := c.pageViewEvents()["feature.pages.x"]; got != "platform.analytics.events.events.page.x_viewed" {
 		t.Fatalf("page view event = %q", got)
 	}
 }
@@ -223,17 +223,17 @@ func TestAnalyticsPageViewMismatch(t *testing.T) {
 	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
 page: x
 analytics:
-  page_view: page.other
+  page_view: platform.analytics.events.events.page.other
 `)
 	writeCapFile(t, root, "contracts/platform/analytics/events.yaml", `events:
-  - name: page.x_viewed
+  - id: page.x_viewed
     trigger: mount
     page: feature.pages.x
     properties: []
 `)
 	c := &Checker{root: root}
 	c.checkAnalytics()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "analytics.page_view must be page.x_viewed") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "analytics.page_view must be platform.analytics.events.events.page.x_viewed") {
 		t.Fatalf("page view mismatch not reported: %v", c.errs)
 	}
 }
@@ -301,14 +301,14 @@ func TestAnalyticsPageViewMissing(t *testing.T) {
 	writeCapFile(t, root, "contracts/_meta/feature.pages.yaml", string(meta))
 	writeCapFile(t, root, "contracts/features/pages/x.yaml", "id: feature.pages.x\npage: x\n")
 	writeCapFile(t, root, "contracts/platform/analytics/events.yaml", `events:
-  - name: page.x_viewed
+  - id: page.x_viewed
     trigger: mount
     page: feature.pages.x
     properties: []
 `)
 	c := &Checker{root: root}
 	c.checkAnalytics()
-	if !strings.Contains(strings.Join(c.errs, "\n"), `analytics.page_view must be page.x_viewed, got ""`) {
+	if !strings.Contains(strings.Join(c.errs, "\n"), `analytics.page_view must be platform.analytics.events.events.page.x_viewed, got ""`) {
 		t.Fatalf("missing page view not reported: %v", c.errs)
 	}
 }
