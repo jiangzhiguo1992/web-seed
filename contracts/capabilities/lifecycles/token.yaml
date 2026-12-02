@@ -6,7 +6,7 @@ owner_module: account
 schema_version: 1
 stability: draft
 do_not:
-  - "expired 由 cap.services.token.expire 批量写入；读取方仍应检查过期时间"
+  - "expired 由 cap.services.token.services.expire 批量写入；读取方仍应检查过期时间"
   - "purge_expired 物理删除令牌，不属于状态转换"
   - "不要用 revoked 表示自然过期"
 
@@ -14,9 +14,9 @@ subjects:
   - { entity: data.entities.token, field: status }
 states:
   values:
-    - { value: active, steps: [ cap.services.token.expire.expire_tokens, cap.services.token.logout.revoke_token, cap.services.token.refresh.revoke_token, cap.services.token.revoke_by_account.revoke_tokens_by_account ] }
-    - { value: revoked, steps: [ ] }
-    - { value: expired, steps: [ ] }
+    - { value: active, steps: [ cap.services.token.services.expire.steps.expire_tokens, cap.services.token.services.logout.steps.revoke_token, cap.services.token.services.refresh.steps.revoke_token, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+    - { value: revoked, steps: [] }
+    - { value: expired, steps: [] }
   initial: active
   final: [ revoked, expired ]
 
@@ -24,11 +24,11 @@ create:
   requires:
     - lifecycle: cap.lifecycles.account
       states: [ active ]
-      rules: [ feature.flows.rules.auth.auth_token_requires_active_account ]
-      on_violation: platform.errors.AUTH_TOKEN_INVALID
+      rules: [ feature.flows.auth.rules.auth_token_requires_active_account ]
+      on_violation: platform.errors.token.errors.AUTH_TOKEN_INVALID
   implemented_by:
-    - cap.services.token.issue.create_token
-    - cap.services.token.refresh.create_token
+    - cap.services.token.services.issue.steps.create_token
+    - cap.services.token.services.refresh.steps.create_token
 transitions:
   - id: revoke
     description: "主动吊销令牌"
@@ -36,13 +36,13 @@ transitions:
     to: revoked
     requires: [ ]
     implemented_by:
-      - cap.services.token.logout.revoke_token
-      - cap.services.token.refresh.revoke_token
-      - cap.services.token.revoke_by_account.revoke_tokens_by_account
+      - cap.services.token.services.logout.steps.revoke_token
+      - cap.services.token.services.refresh.steps.revoke_token
+      - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
   - id: expire
     description: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     from: [ active ]
     to: expired
     requires: [ ]
     implemented_by:
-      - cap.services.token.expire.expire_tokens
+      - cap.services.token.services.expire.steps.expire_tokens

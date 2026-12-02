@@ -11,21 +11,21 @@ subjects:
   - { entity: data.entities.account, field: status }
 states:
   values:
-    - { value: pending, steps: [ cap.services.account.activate.set_account_status, cap.services.account.delete.soft_delete_account ] }
-    - { value: active, steps: [ cap.services.account.delete.soft_delete_account, cap.services.account.suspend.set_account_status ] }
-    - { value: suspended, steps: [ cap.services.account.activate.set_account_status, cap.services.account.delete.soft_delete_account ] }
-    - { value: deleted, steps: [ ] }
+    - { value: pending, steps: [ cap.services.account.services.activate.steps.set_account_status, cap.services.account.services.delete.steps.soft_delete_account ] }
+    - { value: active, steps: [ cap.services.account.services.delete.steps.soft_delete_account, cap.services.account.services.suspend.steps.set_account_status ] }
+    - { value: suspended, steps: [ cap.services.account.services.activate.steps.set_account_status, cap.services.account.services.delete.steps.soft_delete_account ] }
+    - { value: deleted, steps: [] }
   initial: pending
   final: [ deleted ]
 
 create:
   requires: [ ]
   implemented_by:
-    - cap.services.account.create.create_account
+    - cap.services.account.services.create.steps.create_account
 destroy:
   requires: [ ]
   implemented_by:
-    - cap.services.account.delete.soft_delete_account
+    - cap.services.account.services.delete.steps.soft_delete_account
 transitions:
   - id: activate
     description: "激活账号"
@@ -33,18 +33,18 @@ transitions:
     to: active
     requires: [ ]
     implemented_by:
-      - cap.services.account.activate.set_account_status
+      - cap.services.account.services.activate.steps.set_account_status
   - id: suspend
     description: "封禁账号"
     from: [ active ]
     to: suspended
     requires: [ ]
     implemented_by:
-      - cap.services.account.suspend.set_account_status
+      - cap.services.account.services.suspend.steps.set_account_status
   - id: reactivate
     description: "解封"
     from: [ suspended ]
     to: active
     requires: [ ]
     implemented_by:
-      - cap.services.account.activate.set_account_status
+      - cap.services.account.services.activate.steps.set_account_status

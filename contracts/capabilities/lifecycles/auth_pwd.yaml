@@ -12,8 +12,8 @@ subjects:
   - { entity: data.entities.auth_pwd, field: status }
 states:
   values:
-    - { value: verified, steps: [ cap.services.auth.bind_password.disable_pwd_status ] }
-    - { value: disabled, steps: [ cap.services.auth.bind_password.enable_pwd_status ] }
+    - { value: verified, steps: [ cap.services.auth.services.bind_password.steps.disable_pwd_status ] }
+    - { value: disabled, steps: [ cap.services.auth.services.bind_password.steps.enable_pwd_status ] }
   initial: verified
   final: [ ]
 
@@ -21,18 +21,18 @@ create:
   requires:
     - lifecycle: cap.lifecycles.account
       states: [ pending, active ]
-      rules: [ feature.flows.rules.auth.auth_binding_rejects_suspended_account, feature.flows.rules.auth.auth_binding_rejects_deleted_account ]
-      on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+      rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
+      on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
   implemented_by:
-    - cap.services.auth.bind_password.create_auth_pwd
+    - cap.services.auth.services.bind_password.steps.create_auth_pwd
 destroy:
   requires:
     - lifecycle: cap.lifecycles.account
       states: [ pending, active, suspended ]
-      rules: [ feature.flows.rules.auth.auth_binding_rejects_deleted_account ]
-      on_violation: platform.errors.ACCOUNT_ALREADY_DELETED
+      rules: [ feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
+      on_violation: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
   implemented_by:
-    - cap.services.auth.revoke_all_for_account.soft_delete_auth_pwd_by_account
+    - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
 transitions:
   - id: disable
     description: "停用密码认证"
@@ -41,10 +41,10 @@ transitions:
     requires:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
-        rules: [ feature.flows.rules.auth.auth_binding_rejects_suspended_account, feature.flows.rules.auth.auth_binding_rejects_deleted_account ]
-        on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+        rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
+        on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
-      - cap.services.auth.bind_password.disable_pwd_status
+      - cap.services.auth.services.bind_password.steps.disable_pwd_status
   - id: enable
     description: "启用密码认证"
     from: [ disabled ]
@@ -52,7 +52,7 @@ transitions:
     requires:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
-        rules: [ feature.flows.rules.auth.auth_binding_rejects_suspended_account, feature.flows.rules.auth.auth_binding_rejects_deleted_account ]
-        on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+        rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
+        on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
-      - cap.services.auth.bind_password.enable_pwd_status
+      - cap.services.auth.services.bind_password.steps.enable_pwd_status

@@ -15,12 +15,12 @@ subjects:
   - { entity: data.entities.verification_body, field: status }
 states:
   values:
-    - { value: pending, steps: [ cap.services.verification.cleanup.expire_stale, cap.services.verification.cleanup.revoke_exhausted, cap.services.verification.revoke_by_account.revoke_active_verifications_by_account, cap.services.verification.revoke_by_auth.revoke_active_verifications_by_auth, cap.services.verification.send.mark_sent, cap.services.verification.send.revoke_old ] }
-    - { value: sent, steps: [ cap.services.verification.cleanup.expire_stale, cap.services.verification.cleanup.revoke_exhausted, cap.services.verification.revoke_by_account.revoke_active_verifications_by_account, cap.services.verification.revoke_by_auth.revoke_active_verifications_by_auth, cap.services.verification.send.mark_failed, cap.services.verification.send.revoke_old, cap.services.verification.verify.consume ] }
-    - { value: consumed, steps: [ ] }
-    - { value: expired, steps: [ ] }
-    - { value: revoked, steps: [ ] }
-    - { value: failed, steps: [ ] }
+    - { value: pending, steps: [ cap.services.verification.services.cleanup.steps.expire_stale, cap.services.verification.services.cleanup.steps.revoke_exhausted, cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account, cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth, cap.services.verification.services.send.steps.mark_sent, cap.services.verification.services.send.steps.revoke_old ] }
+    - { value: sent, steps: [ cap.services.verification.services.cleanup.steps.expire_stale, cap.services.verification.services.cleanup.steps.revoke_exhausted, cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account, cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth, cap.services.verification.services.send.steps.mark_failed, cap.services.verification.services.send.steps.revoke_old, cap.services.verification.services.verify.steps.consume ] }
+    - { value: consumed, steps: [] }
+    - { value: expired, steps: [] }
+    - { value: revoked, steps: [] }
+    - { value: failed, steps: [] }
   initial: pending
   final: [ consumed, expired, revoked, failed ]
 
@@ -28,10 +28,10 @@ create:
   requires:
     - lifecycle: cap.lifecycles.account
       states: [ pending, active ]
-      rules: [ feature.flows.rules.auth.verification_account_active ]
-      on_violation: platform.errors.AUTH_VERIFICATION_INVALID
+      rules: [ feature.flows.auth.rules.verification_account_active ]
+      on_violation: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
   implemented_by:
-    - cap.services.verification.send.create
+    - cap.services.verification.services.send.steps.create
 transitions:
   - id: send
     description: "验证体创建后标记为已发送"
@@ -40,10 +40,10 @@ transitions:
     requires:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
-        rules: [ feature.flows.rules.auth.verification_account_active ]
-        on_violation: platform.errors.AUTH_VERIFICATION_INVALID
+        rules: [ feature.flows.auth.rules.verification_account_active ]
+        on_violation: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
     implemented_by:
-      - cap.services.verification.send.mark_sent
+      - cap.services.verification.services.send.steps.mark_sent
   - id: consume
     description: "验证码校验成功后消费"
     from: [ sent ]
@@ -51,27 +51,27 @@ transitions:
     requires:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
-        rules: [ feature.flows.rules.auth.verification_account_active ]
-        on_violation: platform.errors.AUTH_VERIFICATION_INVALID
+        rules: [ feature.flows.auth.rules.verification_account_active ]
+        on_violation: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
     implemented_by:
-      - cap.services.verification.verify.consume
+      - cap.services.verification.services.verify.steps.consume
   - id: expire
     description: "超过 expire_at 的 pending/sent 验证体由 cleanup 置为 expired"
     from: [ pending, sent ]
     to: expired
     requires: [ ]
     implemented_by:
-      - cap.services.verification.cleanup.expire_stale
+      - cap.services.verification.services.cleanup.steps.expire_stale
   - id: revoke
     description: "重发、换绑、停用或清理时作废"
     from: [ pending, sent ]
     to: revoked
     requires: [ ]
     implemented_by:
-      - cap.services.verification.cleanup.revoke_exhausted
-      - cap.services.verification.revoke_by_account.revoke_active_verifications_by_account
-      - cap.services.verification.revoke_by_auth.revoke_active_verifications_by_auth
-      - cap.services.verification.send.revoke_old
+      - cap.services.verification.services.cleanup.steps.revoke_exhausted
+      - cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
+      - cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth
+      - cap.services.verification.services.send.steps.revoke_old
   - id: fail
     description: "验证码发送失败"
     from: [ sent ]
@@ -79,7 +79,7 @@ transitions:
     requires:
       - lifecycle: cap.lifecycles.account
         states: [ pending, active ]
-        rules: [ feature.flows.rules.auth.verification_account_active ]
-        on_violation: platform.errors.AUTH_VERIFICATION_INVALID
+        rules: [ feature.flows.auth.rules.verification_account_active ]
+        on_violation: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
     implemented_by:
-      - cap.services.verification.send.mark_failed
+      - cap.services.verification.services.send.steps.mark_failed

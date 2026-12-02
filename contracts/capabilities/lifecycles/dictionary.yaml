@@ -12,20 +12,20 @@ subjects:
   - { entity: data.entities.dictionary, field: status }
 states:
   values:
-    - { value: enabled, steps: [ cap.services.dictionary.delete.soft_delete_dictionary, cap.services.dictionary.set_status.set_dictionary_status ] }
-    - { value: disabled, steps: [ cap.services.dictionary.delete.soft_delete_dictionary, cap.services.dictionary.set_status.set_dictionary_status ] }
-    - { value: deleted, steps: [ ] }
+    - { value: enabled, steps: [ cap.services.dictionary.services.delete.steps.soft_delete_dictionary, cap.services.dictionary.services.set_status.steps.set_dictionary_status ] }
+    - { value: disabled, steps: [ cap.services.dictionary.services.delete.steps.soft_delete_dictionary, cap.services.dictionary.services.set_status.steps.set_dictionary_status ] }
+    - { value: deleted, steps: [] }
   initial: enabled
   final: [ deleted ]
 
 create:
   requires: [ ]
   implemented_by:
-    - cap.services.dictionary.create.create_dictionary
+    - cap.services.dictionary.services.create.steps.create_dictionary
 destroy:
   requires: [ ]
   implemented_by:
-    - cap.services.dictionary.delete.soft_delete_dictionary
+    - cap.services.dictionary.services.delete.steps.soft_delete_dictionary
 transitions:
   - id: disable
     description: "停用字典"
@@ -33,11 +33,11 @@ transitions:
     to: disabled
     requires: [ ]
     implemented_by:
-      - cap.services.dictionary.set_status.set_dictionary_status
+      - cap.services.dictionary.services.set_status.steps.set_dictionary_status
   - id: enable
     description: "启用字典"
     from: [ disabled ]
     to: enabled
     requires: [ ]
     implemented_by:
-      - cap.services.dictionary.set_status.set_dictionary_status
+      - cap.services.dictionary.services.set_status.steps.set_dictionary_status
