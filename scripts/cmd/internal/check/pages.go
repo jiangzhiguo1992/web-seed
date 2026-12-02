@@ -2021,14 +2021,14 @@ func (c *Checker) pageBaseType(t string) string {
 	return t
 }
 
-// loadPageTypeFamilies 读取 _types.custom 的 type 所属族。
+// loadPageTypeFamilies 读取 _types.customs 的 type 所属族。
 func (c *Checker) loadPageTypeFamilies() map[string]string {
 	out := map[string]string{}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/data/types/custom.yaml"))
+	doc, err := loadYAML(filepath.Join(c.root, "contracts/data/types.yaml"))
 	if err != nil {
 		return out
 	}
-	custom, _ := asMap(doc["custom"])
+	custom, _ := asMap(doc["customs"])
 	for name, raw := range custom {
 		item, _ := asMap(raw)
 		typ, _ := item["type"].(string)

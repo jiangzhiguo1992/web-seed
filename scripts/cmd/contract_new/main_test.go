@@ -266,7 +266,7 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id }
+      - { id: id, type: _types.customs.id }
     returns:
       - { id: result, type: cap.services.scaffold.schemas.ExistsResult, value: step.wrap.result }
       - { id: err, type: error, value: "*" }
@@ -325,7 +325,7 @@ paths:
       request:
         headers: []
         query:
-          - { name: id, type: _types.custom.id, description: "主键", to: params.id }
+          - { name: id, type: _types.customs.id, description: "主键", to: params.id }
       response:
         200:
           headers:

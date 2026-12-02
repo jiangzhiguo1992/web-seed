@@ -193,7 +193,7 @@ func TestRenderQuery(t *testing.T) {
 		t.Fatalf("query ctx param not scaffolded: %#v", q["params"])
 	}
 	param, _ := params[1].(map[string]any)
-	if param["type"] != "_types.custom.id" {
+	if param["type"] != "_types.customs.id" {
 		t.Fatalf("query id param must bind the 64-bit primary key: %#v", param)
 	}
 	ret, _ := returns[0].(map[string]any)

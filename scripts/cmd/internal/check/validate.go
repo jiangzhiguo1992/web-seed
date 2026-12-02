@@ -77,7 +77,7 @@ func stringLeaf(expr typeExpr) bool {
 	return false
 }
 
-// parseTypeExpr 解析 Field.type：必须是 _types.<basics|custom|structures>.<name>，
+// parseTypeExpr 解析 Field.type：必须是 _types.<basics|customs|structures>.<name>，
 // list<T>/map<T> 递归解析；struct 不接受泛型参数。
 const maxTypeDepth = 8
 

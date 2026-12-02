@@ -82,7 +82,7 @@ export const pageMeta = {
             "id": {
               "from": "row.id",
               "required": true,
-              "type": "_types.custom.id"
+              "type": "_types.customs.id"
             }
           }
         }
@@ -134,7 +134,7 @@ export const pageMeta = {
             "id": {
               "from": "row.id",
               "required": true,
-              "type": "_types.custom.id"
+              "type": "_types.customs.id"
             }
           }
         }

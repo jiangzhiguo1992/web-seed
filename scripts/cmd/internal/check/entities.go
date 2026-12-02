@@ -94,7 +94,7 @@ type entityDoc struct {
 
 func baseColumnMeta() map[string]columnMeta {
 	return map[string]columnMeta{
-		"id":         {typ: "_types.custom.id", primaryKey: true},
+		"id":         {typ: "_types.customs.id", primaryKey: true},
 		"status":     {typ: "_types.basics.integer.32"},
 		"created_at": {typ: "_types.basics.timestamp.long"},
 		"updated_at": {typ: "_types.basics.timestamp.long"},
@@ -394,7 +394,7 @@ func (c *Checker) applyEntityFieldDefaults(e *entityInfo) {
 			typ := c.resolvedColumnTypeName(meta.typ)
 			family := normalizeContractType(typ)
 			if meta.primaryKey && family == "integer" {
-				typ = "_types.custom.id"
+				typ = "_types.customs.id"
 			} else if _, _, ok := contractspec.SplitBasicsRef(typ); !ok {
 				typ = "_types.basics." + family
 			}

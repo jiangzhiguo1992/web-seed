@@ -516,7 +516,7 @@ func (c *Checker) validateScalarNode(m map[string]any, path string) {
 		return
 	}
 	if class, _, ok := contractspec.SplitTypeRef(typ); !ok || (class != contractspec.TypeClassBasics && class != contractspec.TypeClassCustom) {
-		c.rulef("schema.type", "%s.type: must be a _types.basics.<name> or _types.custom.<name> reference, got %q", path, typ)
+		c.rulef("schema.type", "%s.type: must be a _types.basics.<name> or _types.customs.<name> reference, got %q", path, typ)
 		return
 	}
 	if c.valueType(typ) == "" {

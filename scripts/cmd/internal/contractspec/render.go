@@ -421,7 +421,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, erro
 			ID:          "exists_" + name,
 			Description: "TODO: 查询语义",
 			Tables:      []queryTableScaffold{{Table: tableID}},
-			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "id", Type: "_types.custom.id"}},
+			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "id", Type: "_types.customs.id"}},
 			Returns:     []queryReturnScaffold{{Name: "exists", Kind: "scalar", Type: "_types.basics.boolean"}, {Name: "err", Kind: "error"}},
 			Errors:      []string{},
 			IndexRef:    []queryIndexRefScaffold{{Index: tableID + ".indexes.pk", Columns: []string{"id"}}},
@@ -1047,7 +1047,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 				Kind: "_types.schemas.object",
 				Properties: []servicePropertyScaffold{{
 					Name:        "id",
-					Schema:      serviceSchemaScaffold{Type: "_types.custom.id"},
+					Schema:      serviceSchemaScaffold{Type: "_types.customs.id"},
 					Required:    true,
 					Description: "TODO: 字段说明",
 				}},
@@ -1137,7 +1137,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		Kinds: []flowKindScaffold{{
 			ID:      "example",
 			Summary: "TODO: 业务操作",
-			Input:   []flowIOScaffold{{Name: "id", Type: "_types.custom.id", Required: true, Description: "TODO: 入参说明"}},
+			Input:   []flowIOScaffold{{Name: "id", Type: "_types.customs.id", Required: true, Description: "TODO: 入参说明"}},
 			Output:  []flowIOScaffold{{Name: "result", Description: "TODO: 出参说明"}},
 			Steps: []flowStepScaffold{{
 				ID:        "example",
@@ -1266,7 +1266,7 @@ func RenderEvents(s *Schema, name, module, summary string) ([]byte, error) {
 					Kind: "_types.schemas.object",
 					Properties: []servicePropertyScaffold{{
 						Name:        "id",
-						Schema:      serviceSchemaScaffold{Type: "_types.custom.id"},
+						Schema:      serviceSchemaScaffold{Type: "_types.customs.id"},
 						Required:    true,
 						Description: "TODO: id 说明",
 					}},

@@ -77,7 +77,7 @@ export const pageMeta = {
             "id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.custom.id"
+              "type": "_types.customs.id"
             }
           }
         }
@@ -118,7 +118,7 @@ export const pageMeta = {
             "id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.custom.id"
+              "type": "_types.customs.id"
             }
           }
         }
@@ -154,12 +154,12 @@ export const pageMeta = {
             "id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.custom.id"
+              "type": "_types.customs.id"
             },
             "nickname": {
               "from": "form.nickname",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "_types.customs.account_nickname"
             }
           }
         }
@@ -214,12 +214,12 @@ export const pageMeta = {
             "id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.custom.id"
+              "type": "_types.customs.id"
             },
             "reason": {
               "from": "form.reason",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "_types.customs.account_suspend_reason"
             }
           }
         }

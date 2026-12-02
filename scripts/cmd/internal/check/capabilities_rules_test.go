@@ -1307,28 +1307,28 @@ func TestServiceTypesCompatibleIntegerBits(t *testing.T) {
 			"id": {Type: "_types.basics.integer.64"},
 		},
 	}}
-	if c.serviceTypesCompatible("_types.basics.integer", "_types.custom.id") {
+	if c.serviceTypesCompatible("_types.basics.integer", "_types.customs.id") {
 		t.Fatal("32-bit integer accepted as 64-bit id")
 	}
-	if c.serviceTypesCompatible("_types.custom.id", "_types.basics.integer") {
+	if c.serviceTypesCompatible("_types.customs.id", "_types.basics.integer") {
 		t.Fatal("64-bit id accepted as 32-bit integer")
 	}
-	if !c.serviceTypesCompatible("_types.custom.id", "_types.custom.id") {
+	if !c.serviceTypesCompatible("_types.customs.id", "_types.customs.id") {
 		t.Fatal("matching id types rejected")
 	}
 	if !c.serviceTypesCompatible("_types.basics.integer", "_types.basics.integer") {
 		t.Fatal("matching integer types rejected")
 	}
-	if c.serviceTypesCompatible("_types.basics.integer.32", "_types.custom.id") {
+	if c.serviceTypesCompatible("_types.basics.integer.32", "_types.customs.id") {
 		t.Fatal("integer.32 accepted as id (integer.64)")
 	}
-	if !c.serviceTypesCompatible("_types.basics.integer.64", "_types.custom.id") {
+	if !c.serviceTypesCompatible("_types.basics.integer.64", "_types.customs.id") {
 		t.Fatal("integer.64 rejected as id (integer.64)")
 	}
 	if c.sameServiceType("_types.basics.integer.32", "_types.basics.integer.64") {
 		t.Fatal("sameServiceType treats integer.32 and integer.64 as equal")
 	}
-	if !c.sameServiceType("_types.custom.id", "_types.basics.integer.64") {
+	if !c.sameServiceType("_types.customs.id", "_types.basics.integer.64") {
 		t.Fatal("sameServiceType does not resolve custom id to integer.64")
 	}
 }
@@ -3311,7 +3311,7 @@ func TestCustomTypeNameCollision(t *testing.T) {
 	c := &Checker{}
 	c.checkSharedTypes(schema)
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"_types.custom.object: name collides with a structure", "_types.custom.ref: name collides with a schema kind"} {
+	for _, want := range []string{"_types.customs.object: name collides with a structure", "_types.customs.ref: name collides with a schema kind"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q: %v", want, c.errs)
 		}
@@ -3432,43 +3432,43 @@ func TestCanonicalTypeRef(t *testing.T) {
 		in   string
 		want string
 	}{
-		{"_types.custom.id", "integer.64"},
-		{"*_types.custom.id", "integer.64"},
-		{"_types.structures.list<_types.custom.id>", "List<integer.64>"},
-		{"List<_types.custom.id>", "List<integer.64>"},
-		{"_types.structures.set<_types.custom.id>", "set<integer.64>"},
-		{"_types.structures.array<_types.custom.id>", "array<integer.64>"},
-		{"_types.structures.map<_types.custom.id>", "map<integer.64>"},
+		{"_types.customs.id", "integer.64"},
+		{"*_types.customs.id", "integer.64"},
+		{"_types.structures.list<_types.customs.id>", "List<integer.64>"},
+		{"List<_types.customs.id>", "List<integer.64>"},
+		{"_types.structures.set<_types.customs.id>", "set<integer.64>"},
+		{"_types.structures.array<_types.customs.id>", "array<integer.64>"},
+		{"_types.structures.map<_types.customs.id>", "map<integer.64>"},
 		{"_types.basics.integer.32", "integer.32"},
-		{"_types.custom.page_limit", "integer.32"},
-		{"_types.custom.money", "decimal"},
+		{"_types.customs.page_limit", "integer.32"},
+		{"_types.customs.money", "decimal"},
 		{"data.enums.x.enums.x", "data.enums.x.enums.x"},
 		{"_types.schemas.object", "object"},
 		{"data.tables.x.columns.id", "data.tables.x.columns.id"},
-		{"_types.structures.map<_types.structures.list<_types.structures.set<_types.custom.id>>>", "map<List<set<integer.64>>>"},
+		{"_types.structures.map<_types.structures.list<_types.structures.set<_types.customs.id>>>", "map<List<set<integer.64>>>"},
 	}
 	for _, tc := range cases {
 		if got := c.canonicalTypeRef(tc.in); got != tc.want {
 			t.Fatalf("canonicalTypeRef(%q) = %q, want %q", tc.in, got, tc.want)
 		}
 	}
-	if !c.sameServiceType("*_types.custom.id", "_types.basics.integer.64") {
+	if !c.sameServiceType("*_types.customs.id", "_types.basics.integer.64") {
 		t.Fatal("pointer id must equal integer.64")
 	}
-	if !c.sameServiceType("_types.structures.list<_types.custom.id>", "List<_types.basics.integer.64>") {
+	if !c.sameServiceType("_types.structures.list<_types.customs.id>", "List<_types.basics.integer.64>") {
 		t.Fatal("list of custom id must equal List<integer.64>")
 	}
-	if !c.sameServiceType("_types.structures.map<_types.custom.id>", "_types.structures.map<_types.basics.integer.64>") {
+	if !c.sameServiceType("_types.structures.map<_types.customs.id>", "_types.structures.map<_types.basics.integer.64>") {
 		t.Fatal("map of custom id must equal map of integer.64")
 	}
-	if c.sameServiceType("_types.structures.set<_types.custom.id>", "_types.structures.set<_types.basics.integer.32>") {
+	if c.sameServiceType("_types.structures.set<_types.customs.id>", "_types.structures.set<_types.basics.integer.32>") {
 		t.Fatal("set of integer.64 must not equal set of integer.32")
 	}
-	if c.sameServiceType("data.tables.x.columns.id", "_types.custom.id") {
+	if c.sameServiceType("data.tables.x.columns.id", "_types.customs.id") {
 		t.Fatal("column ref must not equal a type ref")
 	}
 	if !c.sameServiceType(
-		"_types.structures.map<_types.structures.list<_types.structures.set<_types.custom.id>>>",
+		"_types.structures.map<_types.structures.list<_types.structures.set<_types.customs.id>>>",
 		"_types.structures.map<_types.structures.list<_types.structures.set<_types.basics.integer.64>>>",
 	) {
 		t.Fatal("nested generic custom id must equal nested generic integer.64")
@@ -3491,9 +3491,9 @@ func TestHTTPIntegerBits(t *testing.T) {
 		serviceBits int
 	}{
 		{"_types.basics.integer.32", "_types.basics.integer.64", true, 32, 64},
-		{"_types.custom.id", "_types.basics.integer.64", false, 64, 64},
-		{"_types.custom.page_offset", "_types.basics.integer.32", false, 32, 32},
-		{"_types.custom.page_offset", "_types.custom.id", true, 32, 64},
+		{"_types.customs.id", "_types.basics.integer.64", false, 64, 64},
+		{"_types.customs.page_offset", "_types.basics.integer.32", false, 32, 32},
+		{"_types.customs.page_offset", "_types.customs.id", true, 32, 64},
 		{"_types.basics.string", "_types.basics.integer.32", false, 0, 0},
 		{"_types.basics.integer.32", "_types.basics.timestamp.long", false, 0, 0},
 	}
@@ -3536,7 +3536,7 @@ paths:
 		"cap.services.x.services.get": {
 			visibility:     "public",
 			requiredParams: map[string]bool{"id": true},
-			paramDecls:     map[string]string{"id": "_types.custom.id"},
+			paramDecls:     map[string]string{"id": "_types.customs.id"},
 		},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")

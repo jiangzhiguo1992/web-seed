@@ -197,12 +197,12 @@ func writeFixture(t *testing.T, root, rel, body string) {
 
 func writeTypes(t *testing.T, root string) {
 	t.Helper()
-	writeFixture(t, root, "contracts/data/types/custom.yaml", `id: _types.custom
+	writeFixture(t, root, "contracts/data/types.yaml", `id: _types
 summary: "test"
 schema_version: 1
 stability: draft
 do_not: ["test"]
-custom: {}
+customs: {}
 `)
 	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "contracts", "_meta", "_types.yaml"))
 	if err != nil {

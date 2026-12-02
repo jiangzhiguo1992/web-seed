@@ -728,7 +728,7 @@ func loadCustomTypes(root string) (map[string]contractspec.CustomValueType, erro
 	if err != nil {
 		return nil, err
 	}
-	doc, err := contractspec.LoadCustomTypes(root, t.Targets.Dir, t.TypeFamilies, t.Commons.BasicsParams)
+	doc, err := contractspec.LoadCustomTypes(root, t.Targets.Dir, t.Targets.Glob, t.TypeFamilies, t.Commons.BasicsParams)
 	if err != nil {
 		return nil, err
 	}

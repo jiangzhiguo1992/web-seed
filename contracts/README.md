@@ -173,7 +173,7 @@ contracts/
 
 | 集合文件 | 文件 ID | 项 ID |
 |---|---|---|
-| `data/types/custom.yaml` | `_types.custom` | `_types.custom.<id>` |
+| `data/types.yaml` | `_types` | `_types.customs.<id>` |
 | `data/tables/<file>.yaml` | `data.tables.<file>` | `data.tables.<file>.columns.<column>` / `data.tables.<file>.constraints.<name>` |
 | `data/queries/<scope>.yaml` | `data.queries.<scope>` | `data.queries.<scope>.queries.<id>`（id 显式） |
 | `data/enums/<module>.yaml` | `data.enums.<module>` | `data.enums.<module>.enums.<id>`（id 显式；跨文件全局唯一） |

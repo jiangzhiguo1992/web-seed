@@ -93,7 +93,7 @@ export const pageMeta = {
             "id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.custom.id"
+              "type": "_types.customs.id"
             }
           }
         }

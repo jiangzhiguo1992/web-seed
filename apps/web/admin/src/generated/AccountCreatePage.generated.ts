@@ -75,17 +75,17 @@ export const pageMeta = {
             "nickname": {
               "from": "form.nickname",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "_types.customs.account_nickname"
             },
             "number": {
               "from": "form.number",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "_types.customs.account_number"
             },
             "user_id": {
               "from": "form.user_id",
               "optional": true,
-              "type": "_types.custom.id"
+              "type": "_types.customs.id"
             }
           }
         }

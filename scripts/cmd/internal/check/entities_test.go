@@ -1229,7 +1229,7 @@ func TestQueryParamColumnIntegerBits(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.Params[0].Type = "_types.custom.id"
+	q.Params[0].Type = "_types.customs.id"
 	c.checkQueryParamColumns(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("matching integer width reported: %v", c.errs)
@@ -1724,7 +1724,7 @@ func TestEntityFieldIntegerBits(t *testing.T) {
 	c := &Checker{
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.x": {
-				"id":   {typ: "_types.custom.id", primaryKey: true},
+				"id":   {typ: "_types.customs.id", primaryKey: true},
 				"sort": {typ: "_types.basics.integer.32"},
 			},
 		},
@@ -1749,7 +1749,7 @@ func TestEntityFieldIntegerBits(t *testing.T) {
 	}
 
 	c.errs = nil
-	c.checkScalarField(e, scalarField("ID2", "_types.custom.id", "data.tables.x", "id"), "x.yaml: fields.ID2", map[string]string{})
+	c.checkScalarField(e, scalarField("ID2", "_types.customs.id", "data.tables.x", "id"), "x.yaml: fields.ID2", map[string]string{})
 	if len(c.errs) != 0 {
 		t.Fatalf("id (integer.64) must match column id: %v", c.errs)
 	}

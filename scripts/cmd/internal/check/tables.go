@@ -513,7 +513,7 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 		}
 		c.checkDefaultExclusive(m, rel, i, name)
 		if t, _ := m["type"].(string); !isColumnType(t, schema.ValueTypes) {
-			c.rulef("column-type", "%s: columns[%d] (%s): unsupported type %q (type_families/_types.custom %v or data.tables.<t>.columns.<c>)", rel, i, name, t, valueTypeNames(schema.ValueTypes))
+			c.rulef("column-type", "%s: columns[%d] (%s): unsupported type %q (type_families/_types.customs %v or data.tables.<t>.columns.<c>)", rel, i, name, t, valueTypeNames(schema.ValueTypes))
 		} else {
 			family := t
 			if class, name, ok := contractspec.SplitTypeRef(t); ok && class == contractspec.TypeClassCustom {
@@ -795,7 +795,7 @@ func commonColumnFields(schema *Schema) map[string]bool {
 }
 
 // checkSharedTypes 校验类型族与项目自定义类型：族在 _meta/_types.yaml，
-// 自定义类型在 contracts/data/types/custom.yaml；未使用的族也必须可解析，
+// 自定义类型在 contracts/data/types.yaml；未使用的族也必须可解析，
 // 避免拼错 type 后只在某列使用时才暴露。
 func (c *Checker) checkSharedTypes(schema *Schema) {
 	if len(schema.ValueTypes.TypeFamilies) == 0 {
@@ -825,26 +825,26 @@ func (c *Checker) checkSharedTypes(schema *Schema) {
 	for _, name := range customTypeNames {
 		customType := schema.ValueTypes.CustomTypes[name]
 		if _, ok := schema.ValueTypes.Structures[name]; ok {
-			c.rulef("schema.types", "_types.custom.%s: name collides with a structure", name)
+			c.rulef("schema.types", "_types.customs.%s: name collides with a structure", name)
 		}
 		if _, ok := schema.ValueTypes.Schemas[name]; ok {
-			c.rulef("schema.types", "_types.custom.%s: name collides with a schema kind", name)
+			c.rulef("schema.types", "_types.customs.%s: name collides with a schema kind", name)
 		}
 		family, _, ok := customType.Basics()
 		if !ok {
-			c.rulef("schema.types", "_types.custom.%s: type must be _types.basics.<family>[.<variant>], got %q", name, customType.Type)
+			c.rulef("schema.types", "_types.customs.%s: type must be _types.basics.<family>[.<variant>], got %q", name, customType.Type)
 			continue
 		}
 		if _, ok := schema.ValueTypes.TypeFamilies[family]; !ok {
-			c.rulef("schema.types", "_types.custom.%s: unknown type family %s", name, family)
+			c.rulef("schema.types", "_types.customs.%s: unknown type family %s", name, family)
 			continue
 		}
 		for pname := range customType.Params {
 			if contractspec.TableOnlyBasicsParams[pname] {
-				c.rulef("family-params", "_types.custom.%s: param %q is table-only", name, pname)
+				c.rulef("family-params", "_types.customs.%s: param %q is table-only", name, pname)
 			}
 		}
-		c.checkFamilyParams(customType.Params, family, "_types.custom."+name, 0, name, schema)
+		c.checkFamilyParams(customType.Params, family, "_types.customs."+name, 0, name, schema)
 	}
 }
 

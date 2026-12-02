@@ -262,7 +262,7 @@ func (c *Checker) canonicalTypeRef(typ string) string {
 			return family + "." + variant
 		}
 	}
-	s = strings.ReplaceAll(s, "_types.custom.", "")
+	s = strings.ReplaceAll(s, "_types.customs.", "")
 	s = strings.ReplaceAll(s, "_types.basics.", "")
 	s = strings.ReplaceAll(s, "_types.structures.", "")
 	s = strings.ReplaceAll(s, "_types.schemas.", "")

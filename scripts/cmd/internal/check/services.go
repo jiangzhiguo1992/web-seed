@@ -210,8 +210,8 @@ func (c *Checker) checkPageSchemas(types map[string]any, rel string) {
 			}
 		}
 		want := map[string]string{
-			"items": "_types.schemas.array", "offset": "_types.custom.page_offset",
-			"limit": "_types.custom.page_limit", "has_more": "_types.basics.boolean",
+			"items": "_types.schemas.array", "offset": "_types.customs.page_offset",
+			"limit": "_types.customs.page_limit", "has_more": "_types.basics.boolean",
 		}
 		for field, typ := range want {
 			p := props[field]

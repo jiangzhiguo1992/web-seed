@@ -80,22 +80,22 @@ export const pageMeta = {
             "account_id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.custom.id"
+              "type": "_types.customs.id"
             },
             "action": {
               "from": "form.action",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "data.enums.account.enums.auth_bind_action"
             },
             "domain": {
               "from": "form.email",
               "optional": true,
-              "type": "_types.basics.string"
+              "type": "_types.customs.email_domain"
             },
             "username": {
               "from": "form.username",
               "optional": true,
-              "type": "_types.basics.string"
+              "type": "_types.customs.email_username"
             }
           }
         }
@@ -135,12 +135,12 @@ export const pageMeta = {
             "account_id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.custom.id"
+              "type": "_types.customs.id"
             },
             "action": {
               "from": "form.action",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "data.enums.account.enums.auth_password_action"
             },
             "password": {
               "from": "form.password",
@@ -151,7 +151,7 @@ export const pageMeta = {
             "username": {
               "from": "form.username",
               "optional": true,
-              "type": "_types.basics.string"
+              "type": "_types.customs.auth_username"
             }
           }
         }
@@ -191,22 +191,22 @@ export const pageMeta = {
             "account_id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.custom.id"
+              "type": "_types.customs.id"
             },
             "action": {
               "from": "form.action",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "data.enums.account.enums.auth_bind_action"
             },
             "code": {
               "from": "form.code",
               "optional": true,
-              "type": "_types.basics.string"
+              "type": "_types.customs.phone_code"
             },
             "number": {
               "from": "form.phone",
               "optional": true,
-              "type": "_types.basics.string"
+              "type": "_types.customs.phone_number"
             }
           }
         }

@@ -57,15 +57,15 @@ flows:
                   - name: nickname
                     from: form.nickname
                     required: true
-                    type: _types.basics.string
+                    type: _types.customs.account_nickname
                   - name: number
                     from: form.number
                     required: true
-                    type: _types.basics.string
+                    type: _types.customs.account_number
                   - name: user_id
                     from: form.user_id
                     optional: true
-                    type: _types.custom.id
+                    type: _types.customs.id
             effects:
               - effect: navigate
                 route: feature.routes.routes.account_detail
@@ -176,11 +176,11 @@ flows:
                   - name: id
                     from: route.params.id
                     required: true
-                    type: _types.custom.id
+                    type: _types.customs.id
                   - name: nickname
                     from: form.nickname
                     required: true
-                    type: _types.basics.string
+                    type: _types.customs.account_nickname
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: panel
@@ -257,7 +257,7 @@ flows:
                   - name: id
                     from: route.params.id
                     required: true
-                    type: _types.custom.id
+                    type: _types.customs.id
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: panel
@@ -274,7 +274,7 @@ flows:
                   - name: id
                     from: row.id
                     required: true
-                    type: _types.custom.id
+                    type: _types.customs.id
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: toast
@@ -332,11 +332,11 @@ flows:
                   - name: id
                     from: route.params.id
                     required: true
-                    type: _types.custom.id
+                    type: _types.customs.id
                   - name: reason
                     from: form.reason
                     required: true
-                    type: _types.basics.string
+                    type: _types.customs.account_suspend_reason
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: panel
@@ -392,7 +392,7 @@ flows:
                   - name: id
                     from: route.params.id
                     required: true
-                    type: _types.custom.id
+                    type: _types.customs.id
             effects:
               - effect: close_page
               - effect: toast
@@ -412,7 +412,7 @@ flows:
                   - name: id
                     from: route.params.id
                     required: true
-                    type: _types.custom.id
+                    type: _types.customs.id
             effects:
               - effect: navigate
                 route: feature.routes.routes.account_list
@@ -432,7 +432,7 @@ flows:
                   - name: id
                     from: row.id
                     required: true
-                    type: _types.custom.id
+                    type: _types.customs.id
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: toast
@@ -789,19 +789,19 @@ flows:
                   - name: account_id
                     from: form.account_id
                     optional: true
-                    type: _types.custom.id
+                    type: _types.customs.id
                   - name: auth_type
                     from: form.auth_type
                     required: true
-                    type: _types.basics.string
+                    type: data.enums.account.enums.auth_type
                   - name: purpose
                     from: form.purpose
                     required: true
-                    type: _types.basics.string
+                    type: data.enums.account.enums.verification_purpose
                   - name: target
                     from: form.identifier
                     required: true
-                    type: _types.basics.string
+                    type: _types.customs.verification_target
             on_error:
               - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                 ui: field
@@ -948,23 +948,23 @@ flows:
                   - name: account_id
                     from: form.account_id
                     optional: true
-                    type: _types.custom.id
+                    type: _types.customs.id
                   - name: auth_type
                     from: form.auth_type
                     required: true
-                    type: _types.basics.string
+                    type: data.enums.account.enums.auth_type
                   - name: code
                     from: form.code
                     required: true
-                    type: _types.basics.string
+                    type: _types.customs.verification_code
                   - name: purpose
                     from: form.purpose
                     required: true
-                    type: _types.basics.string
+                    type: data.enums.account.enums.verification_purpose
                   - name: target
                     from: form.identifier
                     required: true
-                    type: _types.basics.string
+                    type: _types.customs.verification_target
             on_error:
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
                 ui: inline
@@ -1176,14 +1176,14 @@ flows:
                   - name: auth_type
                     from: form.auth_type
                     required: true
-                    type: _types.basics.string
+                    type: data.enums.account.enums.auth_type
                   - name: device_id
                     from: device.id
-                    type: _types.basics.string
+                    type: _types.customs.device_id
                   - name: identifier
                     from: form.identifier
                     required: true
-                    type: _types.basics.string
+                    type: _types.customs.auth_identifier
                   - name: password
                     from: form.password
                     required: true
@@ -1469,11 +1469,11 @@ flows:
                   - name: account_id
                     from: route.params.id
                     required: true
-                    type: _types.custom.id
+                    type: _types.customs.id
                   - name: action
                     from: form.action
                     required: true
-                    type: _types.basics.string
+                    type: data.enums.account.enums.auth_password_action
                   - name: password
                     from: form.password
                     optional: true
@@ -1481,7 +1481,7 @@ flows:
                   - name: username
                     from: form.username
                     optional: true
-                    type: _types.basics.string
+                    type: _types.customs.auth_username
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
                 ui: panel
@@ -1607,19 +1607,19 @@ flows:
                   - name: account_id
                     from: route.params.id
                     required: true
-                    type: _types.custom.id
+                    type: _types.customs.id
                   - name: action
                     from: form.action
                     required: true
-                    type: _types.basics.string
+                    type: data.enums.account.enums.auth_bind_action
                   - name: code
                     from: form.code
                     optional: true
-                    type: _types.basics.string
+                    type: _types.customs.phone_code
                   - name: number
                     from: form.phone
                     optional: true
-                    type: _types.basics.string
+                    type: _types.customs.phone_number
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
                 ui: panel
@@ -1743,19 +1743,19 @@ flows:
                   - name: account_id
                     from: route.params.id
                     required: true
-                    type: _types.custom.id
+                    type: _types.customs.id
                   - name: action
                     from: form.action
                     required: true
-                    type: _types.basics.string
+                    type: data.enums.account.enums.auth_bind_action
                   - name: domain
                     from: form.email
                     optional: true
-                    type: _types.basics.string
+                    type: _types.customs.email_domain
                   - name: username
                     from: form.username
                     optional: true
-                    type: _types.basics.string
+                    type: _types.customs.email_username
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
                 ui: panel

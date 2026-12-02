@@ -2671,13 +2671,13 @@ func TestResolvedColumnTypeNameKeepsCustomType(t *testing.T) {
 	c := &Checker{
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.a": {"x": {typ: "data.tables.b.columns.y"}, "loop": {typ: "data.tables.a.columns.loop"}},
-			"data.tables.b": {"y": {typ: "_types.custom.account_number"}},
+			"data.tables.b": {"y": {typ: "_types.customs.account_number"}},
 		},
 		valueTypes: ValueTypes{CustomTypes: map[string]CustomValueType{
 			"account_number": {Type: "_types.basics.string"},
 		}},
 	}
-	if got := c.resolvedColumnTypeName("data.tables.a.columns.x"); got != "_types.custom.account_number" {
+	if got := c.resolvedColumnTypeName("data.tables.a.columns.x"); got != "_types.customs.account_number" {
 		t.Fatalf("chained type name = %q, want custom type", got)
 	}
 	if got := c.resolvedColumnType("data.tables.a.columns.x"); got != "string" {

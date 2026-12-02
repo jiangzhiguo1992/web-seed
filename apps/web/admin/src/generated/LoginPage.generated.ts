@@ -78,22 +78,22 @@ export const pageMeta = {
             "account_id": {
               "from": "form.account_id",
               "optional": true,
-              "type": "_types.custom.id"
+              "type": "_types.customs.id"
             },
             "auth_type": {
               "from": "form.auth_type",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "data.enums.account.enums.auth_type"
             },
             "purpose": {
               "from": "form.purpose",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "data.enums.account.enums.verification_purpose"
             },
             "target": {
               "from": "form.identifier",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "_types.customs.verification_target"
             }
           }
         }
@@ -138,16 +138,16 @@ export const pageMeta = {
             "auth_type": {
               "from": "form.auth_type",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "data.enums.account.enums.auth_type"
             },
             "device_id": {
               "from": "device.id",
-              "type": "_types.basics.string"
+              "type": "_types.customs.device_id"
             },
             "identifier": {
               "from": "form.identifier",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "_types.customs.auth_identifier"
             },
             "password": {
               "from": "form.password",
@@ -189,28 +189,28 @@ export const pageMeta = {
             "account_id": {
               "from": "form.account_id",
               "optional": true,
-              "type": "_types.custom.id"
+              "type": "_types.customs.id"
             },
             "auth_type": {
               "from": "form.auth_type",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "data.enums.account.enums.auth_type"
             },
             "code": {
               "from": "form.code",
               "required": true,
               "secret": true,
-              "type": "_types.basics.string"
+              "type": "_types.customs.verification_code"
             },
             "purpose": {
               "from": "form.purpose",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "data.enums.account.enums.verification_purpose"
             },
             "target": {
               "from": "form.identifier",
               "required": true,
-              "type": "_types.basics.string"
+              "type": "_types.customs.verification_target"
             }
           }
         }

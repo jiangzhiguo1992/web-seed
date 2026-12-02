@@ -1,7 +1,7 @@
 // typevocab.go 通用类型词汇校验。
 //
 // 契约里所有 type 值只允许两种来源：
-//   - _types.<basics|custom|structures|schemas>.<name>（类型族/自定义类型、容器、schema 节点判别键）
+//   - _types.<basics|customs|structures|schemas>.<name>（类型族/自定义类型、容器、schema 节点判别键）
 //   - 已声明的外部引用：data.enums.* / data.entities.* / cap.services.*.schemas.* /
 //     data.tables.*.columns.* / context.Context / error / time.*
 //
@@ -221,9 +221,9 @@ func (c *Checker) checkTypeVocabulary() {
 		c.rulef("schema.type-vocabulary", "load _types.yaml: %v", err)
 		return
 	}
-	custom, err := contractspec.LoadCustomTypes(c.root, shared.Targets.Dir, shared.TypeFamilies, shared.Commons.BasicsParams)
+	custom, err := contractspec.LoadCustomTypes(c.root, shared.Targets.Dir, shared.Targets.Glob, shared.TypeFamilies, shared.Commons.BasicsParams)
 	if err != nil {
-		c.rulef("schema.type-vocabulary", "load _types.custom: %v", err)
+		c.rulef("schema.type-vocabulary", "load _types.customs: %v", err)
 		return
 	}
 	c.valueTypes = ValueTypes{

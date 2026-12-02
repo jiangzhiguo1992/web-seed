@@ -112,7 +112,7 @@ queries:
       - { table: data.tables.x, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.custom.id }
+      - { id: id, type: _types.customs.id }
     returns:
       - { id: row, kind: entity, type: data.entities.x }
     errors: [ platform.errors.common.errors.X_TAKEN ]

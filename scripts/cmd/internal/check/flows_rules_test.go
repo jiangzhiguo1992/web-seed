@@ -19,7 +19,7 @@ kinds:
   - id: create
     summary: "x"
     input:
-      - { id: id, type: _types.custom.id, required: true, description: "x" }
+      - { id: id, type: _types.customs.id, required: true, description: "x" }
     output:
       - { id: result, description: "x" }
     steps:
@@ -75,7 +75,7 @@ func TestFlowKindStructureAndUsageRules(t *testing.T) {
 			},
 		},
 		pageParamTypes: map[string]map[string]string{
-			"cap.services.x.services.create": {"id": "_types.custom.id"},
+			"cap.services.x.services.create": {"id": "_types.customs.id"},
 		},
 		methodReturns: map[string]map[string]returnType{
 			"cap.services.x.services.create": {"result": {typ: "_types.basics.string"}},
@@ -201,7 +201,7 @@ kinds:
   - id: example
     summary: "x"
     input:
-      - { id: id, type: _types.custom.id, required: true, description: "x" }
+      - { id: id, type: _types.customs.id, required: true, description: "x" }
     output:
       - { id: result, description: "x" }
     steps:

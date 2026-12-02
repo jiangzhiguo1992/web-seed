@@ -183,10 +183,10 @@ func (c *Checker) analyticsTypes() map[string]bool {
 			}
 		}
 	}
-	if custom, err := loadYAML(filepath.Join(c.root, "contracts/data/types/custom.yaml")); err == nil {
-		items, _ := asMap(custom["custom"])
+	if custom, err := loadYAML(filepath.Join(c.root, "contracts/data/types.yaml")); err == nil {
+		items, _ := asMap(custom["customs"])
 		for name := range items {
-			out["_types.custom."+name] = true
+			out["_types.customs."+name] = true
 		}
 	}
 	files, _ := filepath.Glob(filepath.Join(c.root, "contracts/data/enums/*.yaml"))
