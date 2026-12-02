@@ -68,8 +68,8 @@ fields:
         required: true
         description: "入参"
         item_fields:
-          - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "参数名" }
-          - { name: type, type: _types.basics.string, required: true, pattern: &service_type '^(\*?(_types\.basics\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.(enums|entities)\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)|context\.Context|_types\.structures.list<(_types\.basics\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.(enums|entities)\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)>)$', description: "类型 ID；允许的引用与层数见 service-param-type" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "参数名" }
+          - { name: type, type: _types.basics.string, required: true, pattern: &service_type '^(\*?(_types\.basics\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)|context\.Context|_types\.structures.list<(_types\.basics\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)>)$', description: "类型 ID；允许的引用与层数见 service-param-type" }
           - { name: nullable, type: _types.basics.boolean, required: false, description: "是否可空；调用方可省略" }
           - { name: default, type: _types.basics.any, required: false, description: "缺省值" }
           - { name: description, type: _types.basics.string, required: false, description: "参数说明" }
@@ -79,8 +79,8 @@ fields:
         required: true
         description: "返回值"
         item_fields:
-          - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "返回名" }
-          - { name: type, type: _types.basics.string, required: true, pattern: &service_return_type '^(\*?(_types\.basics\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.(enums|entities)\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)|context\.Context|error|_types\.structures.list<(_types\.basics\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.(enums|entities)\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)>)$', description: "返回值类型；允许的引用与层数见 service-param-type" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "返回名" }
+          - { name: type, type: _types.basics.string, required: true, pattern: &service_return_type '^(\*?(_types\.basics\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)|context\.Context|error|_types\.structures.list<(_types\.basics\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)>)$', description: "返回值类型；允许的引用与层数见 service-param-type" }
           - { name: value, type: _types.basics.string, required: true, pattern: '^(\*|(params|step)\.[a-z][a-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*)$', description: "返回值来源：params.<path> 或 step.<id>.<path>；err 固定写 *，表示错误可来自任意步骤" }
           - { name: nullable, type: _types.basics.boolean, required: false, description: "是否可空" }
           - { name: description, type: _types.basics.string, required: false, description: "返回值说明" }
@@ -109,7 +109,7 @@ fields:
             required: true
             description: "本步读取的输入"
             item_fields:
-              - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "输入名" }
+              - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "输入名" }
               - { name: value, type: _types.basics.string, required: true, pattern: '^(params|step)\.[a-z][a-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*$', description: "来源：params.<path> 或 step.<id>.<path>" }
               - { name: description, type: _types.basics.string, required: true, description: "这项输入的业务含义" }
 
@@ -118,15 +118,15 @@ fields:
             required: true
             description: "本步暴露的产出"
             item_fields:
-              - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "输出名" }
+              - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "输出名" }
               - { name: type, type: _types.basics.string, required: true, pattern: *service_type, description: "类型 ID；允许的引用与层数见 service-param-type" }
               - { name: description, type: _types.basics.string, required: false, description: "这项产出的业务含义" }
               - { name: nullable, type: _types.basics.boolean, required: false, description: "是否可空" }
 
-          - { name: errors, type: _types.structures.set<_types.basics.string>, required: false, unique: true, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "步骤可产生的错误" }
-          - { name: validations, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.entities\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "本步依赖的实体校验 ID；反向 entity.validation.used_by 按此字段写回" }
-          - { name: query, type: _types.basics.string, required: false, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "目标查询；参数由本步 input 按同名映射" }
-          - { name: service, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "目标服务项；参数由本步 input 按同名映射" }
+          - { name: errors, type: _types.structures.set<_types.basics.string>, required: false, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "步骤可产生的错误" }
+          - { name: validations, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.entities\.[a-z][a-z0-9_]*\.validation\.[a-z][a-z0-9_]*$', description: "本步依赖的实体校验 ID；反向 entity.validation.used_by 按此字段写回" }
+          - { name: query, type: _types.basics.string, required: false, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "目标查询；参数由本步 input 按同名映射" }
+          - { name: service, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "目标服务项；参数由本步 input 按同名映射" }
 
           - name: events
             type: _types.structures.list<_types.structures.object>
@@ -135,7 +135,7 @@ fields:
             unique_key: ref
             description: "发射的事件；input 按所有事件 payload 并集映射"
             item_fields:
-              - { name: ref, type: _types.basics.string, required: true, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "目标事件 topic ID" }
+              - { name: ref, type: _types.basics.string, required: true, pattern: '^cap\.events\.[a-z][a-z0-9_]*\.(topics|dispatches)\.[a-z][a-z0-9_]*$', description: "目标事件 topic ID" }
 
           - name: when
             type: _types.structures.list<_types.structures.object>
@@ -153,11 +153,11 @@ fields:
             unique_key: rule
             description: "业务规则依据"
             item_fields:
-              - { name: rule, type: _types.basics.string, required: true, pattern: '^feature\.flows\.rules\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "业务规则 ID" }
+              - { name: rule, type: _types.basics.string, required: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*$', description: "业务规则 ID" }
 
           - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-z0-9_]*)$', description: "唯一跳转目标；$end 结束 service" }
 
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.protocols\.http\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*|cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "使用该 service 的 http operation / 异步任务 / service 调用项 ID；由 gen-graph 写入" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}-]+\.[a-z]+|cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*)$', description: "使用该 service 的 http operation / 异步任务 / service 调用项 ID；由 gen-graph 写入" }
 
 rules:
   - { id: service-used-by, text: "service.used_by 必须等于引用该 service 的 http operation / 异步任务 / kind=service step 集合；由 gen-graph 写入，禁止手改", implemented_by: [ service-used-by ] }

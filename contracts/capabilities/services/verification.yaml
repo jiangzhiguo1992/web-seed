@@ -19,10 +19,10 @@ schemas:
   SendVerificationInput:
     kind: _types.schemas.object
     properties:
-      - { name: auth_type, schema: { type: data.enums.auth_type }, required: true, description: "认证类型" }
+      - { name: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "认证类型" }
       - { name: account_id, schema: { type: _types.basics.id }, nullable: true, description: "注册时必传（先建 pending account）；其他用途可省略，由服务端按 target 解析" }
       - { name: target, schema: { type: _types.basics.verification_target }, required: true, description: "验证码接收目标" }
-      - { name: purpose, schema: { type: data.enums.verification_purpose }, required: true, description: "验证码用途" }
+      - { name: purpose, schema: { type: data.enums.account.enums.verification_purpose }, required: true, description: "验证码用途" }
     validation:
       - { rule: "input.purpose != \"register\" || input.account_id != null", message: "注册验证必须携带 pending account ID" }
   VerificationSent:
@@ -34,10 +34,10 @@ schemas:
   VerifyCodeInput:
     kind: _types.schemas.object
     properties:
-      - { name: auth_type, schema: { type: data.enums.auth_type }, required: true, description: "认证类型" }
+      - { name: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "认证类型" }
       - { name: account_id, schema: { type: _types.basics.id }, nullable: true, description: "注册时必传；其他用途可省略" }
       - { name: target, schema: { type: _types.basics.verification_target }, required: true, description: "验证码接收目标" }
-      - { name: purpose, schema: { type: data.enums.verification_purpose }, required: true, description: "验证码用途" }
+      - { name: purpose, schema: { type: data.enums.account.enums.verification_purpose }, required: true, description: "验证码用途" }
       - { name: code, schema: { type: _types.basics.verification_code }, required: true, description: "验证码" }
     validation:
       - { rule: "input.purpose != \"register\" || input.account_id != null", message: "注册验证必须携带 pending account ID" }
@@ -54,95 +54,95 @@ services:
     visibility: public
     tx_mode: none
     params:
-      - { name: ctx, type: context.Context }
-      - { name: input, type: cap.services.verification.schemas.SendVerificationInput }
+      - { id: ctx, type: context.Context }
+      - { id: input, type: cap.services.verification.schemas.SendVerificationInput }
     returns:
-      - { name: verification, type: cap.services.verification.schemas.VerificationSent, value: step.send.verification }
-      - { name: err, type: error, value: "*" }
+      - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: step.send.verification }
+      - { id: err, type: error, value: "*" }
     steps:
       - id: normalize_target
         kind: logic
         summary: "归一化接收目标，拆出手机区号/号码与邮箱用户名/域名"
         input:
-          - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { name: target, value: params.input.target, description: "验证码接收目标" }
+          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { id: target, value: params.input.target, description: "验证码接收目标" }
         output:
-          - { name: code, type: _types.basics.string, description: "手机区号；邮箱目标为空" }
-          - { name: number, type: _types.basics.string, description: "手机号；邮箱目标为空" }
-          - { name: username, type: _types.basics.string, description: "邮箱本地部分；手机目标为空" }
-          - { name: domain, type: _types.basics.string, description: "邮箱域名；手机目标为空" }
+          - { id: code, type: _types.basics.string, description: "手机区号；邮箱目标为空" }
+          - { id: number, type: _types.basics.string, description: "手机号；邮箱目标为空" }
+          - { id: username, type: _types.basics.string, description: "邮箱本地部分；手机目标为空" }
+          - { id: domain, type: _types.basics.string, description: "邮箱域名；手机目标为空" }
         errors:
-          - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-          - platform.errors.AUTH_PHONE_INVALID
-          - platform.errors.AUTH_EMAIL_INVALID
+          - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - platform.errors.auth.errors.AUTH_PHONE_INVALID
+          - platform.errors.auth.errors.AUTH_EMAIL_INVALID
         rules:
-          - { rule: feature.flows.rules.auth.verification_target_normalization }
+          - { rule: feature.flows.auth.rules.verification_target_normalization }
         goto: resolve_target
       - id: resolve_target
         kind: query
         summary: "按认证类型与接收目标解析验证账号与认证绑定"
         input:
-          - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { name: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
-          - { name: code, value: step.normalize_target.code, description: "手机区号" }
-          - { name: number, value: step.normalize_target.number, description: "手机号" }
-          - { name: username, value: step.normalize_target.username, description: "邮箱本地部分" }
-          - { name: domain, value: step.normalize_target.domain, description: "邮箱域名" }
+          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
+          - { id: code, value: step.normalize_target.code, description: "手机区号" }
+          - { id: number, value: step.normalize_target.number, description: "手机号" }
+          - { id: username, value: step.normalize_target.username, description: "邮箱本地部分" }
+          - { id: domain, value: step.normalize_target.domain, description: "邮箱域名" }
         output:
-          - { name: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
-          - { name: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
-        query: data.queries.auth.resolve_verification_target
+          - { id: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
+          - { id: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
+        query: data.queries.auth.queries.resolve_verification_target
         goto: resolve_auth_id
       - id: resolve_auth_id
         kind: logic
         summary: "按 auth_type 选择手机或邮箱绑定并解析账号，校验发送前置条件"
         input:
-          - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { name: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
-          - { name: purpose, value: params.input.purpose, description: "验证码用途" }
-          - { name: resolved_auth_id, value: step.resolve_target.auth_id, description: "解析出的认证绑定 ID" }
-          - { name: resolved_account_id, value: step.resolve_target.account_id, description: "解析出的验证目标账号 ID" }
+          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
+          - { id: purpose, value: params.input.purpose, description: "验证码用途" }
+          - { id: resolved_auth_id, value: step.resolve_target.auth_id, description: "解析出的认证绑定 ID" }
+          - { id: resolved_account_id, value: step.resolve_target.account_id, description: "解析出的验证目标账号 ID" }
         output:
-          - { name: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
-          - { name: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
+          - { id: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
+          - { id: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
         errors:
-          - platform.errors.AUTH_VERIFICATION_INVALID
-          - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-          - platform.errors.COMMON_INTERNAL
+          - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+          - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - platform.errors.common.errors.COMMON_INTERNAL
         rules:
-          - { rule: feature.flows.rules.auth.verification_target_normalization }
-          - { rule: feature.flows.rules.auth.verification_no_enumeration }
-          - { rule: feature.flows.rules.auth.verification_register_account }
-          - { rule: feature.flows.rules.auth.verification_auth_binding }
-          - { rule: feature.flows.rules.auth.verification_purpose_status }
-          - { rule: feature.flows.rules.auth.verification_resend }
+          - { rule: feature.flows.auth.rules.verification_target_normalization }
+          - { rule: feature.flows.auth.rules.verification_no_enumeration }
+          - { rule: feature.flows.auth.rules.verification_register_account }
+          - { rule: feature.flows.auth.rules.verification_auth_binding }
+          - { rule: feature.flows.auth.rules.verification_purpose_status }
+          - { rule: feature.flows.auth.rules.verification_resend }
         goto: load_account
       - id: load_account
         kind: query
         summary: "读取验证目标账号"
         input:
-          - { name: id, value: step.resolve_auth_id.account_id, description: "验证目标账号 ID" }
+          - { id: id, value: step.resolve_auth_id.account_id, description: "验证目标账号 ID" }
         output:
-          - { name: account, type: data.entities.account }
-        query: data.queries.account.get_account
+          - { id: account, type: data.entities.account }
+        query: data.queries.account.queries.get_account
         goto: check_account
       - id: check_account
         kind: logic
         summary: "校验账号未删除且未封禁"
         input:
-          - { name: account, value: step.load_account.account, description: "验证目标账号" }
+          - { id: account, value: step.load_account.account, description: "验证目标账号" }
         output: [ ]
         errors:
-          - platform.errors.AUTH_VERIFICATION_INVALID
+          - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
         rules:
-          - { rule: feature.flows.rules.auth.verification_account_active }
+          - { rule: feature.flows.auth.rules.verification_account_active }
         goto: gen_code
       - id: gen_code
         kind: logic
         summary: "生成验证码原文"
         input: [ ]
         output:
-          - { name: code, type: _types.basics.string, description: "验证码原文；仅在本服务的步骤间传递" }
+          - { id: code, type: _types.basics.string, description: "验证码原文；仅在本服务的步骤间传递" }
         errors: [ ]
         rules: [ ]
         goto: hash_code
@@ -150,9 +150,9 @@ services:
         kind: logic
         summary: "计算验证码哈希"
         input:
-          - { name: code, value: step.gen_code.code, description: "验证码原文" }
+          - { id: code, value: step.gen_code.code, description: "验证码原文" }
         output:
-          - { name: code_hash, type: _types.basics.string, description: "验证码哈希" }
+          - { id: code_hash, type: _types.basics.string, description: "验证码哈希" }
         errors: [ ]
         rules: [ ]
         goto: render_content
@@ -160,11 +160,11 @@ services:
         kind: logic
         summary: "按用途渲染下发内容"
         input:
-          - { name: code, value: step.gen_code.code, description: "验证码原文" }
-          - { name: auth_type, value: params.input.auth_type, description: "认证类型，决定短信或邮件模板" }
-          - { name: purpose, value: params.input.purpose, description: "验证码用途" }
+          - { id: code, value: step.gen_code.code, description: "验证码原文" }
+          - { id: auth_type, value: params.input.auth_type, description: "认证类型，决定短信或邮件模板" }
+          - { id: purpose, value: params.input.purpose, description: "验证码用途" }
         output:
-          - { name: content, type: _types.basics.string, description: "下发给用户的验证内容" }
+          - { id: content, type: _types.basics.string, description: "下发给用户的验证内容" }
         errors: [ ]
         rules: [ ]
         goto: new_id
@@ -173,7 +173,7 @@ services:
         summary: "生成新验证体 ID"
         input: [ ]
         output:
-          - { name: id, type: _types.basics.id, description: "新验证体 ID" }
+          - { id: id, type: _types.basics.id, description: "新验证体 ID" }
         errors: [ ]
         rules: [ ]
         goto: expire_at
@@ -182,7 +182,7 @@ services:
         summary: "计算验证码过期时间"
         input: [ ]
         output:
-          - { name: expire_at, type: _types.basics.timestamp.long, description: "验证码过期时间" }
+          - { id: expire_at, type: _types.basics.timestamp.long, description: "验证码过期时间" }
         errors: [ ]
         rules: [ ]
         goto: now
@@ -191,7 +191,7 @@ services:
         summary: "取当前时间作为发送时间"
         input: [ ]
         output:
-          - { name: sent_at, type: _types.basics.timestamp.long, description: "发送时间" }
+          - { id: sent_at, type: _types.basics.timestamp.long, description: "发送时间" }
         errors: [ ]
         rules: [ ]
         goto: status_sent
@@ -200,7 +200,7 @@ services:
         summary: "构造验证体目标状态：已发送"
         input: [ ]
         output:
-          - { name: status, type: data.enums.verification_status, description: "目标状态：已发送" }
+          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已发送" }
         errors: [ ]
         rules: [ ]
         goto: status_revoked
@@ -209,7 +209,7 @@ services:
         summary: "构造验证体目标状态：已作废"
         input: [ ]
         output:
-          - { name: status, type: data.enums.verification_status, description: "目标状态：已作废" }
+          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已作废" }
         errors: [ ]
         rules: [ ]
         goto: revoke_old
@@ -220,29 +220,29 @@ services:
         state_gate:
           - { lifecycle: cap.lifecycles.verification, values: [ pending, sent ] }
         input:
-          - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { name: auth_id, value: step.resolve_auth_id.auth_id, description: "认证绑定 ID" }
-          - { name: purpose, value: params.input.purpose, description: "验证用途" }
-          - { name: status, value: step.status_revoked.status, description: "目标状态：已作废" }
+          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { id: auth_id, value: step.resolve_auth_id.auth_id, description: "认证绑定 ID" }
+          - { id: purpose, value: params.input.purpose, description: "验证用途" }
+          - { id: status, value: step.status_revoked.status, description: "目标状态：已作废" }
         output: [ ]
-        query: data.queries.verification.revoke_active_verifications_by_auth
+        query: data.queries.verification.queries.revoke_active_verifications_by_auth
         goto: create
       - id: create
         kind: query
         summary: "创建验证体"
         lifecycles: [ cap.lifecycles.verification.create ]
         input:
-          - { name: id, value: step.new_id.id, description: "新验证体 ID" }
-          - { name: account_id, value: step.resolve_auth_id.account_id, description: "验证目标账号 ID" }
-          - { name: auth_type, value: params.input.auth_type, description: "验证目标认证类型" }
-          - { name: purpose, value: params.input.purpose, description: "验证用途" }
-          - { name: auth_id, value: step.resolve_auth_id.auth_id, description: "验证目标认证绑定 ID" }
-          - { name: code_hash, value: step.hash_code.code_hash, description: "验证码哈希" }
-          - { name: content, value: step.render_content.content, description: "下发给用户的验证内容" }
-          - { name: expire_at, value: step.expire_at.expire_at, description: "验证码过期时间" }
+          - { id: id, value: step.new_id.id, description: "新验证体 ID" }
+          - { id: account_id, value: step.resolve_auth_id.account_id, description: "验证目标账号 ID" }
+          - { id: auth_type, value: params.input.auth_type, description: "验证目标认证类型" }
+          - { id: purpose, value: params.input.purpose, description: "验证用途" }
+          - { id: auth_id, value: step.resolve_auth_id.auth_id, description: "验证目标认证绑定 ID" }
+          - { id: code_hash, value: step.hash_code.code_hash, description: "验证码哈希" }
+          - { id: content, value: step.render_content.content, description: "下发给用户的验证内容" }
+          - { id: expire_at, value: step.expire_at.expire_at, description: "验证码过期时间" }
         output:
-          - { name: row, type: data.entities.verification_body }
-        query: data.queries.verification.create_verification
+          - { id: row, type: data.entities.verification_body }
+        query: data.queries.verification.queries.create_verification
         goto: mark_sent
       - id: mark_sent
         kind: query
@@ -251,18 +251,18 @@ services:
         state_gate:
           - { lifecycle: cap.lifecycles.verification, values: [ pending ] }
         input:
-          - { name: id, value: step.create.row.id, description: "待标记的验证体 ID" }
-          - { name: sent_at, value: step.now.sent_at, description: "发送时间" }
-          - { name: status, value: step.status_sent.status, description: "目标状态：已发送" }
+          - { id: id, value: step.create.row.id, description: "待标记的验证体 ID" }
+          - { id: sent_at, value: step.now.sent_at, description: "发送时间" }
+          - { id: status, value: step.status_sent.status, description: "目标状态：已发送" }
         output:
-          - { name: affected_rows, type: _types.basics.integer.32 }
-        query: data.queries.verification.mark_verification_sent
+          - { id: affected_rows, type: _types.basics.integer.32 }
+        query: data.queries.verification.queries.mark_verification_sent
         goto: mark_sent_result
       - id: mark_sent_result
         kind: when
         summary: "标记成功才继续发送"
         input:
-          - { name: affected_rows, value: step.mark_sent.affected_rows, description: "标记影响行数" }
+          - { id: affected_rows, value: step.mark_sent.affected_rows, description: "标记影响行数" }
         output: [ ]
         when:
           - input: affected_rows
@@ -275,19 +275,19 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - platform.errors.AUTH_VERIFICATION_INVALID
+          - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
         rules: [ ]
         goto: $end
       - id: send
         kind: logic
         summary: "下发验证码并返回发送是否成功"
         input:
-          - { name: id, value: step.create.row.id, description: "验证记录 ID" }
-          - { name: target, value: params.input.target, description: "验证码接收目标，用于脱敏" }
-          - { name: expire_at, value: step.expire_at.expire_at, description: "验证码过期时间" }
+          - { id: id, value: step.create.row.id, description: "验证记录 ID" }
+          - { id: target, value: params.input.target, description: "验证码接收目标，用于脱敏" }
+          - { id: expire_at, value: step.expire_at.expire_at, description: "验证码过期时间" }
         output:
-          - { name: verification, type: cap.services.verification.schemas.VerificationSent, description: "发送后的验证体" }
-          - { name: delivered, type: _types.basics.boolean, description: "发送是否成功" }
+          - { id: verification, type: cap.services.verification.schemas.VerificationSent, description: "发送后的验证体" }
+          - { id: delivered, type: _types.basics.boolean, description: "发送是否成功" }
         errors: [ ]
         rules: [ ]
         goto: send_result
@@ -295,7 +295,7 @@ services:
         kind: when
         summary: "发送失败时落 failed 终态"
         input:
-          - { name: delivered, value: step.send.delivered, description: "发送是否成功" }
+          - { id: delivered, value: step.send.delivered, description: "发送是否成功" }
         output: [ ]
         when:
           - input: delivered
@@ -307,7 +307,7 @@ services:
         summary: "构造验证体目标状态：发送失败"
         input: [ ]
         output:
-          - { name: status, type: data.enums.verification_status, description: "目标状态：发送失败" }
+          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：发送失败" }
         errors: [ ]
         rules: [ ]
         goto: mark_failed
@@ -318,10 +318,10 @@ services:
         state_gate:
           - { lifecycle: cap.lifecycles.verification, values: [ sent ] }
         input:
-          - { name: id, value: step.create.row.id, description: "待标记的验证体 ID" }
-          - { name: status, value: step.status_failed.status, description: "目标状态：发送失败" }
+          - { id: id, value: step.create.row.id, description: "待标记的验证体 ID" }
+          - { id: status, value: step.status_failed.status, description: "目标状态：发送失败" }
         output: [ ]
-        query: data.queries.verification.set_verification_status
+        query: data.queries.verification.queries.set_verification_status
         goto: deny_send_failed
       - id: deny_send_failed
         kind: logic
@@ -329,110 +329,110 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - platform.errors.COMMON_INTERNAL
+          - platform.errors.common.errors.COMMON_INTERNAL
         rules: [ ]
         goto: $end
     used_by:
-      - cap.protocols.http.auth.verification_send
+      - cap.protocols.http.auth.paths./verification/send.post
 
   - id: verify
     summary: "校验并消费验证码，记录每次校验动作"
     visibility: public
     tx_mode: required
     params:
-      - { name: ctx, type: context.Context }
-      - { name: input, type: cap.services.verification.schemas.VerifyCodeInput }
+      - { id: ctx, type: context.Context }
+      - { id: input, type: cap.services.verification.schemas.VerifyCodeInput }
     returns:
-      - { name: result, type: cap.services.verification.schemas.VerificationResult, value: step.record_done.result }
-      - { name: err, type: error, value: "*" }
+      - { id: result, type: cap.services.verification.schemas.VerificationResult, value: step.record_done.result }
+      - { id: err, type: error, value: "*" }
     steps:
       - id: normalize_target
         kind: logic
         summary: "归一化接收目标，拆出手机区号/号码与邮箱用户名/域名"
         input:
-          - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { name: target, value: params.input.target, description: "验证码接收目标" }
+          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { id: target, value: params.input.target, description: "验证码接收目标" }
         output:
-          - { name: code, type: _types.basics.string, description: "手机区号；邮箱目标为空" }
-          - { name: number, type: _types.basics.string, description: "手机号；邮箱目标为空" }
-          - { name: username, type: _types.basics.string, description: "邮箱本地部分；手机目标为空" }
-          - { name: domain, type: _types.basics.string, description: "邮箱域名；手机目标为空" }
+          - { id: code, type: _types.basics.string, description: "手机区号；邮箱目标为空" }
+          - { id: number, type: _types.basics.string, description: "手机号；邮箱目标为空" }
+          - { id: username, type: _types.basics.string, description: "邮箱本地部分；手机目标为空" }
+          - { id: domain, type: _types.basics.string, description: "邮箱域名；手机目标为空" }
         errors:
-          - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-          - platform.errors.AUTH_PHONE_INVALID
-          - platform.errors.AUTH_EMAIL_INVALID
+          - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - platform.errors.auth.errors.AUTH_PHONE_INVALID
+          - platform.errors.auth.errors.AUTH_EMAIL_INVALID
         rules: [ ]
         goto: resolve_target
       - id: resolve_target
         kind: query
         summary: "按认证类型与接收目标解析验证账号与认证绑定"
         input:
-          - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { name: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
-          - { name: code, value: step.normalize_target.code, description: "手机区号" }
-          - { name: number, value: step.normalize_target.number, description: "手机号" }
-          - { name: username, value: step.normalize_target.username, description: "邮箱本地部分" }
-          - { name: domain, value: step.normalize_target.domain, description: "邮箱域名" }
+          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
+          - { id: code, value: step.normalize_target.code, description: "手机区号" }
+          - { id: number, value: step.normalize_target.number, description: "手机号" }
+          - { id: username, value: step.normalize_target.username, description: "邮箱本地部分" }
+          - { id: domain, value: step.normalize_target.domain, description: "邮箱域名" }
         output:
-          - { name: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
-          - { name: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
-        query: data.queries.auth.resolve_verification_target
+          - { id: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
+          - { id: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
+        query: data.queries.auth.queries.resolve_verification_target
         goto: resolve_auth_id
       - id: resolve_auth_id
         kind: logic
         summary: "按 auth_type 选择手机或邮箱绑定并解析账号"
         input:
-          - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { name: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
-          - { name: target, value: params.input.target, description: "验证码接收目标" }
-          - { name: resolved_auth_id, value: step.resolve_target.auth_id, description: "解析出的认证绑定 ID" }
-          - { name: resolved_account_id, value: step.resolve_target.account_id, description: "解析出的验证目标账号 ID" }
+          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
+          - { id: target, value: params.input.target, description: "验证码接收目标" }
+          - { id: resolved_auth_id, value: step.resolve_target.auth_id, description: "解析出的认证绑定 ID" }
+          - { id: resolved_account_id, value: step.resolve_target.account_id, description: "解析出的验证目标账号 ID" }
         output:
-          - { name: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
-          - { name: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
+          - { id: auth_id, type: _types.basics.id, description: "验证目标认证绑定 ID" }
+          - { id: account_id, type: _types.basics.id, description: "解析后的验证目标账号 ID" }
         errors:
-          - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
         rules:
-          - { rule: feature.flows.rules.auth.verification_target_normalization }
+          - { rule: feature.flows.auth.rules.verification_target_normalization }
         goto: load_account
       - id: load_account
         kind: query
         summary: "读取验证目标账号"
         input:
-          - { name: id, value: step.resolve_auth_id.account_id, description: "验证目标账号 ID" }
+          - { id: id, value: step.resolve_auth_id.account_id, description: "验证目标账号 ID" }
         output:
-          - { name: account, type: data.entities.account }
-        query: data.queries.account.get_account
+          - { id: account, type: data.entities.account }
+        query: data.queries.account.queries.get_account
         goto: check_account
       - id: check_account
         kind: logic
         summary: "校验账号未删除且未封禁"
         input:
-          - { name: account, value: step.load_account.account, description: "验证目标账号" }
+          - { id: account, value: step.load_account.account, description: "验证目标账号" }
         output: [ ]
         errors:
-          - platform.errors.AUTH_VERIFICATION_INVALID
+          - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
         rules:
-          - { rule: feature.flows.rules.auth.verification_account_active }
+          - { rule: feature.flows.auth.rules.verification_account_active }
         goto: load_verification
       - id: load_verification
         kind: query
         summary: "读取最新验证体"
         input:
-          - { name: account_id, value: step.resolve_auth_id.account_id, description: "验证目标账号 ID" }
-          - { name: auth_type, value: params.input.auth_type, description: "验证目标认证类型" }
-          - { name: auth_id, value: step.resolve_auth_id.auth_id, description: "验证目标认证绑定 ID" }
-          - { name: purpose, value: params.input.purpose, description: "验证用途" }
+          - { id: account_id, value: step.resolve_auth_id.account_id, description: "验证目标账号 ID" }
+          - { id: auth_type, value: params.input.auth_type, description: "验证目标认证类型" }
+          - { id: auth_id, value: step.resolve_auth_id.auth_id, description: "验证目标认证绑定 ID" }
+          - { id: purpose, value: params.input.purpose, description: "验证用途" }
         output:
-          - { name: row, type: data.entities.verification_body }
-        query: data.queries.verification.get_latest_verification
+          - { id: row, type: data.entities.verification_body }
+        query: data.queries.verification.queries.get_latest_verification
         goto: now
       - id: now
         kind: logic
         summary: "取当前时间作为消费时间"
         input: [ ]
         output:
-          - { name: consumed_at, type: _types.basics.timestamp.long, description: "消费时间" }
+          - { id: consumed_at, type: _types.basics.timestamp.long, description: "消费时间" }
         errors: [ ]
         rules: [ ]
         goto: status_consumed
@@ -441,7 +441,7 @@ services:
         summary: "构造验证体目标状态：已消费"
         input: [ ]
         output:
-          - { name: status, type: data.enums.verification_status, description: "目标状态：已消费" }
+          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已消费" }
         errors: [ ]
         rules: [ ]
         goto: status_sent
@@ -450,7 +450,7 @@ services:
         summary: "构造验证体目标状态：已发送"
         input: [ ]
         output:
-          - { name: status, type: data.enums.verification_status, description: "目标状态：已发送" }
+          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已发送" }
         errors: [ ]
         rules: [ ]
         goto: next_attempt
@@ -458,9 +458,9 @@ services:
         kind: logic
         summary: "计算递增后的尝试次数"
         input:
-          - { name: attempt_count, value: step.load_verification.row.attempt_count, description: "当前尝试次数" }
+          - { id: attempt_count, value: step.load_verification.row.attempt_count, description: "当前尝试次数" }
         output:
-          - { name: attempt_count, type: _types.basics.integer.32, description: "递增后的尝试次数" }
+          - { id: attempt_count, type: _types.basics.integer.32, description: "递增后的尝试次数" }
         errors: [ ]
         rules: [ ]
         goto: request_ip
@@ -469,7 +469,7 @@ services:
         summary: "读取请求 IP"
         input: [ ]
         output:
-          - { name: request_ip, type: _types.basics.string, description: "请求 IP" }
+          - { id: request_ip, type: _types.basics.string, description: "请求 IP" }
         errors: [ ]
         rules: [ ]
         goto: device_id
@@ -478,7 +478,7 @@ services:
         summary: "读取请求设备标识"
         input: [ ]
         output:
-          - { name: device_id, type: _types.basics.string, description: "请求设备标识" }
+          - { id: device_id, type: _types.basics.string, description: "请求设备标识" }
         errors: [ ]
         rules: [ ]
         goto: location
@@ -487,7 +487,7 @@ services:
         summary: "读取请求位置"
         input: [ ]
         output:
-          - { name: location, type: _types.basics.string, description: "请求位置" }
+          - { id: location, type: _types.basics.string, description: "请求位置" }
         errors: [ ]
         rules: [ ]
         goto: input_hash
@@ -495,9 +495,9 @@ services:
         kind: logic
         summary: "计算用户输入验证码的哈希"
         input:
-          - { name: code, value: params.input.code, description: "用户输入的验证码" }
+          - { id: code, value: params.input.code, description: "用户输入的验证码" }
         output:
-          - { name: input_hash, type: _types.basics.string, description: "用户输入的哈希" }
+          - { id: input_hash, type: _types.basics.string, description: "用户输入的哈希" }
         errors: [ ]
         rules: [ ]
         goto: check
@@ -505,28 +505,28 @@ services:
         kind: logic
         summary: "校验验证码、有效期与尝试次数，输出 success/mismatch/expired/attempts_exceeded/invalid"
         input:
-          - { name: code, value: params.input.code, description: "用户输入的验证码" }
-          - { name: verification, value: step.load_verification.row, description: "待校验的验证体行" }
+          - { id: code, value: params.input.code, description: "用户输入的验证码" }
+          - { id: verification, value: step.load_verification.row, description: "待校验的验证体行" }
         output:
-          - { name: outcome, type: data.enums.verification_result, description: "本次校验结果" }
+          - { id: outcome, type: data.enums.account.enums.verification_result, description: "本次校验结果" }
         errors:
-          - platform.errors.AUTH_VERIFICATION_INVALID
-          - platform.errors.AUTH_VERIFICATION_EXPIRED
-          - platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+          - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+          - platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
+          - platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
         rules:
-          - { rule: feature.flows.rules.auth.verification_one_time }
-          - { rule: feature.flows.rules.auth.verification_expiry }
-          - { rule: feature.flows.rules.auth.verification_attempts }
-          - { rule: feature.flows.rules.auth.verification_auth_binding }
-          - { rule: feature.flows.rules.auth.verification_purpose_status }
-          - { rule: feature.flows.rules.auth.verification_no_enumeration }
-          - { rule: feature.flows.rules.auth.verification_register_account }
+          - { rule: feature.flows.auth.rules.verification_one_time }
+          - { rule: feature.flows.auth.rules.verification_expiry }
+          - { rule: feature.flows.auth.rules.verification_attempts }
+          - { rule: feature.flows.auth.rules.verification_auth_binding }
+          - { rule: feature.flows.auth.rules.verification_purpose_status }
+          - { rule: feature.flows.auth.rules.verification_no_enumeration }
+          - { rule: feature.flows.auth.rules.verification_register_account }
         goto: record_branch
       - id: record_branch
         kind: when
         summary: "按验证结果选择审计路径"
         input:
-          - { name: outcome, value: step.check.outcome, description: "本次校验结果" }
+          - { id: outcome, value: step.check.outcome, description: "本次校验结果" }
         output: [ ]
         when:
           - input: outcome
@@ -550,7 +550,7 @@ services:
         summary: "生成验证动作 ID"
         input: [ ]
         output:
-          - { name: id, type: _types.basics.id, description: "新验证动作 ID" }
+          - { id: id, type: _types.basics.id, description: "新验证动作 ID" }
         errors: [ ]
         rules: [ ]
         goto: log_action
@@ -558,22 +558,22 @@ services:
         kind: query
         summary: "追加验证动作日志"
         input:
-          - { name: id, value: step.new_action_id.id, description: "验证动作 ID" }
-          - { name: verification_id, value: step.load_verification.row.id, description: "本次校验的验证体 ID" }
-          - { name: account_id, value: step.resolve_auth_id.account_id, description: "校验动作所属账号 ID" }
-          - { name: result, value: step.check.outcome, description: "本次校验结果" }
-          - { name: request_ip, value: step.request_ip.request_ip, description: "请求 IP" }
-          - { name: device_id, value: step.device_id.device_id, description: "请求设备标识" }
-          - { name: location, value: step.location.location, description: "请求位置" }
-          - { name: input_hash, value: step.input_hash.input_hash, description: "用户输入的哈希" }
+          - { id: id, value: step.new_action_id.id, description: "验证动作 ID" }
+          - { id: verification_id, value: step.load_verification.row.id, description: "本次校验的验证体 ID" }
+          - { id: account_id, value: step.resolve_auth_id.account_id, description: "校验动作所属账号 ID" }
+          - { id: result, value: step.check.outcome, description: "本次校验结果" }
+          - { id: request_ip, value: step.request_ip.request_ip, description: "请求 IP" }
+          - { id: device_id, value: step.device_id.device_id, description: "请求设备标识" }
+          - { id: location, value: step.location.location, description: "请求位置" }
+          - { id: input_hash, value: step.input_hash.input_hash, description: "用户输入的哈希" }
         output: [ ]
-        query: data.queries.verification.create_verification_action
+        query: data.queries.verification.queries.create_verification_action
         goto: record_after_log
       - id: record_after_log
         kind: when
         summary: "按结果选择消费或递增"
         input:
-          - { name: outcome, value: step.check.outcome, description: "本次校验结果" }
+          - { id: outcome, value: step.check.outcome, description: "本次校验结果" }
         output: [ ]
         when:
           - input: outcome
@@ -587,22 +587,22 @@ services:
         kind: service
         summary: "独立事务记录失败校验动作"
         input:
-          - { name: verification_id, value: step.load_verification.row.id, description: "本次校验的验证体 ID" }
-          - { name: account_id, value: step.resolve_auth_id.account_id, description: "校验动作所属账号 ID" }
-          - { name: result, value: step.check.outcome, description: "本次校验结果" }
-          - { name: request_ip, value: step.request_ip.request_ip, description: "请求 IP" }
-          - { name: device_id, value: step.device_id.device_id, description: "请求设备标识" }
-          - { name: location, value: step.location.location, description: "请求位置" }
-          - { name: input_hash, value: step.input_hash.input_hash, description: "用户输入的哈希" }
+          - { id: verification_id, value: step.load_verification.row.id, description: "本次校验的验证体 ID" }
+          - { id: account_id, value: step.resolve_auth_id.account_id, description: "校验动作所属账号 ID" }
+          - { id: result, value: step.check.outcome, description: "本次校验结果" }
+          - { id: request_ip, value: step.request_ip.request_ip, description: "请求 IP" }
+          - { id: device_id, value: step.device_id.device_id, description: "请求设备标识" }
+          - { id: location, value: step.location.location, description: "请求位置" }
+          - { id: input_hash, value: step.input_hash.input_hash, description: "用户输入的哈希" }
         output: [ ]
         errors: [ ]
-        service: cap.services.verification.record_failure
+        service: cap.services.verification.services.record_failure
         goto: deny_branch
       - id: deny_branch
         kind: when
         summary: "按失败结果选择错误"
         input:
-          - { name: outcome, value: step.check.outcome, description: "本次校验结果" }
+          - { id: outcome, value: step.check.outcome, description: "本次校验结果" }
         output: [ ]
         when:
           - input: outcome
@@ -619,22 +619,22 @@ services:
         state_gate:
           - { lifecycle: cap.lifecycles.verification, values: [ sent ] }
         input:
-          - { name: id, value: step.load_verification.row.id, description: "待消费的验证体 ID" }
-          - { name: consumed_at, value: step.now.consumed_at, description: "消费时间" }
-          - { name: updated_at, value: step.now.consumed_at, description: "更新时间" }
-          - { name: status, value: step.status_consumed.status, description: "目标状态：已消费" }
+          - { id: id, value: step.load_verification.row.id, description: "待消费的验证体 ID" }
+          - { id: consumed_at, value: step.now.consumed_at, description: "消费时间" }
+          - { id: updated_at, value: step.now.consumed_at, description: "更新时间" }
+          - { id: status, value: step.status_consumed.status, description: "目标状态：已消费" }
         output: [ ]
-        query: data.queries.verification.consume_verification
+        query: data.queries.verification.queries.consume_verification
         goto: record_done
       - id: increment
         kind: query
         summary: "验证码不匹配时递增失败次数，状态保持 sent"
         input:
-          - { name: id, value: step.load_verification.row.id, description: "校验失败的验证体 ID" }
-          - { name: attempt_count, value: step.next_attempt.attempt_count, description: "递增后的尝试次数" }
-          - { name: status, value: step.status_sent.status, description: "目标状态：已发送" }
+          - { id: id, value: step.load_verification.row.id, description: "校验失败的验证体 ID" }
+          - { id: attempt_count, value: step.next_attempt.attempt_count, description: "递增后的尝试次数" }
+          - { id: status, value: step.status_sent.status, description: "目标状态：已发送" }
         output: [ ]
-        query: data.queries.verification.increment_verification_attempt
+        query: data.queries.verification.queries.increment_verification_attempt
         goto: record_done
       - id: deny_expired
         kind: logic
@@ -642,7 +642,7 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - platform.errors.AUTH_VERIFICATION_EXPIRED
+          - platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
         rules: [ ]
         goto: $end
       - id: deny_attempts
@@ -651,7 +651,7 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+          - platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
         rules: [ ]
         goto: $end
       - id: deny_invalid
@@ -660,43 +660,43 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - platform.errors.AUTH_VERIFICATION_INVALID
+          - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
         rules: [ ]
         goto: $end
       - id: record_done
         kind: logic
         summary: "汇总校验结果"
         input:
-          - { name: outcome, value: step.check.outcome, description: "本次校验结果" }
-          - { name: verification_id, value: step.load_verification.row.id, description: "验证记录 ID" }
-          - { name: now, value: step.now.consumed_at, description: "消费时间" }
+          - { id: outcome, value: step.check.outcome, description: "本次校验结果" }
+          - { id: verification_id, value: step.load_verification.row.id, description: "验证记录 ID" }
+          - { id: now, value: step.now.consumed_at, description: "消费时间" }
         output:
-          - { name: result, type: cap.services.verification.schemas.VerificationResult, description: "校验结果" }
-          - { name: verified, type: _types.basics.boolean, description: "是否验证通过" }
+          - { id: result, type: cap.services.verification.schemas.VerificationResult, description: "校验结果" }
+          - { id: verified, type: _types.basics.boolean, description: "是否验证通过" }
         errors:
-          - platform.errors.COMMON_INTERNAL
-          - platform.errors.AUTH_VERIFICATION_INVALID
+          - platform.errors.common.errors.COMMON_INTERNAL
+          - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
         rules:
-          - { rule: feature.flows.rules.auth.verification_action_recorded }
-          - { rule: feature.flows.rules.auth.verification_action_append_only }
-          - { rule: feature.flows.rules.auth.verification_consumed_consistent }
+          - { rule: feature.flows.auth.rules.verification_action_recorded }
+          - { rule: feature.flows.auth.rules.verification_action_append_only }
+          - { rule: feature.flows.auth.rules.verification_consumed_consistent }
         goto: status_verified
       - id: status_verified
         kind: logic
         summary: "目标状态：已认证"
         input: [ ]
         output:
-          - { name: status, type: data.enums.auth_status, description: "目标状态：已认证" }
+          - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态：已认证" }
         errors:
-          - platform.errors.COMMON_INTERNAL
+          - platform.errors.common.errors.COMMON_INTERNAL
         rules:
-          - { rule: feature.flows.rules.auth.verification_success_sets_verified }
+          - { rule: feature.flows.auth.rules.verification_success_sets_verified }
         goto: require_verified
       - id: require_verified
         kind: when
         summary: "验证码不匹配时跳过认证绑定写入"
         input:
-          - { name: verified, value: step.record_done.verified, description: "是否验证通过" }
+          - { id: verified, value: step.record_done.verified, description: "是否验证通过" }
         output: [ ]
         when:
           - input: verified
@@ -707,7 +707,7 @@ services:
         kind: when
         summary: "按 auth_type 选择手机或邮箱的状态写入分支"
         input:
-          - { name: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
         output: [ ]
         when:
           - input: auth_type
@@ -724,13 +724,13 @@ services:
         state_gate:
           - { lifecycle: cap.lifecycles.auth_contact, values: [ unverified ] }
         input:
-          - { name: id, value: step.resolve_auth_id.auth_id, description: "认证绑定 ID" }
-          - { name: status, value: step.status_verified.status, description: "目标状态：已认证" }
+          - { id: id, value: step.resolve_auth_id.auth_id, description: "认证绑定 ID" }
+          - { id: status, value: step.status_verified.status, description: "目标状态：已认证" }
         output: [ ]
         errors:
-          - platform.errors.AUTH_VERIFICATION_INVALID
-          - platform.errors.COMMON_INTERNAL
-        query: data.queries.auth.set_auth_phone_status
+          - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+          - platform.errors.common.errors.COMMON_INTERNAL
+        query: data.queries.auth.queries.set_auth_phone_status
         goto: $end
       - id: apply_email_verified
         kind: query
@@ -739,39 +739,39 @@ services:
         state_gate:
           - { lifecycle: cap.lifecycles.auth_contact, values: [ unverified ] }
         input:
-          - { name: id, value: step.resolve_auth_id.auth_id, description: "认证绑定 ID" }
-          - { name: status, value: step.status_verified.status, description: "目标状态：已认证" }
+          - { id: id, value: step.resolve_auth_id.auth_id, description: "认证绑定 ID" }
+          - { id: status, value: step.status_verified.status, description: "目标状态：已认证" }
         output: [ ]
         errors:
-          - platform.errors.AUTH_VERIFICATION_INVALID
-          - platform.errors.COMMON_INTERNAL
-        query: data.queries.auth.set_auth_email_status
+          - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+          - platform.errors.common.errors.COMMON_INTERNAL
+        query: data.queries.auth.queries.set_auth_email_status
         goto: $end
     used_by:
-      - cap.protocols.http.auth.verification_verify
+      - cap.protocols.http.auth.paths./verification/verify.post
 
   - id: record_failure
     summary: "独立事务记录失败校验动作"
     visibility: internal
     tx_mode: none
     params:
-      - { name: ctx, type: context.Context }
-      - { name: verification_id, type: _types.basics.id }
-      - { name: account_id, type: _types.basics.id }
-      - { name: result, type: data.enums.verification_result }
-      - { name: request_ip, type: _types.basics.string, nullable: true }
-      - { name: device_id, type: _types.basics.string, nullable: true }
-      - { name: location, type: _types.basics.string, nullable: true }
-      - { name: input_hash, type: _types.basics.string }
+      - { id: ctx, type: context.Context }
+      - { id: verification_id, type: _types.basics.id }
+      - { id: account_id, type: _types.basics.id }
+      - { id: result, type: data.enums.account.enums.verification_result }
+      - { id: request_ip, type: _types.basics.string, nullable: true }
+      - { id: device_id, type: _types.basics.string, nullable: true }
+      - { id: location, type: _types.basics.string, nullable: true }
+      - { id: input_hash, type: _types.basics.string }
     returns:
-      - { name: err, type: error, value: "*" }
+      - { id: err, type: error, value: "*" }
     steps:
       - id: new_id
         kind: logic
         summary: "生成验证动作 ID"
         input: [ ]
         output:
-          - { name: id, type: _types.basics.id, description: "新验证动作 ID" }
+          - { id: id, type: _types.basics.id, description: "新验证动作 ID" }
         errors: [ ]
         rules: [ ]
         goto: log
@@ -779,37 +779,37 @@ services:
         kind: query
         summary: "追加失败校验动作"
         input:
-          - { name: id, value: step.new_id.id, description: "验证动作 ID" }
-          - { name: verification_id, value: params.verification_id, description: "验证体 ID" }
-          - { name: account_id, value: params.account_id, description: "账号 ID" }
-          - { name: result, value: params.result, description: "失败结果" }
-          - { name: request_ip, value: params.request_ip, description: "请求 IP" }
-          - { name: device_id, value: params.device_id, description: "请求设备标识" }
-          - { name: location, value: params.location, description: "请求位置" }
-          - { name: input_hash, value: params.input_hash, description: "用户输入的哈希" }
+          - { id: id, value: step.new_id.id, description: "验证动作 ID" }
+          - { id: verification_id, value: params.verification_id, description: "验证体 ID" }
+          - { id: account_id, value: params.account_id, description: "账号 ID" }
+          - { id: result, value: params.result, description: "失败结果" }
+          - { id: request_ip, value: params.request_ip, description: "请求 IP" }
+          - { id: device_id, value: params.device_id, description: "请求设备标识" }
+          - { id: location, value: params.location, description: "请求位置" }
+          - { id: input_hash, value: params.input_hash, description: "用户输入的哈希" }
         output: [ ]
-        query: data.queries.verification.create_verification_action
+        query: data.queries.verification.queries.create_verification_action
         goto: $end
     used_by:
-      - cap.services.verification.verify
+      - cap.services.verification.services.verify
 
   - id: cleanup
     summary: "批量把过期或尝试超限的验证体置为终态"
     visibility: internal
     tx_mode: none
     params:
-      - { name: ctx, type: context.Context }
+      - { id: ctx, type: context.Context }
     returns:
-      - { name: expired_rows, type: _types.basics.integer.32, value: step.expire_stale.affected_rows }
-      - { name: revoked_rows, type: _types.basics.integer.32, value: step.revoke_exhausted.affected_rows }
-      - { name: err, type: error, value: "*" }
+      - { id: expired_rows, type: _types.basics.integer.32, value: step.expire_stale.affected_rows }
+      - { id: revoked_rows, type: _types.basics.integer.32, value: step.revoke_exhausted.affected_rows }
+      - { id: err, type: error, value: "*" }
     steps:
       - id: now
         kind: logic
         summary: "取当前时间"
         input: [ ]
         output:
-          - { name: now, type: _types.basics.timestamp.long, description: "当前时间" }
+          - { id: now, type: _types.basics.timestamp.long, description: "当前时间" }
         errors: [ ]
         rules: [ ]
         goto: max_attempts
@@ -818,7 +818,7 @@ services:
         summary: "取验证码尝试次数上限"
         input: [ ]
         output:
-          - { name: max_attempts, type: _types.basics.integer.32, description: "尝试次数上限" }
+          - { id: max_attempts, type: _types.basics.integer.32, description: "尝试次数上限" }
         errors: [ ]
         rules: [ ]
         goto: status_expired
@@ -827,7 +827,7 @@ services:
         summary: "构造验证体目标状态：已过期"
         input: [ ]
         output:
-          - { name: status, type: data.enums.verification_status, description: "目标状态：已过期" }
+          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已过期" }
         errors: [ ]
         rules: [ ]
         goto: status_revoked
@@ -836,7 +836,7 @@ services:
         summary: "构造验证体目标状态：已作废"
         input: [ ]
         output:
-          - { name: status, type: data.enums.verification_status, description: "目标状态：已作废" }
+          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已作废" }
         errors: [ ]
         rules: [ ]
         goto: batch_limit
@@ -845,58 +845,58 @@ services:
         summary: "取单批更新上限"
         input: [ ]
         output:
-          - { name: limit, type: _types.basics.integer.32, description: "单批更新上限" }
+          - { id: limit, type: _types.basics.integer.32, description: "单批更新上限" }
         errors: [ ]
         rules: [ ]
         goto: expire_stale
       - id: expire_stale
         kind: query
-        summary: "调用 data.queries.verification.expire_stale_verifications"
+        summary: "调用 data.queries.verification.queries.expire_stale_verifications"
         lifecycles: [ cap.lifecycles.verification.transitions.expire ]
         state_gate:
           - { lifecycle: cap.lifecycles.verification, values: [ pending, sent ] }
         input:
-          - { name: now, value: step.now.now, description: "当前时间" }
-          - { name: status, value: step.status_expired.status, description: "目标状态：已过期" }
-          - { name: limit, value: step.batch_limit.limit, description: "单批更新上限" }
+          - { id: now, value: step.now.now, description: "当前时间" }
+          - { id: status, value: step.status_expired.status, description: "目标状态：已过期" }
+          - { id: limit, value: step.batch_limit.limit, description: "单批更新上限" }
         output:
-          - { name: affected_rows, type: _types.basics.integer.32 }
-        query: data.queries.verification.expire_stale_verifications
+          - { id: affected_rows, type: _types.basics.integer.32 }
+        query: data.queries.verification.queries.expire_stale_verifications
         goto: revoke_exhausted
       - id: revoke_exhausted
         kind: query
-        summary: "调用 data.queries.verification.revoke_exhausted_verifications"
+        summary: "调用 data.queries.verification.queries.revoke_exhausted_verifications"
         lifecycles: [ cap.lifecycles.verification.transitions.revoke ]
         state_gate:
           - { lifecycle: cap.lifecycles.verification, values: [ pending, sent ] }
         input:
-          - { name: max_attempts, value: step.max_attempts.max_attempts, description: "尝试次数上限" }
-          - { name: status, value: step.status_revoked.status, description: "目标状态：已作废" }
-          - { name: limit, value: step.batch_limit.limit, description: "单批更新上限" }
+          - { id: max_attempts, value: step.max_attempts.max_attempts, description: "尝试次数上限" }
+          - { id: status, value: step.status_revoked.status, description: "目标状态：已作废" }
+          - { id: limit, value: step.batch_limit.limit, description: "单批更新上限" }
         output:
-          - { name: affected_rows, type: _types.basics.integer.32 }
-        query: data.queries.verification.revoke_exhausted_verifications
+          - { id: affected_rows, type: _types.basics.integer.32 }
+        query: data.queries.verification.queries.revoke_exhausted_verifications
         goto: $end
     used_by:
-      - cap.events.verification.cleanup
+      - cap.events.verification.crons.cleanup
 
   - id: revoke_by_auth
     summary: "换绑/解绑/停用认证绑定时作废对应未消费验证体"
     visibility: public
     tx_mode: none
     params:
-      - { name: ctx, type: context.Context }
-      - { name: auth_type, type: data.enums.auth_type }
-      - { name: auth_id, type: _types.basics.id }
+      - { id: ctx, type: context.Context }
+      - { id: auth_type, type: data.enums.account.enums.auth_type }
+      - { id: auth_id, type: _types.basics.id }
     returns:
-      - { name: err, type: error, value: "*" }
+      - { id: err, type: error, value: "*" }
     steps:
       - id: no_purpose
         kind: logic
         summary: "构造空用途：由查询按 NULL 匹配任意用途"
         input: [ ]
         output:
-          - { name: purpose, type: data.enums.verification_purpose, description: "空用途；null 表示任意用途", nullable: true }
+          - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "空用途；null 表示任意用途", nullable: true }
         errors: [ ]
         rules: [ ]
         goto: status_revoked
@@ -905,7 +905,7 @@ services:
         summary: "构造验证体目标状态：已作废"
         input: [ ]
         output:
-          - { name: status, type: data.enums.verification_status, description: "目标状态：已作废" }
+          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已作废" }
         errors: [ ]
         rules: [ ]
         goto: guard
@@ -913,66 +913,66 @@ services:
         kind: logic
         summary: "校验认证绑定归属与可作废性"
         input:
-          - { name: auth_type, value: params.auth_type, description: "要作废的认证类型" }
-          - { name: auth_id, value: params.auth_id, description: "要作废的认证绑定 ID" }
+          - { id: auth_type, value: params.auth_type, description: "要作废的认证类型" }
+          - { id: auth_id, value: params.auth_id, description: "要作废的认证绑定 ID" }
         output: [ ]
         errors:
-          - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-          - platform.errors.COMMON_INTERNAL
+          - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - platform.errors.common.errors.COMMON_INTERNAL
         rules:
-          - { rule: feature.flows.rules.auth.verification_auth_change }
+          - { rule: feature.flows.auth.rules.verification_auth_change }
         goto: revoke_active_verifications_by_auth
       - id: revoke_active_verifications_by_auth
         kind: query
-        summary: "调用 data.queries.verification.revoke_active_verifications_by_auth"
+        summary: "调用 data.queries.verification.queries.revoke_active_verifications_by_auth"
         lifecycles: [ cap.lifecycles.verification.transitions.revoke ]
         state_gate:
           - { lifecycle: cap.lifecycles.verification, values: [ pending, sent ] }
         input:
-          - { name: auth_type, value: params.auth_type, description: "要作废的认证类型" }
-          - { name: auth_id, value: params.auth_id, description: "要作废的认证绑定 ID" }
-          - { name: purpose, value: step.no_purpose.purpose, description: "验证用途；null 表示任意" }
-          - { name: status, value: step.status_revoked.status, description: "目标状态：已作废" }
+          - { id: auth_type, value: params.auth_type, description: "要作废的认证类型" }
+          - { id: auth_id, value: params.auth_id, description: "要作废的认证绑定 ID" }
+          - { id: purpose, value: step.no_purpose.purpose, description: "验证用途；null 表示任意" }
+          - { id: status, value: step.status_revoked.status, description: "目标状态：已作废" }
         output: [ ]
-        query: data.queries.verification.revoke_active_verifications_by_auth
+        query: data.queries.verification.queries.revoke_active_verifications_by_auth
         goto: $end
     used_by:
-      - cap.services.auth.bind_email
-      - cap.services.auth.bind_password
-      - cap.services.auth.bind_phone
+      - cap.services.auth.services.bind_email
+      - cap.services.auth.services.bind_password
+      - cap.services.auth.services.bind_phone
 
   - id: revoke_by_account
     summary: "作废账号的全部未消费验证体"
     visibility: public
     tx_mode: none
     params:
-      - { name: ctx, type: context.Context }
-      - { name: account_id, type: _types.basics.id }
+      - { id: ctx, type: context.Context }
+      - { id: account_id, type: _types.basics.id }
     returns:
-      - { name: err, type: error, value: "*" }
+      - { id: err, type: error, value: "*" }
     steps:
       - id: status_revoked
         kind: logic
         summary: "构造验证体目标状态：已作废"
         input: [ ]
         output:
-          - { name: status, type: data.enums.verification_status, description: "目标状态：已作废" }
+          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已作废" }
         errors: [ ]
         rules: [ ]
         goto: revoke_active_verifications_by_account
       - id: revoke_active_verifications_by_account
         kind: query
-        summary: "调用 data.queries.verification.revoke_active_verifications_by_account"
+        summary: "调用 data.queries.verification.queries.revoke_active_verifications_by_account"
         lifecycles: [ cap.lifecycles.verification.transitions.revoke ]
         state_gate:
           - { lifecycle: cap.lifecycles.verification, values: [ pending, sent ] }
         input:
-          - { name: account_id, value: params.account_id, description: "要作废验证体的账号 ID" }
-          - { name: status, value: step.status_revoked.status, description: "目标状态：已作废" }
+          - { id: account_id, value: params.account_id, description: "要作废验证体的账号 ID" }
+          - { id: status, value: step.status_revoked.status, description: "目标状态：已作废" }
         output: [ ]
         errors:
-          - platform.errors.COMMON_INTERNAL
-        query: data.queries.verification.revoke_active_verifications_by_account
+          - platform.errors.common.errors.COMMON_INTERNAL
+        query: data.queries.verification.queries.revoke_active_verifications_by_account
         goto: $end
     used_by:
-      - cap.services.auth.revoke_all_for_account
+      - cap.services.auth.services.revoke_all_for_account
