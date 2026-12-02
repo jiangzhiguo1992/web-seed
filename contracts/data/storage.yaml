@@ -22,11 +22,11 @@ tables:
     - { table: data.tables.auth_email, description: "邮箱认证表" }
     - { table: data.tables.verification_body, description: "验证体（一次性验证凭证与消息快照）" }
     - { table: data.tables.verification_action, description: "验证动作（校验请求记录）" }
-    - { table: token_archive, description: "令牌冷数据归档；可按 updated_at 回迁热表", archive_of: data.tables.token, promotable: true, on_conflict: overwrite, age_by: updated_at, after_unit: days, after: 180 }
-    - { table: verification_body_archive, description: "验证体冷数据归档；只读，不回迁", archive_of: data.tables.verification_body, promotable: false, age_by: created_at, after_unit: days, after: 30 }
-    - { table: verification_action_archive, description: "验证动作冷数据归档；只读，不回迁", archive_of: data.tables.verification_action, promotable: false, age_by: created_at, after_unit: days, after: 30 }
+    - { id: token_archive, table: token_archive, description: "令牌冷数据归档；可按 updated_at 回迁热表", archive_of: data.tables.token, promotable: true, on_conflict: overwrite, age_by: updated_at, after_unit: days, after: 180 }
+    - { id: verification_body_archive, table: verification_body_archive, description: "验证体冷数据归档；只读，不回迁", archive_of: data.tables.verification_body, promotable: false, age_by: created_at, after_unit: days, after: 30 }
+    - { id: verification_action_archive, table: verification_action_archive, description: "验证动作冷数据归档；只读，不回迁", archive_of: data.tables.verification_action, promotable: false, age_by: created_at, after_unit: days, after: 30 }
 
 caches:
   redis:
-    - { prefix: "web-seed:token", key: [ col.access_token_hash ], cache_of: data.tables.token, retention: true, unit: days, cache_ttl: 30 }
-    - { prefix: "web-seed:account", key: [ col.id ], cache_of: data.tables.account, retention: true, unit: minutes, cache_ttl: 30 }
+    - { id: token, prefix: "web-seed:token", key: [ data.tables.token.columns.access_token_hash ], cache_of: data.tables.token, retention: true, unit: days, cache_ttl: 30 }
+    - { id: account, prefix: "web-seed:account", key: [ data.tables.account.columns.id ], cache_of: data.tables.account, retention: true, unit: minutes, cache_ttl: 30 }

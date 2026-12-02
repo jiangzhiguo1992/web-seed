@@ -276,7 +276,7 @@ schemas:
       - name: type
         type: _types.basics.string
         required: true
-        pattern: '^(data\.(entities|enums)\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*)$'
+        pattern: '^((data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*)$'
         description: "全限定引用：data.entities.* / data.enums.* / cap.services.<file>.schemas.<Type>"
       - name: validation
         type: _types.structures.list<_types.structures.object>
