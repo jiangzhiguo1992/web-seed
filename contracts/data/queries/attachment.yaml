@@ -6,151 +6,151 @@ owner_module: system
 schema_version: 1
 stability: draft
 do_not:
-  - "ListAttachments 必须同时按 owner_table_name 与 owner_id 过滤；owner_id 不是全局唯一"
-  - "GetAttachmentByKey 按 object_key 读取；不要用 original_name 做查询键"
-  - "附件写查询必须复用 uq_attachment_object_key / idx_attachment_owner；不要为写路径新增重复索引"
-  - "替换旧附件由 complete_upload 软删；不要在 CreateAttachment 里原地覆盖 object_key"
+  - "list_attachments 必须同时按 owner_table_name 与 owner_id 过滤；owner_id 不是全局唯一"
+  - "get_attachment 按 object_key 读取；不要用 original_name 做查询键"
+  - "create_attachment 等写查询必须复用 uq_attachment_object_key / idx_attachment_owner；不要为写路径新增重复索引"
+  - "替换旧附件由 complete_upload 软删；不要在 create_attachment 里原地覆盖 object_key"
 
 queries:
-  - id: ListAttachments
+  - id: list_attachments
     description: "按所有者、用途列出附件并保持顺序"
     tables:
       - { table: data.tables.attachment }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: owner_table_name, type: _types.basics.string, column: data.tables.attachment.col.owner_table_name }
-      - { name: owner_id, type: _types.basics.id, column: data.tables.attachment.col.owner_id }
-      - { name: purpose, type: _types.basics.string, column: data.tables.attachment.col.purpose, nullable: true }
-      - { name: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
-      - { name: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
+      - { id: ctx, type: context.Context }
+      - { id: owner_table_name, type: _types.basics.string, column: data.tables.attachment.columns.owner_table_name }
+      - { id: owner_id, type: _types.basics.id, column: data.tables.attachment.columns.owner_id }
+      - { id: purpose, type: _types.basics.string, column: data.tables.attachment.columns.purpose, nullable: true }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:
-      - { name: attachments, list: true, kind: entity, type: data.entities.attachment }
-      - { name: err, kind: error }
+      - { id: attachments, list: true, kind: entity, type: data.entities.attachment }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.attachment.idx_attachment_owner, columns: [ deleted_at, owner_table_name, owner_id, purpose, sort, id ] }
+      - { index: data.tables.attachment.indexes.idx_attachment_owner, columns: [ deleted_at, owner_table_name, owner_id, purpose, sort, id ] }
     used_by:
-      - cap.services.attachment.list
+      - cap.services.attachment.services.list
 
-  - id: GetAttachment
+  - id: get_attachment
     description: "按 ID 读取附件"
     tables:
       - { table: data.tables.attachment }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.attachment.col.id }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.attachment.columns.id }
     returns:
-      - { name: attachment, kind: entity, type: data.entities.attachment, nullable: true }
-      - { name: err, kind: error }
+      - { id: attachment, kind: entity, type: data.entities.attachment, nullable: true }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.attachment.pk, columns: [ id ] }
+      - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.attachment.complete_upload
-      - cap.services.attachment.delete
-      - cap.services.attachment.fail_upload
-      - cap.services.attachment.get
-      - cap.services.attachment.get_download_url
+      - cap.services.attachment.services.complete_upload
+      - cap.services.attachment.services.delete
+      - cap.services.attachment.services.fail_upload
+      - cap.services.attachment.services.get
+      - cap.services.attachment.services.get_download_url
 
-  - id: CreateAttachment
+  - id: create_attachment
     description: "创建附件元数据并返回实体；对象字节由客户端直传对象存储"
     tables:
       - { table: data.tables.attachment, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.attachment.col.id }
-      - { name: owner_table_name, type: _types.basics.string, column: data.tables.attachment.col.owner_table_name }
-      - { name: owner_id, type: _types.basics.id, column: data.tables.attachment.col.owner_id }
-      - { name: purpose, type: _types.basics.string, column: data.tables.attachment.col.purpose }
-      - { name: sort, type: _types.basics.integer.32, column: data.tables.attachment.col.sort }
-      - { name: object_key, type: _types.basics.string, column: data.tables.attachment.col.object_key }
-      - { name: original_name, type: _types.basics.string, column: data.tables.attachment.col.original_name }
-      - { name: content_type, type: _types.basics.string, column: data.tables.attachment.col.content_type }
-      - { name: size_bytes, type: _types.basics.byte_size, column: data.tables.attachment.col.size_bytes }
-      - { name: sha256, type: _types.basics.string, column: data.tables.attachment.col.sha256, nullable: true }
-      - { name: visibility, type: _types.basics.integer.32, column: data.tables.attachment.col.visibility }
-      - { name: status, type: _types.basics.integer.32, column: data.tables.attachment.col.status }
-      - { name: replaces_id, type: _types.basics.id, column: data.tables.attachment.col.replaces_id, nullable: true }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.attachment.columns.id }
+      - { id: owner_table_name, type: _types.basics.string, column: data.tables.attachment.columns.owner_table_name }
+      - { id: owner_id, type: _types.basics.id, column: data.tables.attachment.columns.owner_id }
+      - { id: purpose, type: _types.basics.string, column: data.tables.attachment.columns.purpose }
+      - { id: sort, type: _types.basics.integer.32, column: data.tables.attachment.columns.sort }
+      - { id: object_key, type: _types.basics.string, column: data.tables.attachment.columns.object_key }
+      - { id: original_name, type: _types.basics.string, column: data.tables.attachment.columns.original_name }
+      - { id: content_type, type: _types.basics.string, column: data.tables.attachment.columns.content_type }
+      - { id: size_bytes, type: _types.basics.byte_size, column: data.tables.attachment.columns.size_bytes }
+      - { id: sha256, type: _types.basics.string, column: data.tables.attachment.columns.sha256, nullable: true }
+      - { id: visibility, type: _types.basics.integer.32, column: data.tables.attachment.columns.visibility }
+      - { id: status, type: _types.basics.integer.32, column: data.tables.attachment.columns.status }
+      - { id: replaces_id, type: _types.basics.id, column: data.tables.attachment.columns.replaces_id, nullable: true }
     returns:
-      - { name: attachment, kind: entity, type: data.entities.attachment }
-      - { name: err, kind: error }
+      - { id: attachment, kind: entity, type: data.entities.attachment }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN
-      - platform.errors.ATTACHMENT_OWNER_INVALID
-      - platform.errors.ATTACHMENT_INVALID
+      - platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
+      - platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
+      - platform.errors.attachment.errors.ATTACHMENT_INVALID
     index_ref:
-      - { index: data.tables.attachment.uq_attachment_object_key, columns: [ object_key ] }
+      - { index: data.tables.attachment.indexes.uq_attachment_object_key, columns: [ object_key ] }
     used_by:
-      - cap.services.attachment.create_upload
+      - cap.services.attachment.services.create_upload
 
-  - id: SetAttachmentStatus
+  - id: set_attachment_status
     description: "设置附件状态并返回实体"
     tables:
       - { table: data.tables.attachment, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.attachment.col.id }
-      - { name: status, type: _types.basics.integer.32, column: data.tables.attachment.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.attachment.columns.id }
+      - { id: status, type: _types.basics.integer.32, column: data.tables.attachment.columns.status }
     returns:
-      - { name: attachment, kind: entity, type: data.entities.attachment }
-      - { name: err, kind: error }
+      - { id: attachment, kind: entity, type: data.entities.attachment }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
+      - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
     index_ref:
-      - { index: data.tables.attachment.pk, columns: [ id ] }
+      - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.attachment.complete_upload
-      - cap.services.attachment.fail_upload
+      - cap.services.attachment.services.complete_upload
+      - cap.services.attachment.services.fail_upload
 
-  - id: SoftDeleteAttachment
+  - id: soft_delete_attachment
     description: "软删附件并同步 status 与 deleted_at；id 为 null 时视为无替换目标"
     tables:
       - { table: data.tables.attachment, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.attachment.col.id, nullable: true }
-      - { name: status, type: _types.basics.integer.32, column: data.tables.attachment.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.attachment.columns.id, nullable: true }
+      - { id: status, type: _types.basics.integer.32, column: data.tables.attachment.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
+      - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
     index_ref:
-      - { index: data.tables.attachment.pk, columns: [ id ] }
+      - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.attachment.complete_upload
-      - cap.services.attachment.delete
+      - cap.services.attachment.services.complete_upload
+      - cap.services.attachment.services.delete
 
-  - id: SoftDeleteStaleUploads
+  - id: soft_delete_stale_uploads
     description: "软删超过 cutoff 仍停留在 uploading 的附件"
     tables:
       - { table: data.tables.attachment, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: cutoff, type: _types.basics.timestamp.long }
-      - { name: status, type: _types.basics.integer.32, column: data.tables.attachment.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: cutoff, type: _types.basics.timestamp.long }
+      - { id: status, type: _types.basics.integer.32, column: data.tables.attachment.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.attachment.idx_attachment_stale_upload, columns: [ status, created_at ] }
+      - { index: data.tables.attachment.indexes.idx_attachment_stale_upload, columns: [ status, created_at ] }
     used_by:
-      - cap.services.attachment.cleanup_stale_uploads
+      - cap.services.attachment.services.cleanup_stale_uploads
 
-  - id: SoftDeleteStaleFailedUploads
+  - id: soft_delete_stale_failed_uploads
     description: "软删超过 cutoff 仍停留在 failure 的附件"
     tables:
       - { table: data.tables.attachment, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: cutoff, type: _types.basics.timestamp.long }
-      - { name: status, type: _types.basics.integer.32, column: data.tables.attachment.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: cutoff, type: _types.basics.timestamp.long }
+      - { id: status, type: _types.basics.integer.32, column: data.tables.attachment.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.attachment.idx_attachment_stale_upload, columns: [ status, created_at ] }
+      - { index: data.tables.attachment.indexes.idx_attachment_stale_upload, columns: [ status, created_at ] }
     used_by:
-      - cap.services.attachment.cleanup_stale_uploads
+      - cap.services.attachment.services.cleanup_stale_uploads

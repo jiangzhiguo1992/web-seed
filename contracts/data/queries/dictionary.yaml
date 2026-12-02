@@ -6,227 +6,227 @@ owner_module: system
 schema_version: 1
 stability: draft
 do_not:
-  - "ListRootDictionaries / ListDictionaryChildren 不写业务筛选；启用/停用由调用方按 status 处理"
-  - "GetDictionary 按全局唯一的 code 读取；不要用 name 做查询键"
-  - "字典写查询必须复用 uq_dictionary_code / idx_dictionary_parent_sort；不要为写路径新增重复索引"
-  - "code 创建后不可变；UpdateDictionary 不得包含 code"
-  - "BulkCreateDictionaries.items 的项结构由 params[].fields 强类型约束；SQL 不得依赖未声明字段"
+  - "list_root_dictionaries / list_dictionary_children 不写业务筛选；启用/停用由调用方按 status 处理"
+  - "get_dictionary 按全局唯一的 code 读取；不要用 name 做查询键"
+  - "create_dictionary 等写查询必须复用 uq_dictionary_code / idx_dictionary_parent_sort；不要为写路径新增重复索引"
+  - "code 创建后不可变；update_dictionary 不得包含 code"
+  - "bulk_create_dictionaries.items 的项结构由 params[].fields 强类型约束；SQL 不得依赖未声明字段"
 
 queries:
-  - id: ListRootDictionaries
+  - id: list_root_dictionaries
     description: "分页读取顶级字典节点"
     tables:
       - { table: data.tables.dictionary }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
-      - { name: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
+      - { id: ctx, type: context.Context }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:
-      - { name: dictionaries, list: true, kind: entity, type: data.entities.dictionary }
-      - { name: err, kind: error }
+      - { id: dictionaries, list: true, kind: entity, type: data.entities.dictionary }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.dictionary.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
+      - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
-      - cap.services.dictionary.list_roots
+      - cap.services.dictionary.services.list_roots
 
-  - id: ListDictionaryChildren
+  - id: list_dictionary_children
     description: "按父节点列出子节点并保持展示顺序"
     tables:
       - { table: data.tables.dictionary }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: parent_id, type: _types.basics.id, column: data.tables.dictionary.col.parent_id }
-      - { name: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
-      - { name: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
+      - { id: ctx, type: context.Context }
+      - { id: parent_id, type: _types.basics.id, column: data.tables.dictionary.columns.parent_id }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:
-      - { name: children, list: true, kind: entity, type: data.entities.dictionary }
-      - { name: err, kind: error }
+      - { id: children, list: true, kind: entity, type: data.entities.dictionary }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.dictionary.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
+      - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
-      - cap.services.dictionary.list_children
+      - cap.services.dictionary.services.list_children
 
-  - id: GetDictionary
+  - id: get_dictionary
     description: "按编码读取单个字典节点"
     tables:
       - { table: data.tables.dictionary }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: code, type: _types.basics.string, column: data.tables.dictionary.col.code }
+      - { id: ctx, type: context.Context }
+      - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
     returns:
-      - { name: dictionary, kind: entity, type: data.entities.dictionary, nullable: true }
-      - { name: err, kind: error }
+      - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.dictionary.uq_dictionary_code, columns: [ code ] }
+      - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.get
+      - cap.services.dictionary.services.get
 
-  - id: GetDictionaryByID
+  - id: get_dictionary_by_id
     description: "按 ID 读取字典节点；调用方判断 deleted_at"
     tables:
       - { table: data.tables.dictionary }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.dictionary.col.id, nullable: true }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.dictionary.columns.id, nullable: true }
     returns:
-      - { name: dictionary, kind: entity, type: data.entities.dictionary, nullable: true }
-      - { name: err, kind: error }
+      - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.dictionary.pk, columns: [ id ] }
+      - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.create
-      - cap.services.dictionary.delete
-      - cap.services.dictionary.get_by_id
-      - cap.services.dictionary.move
-      - cap.services.dictionary.set_status
-      - cap.services.dictionary.update
+      - cap.services.dictionary.services.create
+      - cap.services.dictionary.services.delete
+      - cap.services.dictionary.services.get_by_id
+      - cap.services.dictionary.services.move
+      - cap.services.dictionary.services.set_status
+      - cap.services.dictionary.services.update
 
-  - id: ExistsDictionaryCode
+  - id: exists_dictionary_code
     description: "判断 code 是否已被占用（含软删行）"
     tables:
       - { table: data.tables.dictionary }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: code, type: _types.basics.string, column: data.tables.dictionary.col.code }
+      - { id: ctx, type: context.Context }
+      - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
     returns:
-      - { name: exists, kind: scalar, type: _types.basics.boolean }
-      - { name: err, kind: error }
+      - { id: exists, kind: scalar, type: _types.basics.boolean }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.dictionary.uq_dictionary_code, columns: [ code ] }
+      - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.create
+      - cap.services.dictionary.services.create
 
-  - id: ExistsDictionaryChildren
+  - id: exists_dictionary_children
     description: "判断是否存在未软删子节点"
     tables:
       - { table: data.tables.dictionary }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: parent_id, type: _types.basics.id, column: data.tables.dictionary.col.parent_id }
+      - { id: ctx, type: context.Context }
+      - { id: parent_id, type: _types.basics.id, column: data.tables.dictionary.columns.parent_id }
     returns:
-      - { name: exists, kind: scalar, type: _types.basics.boolean }
-      - { name: err, kind: error }
+      - { id: exists, kind: scalar, type: _types.basics.boolean }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.dictionary.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id ] }
+      - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id ] }
     used_by:
-      - cap.services.dictionary.delete
+      - cap.services.dictionary.services.delete
 
-  - id: CreateDictionary
+  - id: create_dictionary
     description: "创建字典节点并返回实体"
     tables:
       - { table: data.tables.dictionary, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.dictionary.col.id }
-      - { name: parent_id, type: _types.basics.id, column: data.tables.dictionary.col.parent_id, nullable: true }
-      - { name: code, type: _types.basics.string, column: data.tables.dictionary.col.code }
-      - { name: name, type: _types.basics.string, column: data.tables.dictionary.col.name }
-      - { name: color, type: _types.basics.string, column: data.tables.dictionary.col.color, nullable: true }
-      - { name: sort, type: _types.basics.integer.32, column: data.tables.dictionary.col.sort }
-      - { name: remark, type: _types.basics.string, column: data.tables.dictionary.col.remark, nullable: true }
-      - { name: extra, type: _types.basics.json, column: data.tables.dictionary.col.extra, nullable: true }
-      - { name: status, type: _types.basics.integer.32, column: data.tables.dictionary.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.dictionary.columns.id }
+      - { id: parent_id, type: _types.basics.id, column: data.tables.dictionary.columns.parent_id, nullable: true }
+      - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
+      - { id: name, type: _types.basics.string, column: data.tables.dictionary.columns.name }
+      - { id: color, type: _types.basics.string, column: data.tables.dictionary.columns.color, nullable: true }
+      - { id: sort, type: _types.basics.integer.32, column: data.tables.dictionary.columns.sort }
+      - { id: remark, type: _types.basics.string, column: data.tables.dictionary.columns.remark, nullable: true }
+      - { id: extra, type: _types.basics.json, column: data.tables.dictionary.columns.extra, nullable: true }
+      - { id: status, type: _types.basics.integer.32, column: data.tables.dictionary.columns.status }
     returns:
-      - { name: dictionary, kind: entity, type: data.entities.dictionary }
-      - { name: err, kind: error }
+      - { id: dictionary, kind: entity, type: data.entities.dictionary }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.DICTIONARY_CODE_TAKEN
-      - platform.errors.DICTIONARY_PARENT_INVALID
-      - platform.errors.DICTIONARY_INVALID
+      - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+      - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+      - platform.errors.dictionary.errors.DICTIONARY_INVALID
     index_ref:
-      - { index: data.tables.dictionary.uq_dictionary_code, columns: [ code ] }
+      - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.create
+      - cap.services.dictionary.services.create
 
-  - id: UpdateDictionary
+  - id: update_dictionary
     description: "更新字典展示字段并返回实体；code 不在此查询中修改"
     tables:
       - { table: data.tables.dictionary, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.dictionary.col.id }
-      - { name: name, type: _types.basics.string, column: data.tables.dictionary.col.name }
-      - { name: color, type: _types.basics.string, column: data.tables.dictionary.col.color, nullable: true }
-      - { name: sort, type: _types.basics.integer.32, column: data.tables.dictionary.col.sort }
-      - { name: remark, type: _types.basics.string, column: data.tables.dictionary.col.remark, nullable: true }
-      - { name: extra, type: _types.basics.json, column: data.tables.dictionary.col.extra, nullable: true }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.dictionary.columns.id }
+      - { id: name, type: _types.basics.string, column: data.tables.dictionary.columns.name }
+      - { id: color, type: _types.basics.string, column: data.tables.dictionary.columns.color, nullable: true }
+      - { id: sort, type: _types.basics.integer.32, column: data.tables.dictionary.columns.sort }
+      - { id: remark, type: _types.basics.string, column: data.tables.dictionary.columns.remark, nullable: true }
+      - { id: extra, type: _types.basics.json, column: data.tables.dictionary.columns.extra, nullable: true }
     returns:
-      - { name: dictionary, kind: entity, type: data.entities.dictionary }
-      - { name: err, kind: error }
+      - { id: dictionary, kind: entity, type: data.entities.dictionary }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.DICTIONARY_INVALID
+      - platform.errors.dictionary.errors.DICTIONARY_INVALID
     index_ref:
-      - { index: data.tables.dictionary.pk, columns: [ id ] }
+      - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.update
+      - cap.services.dictionary.services.update
 
-  - id: SetDictionaryStatus
+  - id: set_dictionary_status
     description: "设置字典状态并返回实体"
     tables:
       - { table: data.tables.dictionary, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.dictionary.col.id }
-      - { name: status, type: _types.basics.integer.32, column: data.tables.dictionary.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.dictionary.columns.id }
+      - { id: status, type: _types.basics.integer.32, column: data.tables.dictionary.columns.status }
     returns:
-      - { name: dictionary, kind: entity, type: data.entities.dictionary }
-      - { name: err, kind: error }
+      - { id: dictionary, kind: entity, type: data.entities.dictionary }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.DICTIONARY_ILLEGAL_TRANSITION
+      - platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
     index_ref:
-      - { index: data.tables.dictionary.pk, columns: [ id ] }
+      - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.set_status
+      - cap.services.dictionary.services.set_status
 
-  - id: SoftDeleteDictionary
+  - id: soft_delete_dictionary
     description: "软删字典并同步 status 与 deleted_at"
     tables:
       - { table: data.tables.dictionary, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.dictionary.col.id }
-      - { name: status, type: _types.basics.integer.32, column: data.tables.dictionary.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.dictionary.columns.id }
+      - { id: status, type: _types.basics.integer.32, column: data.tables.dictionary.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.DICTIONARY_HAS_CHILDREN
+      - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
     index_ref:
-      - { index: data.tables.dictionary.pk, columns: [ id ] }
+      - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.delete
+      - cap.services.dictionary.services.delete
 
-  - id: MoveDictionary
+  - id: move_dictionary
     description: "移动字典节点到新父节点；parent_id 为 null 表示移到顶级"
     tables:
       - { table: data.tables.dictionary, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.dictionary.col.id }
-      - { name: parent_id, type: _types.basics.id, column: data.tables.dictionary.col.parent_id, nullable: true }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.dictionary.columns.id }
+      - { id: parent_id, type: _types.basics.id, column: data.tables.dictionary.columns.parent_id, nullable: true }
     returns:
-      - { name: dictionary, kind: entity, type: data.entities.dictionary }
-      - { name: err, kind: error }
+      - { id: dictionary, kind: entity, type: data.entities.dictionary }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.DICTIONARY_PARENT_INVALID
+      - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
     index_ref:
-      - { index: data.tables.dictionary.pk, columns: [ id ] }
+      - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.move
+      - cap.services.dictionary.services.move
 
-  - id: BulkCreateDictionaries
+  - id: bulk_create_dictionaries
     description: "批量创建字典节点；items 是 {parent_id, code, name, color, sort, remark, extra} 的 JSON 数组"
     tables:
       - { table: data.tables.dictionary, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - name: items
+      - { id: ctx, type: context.Context }
+      - id: items
         type: _types.structures.list<_types.structures.object>
         fields:
           - { name: parent_id, type: _types.basics.id, nullable: true, description: "父节点 ID；null 表示顶级" }
@@ -237,13 +237,13 @@ queries:
           - { name: remark, type: _types.basics.string, nullable: true, description: "备注" }
           - { name: extra, type: _types.basics.json, nullable: true, description: "扩展元数据" }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.DICTIONARY_CODE_TAKEN
-      - platform.errors.DICTIONARY_PARENT_INVALID
-      - platform.errors.DICTIONARY_INVALID
+      - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+      - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+      - platform.errors.dictionary.errors.DICTIONARY_INVALID
     index_ref:
-      - { index: data.tables.dictionary.uq_dictionary_code, columns: [ code ] }
+      - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.import
+      - cap.services.dictionary.services.import

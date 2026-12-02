@@ -56,7 +56,7 @@ fields:
   - name: route
     type: _types.basics.string
     required: false
-    pattern: '^feature\.routes\.[a-z][a-z0-9_]*$'
+    pattern: '^feature\.routes\.routes\.[a-z][a-z0-9_]*$'
     description: "路由 ID；presentation.route=required 时必填，forbidden 时必须为 null/省略"
 
   - name: layout
@@ -77,8 +77,8 @@ fields:
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
     description: "读侧来源绑定；每个 key 必须被至少一个 source 驱动的 widget 消费"
     item_fields:
-      - { name: capability, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "数据源 service ID" }
-      - { name: operation, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "读取该来源的 HTTP operation；service 必须一致且本页必须在 used_by 中" }
+      - { name: capability, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "数据源 service ID" }
+      - { name: operation, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}-]+\.[a-z]+$', description: "读取该来源的 HTTP operation；service 必须一致且本页必须在 used_by 中" }
       - name: params
         type: _types.structures.map<_types.structures.object>
         required: false
@@ -137,14 +137,14 @@ fields:
         required: false
         description: "表单或展示字段清单；每个字段必须被至少一个 widget 放置"
         item_fields:
-          - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "字段名" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "字段名" }
           - { name: widget, type: _types.basics.string, required: false, enum: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search, textarea, select, combobox, autocomplete, cascader, tree-select, checkbox, checkbox-group, radio, radio-group, slider, rate, color, otp, transfer, upload, switch, hidden ], description: "输入控件类型" }
           - { name: required, type: _types.basics.boolean, required: false, description: "是否必填" }
           - { name: optional, type: _types.basics.boolean, required: false, description: "是否可选" }
           - { name: minLength, type: _types.basics.integer.32, required: false, min: 0, description: "最小长度" }
           - { name: maxLength, type: _types.basics.integer.32, required: false, min: 0, description: "最大长度" }
           - { name: label, type: _types.basics.string, required: false, description: "展示名" }
-          - { name: enum, type: _types.basics.string, required: false, pattern: '^(data\.enums\.[a-z][a-z0-9_]*|cap\.lifecycles\.[a-z][a-z0-9_]*(\.states(\.values)?)?)$', description: "枚举来源" }
+          - { name: enum, type: _types.basics.string, required: false, pattern: '^(data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*|cap\.lifecycles\.[a-z][a-z0-9_]*(\.states(\.values)?)?)$', description: "枚举来源" }
           - { name: render, type: _types.basics.string, required: false, enum: [ text, badge, code, heading, relative_time, link, date, boolean, image ], description: "渲染方式" }
           - { name: autocomplete, type: _types.basics.string, required: false, enum: [ username, current-password, new-password, email, tel, one-time-code, name, given-name, family-name, organization, street-address, postal-code, country, url, off ], description: "浏览器自动填充提示" }
           - { name: secret, type: _types.basics.boolean, required: false, description: "是否敏感输入" }
@@ -154,8 +154,8 @@ fields:
         required: false
         description: "筛选器"
         item_fields:
-          - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "筛选项名" }
-          - { name: enum, type: _types.basics.string, required: false, pattern: '^(data\.enums\.[a-z][a-z0-9_]*|cap\.lifecycles\.[a-z][a-z0-9_]*(\.states(\.values)?)?)$', description: "枚举来源" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "筛选项名" }
+          - { name: enum, type: _types.basics.string, required: false, pattern: '^(data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*|cap\.lifecycles\.[a-z][a-z0-9_]*(\.states(\.values)?)?)$', description: "枚举来源" }
           - { name: multiple, type: _types.basics.boolean, required: false, description: "是否多选" }
           - { name: label, type: _types.basics.string, required: false, description: "展示名" }
 
@@ -201,23 +201,23 @@ fields:
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
     description: "页面动作映射；每个动作必须被恰好一个 trigger 绑定"
     item_fields:
-      - { name: kind, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "该动作解释为哪个业务 kind；有 calls 时必填" }
+      - { name: kind, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.kinds\.[a-z][a-z0-9_]*$', description: "该动作解释为哪个业务 kind；有 calls 时必填" }
       - name: calls
         type: _types.structures.list<_types.structures.object>
         required: false
         min_items: 1
         description: "按顺序调用的 service/HTTP 对；省略表示纯前端导航或 UI 动作"
         item_fields:
-          - { name: capability, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "调用的 service ID" }
-          - { name: operation, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "该 service 对应的 HTTP operation；service 必须一致且本页必须在 used_by 中" }
+          - { name: capability, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "调用的 service ID" }
+          - { name: operation, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}-]+\.[a-z]+$', description: "该 service 对应的 HTTP operation；service 必须一致且本页必须在 used_by 中" }
           - name: params
             type: _types.structures.map<_types.structures.object>
             required: false
             key_patterns: [ '^[a-z][a-z0-9_]*$' ]
             description: "参数映射；key 必须是 service 参数或对象字段"
             item_fields: *page_param
-      - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.rules\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "该动作在前端执行或提示的业务规则；必须属于其 kind 且 layers 含 frontend" }
-      - { name: permission, type: _types.basics.string, required: false, pattern: '^platform\.security\.permissions\.[a-z][a-z0-9_]*$', description: "权限 ID" }
+      - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*$', description: "该动作在前端执行或提示的业务规则；必须属于其 kind 且 layers 含 frontend" }
+      - { name: permission, type: _types.basics.string, required: false, pattern: '^platform\.security\.permissions\.permissions\.[a-z][a-z0-9_]*$', description: "权限 ID" }
       - name: available_when
         type: _types.structures.object
         required: false
@@ -226,7 +226,7 @@ fields:
           - { name: transition, type: _types.basics.string, required: false, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)$', description: "单个 lifecycle 动作引用" }
           - { name: transitions, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)$', description: "多个 lifecycle 动作引用" }
           - { name: state_not, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "排除的状态" }
-          - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.rules\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "动作可用性依赖的流程规则；必须属于动作绑定的 kind" }
+          - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*$', description: "动作可用性依赖的流程规则；必须属于动作绑定的 kind" }
       - { name: label, type: _types.basics.string, required: false, description: "按钮文案" }
       - { name: confirm, type: _types.basics.boolean, required: false, description: "是否二次确认" }
       - { name: danger, type: _types.basics.boolean, required: false, description: "是否危险动作" }
@@ -237,7 +237,7 @@ fields:
         description: "动作成功后的页面效果；按顺序执行"
         item_fields:
           - { name: effect, type: _types.basics.string, required: true, enum: [ navigate, open_page, close_page, refresh, toast ], description: "页面效果类型" }
-          - { name: route, type: _types.basics.string, required: false, pattern: '^feature\.routes\.[a-z][a-z0-9_]*$', description: "navigate 的目标路由" }
+          - { name: route, type: _types.basics.string, required: false, pattern: '^feature\.routes\.routes\.[a-z][a-z0-9_]*$', description: "navigate 的目标路由" }
           - { name: page, type: _types.basics.string, required: false, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "open_page 的目标页面；必须是 presentation != route 的页面" }
           - { name: sources, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "refresh 要刷新的本页 source key" }
           - { name: refresh_on_close, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "open_page 关闭后要刷新的宿主 source key" }
@@ -247,7 +247,7 @@ fields:
         unique_key: error
         description: "错误码到 UI 呈现的映射；错误码必须属于某次 call 的 operation"
         item_fields:
-          - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "错误码" }
+          - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "错误码" }
           - { name: ui, type: _types.basics.string, required: true, enum: [ inline, toast, field, panel ], description: "错误呈现方式" }
       - { name: pending, type: _types.basics.string, required: false, enum: [ none, disable, spinner, both ], description: "提交中的按钮状态" }
 
@@ -269,7 +269,7 @@ fields:
 
 rules:
   - { id: page-structure, text: "id 必须由 targets 派生；page 必须等于文件 stem；presentation 与 layout 必填；ui.view_states 必须包含 loading、error、forbidden，以及 empty 或 idle 之一；ui.widgets 非空且 id 唯一", implemented_by: [ page-structure ] }
-  - { id: page-presentation, text: "_pages.presentations 必须声明容器与 route 策略；page.presentation 必须已注册；route=required 时 page.route 必填且路由回指本页（feature.routes.not_found.page 例外）；route=forbidden 时 page.route 必须为空；每个非 route 页面必须被至少一个 open_page 打开", implemented_by: [ page-presentation ] }
+  - { id: page-presentation, text: "_pages.presentations 必须声明容器与 route 策略；page.presentation 必须已注册；route=required 时 page.route 必填且路由回指本页（feature.routes.routes.<route>.page 例外）；route=forbidden 时 page.route 必须为空；每个非 route 页面必须被至少一个 open_page 打开", implemented_by: [ page-presentation ] }
   - { id: page-layout, text: "_pages.layouts 必须声明槽位、槽位级 widget 白名单、必填/禁用/数量上限；page.layout 必须已注册；regions 的 key 必须是该版式的槽位；每个区域的 widget 必须在白名单内且不超过上限；每个顶层 widget 必须恰好放置一次；必填槽位、必填 widget 与总数上限必须满足；禁用 widget 不得出现", implemented_by: [ page-layout ] }
   - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定一级分组中恰好注册一次，且 placements 含 page；条目字段必须被对应 placements 的生成器分节支持；widget/variant/part 的 key 顺序固定；focus/disabled/loading 共享块必须至少有一个 variant；variants 的 key 是页面可选名，value 必须有 $description；非 page widget 的 variants 必须含 default；effect 只能是 style 或 behavior；axis 省略按 style，default 所在轴是主轴；behavior 变体只能用于已登记组件行为（chart/empty_state）；页面实例引用的 widget 必须已注册，未注册直接报错", implemented_by: [ page-widget-registry ] }
   - { id: page-renderer, text: "页面实例只能使用 gen_pages 可渲染的 widget；presentation 容器（page/dialog/drawer）不得作为页面实例；每个页面 widget 必须有 render function", implemented_by: [ page-renderer ] }

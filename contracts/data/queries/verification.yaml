@@ -6,248 +6,248 @@ owner_module: account
 schema_version: 1
 stability: draft
 do_not:
-  - "verification 查询不要向非认证调用方返回 code_hash / content / input_hash"
-  - "verification_action 只追加；不要提供更新或软删动作的查询"
+  - "get_latest_verification 等查询不要向非认证调用方返回 code_hash / content / input_hash"
+  - "create_verification_action 只追加；不要提供更新或软删动作的查询"
 
 queries:
-  - id: CreateVerification
+  - id: create_verification
     description: "创建验证体"
     tables:
       - { table: data.tables.verification_body, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.verification_body.col.id }
-      - { name: account_id, type: _types.basics.id, column: data.tables.verification_body.col.account_id }
-      - { name: auth_type, type: data.enums.auth_type, column: data.tables.verification_body.col.auth_type }
-      - { name: purpose, type: data.enums.verification_purpose, column: data.tables.verification_body.col.purpose }
-      - { name: auth_id, type: _types.basics.id, column: data.tables.verification_body.col.auth_id }
-      - { name: code_hash, type: _types.basics.string, column: data.tables.verification_body.col.code_hash }
-      - { name: content, type: _types.basics.string, column: data.tables.verification_body.col.content, nullable: true }
-      - { name: expire_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.col.expire_at }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.verification_body.columns.id }
+      - { id: account_id, type: _types.basics.id, column: data.tables.verification_body.columns.account_id }
+      - { id: auth_type, type: data.enums.account.enums.auth_type, column: data.tables.verification_body.columns.auth_type }
+      - { id: purpose, type: data.enums.account.enums.verification_purpose, column: data.tables.verification_body.columns.purpose }
+      - { id: auth_id, type: _types.basics.id, column: data.tables.verification_body.columns.auth_id }
+      - { id: code_hash, type: _types.basics.string, column: data.tables.verification_body.columns.code_hash }
+      - { id: content, type: _types.basics.string, column: data.tables.verification_body.columns.content, nullable: true }
+      - { id: expire_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.expire_at }
     returns:
-      - { name: row, kind: entity, type: data.entities.verification_body }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.verification_body }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+      - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
     constraints:
-      - data.tables.verification_body.ck_verification_auth_type
-      - data.tables.verification_body.ck_verification_expire_order
-      - data.tables.verification_body.ck_verification_purpose_auth_type
-      - data.tables.verification_body.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_auth_type
+      - data.tables.verification_body.constraints.ck_verification_expire_order
+      - data.tables.verification_body.constraints.ck_verification_purpose_auth_type
+      - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
-      - { index: data.tables.verification_body.pk, columns: [ id ] }
+      - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.send
+      - cap.services.verification.services.send
 
-  - id: MarkVerificationSent
+  - id: mark_verification_sent
     description: "标记验证体已发送"
     tables:
       - { table: data.tables.verification_body, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.verification_body.col.id }
-      - { name: sent_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.col.sent_at }
-      - { name: status, type: data.enums.verification_status, column: data.tables.verification_body.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.verification_body.columns.id }
+      - { id: sent_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.sent_at }
+      - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.verification_body.ck_verification_sent_order
-      - data.tables.verification_body.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_sent_order
+      - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
-      - { index: data.tables.verification_body.pk, columns: [ id ] }
+      - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.send
+      - cap.services.verification.services.send
 
-  - id: GetLatestVerification
+  - id: get_latest_verification
     description: "读取指定认证目标的最新验证体"
     tables:
       - { table: data.tables.verification_body }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: account_id, type: _types.basics.id, column: data.tables.verification_body.col.account_id }
-      - { name: auth_type, type: data.enums.auth_type, column: data.tables.verification_body.col.auth_type }
-      - { name: auth_id, type: _types.basics.id, column: data.tables.verification_body.col.auth_id }
-      - { name: purpose, type: data.enums.verification_purpose, column: data.tables.verification_body.col.purpose }
+      - { id: ctx, type: context.Context }
+      - { id: account_id, type: _types.basics.id, column: data.tables.verification_body.columns.account_id }
+      - { id: auth_type, type: data.enums.account.enums.auth_type, column: data.tables.verification_body.columns.auth_type }
+      - { id: auth_id, type: _types.basics.id, column: data.tables.verification_body.columns.auth_id }
+      - { id: purpose, type: data.enums.account.enums.verification_purpose, column: data.tables.verification_body.columns.purpose }
     returns:
-      - { name: row, kind: entity, type: data.entities.verification_body }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.verification_body }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.verification_body.idx_verification_auth_purpose, columns: [ deleted_at, auth_type, auth_id, purpose, created_at ] }
+      - { index: data.tables.verification_body.indexes.idx_verification_auth_purpose, columns: [ deleted_at, auth_type, auth_id, purpose, created_at ] }
     used_by:
-      - cap.services.verification.verify
+      - cap.services.verification.services.verify
 
-  - id: ConsumeVerification
+  - id: consume_verification
     description: "消费验证体"
     tables:
       - { table: data.tables.verification_body, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.verification_body.col.id }
-      - { name: consumed_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.col.consumed_at }
-      - { name: updated_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.col.updated_at }
-      - { name: status, type: data.enums.verification_status, column: data.tables.verification_body.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.verification_body.columns.id }
+      - { id: consumed_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.consumed_at }
+      - { id: updated_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.updated_at }
+      - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.AUTH_VERIFICATION_INVALID
+      - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
     constraints:
-      - data.tables.verification_body.ck_verification_consumed_order
-      - data.tables.verification_body.ck_verification_consumed_status
-      - data.tables.verification_body.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_consumed_order
+      - data.tables.verification_body.constraints.ck_verification_consumed_status
+      - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
-      - { index: data.tables.verification_body.pk, columns: [ id ] }
+      - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.verify
+      - cap.services.verification.services.verify
 
-  - id: IncrementVerificationAttempt
+  - id: increment_verification_attempt
     description: "递增验证失败次数并更新状态"
     tables:
       - { table: data.tables.verification_body, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.verification_body.col.id }
-      - { name: attempt_count, type: _types.basics.integer.32, column: data.tables.verification_body.col.attempt_count }
-      - { name: status, type: data.enums.verification_status, column: data.tables.verification_body.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.verification_body.columns.id }
+      - { id: attempt_count, type: _types.basics.integer.32, column: data.tables.verification_body.columns.attempt_count }
+      - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.verification_body.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
-      - { index: data.tables.verification_body.pk, columns: [ id ] }
+      - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.verify
+      - cap.services.verification.services.verify
 
-  - id: SetVerificationStatus
+  - id: set_verification_status
     description: "按 ID 设置验证体终态（如 failed）"
     tables:
       - { table: data.tables.verification_body, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.verification_body.col.id }
-      - { name: status, type: data.enums.verification_status, column: data.tables.verification_body.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.verification_body.columns.id }
+      - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.verification_body.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
-      - { index: data.tables.verification_body.pk, columns: [ id ] }
+      - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.send
+      - cap.services.verification.services.send
 
-  - id: ExpireStaleVerifications
+  - id: expire_stale_verifications
     description: "把超过 expire_at 的 pending/sent 验证体置为 expired"
     tables:
       - { table: data.tables.verification_body, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: now, type: _types.basics.timestamp.long }
-      - { name: status, type: data.enums.verification_status }
-      - { name: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
+      - { id: ctx, type: context.Context }
+      - { id: now, type: _types.basics.timestamp.long }
+      - { id: status, type: data.enums.account.enums.verification_status }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.verification_body.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
-      - { index: data.tables.verification_body.idx_verification_expire_at, columns: [ deleted_at, expire_at ] }
+      - { index: data.tables.verification_body.indexes.idx_verification_expire_at, columns: [ deleted_at, expire_at ] }
     used_by:
-      - cap.services.verification.cleanup
+      - cap.services.verification.services.cleanup
 
-  - id: RevokeExhaustedVerifications
+  - id: revoke_exhausted_verifications
     description: "把尝试次数达到上限的 sent 验证体置为 revoked"
     tables:
       - { table: data.tables.verification_body, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: max_attempts, type: _types.basics.integer.32 }
-      - { name: status, type: data.enums.verification_status }
-      - { name: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
+      - { id: ctx, type: context.Context }
+      - { id: max_attempts, type: _types.basics.integer.32 }
+      - { id: status, type: data.enums.account.enums.verification_status }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.verification_body.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
-      - { index: data.tables.verification_body.idx_verification_status_attempt, columns: [ deleted_at, status, attempt_count ] }
+      - { index: data.tables.verification_body.indexes.idx_verification_status_attempt, columns: [ deleted_at, status, attempt_count ] }
     used_by:
-      - cap.services.verification.cleanup
+      - cap.services.verification.services.cleanup
 
-  - id: RevokeActiveVerificationsByAuth
+  - id: revoke_active_verifications_by_auth
     description: "按认证目标作废活跃验证体"
     tables:
       - { table: data.tables.verification_body, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: auth_type, type: data.enums.auth_type, column: data.tables.verification_body.col.auth_type }
-      - { name: auth_id, type: _types.basics.id, column: data.tables.verification_body.col.auth_id }
-      - { name: purpose, type: data.enums.verification_purpose, column: data.tables.verification_body.col.purpose, nullable: true }
-      - { name: status, type: data.enums.verification_status, column: data.tables.verification_body.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: auth_type, type: data.enums.account.enums.auth_type, column: data.tables.verification_body.columns.auth_type }
+      - { id: auth_id, type: _types.basics.id, column: data.tables.verification_body.columns.auth_id }
+      - { id: purpose, type: data.enums.account.enums.verification_purpose, column: data.tables.verification_body.columns.purpose, nullable: true }
+      - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.verification_body.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
-      - { index: data.tables.verification_body.idx_verification_auth_purpose, columns: [ deleted_at, auth_type, auth_id, purpose ] }
+      - { index: data.tables.verification_body.indexes.idx_verification_auth_purpose, columns: [ deleted_at, auth_type, auth_id, purpose ] }
     used_by:
-      - cap.services.verification.revoke_by_auth
-      - cap.services.verification.send
+      - cap.services.verification.services.revoke_by_auth
+      - cap.services.verification.services.send
 
-  - id: RevokeActiveVerificationsByAccount
+  - id: revoke_active_verifications_by_account
     description: "按账号作废活跃验证体"
     tables:
       - { table: data.tables.verification_body, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: account_id, type: _types.basics.id, column: data.tables.verification_body.col.account_id }
-      - { name: status, type: data.enums.verification_status, column: data.tables.verification_body.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: account_id, type: _types.basics.id, column: data.tables.verification_body.columns.account_id }
+      - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.verification_body.ck_verification_status
+      - data.tables.verification_body.constraints.ck_verification_status
     index_ref:
-      - { index: data.tables.verification_body.idx_verification_account_id, columns: [ account_id ] }
+      - { index: data.tables.verification_body.indexes.idx_verification_account_id, columns: [ account_id ] }
     used_by:
-      - cap.services.verification.revoke_by_account
+      - cap.services.verification.services.revoke_by_account
 
-  - id: CreateVerificationAction
+  - id: create_verification_action
     description: "追加验证动作记录"
     tables:
       - { table: data.tables.verification_action, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.verification_action.col.id }
-      - { name: verification_id, type: _types.basics.id, column: data.tables.verification_action.col.verification_id }
-      - { name: account_id, type: _types.basics.id, column: data.tables.verification_action.col.account_id }
-      - { name: result, type: data.enums.verification_result, column: data.tables.verification_action.col.result }
-      - { name: request_ip, type: _types.basics.string, column: data.tables.verification_action.col.request_ip, nullable: true }
-      - { name: device_id, type: _types.basics.string, column: data.tables.verification_action.col.device_id, nullable: true }
-      - { name: location, type: _types.basics.string, column: data.tables.verification_action.col.location, nullable: true }
-      - { name: input_hash, type: _types.basics.string, column: data.tables.verification_action.col.input_hash }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.verification_action.columns.id }
+      - { id: verification_id, type: _types.basics.id, column: data.tables.verification_action.columns.verification_id }
+      - { id: account_id, type: _types.basics.id, column: data.tables.verification_action.columns.account_id }
+      - { id: result, type: data.enums.account.enums.verification_result, column: data.tables.verification_action.columns.result }
+      - { id: request_ip, type: _types.basics.string, column: data.tables.verification_action.columns.request_ip, nullable: true }
+      - { id: device_id, type: _types.basics.string, column: data.tables.verification_action.columns.device_id, nullable: true }
+      - { id: location, type: _types.basics.string, column: data.tables.verification_action.columns.location, nullable: true }
+      - { id: input_hash, type: _types.basics.string, column: data.tables.verification_action.columns.input_hash }
     returns:
-      - { name: row, kind: entity, type: data.entities.verification_action }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.verification_action }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.verification_action.ck_verification_action_input
-      - data.tables.verification_action.ck_verification_action_no_soft_delete
-      - data.tables.verification_action.ck_verification_action_result
-      - data.tables.verification_action.ck_verification_action_status
+      - data.tables.verification_action.constraints.ck_verification_action_input
+      - data.tables.verification_action.constraints.ck_verification_action_no_soft_delete
+      - data.tables.verification_action.constraints.ck_verification_action_result
+      - data.tables.verification_action.constraints.ck_verification_action_status
     index_ref:
-      - { index: data.tables.verification_action.pk, columns: [ id ] }
+      - { index: data.tables.verification_action.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.record_failure
-      - cap.services.verification.verify
+      - cap.services.verification.services.record_failure
+      - cap.services.verification.services.verify

@@ -6,167 +6,167 @@ owner_module: account
 schema_version: 1
 stability: draft
 do_not:
-  - "token 查询不要向非认证调用方返回 access_token_hash / refresh_token_hash"
+  - "get_token_by_access 等查询不要向非认证调用方返回 access_token_hash / refresh_token_hash"
 
 queries:
-  - id: CreateToken
+  - id: create_token
     description: "创建访问与刷新令牌记录"
     tables:
       - { table: data.tables.token, write: true }
     caches:
-      - data.tables.token.cache.access_token_hash
+      - data.storage.caches.redis.token
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.token.col.id }
-      - { name: account_id, type: _types.basics.id, column: data.tables.token.col.account_id }
-      - { name: user_id, type: _types.basics.id, column: data.tables.token.col.user_id, nullable: true }
-      - { name: device_id, type: _types.basics.string, column: data.tables.token.col.device_id, nullable: true }
-      - { name: access_token_hash, type: _types.basics.string, column: data.tables.token.col.access_token_hash }
-      - { name: refresh_token_hash, type: _types.basics.string, column: data.tables.token.col.refresh_token_hash }
-      - { name: access_expire_at, type: _types.basics.timestamp.long, column: data.tables.token.col.access_expire_at }
-      - { name: refresh_expire_at, type: _types.basics.timestamp.long, column: data.tables.token.col.refresh_expire_at }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.token.columns.id }
+      - { id: account_id, type: _types.basics.id, column: data.tables.token.columns.account_id }
+      - { id: user_id, type: _types.basics.id, column: data.tables.token.columns.user_id, nullable: true }
+      - { id: device_id, type: _types.basics.string, column: data.tables.token.columns.device_id, nullable: true }
+      - { id: access_token_hash, type: _types.basics.string, column: data.tables.token.columns.access_token_hash }
+      - { id: refresh_token_hash, type: _types.basics.string, column: data.tables.token.columns.refresh_token_hash }
+      - { id: access_expire_at, type: _types.basics.timestamp.long, column: data.tables.token.columns.access_expire_at }
+      - { id: refresh_expire_at, type: _types.basics.timestamp.long, column: data.tables.token.columns.refresh_expire_at }
     returns:
-      - { name: row, kind: entity, type: data.entities.token }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.token }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.token.ck_token_expire_order
-      - data.tables.token.ck_token_status
+      - data.tables.token.constraints.ck_token_expire_order
+      - data.tables.token.constraints.ck_token_status
     index_ref:
-      - { index: data.tables.token.uq_token_access_hash, columns: [ access_token_hash ] }
-      - { index: data.tables.token.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
+      - { index: data.tables.token.indexes.uq_token_access_hash, columns: [ access_token_hash ] }
+      - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
-      - cap.services.token.issue
-      - cap.services.token.refresh
+      - cap.services.token.services.issue
+      - cap.services.token.services.refresh
 
-  - id: GetTokenByRefresh
+  - id: get_token_by_refresh
     description: "按刷新令牌哈希读取令牌"
     tables:
       - { table: data.tables.token }
     archive:
-      - { archive: data.tables.token.archive, promotable: true, age_by: updated_at }
+      - { archive: data.storage.tables.postgres.token_archive, promotable: true, age_by: updated_at }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: refresh_token_hash, type: _types.basics.string, column: data.tables.token.col.refresh_token_hash }
+      - { id: ctx, type: context.Context }
+      - { id: refresh_token_hash, type: _types.basics.string, column: data.tables.token.columns.refresh_token_hash }
     returns:
-      - { name: row, kind: entity, type: data.entities.token }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.token }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.token.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
+      - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
-      - cap.services.token.logout
-      - cap.services.token.refresh
+      - cap.services.token.services.logout
+      - cap.services.token.services.refresh
 
-  - id: GetTokenByAccess
+  - id: get_token_by_access
     description: "按访问 JWT 哈希读取令牌记录"
     tables:
       - { table: data.tables.token }
     archive:
-      - { archive: data.tables.token.archive, promotable: true, age_by: updated_at }
+      - { archive: data.storage.tables.postgres.token_archive, promotable: true, age_by: updated_at }
     caches:
-      - data.tables.token.cache.access_token_hash
+      - data.storage.caches.redis.token
     params:
-      - { name: ctx, type: context.Context }
-      - { name: access_token_hash, type: _types.basics.string, column: data.tables.token.col.access_token_hash }
+      - { id: ctx, type: context.Context }
+      - { id: access_token_hash, type: _types.basics.string, column: data.tables.token.columns.access_token_hash }
     returns:
-      - { name: row, kind: entity, type: data.entities.token }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.token }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.token.uq_token_access_hash, columns: [ access_token_hash ] }
+      - { index: data.tables.token.indexes.uq_token_access_hash, columns: [ access_token_hash ] }
     used_by:
-      - cap.services.token.verify
+      - cap.services.token.services.verify
 
-  - id: RevokeToken
+  - id: revoke_token
     description: "吊销单个令牌并记录原因"
     tables:
       - { table: data.tables.token, write: true }
     caches:
-      - data.tables.token.cache.access_token_hash
+      - data.storage.caches.redis.token
     params:
-      - { name: ctx, type: context.Context }
-      - { name: refresh_token_hash, type: _types.basics.string, column: data.tables.token.col.refresh_token_hash }
-      - { name: revoked_at, type: _types.basics.timestamp.long, column: data.tables.token.col.revoked_at }
-      - { name: revoke_reason, type: data.enums.token_revoke_reason, column: data.tables.token.col.revoke_reason }
-      - { name: replaced_by_id, type: _types.basics.id, column: data.tables.token.col.replaced_by_id, nullable: true }
+      - { id: ctx, type: context.Context }
+      - { id: refresh_token_hash, type: _types.basics.string, column: data.tables.token.columns.refresh_token_hash }
+      - { id: revoked_at, type: _types.basics.timestamp.long, column: data.tables.token.columns.revoked_at }
+      - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, column: data.tables.token.columns.revoke_reason }
+      - { id: replaced_by_id, type: _types.basics.id, column: data.tables.token.columns.replaced_by_id, nullable: true }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.AUTH_TOKEN_INVALID
+      - platform.errors.token.errors.AUTH_TOKEN_INVALID
     constraints:
-      - data.tables.token.ck_token_replaced_by_self
-      - data.tables.token.ck_token_revoke_reason_consistent
-      - data.tables.token.ck_token_revoked_consistent
-      - data.tables.token.ck_token_status
+      - data.tables.token.constraints.ck_token_replaced_by_self
+      - data.tables.token.constraints.ck_token_revoke_reason_consistent
+      - data.tables.token.constraints.ck_token_revoked_consistent
+      - data.tables.token.constraints.ck_token_status
     index_ref:
-      - { index: data.tables.token.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
+      - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
-      - cap.services.token.logout
-      - cap.services.token.refresh
+      - cap.services.token.services.logout
+      - cap.services.token.services.refresh
 
-  - id: RevokeTokensByAccount
+  - id: revoke_tokens_by_account
     description: "按账号批量吊销令牌"
     tables:
       - { table: data.tables.token, write: true }
     caches:
-      - data.tables.token.cache.access_token_hash
+      - data.storage.caches.redis.token
     params:
-      - { name: ctx, type: context.Context }
-      - { name: account_id, type: _types.basics.id, column: data.tables.token.col.account_id }
-      - { name: revoked_at, type: _types.basics.timestamp.long, column: data.tables.token.col.revoked_at }
-      - { name: revoke_reason, type: data.enums.token_revoke_reason, column: data.tables.token.col.revoke_reason }
-      - { name: status, type: data.enums.token_status, column: data.tables.token.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: account_id, type: _types.basics.id, column: data.tables.token.columns.account_id }
+      - { id: revoked_at, type: _types.basics.timestamp.long, column: data.tables.token.columns.revoked_at }
+      - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, column: data.tables.token.columns.revoke_reason }
+      - { id: status, type: data.enums.account.enums.token_status, column: data.tables.token.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.token.ck_token_revoke_reason_consistent
-      - data.tables.token.ck_token_revoked_consistent
-      - data.tables.token.ck_token_status
+      - data.tables.token.constraints.ck_token_revoke_reason_consistent
+      - data.tables.token.constraints.ck_token_revoked_consistent
+      - data.tables.token.constraints.ck_token_status
     index_ref:
-      - { index: data.tables.token.idx_token_account_status, columns: [ deleted_at, account_id, status ] }
+      - { index: data.tables.token.indexes.idx_token_account_status, columns: [ deleted_at, account_id, status ] }
     used_by:
-      - cap.services.token.revoke_by_account
+      - cap.services.token.services.revoke_by_account
 
-  - id: ExpireTokens
+  - id: expire_tokens
     description: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     tables:
       - { table: data.tables.token, write: true }
     caches:
-      - data.tables.token.cache.access_token_hash
+      - data.storage.caches.redis.token
     params:
-      - { name: ctx, type: context.Context }
-      - { name: now, type: _types.basics.timestamp.long }
-      - { name: status, type: data.enums.token_status }
-      - { name: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
+      - { id: ctx, type: context.Context }
+      - { id: now, type: _types.basics.timestamp.long }
+      - { id: status, type: data.enums.account.enums.token_status }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.token.ck_token_status
+      - data.tables.token.constraints.ck_token_status
     index_ref:
-      - { index: data.tables.token.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
+      - { index: data.tables.token.indexes.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
     used_by:
-      - cap.services.token.expire
+      - cap.services.token.services.expire
 
-  - id: DeleteExpiredTokens
+  - id: delete_expired_tokens
     description: "物理清理已过期的令牌"
     tables:
       - { table: data.tables.token, write: true }
     caches:
-      - data.tables.token.cache.access_token_hash
+      - data.storage.caches.redis.token
     params:
-      - { name: ctx, type: context.Context }
-      - { name: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
+      - { id: ctx, type: context.Context }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.token.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
+      - { index: data.tables.token.indexes.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
     used_by:
-      - cap.services.token.purge_expired
+      - cap.services.token.services.purge_expired

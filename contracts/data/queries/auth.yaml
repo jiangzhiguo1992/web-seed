@@ -6,382 +6,382 @@ owner_module: account
 schema_version: 1
 stability: draft
 do_not:
-  - "auth 查询不要向非认证调用方或跨模块返回 password_hash"
-  - "auth_email/auth_phone/auth_pwd 的唯一键是全局唯一；软删不释放，创建前不要用过滤掉 deleted_at 的查询判重"
+  - "get_auth_pwd_by_username 等查询不要向非认证调用方或跨模块返回 password_hash"
+  - "get_auth_email_by_number 等查询的唯一键是全局唯一；软删不释放，创建前不要用过滤掉 deleted_at 的查询判重"
 
 queries:
-  - id: GetAuthPwdByUsername
+  - id: get_auth_pwd_by_username
     description: "按登录名读取密码认证记录"
     tables:
       - { table: data.tables.auth_pwd }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: username, type: _types.basics.string, column: data.tables.auth_pwd.col.username }
+      - { id: ctx, type: context.Context }
+      - { id: username, type: _types.basics.string, column: data.tables.auth_pwd.columns.username }
     returns:
-      - { name: row, kind: entity, type: data.entities.auth_pwd }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.auth_pwd }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.auth_pwd.uq_auth_pwd_username, columns: [ username ] }
+      - { index: data.tables.auth_pwd.indexes.uq_auth_pwd_username, columns: [ username ] }
     used_by:
-      - cap.services.auth.login
+      - cap.services.auth.services.login
 
-  - id: CreateAuthPwd
+  - id: create_auth_pwd
     description: "创建密码认证记录"
     tables:
       - { table: data.tables.auth_pwd, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.auth_pwd.col.id }
-      - { name: account_id, type: _types.basics.id, column: data.tables.auth_pwd.col.account_id }
-      - { name: status, type: data.enums.auth_status, column: data.tables.auth_pwd.col.status }
-      - { name: username, type: _types.basics.string, column: data.tables.auth_pwd.col.username }
-      - { name: password_hash, type: _types.basics.string, column: data.tables.auth_pwd.col.password_hash }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.auth_pwd.columns.id }
+      - { id: account_id, type: _types.basics.id, column: data.tables.auth_pwd.columns.account_id }
+      - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_pwd.columns.status }
+      - { id: username, type: _types.basics.string, column: data.tables.auth_pwd.columns.username }
+      - { id: password_hash, type: _types.basics.string, column: data.tables.auth_pwd.columns.password_hash }
     returns:
-      - { name: row, kind: entity, type: data.entities.auth_pwd }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.auth_pwd }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.AUTH_USERNAME_TAKEN
-      - platform.errors.AUTH_INVALID_CREDENTIALS
+      - platform.errors.auth.errors.AUTH_USERNAME_TAKEN
+      - platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
     constraints:
-      - data.tables.auth_pwd.ck_auth_pwd_account_live
-      - data.tables.auth_pwd.ck_auth_pwd_status
-      - data.tables.auth_pwd.ck_auth_pwd_username_lowercase
+      - data.tables.auth_pwd.constraints.ck_auth_pwd_account_live
+      - data.tables.auth_pwd.constraints.ck_auth_pwd_status
+      - data.tables.auth_pwd.constraints.ck_auth_pwd_username_lowercase
     index_ref:
-      - { index: data.tables.auth_pwd.uq_auth_pwd_username, columns: [ username ] }
-      - { index: data.tables.auth_pwd.uq_auth_pwd_account, columns: [ account_id ] }
+      - { index: data.tables.auth_pwd.indexes.uq_auth_pwd_username, columns: [ username ] }
+      - { index: data.tables.auth_pwd.indexes.uq_auth_pwd_account, columns: [ account_id ] }
     used_by:
-      - cap.services.auth.bind_password
+      - cap.services.auth.services.bind_password
 
-  - id: UpdateAuthPwdHash
+  - id: update_auth_pwd_hash
     description: "更新密码哈希"
     tables:
       - { table: data.tables.auth_pwd, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.auth_pwd.col.id }
-      - { name: password_hash, type: _types.basics.string, column: data.tables.auth_pwd.col.password_hash }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.auth_pwd.columns.id }
+      - { id: password_hash, type: _types.basics.string, column: data.tables.auth_pwd.columns.password_hash }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.auth_pwd.pk, columns: [ id ] }
+      - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.bind_password
+      - cap.services.auth.services.bind_password
 
-  - id: RecordAuthPwdLoginSuccess
+  - id: record_auth_pwd_login_success
     description: "记录登录成功并清零失败计数"
     tables:
       - { table: data.tables.auth_pwd, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.auth_pwd.col.id }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.auth_pwd.columns.id }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.auth_pwd.pk, columns: [ id ] }
+      - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.record_login_success
+      - cap.services.auth.services.record_login_success
 
-  - id: RecordAuthPwdLoginFailure
+  - id: record_auth_pwd_login_failure
     description: "记录登录失败并写入锁定时间"
     tables:
       - { table: data.tables.auth_pwd, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.auth_pwd.col.id }
-      - { name: lock_until, type: _types.basics.timestamp.long, column: data.tables.auth_pwd.col.locked_until, nullable: true }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.auth_pwd.columns.id }
+      - { id: lock_until, type: _types.basics.timestamp.long, column: data.tables.auth_pwd.columns.locked_until, nullable: true }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.auth_pwd.pk, columns: [ id ] }
+      - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.record_login_failure
+      - cap.services.auth.services.record_login_failure
 
-  - id: GetAuthPhoneByNumber
+  - id: get_auth_phone_by_number
     description: "按区号与手机号读取认证记录"
     tables:
       - { table: data.tables.auth_phone }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: code, type: _types.basics.string, column: data.tables.auth_phone.col.code }
-      - { name: number, type: _types.basics.string, column: data.tables.auth_phone.col.number }
+      - { id: ctx, type: context.Context }
+      - { id: code, type: _types.basics.string, column: data.tables.auth_phone.columns.code }
+      - { id: number, type: _types.basics.string, column: data.tables.auth_phone.columns.number }
     returns:
-      - { name: row, kind: entity, type: data.entities.auth_phone }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.auth_phone }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.auth_phone.uq_auth_phone_number, columns: [ code, number ] }
+      - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
     used_by:
-      - cap.services.auth.login
+      - cap.services.auth.services.login
 
-  - id: CreateAuthPhone
+  - id: create_auth_phone
     description: "创建手机号认证记录"
     tables:
       - { table: data.tables.auth_phone, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.auth_phone.col.id }
-      - { name: account_id, type: _types.basics.id, column: data.tables.auth_phone.col.account_id }
-      - { name: status, type: data.enums.auth_status, column: data.tables.auth_phone.col.status }
-      - { name: code, type: _types.basics.string, column: data.tables.auth_phone.col.code }
-      - { name: number, type: _types.basics.string, column: data.tables.auth_phone.col.number }
-      - { name: operator, type: _types.basics.string, column: data.tables.auth_phone.col.operator, nullable: true }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.auth_phone.columns.id }
+      - { id: account_id, type: _types.basics.id, column: data.tables.auth_phone.columns.account_id }
+      - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_phone.columns.status }
+      - { id: code, type: _types.basics.string, column: data.tables.auth_phone.columns.code }
+      - { id: number, type: _types.basics.string, column: data.tables.auth_phone.columns.number }
+      - { id: operator, type: _types.basics.string, column: data.tables.auth_phone.columns.operator, nullable: true }
     returns:
-      - { name: row, kind: entity, type: data.entities.auth_phone }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.auth_phone }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.AUTH_PHONE_TAKEN
+      - platform.errors.auth.errors.AUTH_PHONE_TAKEN
     constraints:
-      - data.tables.auth_phone.ck_auth_phone_account_live
-      - data.tables.auth_phone.ck_auth_phone_status
+      - data.tables.auth_phone.constraints.ck_auth_phone_account_live
+      - data.tables.auth_phone.constraints.ck_auth_phone_status
     index_ref:
-      - { index: data.tables.auth_phone.uq_auth_phone_number, columns: [ code, number ] }
-      - { index: data.tables.auth_phone.uq_auth_phone_account, columns: [ account_id ] }
+      - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
+      - { index: data.tables.auth_phone.indexes.uq_auth_phone_account, columns: [ account_id ] }
     used_by:
-      - cap.services.auth.bind_phone
+      - cap.services.auth.services.bind_phone
 
-  - id: ResolveVerificationTarget
+  - id: resolve_verification_target
     description: "按认证类型与归一化接收目标解析验证账号与认证绑定"
     tables:
       - { table: data.tables.auth_phone }
       - { table: data.tables.auth_email }
       - { table: data.tables.account }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: auth_type, type: data.enums.auth_type }
-      - { name: account_id, type: _types.basics.id, nullable: true }
-      - { name: code, type: _types.basics.string, nullable: true }
-      - { name: number, type: _types.basics.string, nullable: true }
-      - { name: username, type: _types.basics.string, nullable: true }
-      - { name: domain, type: _types.basics.string, nullable: true }
+      - { id: ctx, type: context.Context }
+      - { id: auth_type, type: data.enums.account.enums.auth_type }
+      - { id: account_id, type: _types.basics.id, nullable: true }
+      - { id: code, type: _types.basics.string, nullable: true }
+      - { id: number, type: _types.basics.string, nullable: true }
+      - { id: username, type: _types.basics.string, nullable: true }
+      - { id: domain, type: _types.basics.string, nullable: true }
     returns:
-      - { name: auth_id, kind: scalar, type: _types.basics.id }
-      - { name: account_id, kind: scalar, type: _types.basics.id }
-      - { name: err, kind: error }
+      - { id: auth_id, kind: scalar, type: _types.basics.id }
+      - { id: account_id, kind: scalar, type: _types.basics.id }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-      - platform.errors.AUTH_PHONE_INVALID
-      - platform.errors.AUTH_EMAIL_INVALID
+      - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+      - platform.errors.auth.errors.AUTH_PHONE_INVALID
+      - platform.errors.auth.errors.AUTH_EMAIL_INVALID
     index_ref:
-      - { index: data.tables.auth_phone.uq_auth_phone_number, columns: [ code, number ] }
-      - { index: data.tables.auth_email.uq_auth_email_username_domain, columns: [ username, domain ] }
-      - { index: data.tables.account.pk, columns: [ id ] }
+      - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
+      - { index: data.tables.auth_email.indexes.uq_auth_email_username_domain, columns: [ username, domain ] }
+      - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.send
-      - cap.services.verification.verify
+      - cap.services.verification.services.send
+      - cap.services.verification.services.verify
 
-  - id: GetAuthEmailByUsernameDomain
+  - id: get_auth_email_by_username_domain
     description: "按本地部分与域名读取邮箱认证记录"
     tables:
       - { table: data.tables.auth_email }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: username, type: _types.basics.string, column: data.tables.auth_email.col.username }
-      - { name: domain, type: _types.basics.string, column: data.tables.auth_email.col.domain }
+      - { id: ctx, type: context.Context }
+      - { id: username, type: _types.basics.string, column: data.tables.auth_email.columns.username }
+      - { id: domain, type: _types.basics.string, column: data.tables.auth_email.columns.domain }
     returns:
-      - { name: row, kind: entity, type: data.entities.auth_email }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.auth_email }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.auth_email.uq_auth_email_username_domain, columns: [ username, domain ] }
+      - { index: data.tables.auth_email.indexes.uq_auth_email_username_domain, columns: [ username, domain ] }
     used_by:
-      - cap.services.auth.login
+      - cap.services.auth.services.login
 
-  - id: CreateAuthEmail
+  - id: create_auth_email
     description: "创建邮箱认证记录"
     tables:
       - { table: data.tables.auth_email, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.auth_email.col.id }
-      - { name: account_id, type: _types.basics.id, column: data.tables.auth_email.col.account_id }
-      - { name: status, type: data.enums.auth_status, column: data.tables.auth_email.col.status }
-      - { name: username, type: _types.basics.string, column: data.tables.auth_email.col.username }
-      - { name: domain, type: _types.basics.string, column: data.tables.auth_email.col.domain }
-      - { name: entity, type: _types.basics.string, column: data.tables.auth_email.col.entity, nullable: true }
-      - { name: tld, type: _types.basics.string, column: data.tables.auth_email.col.tld, nullable: true }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.auth_email.columns.id }
+      - { id: account_id, type: _types.basics.id, column: data.tables.auth_email.columns.account_id }
+      - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_email.columns.status }
+      - { id: username, type: _types.basics.string, column: data.tables.auth_email.columns.username }
+      - { id: domain, type: _types.basics.string, column: data.tables.auth_email.columns.domain }
+      - { id: entity, type: _types.basics.string, column: data.tables.auth_email.columns.entity, nullable: true }
+      - { id: tld, type: _types.basics.string, column: data.tables.auth_email.columns.tld, nullable: true }
     returns:
-      - { name: row, kind: entity, type: data.entities.auth_email }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.auth_email }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.AUTH_EMAIL_TAKEN
-      - platform.errors.AUTH_EMAIL_INVALID
+      - platform.errors.auth.errors.AUTH_EMAIL_TAKEN
+      - platform.errors.auth.errors.AUTH_EMAIL_INVALID
     constraints:
-      - data.tables.auth_email.ck_auth_email_account_live
-      - data.tables.auth_email.ck_auth_email_domain_lowercase
-      - data.tables.auth_email.ck_auth_email_status
-      - data.tables.auth_email.ck_auth_email_username_lowercase
+      - data.tables.auth_email.constraints.ck_auth_email_account_live
+      - data.tables.auth_email.constraints.ck_auth_email_domain_lowercase
+      - data.tables.auth_email.constraints.ck_auth_email_status
+      - data.tables.auth_email.constraints.ck_auth_email_username_lowercase
     index_ref:
-      - { index: data.tables.auth_email.uq_auth_email_username_domain, columns: [ username, domain ] }
-      - { index: data.tables.auth_email.uq_auth_email_account, columns: [ account_id ] }
+      - { index: data.tables.auth_email.indexes.uq_auth_email_username_domain, columns: [ username, domain ] }
+      - { index: data.tables.auth_email.indexes.uq_auth_email_account, columns: [ account_id ] }
     used_by:
-      - cap.services.auth.bind_email
+      - cap.services.auth.services.bind_email
 
-  - id: GetAuthPwdById
+  - id: get_auth_pwd_by_id
     description: "按 ID 读取密码认证记录"
     tables:
       - { table: data.tables.auth_pwd }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.auth_pwd.col.id }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.auth_pwd.columns.id }
     returns:
-      - { name: row, kind: entity, type: data.entities.auth_pwd }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.auth_pwd }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.auth_pwd.pk, columns: [ id ] }
+      - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.bind_password
+      - cap.services.auth.services.bind_password
 
-  - id: GetAuthPhoneById
+  - id: get_auth_phone_by_id
     description: "按 ID 读取手机号认证记录"
     tables:
       - { table: data.tables.auth_phone }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.auth_phone.col.id }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.auth_phone.columns.id }
     returns:
-      - { name: row, kind: entity, type: data.entities.auth_phone }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.auth_phone }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.auth_phone.pk, columns: [ id ] }
+      - { index: data.tables.auth_phone.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.bind_phone
+      - cap.services.auth.services.bind_phone
 
-  - id: GetAuthEmailById
+  - id: get_auth_email_by_id
     description: "按 ID 读取邮箱认证记录"
     tables:
       - { table: data.tables.auth_email }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.auth_email.col.id }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.auth_email.columns.id }
     returns:
-      - { name: row, kind: entity, type: data.entities.auth_email }
-      - { name: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.auth_email }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.auth_email.pk, columns: [ id ] }
+      - { index: data.tables.auth_email.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.bind_email
+      - cap.services.auth.services.bind_email
 
-  - id: SoftDeleteAuthPwdByAccount
+  - id: soft_delete_auth_pwd_by_account
     description: "按账号软删全部密码认证记录"
     tables:
       - { table: data.tables.auth_pwd, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: account_id, type: _types.basics.id, column: data.tables.auth_pwd.col.account_id }
+      - { id: ctx, type: context.Context }
+      - { id: account_id, type: _types.basics.id, column: data.tables.auth_pwd.columns.account_id }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.auth_pwd.ck_auth_pwd_account_live
+      - data.tables.auth_pwd.constraints.ck_auth_pwd_account_live
     index_ref:
-      - { index: data.tables.auth_pwd.uq_auth_pwd_account, columns: [ account_id ] }
+      - { index: data.tables.auth_pwd.indexes.uq_auth_pwd_account, columns: [ account_id ] }
     used_by:
-      - cap.services.auth.revoke_all_for_account
+      - cap.services.auth.services.revoke_all_for_account
 
-  - id: SoftDeleteAuthPhoneByAccount
+  - id: soft_delete_auth_phone_by_account
     description: "按账号软删全部手机号认证记录"
     tables:
       - { table: data.tables.auth_phone, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: account_id, type: _types.basics.id, column: data.tables.auth_phone.col.account_id }
+      - { id: ctx, type: context.Context }
+      - { id: account_id, type: _types.basics.id, column: data.tables.auth_phone.columns.account_id }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.auth_phone.ck_auth_phone_account_live
+      - data.tables.auth_phone.constraints.ck_auth_phone_account_live
     index_ref:
-      - { index: data.tables.auth_phone.uq_auth_phone_account, columns: [ account_id ] }
+      - { index: data.tables.auth_phone.indexes.uq_auth_phone_account, columns: [ account_id ] }
     used_by:
-      - cap.services.auth.bind_phone
-      - cap.services.auth.revoke_all_for_account
+      - cap.services.auth.services.bind_phone
+      - cap.services.auth.services.revoke_all_for_account
 
-  - id: SoftDeleteAuthEmailByAccount
+  - id: soft_delete_auth_email_by_account
     description: "按账号软删全部邮箱认证记录"
     tables:
       - { table: data.tables.auth_email, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: account_id, type: _types.basics.id, column: data.tables.auth_email.col.account_id }
+      - { id: ctx, type: context.Context }
+      - { id: account_id, type: _types.basics.id, column: data.tables.auth_email.columns.account_id }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.auth_email.ck_auth_email_account_live
+      - data.tables.auth_email.constraints.ck_auth_email_account_live
     index_ref:
-      - { index: data.tables.auth_email.uq_auth_email_account, columns: [ account_id ] }
+      - { index: data.tables.auth_email.indexes.uq_auth_email_account, columns: [ account_id ] }
     used_by:
-      - cap.services.auth.bind_email
-      - cap.services.auth.revoke_all_for_account
+      - cap.services.auth.services.bind_email
+      - cap.services.auth.services.revoke_all_for_account
 
-  - id: SetAuthPhoneStatus
+  - id: set_auth_phone_status
     description: "设置手机号认证状态"
     tables:
       - { table: data.tables.auth_phone, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.auth_phone.col.id }
-      - { name: status, type: data.enums.auth_status, column: data.tables.auth_phone.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.auth_phone.columns.id }
+      - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_phone.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.auth_phone.ck_auth_phone_status
+      - data.tables.auth_phone.constraints.ck_auth_phone_status
     index_ref:
-      - { index: data.tables.auth_phone.pk, columns: [ id ] }
+      - { index: data.tables.auth_phone.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.bind_phone
-      - cap.services.verification.verify
+      - cap.services.auth.services.bind_phone
+      - cap.services.verification.services.verify
 
-  - id: SetAuthEmailStatus
+  - id: set_auth_email_status
     description: "设置邮箱认证状态"
     tables:
       - { table: data.tables.auth_email, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.auth_email.col.id }
-      - { name: status, type: data.enums.auth_status, column: data.tables.auth_email.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.auth_email.columns.id }
+      - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_email.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.auth_email.ck_auth_email_status
+      - data.tables.auth_email.constraints.ck_auth_email_status
     index_ref:
-      - { index: data.tables.auth_email.pk, columns: [ id ] }
+      - { index: data.tables.auth_email.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.bind_email
-      - cap.services.verification.verify
+      - cap.services.auth.services.bind_email
+      - cap.services.verification.services.verify
 
-  - id: SetAuthPwdStatus
+  - id: set_auth_pwd_status
     description: "设置密码认证状态"
     tables:
       - { table: data.tables.auth_pwd, write: true }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.auth_pwd.col.id }
-      - { name: status, type: data.enums.auth_status, column: data.tables.auth_pwd.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.auth_pwd.columns.id }
+      - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_pwd.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors: [ ]
     constraints:
-      - data.tables.auth_pwd.ck_auth_pwd_status
+      - data.tables.auth_pwd.constraints.ck_auth_pwd_status
     index_ref:
-      - { index: data.tables.auth_pwd.pk, columns: [ id ] }
+      - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.bind_password
+      - cap.services.auth.services.bind_password

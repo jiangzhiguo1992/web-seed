@@ -6,160 +6,160 @@ owner_module: account
 schema_version: 1
 stability: draft
 do_not:
-  - "account 之外的邮箱/手机号/密码查询不要写在这里，去 data.queries.auth"
-  - "account.number 是全局唯一；唯一性查询不得过滤 deleted_at，否则软删账号仍占用编号导致插入失败"
+  - "get_account 之外的邮箱/手机号/密码查询不要写在这里，去 data.queries.auth"
+  - "exists_account_number 必须按 account.number 全局唯一；不得过滤 deleted_at，否则软删账号仍占用编号导致插入失败"
 
 queries:
-  - id: GetAccount
+  - id: get_account
     description: "按 ID 读取账号实体"
     tables:
       - { table: data.tables.account }
     caches:
-      - data.tables.account.cache.id
+      - data.storage.caches.redis.account
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.account.col.id }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.account.columns.id }
     returns:
-      - { name: account, kind: entity, type: data.entities.account }
-      - { name: err, kind: error }
+      - { id: account, kind: entity, type: data.entities.account }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.account.pk, columns: [ id ] }
+      - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.activate
-      - cap.services.account.delete
-      - cap.services.account.get
-      - cap.services.account.suspend
-      - cap.services.account.update
-      - cap.services.auth.bind_email
-      - cap.services.auth.bind_password
-      - cap.services.auth.bind_phone
-      - cap.services.auth.login
-      - cap.services.token.issue
-      - cap.services.token.refresh
-      - cap.services.token.verify
-      - cap.services.verification.send
-      - cap.services.verification.verify
+      - cap.services.account.services.activate
+      - cap.services.account.services.delete
+      - cap.services.account.services.get
+      - cap.services.account.services.suspend
+      - cap.services.account.services.update
+      - cap.services.auth.services.bind_email
+      - cap.services.auth.services.bind_password
+      - cap.services.auth.services.bind_phone
+      - cap.services.auth.services.login
+      - cap.services.token.services.issue
+      - cap.services.token.services.refresh
+      - cap.services.token.services.verify
+      - cap.services.verification.services.send
+      - cap.services.verification.services.verify
 
-  - id: ExistsAccountNumber
+  - id: exists_account_number
     description: "判断账号编号是否已被占用（含软删账号）"
     tables:
       - { table: data.tables.account }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: number, type: _types.basics.string, column: data.tables.account.col.number }
+      - { id: ctx, type: context.Context }
+      - { id: number, type: _types.basics.string, column: data.tables.account.columns.number }
     returns:
-      - { name: exists, kind: scalar, type: _types.basics.boolean }
-      - { name: err, kind: error }
+      - { id: exists, kind: scalar, type: _types.basics.boolean }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.account.uq_account_number, columns: [ number ] }
+      - { index: data.tables.account.indexes.uq_account_number, columns: [ number ] }
     used_by:
-      - cap.services.account.create
+      - cap.services.account.services.create
 
-  - id: ListAccounts
+  - id: list_accounts
     description: "按状态与归属筛选账号列表"
     tables:
       - { table: data.tables.account }
     params:
-      - { name: ctx, type: context.Context }
-      - { name: status, type: _types.basics.integer.32, column: data.tables.account.col.status, nullable: true }
-      - { name: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
-      - { name: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
+      - { id: ctx, type: context.Context }
+      - { id: status, type: _types.basics.integer.32, column: data.tables.account.columns.status, nullable: true }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:
-      - { name: accounts, list: true, kind: entity, type: data.entities.account }
-      - { name: err, kind: error }
+      - { id: accounts, list: true, kind: entity, type: data.entities.account }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.account.idx_account_created_at_id, columns: [ deleted_at, created_at, id ] }
+      - { index: data.tables.account.indexes.idx_account_created_at_id, columns: [ deleted_at, created_at, id ] }
     used_by:
-      - cap.services.account.list
+      - cap.services.account.services.list
 
-  - id: CreateAccount
+  - id: create_account
     description: "创建账号并返回实体"
     tables:
       - { table: data.tables.account, write: true }
     caches:
-      - data.tables.account.cache.id
+      - data.storage.caches.redis.account
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.account.col.id }
-      - { name: status, type: _types.basics.integer.32, column: data.tables.account.col.status }
-      - { name: number, type: _types.basics.string, column: data.tables.account.col.number }
-      - { name: nickname, type: _types.basics.string, column: data.tables.account.col.nickname }
-      - { name: user_id, type: _types.basics.id, column: data.tables.account.col.user_id, nullable: true }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.account.columns.id }
+      - { id: status, type: _types.basics.integer.32, column: data.tables.account.columns.status }
+      - { id: number, type: _types.basics.string, column: data.tables.account.columns.number }
+      - { id: nickname, type: _types.basics.string, column: data.tables.account.columns.nickname }
+      - { id: user_id, type: _types.basics.id, column: data.tables.account.columns.user_id, nullable: true }
     returns:
-      - { name: account, kind: entity, type: data.entities.account }
-      - { name: err, kind: error }
+      - { id: account, kind: entity, type: data.entities.account }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.ACCOUNT_NUMBER_TAKEN
+      - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
     constraints:
-      - data.tables.account.ck_account_deleted_consistent
+      - data.tables.account.constraints.ck_account_deleted_consistent
     index_ref:
-      - { index: data.tables.account.uq_account_number, columns: [ number ] }
+      - { index: data.tables.account.indexes.uq_account_number, columns: [ number ] }
     used_by:
-      - cap.services.account.create
+      - cap.services.account.services.create
 
-  - id: UpdateAccount
+  - id: update_account
     description: "更新账号昵称并返回更新后的实体"
     tables:
       - { table: data.tables.account, write: true }
     caches:
-      - data.tables.account.cache.id
+      - data.storage.caches.redis.account
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.account.col.id }
-      - { name: nickname, type: _types.basics.string, column: data.tables.account.col.nickname }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.account.columns.id }
+      - { id: nickname, type: _types.basics.string, column: data.tables.account.columns.nickname }
     returns:
-      - { name: account, kind: entity, type: data.entities.account }
-      - { name: err, kind: error }
+      - { id: account, kind: entity, type: data.entities.account }
+      - { id: err, kind: error }
     errors: [ ]
     index_ref:
-      - { index: data.tables.account.pk, columns: [ id ] }
+      - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.update
+      - cap.services.account.services.update
 
-  - id: SetAccountStatus
+  - id: set_account_status
     description: "设置账号状态并返回更新后的实体；用于激活与封禁"
     tables:
       - { table: data.tables.account, write: true }
     caches:
-      - data.tables.account.cache.id
+      - data.storage.caches.redis.account
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.account.col.id }
-      - { name: status, type: _types.basics.integer.32, column: data.tables.account.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.account.columns.id }
+      - { id: status, type: _types.basics.integer.32, column: data.tables.account.columns.status }
     returns:
-      - { name: account, kind: entity, type: data.entities.account }
-      - { name: err, kind: error }
+      - { id: account, kind: entity, type: data.entities.account }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+      - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     constraints:
-      - data.tables.account.ck_account_deleted_consistent
+      - data.tables.account.constraints.ck_account_deleted_consistent
     index_ref:
-      - { index: data.tables.account.pk, columns: [ id ] }
+      - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.activate
-      - cap.services.account.suspend
+      - cap.services.account.services.activate
+      - cap.services.account.services.suspend
 
-  - id: SoftDeleteAccount
+  - id: soft_delete_account
     description: "软删账号并同步 status 与 deleted_at"
     tables:
       - { table: data.tables.account, write: true }
     caches:
-      - data.tables.account.cache.id
+      - data.storage.caches.redis.account
     params:
-      - { name: ctx, type: context.Context }
-      - { name: id, type: _types.basics.id, column: data.tables.account.col.id }
-      - { name: status, type: _types.basics.integer.32, column: data.tables.account.col.status }
+      - { id: ctx, type: context.Context }
+      - { id: id, type: _types.basics.id, column: data.tables.account.columns.id }
+      - { id: status, type: _types.basics.integer.32, column: data.tables.account.columns.status }
     returns:
-      - { name: affected_rows, kind: affected_rows }
-      - { name: err, kind: error }
+      - { id: affected_rows, kind: affected_rows }
+      - { id: err, kind: error }
     errors:
-      - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+      - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     constraints:
-      - data.tables.account.ck_account_deleted_consistent
+      - data.tables.account.constraints.ck_account_deleted_consistent
     index_ref:
-      - { index: data.tables.account.pk, columns: [ id ] }
+      - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.delete
+      - cap.services.account.services.delete
