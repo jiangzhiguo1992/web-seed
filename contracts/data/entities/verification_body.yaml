@@ -20,63 +20,75 @@ model:
     - { field: Account, entity: data.entities.account, cardinality: many_to_one }
   included_by: [ ]
   queries:
-    - data.queries.verification.create_verification
-    - data.queries.verification.get_latest_verification
+    - data.queries.verification.queries.create_verification
+    - data.queries.verification.queries.get_latest_verification
 
 fields:
   - name: Status
-    type: data.enums.verification_status
+    type: data.enums.account.enums.verification_status
+    id: status
     description: "验证记录状态"
-    source: { column: data.tables.verification_body.col.status }
+    source: { column: data.tables.verification_body.columns.status }
 
   - name: AccountID
+    id: account_id
     description: "账号 ID；验证体不早于 account 存在"
-    source: { column: data.tables.verification_body.col.account_id }
+    source: { column: data.tables.verification_body.columns.account_id }
 
   - name: AuthType
-    type: data.enums.auth_type
+    type: data.enums.account.enums.auth_type
+    id: auth_type
     description: "认证方式；只允许 phone/email"
-    source: { column: data.tables.verification_body.col.auth_type }
+    source: { column: data.tables.verification_body.columns.auth_type }
 
   - name: AuthID
+    id: auth_id
     description: "认证绑定 ID：phone 指向 auth_phone，email 指向 auth_email"
-    source: { column: data.tables.verification_body.col.auth_id }
+    source: { column: data.tables.verification_body.columns.auth_id }
 
   - name: Purpose
-    type: data.enums.verification_purpose
+    type: data.enums.account.enums.verification_purpose
+    id: purpose
     description: "验证用途，例如注册、登录、重置密码"
-    source: { column: data.tables.verification_body.col.purpose }
+    source: { column: data.tables.verification_body.columns.purpose }
 
   - name: codeHash
+    id: code_hash
     description: "验证码/令牌哈希；不存原文"
-    source: { column: data.tables.verification_body.col.code_hash }
+    source: { column: data.tables.verification_body.columns.code_hash }
 
   - name: content
+    id: content
     description: "发送正文快照；可能含验证码原文"
-    source: { column: data.tables.verification_body.col.content }
+    source: { column: data.tables.verification_body.columns.content }
 
   - name: SentAt
+    id: sent_at
     description: "实际发送时间；发送失败为空"
-    source: { column: data.tables.verification_body.col.sent_at }
+    source: { column: data.tables.verification_body.columns.sent_at }
 
   - name: ExpireAt
+    id: expire_at
     description: "验证码过期时间"
-    source: { column: data.tables.verification_body.col.expire_at }
+    source: { column: data.tables.verification_body.columns.expire_at }
 
   - name: ConsumedAt
+    id: consumed_at
     description: "验证通过/消费时间；为空表示未使用"
-    source: { column: data.tables.verification_body.col.consumed_at }
+    source: { column: data.tables.verification_body.columns.consumed_at }
 
   - name: AttemptCount
+    id: attempt_count
     description: "校验失败次数；达到上限后作废"
-    source: { column: data.tables.verification_body.col.attempt_count }
+    source: { column: data.tables.verification_body.columns.attempt_count }
 
   - name: Account
     type: data.entities.account
+    id: account
     description: "所属账号；账号硬删时验证体级联删除"
     source:
       join:
-        from: data.tables.verification_body.col.account_id
-        to: data.tables.account.col.id
+        from: data.tables.verification_body.columns.account_id
+        to: data.tables.account.columns.id
 
 validation: [ ]

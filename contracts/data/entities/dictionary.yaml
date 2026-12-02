@@ -25,63 +25,73 @@ model:
     - { entity: data.entities.dictionary, field: Children, cardinality: many_to_one }
     - { entity: data.entities.dictionary, field: Parent, cardinality: one_to_many }
   queries:
-    - data.queries.dictionary.create_dictionary
-    - data.queries.dictionary.get_dictionary
-    - data.queries.dictionary.get_dictionary_by_id
-    - data.queries.dictionary.list_dictionary_children
-    - data.queries.dictionary.list_root_dictionaries
-    - data.queries.dictionary.move_dictionary
-    - data.queries.dictionary.set_dictionary_status
-    - data.queries.dictionary.update_dictionary
+    - data.queries.dictionary.queries.create_dictionary
+    - data.queries.dictionary.queries.get_dictionary
+    - data.queries.dictionary.queries.get_dictionary_by_id
+    - data.queries.dictionary.queries.list_dictionary_children
+    - data.queries.dictionary.queries.list_root_dictionaries
+    - data.queries.dictionary.queries.move_dictionary
+    - data.queries.dictionary.queries.set_dictionary_status
+    - data.queries.dictionary.queries.update_dictionary
 
 fields:
   - name: Status
-    type: data.enums.dictionary_status
+    type: data.enums.system.enums.dictionary_status
+    id: status
     description: "字典状态"
-    source: { column: data.tables.dictionary.col.status }
+    source: { column: data.tables.dictionary.columns.status }
 
   - name: ParentID
+    id: parent_id
     description: "父节点 ID；顶级为 null"
-    source: { column: data.tables.dictionary.col.parent_id }
+    source: { column: data.tables.dictionary.columns.parent_id }
 
   - name: Code
+    id: code
     description: "字典编码；全局唯一且创建后不可变"
-    source: { column: data.tables.dictionary.col.code }
+    source: { column: data.tables.dictionary.columns.code }
 
   - name: Name
+    id: name
     description: "展示名；允许重复"
-    source: { column: data.tables.dictionary.col.name }
+    source: { column: data.tables.dictionary.columns.name }
 
   - name: Color
+    id: color
     description: "展示颜色；#RRGGBB"
-    source: { column: data.tables.dictionary.col.color }
+    source: { column: data.tables.dictionary.columns.color }
 
   - name: Sort
+    id: sort
     description: "同一父节点下的展示顺序"
-    source: { column: data.tables.dictionary.col.sort }
+    source: { column: data.tables.dictionary.columns.sort }
 
   - name: Remark
+    id: remark
     description: "备注；仅用于说明"
-    source: { column: data.tables.dictionary.col.remark }
+    source: { column: data.tables.dictionary.columns.remark }
 
   - name: Extra
+    id: extra
     description: "扩展元数据；只放 UI/非关键信息"
-    source: { column: data.tables.dictionary.col.extra }
+    source: { column: data.tables.dictionary.columns.extra }
 
   - name: Parent
     type: data.entities.dictionary
+    id: parent
     description: "父节点；顶级为 null"
     source:
       join:
-        from: data.tables.dictionary.col.parent_id
-        to: data.tables.dictionary.col.id
+        from: data.tables.dictionary.columns.parent_id
+        to: data.tables.dictionary.columns.id
 
   - name: Children
     type: _types.structures.list<data.entities.dictionary>
+    id: children
     description: "直接子节点列表"
     source:
       join:
-        from: data.tables.dictionary.col.id
-        to: data.tables.dictionary.col.parent_id
+        from: data.tables.dictionary.columns.id
+        to: data.tables.dictionary.columns.parent_id
 
 validation: [ ]

@@ -18,44 +18,52 @@ model:
     - { field: Account, entity: data.entities.account, cardinality: many_to_one }
   included_by: [ ]
   queries:
-    - data.queries.verification.create_verification_action
+    - data.queries.verification.queries.create_verification_action
 
 fields:
   - name: VerificationID
+    id: verification_id
     description: "验证体 ID；验证体清理后允许悬空"
-    source: { column: data.tables.verification_action.col.verification_id }
+    source: { column: data.tables.verification_action.columns.verification_id }
 
   - name: AccountID
+    id: account_id
     description: "账号 ID 快照；验证体清理后仍可按账号追溯"
-    source: { column: data.tables.verification_action.col.account_id }
+    source: { column: data.tables.verification_action.columns.account_id }
 
   - name: Result
-    type: data.enums.verification_result
+    type: data.enums.account.enums.verification_result
+    id: result
     description: "动作结果"
-    source: { column: data.tables.verification_action.col.result }
+    source: { column: data.tables.verification_action.columns.result }
 
   - name: RequestIP
+    id: request_ip
     description: "本次请求 IP 快照"
-    source: { column: data.tables.verification_action.col.request_ip }
+    source: { column: data.tables.verification_action.columns.request_ip }
 
   - name: DeviceID
+    id: device_id
     description: "客户端设备标识"
-    source: { column: data.tables.verification_action.col.device_id }
+    source: { column: data.tables.verification_action.columns.device_id }
 
   - name: Location
+    id: location
     description: "IP 派生的粗粒度地点"
-    source: { column: data.tables.verification_action.col.location }
+    source: { column: data.tables.verification_action.columns.location }
 
   - name: inputHash
+    id: input_hash
     description: "提交内容的 HMAC-SHA256；不存原文"
-    source: { column: data.tables.verification_action.col.input_hash }
+    source: { column: data.tables.verification_action.columns.input_hash }
 
   - name: Account
     type: data.entities.account
+    id: account
     description: "所属账号快照；账号硬删后允许悬空"
     source:
       join:
-        from: data.tables.verification_action.col.account_id
-        to: data.tables.account.col.id
+        from: data.tables.verification_action.columns.account_id
+        to: data.tables.account.columns.id
 
 validation: [ ]

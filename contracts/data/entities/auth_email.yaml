@@ -19,49 +19,56 @@ model:
   included_by:
     - { entity: data.entities.account, field: AuthEmail, cardinality: one_to_one }
   queries:
-    - data.queries.auth.create_auth_email
-    - data.queries.auth.get_auth_email_by_id
-    - data.queries.auth.get_auth_email_by_username_domain
+    - data.queries.auth.queries.create_auth_email
+    - data.queries.auth.queries.get_auth_email_by_id
+    - data.queries.auth.queries.get_auth_email_by_username_domain
 
 fields:
   - name: Status
-    type: data.enums.auth_status
+    type: data.enums.account.enums.auth_status
+    id: status
     description: "认证记录状态"
-    source: { column: data.tables.auth_email.col.status }
+    source: { column: data.tables.auth_email.columns.status }
 
   - name: AccountID
+    id: account_id
     description: "关联账号"
-    source: { column: data.tables.auth_email.col.account_id }
+    source: { column: data.tables.auth_email.columns.account_id }
 
   - name: Username
+    id: username
     description: "邮箱 @ 前的本地部分"
-    source: { column: data.tables.auth_email.col.username }
+    source: { column: data.tables.auth_email.columns.username }
 
   - name: Domain
+    id: domain
     description: "完整域名，例如 example.com；小写归一"
-    source: { column: data.tables.auth_email.col.domain }
+    source: { column: data.tables.auth_email.columns.domain }
 
   - name: Entity
+    id: entity
     description: "邮箱服务商，例如 gmail、163"
-    source: { column: data.tables.auth_email.col.entity }
+    source: { column: data.tables.auth_email.columns.entity }
 
   - name: TLD
+    id: tld
     description: "顶级域，例如 com"
-    source: { column: data.tables.auth_email.col.tld }
+    source: { column: data.tables.auth_email.columns.tld }
 
   - name: Account
     type: data.entities.account
+    id: account
     description: "所属账号"
     source:
       join:
-        from: data.tables.auth_email.col.account_id
-        to: data.tables.account.col.id
+        from: data.tables.auth_email.columns.account_id
+        to: data.tables.account.columns.id
 
 validation:
-  - name: domain_parts
+  - id: domain_parts
     expr: "TLD == nil || Domain endsWith('.' + TLD)"
-    on_violation: platform.errors.AUTH_EMAIL_INVALID
+    on_violation: platform.errors.auth.errors.AUTH_EMAIL_INVALID
     used_by:
-      - cap.services.auth.bind_email.email_parts
-      - cap.services.auth.bind_email.replace_email_parts
-      - cap.services.auth.login.split_identifier
+      - cap.services.auth.services.bind_email.steps.email_parts
+      - cap.services.auth.services.bind_email.steps.replace_email_parts
+      - cap.services.auth.services.login.steps.split_identifier

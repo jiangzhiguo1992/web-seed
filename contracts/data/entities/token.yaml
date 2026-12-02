@@ -19,64 +19,76 @@ model:
   included_by:
     - { entity: data.entities.account, field: Tokens, cardinality: many_to_one }
   queries:
-    - data.queries.token.create_token
-    - data.queries.token.get_token_by_access
-    - data.queries.token.get_token_by_refresh
+    - data.queries.token.queries.create_token
+    - data.queries.token.queries.get_token_by_access
+    - data.queries.token.queries.get_token_by_refresh
 
 fields:
   - name: Status
-    type: data.enums.token_status
+    type: data.enums.account.enums.token_status
+    id: status
     description: "令牌状态"
-    source: { column: data.tables.token.col.status }
+    source: { column: data.tables.token.columns.status }
 
   - name: AccountID
+    id: account_id
     description: "关联账号"
-    source: { column: data.tables.token.col.account_id }
+    source: { column: data.tables.token.columns.account_id }
 
   - name: UserID
+    id: user_id
     description: "关联用户 ID"
-    source: { column: data.tables.token.col.user_id }
+    source: { column: data.tables.token.columns.user_id }
 
   - name: DeviceID
+    id: device_id
     description: "设备标识；多端登录时区分设备"
-    source: { column: data.tables.token.col.device_id }
+    source: { column: data.tables.token.columns.device_id }
 
   - name: accessTokenHash
+    id: access_token_hash
     description: "访问令牌哈希"
-    source: { column: data.tables.token.col.access_token_hash }
+    source: { column: data.tables.token.columns.access_token_hash }
 
   - name: refreshTokenHash
+    id: refresh_token_hash
     description: "刷新令牌哈希"
-    source: { column: data.tables.token.col.refresh_token_hash }
+    source: { column: data.tables.token.columns.refresh_token_hash }
 
   - name: AccessExpireAt
+    id: access_expire_at
     description: "访问令牌过期时间"
-    source: { column: data.tables.token.col.access_expire_at }
+    source: { column: data.tables.token.columns.access_expire_at }
 
   - name: RefreshExpireAt
+    id: refresh_expire_at
     description: "刷新令牌过期时间"
-    source: { column: data.tables.token.col.refresh_expire_at }
+    source: { column: data.tables.token.columns.refresh_expire_at }
 
   - name: RevokedAt
+    id: revoked_at
     description: "吊销时间；为空表示未吊销"
-    source: { column: data.tables.token.col.revoked_at }
+    source: { column: data.tables.token.columns.revoked_at }
 
   - name: RevokeReason
-    type: data.enums.token_revoke_reason
+    type: data.enums.account.enums.token_revoke_reason
     nullable: true
+    id: revoke_reason
     description: "吊销原因"
-    source: { column: data.tables.token.col.revoke_reason }
+    source: { column: data.tables.token.columns.revoke_reason }
 
   - name: ReplacedByID
+    id: replaced_by_id
     description: "轮换后新令牌 ID（旧→新的前向指针）；不是吊销者 ID"
-    source: { column: data.tables.token.col.replaced_by_id }
+    source: { column: data.tables.token.columns.replaced_by_id }
 
   - name: Account
     type: data.entities.account
+    id: account
     description: "所属账号"
     source:
       join:
-        from: data.tables.token.col.account_id
-        to: data.tables.account.col.id
+        from: data.tables.token.columns.account_id
+        to: data.tables.account.columns.id
 
 validation: [ ]

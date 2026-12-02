@@ -19,38 +19,44 @@ model:
   included_by:
     - { entity: data.entities.account, field: AuthPhone, cardinality: one_to_one }
   queries:
-    - data.queries.auth.create_auth_phone
-    - data.queries.auth.get_auth_phone_by_id
-    - data.queries.auth.get_auth_phone_by_number
+    - data.queries.auth.queries.create_auth_phone
+    - data.queries.auth.queries.get_auth_phone_by_id
+    - data.queries.auth.queries.get_auth_phone_by_number
 
 fields:
   - name: Status
-    type: data.enums.auth_status
+    type: data.enums.account.enums.auth_status
+    id: status
     description: "认证记录状态"
-    source: { column: data.tables.auth_phone.col.status }
+    source: { column: data.tables.auth_phone.columns.status }
 
   - name: AccountID
+    id: account_id
     description: "关联账号"
-    source: { column: data.tables.auth_phone.col.account_id }
+    source: { column: data.tables.auth_phone.columns.account_id }
 
   - name: Code
+    id: code
     description: "国际区号，例如 +86"
-    source: { column: data.tables.auth_phone.col.code }
+    source: { column: data.tables.auth_phone.columns.code }
 
   - name: Number
+    id: number
     description: "手机号"
-    source: { column: data.tables.auth_phone.col.number }
+    source: { column: data.tables.auth_phone.columns.number }
 
   - name: Operator
+    id: operator
     description: "运营商"
-    source: { column: data.tables.auth_phone.col.operator }
+    source: { column: data.tables.auth_phone.columns.operator }
 
   - name: Account
     type: data.entities.account
+    id: account
     description: "所属账号"
     source:
       join:
-        from: data.tables.auth_phone.col.account_id
-        to: data.tables.account.col.id
+        from: data.tables.auth_phone.columns.account_id
+        to: data.tables.account.columns.id
 
 validation: [ ]
