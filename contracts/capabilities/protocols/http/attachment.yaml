@@ -19,7 +19,7 @@ paths:
     get:
       id: list
       summary: "列出附件"
-      service: cap.services.attachment.list
+      service: cap.services.attachment.services.list
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -42,7 +42,7 @@ paths:
     post:
       id: create_upload
       summary: "创建附件并返回预签名上传票据"
-      service: cap.services.attachment.create_upload
+      service: cap.services.attachment.services.create_upload
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -63,18 +63,18 @@ paths:
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ATTACHMENT_OBJECT_KEY_TAKEN
+            - platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.ATTACHMENT_INVALID
-            - platform.errors.ATTACHMENT_OWNER_INVALID
+            - platform.errors.attachment.errors.ATTACHMENT_INVALID
+            - platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
 
   /admin/{id}:
     get:
       id: get
       summary: "获取附件"
-      service: cap.services.attachment.get
+      service: cap.services.attachment.services.get
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -92,12 +92,12 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.ATTACHMENT_NOT_FOUND
+            - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
 
     delete:
       id: delete
       summary: "删除附件（软删）"
-      service: cap.services.attachment.delete
+      service: cap.services.attachment.services.delete
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -110,17 +110,17 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.ATTACHMENT_NOT_FOUND
+            - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
+            - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
 
   /admin/{id}/complete:
     post:
       id: complete
       summary: "完成附件上传"
-      service: cap.services.attachment.complete_upload
+      service: cap.services.attachment.services.complete_upload
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -138,21 +138,21 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.ATTACHMENT_NOT_FOUND
+            - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
+            - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.ATTACHMENT_INVALID
+            - platform.errors.attachment.errors.ATTACHMENT_INVALID
 
   /admin/{id}/download:
     get:
       id: download
       summary: "签发附件下载 URL"
-      service: cap.services.attachment.get_download_url
+      service: cap.services.attachment.services.get_download_url
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -170,17 +170,17 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.ATTACHMENT_NOT_FOUND
+            - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
+            - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
 
   /admin/{id}/fail:
     post:
       id: fail
       summary: "标记附件上传失败"
-      service: cap.services.attachment.fail_upload
+      service: cap.services.attachment.services.fail_upload
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -198,8 +198,8 @@ paths:
         404:
           msg: "附件不存在"
           errors:
-            - platform.errors.ATTACHMENT_NOT_FOUND
+            - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
         409:
           msg: "当前状态不允许标记失败"
           errors:
-            - platform.errors.ATTACHMENT_ILLEGAL_TRANSITION
+            - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION

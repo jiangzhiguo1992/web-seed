@@ -19,7 +19,7 @@ paths:
     post:
       id: login
       summary: "登录"
-      service: cap.services.auth.login
+      service: cap.services.auth.services.login
       request:
         headers:
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
@@ -39,16 +39,16 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.AUTH_INVALID_CREDENTIALS
-            - platform.errors.AUTH_TOKEN_INVALID
+            - platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+            - platform.errors.token.errors.AUTH_TOKEN_INVALID
         403:
           msg: "无权限"
           errors:
-            - platform.errors.ACCOUNT_SUSPENDED
+            - platform.errors.account.errors.ACCOUNT_SUSPENDED
         423:
           msg: "认证锁定中，可稍后重试"
           errors:
-            - platform.errors.AUTH_LOCKED
+            - platform.errors.auth.errors.AUTH_LOCKED
       used_by:
         - feature.pages.login
 
@@ -56,7 +56,7 @@ paths:
     post:
       id: verification_send
       summary: "发送验证码"
-      service: cap.services.verification.send
+      service: cap.services.verification.services.send
       request:
         headers:
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
@@ -76,10 +76,10 @@ paths:
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.AUTH_EMAIL_INVALID
-            - platform.errors.AUTH_PHONE_INVALID
-            - platform.errors.AUTH_VERIFICATION_INVALID
-            - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+            - platform.errors.auth.errors.AUTH_EMAIL_INVALID
+            - platform.errors.auth.errors.AUTH_PHONE_INVALID
+            - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+            - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
       used_by:
         - feature.pages.login
 
@@ -87,7 +87,7 @@ paths:
     post:
       id: verification_verify
       summary: "校验验证码"
-      service: cap.services.verification.verify
+      service: cap.services.verification.services.verify
       request:
         headers:
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
@@ -107,15 +107,15 @@ paths:
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.AUTH_VERIFICATION_EXPIRED
-            - platform.errors.AUTH_VERIFICATION_INVALID
-            - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-            - platform.errors.AUTH_PHONE_INVALID
-            - platform.errors.AUTH_EMAIL_INVALID
+            - platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
+            - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+            - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            - platform.errors.auth.errors.AUTH_PHONE_INVALID
+            - platform.errors.auth.errors.AUTH_EMAIL_INVALID
         423:
           msg: "认证锁定中，可稍后重试"
           errors:
-            - platform.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+            - platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
       used_by:
         - feature.pages.login
 
@@ -123,7 +123,7 @@ paths:
     post:
       id: refresh
       summary: "刷新 JWT"
-      service: cap.services.token.refresh
+      service: cap.services.token.services.refresh
       request:
         headers:
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
@@ -143,8 +143,8 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.AUTH_TOKEN_EXPIRED
-            - platform.errors.AUTH_TOKEN_INVALID
+            - platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+            - platform.errors.token.errors.AUTH_TOKEN_INVALID
       used_by:
         - feature.pages.current_account
 
@@ -152,7 +152,7 @@ paths:
     post:
       id: logout
       summary: "吊销 refresh JWT"
-      service: cap.services.token.logout
+      service: cap.services.token.services.logout
       request:
         headers:
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
@@ -167,7 +167,7 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.AUTH_TOKEN_INVALID
+            - platform.errors.token.errors.AUTH_TOKEN_INVALID
       used_by:
         - feature.pages.current_account
 
@@ -175,7 +175,7 @@ paths:
     post:
       id: bind_password
       summary: "创建、修改或启停密码认证绑定"
-      service: cap.services.auth.bind_password
+      service: cap.services.auth.services.bind_password
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -196,21 +196,21 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.AUTH_INVALID_CREDENTIALS
+            - platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
         403:
           msg: "无权限"
           errors:
-            - platform.errors.ACCOUNT_SUSPENDED
+            - platform.errors.account.errors.ACCOUNT_SUSPENDED
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ACCOUNT_ALREADY_DELETED
-            - platform.errors.AUTH_USERNAME_TAKEN
+            - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            - platform.errors.auth.errors.AUTH_USERNAME_TAKEN
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
-            - platform.errors.AUTH_WEAK_PASSWORD
+            - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            - platform.errors.auth.errors.AUTH_WEAK_PASSWORD
       used_by:
         - feature.pages.account_security
 
@@ -218,7 +218,7 @@ paths:
     post:
       id: bind_phone
       summary: "创建、换绑或启停手机号认证绑定"
-      service: cap.services.auth.bind_phone
+      service: cap.services.auth.services.bind_phone
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -239,17 +239,17 @@ paths:
         403:
           msg: "无权限"
           errors:
-            - platform.errors.ACCOUNT_SUSPENDED
+            - platform.errors.account.errors.ACCOUNT_SUSPENDED
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ACCOUNT_ALREADY_DELETED
-            - platform.errors.AUTH_PHONE_TAKEN
+            - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            - platform.errors.auth.errors.AUTH_PHONE_TAKEN
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.AUTH_PHONE_INVALID
-            - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+            - platform.errors.auth.errors.AUTH_PHONE_INVALID
+            - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
       used_by:
         - feature.pages.account_security
 
@@ -257,7 +257,7 @@ paths:
     post:
       id: bind_email
       summary: "创建、换绑或启停邮箱认证绑定"
-      service: cap.services.auth.bind_email
+      service: cap.services.auth.services.bind_email
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -278,17 +278,17 @@ paths:
         403:
           msg: "无权限"
           errors:
-            - platform.errors.ACCOUNT_SUSPENDED
+            - platform.errors.account.errors.ACCOUNT_SUSPENDED
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ACCOUNT_ALREADY_DELETED
-            - platform.errors.AUTH_EMAIL_TAKEN
+            - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            - platform.errors.auth.errors.AUTH_EMAIL_TAKEN
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.AUTH_EMAIL_INVALID
-            - platform.errors.AUTH_VERIFICATION_TARGET_INVALID
+            - platform.errors.auth.errors.AUTH_EMAIL_INVALID
+            - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
       used_by:
         - feature.pages.account_security
 
@@ -296,7 +296,7 @@ paths:
     get:
       id: me
       summary: "校验访问令牌并返回当前账号"
-      service: cap.services.token.verify
+      service: cap.services.token.services.verify
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -312,7 +312,7 @@ paths:
         401:
           msg: "未认证"
           errors:
-            - platform.errors.AUTH_TOKEN_EXPIRED
-            - platform.errors.AUTH_TOKEN_INVALID
+            - platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+            - platform.errors.token.errors.AUTH_TOKEN_INVALID
       used_by:
         - feature.pages.current_account

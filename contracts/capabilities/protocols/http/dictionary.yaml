@@ -19,7 +19,7 @@ paths:
     get:
       id: list
       summary: "列出顶级字典"
-      service: cap.services.dictionary.list_roots
+      service: cap.services.dictionary.services.list_roots
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -39,7 +39,7 @@ paths:
     post:
       id: create
       summary: "创建字典"
-      service: cap.services.dictionary.create
+      service: cap.services.dictionary.services.create
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -61,18 +61,18 @@ paths:
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.DICTIONARY_CODE_TAKEN
+            - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.DICTIONARY_INVALID
-            - platform.errors.DICTIONARY_PARENT_INVALID
+            - platform.errors.dictionary.errors.DICTIONARY_INVALID
+            - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
 
   /admin/import:
     post:
       id: import
       summary: "批量导入字典"
-      service: cap.services.dictionary.import
+      service: cap.services.dictionary.services.import
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -93,19 +93,19 @@ paths:
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.DICTIONARY_CODE_TAKEN
+            - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.DICTIONARY_INVALID
-            - platform.errors.DICTIONARY_PARENT_INVALID
+            - platform.errors.dictionary.errors.DICTIONARY_INVALID
+            - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
 
 
   /admin/code/{code}:
     get:
       id: get_by_code
       summary: "按编码获取字典"
-      service: cap.services.dictionary.get
+      service: cap.services.dictionary.services.get
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -123,13 +123,13 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.DICTIONARY_NOT_FOUND
+            - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
 
   /admin/{id}:
     get:
       id: get
       summary: "获取字典"
-      service: cap.services.dictionary.get_by_id
+      service: cap.services.dictionary.services.get_by_id
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -147,12 +147,12 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.DICTIONARY_NOT_FOUND
+            - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
 
     patch:
       id: update
       summary: "更新字典"
-      service: cap.services.dictionary.update
+      service: cap.services.dictionary.services.update
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -175,16 +175,16 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.DICTIONARY_NOT_FOUND
+            - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.DICTIONARY_INVALID
+            - platform.errors.dictionary.errors.DICTIONARY_INVALID
 
     delete:
       id: delete
       summary: "删除字典（软删）"
-      service: cap.services.dictionary.delete
+      service: cap.services.dictionary.services.delete
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -197,17 +197,17 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.DICTIONARY_NOT_FOUND
+            - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.DICTIONARY_HAS_CHILDREN
+            - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
 
   /admin/{id}/children:
     get:
       id: children
       summary: "列出字典子节点"
-      service: cap.services.dictionary.list_children
+      service: cap.services.dictionary.services.list_children
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -230,7 +230,7 @@ paths:
     post:
       id: set_status
       summary: "启用或停用字典"
-      service: cap.services.dictionary.set_status
+      service: cap.services.dictionary.services.set_status
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -253,17 +253,17 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.DICTIONARY_NOT_FOUND
+            - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.DICTIONARY_ILLEGAL_TRANSITION
+            - platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
 
   /admin/{id}/move:
     post:
       id: move
       summary: "移动字典节点"
-      service: cap.services.dictionary.move
+      service: cap.services.dictionary.services.move
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -286,8 +286,8 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.DICTIONARY_NOT_FOUND
+            - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.DICTIONARY_PARENT_INVALID
+            - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID

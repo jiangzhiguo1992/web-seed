@@ -19,7 +19,7 @@ paths:
     get:
       id: list
       summary: "按量纲分页列出计量单位"
-      service: cap.services.unit.list
+      service: cap.services.unit.services.list
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -41,7 +41,7 @@ paths:
     get:
       id: get
       summary: "按编码获取计量单位"
-      service: cap.services.unit.get
+      service: cap.services.unit.services.get
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -59,13 +59,13 @@ paths:
         404:
           msg: "计量单位不存在"
           errors:
-            - platform.errors.UNIT_NOT_FOUND
+            - platform.errors.system.errors.UNIT_NOT_FOUND
 
   /admin/{id}/children:
     get:
       id: list_children
       summary: "按父单位分页列出直接子单位"
-      service: cap.services.unit.list_children
+      service: cap.services.unit.services.list_children
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }

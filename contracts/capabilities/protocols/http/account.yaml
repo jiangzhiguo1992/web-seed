@@ -18,13 +18,13 @@ paths:
     get:
       id: list
       summary: "列出账号"
-      service: cap.services.account.list
+      service: cap.services.account.services.list
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
           - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
         query:
-          - { name: status, required: false, type: data.enums.account_status, description: "账号状态过滤", to: params.status }
+          - { name: status, required: false, type: data.enums.account.enums.account_status, description: "账号状态过滤", to: params.status }
           - { name: offset, required: false, type: _types.basics.page_offset, description: "分页偏移；默认 0", to: params.offset }
           - { name: limit, required: false, type: _types.basics.page_limit, description: "分页大小；默认 20", to: params.limit }
       response:
@@ -41,7 +41,7 @@ paths:
     post:
       id: create
       summary: "创建账号"
-      service: cap.services.account.create
+      service: cap.services.account.services.create
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -63,12 +63,12 @@ paths:
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ACCOUNT_NUMBER_TAKEN
+            - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.ACCOUNT_NICKNAME_INVALID
-            - platform.errors.ACCOUNT_NUMBER_INVALID
+            - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+            - platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
       used_by:
         - feature.pages.account_create
 
@@ -76,7 +76,7 @@ paths:
     get:
       id: get
       summary: "获取账号"
-      service: cap.services.account.get
+      service: cap.services.account.services.get
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -94,7 +94,7 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.ACCOUNT_NOT_FOUND
+            - platform.errors.account.errors.ACCOUNT_NOT_FOUND
       used_by:
         - feature.pages.account_detail
         - feature.pages.account_security
@@ -102,7 +102,7 @@ paths:
     patch:
       id: update
       summary: "更新账号资料"
-      service: cap.services.account.update
+      service: cap.services.account.services.update
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -125,22 +125,22 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.ACCOUNT_NOT_FOUND
+            - platform.errors.account.errors.ACCOUNT_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ACCOUNT_ALREADY_DELETED
+            - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
         422:
           msg: "语义校验失败"
           errors:
-            - platform.errors.ACCOUNT_NICKNAME_INVALID
+            - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
       used_by:
         - feature.pages.account_detail
 
     delete:
       id: delete
       summary: "删除账号（软删）"
-      service: cap.services.account.delete
+      service: cap.services.account.services.delete
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -153,12 +153,12 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.ACCOUNT_NOT_FOUND
+            - platform.errors.account.errors.ACCOUNT_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ACCOUNT_ALREADY_DELETED
-            - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+            - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
       used_by:
         - feature.pages.account_list
         - feature.pages.account_detail
@@ -168,7 +168,7 @@ paths:
     post:
       id: activate
       summary: "激活账号"
-      service: cap.services.account.activate
+      service: cap.services.account.services.activate
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -186,12 +186,12 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.ACCOUNT_NOT_FOUND
+            - platform.errors.account.errors.ACCOUNT_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ACCOUNT_ALREADY_DELETED
-            - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+            - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
       used_by:
         - feature.pages.account_list
         - feature.pages.account_detail
@@ -200,7 +200,7 @@ paths:
     post:
       id: suspend
       summary: "封禁账号"
-      service: cap.services.account.suspend
+      service: cap.services.account.services.suspend
       request:
         headers:
           - { name: Authorization, auth: Bearer, description: "JWT access token" }
@@ -223,11 +223,11 @@ paths:
         404:
           msg: "资源不存在"
           errors:
-            - platform.errors.ACCOUNT_NOT_FOUND
+            - platform.errors.account.errors.ACCOUNT_NOT_FOUND
         409:
           msg: "状态冲突"
           errors:
-            - platform.errors.ACCOUNT_ALREADY_DELETED
-            - platform.errors.ACCOUNT_ILLEGAL_TRANSITION
+            - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
       used_by:
         - feature.pages.account_detail
