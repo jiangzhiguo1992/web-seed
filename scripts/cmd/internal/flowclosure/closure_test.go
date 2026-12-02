@@ -25,26 +25,24 @@ pipelines:
 operations:
   - id: create
     summary: "create"
-    input:
+    params:
       - { id: name, type: _types.basics.string, required: true, description: "name" }
-    output:
+    returns:
       - { id: result, description: "result" }
-    rules:
-      - rule: feature.flows.x.rules.r1
-        implemented_by: [ cap.services.x.services.create ]
     steps:
       - id: create
         summary: "create"
-        layer: backend
+        kind: backend
+        errors: []
+        rules:
+          - rule: feature.flows.x.rules.r1
+            implemented_by: [ cap.services.x.services.create ]
         protocols: [ cap.protocols.http.x.paths./x.post ]
-        rules: [ feature.flows.x.rules.r1 ]
 rules:
-  - id: feature.flows.x.rules.r1
-    kind: policy
-    layers: [ backend ]
+  - id: r1
     summary: "r1"
-    errors: [ platform.errors.common.errors.X ]
-    implemented_by: [ cap.services.x.services.create ]
+    text: "soft"
+    used_by: [ feature.flows.x.operations.create ]
 `)
 	write("contracts/features/pages/x.yaml", `id: feature.pages.x
 actions:
@@ -128,6 +126,9 @@ queries:
 		t.Fatalf("pipelines = %+v", doc.Flows[0].Pipelines)
 	}
 	kind := doc.Flows[0].Operations[0]
+	if len(kind.Rules) != 1 || kind.Rules[0].Text != "soft" || len(kind.Rules[0].UsedBy) != 1 {
+		t.Fatalf("rules = %+v", kind.Rules)
+	}
 	if len(kind.Triggers) != 1 || len(kind.Triggers[0].Calls) != 1 {
 		t.Fatalf("triggers = %+v", kind.Triggers)
 	}

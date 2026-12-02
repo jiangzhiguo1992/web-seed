@@ -340,12 +340,12 @@ func (c *Checker) checkProtocolScenarioItem(where, caseID string, sc map[string]
 				c.rulef("protocol-scenario-refs", "%s: unknown rule %s", whereStep, ruleID)
 				continue
 			}
-			if !c.ruleLayerIndex[ruleID]["backend"] {
-				c.rulef("protocol-scenario-refs", "%s: rule %s does not declare layer backend", whereStep, ruleID)
+			if !c.flowOperationBackendRule(ruleID, opID) {
+				c.rulef("protocol-scenario-refs", "%s: rule %s is not in a backend step of operation %s", whereStep, ruleID, opID)
 			}
 			found := false
-			for _, impl := range c.ruleImplIndex[ruleID] {
-				if svcSet[impl] {
+			for svc := range svcSet {
+				if c.serviceRules[svc][ruleID] {
 					found = true
 					break
 				}

@@ -2824,7 +2824,7 @@ func TestScaffoldGeneratedProseCovered(t *testing.T) {
 		}
 		walk(&node)
 	}
-	for _, key := range []string{"summary", "description", "when"} {
+	for _, key := range []string{"summary", "description", "text"} {
 		if !observed[key] {
 			t.Errorf("expected scaffold output to cover prose field %q", key)
 		}

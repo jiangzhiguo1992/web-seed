@@ -840,14 +840,16 @@ type pipelineScaffold struct {
 type flowOperationScaffold struct {
 	ID      string               `yaml:"id"`
 	Summary string               `yaml:"summary"`
-	Input   []flowInputScaffold  `yaml:"input"`
-	Output  []flowOutputScaffold `yaml:"output"`
+	Params  []flowInputScaffold  `yaml:"params"`
+	Returns []flowOutputScaffold `yaml:"returns"`
 	Steps   []flowStepScaffold   `yaml:"steps"`
+	UsedBy  []string             `yaml:"used_by"`
 }
 
 type flowOperationRuleScaffold struct {
-	Rule          string   `yaml:"rule"`
-	ImplementedBy []string `yaml:"implemented_by"`
+	Rule              string   `yaml:"rule"`
+	ImplementedBy     []string `yaml:"implemented_by,omitempty"`
+	ImplementedMethod string   `yaml:"implemented_method,omitempty"`
 }
 
 type flowInputScaffold struct {
@@ -867,11 +869,12 @@ type flowOutputScaffold struct {
 type flowStepScaffold struct {
 	ID        string                      `yaml:"id"`
 	Summary   string                      `yaml:"summary"`
-	Layer     string                      `yaml:"layer"`
+	Kind      string                      `yaml:"kind"`
 	Input     []flowStepInputScaffold     `yaml:"input"`
 	Output    []flowStepOutputScaffold    `yaml:"output"`
-	Protocols []string                    `yaml:"protocols,omitempty"`
+	Errors    []string                    `yaml:"errors"`
 	Rules     []flowOperationRuleScaffold `yaml:"rules"`
+	Protocols []string                    `yaml:"protocols,omitempty"`
 }
 
 type flowStepInputScaffold struct {
@@ -887,25 +890,10 @@ type flowStepOutputScaffold struct {
 }
 
 type ruleScaffold struct {
-	ID            string             `yaml:"id"`
-	Kind          string             `yaml:"kind"`
-	Layers        []string           `yaml:"layers"`
-	Summary       string             `yaml:"summary"`
-	Errors        []string           `yaml:"errors"`
-	Decision      []decisionScaffold `yaml:"decision"`
-	ImplementedBy []string           `yaml:"implemented_by"`
-}
-
-type decisionScaffold struct {
-	When      string   `yaml:"when"`
-	Effect    string   `yaml:"effect"`
-	Error     string   `yaml:"error,omitempty"`
-	Service   string   `yaml:"service,omitempty"`
-	Entity    string   `yaml:"entity,omitempty"`
-	Field     string   `yaml:"field,omitempty"`
-	Also      []string `yaml:"also,omitempty"`
-	Value     any      `yaml:"value,omitempty"`
-	OnFailure string   `yaml:"on_failure,omitempty"`
+	ID      string   `yaml:"id"`
+	Summary string   `yaml:"summary"`
+	Text    string   `yaml:"text"`
+	UsedBy  []string `yaml:"used_by"`
 }
 
 type lifecycleFileScaffold struct {
@@ -1156,21 +1144,21 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		}
 	}
 	if f, ok := FindField(s.Fields, "operations"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "input": true, "output": true, "steps": true}, "feature.flows.operations"); err != nil {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "params": true, "returns": true, "steps": true, "used_by": true}, "feature.flows.operations"); err != nil {
 			return nil, err
 		}
-		if input, ok := FindField(f.ItemFields, "input"); ok {
-			if err := requireSupported(input.ItemFields, map[string]bool{"id": true, "type": true, "required": true, "description": true}, "feature.flows.operations.input"); err != nil {
+		if params, ok := FindField(f.ItemFields, "params"); ok {
+			if err := requireSupported(params.ItemFields, map[string]bool{"id": true, "type": true, "required": true, "description": true}, "feature.flows.operations.params"); err != nil {
 				return nil, err
 			}
 		}
-		if output, ok := FindField(f.ItemFields, "output"); ok {
-			if err := requireSupported(output.ItemFields, map[string]bool{"id": true, "type": true, "value": true, "description": true}, "feature.flows.operations.output"); err != nil {
+		if returns, ok := FindField(f.ItemFields, "returns"); ok {
+			if err := requireSupported(returns.ItemFields, map[string]bool{"id": true, "type": true, "value": true, "description": true}, "feature.flows.operations.returns"); err != nil {
 				return nil, err
 			}
 		}
 		if steps, ok := FindField(f.ItemFields, "steps"); ok {
-			if err := requireSupported(steps.ItemFields, map[string]bool{"id": true, "summary": true, "layer": true, "input": true, "output": true, "protocols": true, "rules": true}, "feature.flows.operations.steps"); err != nil {
+			if err := requireSupported(steps.ItemFields, map[string]bool{"id": true, "summary": true, "kind": true, "input": true, "output": true, "errors": true, "rules": true, "protocols": true}, "feature.flows.operations.steps"); err != nil {
 				return nil, err
 			}
 			if input, ok := FindField(steps.ItemFields, "input"); ok {
@@ -1184,14 +1172,14 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 				}
 			}
 			if rules, ok := FindField(steps.ItemFields, "rules"); ok {
-				if err := requireSupported(rules.ItemFields, map[string]bool{"rule": true, "implemented_by": true}, "feature.flows.operations.steps.rules"); err != nil {
+				if err := requireSupported(rules.ItemFields, map[string]bool{"rule": true, "implemented_by": true, "implemented_method": true}, "feature.flows.operations.steps.rules"); err != nil {
 					return nil, err
 				}
 			}
 		}
 	}
 	if f, ok := FindField(s.Fields, "rules"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "kind": true, "layers": true, "summary": true, "errors": true, "decision": true, "implemented_by": true}, "feature.flows.rules"); err != nil {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "text": true, "used_by": true}, "feature.flows.rules"); err != nil {
 			return nil, err
 		}
 	}
@@ -1207,26 +1195,27 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		Operations: []flowOperationScaffold{{
 			ID:      "example",
 			Summary: "TODO: 业务操作",
-			Input:   []flowInputScaffold{{Name: "input", Type: "cap.services." + name + ".schemas.GetInput", Required: true, Description: "TODO: 入参说明"}},
-			Output:  []flowOutputScaffold{{Name: "value", Type: "cap.services." + name + ".schemas.GetOutput", Value: "step.example.value", Description: "TODO: 出参说明"}},
+			Params:  []flowInputScaffold{{Name: "input", Type: "cap.services." + name + ".schemas.GetInput", Required: true, Description: "TODO: 入参说明"}},
+			Returns: []flowOutputScaffold{{Name: "value", Type: "cap.services." + name + ".schemas.GetOutput", Value: "step.example.value", Description: "TODO: 出参说明"}},
 			Steps: []flowStepScaffold{{
-				ID:        "example",
-				Summary:   "TODO: 执行步骤",
-				Layer:     "backend",
-				Input:     []flowStepInputScaffold{{ID: "input", Value: "operation.input.input", Description: "TODO: 输入来源"}},
-				Output:    []flowStepOutputScaffold{{ID: "value", Type: "cap.services." + name + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
-				Protocols: []string{contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get")},
-				Rules:     []flowOperationRuleScaffold{{Rule: contractid.FlowRuleID(name, "example"), ImplementedBy: []string{}}},
+				ID:      "example",
+				Summary: "TODO: 执行步骤",
+				Kind:    "backend",
+				Input:   []flowStepInputScaffold{{ID: "input", Value: "params.input", Description: "TODO: 输入来源"}},
+				Output:  []flowStepOutputScaffold{{ID: "value", Type: "cap.services." + name + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
+				Errors:  []string{},
+				Rules:   []flowOperationRuleScaffold{{Rule: contractid.FlowRuleID(name, "example"), ImplementedBy: []string{}}},
+				Protocols: []string{
+					contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get"),
+				},
 			}},
+			UsedBy: []string{},
 		}},
 		Rules: []ruleScaffold{{
-			ID:            "example",
-			Kind:          "policy",
-			Layers:        []string{"backend"},
-			Summary:       "TODO: 规则说明",
-			Errors:        []string{},
-			Decision:      []decisionScaffold{{When: "true", Effect: "allow"}},
-			ImplementedBy: []string{},
+			ID:      "example",
+			Summary: "TODO: 规则说明",
+			Text:    "TODO: 软约束正文，不可执行",
+			UsedBy:  []string{contractid.FlowOperationID(name, "example")},
 		}},
 	}
 	b, err := marshal2(doc)

@@ -5,7 +5,7 @@ APP_API := apps/api
 
 .PHONY: help build build-api build-web test test-api test-tools test-web test-e2e test-acceptance lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck \
         gen gen-openapi gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-scenarios gen-scenarios-check gen-scenarios-strict gen-scenarios-strict-tables gen-scenarios-strict-protocols gen-scenarios-strict-pages gen-async gen-async-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
-        gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check test-rules coverage-api audit-types dev api-dev web-dev compose-up compose-down doctor derive check-docs check-index
+        gen-rule-ids check-rule-ids gen-flow-closure gen-flow-closure-check gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check coverage-api audit-types dev api-dev web-dev compose-up compose-down doctor derive check-docs check-index
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -23,11 +23,8 @@ test: test-api test-tools ## 运行测试（API + 契约工具）
 test-api: ## Go 测试
 	cd $(APP_API) && go test ./...
 
-test-tools: ## 契约工具测试（含 feature.flows policy 断言）
-	cd scripts/cmd && go test -tags rules ./...
-
-test-rules: ## feature.flows policy 行为断言（骨架）
-	cd scripts/cmd && go test -tags rules ./internal/check -run TestPolicy
+test-tools: ## 契约工具测试
+	cd scripts/cmd && go test ./...
 
 test-race: ## Go 竞态测试
 	cd $(APP_API) && go test -race ./...

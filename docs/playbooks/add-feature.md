@@ -102,46 +102,54 @@ pipelines:
 operations:
   - id: <operation>
     summary: "..."
-    input: [ { id: ..., type: ..., required: true, description: "..." } ]
-    output: [ { id: ..., type: ..., value: step.<step>.<output>, description: "..." } ]
+    params: [ { id: ..., type: ..., required: true, description: "..." } ]
+    returns: [ { id: ..., type: ..., value: step.<step>.<output>, description: "..." } ]
     steps:
+      - id: validateForm
+        summary: "..."
+        kind: frontend
+        input: [ { id: ..., value: params.<...>, description: "..." } ]
+        output: [ ]
+        errors: [ ]
+        rules:
+          - { rule: feature.flows.<feature>.rules.<rule>, implemented_method: <camelCase 本地函数> }
       - id: validate
         summary: "..."
-        layer: backend
-        input: [ { id: ..., value: operation.input.<...>, description: "..." } ]
+        kind: backend
+        input: [ { id: ..., value: params.<...>, description: "..." } ]
         output: [ ]
+        errors: [ platform.errors.<domain>.errors.<CODE> ]
         rules:
           - { rule: feature.flows.<feature>.rules.<rule>, implemented_by: [ cap.services.<...> ] }
       - id: call
         summary: "..."
-        layer: backend
-        input: [ { id: ..., value: operation.input.<...>, description: "..." } ]
+        kind: backend
+        input: [ { id: ..., value: params.<...>, description: "..." } ]
         output: [ { id: ..., type: cap.services.<...>.schemas.<Type>, description: "..." } ]
-        protocols: [ cap.protocols.http.<...> ]
+        errors: [ ]
         rules:
           - { rule: feature.flows.<feature>.rules.<rule>, implemented_by: [ cap.services.<...> ] }
+        protocols: [ cap.protocols.http.<...> ]
+    used_by: [ feature.pages.<page> ]   # gen-graph 写回；API-only 允许 [ ]
 rules:
   - id: <rule>
-    kind: constraint|invariant|policy
-    layers: [ frontend, backend ]
     summary: "..."
-    verified_by: [ scenario.protocols.http.<file>.<name> ]   # policy/invariant 必填；或测试文件
-    decision: [ ... ]
+    text: "软约束正文；不可执行"
+    used_by: [ feature.flows.<feature>.operations.<operation> ]   # gen-graph 写回
 ```
 
 - 每个 operation 至少出现在一条 pipelines path 中；路径内不得重复 operation。
-- operation 的协议集合由 `steps[].protocols` 并集派生；规则随 `steps[].rules` 显式组装，每个 step 必须非空。
-- `steps[].rules` 只能引用本 flow 的 `rules`；每个 step 的 rules 必须属于 operation 的实现载体集合；所有 step 的 rules 并集必须等于 operation 后端闭包规则与页面 frontend 规则的并集，双向检查；页面动作 rules/available_when.rules 也必须属于该并集。同一条规则允许出现在多个 step，表示多个 step 的载体都必须满足它。
-- `input` 必须命中 operation 服务闭包的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 operation.input 中声明的名字。
-- `output` 除 `err` 外必须有 `value`；失败输出可写 `{ id: err, type: error }`，且只能出现一次。
-- 每个 step 必须声明 `input/output`（可为空）；`step.input.value` 只能是 `operation.input.<path>` 或前序 `step.<id>.<path>`；step output 必须被后续 step input 或 operation.output.value 消费；operation.input 必须被至少一个 step input 消费。
-- `layer=frontend` 的 step id 用 camelCase 本地函数名，必须非空 rules，不得带 protocol；`layer=backend` 用 snake_case，每步至多一个 protocol。
-- 带 protocol 的 step：input 必须覆盖目标 service 必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 子集，type 同族兼容，required 一致。
-- `layers` 含 `backend` 的规则必须有非空 `implemented_by`（`make gen-graph` 写回），且在引用它的 operation 闭包内；`layers` 含 `frontend` 的规则必须被至少一个页面动作的 `rules` 或 `available_when.rules` 引用。
-- `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.rules.<rule>`；flow 的 `steps[].rules[].implemented_by` 由 `make gen-graph` 写回；backend step 写闭包 service，frontend step 为空。
-- `policy` / `invariant` 必须有 `verified_by`：指向 `scenario.protocols.http.*` / `scenario.pages.*` 的步骤 `rules`，或 `scripts/cmd/internal/check/*_test.go`（policy 用 `policyExpectations`，invariant 用 `invariantAssertions`）。
-- `policy.decision` 的目标直接写在 decision 内：`call` 用 `service`，`record/create/revoke/forbid` 用 `entity`，`set/normalize` 用 `field`（可带 `also`）；没有 `policy_targets` 注册表。
-- `policy.decision` 的 service/entity/field 与 `constraint.entity` 必须属于引用该规则的 operation 的 service/实体闭包。
+- operation 的协议集合由 `steps[].protocols` 并集派生；每个 step 必须有非空 rules。
+- `params` 必须命中 operation 服务闭包的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 `params` 中声明的名字。
+- `returns` 除 `err` 外必须有 `value` 指向 `params.<path>` 或前序 `step.<id>.<output>.<path>`；`err` 只能出现一次，type=error，`value: "*"`。
+- 每个 step 必须声明 `input/output`（可为空）；`step.input.value` 只能是 `params.<path>` 或前序 `step.<id>.<output>.<path>`，支持 `[index]`；step output 必须被后续 step input 或 `returns.value` 消费；每个 `params` 必须被至少一个 step input 消费。
+- `kind=frontend` 的 step id 用 camelCase 本地函数名，必须非空 rules，不得带 protocol；每条 rule 必须写 `implemented_method`，禁止 `implemented_by`。
+- `kind=backend` 用 snake_case，每步至多一个 protocol；每条 rule 必须有 `implemented_by`（`make gen-graph` 写回闭包 service），禁止 `implemented_method`。
+- 每个 backend step 显式列出 `errors`；frontend step 的 `errors` 必须为空；operation 内所有 step.errors 并集必须等于 operation 闭包内 service 错误闭包。
+- 带 protocol 的 step：input 必须覆盖目标 service 必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 子集，type 同族兼容。
+- `rules` 只保留 `id/summary/text/used_by`；`text` 是 `soft: true` 的业务语义，不参与结构校验。硬约束由 step.errors、service steps 与 scenario 承载。
+- `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.rules.<rule>`；页面动作 `rules` 必须属于该 operation 的 frontend step，`available_when.rules` 必须属于 operation 的 step.rules 并集。
+- `platform.errors.errors[].used_by` 由 `make gen-graph` 写回：列出返回该错误的 flow step，并与 step.errors 双向校验。
 
 ### 2.3 scenario 三层
 
@@ -243,7 +251,7 @@ make gen-check
 
 - [ ] `make contract-check` 通过
 - [ ] `make gen` 幂等，`make gen-check` 通过
-- [ ] `make test-tools`、`make test-rules` 通过
+- [ ] `make test-tools` 通过
 - [ ] 每个 flow operation 至少出现在一条 pipelines path；每个 operation 的 steps 非空
 - [ ] 每个带 `calls` 的页面动作都被 flow operation 认领，operation 集合完全一致
 - [ ] 每个页面 regions 完整，顶层 widget 穷尽放置，字段/source/状态/动作都被绑定

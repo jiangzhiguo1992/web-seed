@@ -24,13 +24,11 @@ import (
 
 type row struct {
 	Type          string
-	Kind          string
 	Rule          string
 	ImplementedBy string
 	Asserted      int
 	Dynamic       int
 	Scenario      int
-	Verified      int
 }
 
 func main() {
@@ -67,10 +65,10 @@ func main() {
 			fail(err)
 		}
 		for _, r := range rows {
-			if r.Type == "feature.flows" && r.Kind != "policy" && r.Kind != "invariant" {
+			if r.Type == "feature.flows" {
 				continue
 			}
-			if r.Asserted == 0 && r.Dynamic == 0 && r.Scenario == 0 && r.Verified == 0 {
+			if r.Asserted == 0 && r.Dynamic == 0 && r.Scenario == 0 {
 				zero++
 			}
 		}
@@ -99,11 +97,11 @@ func build(root string) ([]byte, error) {
 	}
 	var buf bytes.Buffer
 	buf.WriteString("# 规则 → 测试映射\n\n")
-	buf.WriteString("> 自动生成；运行 `make gen-rule-tests`。`asserted` 是测试里对 rule ID 的字面断言次数；`dynamic` 是表驱动测试文件中的动态断言引用（每文件计 1）；`scenario` 是 scenario 步骤引用次数；`verified` 是 `verified_by` 条目数；四者都为 0 表示没有可追溯覆盖；零覆盖门禁只统计 policy/invariant，constraint 由结构检查与 scenario 覆盖。\n\n")
-	buf.WriteString("| type | kind | rule | implemented_by | asserted | dynamic | scenario | verified |\n")
-	buf.WriteString("|---|---|---|---|---|---|---|---|\n")
+	buf.WriteString("> 自动生成；运行 `make gen-rule-tests`。`asserted` 是测试里对 rule ID 的字面断言次数；`dynamic` 是表驱动测试文件中的动态断言引用（每文件计 1）；`scenario` 是 scenario 步骤引用次数；三者都为 0 表示没有可追溯覆盖。feature.flows 规则是软约束索引，`links` 列是引用它的 operation；其他规则的 `links` 列是 checker rule ID。feature.flows 不参与零覆盖门禁。\n\n")
+	buf.WriteString("| type | rule | links | asserted | dynamic | scenario |\n")
+	buf.WriteString("|---|---|---|---|---|---|\n")
 	for _, r := range rows {
-		fmt.Fprintf(&buf, "| %s | %s | %s | %s | %d | %d | %d | %d |\n", r.Type, r.Kind, r.Rule, r.ImplementedBy, r.Asserted, r.Dynamic, r.Scenario, r.Verified)
+		fmt.Fprintf(&buf, "| %s | %s | %s | %d | %d | %d |\n", r.Type, r.Rule, r.ImplementedBy, r.Asserted, r.Dynamic, r.Scenario)
 	}
 	return buf.Bytes(), nil
 }
@@ -184,10 +182,8 @@ func loadRows(root string, testRefs map[string]ruletests.Ref, scenario map[strin
 		}
 		var doc struct {
 			Rules []struct {
-				ID            string   `yaml:"id"`
-				Kind          string   `yaml:"kind"`
-				ImplementedBy []string `yaml:"implemented_by"`
-				VerifiedBy    []string `yaml:"verified_by"`
+				ID     string   `yaml:"id"`
+				UsedBy []string `yaml:"used_by"`
 			} `yaml:"rules"`
 		}
 		if err := yaml.Unmarshal(b, &doc); err != nil {
@@ -199,13 +195,11 @@ func loadRows(root string, testRefs map[string]ruletests.Ref, scenario map[strin
 			tr := testRefs[id]
 			rows = append(rows, row{
 				Type:          "feature.flows",
-				Kind:          r.Kind,
 				Rule:          id,
-				ImplementedBy: strings.Join(r.ImplementedBy, ", "),
+				ImplementedBy: strings.Join(r.UsedBy, ", "),
 				Asserted:      tr.Asserted,
 				Dynamic:       tr.Dynamic,
 				Scenario:      scenario[id],
-				Verified:      len(r.VerifiedBy),
 			})
 		}
 	}

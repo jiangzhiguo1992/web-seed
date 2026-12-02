@@ -172,7 +172,7 @@ func TestParseManifest(t *testing.T) {
       - id: create
         kind: create
         operation: cap.protocols.http.x.create
-        rules: [ feature.flows.x.kinds.r1 ]
+        rules: [ feature.flows.x.rules.r1 ]
         http:
           method: post
           path: /x

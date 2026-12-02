@@ -216,7 +216,7 @@ fields:
             key_patterns: [ '^[a-z][a-z0-9_]*$' ]
             description: "参数映射；key 必须是 service 参数或对象字段"
             item_fields: *page_param
-      - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*$', description: "该动作在前端执行或提示的业务规则；必须属于其 operation 且 layers 含 frontend" }
+      - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*$', description: "该动作在前端执行或提示的业务规则；必须属于其 operation 的 frontend step" }
       - { name: permission, type: _types.basics.string, required: false, pattern: '^platform\.security\.permissions\.permissions\.[a-z][a-z0-9_]*$', description: "权限 ID" }
       - name: available_when
         type: _types.structures.object
@@ -277,13 +277,13 @@ rules:
   - { id: page-widget-props, text: "ui.widgets[].props 的 key 必须是该 widget 在 _widgets.yaml 声明的 props；required props 必须出现；props 的值必须匹配声明的 kind（string/bool/int/field/field_list/source/action/action_list/item_list/link_list/command_list）；未声明 props 的 widget 不得声明任何 props", implemented_by: [ page-widget-props ] }
   - { id: page-widget-style, text: "ui.widgets[].style 与 page.style 的 key 必须是容器/该 widget 配方已声明的属性（base 或 variants[].properties）；value 必须是 _styles 的值引用或该属性声明的 keyword", implemented_by: [ page-widget-style ] }
   - { id: page-widget-binding, text: "每个 action 必须被恰好一个 trigger 绑定；trigger.on 必须由该 widget 的 triggers 声明；每个 enabled 的 view_state key 必须被至少一个 widget 的 states 承载；form.* 参数必须由绑定 form 的 fields 覆盖；row.* 参数必须来自 table 的 row trigger", implemented_by: [ page-widget-binding ] }
-  - { id: page-action-flow, text: "有 calls 的动作必须声明 operation，且 operation 存在；动作的 calls.operation 集合必须等于该 operation 的 protocols 集合；动作 rules 必须属于该 operation 且 layers 含 frontend；同一页面动作只能绑定一个 operation", implemented_by: [ page-action-flow ] }
+  - { id: page-action-flow, text: "有 calls 的动作必须声明 operation，且 operation 存在；动作的 calls.operation 集合必须等于该 operation 的 protocols 集合；无 calls 的动作不得声明 operation；同一页面动作只能绑定一个 operation", implemented_by: [ page-action-flow ] }
   - { id: page-action-effects, text: "effects 的 route/page 必须存在；open_page 的目标必须是 presentation != route 的页面；close_page 只能出现在非 route 页面；refresh 的 sources 与 open_page 的 refresh_on_close 必须是本页 source key；navigate/open_page 必须有目标；refresh 必须有 sources", implemented_by: [ page-action-effects ] }
   - { id: page-params, text: "sources/actions.calls.params 的 key 必须是 capability 的 service 参数或对象字段；声明了 type 时必须与 service 字段类型一致；enum 必须是引用字符串或非空字符串列表；required 与 optional 不得同时声明", implemented_by: [ page-params ] }
   - { id: page-protocol, text: "sources.operation 与 actions.calls.operation 必须是存在的 cap.protocols.http.*，service 必须与 capability 一致且本页必须在 operation.used_by 中；本页在 used_by 中的每个 GET operation 必须被某个 source.operation 绑定，每个非 GET operation 必须被某个 action call 绑定；actions.on_error.error 必须是该动作某次 call 的 operation 的业务错误码", implemented_by: [ page-protocol ] }
   - { id: page-limits, text: "pagination.limit_default <= limit_max；fields.minLength <= maxLength", implemented_by: [ page-limits ] }
   - { id: page-refs, text: "route/capability/permission/enum 与 available_when 内的 transition/transitions/state_not 引用必须存在；analytics.page_view/actions 必须是已存在的埋点事件且 actions key 是本页动作；view_states.*.action 必须是本页动作", implemented_by: [ page-refs ] }
-  - { id: page-action-lifecycle, text: "actions.on_error.error 必须是存在的 platform.errors.*；available_when.rules 必须是动作 operation 的规则，且该规则 layers 含 frontend", implemented_by: [ page-action-lifecycle ] }
+  - { id: page-action-lifecycle, text: "actions.on_error.error 必须是存在的 platform.errors.*；available_when.rules 必须属于动作 operation 的 step.rules 并集", implemented_by: [ page-action-lifecycle ] }
   - { id: page-field-refs, text: "ui.fields[].name 与 ui.filters[].name 必须能在本页 sources 引用的 service 返回字段或 action/source 参数中找到；form.* 参数引用的字段必须在本页 ui.fields 中声明；required 与 optional 不得同时为 true", implemented_by: [ page-field-refs ] }
   - { id: page-field-sensitivity, text: "解析到 data.entities.* 的 secret 字段时，页面字段必须声明 secret: true（仅允许作为输入）；展示型 secret 字段直接报错", implemented_by: [ page-field-sensitivity ] }
   - { id: page-commands, text: "command_palette 的 commands[].value 必须是本页 actions 中声明的动作名，同一列表内 value 唯一、label 非空", implemented_by: [ page-commands ] }

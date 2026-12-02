@@ -95,21 +95,17 @@ type Checker struct {
 	serviceWrites            map[string]bool
 	httpOps                  map[string]httpOpInfo
 	ruleIDSet                map[string]bool
-	ruleErrors               map[string][]string
+	errorUsedBy              map[string][]string
 	flowIDs                  map[string]bool
 	routeIDSet               map[string]bool
 	routePaths               map[string]string
 	flowOperations           map[string]map[string]bool
 	flowRules                map[string]map[string]bool
-	flowRuleLayers           map[string]map[string]map[string]bool
-	flowRuleDocs             map[string]map[string]map[string]any
-	flowRuleImpl             map[string]map[string][]string
-	ruleLayerIndex           map[string]map[string]bool
-	ruleImplIndex            map[string][]string
 	tableCases               map[string]tableCaseInfo
 	protocolCases            map[string]map[string]bool
 	flowOperationRules       map[string]map[string]map[string]bool
-	flowOperationActions     map[string]map[string]map[string]bool
+	flowOperationFrontend    map[string]map[string]map[string]bool
+	flowOperationBackend     map[string]map[string]map[string]bool
 	flowOperationProtocols   map[string]map[string]map[string]bool
 	flowOperationInputs      map[string]map[string]map[string]bool
 	pageActionOwners         map[string]string

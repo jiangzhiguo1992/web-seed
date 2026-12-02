@@ -21,7 +21,6 @@ var domainFiles = map[string]string{
 	"pages.go":         "pages",
 	"scenario.go":      "scenario",
 	"events.go":        "events",
-	"rules.go":         "rules",
 	"roles.go":         "roles",
 	"routes.go":        "routes",
 }

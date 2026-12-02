@@ -182,8 +182,9 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 		t.Fatalf("rule scaffold lost: %v", rdoc)
 	}
 	ritem, _ := ritems[0].(map[string]any)
-	if _, ok := ritem["implemented_by"]; !ok {
-		t.Fatalf("rule.implemented_by missing after graph write: %v", ritem)
+	usedBy, _ := ritem["used_by"].([]any)
+	if len(usedBy) != 1 || usedBy[0] != "feature.flows.scaffold.operations.example" {
+		t.Fatalf("rule.used_by missing after graph write: %v", ritem)
 	}
 }
 
@@ -300,8 +301,7 @@ services:
         summary: "引用脚手架规则"
         input: []
         output: []
-        errors:
-          - platform.errors.common.errors.COMMON_INTERNAL
+        errors: []
         rules:
           - { rule: feature.flows.scaffold.rules.example }
         goto: "$end"

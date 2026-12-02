@@ -24,51 +24,55 @@ pipelines:
 operations:
   - id: list
     summary: "列出附件"
-    input:
+    params:
       - { id: owner_table_name, type: _types.basics.string, required: true, description: "归属表名" }
       - { id: owner_id, type: _types.customs.id, required: true, description: "归属对象 ID" }
       - { id: purpose, type: _types.basics.string, required: false, description: "用途" }
       - { id: offset, type: _types.basics.integer.32, required: false, description: "分页偏移" }
       - { id: limit, type: _types.basics.integer.32, required: false, description: "分页大小" }
-    output:
+    returns:
       - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: step.list.page, description: "附件分页" }
     steps:
       - id: list
         summary: "读取附件分页"
-        layer: backend
+        kind: backend
         input:
-          - { id: owner_table_name, value: operation.input.owner_table_name, description: "归属表名" }
-          - { id: owner_id, value: operation.input.owner_id, description: "归属对象 ID" }
-          - { id: purpose, value: operation.input.purpose, description: "用途" }
-          - { id: offset, value: operation.input.offset, description: "分页偏移" }
-          - { id: limit, value: operation.input.limit, description: "分页大小" }
+          - { id: owner_table_name, value: params.owner_table_name, description: "归属表名" }
+          - { id: owner_id, value: params.owner_id, description: "归属对象 ID" }
+          - { id: purpose, value: params.purpose, description: "用途" }
+          - { id: offset, value: params.offset, description: "分页偏移" }
+          - { id: limit, value: params.limit, description: "分页大小" }
         output:
           - { id: page, type: cap.services.attachment.schemas.AttachmentPage, description: "附件分页" }
-        protocols: [ "cap.protocols.http.attachment.paths./admin.get" ]
+        errors: [ ]
         rules:
           - rule: feature.flows.attachment.rules.visible_only
             implemented_by: [ cap.services.attachment.services.list ]
+        protocols: [ "cap.protocols.http.attachment.paths./admin.get" ]
+    used_by: []
   - id: get
     summary: "查看附件元数据"
-    input:
+    params:
       - { id: id, type: _types.customs.id, required: true, description: "附件 ID" }
-    output:
+    returns:
       - { id: attachment, type: data.entities.attachment, value: step.get.attachment, description: "附件详情" }
     steps:
       - id: get
         summary: "读取附件"
-        layer: backend
+        kind: backend
         input:
-          - { id: id, value: operation.input.id, description: "附件 ID" }
+          - { id: id, value: params.id, description: "附件 ID" }
         output:
           - { id: attachment, type: data.entities.attachment, description: "附件详情" }
-        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}.get" ]
+        errors: [ platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND ]
         rules:
           - rule: feature.flows.attachment.rules.visible_only
             implemented_by: [ cap.services.attachment.services.get ]
+        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}.get" ]
+    used_by: []
   - id: create_upload
     summary: "创建上传票据"
-    input:
+    params:
       - { id: owner_table_name, type: _types.basics.string, required: true, description: "归属表名" }
       - { id: owner_id, type: _types.customs.id, required: true, description: "归属对象 ID" }
       - { id: purpose, type: _types.basics.string, required: true, description: "用途" }
@@ -79,18 +83,19 @@ operations:
       - { id: sha256, type: _types.basics.string, required: false, description: "内容哈希" }
       - { id: visibility, type: data.enums.system.enums.attachment_visibility, required: true, description: "可见性" }
       - { id: replaces_id, type: _types.customs.id, required: false, description: "被替换附件 ID" }
-    output:
+    returns:
       - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: step.create.ticket, description: "上传票据" }
     steps:
       - id: validate
         summary: "校验归属表名、用途、大小与哈希"
-        layer: backend
+        kind: backend
         input:
-          - { id: owner_table_name, value: operation.input.owner_table_name, description: "归属表名" }
-          - { id: purpose, value: operation.input.purpose, description: "用途" }
-          - { id: size_bytes, value: operation.input.size_bytes, description: "字节数" }
-          - { id: sha256, value: operation.input.sha256, description: "内容哈希" }
+          - { id: owner_table_name, value: params.owner_table_name, description: "归属表名" }
+          - { id: purpose, value: params.purpose, description: "用途" }
+          - { id: size_bytes, value: params.size_bytes, description: "字节数" }
+          - { id: sha256, value: params.sha256, description: "内容哈希" }
         output: [ ]
+        errors: [ platform.errors.attachment.errors.ATTACHMENT_INVALID, platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID ]
         rules:
           - rule: feature.flows.attachment.rules.owner_table_format
             implemented_by: [ cap.services.attachment.services.create_upload ]
@@ -102,161 +107,135 @@ operations:
             implemented_by: [ cap.services.attachment.services.create_upload ]
       - id: create
         summary: "创建上传票据"
-        layer: backend
+        kind: backend
         input:
-          - { id: owner_table_name, value: operation.input.owner_table_name, description: "归属表名" }
-          - { id: owner_id, value: operation.input.owner_id, description: "归属对象 ID" }
-          - { id: purpose, value: operation.input.purpose, description: "用途" }
-          - { id: sort, value: operation.input.sort, description: "排序" }
-          - { id: original_name, value: operation.input.original_name, description: "原始文件名" }
-          - { id: content_type, value: operation.input.content_type, description: "媒体类型" }
-          - { id: size_bytes, value: operation.input.size_bytes, description: "字节数" }
-          - { id: sha256, value: operation.input.sha256, description: "内容哈希" }
-          - { id: visibility, value: operation.input.visibility, description: "可见性" }
-          - { id: replaces_id, value: operation.input.replaces_id, description: "被替换附件 ID" }
+          - { id: owner_table_name, value: params.owner_table_name, description: "归属表名" }
+          - { id: owner_id, value: params.owner_id, description: "归属对象 ID" }
+          - { id: purpose, value: params.purpose, description: "用途" }
+          - { id: sort, value: params.sort, description: "排序" }
+          - { id: original_name, value: params.original_name, description: "原始文件名" }
+          - { id: content_type, value: params.content_type, description: "媒体类型" }
+          - { id: size_bytes, value: params.size_bytes, description: "字节数" }
+          - { id: sha256, value: params.sha256, description: "内容哈希" }
+          - { id: visibility, value: params.visibility, description: "可见性" }
+          - { id: replaces_id, value: params.replaces_id, description: "被替换附件 ID" }
         output:
           - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, description: "上传票据" }
-        protocols: [ "cap.protocols.http.attachment.paths./admin.post" ]
+        errors: [ ]
         rules:
           - rule: feature.flows.attachment.rules.owner_table_format
             implemented_by: [ cap.services.attachment.services.create_upload ]
+        protocols: [ "cap.protocols.http.attachment.paths./admin.post" ]
+    used_by: []
   - id: complete
     summary: "完成上传"
-    input:
+    params:
       - { id: id, type: _types.customs.id, required: true, description: "附件 ID" }
-    output:
+    returns:
       - { id: attachment, type: data.entities.attachment, value: step.complete.attachment, description: "完成后的附件" }
     steps:
       - id: complete
         summary: "确认对象已上传"
-        layer: backend
+        kind: backend
         input:
-          - { id: id, value: operation.input.id, description: "附件 ID" }
+          - { id: id, value: params.id, description: "附件 ID" }
         output:
           - { id: attachment, type: data.entities.attachment, description: "完成后的附件" }
-        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}/complete.post" ]
+        errors: [ platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, platform.errors.attachment.errors.ATTACHMENT_INVALID, platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND ]
         rules:
           - rule: feature.flows.attachment.rules.complete_requires_uploading
             implemented_by: [ cap.services.attachment.services.complete_upload ]
+        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}/complete.post" ]
+    used_by: []
   - id: download
     summary: "获取下载签名"
-    input:
+    params:
       - { id: id, type: _types.customs.id, required: true, description: "附件 ID" }
-    output:
+    returns:
       - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: step.download.signed, description: "下载签名" }
     steps:
       - id: download
         summary: "签发下载 URL"
-        layer: backend
+        kind: backend
         input:
-          - { id: id, value: operation.input.id, description: "附件 ID" }
+          - { id: id, value: params.id, description: "附件 ID" }
         output:
           - { id: signed, type: cap.services.attachment.schemas.SignedURL, description: "下载签名" }
-        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}/download.get" ]
+        errors: [ platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND ]
         rules:
           - rule: feature.flows.attachment.rules.download_requires_available
             implemented_by: [ cap.services.attachment.services.get_download_url ]
+        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}/download.get" ]
+    used_by: []
   - id: delete
     summary: "软删附件"
-    input:
+    params:
       - { id: id, type: _types.customs.id, required: true, description: "附件 ID" }
-    output:
-      - { id: err, type: error, description: "删除失败时返回错误" }
+    returns:
+      - { id: err, type: error, value: '*', description: "删除失败时返回错误" }
     steps:
       - id: delete
         summary: "软删附件"
-        layer: backend
+        kind: backend
         input:
-          - { id: id, value: operation.input.id, description: "附件 ID" }
+          - { id: id, value: params.id, description: "附件 ID" }
         output: [ ]
-        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}.delete" ]
+        errors: [ platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND ]
         rules:
           - rule: feature.flows.attachment.rules.visible_only
             implemented_by: [ cap.services.attachment.services.delete ]
+        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}.delete" ]
+    used_by: []
   - id: fail
     summary: "标记上传失败"
-    input:
+    params:
       - { id: id, type: _types.customs.id, required: true, description: "附件 ID" }
-    output:
+    returns:
       - { id: attachment, type: data.entities.attachment, value: step.fail.attachment, description: "失败后的附件" }
     steps:
       - id: fail
         summary: "标记失败并记录原因"
-        layer: backend
+        kind: backend
         input:
-          - { id: id, value: operation.input.id, description: "附件 ID" }
+          - { id: id, value: params.id, description: "附件 ID" }
         output:
           - { id: attachment, type: data.entities.attachment, description: "失败后的附件" }
-        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}/fail.post" ]
+        errors: [ platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND ]
         rules:
           - rule: feature.flows.attachment.rules.fail_requires_uploading
             implemented_by: [ cap.services.attachment.services.fail_upload ]
+        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}/fail.post" ]
+    used_by: []
 rules:
   - id: owner_table_format
-    kind: constraint
-    layers: [ backend ]
     summary: "owner_table_name 只允许物理表名格式"
-    errors: [ platform.errors.attachment.errors.ATTACHMENT_INVALID ]
-    entity: data.entities.attachment
-    field: owner_table_name
-    op: pattern
-    value: "^[a-z][a-z0-9_]*$"
-    implemented_by: [ cap.services.attachment.services.create_upload ]
+    text: "返回错误：platform.errors.attachment.errors.ATTACHMENT_INVALID。字段 data.entities.attachment.owner_table_name 必须满足 pattern \"^[a-z][a-z0-9_]*$\"。"
+    used_by: [ feature.flows.attachment.operations.create_upload ]
   - id: purpose_format
-    kind: constraint
-    layers: [ backend ]
     summary: "purpose 只允许小写字母、数字和下划线"
-    errors: [ platform.errors.attachment.errors.ATTACHMENT_INVALID ]
-    entity: data.entities.attachment
-    field: purpose
-    op: pattern
-    value: "^[a-z][a-z0-9_]*$"
-    implemented_by: [ cap.services.attachment.services.create_upload ]
+    text: "返回错误：platform.errors.attachment.errors.ATTACHMENT_INVALID。字段 data.entities.attachment.purpose 必须满足 pattern \"^[a-z][a-z0-9_]*$\"。"
+    used_by: [ feature.flows.attachment.operations.create_upload ]
   - id: size_non_negative
-    kind: constraint
-    layers: [ backend ]
     summary: "size_bytes 必须大于等于 0"
-    errors: [ platform.errors.attachment.errors.ATTACHMENT_INVALID ]
-    entity: data.entities.attachment
-    field: size_bytes
-    op: ge
-    value: 0
-    implemented_by: [ cap.services.attachment.services.create_upload ]
+    text: "返回错误：platform.errors.attachment.errors.ATTACHMENT_INVALID。字段 data.entities.attachment.size_bytes 必须满足 ge 0。"
+    used_by: [ feature.flows.attachment.operations.create_upload ]
   - id: sha256_format
-    kind: constraint
-    layers: [ backend ]
     summary: "sha256 为 64 位小写十六进制"
-    errors: [ platform.errors.attachment.errors.ATTACHMENT_INVALID ]
-    entity: data.entities.attachment
-    field: sha256
-    op: pattern
-    value: "^[a-f0-9]{64}$"
-    implemented_by: [ cap.services.attachment.services.create_upload ]
+    text: "返回错误：platform.errors.attachment.errors.ATTACHMENT_INVALID。字段 data.entities.attachment.sha256 必须满足 pattern \"^[a-f0-9]{64}$\"。"
+    used_by: [ feature.flows.attachment.operations.create_upload ]
   - id: visible_only
-    kind: invariant
-    layers: [ backend ]
     summary: "附件读取只返回未删除记录"
-    assert: 'deleted_at == nil'
-    implemented_by: [ cap.services.attachment.services.delete, cap.services.attachment.services.get, cap.services.attachment.services.list ]
-    verified_by: [ scripts/cmd/internal/check/invariants_test.go ]
+    text: "断言：deleted_at == nil。"
+    used_by: [ feature.flows.attachment.operations.delete, feature.flows.attachment.operations.get, feature.flows.attachment.operations.list ]
   - id: complete_requires_uploading
-    kind: invariant
-    layers: [ backend ]
     summary: "只有 uploading 状态的附件可以完成上传"
-    assert: 'status == "uploading"'
-    implemented_by: [ cap.services.attachment.services.complete_upload ]
-    verified_by: [ scripts/cmd/internal/check/invariants_test.go ]
+    text: "断言：status == \"uploading\"。"
+    used_by: [ feature.flows.attachment.operations.complete ]
   - id: download_requires_available
-    kind: invariant
-    layers: [ backend ]
     summary: "只有 available 状态的附件可以签发下载 URL"
-    assert: 'status == "available"'
-    implemented_by: [ cap.services.attachment.services.get_download_url ]
-    verified_by: [ scripts/cmd/internal/check/invariants_test.go ]
+    text: "断言：status == \"available\"。"
+    used_by: [ feature.flows.attachment.operations.download ]
   - id: fail_requires_uploading
-    kind: invariant
-    layers: [ backend ]
     summary: "只有 uploading 状态的附件可以标记上传失败"
-    assert: 'status == "uploading"'
-    implemented_by: [ cap.services.attachment.services.fail_upload ]
-    verified_by: [ scripts/cmd/internal/check/invariants_test.go ]
+    text: "断言：status == \"uploading\"。"
+    used_by: [ feature.flows.attachment.operations.fail ]

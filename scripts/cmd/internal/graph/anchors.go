@@ -38,13 +38,19 @@ type Anchors struct {
 	Events         map[string][]string
 	ServiceUsedBy  map[string][]string
 
+	FlowRuleUsedBy      map[string][]string
+	FlowOperationUsedBy map[string][]string
+	ErrorUsedBy         map[string][]string
+
 	RuleFiles           map[string][]string
+	OperationFiles      map[string][]string
 	OperationRuleFiles  map[string][]operationRuleAnchor
 	LifecycleFiles      map[string][]lifecycleFileAction
 	LifecycleStates     map[string][]string
 	LifecycleStateSteps map[string]map[string][]string
 	EventFiles          map[string][]string
 	DispatchFiles       map[string][]string
+	ErrorFiles          map[string][]string
 }
 
 func newAnchors() *Anchors {
@@ -53,13 +59,18 @@ func newAnchors() *Anchors {
 		LifecycleSteps:      map[string][]string{},
 		Events:              map[string][]string{},
 		ServiceUsedBy:       map[string][]string{},
+		FlowRuleUsedBy:      map[string][]string{},
+		FlowOperationUsedBy: map[string][]string{},
+		ErrorUsedBy:         map[string][]string{},
 		RuleFiles:           map[string][]string{},
+		OperationFiles:      map[string][]string{},
 		OperationRuleFiles:  map[string][]operationRuleAnchor{},
 		LifecycleFiles:      map[string][]lifecycleFileAction{},
 		LifecycleStates:     map[string][]string{},
 		LifecycleStateSteps: map[string]map[string][]string{},
 		EventFiles:          map[string][]string{},
 		DispatchFiles:       map[string][]string{},
+		ErrorFiles:          map[string][]string{},
 	}
 }
 
@@ -101,6 +112,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	stepStates := map[string]map[string][]string{}
 	serviceCalls := map[string][]string{}
 	httpService := map[string]string{}
+	httpPageUsedBy := map[string][]string{}
 	for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
 		doc, err := loadYAML(f)
 		if err != nil {
@@ -179,6 +191,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					if svc != "" && cid != "" {
 						a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], cid)
 						httpService[cid] = svc
+						httpPageUsedBy[cid] = stringList(op["used_by"])
 					}
 				}
 			}
@@ -236,6 +249,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				return nil, err
 			}
 			relFile := rel(root, f)
+			flowID, _ := doc["id"].(string)
 			for _, raw := range asList(doc["rules"]) {
 				item, _ := asMap(raw)
 				id, _ := item["id"].(string)
@@ -249,6 +263,8 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				if operationID == "" {
 					continue
 				}
+				fullOperationID := flowID + ".operations." + operationID
+				a.OperationFiles[relFile] = append(a.OperationFiles[relFile], operationID)
 				roots := map[string]bool{}
 				for _, rawStep := range asList(operation["steps"]) {
 					step, _ := asMap(rawStep)
@@ -256,6 +272,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 						if svc := httpService[opID]; svc != "" {
 							roots[svc] = true
 						}
+						a.FlowOperationUsedBy[fullOperationID] = append(a.FlowOperationUsedBy[fullOperationID], httpPageUsedBy[opID]...)
 					}
 				}
 				closure := map[string]bool{}
@@ -275,19 +292,21 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				for _, rawStep := range asList(operation["steps"]) {
 					step, _ := asMap(rawStep)
 					stepID, _ := step["id"].(string)
-					layer, _ := step["layer"].(string)
+					kind, _ := step["kind"].(string)
 					for _, rawRule := range asList(step["rules"]) {
 						item, _ := asMap(rawRule)
 						ruleID, _ := item["rule"].(string)
 						if ruleID == "" {
 							continue
 						}
+						a.FlowRuleUsedBy[ruleID] = append(a.FlowRuleUsedBy[ruleID], fullOperationID)
+						if kind == "frontend" {
+							continue
+						}
 						var implemented []string
-						if layer != "frontend" {
-							for _, svc := range a.Rules[ruleID] {
-								if closure[svc] {
-									implemented = append(implemented, svc)
-								}
+						for _, svc := range a.Rules[ruleID] {
+							if closure[svc] {
+								implemented = append(implemented, svc)
 							}
 						}
 						a.OperationRuleFiles[relFile] = append(a.OperationRuleFiles[relFile], operationRuleAnchor{
@@ -297,6 +316,27 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 							ImplementedBy: uniqueSorted(implemented),
 						})
 					}
+					for _, code := range stringList(step["errors"]) {
+						stepFullID := fullOperationID + ".steps." + stepID
+						a.ErrorUsedBy[code] = append(a.ErrorUsedBy[code], stepFullID)
+					}
+				}
+			}
+		}
+	}
+	if errorTarget, err := resolveTarget(root, "platform.errors"); err == nil {
+		for _, f := range glob(root, filepath.Join(errorTarget.dir, errorTarget.glob)) {
+			doc, err := loadYAML(f)
+			if err != nil {
+				return nil, err
+			}
+			fileID, _ := doc["id"].(string)
+			relFile := rel(root, f)
+			for _, raw := range asList(doc["errors"]) {
+				item, _ := asMap(raw)
+				id, _ := item["id"].(string)
+				if id != "" {
+					a.ErrorFiles[relFile] = append(a.ErrorFiles[relFile], contractid.ErrorID(fileID, id))
 				}
 			}
 		}
@@ -370,6 +410,15 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			a.LifecycleStateSteps[fileID] = stepsByState
 		}
 	}
+	for id := range a.FlowRuleUsedBy {
+		a.FlowRuleUsedBy[id] = uniqueSorted(a.FlowRuleUsedBy[id])
+	}
+	for id := range a.FlowOperationUsedBy {
+		a.FlowOperationUsedBy[id] = uniqueSorted(a.FlowOperationUsedBy[id])
+	}
+	for id := range a.ErrorUsedBy {
+		a.ErrorUsedBy[id] = uniqueSorted(a.ErrorUsedBy[id])
+	}
 	return a, nil
 }
 
@@ -425,7 +474,41 @@ func (a *Anchors) Write(root string) ([]string, error) {
 		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, id := range a.RuleFiles[file] {
 			full := contractid.FlowRuleID(stem, id)
-			ok, err := syncItemField(filepath.Join(root, file), "rules", "id", id, "implemented_by", a.Rules[full])
+			ok, err := syncItemField(filepath.Join(root, file), "rules", "id", id, "used_by", a.FlowRuleUsedBy[full])
+			if err != nil {
+				return changed, err
+			}
+			if ok {
+				changed = append(changed, file)
+			}
+		}
+	}
+	for _, file := range sortedStringKeys(a.OperationFiles) {
+		for _, id := range a.OperationFiles[file] {
+			doc, err := loadYAML(filepath.Join(root, file))
+			if err != nil {
+				return changed, err
+			}
+			flowID, _ := doc["id"].(string)
+			full := flowID + ".operations." + id
+			ok, err := syncItemField(filepath.Join(root, file), "operations", "id", id, "used_by", a.FlowOperationUsedBy[full])
+			if err != nil {
+				return changed, err
+			}
+			if ok {
+				changed = append(changed, file)
+			}
+		}
+	}
+	for _, file := range sortedStringKeys(a.ErrorFiles) {
+		doc, err := loadYAML(filepath.Join(root, file))
+		if err != nil {
+			return changed, err
+		}
+		fileID, _ := doc["id"].(string)
+		for _, full := range a.ErrorFiles[file] {
+			id := strings.TrimPrefix(full, fileID+".errors.")
+			ok, err := syncItemFieldBlock(filepath.Join(root, file), "errors", "id", id, "used_by", a.ErrorUsedBy[full])
 			if err != nil {
 				return changed, err
 			}
@@ -549,9 +632,47 @@ func (a *Anchors) Check(root string) ([]string, error) {
 				continue
 			}
 			full := contractid.FlowRuleID(stem, name)
-			got := stringList(item["implemented_by"])
-			if !sameSet(got, a.Rules[full]) {
-				drift = append(drift, fmt.Sprintf("%s: %s.implemented_by must be %v, got %v", file, name, a.Rules[full], got))
+			got := stringList(item["used_by"])
+			if !sameSet(got, a.FlowRuleUsedBy[full]) {
+				drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", file, name, a.FlowRuleUsedBy[full], got))
+			}
+		}
+	}
+	for _, file := range sortedStringKeys(a.OperationFiles) {
+		doc, err := loadYAML(filepath.Join(root, file))
+		if err != nil {
+			return nil, err
+		}
+		flowID, _ := doc["id"].(string)
+		for _, raw := range asList(doc["operations"]) {
+			operation, _ := asMap(raw)
+			id, _ := operation["id"].(string)
+			if id == "" {
+				continue
+			}
+			full := flowID + ".operations." + id
+			got := stringList(operation["used_by"])
+			if !sameSet(got, a.FlowOperationUsedBy[full]) {
+				drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", file, id, a.FlowOperationUsedBy[full], got))
+			}
+		}
+	}
+	for _, file := range sortedStringKeys(a.ErrorFiles) {
+		doc, err := loadYAML(filepath.Join(root, file))
+		if err != nil {
+			return nil, err
+		}
+		fileID, _ := doc["id"].(string)
+		for _, raw := range asList(doc["errors"]) {
+			item, _ := asMap(raw)
+			id, _ := item["id"].(string)
+			if id == "" {
+				continue
+			}
+			full := contractid.ErrorID(fileID, id)
+			got := stringList(item["used_by"])
+			if !sameSet(got, a.ErrorUsedBy[full]) {
+				drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", file, id, a.ErrorUsedBy[full], got))
 			}
 		}
 	}
@@ -916,6 +1037,8 @@ func syncItemField(path, listKey, itemKey, itemValue, field string, values []str
 	} else {
 		anchor := "summary:"
 		switch field {
+		case "used_by":
+			anchor = ""
 		case "implemented_by":
 			anchor = "on_violation:"
 		case "consumed_by", "consumers":
@@ -924,10 +1047,12 @@ func syncItemField(path, listKey, itemKey, itemValue, field string, values []str
 			anchor = "service:"
 		}
 		insert := itemEnd
-		for i := itemStart + 1; i < itemEnd; i++ {
-			if strings.HasPrefix(lines[i], "    "+anchor) {
-				insert = i + 1
-				break
+		if anchor != "" {
+			for i := itemStart + 1; i < itemEnd; i++ {
+				if strings.HasPrefix(lines[i], "    "+anchor) {
+					insert = i + 1
+					break
+				}
 			}
 		}
 		lines = append(lines[:insert], append([]string{rendered}, lines[insert:]...)...)

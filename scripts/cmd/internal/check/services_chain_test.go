@@ -1267,47 +1267,6 @@ func TestServiceErrorSubset(t *testing.T) {
 	mustContainRule(t, c.errs, "service-errors")
 }
 
-func TestServiceRuleErrorsCovered(t *testing.T) {
-	doc := map[string]any{
-		"summary": "x", "tx_mode": "read_only",
-		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
-		"returns": []any{},
-		"steps": []any{map[string]any{
-			"id": "run", "kind": "logic", "summary": "x", "goto": "$end",
-			"errors": []any{}, "output": []any{},
-			"rules": []any{map[string]any{"rule": "feature.flows.x.kinds.r"}},
-		}},
-	}
-	meta := map[string]serviceMeta{"cap.services.x.services.run": {module: "x", visibility: "public", errors: map[string]bool{}}}
-	c := &Checker{
-		errCodeSet: map[string]bool{"A": true},
-		ruleErrors: map[string][]string{"feature.flows.x.kinds.r": {"platform.errors.common.errors.A"}},
-	}
-	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
-		meta, map[string]bool{"feature.flows.x.kinds.r": true}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-	mustContainRule(t, c.errs, "service-errors")
-
-	doc["steps"].([]any)[0].(map[string]any)["errors"] = []any{"platform.errors.common.errors.A"}
-	meta["cap.services.x.services.run"] = serviceMeta{module: "x", visibility: "public", errors: map[string]bool{"platform.errors.common.errors.A": true}}
-	c.errs = nil
-	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
-		meta, map[string]bool{"feature.flows.x.kinds.r": true}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-	if len(c.errs) != 0 {
-		t.Fatalf("declared rule error reported: %v", c.errs)
-	}
-
-	doc["steps"].([]any)[0].(map[string]any)["errors"] = []any{}
-	doc["steps"].([]any)[0].(map[string]any)["goto"] = "other"
-	doc["steps"] = append(doc["steps"].([]any), map[string]any{
-		"id": "other", "kind": "logic", "summary": "x", "goto": "$end",
-		"errors": []any{"platform.errors.common.errors.A"}, "output": []any{}, "rules": []any{},
-	})
-	c.errs = nil
-	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
-		meta, map[string]bool{"feature.flows.x.kinds.r": true}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-	mustContainRule(t, c.errs, "service-errors")
-}
-
 func TestBatchParamFieldsCrossCheck(t *testing.T) {
 	schemaPrefix := "cap.services.dictionary.schemas."
 	c := &Checker{

@@ -3,7 +3,6 @@ package check
 import (
 	"path/filepath"
 	"runtime"
-	"strings"
 	"testing"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
@@ -173,43 +172,6 @@ func TestSoftFieldTypes(t *testing.T) {
 	}
 	if err := validateFieldTypes([]Field{{Name: "x", Type: "_types.basics.integer", Soft: true}}, testValueTypes(), false); err == nil {
 		t.Fatal("soft on integer field must fail")
-	}
-}
-
-func TestRuleValueValidation(t *testing.T) {
-	cases := []struct {
-		name   string
-		field  *entityFieldInfo
-		op     string
-		value  any
-		reject bool
-	}{
-		{"valid pattern", &entityFieldInfo{Type: "string"}, "pattern", `^[A-Za-z0-9_-]{4,64}$`, false},
-		{"invalid pattern", &entityFieldInfo{Type: "string"}, "pattern", `[`, true},
-		{"pattern on integer", &entityFieldInfo{Type: "integer"}, "pattern", `^1$`, true},
-		{"in list", &entityFieldInfo{Type: "string"}, "in", []any{"a", "b"}, false},
-		{"in scalar", &entityFieldInfo{Type: "string"}, "in", "a", true},
-		{"in empty", &entityFieldInfo{Type: "string"}, "in", []any{}, true},
-		{"min_len string", &entityFieldInfo{Type: "string"}, "min_len", 4, false},
-		{"min_len not int", &entityFieldInfo{Type: "string"}, "min_len", "4", true},
-		{"min_len on integer", &entityFieldInfo{Type: "integer"}, "min_len", 4, true},
-		{"required bool", &entityFieldInfo{Type: "string"}, "required", true, false},
-		{"required string", &entityFieldInfo{Type: "string"}, "required", "true", true},
-		{"eq scalar", &entityFieldInfo{Type: "string"}, "eq", "x", false},
-		{"eq map", &entityFieldInfo{Type: "string"}, "eq", map[string]any{"x": 1}, true},
-		{"gt integer", &entityFieldInfo{Type: "integer"}, "gt", 3, false},
-		{"gt string field", &entityFieldInfo{Type: "string"}, "gt", 3, true},
-		{"gt non-number", &entityFieldInfo{Type: "integer"}, "gt", "3", true},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			c := &Checker{}
-			c.checkRuleValue("contracts/features/flows/x.yaml", "feature.flows.x.kinds.r", tc.field, tc.op, tc.value)
-			got := strings.Contains(strings.Join(c.errs, "\n"), "[flow-rule-value]")
-			if got != tc.reject {
-				t.Fatalf("checkRuleValue(%s, %v) = %v, want reject=%v; errs=%v", tc.op, tc.value, got, tc.reject, c.errs)
-			}
-		})
 	}
 }
 

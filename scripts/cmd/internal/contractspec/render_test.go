@@ -561,8 +561,12 @@ func TestRenderRule(t *testing.T) {
 		t.Fatalf("rules = %#v", rules)
 	}
 	item, _ := rules[0].(map[string]any)
-	if item["kind"] != "policy" {
-		t.Fatalf("rule = %#v", item)
+	if item["text"] == "" {
+		t.Fatalf("rule text missing: %#v", item)
+	}
+	usedBy, _ := item["used_by"].([]any)
+	if len(usedBy) != 1 || usedBy[0] != "feature.flows.invoice.operations.example" {
+		t.Fatalf("rule used_by = %#v", item["used_by"])
 	}
 }
 

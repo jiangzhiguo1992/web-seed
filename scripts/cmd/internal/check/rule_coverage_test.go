@@ -336,26 +336,6 @@ services:
 	})
 }
 
-func TestRuleDocRuleIDUnique(t *testing.T) {
-	root, err := filepath.Abs("../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	schema, err := loadSchema(filepath.Join(root, "contracts/_meta/feature.flows.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	c := &Checker{root: root}
-	c.checkRuleDoc(map[string]any{
-		"id": "feature.flows.wrong",
-		"rules": []any{
-			map[string]any{"id": "feature.flows.wrong.kinds.a"},
-			map[string]any{"id": "feature.flows.wrong.kinds.a"},
-		},
-	}, "contracts/features/flows/x.yaml", schema, map[string]bool{})
-	mustContainRule(t, c.errs, "flow-refs")
-}
-
 func TestServiceStructuralRules(t *testing.T) {
 	base := func() map[string]any {
 		return map[string]any{

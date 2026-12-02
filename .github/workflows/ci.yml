@@ -133,4 +133,3 @@ jobs:
         with:
           go-version-file: scripts/cmd/go.mod
       - run: make gen-rule-tests-check
-      - run: make test-rules

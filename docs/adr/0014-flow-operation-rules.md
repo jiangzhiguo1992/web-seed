@@ -1,6 +1,6 @@
 # ADR 0014：flow 的 operation 命名、step 规则组装与 step 数据流
 
-- 状态：已采纳
+- 状态：已采纳；规则结构、step 字段与错误归属由 ADR 0015 修订
 - 日期：2026-12-02
 - 关联：`contracts/_meta/feature.flows.yaml`、`contracts/_meta/feature.pages.yaml`、`contracts/_meta/scenario.pages.yaml`、`contracts/features/**`、`docs/adr/0005-feature-contract-layers.md`
 

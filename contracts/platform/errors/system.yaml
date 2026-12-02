@@ -5,4 +5,4 @@ stability: draft
 do_not:
   - "只放跨模块的基础资源错误；具体业务分支错误放各自域文件"
 errors:
-  - { id: UNIT_NOT_FOUND, biz_code: 9001, status: 404, retryable: false, i18n: errors.unit.not_found, message: "计量单位不存在" }
+  - { id: UNIT_NOT_FOUND, biz_code: 9001, status: 404, retryable: false, i18n: errors.unit.not_found, message: "计量单位不存在", used_by: [] }

@@ -115,11 +115,19 @@ func TestProtocolScenarioRules(t *testing.T) {
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.x": {"id": {}, "name": {}},
 		},
-		tableCases:     map[string]tableCaseInfo{},
-		ruleLayerIndex: map[string]map[string]bool{"feature.flows.x.kinds.r1": {"backend": true}},
-		ruleImplIndex:  map[string][]string{"feature.flows.x.kinds.r1": {"cap.services.x.services.get"}},
-		permissionSet:  map[string]bool{"platform.security.permissions.x": true},
-		eventPayloads:  map[string]map[string]eventField{"cap.events.x.topics.created": {}},
+		tableCases: map[string]tableCaseInfo{},
+		ruleIDSet:  map[string]bool{"feature.flows.x.rules.r1": true},
+		flowOperationProtocols: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"op": {"cap.protocols.http.x.get": true}},
+		},
+		flowOperationBackend: map[string]map[string]map[string]bool{
+			"feature.flows.x": {"op": {"feature.flows.x.rules.r1": true}},
+		},
+		serviceRules: map[string]map[string]bool{
+			"cap.services.x.services.get": {"feature.flows.x.rules.r1": true},
+		},
+		permissionSet: map[string]bool{"platform.security.permissions.x": true},
+		eventPayloads: map[string]map[string]eventField{"cap.events.x.topics.created": {}},
 	}
 	c.checkProtocolScenarioItem("where", "scenario.protocols.http.x.scenarios.bad", map[string]any{
 		"actor": map[string]any{"anonymous": false, "permissions": []any{"platform.security.permissions.missing"}},
@@ -128,7 +136,7 @@ func TestProtocolScenarioRules(t *testing.T) {
 			"id":        "get",
 			"dimension": "negative",
 			"operation": "cap.protocols.http.x.get",
-			"rules":     []any{"feature.flows.x.kinds.missing"},
+			"rules":     []any{"feature.flows.x.rules.missing"},
 			"tables":    []any{"scenario.tables.x.scenarios.missing"},
 			"when":      map[string]any{"path": map[string]any{}, "query": map[string]any{}},
 			"then": map[string]any{
@@ -226,7 +234,7 @@ func TestPageScenarioRules(t *testing.T) {
 			"kind":        "missing",
 			"page":        "feature.pages.x",
 			"action":      "submit",
-			"rules":       []any{"feature.flows.x.kinds.missing"},
+			"rules":       []any{"feature.flows.x.rules.missing"},
 			"protocols":   []any{"scenario.protocols.http.x.scenarios.missing"},
 			"input":       map[string]any{"missing": "v"},
 			"path_params": map[string]any{},

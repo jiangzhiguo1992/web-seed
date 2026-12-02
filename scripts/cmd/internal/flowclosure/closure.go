@@ -100,29 +100,10 @@ type Query struct {
 }
 
 type Rule struct {
-	ID            string   `yaml:"id"`
-	Kind          string   `yaml:"kind"`
-	Layers        []string `yaml:"layers,omitempty"`
-	Summary       string   `yaml:"summary"`
-	Errors        []string `yaml:"errors,omitempty"`
-	ImplementedBy []string `yaml:"implemented_by"`
-}
-
-// mergeFlowList 合并并去重两个字符串列表，保留排序稳定性。
-func mergeFlowList(a, b []string) []string {
-	set := map[string]bool{}
-	for _, item := range a {
-		set[item] = true
-	}
-	for _, item := range b {
-		set[item] = true
-	}
-	out := make([]string, 0, len(set))
-	for item := range set {
-		out = append(out, item)
-	}
-	sort.Strings(out)
-	return out
+	ID      string   `yaml:"id"`
+	Summary string   `yaml:"summary"`
+	Text    string   `yaml:"text"`
+	UsedBy  []string `yaml:"used_by"`
 }
 
 type index struct {
@@ -203,28 +184,6 @@ func Build(root string) (*Doc, error) {
 					}
 					ruleDoc := rules[ruleID]
 					if ruleSeen[ruleID] {
-						for i := range kind.Rules {
-							if kind.Rules[i].ID != ruleID {
-								continue
-							}
-							implSet := map[string]bool{}
-							for _, svc := range kind.Rules[i].ImplementedBy {
-								implSet[svc] = true
-							}
-							for _, svc := range stringList(ruleDoc["implemented_by"]) {
-								implSet[svc] = true
-							}
-							for _, svc := range stringList(item["implemented_by"]) {
-								implSet[svc] = true
-							}
-							merged := make([]string, 0, len(implSet))
-							for svc := range implSet {
-								merged = append(merged, svc)
-							}
-							sort.Strings(merged)
-							kind.Rules[i].ImplementedBy = merged
-							break
-						}
 						continue
 					}
 					ruleSeen[ruleID] = true
@@ -232,12 +191,10 @@ func Build(root string) (*Doc, error) {
 						continue
 					}
 					kind.Rules = append(kind.Rules, Rule{
-						ID:            ruleID,
-						Kind:          stringValue(ruleDoc["kind"]),
-						Layers:        stringList(ruleDoc["layers"]),
-						Summary:       stringValue(ruleDoc["summary"]),
-						Errors:        stringList(ruleDoc["errors"]),
-						ImplementedBy: mergeFlowList(stringList(ruleDoc["implemented_by"]), stringList(item["implemented_by"])),
+						ID:      ruleID,
+						Summary: stringValue(ruleDoc["summary"]),
+						Text:    stringValue(ruleDoc["text"]),
+						UsedBy:  stringList(ruleDoc["used_by"]),
 					})
 				}
 			}

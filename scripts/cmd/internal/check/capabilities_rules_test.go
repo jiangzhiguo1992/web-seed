@@ -399,82 +399,6 @@ transport_headers: []
 	return s
 }
 
-func TestCheckRuleDoc(t *testing.T) {
-	root := t.TempDir()
-	schema := copyMeta(t, root, "feature.flows")
-	serviceIDs := map[string]bool{"cap.services.x.services.create": true}
-	rel := "contracts/features/flows/x.yaml"
-	writeCapFile(t, root, rel, flowRuleDoc(`  - name: r1
-    kind: policy
-    layers: [ backend ]
-    summary: "x"
-    errors: [platform.errors.common.errors.COMMON_INTERNAL]
-    decision:
-      - when: "true"
-        effect: deny
-        error: platform.errors.common.errors.COMMON_INTERNAL
-    implemented_by: [cap.services.x.services.create]
-`))
-	doc, err := loadYAML(filepath.Join(root, rel))
-	if err != nil {
-		t.Fatal(err)
-	}
-	c := &Checker{root: root, errCodeSet: map[string]bool{"COMMON_INTERNAL": true}}
-	c.checkRuleDoc(doc, rel, schema, serviceIDs)
-	if len(c.errs) != 0 {
-		t.Fatalf("valid rule reported: %v", c.errs)
-	}
-
-	writeCapFile(t, root, rel, flowRuleDoc(`  - name: r2
-    kind: constraint
-    layers: [ backend ]
-    summary: "x"
-    implemented_by: [cap.services.x.services.create]
-`))
-	doc, err = loadYAML(filepath.Join(root, rel))
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.errs = nil
-	c.checkRuleDoc(doc, rel, schema, serviceIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[flow-rule-structure]") {
-		t.Fatalf("constraint without field/op/value not reported: %v", c.errs)
-	}
-
-	writeCapFile(t, root, rel, flowRuleDoc(`  - name: r3
-    kind: policy
-    layers: [ backend ]
-    summary: "x"
-    implemented_by: [cap.services.missing.services.create]
-`))
-	doc, err = loadYAML(filepath.Join(root, rel))
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.errs = nil
-	c.checkRuleDoc(doc, rel, schema, serviceIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown service cap.services.missing.services.create") {
-		t.Fatalf("unknown service not reported: %v", c.errs)
-	}
-
-	writeCapFile(t, root, rel, flowRuleDoc(`  - id: feature.flows.x.kinds.r4
-    kind: policy
-    layers: [ backend ]
-    summary: "x"
-    on_violation: platform.errors.common.errors.COMMON_INTERNAL
-    implemented_by: [cap.services.x.services.create]
-`))
-	doc, err = loadYAML(filepath.Join(root, rel))
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.errs = nil
-	c.checkRuleDoc(doc, rel, schema, serviceIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown field \"on_violation\"") {
-		t.Fatalf("feature rule on_violation must be rejected: %v", c.errs)
-	}
-}
-
 func TestCheckLifecycleDoc(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.lifecycles")
@@ -1971,7 +1895,7 @@ func TestLogicRulesValidated(t *testing.T) {
 		"steps": []any{map[string]any{
 			"id": "t", "kind": "logic", "summary": "x",
 			"lifecycles": []any{"cap.lifecycles.x.transitions.t"},
-			"rules":      []any{map[string]any{"rule": "feature.flows.x.kinds.missing"}},
+			"rules":      []any{map[string]any{"rule": "feature.flows.x.rules.missing"}},
 			"output":     []any{},
 			"errors":     []any{},
 		}},
@@ -1979,7 +1903,7 @@ func TestLogicRulesValidated(t *testing.T) {
 	c.checkServiceItem(doc, "contracts/capabilities/services/x.yaml", "cap.services.x.services.get", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{},
 		map[string]bool{"cap.lifecycles.x.transitions.t": true}, map[string]bool{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown rule feature.flows.x.kinds.missing") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown rule feature.flows.x.rules.missing") {
 		t.Fatalf("logic rule not validated: %v", c.errs)
 	}
 }
@@ -3001,7 +2925,7 @@ services:
   - id: child
     steps:
       - { id: a, kind: logic, errors: [platform.errors.common.errors.CHILD], rules: [] }
-      - { id: b, kind: logic, errors: [], rules: [{ rule: feature.flows.x.kinds.rule }] }
+      - { id: b, kind: logic, errors: [], rules: [{ rule: feature.flows.x.rules.rule }] }
   - id: parent_inherit
     steps:
       - { id: c, kind: service, service: cap.services.x.services.child }

@@ -452,18 +452,6 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			}
 		}
 
-		if kind == "logic" || kind == "when" {
-			for _, rawRule := range asList(step["rules"]) {
-				rm, _ := asMap(rawRule)
-				rid, _ := rm["rule"].(string)
-				for _, code := range c.ruleErrors[rid] {
-					if !stepErrors[code] {
-						c.rulef("service-errors", "%s: step %s rule %s error %s is not declared by this step", rel, stepID, rid, code)
-					}
-				}
-			}
-		}
-
 	}
 
 	// 业务返回值必须有显式来源；来源的静态类型与 nullable 必须与 returns 声明一致。

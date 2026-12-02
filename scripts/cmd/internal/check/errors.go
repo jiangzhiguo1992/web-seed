@@ -213,6 +213,7 @@ func (c *Checker) checkErrorFiles() {
 	seenBiz := map[int]string{}
 	c.errorStatus = map[string]int{}
 	c.errorBizCode = map[string]int{}
+	c.errorUsedBy = map[string][]string{}
 	fileSet := map[string]bool{}
 	baseline := map[string]bool{}
 	total := 0
@@ -278,6 +279,8 @@ func (c *Checker) checkErrorFiles() {
 			} else {
 				seen[code] = rel
 			}
+			fullID := contractid.ErrorID(contractid.PrefixID("platform.errors.", stem), code)
+			c.errorUsedBy[fullID] = stringList(m["used_by"])
 			if status, ok := toInt(m["status"]); ok {
 				c.errorStatus[code] = status
 				if len(mappingStatuses) > 0 && !mappingStatuses[status] {

@@ -69,9 +69,17 @@ services:
         kind: logic
 `)
 	writeFixture(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
+operations:
+  - id: create
+    steps:
+      - id: create
+        kind: backend
+        rules:
+          - rule: feature.flows.x.rules.r1
+            implemented_by: []
 rules:
   - id: r1
-    implemented_by: []
+    used_by: []
 `)
 	writeFixture(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
 subjects:
@@ -135,7 +143,7 @@ topics:
 	}
 
 	checks := map[string]string{
-		"contracts/features/flows/x.yaml": "implemented_by: [ cap.services.x.services.activate, cap.services.x.services.create ]",
+		"contracts/features/flows/x.yaml": "used_by: [ feature.flows.x.operations.create ]",
 	}
 	for file, want := range checks {
 		b, err := os.ReadFile(filepath.Join(root, file))
