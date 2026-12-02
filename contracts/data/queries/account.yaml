@@ -13,12 +13,12 @@ queries:
   - id: get_account
     description: "按 ID 读取账号实体"
     tables:
-      - { table: data.tables.account }
+      - { table: data.storage.tables.postgres.account }
     caches:
-      - data.storage.caches.redis.account
+      - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.account.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.account.columns.id }
     returns:
       - { id: account, kind: entity, type: data.entities.account }
       - { id: err, kind: error }
@@ -44,7 +44,7 @@ queries:
   - id: exists_account_number
     description: "判断账号编号是否已被占用（含软删账号）"
     tables:
-      - { table: data.tables.account }
+      - { table: data.storage.tables.postgres.account }
     params:
       - { id: ctx, type: context.Context }
       - { id: number, type: _types.basics.string, column: data.tables.account.columns.number }
@@ -60,7 +60,7 @@ queries:
   - id: list_accounts
     description: "按状态与归属筛选账号列表"
     tables:
-      - { table: data.tables.account }
+      - { table: data.storage.tables.postgres.account }
     params:
       - { id: ctx, type: context.Context }
       - { id: status, type: _types.basics.integer.32, column: data.tables.account.columns.status, nullable: true }
@@ -78,16 +78,16 @@ queries:
   - id: create_account
     description: "创建账号并返回实体"
     tables:
-      - { table: data.tables.account, write: true }
+      - { table: data.storage.tables.postgres.account, write: true }
     caches:
-      - data.storage.caches.redis.account
+      - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.account.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.account.columns.id }
       - { id: status, type: _types.basics.integer.32, column: data.tables.account.columns.status }
       - { id: number, type: _types.basics.string, column: data.tables.account.columns.number }
       - { id: nickname, type: _types.basics.string, column: data.tables.account.columns.nickname }
-      - { id: user_id, type: _types.basics.id, column: data.tables.account.columns.user_id, nullable: true }
+      - { id: user_id, type: _types.custom.id, column: data.tables.account.columns.user_id, nullable: true }
     returns:
       - { id: account, kind: entity, type: data.entities.account }
       - { id: err, kind: error }
@@ -103,12 +103,12 @@ queries:
   - id: update_account
     description: "更新账号昵称并返回更新后的实体"
     tables:
-      - { table: data.tables.account, write: true }
+      - { table: data.storage.tables.postgres.account, write: true }
     caches:
-      - data.storage.caches.redis.account
+      - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.account.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.account.columns.id }
       - { id: nickname, type: _types.basics.string, column: data.tables.account.columns.nickname }
     returns:
       - { id: account, kind: entity, type: data.entities.account }
@@ -122,12 +122,12 @@ queries:
   - id: set_account_status
     description: "设置账号状态并返回更新后的实体；用于激活与封禁"
     tables:
-      - { table: data.tables.account, write: true }
+      - { table: data.storage.tables.postgres.account, write: true }
     caches:
-      - data.storage.caches.redis.account
+      - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.account.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.account.columns.id }
       - { id: status, type: _types.basics.integer.32, column: data.tables.account.columns.status }
     returns:
       - { id: account, kind: entity, type: data.entities.account }
@@ -145,12 +145,12 @@ queries:
   - id: soft_delete_account
     description: "软删账号并同步 status 与 deleted_at"
     tables:
-      - { table: data.tables.account, write: true }
+      - { table: data.storage.tables.postgres.account, write: true }
     caches:
-      - data.storage.caches.redis.account
+      - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.account.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.account.columns.id }
       - { id: status, type: _types.basics.integer.32, column: data.tables.account.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }

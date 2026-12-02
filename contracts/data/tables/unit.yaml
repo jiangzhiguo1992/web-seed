@@ -30,7 +30,7 @@ table:
 
 columns:
   - id: parent_id
-    type: _types.basics.id
+    type: _types.custom.id
     nullable: true
     references: { column: data.tables.unit.columns.id, on_delete: restrict }
     comment: "父单位；顶级为 NULL"

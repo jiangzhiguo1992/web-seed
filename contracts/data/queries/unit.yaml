@@ -15,7 +15,7 @@ queries:
   - id: get_unit_by_code
     description: "按编码读取单个计量单位"
     tables:
-      - { table: data.tables.unit }
+      - { table: data.storage.tables.postgres.unit }
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string, column: data.tables.unit.columns.code }
@@ -31,7 +31,7 @@ queries:
   - id: list_units
     description: "按量纲分页列出计量单位"
     tables:
-      - { table: data.tables.unit }
+      - { table: data.storage.tables.postgres.unit }
     params:
       - { id: ctx, type: context.Context }
       - { id: dimension, type: _types.basics.string, column: data.tables.unit.columns.dimension, nullable: true }
@@ -49,10 +49,10 @@ queries:
   - id: list_unit_children
     description: "按父单位列出直接子单位"
     tables:
-      - { table: data.tables.unit }
+      - { table: data.storage.tables.postgres.unit }
     params:
       - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.basics.id, column: data.tables.unit.columns.parent_id }
+      - { id: parent_id, type: _types.custom.id, column: data.tables.unit.columns.parent_id }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:

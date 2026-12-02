@@ -16,7 +16,7 @@ queries:
   - id: list_root_dictionaries
     description: "分页读取顶级字典节点"
     tables:
-      - { table: data.tables.dictionary }
+      - { table: data.storage.tables.postgres.dictionary }
     params:
       - { id: ctx, type: context.Context }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
@@ -33,10 +33,10 @@ queries:
   - id: list_dictionary_children
     description: "按父节点列出子节点并保持展示顺序"
     tables:
-      - { table: data.tables.dictionary }
+      - { table: data.storage.tables.postgres.dictionary }
     params:
       - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.basics.id, column: data.tables.dictionary.columns.parent_id }
+      - { id: parent_id, type: _types.custom.id, column: data.tables.dictionary.columns.parent_id }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:
@@ -51,7 +51,7 @@ queries:
   - id: get_dictionary
     description: "按编码读取单个字典节点"
     tables:
-      - { table: data.tables.dictionary }
+      - { table: data.storage.tables.postgres.dictionary }
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
@@ -67,10 +67,10 @@ queries:
   - id: get_dictionary_by_id
     description: "按 ID 读取字典节点；调用方判断 deleted_at"
     tables:
-      - { table: data.tables.dictionary }
+      - { table: data.storage.tables.postgres.dictionary }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.dictionary.columns.id, nullable: true }
+      - { id: id, type: _types.custom.id, column: data.tables.dictionary.columns.id, nullable: true }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true }
       - { id: err, kind: error }
@@ -88,7 +88,7 @@ queries:
   - id: exists_dictionary_code
     description: "判断 code 是否已被占用（含软删行）"
     tables:
-      - { table: data.tables.dictionary }
+      - { table: data.storage.tables.postgres.dictionary }
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
@@ -104,10 +104,10 @@ queries:
   - id: exists_dictionary_children
     description: "判断是否存在未软删子节点"
     tables:
-      - { table: data.tables.dictionary }
+      - { table: data.storage.tables.postgres.dictionary }
     params:
       - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.basics.id, column: data.tables.dictionary.columns.parent_id }
+      - { id: parent_id, type: _types.custom.id, column: data.tables.dictionary.columns.parent_id }
     returns:
       - { id: exists, kind: scalar, type: _types.basics.boolean }
       - { id: err, kind: error }
@@ -120,11 +120,11 @@ queries:
   - id: create_dictionary
     description: "创建字典节点并返回实体"
     tables:
-      - { table: data.tables.dictionary, write: true }
+      - { table: data.storage.tables.postgres.dictionary, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.dictionary.columns.id }
-      - { id: parent_id, type: _types.basics.id, column: data.tables.dictionary.columns.parent_id, nullable: true }
+      - { id: id, type: _types.custom.id, column: data.tables.dictionary.columns.id }
+      - { id: parent_id, type: _types.custom.id, column: data.tables.dictionary.columns.parent_id, nullable: true }
       - { id: code, type: _types.basics.string, column: data.tables.dictionary.columns.code }
       - { id: name, type: _types.basics.string, column: data.tables.dictionary.columns.name }
       - { id: color, type: _types.basics.string, column: data.tables.dictionary.columns.color, nullable: true }
@@ -147,10 +147,10 @@ queries:
   - id: update_dictionary
     description: "更新字典展示字段并返回实体；code 不在此查询中修改"
     tables:
-      - { table: data.tables.dictionary, write: true }
+      - { table: data.storage.tables.postgres.dictionary, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.dictionary.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.dictionary.columns.id }
       - { id: name, type: _types.basics.string, column: data.tables.dictionary.columns.name }
       - { id: color, type: _types.basics.string, column: data.tables.dictionary.columns.color, nullable: true }
       - { id: sort, type: _types.basics.integer.32, column: data.tables.dictionary.columns.sort }
@@ -169,10 +169,10 @@ queries:
   - id: set_dictionary_status
     description: "设置字典状态并返回实体"
     tables:
-      - { table: data.tables.dictionary, write: true }
+      - { table: data.storage.tables.postgres.dictionary, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.dictionary.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.dictionary.columns.id }
       - { id: status, type: _types.basics.integer.32, column: data.tables.dictionary.columns.status }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary }
@@ -187,10 +187,10 @@ queries:
   - id: soft_delete_dictionary
     description: "软删字典并同步 status 与 deleted_at"
     tables:
-      - { table: data.tables.dictionary, write: true }
+      - { table: data.storage.tables.postgres.dictionary, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.dictionary.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.dictionary.columns.id }
       - { id: status, type: _types.basics.integer.32, column: data.tables.dictionary.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -205,11 +205,11 @@ queries:
   - id: move_dictionary
     description: "移动字典节点到新父节点；parent_id 为 null 表示移到顶级"
     tables:
-      - { table: data.tables.dictionary, write: true }
+      - { table: data.storage.tables.postgres.dictionary, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.dictionary.columns.id }
-      - { id: parent_id, type: _types.basics.id, column: data.tables.dictionary.columns.parent_id, nullable: true }
+      - { id: id, type: _types.custom.id, column: data.tables.dictionary.columns.id }
+      - { id: parent_id, type: _types.custom.id, column: data.tables.dictionary.columns.parent_id, nullable: true }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary }
       - { id: err, kind: error }
@@ -223,13 +223,13 @@ queries:
   - id: bulk_create_dictionaries
     description: "批量创建字典节点；items 是 {parent_id, code, name, color, sort, remark, extra} 的 JSON 数组"
     tables:
-      - { table: data.tables.dictionary, write: true }
+      - { table: data.storage.tables.postgres.dictionary, write: true }
     params:
       - { id: ctx, type: context.Context }
       - id: items
         type: _types.structures.list<_types.structures.object>
         fields:
-          - { name: parent_id, type: _types.basics.id, nullable: true, description: "父节点 ID；null 表示顶级" }
+          - { name: parent_id, type: _types.custom.id, nullable: true, description: "父节点 ID；null 表示顶级" }
           - { name: code, type: _types.basics.string, required: true, description: "全局唯一编码" }
           - { name: name, type: _types.basics.string, required: true, description: "展示名" }
           - { name: color, type: _types.basics.string, nullable: true, description: "展示颜色 #RRGGBB" }

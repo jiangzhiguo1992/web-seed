@@ -43,7 +43,7 @@ columns:
     comment: "所有者物理表名；多态引用，不建外键"
 
   - id: owner_id
-    type: _types.basics.id
+    type: _types.custom.id
     nullable: false
     comment: "所有者行 ID；与 owner_table_name 一起由服务层校验"
 
@@ -85,7 +85,7 @@ columns:
     comment: "MIME 类型；服务端检测后写入"
 
   - id: size_bytes
-    type: _types.basics.byte_size
+    type: _types.custom.byte_size
     nullable: false
     comment: "对象大小（字节）"
 
@@ -104,7 +104,7 @@ columns:
     comment: "访问级别整数码；映射 data.enums.system.enums.attachment_visibility（0=private,1=public）"
 
   - id: replaces_id
-    type: _types.basics.id
+    type: _types.custom.id
     nullable: true
     references: { column: data.tables.attachment.columns.id, on_delete: no_action }
     comment: "被替换的旧附件 ID；用于更替链；旧行仍软删保留"

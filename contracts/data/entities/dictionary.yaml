@@ -17,7 +17,7 @@ model:
   extends:
     - data.entities.base
   tables:
-    - data.tables.dictionary
+    - data.storage.tables.postgres.dictionary
   includes:
     - { field: Children, entity: data.entities.dictionary, cardinality: one_to_many }
     - { field: Parent, entity: data.entities.dictionary, cardinality: many_to_one }
@@ -35,59 +35,59 @@ model:
     - data.queries.dictionary.queries.update_dictionary
 
 fields:
-  - name: Status
+  - id: Status
     type: data.enums.system.enums.dictionary_status
-    id: status
+    json_name: status
     description: "字典状态"
     source: { column: data.tables.dictionary.columns.status }
 
-  - name: ParentID
-    id: parent_id
+  - id: ParentID
+    json_name: parent_id
     description: "父节点 ID；顶级为 null"
     source: { column: data.tables.dictionary.columns.parent_id }
 
-  - name: Code
-    id: code
+  - id: Code
+    json_name: code
     description: "字典编码；全局唯一且创建后不可变"
     source: { column: data.tables.dictionary.columns.code }
 
-  - name: Name
-    id: name
+  - id: Name
+    json_name: name
     description: "展示名；允许重复"
     source: { column: data.tables.dictionary.columns.name }
 
-  - name: Color
-    id: color
+  - id: Color
+    json_name: color
     description: "展示颜色；#RRGGBB"
     source: { column: data.tables.dictionary.columns.color }
 
-  - name: Sort
-    id: sort
+  - id: Sort
+    json_name: sort
     description: "同一父节点下的展示顺序"
     source: { column: data.tables.dictionary.columns.sort }
 
-  - name: Remark
-    id: remark
+  - id: Remark
+    json_name: remark
     description: "备注；仅用于说明"
     source: { column: data.tables.dictionary.columns.remark }
 
-  - name: Extra
-    id: extra
+  - id: Extra
+    json_name: extra
     description: "扩展元数据；只放 UI/非关键信息"
     source: { column: data.tables.dictionary.columns.extra }
 
-  - name: Parent
+  - id: Parent
     type: data.entities.dictionary
-    id: parent
+    json_name: parent
     description: "父节点；顶级为 null"
     source:
       join:
         from: data.tables.dictionary.columns.parent_id
         to: data.tables.dictionary.columns.id
 
-  - name: Children
+  - id: Children
     type: _types.structures.list<data.entities.dictionary>
-    id: children
+    json_name: children
     description: "直接子节点列表"
     source:
       join:

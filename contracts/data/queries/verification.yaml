@@ -13,14 +13,14 @@ queries:
   - id: create_verification
     description: "创建验证体"
     tables:
-      - { table: data.tables.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.verification_body.columns.id }
-      - { id: account_id, type: _types.basics.id, column: data.tables.verification_body.columns.account_id }
+      - { id: id, type: _types.custom.id, column: data.tables.verification_body.columns.id }
+      - { id: account_id, type: _types.custom.id, column: data.tables.verification_body.columns.account_id }
       - { id: auth_type, type: data.enums.account.enums.auth_type, column: data.tables.verification_body.columns.auth_type }
       - { id: purpose, type: data.enums.account.enums.verification_purpose, column: data.tables.verification_body.columns.purpose }
-      - { id: auth_id, type: _types.basics.id, column: data.tables.verification_body.columns.auth_id }
+      - { id: auth_id, type: _types.custom.id, column: data.tables.verification_body.columns.auth_id }
       - { id: code_hash, type: _types.basics.string, column: data.tables.verification_body.columns.code_hash }
       - { id: content, type: _types.basics.string, column: data.tables.verification_body.columns.content, nullable: true }
       - { id: expire_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.expire_at }
@@ -42,10 +42,10 @@ queries:
   - id: mark_verification_sent
     description: "标记验证体已发送"
     tables:
-      - { table: data.tables.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.verification_body.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.verification_body.columns.id }
       - { id: sent_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.sent_at }
       - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
@@ -63,12 +63,12 @@ queries:
   - id: get_latest_verification
     description: "读取指定认证目标的最新验证体"
     tables:
-      - { table: data.tables.verification_body }
+      - { table: data.storage.tables.postgres.verification_body }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.basics.id, column: data.tables.verification_body.columns.account_id }
+      - { id: account_id, type: _types.custom.id, column: data.tables.verification_body.columns.account_id }
       - { id: auth_type, type: data.enums.account.enums.auth_type, column: data.tables.verification_body.columns.auth_type }
-      - { id: auth_id, type: _types.basics.id, column: data.tables.verification_body.columns.auth_id }
+      - { id: auth_id, type: _types.custom.id, column: data.tables.verification_body.columns.auth_id }
       - { id: purpose, type: data.enums.account.enums.verification_purpose, column: data.tables.verification_body.columns.purpose }
     returns:
       - { id: row, kind: entity, type: data.entities.verification_body }
@@ -82,10 +82,10 @@ queries:
   - id: consume_verification
     description: "消费验证体"
     tables:
-      - { table: data.tables.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.verification_body.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.verification_body.columns.id }
       - { id: consumed_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.consumed_at }
       - { id: updated_at, type: _types.basics.timestamp.long, column: data.tables.verification_body.columns.updated_at }
       - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
@@ -106,10 +106,10 @@ queries:
   - id: increment_verification_attempt
     description: "递增验证失败次数并更新状态"
     tables:
-      - { table: data.tables.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.verification_body.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.verification_body.columns.id }
       - { id: attempt_count, type: _types.basics.integer.32, column: data.tables.verification_body.columns.attempt_count }
       - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
@@ -126,10 +126,10 @@ queries:
   - id: set_verification_status
     description: "按 ID 设置验证体终态（如 failed）"
     tables:
-      - { table: data.tables.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.verification_body.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.verification_body.columns.id }
       - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -145,7 +145,7 @@ queries:
   - id: expire_stale_verifications
     description: "把超过 expire_at 的 pending/sent 验证体置为 expired"
     tables:
-      - { table: data.tables.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
       - { id: now, type: _types.basics.timestamp.long }
@@ -165,7 +165,7 @@ queries:
   - id: revoke_exhausted_verifications
     description: "把尝试次数达到上限的 sent 验证体置为 revoked"
     tables:
-      - { table: data.tables.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
       - { id: max_attempts, type: _types.basics.integer.32 }
@@ -185,11 +185,11 @@ queries:
   - id: revoke_active_verifications_by_auth
     description: "按认证目标作废活跃验证体"
     tables:
-      - { table: data.tables.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_type, type: data.enums.account.enums.auth_type, column: data.tables.verification_body.columns.auth_type }
-      - { id: auth_id, type: _types.basics.id, column: data.tables.verification_body.columns.auth_id }
+      - { id: auth_id, type: _types.custom.id, column: data.tables.verification_body.columns.auth_id }
       - { id: purpose, type: data.enums.account.enums.verification_purpose, column: data.tables.verification_body.columns.purpose, nullable: true }
       - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
@@ -207,10 +207,10 @@ queries:
   - id: revoke_active_verifications_by_account
     description: "按账号作废活跃验证体"
     tables:
-      - { table: data.tables.verification_body, write: true }
+      - { table: data.storage.tables.postgres.verification_body, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.basics.id, column: data.tables.verification_body.columns.account_id }
+      - { id: account_id, type: _types.custom.id, column: data.tables.verification_body.columns.account_id }
       - { id: status, type: data.enums.account.enums.verification_status, column: data.tables.verification_body.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -226,12 +226,12 @@ queries:
   - id: create_verification_action
     description: "追加验证动作记录"
     tables:
-      - { table: data.tables.verification_action, write: true }
+      - { table: data.storage.tables.postgres.verification_action, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.verification_action.columns.id }
-      - { id: verification_id, type: _types.basics.id, column: data.tables.verification_action.columns.verification_id }
-      - { id: account_id, type: _types.basics.id, column: data.tables.verification_action.columns.account_id }
+      - { id: id, type: _types.custom.id, column: data.tables.verification_action.columns.id }
+      - { id: verification_id, type: _types.custom.id, column: data.tables.verification_action.columns.verification_id }
+      - { id: account_id, type: _types.custom.id, column: data.tables.verification_action.columns.account_id }
       - { id: result, type: data.enums.account.enums.verification_result, column: data.tables.verification_action.columns.result }
       - { id: request_ip, type: _types.basics.string, column: data.tables.verification_action.columns.request_ip, nullable: true }
       - { id: device_id, type: _types.basics.string, column: data.tables.verification_action.columns.device_id, nullable: true }

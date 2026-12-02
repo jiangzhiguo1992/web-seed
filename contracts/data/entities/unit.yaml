@@ -16,7 +16,7 @@ model:
   extends:
     - data.entities.base
   tables:
-    - data.tables.unit
+    - data.storage.tables.postgres.unit
   includes:
     - { field: Children, entity: data.entities.unit, cardinality: one_to_many }
     - { field: Parent, entity: data.entities.unit, cardinality: many_to_one }
@@ -29,70 +29,70 @@ model:
     - data.queries.unit.queries.list_units
 
 fields:
-  - name: Status
+  - id: Status
     type: data.enums.system.enums.unit_status
-    id: status
+    json_name: status
     description: "单位状态"
     source: { column: data.tables.unit.columns.status }
 
-  - name: ParentID
-    id: parent_id
+  - id: ParentID
+    json_name: parent_id
     description: "父单位 ID；顶级为 null"
     source: { column: data.tables.unit.columns.parent_id }
 
-  - name: Code
-    id: code
+  - id: Code
+    json_name: code
     description: "全局唯一编码；创建后不可变"
     source: { column: data.tables.unit.columns.code }
 
-  - name: Name
-    id: name
+  - id: Name
+    json_name: name
     description: "展示名；允许重复"
     source: { column: data.tables.unit.columns.name }
 
-  - name: Dimension
-    id: dimension
+  - id: Dimension
+    json_name: dimension
     description: "量纲；只有同量纲可换算"
     source: { column: data.tables.unit.columns.dimension }
 
-  - name: Rate
+  - id: Rate
     type: "*_types.basics.integer.64"
-    id: rate
+    json_name: rate
     description: "1 个父单位 = rate 个本单位；根单位为 null"
     source: { column: data.tables.unit.columns.rate }
 
-  - name: Symbol
-    id: symbol
+  - id: Symbol
+    json_name: symbol
     description: "展示符号；如 元、kg"
     source: { column: data.tables.unit.columns.symbol }
 
-  - name: Step
-    id: step
+  - id: Step
+    json_name: step
     description: "默认下单步长；单位只读"
     source: { column: data.tables.unit.columns.step }
 
-  - name: Sort
-    id: sort
+  - id: Sort
+    json_name: sort
     description: "同量纲展示顺序"
     source: { column: data.tables.unit.columns.sort }
 
-  - name: Remark
-    id: remark
+  - id: Remark
+    json_name: remark
     description: "备注；仅用于说明"
     source: { column: data.tables.unit.columns.remark }
 
-  - name: Parent
+  - id: Parent
     type: data.entities.unit
-    id: parent
+    json_name: parent
     description: "父单位；顶级为 null"
     source:
       join:
         from: data.tables.unit.columns.parent_id
         to: data.tables.unit.columns.id
 
-  - name: Children
+  - id: Children
     type: _types.structures.list<data.entities.unit>
-    id: children
+    json_name: children
     description: "直接子单位列表"
     source:
       join:

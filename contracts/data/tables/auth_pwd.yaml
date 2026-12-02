@@ -30,13 +30,13 @@ table:
 
 columns:
   - id: account_id
-    type: _types.basics.id
+    type: _types.custom.id
     nullable: true
     references: { column: data.tables.account.columns.id, on_delete: cascade }
     comment: "关联账号"
 
   - id: username
-    type: _types.basics.auth_username
+    type: _types.custom.auth_username
     nullable: false
     sensitivity: pii
     comment: "登录名；小写归一且唯一"

@@ -59,7 +59,7 @@ fields:
       - name: extends
         type: _types.structures.set<_types.basics.string>
         required: true
-        pattern: '^data\.tables\.[a-z][a-z0-9_]*$'
+        pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$'
         unique: true
         description: "父表 ID 列表"
       - name: entities
@@ -102,7 +102,7 @@ fields:
     description: "物理列"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "列名" }
-      - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.basics\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*)$', description: "值类型引用 _types.basics.<name> 或列引用 data.tables.<t>.col.<c>" }
+      - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|custom)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*)$', description: "值类型引用 _types.basics.<name> 或列引用 data.tables.<t>.columns.<c>" }
       - { name: nullable, type: _types.basics.boolean, required: true, default: false, description: "是否可空" }
       - { name: primary_key, type: _types.basics.boolean, required: false, description: "基类主键标记" }
       - { name: default, type: _types.basics.any, required: false, description: "字面量默认值" }
@@ -157,7 +157,7 @@ rules:
   - { id: extends-ref, text: "table.extends 的每个父表必须存在；不得自成环，继承链必须最终到达 data.tables.base", implemented_by: [ extends-ref ] }
   - { id: extends-conflict, text: "多个父表提供同名列时，只有来源相同（钻石继承）才允许；来源不同必须解决冲突", implemented_by: [ extends-conflict ] }
   - { id: no-base-columns, text: "物理表不得重声明基类 5 列（id/status/created_at/updated_at/deleted_at）及祖先业务列", implemented_by: [ no-base-columns ] }
-  - { id: column-type, text: "列类型必须是 _types.basics.<name> 值类型引用，或 data.tables.<t>.col.<c> 列引用；列引用链必须终止于具体值类型且不得成环，引用列的 sensitivity 不得低于目标列；表列不引用 data.enums.*", implemented_by: [ column-type ] }
+  - { id: column-type, text: "列类型必须是 _types.basics.<name> 值类型引用，或 data.tables.<t>.columns.<c> 列引用；列引用链必须终止于具体值类型且不得成环，引用列的 sensitivity 不得低于目标列；表列不引用 data.enums.*", implemented_by: [ column-type ] }
   - { id: family-params, text: "列参数必须属于该类型族；table-only 参数不得出现在自定义类型；required 参数必须出现", implemented_by: [ family-params ] }
   - { id: family-length, text: "min_len <= max_len；fixed 为 true 时必须写 max_len，若写 min_len 必须等于 max_len", implemented_by: [ family-length ] }
   - { id: family-range, text: "min <= max；default 必须在范围内", implemented_by: [ family-range ] }

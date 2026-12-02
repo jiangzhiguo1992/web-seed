@@ -12,14 +12,14 @@ queries:
   - id: create_token
     description: "创建访问与刷新令牌记录"
     tables:
-      - { table: data.tables.token, write: true }
+      - { table: data.storage.tables.postgres.token, write: true }
     caches:
-      - data.storage.caches.redis.token
+      - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.token.columns.id }
-      - { id: account_id, type: _types.basics.id, column: data.tables.token.columns.account_id }
-      - { id: user_id, type: _types.basics.id, column: data.tables.token.columns.user_id, nullable: true }
+      - { id: id, type: _types.custom.id, column: data.tables.token.columns.id }
+      - { id: account_id, type: _types.custom.id, column: data.tables.token.columns.account_id }
+      - { id: user_id, type: _types.custom.id, column: data.tables.token.columns.user_id, nullable: true }
       - { id: device_id, type: _types.basics.string, column: data.tables.token.columns.device_id, nullable: true }
       - { id: access_token_hash, type: _types.basics.string, column: data.tables.token.columns.access_token_hash }
       - { id: refresh_token_hash, type: _types.basics.string, column: data.tables.token.columns.refresh_token_hash }
@@ -42,7 +42,7 @@ queries:
   - id: get_token_by_refresh
     description: "按刷新令牌哈希读取令牌"
     tables:
-      - { table: data.tables.token }
+      - { table: data.storage.tables.postgres.token }
     archive:
       - { archive: data.storage.tables.postgres.token_archive, promotable: true, age_by: updated_at }
     params:
@@ -61,11 +61,11 @@ queries:
   - id: get_token_by_access
     description: "按访问 JWT 哈希读取令牌记录"
     tables:
-      - { table: data.tables.token }
+      - { table: data.storage.tables.postgres.token }
     archive:
       - { archive: data.storage.tables.postgres.token_archive, promotable: true, age_by: updated_at }
     caches:
-      - data.storage.caches.redis.token
+      - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context }
       - { id: access_token_hash, type: _types.basics.string, column: data.tables.token.columns.access_token_hash }
@@ -81,15 +81,15 @@ queries:
   - id: revoke_token
     description: "吊销单个令牌并记录原因"
     tables:
-      - { table: data.tables.token, write: true }
+      - { table: data.storage.tables.postgres.token, write: true }
     caches:
-      - data.storage.caches.redis.token
+      - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context }
       - { id: refresh_token_hash, type: _types.basics.string, column: data.tables.token.columns.refresh_token_hash }
       - { id: revoked_at, type: _types.basics.timestamp.long, column: data.tables.token.columns.revoked_at }
       - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, column: data.tables.token.columns.revoke_reason }
-      - { id: replaced_by_id, type: _types.basics.id, column: data.tables.token.columns.replaced_by_id, nullable: true }
+      - { id: replaced_by_id, type: _types.custom.id, column: data.tables.token.columns.replaced_by_id, nullable: true }
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
@@ -109,12 +109,12 @@ queries:
   - id: revoke_tokens_by_account
     description: "按账号批量吊销令牌"
     tables:
-      - { table: data.tables.token, write: true }
+      - { table: data.storage.tables.postgres.token, write: true }
     caches:
-      - data.storage.caches.redis.token
+      - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.basics.id, column: data.tables.token.columns.account_id }
+      - { id: account_id, type: _types.custom.id, column: data.tables.token.columns.account_id }
       - { id: revoked_at, type: _types.basics.timestamp.long, column: data.tables.token.columns.revoked_at }
       - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, column: data.tables.token.columns.revoke_reason }
       - { id: status, type: data.enums.account.enums.token_status, column: data.tables.token.columns.status }
@@ -134,9 +134,9 @@ queries:
   - id: expire_tokens
     description: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     tables:
-      - { table: data.tables.token, write: true }
+      - { table: data.storage.tables.postgres.token, write: true }
     caches:
-      - data.storage.caches.redis.token
+      - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context }
       - { id: now, type: _types.basics.timestamp.long }
@@ -156,9 +156,9 @@ queries:
   - id: delete_expired_tokens
     description: "物理清理已过期的令牌"
     tables:
-      - { table: data.tables.token, write: true }
+      - { table: data.storage.tables.postgres.token, write: true }
     caches:
-      - data.storage.caches.redis.token
+      - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100 }

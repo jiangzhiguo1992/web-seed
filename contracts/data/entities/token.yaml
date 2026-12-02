@@ -13,7 +13,7 @@ model:
   extends:
     - data.entities.base
   tables:
-    - data.tables.token
+    - data.storage.tables.postgres.token
   includes:
     - { field: Account, entity: data.entities.account, cardinality: many_to_one }
   included_by:
@@ -24,67 +24,67 @@ model:
     - data.queries.token.queries.get_token_by_refresh
 
 fields:
-  - name: Status
+  - id: Status
     type: data.enums.account.enums.token_status
-    id: status
+    json_name: status
     description: "令牌状态"
     source: { column: data.tables.token.columns.status }
 
-  - name: AccountID
-    id: account_id
+  - id: AccountID
+    json_name: account_id
     description: "关联账号"
     source: { column: data.tables.token.columns.account_id }
 
-  - name: UserID
-    id: user_id
+  - id: UserID
+    json_name: user_id
     description: "关联用户 ID"
     source: { column: data.tables.token.columns.user_id }
 
-  - name: DeviceID
-    id: device_id
+  - id: DeviceID
+    json_name: device_id
     description: "设备标识；多端登录时区分设备"
     source: { column: data.tables.token.columns.device_id }
 
-  - name: accessTokenHash
-    id: access_token_hash
+  - id: accessTokenHash
+    json_name: access_token_hash
     description: "访问令牌哈希"
     source: { column: data.tables.token.columns.access_token_hash }
 
-  - name: refreshTokenHash
-    id: refresh_token_hash
+  - id: refreshTokenHash
+    json_name: refresh_token_hash
     description: "刷新令牌哈希"
     source: { column: data.tables.token.columns.refresh_token_hash }
 
-  - name: AccessExpireAt
-    id: access_expire_at
+  - id: AccessExpireAt
+    json_name: access_expire_at
     description: "访问令牌过期时间"
     source: { column: data.tables.token.columns.access_expire_at }
 
-  - name: RefreshExpireAt
-    id: refresh_expire_at
+  - id: RefreshExpireAt
+    json_name: refresh_expire_at
     description: "刷新令牌过期时间"
     source: { column: data.tables.token.columns.refresh_expire_at }
 
-  - name: RevokedAt
-    id: revoked_at
+  - id: RevokedAt
+    json_name: revoked_at
     description: "吊销时间；为空表示未吊销"
     source: { column: data.tables.token.columns.revoked_at }
 
-  - name: RevokeReason
+  - id: RevokeReason
     type: data.enums.account.enums.token_revoke_reason
     nullable: true
-    id: revoke_reason
+    json_name: revoke_reason
     description: "吊销原因"
     source: { column: data.tables.token.columns.revoke_reason }
 
-  - name: ReplacedByID
-    id: replaced_by_id
+  - id: ReplacedByID
+    json_name: replaced_by_id
     description: "轮换后新令牌 ID（旧→新的前向指针）；不是吊销者 ID"
     source: { column: data.tables.token.columns.replaced_by_id }
 
-  - name: Account
+  - id: Account
     type: data.entities.account
-    id: account
+    json_name: account
     description: "所属账号"
     source:
       join:

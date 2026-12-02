@@ -13,7 +13,7 @@ model:
   extends:
     - data.entities.base
   tables:
-    - data.tables.account
+    - data.storage.tables.postgres.account
   includes:
     - { field: AuthEmail, entity: data.entities.auth_email, cardinality: one_to_one }
     - { field: AuthPhone, entity: data.entities.auth_phone, cardinality: one_to_one }
@@ -34,57 +34,57 @@ model:
     - data.queries.account.queries.update_account
 
 fields:
-  - name: Status
+  - id: Status
     type: data.enums.account.enums.account_status
-    id: status
+    json_name: status
     description: "账号状态"
     source: { column: data.tables.account.columns.status }
 
-  - name: Number
-    id: number
+  - id: Number
+    json_name: number
     description: "账号编号"
     source: { column: data.tables.account.columns.number }
 
-  - name: Nickname
-    id: nickname
+  - id: Nickname
+    json_name: nickname
     description: "昵称"
     source: { column: data.tables.account.columns.nickname }
 
-  - name: UserID
-    id: user_id
+  - id: UserID
+    json_name: user_id
     description: "关联用户 ID"
     source: { column: data.tables.account.columns.user_id }
 
-  - name: Tokens
+  - id: Tokens
     type: _types.structures.list<data.entities.token>
-    id: tokens
+    json_name: tokens
     description: "账号的设备令牌列表"
     source:
       join:
         from: data.tables.account.columns.id
         to: data.tables.token.columns.account_id
 
-  - name: AuthPwd
+  - id: AuthPwd
     type: data.entities.auth_pwd
-    id: auth_pwd
+    json_name: auth_pwd
     description: "账号的密码认证记录"
     source:
       join:
         from: data.tables.account.columns.id
         to: data.tables.auth_pwd.columns.account_id
 
-  - name: AuthPhone
+  - id: AuthPhone
     type: data.entities.auth_phone
-    id: auth_phone
+    json_name: auth_phone
     description: "账号绑定的手机号"
     source:
       join:
         from: data.tables.account.columns.id
         to: data.tables.auth_phone.columns.account_id
 
-  - name: AuthEmail
+  - id: AuthEmail
     type: data.entities.auth_email
-    id: auth_email
+    json_name: auth_email
     description: "账号绑定的邮箱"
     source:
       join:

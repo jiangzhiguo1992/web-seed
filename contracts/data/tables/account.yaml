@@ -35,18 +35,18 @@ table:
 
 columns:
   - id: number
-    type: _types.basics.account_number
+    type: _types.custom.account_number
     nullable: false
     comment: "账号编号"
 
   - id: nickname
-    type: _types.basics.account_nickname
+    type: _types.custom.account_nickname
     nullable: false
     sensitivity: pii
     comment: "昵称"
 
   - id: user_id
-    type: _types.basics.id
+    type: _types.custom.id
     nullable: true
     redundancy:
       - { column: data.tables.account.columns.user_id, source: true }

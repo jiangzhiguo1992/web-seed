@@ -13,7 +13,7 @@ model:
   extends:
     - data.entities.base
   tables:
-    - data.tables.auth_phone
+    - data.storage.tables.postgres.auth_phone
   includes:
     - { field: Account, entity: data.entities.account, cardinality: one_to_one }
   included_by:
@@ -24,35 +24,35 @@ model:
     - data.queries.auth.queries.get_auth_phone_by_number
 
 fields:
-  - name: Status
+  - id: Status
     type: data.enums.account.enums.auth_status
-    id: status
+    json_name: status
     description: "认证记录状态"
     source: { column: data.tables.auth_phone.columns.status }
 
-  - name: AccountID
-    id: account_id
+  - id: AccountID
+    json_name: account_id
     description: "关联账号"
     source: { column: data.tables.auth_phone.columns.account_id }
 
-  - name: Code
-    id: code
+  - id: Code
+    json_name: code
     description: "国际区号，例如 +86"
     source: { column: data.tables.auth_phone.columns.code }
 
-  - name: Number
-    id: number
+  - id: Number
+    json_name: number
     description: "手机号"
     source: { column: data.tables.auth_phone.columns.number }
 
-  - name: Operator
-    id: operator
+  - id: Operator
+    json_name: operator
     description: "运营商"
     source: { column: data.tables.auth_phone.columns.operator }
 
-  - name: Account
+  - id: Account
     type: data.entities.account
-    id: account
+    json_name: account
     description: "所属账号"
     source:
       join:

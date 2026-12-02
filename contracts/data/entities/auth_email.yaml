@@ -13,7 +13,7 @@ model:
   extends:
     - data.entities.base
   tables:
-    - data.tables.auth_email
+    - data.storage.tables.postgres.auth_email
   includes:
     - { field: Account, entity: data.entities.account, cardinality: one_to_one }
   included_by:
@@ -24,40 +24,40 @@ model:
     - data.queries.auth.queries.get_auth_email_by_username_domain
 
 fields:
-  - name: Status
+  - id: Status
     type: data.enums.account.enums.auth_status
-    id: status
+    json_name: status
     description: "认证记录状态"
     source: { column: data.tables.auth_email.columns.status }
 
-  - name: AccountID
-    id: account_id
+  - id: AccountID
+    json_name: account_id
     description: "关联账号"
     source: { column: data.tables.auth_email.columns.account_id }
 
-  - name: Username
-    id: username
+  - id: Username
+    json_name: username
     description: "邮箱 @ 前的本地部分"
     source: { column: data.tables.auth_email.columns.username }
 
-  - name: Domain
-    id: domain
+  - id: Domain
+    json_name: domain
     description: "完整域名，例如 example.com；小写归一"
     source: { column: data.tables.auth_email.columns.domain }
 
-  - name: Entity
-    id: entity
+  - id: Entity
+    json_name: entity
     description: "邮箱服务商，例如 gmail、163"
     source: { column: data.tables.auth_email.columns.entity }
 
-  - name: TLD
-    id: tld
+  - id: TLD
+    json_name: tld
     description: "顶级域，例如 com"
     source: { column: data.tables.auth_email.columns.tld }
 
-  - name: Account
+  - id: Account
     type: data.entities.account
-    id: account
+    json_name: account
     description: "所属账号"
     source:
       join:

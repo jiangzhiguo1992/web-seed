@@ -13,7 +13,7 @@ queries:
   - id: get_auth_pwd_by_username
     description: "按登录名读取密码认证记录"
     tables:
-      - { table: data.tables.auth_pwd }
+      - { table: data.storage.tables.postgres.auth_pwd }
     params:
       - { id: ctx, type: context.Context }
       - { id: username, type: _types.basics.string, column: data.tables.auth_pwd.columns.username }
@@ -29,11 +29,11 @@ queries:
   - id: create_auth_pwd
     description: "创建密码认证记录"
     tables:
-      - { table: data.tables.auth_pwd, write: true }
+      - { table: data.storage.tables.postgres.auth_pwd, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.auth_pwd.columns.id }
-      - { id: account_id, type: _types.basics.id, column: data.tables.auth_pwd.columns.account_id }
+      - { id: id, type: _types.custom.id, column: data.tables.auth_pwd.columns.id }
+      - { id: account_id, type: _types.custom.id, column: data.tables.auth_pwd.columns.account_id }
       - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_pwd.columns.status }
       - { id: username, type: _types.basics.string, column: data.tables.auth_pwd.columns.username }
       - { id: password_hash, type: _types.basics.string, column: data.tables.auth_pwd.columns.password_hash }
@@ -56,10 +56,10 @@ queries:
   - id: update_auth_pwd_hash
     description: "更新密码哈希"
     tables:
-      - { table: data.tables.auth_pwd, write: true }
+      - { table: data.storage.tables.postgres.auth_pwd, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.auth_pwd.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.auth_pwd.columns.id }
       - { id: password_hash, type: _types.basics.string, column: data.tables.auth_pwd.columns.password_hash }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -73,10 +73,10 @@ queries:
   - id: record_auth_pwd_login_success
     description: "记录登录成功并清零失败计数"
     tables:
-      - { table: data.tables.auth_pwd, write: true }
+      - { table: data.storage.tables.postgres.auth_pwd, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.auth_pwd.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.auth_pwd.columns.id }
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
@@ -89,10 +89,10 @@ queries:
   - id: record_auth_pwd_login_failure
     description: "记录登录失败并写入锁定时间"
     tables:
-      - { table: data.tables.auth_pwd, write: true }
+      - { table: data.storage.tables.postgres.auth_pwd, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.auth_pwd.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.auth_pwd.columns.id }
       - { id: lock_until, type: _types.basics.timestamp.long, column: data.tables.auth_pwd.columns.locked_until, nullable: true }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -106,7 +106,7 @@ queries:
   - id: get_auth_phone_by_number
     description: "按区号与手机号读取认证记录"
     tables:
-      - { table: data.tables.auth_phone }
+      - { table: data.storage.tables.postgres.auth_phone }
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string, column: data.tables.auth_phone.columns.code }
@@ -123,11 +123,11 @@ queries:
   - id: create_auth_phone
     description: "创建手机号认证记录"
     tables:
-      - { table: data.tables.auth_phone, write: true }
+      - { table: data.storage.tables.postgres.auth_phone, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.auth_phone.columns.id }
-      - { id: account_id, type: _types.basics.id, column: data.tables.auth_phone.columns.account_id }
+      - { id: id, type: _types.custom.id, column: data.tables.auth_phone.columns.id }
+      - { id: account_id, type: _types.custom.id, column: data.tables.auth_phone.columns.account_id }
       - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_phone.columns.status }
       - { id: code, type: _types.basics.string, column: data.tables.auth_phone.columns.code }
       - { id: number, type: _types.basics.string, column: data.tables.auth_phone.columns.number }
@@ -149,20 +149,20 @@ queries:
   - id: resolve_verification_target
     description: "按认证类型与归一化接收目标解析验证账号与认证绑定"
     tables:
-      - { table: data.tables.auth_phone }
-      - { table: data.tables.auth_email }
-      - { table: data.tables.account }
+      - { table: data.storage.tables.postgres.auth_phone }
+      - { table: data.storage.tables.postgres.auth_email }
+      - { table: data.storage.tables.postgres.account }
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_type, type: data.enums.account.enums.auth_type }
-      - { id: account_id, type: _types.basics.id, nullable: true }
+      - { id: account_id, type: _types.custom.id, nullable: true }
       - { id: code, type: _types.basics.string, nullable: true }
       - { id: number, type: _types.basics.string, nullable: true }
       - { id: username, type: _types.basics.string, nullable: true }
       - { id: domain, type: _types.basics.string, nullable: true }
     returns:
-      - { id: auth_id, kind: scalar, type: _types.basics.id }
-      - { id: account_id, kind: scalar, type: _types.basics.id }
+      - { id: auth_id, kind: scalar, type: _types.custom.id }
+      - { id: account_id, kind: scalar, type: _types.custom.id }
       - { id: err, kind: error }
     errors:
       - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
@@ -179,7 +179,7 @@ queries:
   - id: get_auth_email_by_username_domain
     description: "按本地部分与域名读取邮箱认证记录"
     tables:
-      - { table: data.tables.auth_email }
+      - { table: data.storage.tables.postgres.auth_email }
     params:
       - { id: ctx, type: context.Context }
       - { id: username, type: _types.basics.string, column: data.tables.auth_email.columns.username }
@@ -196,11 +196,11 @@ queries:
   - id: create_auth_email
     description: "创建邮箱认证记录"
     tables:
-      - { table: data.tables.auth_email, write: true }
+      - { table: data.storage.tables.postgres.auth_email, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.auth_email.columns.id }
-      - { id: account_id, type: _types.basics.id, column: data.tables.auth_email.columns.account_id }
+      - { id: id, type: _types.custom.id, column: data.tables.auth_email.columns.id }
+      - { id: account_id, type: _types.custom.id, column: data.tables.auth_email.columns.account_id }
       - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_email.columns.status }
       - { id: username, type: _types.basics.string, column: data.tables.auth_email.columns.username }
       - { id: domain, type: _types.basics.string, column: data.tables.auth_email.columns.domain }
@@ -226,10 +226,10 @@ queries:
   - id: get_auth_pwd_by_id
     description: "按 ID 读取密码认证记录"
     tables:
-      - { table: data.tables.auth_pwd }
+      - { table: data.storage.tables.postgres.auth_pwd }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.auth_pwd.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.auth_pwd.columns.id }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_pwd }
       - { id: err, kind: error }
@@ -242,10 +242,10 @@ queries:
   - id: get_auth_phone_by_id
     description: "按 ID 读取手机号认证记录"
     tables:
-      - { table: data.tables.auth_phone }
+      - { table: data.storage.tables.postgres.auth_phone }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.auth_phone.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.auth_phone.columns.id }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_phone }
       - { id: err, kind: error }
@@ -258,10 +258,10 @@ queries:
   - id: get_auth_email_by_id
     description: "按 ID 读取邮箱认证记录"
     tables:
-      - { table: data.tables.auth_email }
+      - { table: data.storage.tables.postgres.auth_email }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.auth_email.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.auth_email.columns.id }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_email }
       - { id: err, kind: error }
@@ -274,10 +274,10 @@ queries:
   - id: soft_delete_auth_pwd_by_account
     description: "按账号软删全部密码认证记录"
     tables:
-      - { table: data.tables.auth_pwd, write: true }
+      - { table: data.storage.tables.postgres.auth_pwd, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.basics.id, column: data.tables.auth_pwd.columns.account_id }
+      - { id: account_id, type: _types.custom.id, column: data.tables.auth_pwd.columns.account_id }
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
@@ -292,10 +292,10 @@ queries:
   - id: soft_delete_auth_phone_by_account
     description: "按账号软删全部手机号认证记录"
     tables:
-      - { table: data.tables.auth_phone, write: true }
+      - { table: data.storage.tables.postgres.auth_phone, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.basics.id, column: data.tables.auth_phone.columns.account_id }
+      - { id: account_id, type: _types.custom.id, column: data.tables.auth_phone.columns.account_id }
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
@@ -311,10 +311,10 @@ queries:
   - id: soft_delete_auth_email_by_account
     description: "按账号软删全部邮箱认证记录"
     tables:
-      - { table: data.tables.auth_email, write: true }
+      - { table: data.storage.tables.postgres.auth_email, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.basics.id, column: data.tables.auth_email.columns.account_id }
+      - { id: account_id, type: _types.custom.id, column: data.tables.auth_email.columns.account_id }
     returns:
       - { id: affected_rows, kind: affected_rows }
       - { id: err, kind: error }
@@ -330,10 +330,10 @@ queries:
   - id: set_auth_phone_status
     description: "设置手机号认证状态"
     tables:
-      - { table: data.tables.auth_phone, write: true }
+      - { table: data.storage.tables.postgres.auth_phone, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.auth_phone.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.auth_phone.columns.id }
       - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_phone.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -350,10 +350,10 @@ queries:
   - id: set_auth_email_status
     description: "设置邮箱认证状态"
     tables:
-      - { table: data.tables.auth_email, write: true }
+      - { table: data.storage.tables.postgres.auth_email, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.auth_email.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.auth_email.columns.id }
       - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_email.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }
@@ -370,10 +370,10 @@ queries:
   - id: set_auth_pwd_status
     description: "设置密码认证状态"
     tables:
-      - { table: data.tables.auth_pwd, write: true }
+      - { table: data.storage.tables.postgres.auth_pwd, write: true }
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id, column: data.tables.auth_pwd.columns.id }
+      - { id: id, type: _types.custom.id, column: data.tables.auth_pwd.columns.id }
       - { id: status, type: data.enums.account.enums.auth_status, column: data.tables.auth_pwd.columns.status }
     returns:
       - { id: affected_rows, kind: affected_rows }

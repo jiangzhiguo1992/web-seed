@@ -13,27 +13,27 @@ do_not:
   - "追加日志实体不提供更新或删除方法"
 
 fields:
-  - name: ID
-    id: id
+  - id: ID
+    json_name: id
     description: "实体唯一主键；来自主表 id 列（integer）"
     source: { column: data.tables.base.columns.id }
 
-  - name: Status
-    id: status
+  - id: Status
+    json_name: status
     description: "业务状态整数码；具体实体可用 data.enums.* 特化"
     source: { column: data.tables.base.columns.status }
 
-  - name: CreatedAt
-    id: created_at
+  - id: CreatedAt
+    json_name: created_at
     description: "创建时间"
     source: { column: data.tables.base.columns.created_at }
 
-  - name: UpdatedAt
-    id: updated_at
+  - id: UpdatedAt
+    json_name: updated_at
     description: "更新时间"
     source: { column: data.tables.base.columns.updated_at }
 
-  - name: DeletedAt
-    id: deleted_at
+  - id: DeletedAt
+    json_name: deleted_at
     description: "软删时间；为空表示未删除"
     source: { column: data.tables.base.columns.deleted_at }

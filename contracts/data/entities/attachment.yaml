@@ -15,7 +15,7 @@ model:
   extends:
     - data.entities.base
   tables:
-    - data.tables.attachment
+    - data.storage.tables.postgres.attachment
   includes:
     - { field: Replaces, entity: data.entities.attachment, cardinality: many_to_one }
   included_by:
@@ -27,71 +27,71 @@ model:
     - data.queries.attachment.queries.set_attachment_status
 
 fields:
-  - name: Status
+  - id: Status
     type: data.enums.system.enums.attachment_status
-    id: status
+    json_name: status
     description: "附件状态"
     source: { column: data.tables.attachment.columns.status }
 
-  - name: OwnerTableName
-    id: owner_table_name
+  - id: OwnerTableName
+    json_name: owner_table_name
     description: "所有者物理表名"
     source: { column: data.tables.attachment.columns.owner_table_name }
 
-  - name: OwnerID
-    id: owner_id
+  - id: OwnerID
+    json_name: owner_id
     description: "所有者行 ID"
     source: { column: data.tables.attachment.columns.owner_id }
 
-  - name: Purpose
-    id: purpose
+  - id: Purpose
+    json_name: purpose
     description: "用途：icon/avatar/attachment 等"
     source: { column: data.tables.attachment.columns.purpose }
 
-  - name: Sort
-    id: sort
+  - id: Sort
+    json_name: sort
     description: "同一 owner+purpose 内的展示顺序"
     source: { column: data.tables.attachment.columns.sort }
 
-  - name: ObjectKey
-    id: object_key
+  - id: ObjectKey
+    json_name: object_key
     description: "对象存储 key；不存 URL"
     source: { column: data.tables.attachment.columns.object_key }
 
-  - name: OriginalName
-    id: original_name
+  - id: OriginalName
+    json_name: original_name
     description: "原始文件名；仅展示/下载"
     source: { column: data.tables.attachment.columns.original_name }
 
-  - name: ContentType
-    id: content_type
+  - id: ContentType
+    json_name: content_type
     description: "MIME 类型"
     source: { column: data.tables.attachment.columns.content_type }
 
-  - name: SizeBytes
-    id: size_bytes
+  - id: SizeBytes
+    json_name: size_bytes
     description: "对象大小（字节）"
     source: { column: data.tables.attachment.columns.size_bytes }
 
-  - name: Sha256
-    id: sha256
+  - id: Sha256
+    json_name: sha256
     description: "SHA-256 十六进制；完整性/去重校验"
     source: { column: data.tables.attachment.columns.sha256 }
 
-  - name: Visibility
+  - id: Visibility
     type: data.enums.system.enums.attachment_visibility
-    id: visibility
+    json_name: visibility
     description: "访问级别"
     source: { column: data.tables.attachment.columns.visibility }
 
-  - name: ReplacesID
-    id: replaces_id
+  - id: ReplacesID
+    json_name: replaces_id
     description: "被替换的旧附件 ID；无替换为 null"
     source: { column: data.tables.attachment.columns.replaces_id }
 
-  - name: Replaces
+  - id: Replaces
     type: data.entities.attachment
-    id: replaces
+    json_name: replaces
     description: "被替换的旧附件"
     source:
       join:

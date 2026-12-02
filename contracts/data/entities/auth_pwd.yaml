@@ -13,7 +13,7 @@ model:
   extends:
     - data.entities.base
   tables:
-    - data.tables.auth_pwd
+    - data.storage.tables.postgres.auth_pwd
   includes:
     - { field: Account, entity: data.entities.account, cardinality: one_to_one }
   included_by:
@@ -24,40 +24,40 @@ model:
     - data.queries.auth.queries.get_auth_pwd_by_username
 
 fields:
-  - name: Status
+  - id: Status
     type: data.enums.account.enums.auth_status
-    id: status
+    json_name: status
     description: "认证记录状态"
     source: { column: data.tables.auth_pwd.columns.status }
 
-  - name: AccountID
-    id: account_id
+  - id: AccountID
+    json_name: account_id
     description: "关联账号"
     source: { column: data.tables.auth_pwd.columns.account_id }
 
-  - name: Username
-    id: username
+  - id: Username
+    json_name: username
     description: "登录名；唯一"
     source: { column: data.tables.auth_pwd.columns.username }
 
-  - name: passwordHash
-    id: password_hash
+  - id: passwordHash
+    json_name: password_hash
     description: "口令哈希"
     source: { column: data.tables.auth_pwd.columns.password_hash }
 
-  - name: FailedLoginCount
-    id: failed_login_count
+  - id: FailedLoginCount
+    json_name: failed_login_count
     description: "连续失败次数；成功登录后归零"
     source: { column: data.tables.auth_pwd.columns.failed_login_count }
 
-  - name: LockedUntil
-    id: locked_until
+  - id: LockedUntil
+    json_name: locked_until
     description: "锁定截止时间；为空表示未锁定"
     source: { column: data.tables.auth_pwd.columns.locked_until }
 
-  - name: Account
+  - id: Account
     type: data.entities.account
-    id: account
+    json_name: account
     description: "所属账号"
     source:
       join:
