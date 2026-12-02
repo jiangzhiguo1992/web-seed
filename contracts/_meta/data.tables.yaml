@@ -101,7 +101,7 @@ fields:
     required: true
     description: "物理列"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "列名" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "列名" }
       - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.basics\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.tables\.[a-z][a-z0-9_]*\.col\.[a-z][a-z0-9_]*)$', description: "值类型引用 _types.basics.<name> 或列引用 data.tables.<t>.col.<c>" }
       - { name: nullable, type: _types.basics.boolean, required: true, default: false, description: "是否可空" }
       - { name: primary_key, type: _types.basics.boolean, required: false, description: "基类主键标记" }
@@ -131,7 +131,7 @@ fields:
     required: true
     description: "DDL CHECK 约束；唯一性用 indexes[].unique"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, pattern: '^ck_[a-z][a-z0-9_]*$', description: "约束名" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^ck_[a-z][a-z0-9_]*$', description: "约束名" }
       - { name: expr, type: _types.basics.string, soft: true, required: true, description: "CHECK 表达式" }
       - { name: on_violation, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[A-Z][A-Z0-9_]*$', description: "违反约束时映射的错误码" }
       - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "依赖该约束的写查询 ID；至少一个，由 gen-graph 写入" }
@@ -141,7 +141,7 @@ fields:
     required: true
     description: "索引"
     item_fields:
-      - { name: name, type: _types.basics.string, required: true, pattern: '^(idx|uq)_[a-z][a-z0-9_]*$', description: "索引名" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^(idx|uq)_[a-z][a-z0-9_]*$', description: "索引名" }
       - { name: columns, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "索引列" }
       - { name: expression, type: _types.basics.string, soft: true, required: false, description: "附加表达式键；纯表达式索引不受支持" }
       - { name: unique, type: _types.basics.boolean, required: false, description: "是否唯一" }

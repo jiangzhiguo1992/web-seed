@@ -29,13 +29,13 @@ table:
     - data.queries.token.revoke_tokens_by_account
 
 columns:
-  - name: account_id
+  - id: account_id
     type: _types.basics.id
     nullable: false
     references: { column: data.tables.account.col.id, on_delete: cascade }
     comment: "关联账号"
 
-  - name: user_id
+  - id: user_id
     type: _types.basics.id
     nullable: true
     redundancy:
@@ -43,12 +43,12 @@ columns:
       - { column: data.tables.token.col.user_id, source: false }
     comment: "关联用户 ID"
 
-  - name: device_id
+  - id: device_id
     type: _types.basics.device_id
     nullable: true
     comment: "设备标识；多端登录时区分设备"
 
-  - name: access_token_hash
+  - id: access_token_hash
     type: _types.basics.string
     nullable: false
     min_len: 32
@@ -56,7 +56,7 @@ columns:
     sensitivity: secret
     comment: "访问令牌哈希"
 
-  - name: refresh_token_hash
+  - id: refresh_token_hash
     type: _types.basics.string
     nullable: false
     min_len: 32
@@ -64,33 +64,33 @@ columns:
     sensitivity: secret
     comment: "刷新令牌哈希"
 
-  - name: access_expire_at
+  - id: access_expire_at
     type: _types.basics.timestamp.long
     nullable: false
     comment: "访问令牌过期时间"
 
-  - name: refresh_expire_at
+  - id: refresh_expire_at
     type: _types.basics.timestamp.long
     nullable: false
     comment: "刷新令牌过期时间"
 
-  - name: revoked_at
+  - id: revoked_at
     type: _types.basics.timestamp.long
     nullable: true
     comment: "吊销时间；为空表示未吊销"
 
-  - name: revoke_reason
+  - id: revoke_reason
     type: _types.basics.integer.32
     nullable: true
     comment: "吊销原因整数码；映射 data.enums.token_revoke_reason"
 
-  - name: replaced_by_id
+  - id: replaced_by_id
     type: _types.basics.id
     nullable: true
     comment: "轮换后新令牌 ID（旧→新的前向指针）；不是吊销者 ID"
 
 constraints:
-  - name: ck_token_status
+  - id: ck_token_status
     expr: "status IN (0, 1, 2)"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
@@ -99,34 +99,34 @@ constraints:
       - data.queries.token.revoke_token
       - data.queries.token.revoke_tokens_by_account
 
-  - name: ck_token_expire_order
+  - id: ck_token_expire_order
     expr: "refresh_expire_at > access_expire_at"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
       - data.queries.token.create_token
 
-  - name: ck_token_revoked_consistent
+  - id: ck_token_revoked_consistent
     expr: "(status = 1) = (revoked_at IS NOT NULL)"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
       - data.queries.token.revoke_token
       - data.queries.token.revoke_tokens_by_account
 
-  - name: ck_token_revoke_reason_consistent
+  - id: ck_token_revoke_reason_consistent
     expr: "(status = 1) = (revoke_reason IS NOT NULL)"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
       - data.queries.token.revoke_token
       - data.queries.token.revoke_tokens_by_account
 
-  - name: ck_token_replaced_by_self
+  - id: ck_token_replaced_by_self
     expr: "replaced_by_id IS NULL OR replaced_by_id <> id"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
       - data.queries.token.revoke_token
 
 indexes:
-  - name: uq_token_access_hash
+  - id: uq_token_access_hash
     columns: [ access_token_hash ]
     unique: true
     comment: "访问令牌哈希全局唯一查找"
@@ -134,7 +134,7 @@ indexes:
       - data.queries.token.create_token
       - data.queries.token.get_token_by_access
 
-  - name: uq_token_refresh_hash
+  - id: uq_token_refresh_hash
     columns: [ refresh_token_hash ]
     unique: true
     comment: "刷新令牌哈希全局唯一查找"
@@ -143,13 +143,13 @@ indexes:
       - data.queries.token.get_token_by_refresh
       - data.queries.token.revoke_token
 
-  - name: idx_token_account_status
+  - id: idx_token_account_status
     columns: [ deleted_at, account_id, status ]
     comment: "按账号与状态列出/吊销令牌"
     used_by:
       - data.queries.token.revoke_tokens_by_account
 
-  - name: idx_token_refresh_expire_at
+  - id: idx_token_refresh_expire_at
     columns: [ deleted_at, refresh_expire_at ]
     comment: "过期令牌清理"
     used_by:

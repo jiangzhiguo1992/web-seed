@@ -34,18 +34,18 @@ table:
     - data.queries.auth.resolve_verification_target
 
 columns:
-  - name: number
+  - id: number
     type: _types.basics.account_number
     nullable: false
     comment: "账号编号"
 
-  - name: nickname
+  - id: nickname
     type: _types.basics.account_nickname
     nullable: false
     sensitivity: pii
     comment: "昵称"
 
-  - name: user_id
+  - id: user_id
     type: _types.basics.id
     nullable: true
     redundancy:
@@ -54,7 +54,7 @@ columns:
     comment: "关联用户 ID；不做数据库外键"
 
 constraints:
-  - name: ck_account_deleted_consistent
+  - id: ck_account_deleted_consistent
     expr: "(status = 3) = (deleted_at IS NOT NULL)"
     on_violation: platform.errors.ACCOUNT_ILLEGAL_TRANSITION
     used_by:
@@ -63,7 +63,7 @@ constraints:
       - data.queries.account.soft_delete_account
 
 indexes:
-  - name: uq_account_number
+  - id: uq_account_number
     columns: [ number ]
     unique: true
     comment: "账号编号全局唯一；软删后不释放"
@@ -71,7 +71,7 @@ indexes:
       - data.queries.account.create_account
       - data.queries.account.exists_account_number
 
-  - name: idx_account_created_at_id
+  - id: idx_account_created_at_id
     columns: [ deleted_at, created_at, id ]
     comment: "列表游标分页"
     used_by:

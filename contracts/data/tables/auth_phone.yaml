@@ -26,38 +26,38 @@ table:
     - data.queries.auth.soft_delete_auth_phone_by_account
 
 columns:
-  - name: account_id
+  - id: account_id
     type: _types.basics.id
     nullable: true
     references: { column: data.tables.account.col.id, on_delete: cascade }
     comment: "关联账号"
 
-  - name: code
+  - id: code
     type: _types.basics.phone_code
     nullable: false
     comment: "国际区号，例如 +86"
 
-  - name: number
+  - id: number
     type: _types.basics.phone_number
     nullable: false
     sensitivity: pii
     comment: "手机号；只允许数字，与 code 拼成 E.164 快照"
 
-  - name: operator
+  - id: operator
     type: _types.basics.string
     nullable: true
     max_len: 32
     comment: "运营商"
 
 constraints:
-  - name: ck_auth_phone_status
+  - id: ck_auth_phone_status
     expr: "status IN (0, 1, 2)"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
       - data.queries.auth.create_auth_phone
       - data.queries.auth.set_auth_phone_status
 
-  - name: ck_auth_phone_account_live
+  - id: ck_auth_phone_account_live
     expr: "(deleted_at IS NULL) = (account_id IS NOT NULL)"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
@@ -65,7 +65,7 @@ constraints:
       - data.queries.auth.soft_delete_auth_phone_by_account
 
 indexes:
-  - name: uq_auth_phone_number
+  - id: uq_auth_phone_number
     columns: [ code, number ]
     unique: true
     comment: "手机号全局唯一；软删后不释放"
@@ -74,7 +74,7 @@ indexes:
       - data.queries.auth.get_auth_phone_by_number
       - data.queries.auth.resolve_verification_target
 
-  - name: uq_auth_phone_account
+  - id: uq_auth_phone_account
     columns: [ account_id ]
     unique: true
     comment: "账号绑定全局唯一；软删行 account_id 置 NULL 后释放"

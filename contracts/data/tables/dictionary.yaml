@@ -36,13 +36,13 @@ table:
     - data.queries.dictionary.update_dictionary
 
 columns:
-  - name: parent_id
+  - id: parent_id
     type: _types.basics.id
     nullable: true
     references: { column: data.tables.dictionary.col.id, on_delete: restrict }
     comment: "父节点；顶级为 NULL"
 
-  - name: code
+  - id: code
     type: _types.basics.string
     nullable: false
     min_len: 1
@@ -50,14 +50,14 @@ columns:
     pattern: '^[a-z][a-z0-9_]*$'
     comment: "字典编码；全局唯一且创建后不可变"
 
-  - name: name
+  - id: name
     type: _types.basics.string
     nullable: false
     min_len: 1
     max_len: 100
     comment: "展示名；允许重复"
 
-  - name: color
+  - id: color
     type: _types.basics.string
     nullable: true
     min_len: 7
@@ -65,20 +65,20 @@ columns:
     pattern: '^#[0-9A-Fa-f]{6}$'
     comment: "展示颜色；#RRGGBB，为空表示使用默认样式"
 
-  - name: sort
+  - id: sort
     type: _types.basics.integer.32
     nullable: false
     min: 0
     default: 0
     comment: "同一父节点下的展示顺序；从 0 开始"
 
-  - name: remark
+  - id: remark
     type: _types.basics.string
     nullable: true
     max_len: 500
     comment: "备注；仅用于说明，不参与业务判断"
 
-  - name: extra
+  - id: extra
     type: _types.basics.json
     nullable: true
     comment: "扩展元数据；只放 UI/非关键信息，禁止承载业务状态"
@@ -86,7 +86,7 @@ columns:
 constraints: [ ]
 
 indexes:
-  - name: uq_dictionary_code
+  - id: uq_dictionary_code
     columns: [ code ]
     unique: true
     comment: "字典编码全局唯一；停用或软删后不释放"
@@ -96,7 +96,7 @@ indexes:
       - data.queries.dictionary.exists_dictionary_code
       - data.queries.dictionary.get_dictionary
 
-  - name: idx_dictionary_parent_sort
+  - id: idx_dictionary_parent_sort
     columns: [ deleted_at, parent_id, sort, id ]
     comment: "按父节点列出子节点并保持展示顺序"
     used_by:

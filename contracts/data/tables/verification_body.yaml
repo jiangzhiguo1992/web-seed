@@ -35,28 +35,28 @@ table:
     - data.queries.verification.set_verification_status
 
 columns:
-  - name: account_id
+  - id: account_id
     type: _types.basics.id
     nullable: false
     references: { column: data.tables.account.col.id, on_delete: cascade }
     comment: "账号 ID；验证体不早于 account 存在，不建数据库外键"
 
-  - name: auth_type
+  - id: auth_type
     type: _types.basics.integer.32
     nullable: false
     comment: "认证方式整数码；映射 data.enums.auth_type；只允许 phone/email"
 
-  - name: auth_id
+  - id: auth_id
     type: _types.basics.id
     nullable: false
     comment: "认证绑定 ID；auth_type=phone 指向 auth_phone，auth_type=email 指向 auth_email；不建外键"
 
-  - name: purpose
+  - id: purpose
     type: _types.basics.integer.32
     nullable: false
     comment: "验证用途整数码；映射 data.enums.verification_purpose，例如注册/登录/重置密码"
 
-  - name: code_hash
+  - id: code_hash
     type: _types.basics.string
     nullable: false
     min_len: 32
@@ -64,29 +64,29 @@ columns:
     sensitivity: secret
     comment: "验证码/令牌哈希；不存原文"
 
-  - name: content
+  - id: content
     type: _types.basics.string
     nullable: true
     max_len: 4096
     sensitivity: secret
     comment: "发送正文快照；可能含验证码原文，按 secret 管理，禁止进入日志/响应/事件"
 
-  - name: sent_at
+  - id: sent_at
     type: _types.basics.timestamp.long
     nullable: true
     comment: "实际发送时间；发送失败为空"
 
-  - name: expire_at
+  - id: expire_at
     type: _types.basics.timestamp.long
     nullable: false
     comment: "验证码过期时间；必须晚于 created_at"
 
-  - name: consumed_at
+  - id: consumed_at
     type: _types.basics.timestamp.long
     nullable: true
     comment: "验证通过/消费时间；为空表示未使用"
 
-  - name: attempt_count
+  - id: attempt_count
     type: _types.basics.integer.32
     nullable: false
     default: 0
@@ -94,19 +94,19 @@ columns:
     comment: "校验失败次数；达到上限后作废"
 
 constraints:
-  - name: ck_verification_auth_type
+  - id: ck_verification_auth_type
     expr: "auth_type IN (1, 2)"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
       - data.queries.verification.create_verification
 
-  - name: ck_verification_purpose_auth_type
+  - id: ck_verification_purpose_auth_type
     expr: "(purpose IN (3, 5, 7) AND auth_type = 1) OR (purpose IN (4, 6, 8) AND auth_type = 2) OR purpose IN (0, 1, 2, 9)"
     on_violation: platform.errors.AUTH_VERIFICATION_TARGET_INVALID
     used_by:
       - data.queries.verification.create_verification
 
-  - name: ck_verification_status
+  - id: ck_verification_status
     expr: "status IN (0, 1, 2, 3, 4, 5)"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
@@ -120,51 +120,51 @@ constraints:
       - data.queries.verification.revoke_exhausted_verifications
       - data.queries.verification.set_verification_status
 
-  - name: ck_verification_expire_order
+  - id: ck_verification_expire_order
     expr: "expire_at > created_at"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
       - data.queries.verification.create_verification
 
-  - name: ck_verification_sent_order
+  - id: ck_verification_sent_order
     expr: "sent_at IS NULL OR (sent_at >= created_at AND sent_at < expire_at)"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
       - data.queries.verification.mark_verification_sent
 
-  - name: ck_verification_consumed_order
+  - id: ck_verification_consumed_order
     expr: "consumed_at IS NULL OR (consumed_at >= created_at AND consumed_at <= expire_at AND (sent_at IS NULL OR consumed_at >= sent_at))"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
       - data.queries.verification.consume_verification
 
-  - name: ck_verification_consumed_status
+  - id: ck_verification_consumed_status
     expr: "(status = 2) = (consumed_at IS NOT NULL)"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
       - data.queries.verification.consume_verification
 
 indexes:
-  - name: idx_verification_auth_purpose
+  - id: idx_verification_auth_purpose
     columns: [ deleted_at, auth_type, auth_id, purpose, created_at ]
     comment: "按认证绑定与用途查最新验证码、重发作废"
     used_by:
       - data.queries.verification.get_latest_verification
       - data.queries.verification.revoke_active_verifications_by_auth
 
-  - name: idx_verification_account_id
+  - id: idx_verification_account_id
     columns: [ account_id ]
     comment: "账号软删时作废该账号未消费的验证体"
     used_by:
       - data.queries.verification.revoke_active_verifications_by_account
 
-  - name: idx_verification_expire_at
+  - id: idx_verification_expire_at
     columns: [ deleted_at, expire_at ]
     comment: "清理过期验证体"
     used_by:
       - data.queries.verification.expire_stale_verifications
 
-  - name: idx_verification_status_attempt
+  - id: idx_verification_status_attempt
     columns: [ deleted_at, status, attempt_count ]
     comment: "作废尝试次数超限的验证体"
     used_by:

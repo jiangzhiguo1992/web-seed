@@ -23,44 +23,44 @@ table:
     - data.queries.verification.create_verification_action
 
 columns:
-  - name: verification_id
+  - id: verification_id
     type: _types.basics.id
     nullable: false
     comment: "验证体 ID；不建外键，验证体清理后允许悬空"
 
-  - name: account_id
+  - id: account_id
     type: _types.basics.id
     nullable: false
     references: { column: data.tables.account.col.id, on_delete: no_action }
     comment: "账号 ID 快照；账号硬删后保留；验证体清理后仍可按账号追溯；不作为冗余副本声明"
 
-  - name: result
+  - id: result
     type: _types.basics.integer.32
     nullable: false
     comment: "结果整数码；映射 data.enums.verification_result"
 
-  - name: request_ip
+  - id: request_ip
     type: _types.basics.string
     nullable: true
     max_len: 45
     sensitivity: pii
     comment: "本次请求 IP 快照；风控与审计"
 
-  - name: device_id
+  - id: device_id
     type: _types.basics.string
     nullable: true
     max_len: 128
     sensitivity: pii
     comment: "客户端设备标识；与 LoginInput.device_id 对齐"
 
-  - name: location
+  - id: location
     type: _types.basics.string
     nullable: true
     max_len: 128
     sensitivity: pii
     comment: "IP 派生的粗粒度地点（国家/省/市）；不存精确坐标"
 
-  - name: input_hash
+  - id: input_hash
     type: _types.basics.string
     nullable: false
     min_len: 32
@@ -69,25 +69,25 @@ columns:
     comment: "提交内容的 HMAC-SHA256；不存原文"
 
 constraints:
-  - name: ck_verification_action_result
+  - id: ck_verification_action_result
     expr: "result IN (1, 2, 3, 4, 5)"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
       - data.queries.verification.create_verification_action
 
-  - name: ck_verification_action_input
+  - id: ck_verification_action_input
     expr: "input_hash IS NOT NULL"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
       - data.queries.verification.create_verification_action
 
-  - name: ck_verification_action_status
+  - id: ck_verification_action_status
     expr: "status = 0"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
       - data.queries.verification.create_verification_action
 
-  - name: ck_verification_action_no_soft_delete
+  - id: ck_verification_action_no_soft_delete
     expr: "deleted_at IS NULL"
     on_violation: platform.errors.COMMON_INTERNAL
     used_by:
