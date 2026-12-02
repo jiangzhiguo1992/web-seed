@@ -618,7 +618,7 @@ do_not: []
 supported_engines: [postgres]
 tables:
   postgres:
-    - { table: data.tables.x, description: "x", bogus: 1 }
+    x: { table: data.tables.x, description: "x", bogus: 1 }
 `)
 	c := &Checker{root: root, baseID: "data.tables.base", tableDocs: map[string]map[string]any{
 		"data.tables.x": {"summary": "x", "columns": []any{}},
@@ -637,8 +637,8 @@ do_not: []
 supported_engines: [postgres]
 tables:
   postgres:
-    - { table: data.tables.x, description: "x" }
-    - { archive_of: data.tables.x, promotable: false, bogus: 1 }
+    x: { table: data.tables.x, description: "x" }
+    x_archive: { archive_of: data.tables.x, promotable: false, bogus: 1 }
 `)
 	c := &Checker{root: root, baseID: "data.tables.base", tableDocs: map[string]map[string]any{
 		"data.tables.x": {"summary": "x", "columns": []any{}},
@@ -664,10 +664,8 @@ func TestStorageTTLBoundRule(t *testing.T) {
 	entries := map[string]*storageEntry{
 		"data.tables.x": {table: "data.tables.x", retention: &storageRetention{unit: "minutes", ttl: 30}},
 	}
-	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{
-			"id":       "x",
-			"prefix":   "x",
+	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
+		"x": map[string]any{
 			"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.id"},
 			"retention": true, "unit": "minutes", "cache_ttl": 60,
 		},
@@ -676,10 +674,17 @@ func TestStorageTTLBoundRule(t *testing.T) {
 }
 
 func TestStorageCachePrefixRule(t *testing.T) {
-	c := &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"id": {typ: "integer"}}}}
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "contracts"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "contracts/project.yaml"), []byte("project:\n  name: web-seed\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{root: root, tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"id": {typ: "integer"}}}}
 	entries := map[string]*storageEntry{"data.tables.x": {table: "data.tables.x", engine: "mysql"}}
-	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{"id": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.id"}, "retention": true, "unit": "days", "cache_ttl": 30},
+	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
+		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.id"}, "retention": true, "unit": "days", "cache_ttl": 30},
 	}}}, entries, "w")
 	mustContainRule(t, c.errs, "storage-cache-prefix")
 }

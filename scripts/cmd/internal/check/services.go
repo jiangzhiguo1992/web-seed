@@ -205,13 +205,13 @@ func (c *Checker) checkPageSchemas(types map[string]any, rel string) {
 		props := map[string]map[string]any{}
 		for _, rawProp := range asList(schema["properties"]) {
 			p, _ := asMap(rawProp)
-			if field, _ := p["name"].(string); field != "" {
+			if field, _ := p["id"].(string); field != "" {
 				props[field] = p
 			}
 		}
 		want := map[string]string{
-			"items": "_types.schemas.array", "offset": "_types.basics.page_offset",
-			"limit": "_types.basics.page_limit", "has_more": "_types.basics.boolean",
+			"items": "_types.schemas.array", "offset": "_types.custom.page_offset",
+			"limit": "_types.custom.page_limit", "has_more": "_types.basics.boolean",
 		}
 		for field, typ := range want {
 			p := props[field]
@@ -276,7 +276,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				if root, ok := inputExprRoot(expr); ok {
 					usedParams[root] = true
 				}
-				if ref, field, ok := splitStepField(expr); ok {
+				if _, ref, field, ok := splitServiceStepValue(expr); ok {
 					consumed[ref+"."+outputRoot(field)] = true
 					stepRefs[i][ref] = true
 				}
@@ -485,7 +485,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			continue
 		}
 		if strings.TrimSpace(value) == "" {
-			c.rulef("service-output-value", "%s: return %s requires value (params.<path> or step.<id>.<path>)", rel, rn)
+			c.rulef("service-output-value", "%s: return %s requires value (params.<path> or <service>.services.<id>.steps.<id>.output.<path>)", rel, rn)
 			continue
 		}
 		c.checkServiceParamExpr(value, doc, stepIndex, allIndex, reach, stepOutputs, steps, rel, "returns."+rn)
@@ -500,7 +500,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		} else if nullable, known := c.inputValueNullable(value, tc); known && nullable != rnullable {
 			c.rulef("service-output-nullable", "%s: return %s nullability (nullable=%t) does not match source %s nullable=%t", rel, rn, rnullable, value, nullable)
 		}
-		if ref, field, ok := splitStepField(value); ok {
+		if _, ref, field, ok := splitServiceStepValue(value); ok {
 			consumed[ref+"."+outputRoot(field)] = true
 			exitRefs[ref] = true
 		}

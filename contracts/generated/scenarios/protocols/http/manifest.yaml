@@ -650,7 +650,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: 0
             id: 1001
@@ -720,7 +720,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: 0
             id: 1001
@@ -790,7 +790,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account: []
+        data.storage.tables.postgres.account: []
       id_seq:
         - 1001
     steps:
@@ -852,7 +852,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -926,7 +926,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -1000,7 +1000,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -1072,7 +1072,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account: []
+        data.storage.tables.postgres.account: []
       id_seq:
         - 1001
     steps:
@@ -1119,7 +1119,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.account:
+                data.storage.tables.postgres.account:
                   - created_at: "2026-01-01T00:00:00Z"
                     deleted_at: null
                     id: 1001
@@ -1160,7 +1160,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account: []
+        data.storage.tables.postgres.account: []
       id_seq:
         - 1001
     steps:
@@ -1205,7 +1205,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.account:
+                data.storage.tables.postgres.account:
                   - created_at: "2026-01-01T00:00:00Z"
                     deleted_at: null
                     id: 1001
@@ -1264,7 +1264,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.account:
+                data.storage.tables.postgres.account:
                   - key:
                       id: 1001
                     set:
@@ -1288,7 +1288,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: 0
             id: 1001
@@ -1297,7 +1297,7 @@ scenarios:
             status: 3
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -1308,7 +1308,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -1318,7 +1318,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -1329,7 +1329,7 @@ scenarios:
             status: 1
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -1345,7 +1345,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -1432,7 +1432,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: 0
             id: 1001
@@ -1441,7 +1441,7 @@ scenarios:
             status: 3
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -1452,7 +1452,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -1462,7 +1462,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -1473,7 +1473,7 @@ scenarios:
             status: 1
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -1489,7 +1489,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -1576,8 +1576,8 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account: []
-        data.tables.auth_email:
+        data.storage.tables.postgres.account: []
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -1588,7 +1588,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -1598,7 +1598,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -1609,7 +1609,7 @@ scenarios:
             status: 1
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -1625,7 +1625,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -1710,7 +1710,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -1719,11 +1719,11 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_email: []
-        data.tables.auth_phone: []
-        data.tables.auth_pwd: []
-        data.tables.token: []
-        data.tables.verification_body: []
+        data.storage.tables.postgres.auth_email: []
+        data.storage.tables.postgres.auth_phone: []
+        data.storage.tables.postgres.auth_pwd: []
+        data.storage.tables.postgres.token: []
+        data.storage.tables.postgres.verification_body: []
       id_seq:
         - 1
     steps:
@@ -1779,7 +1779,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.account:
+                data.storage.tables.postgres.account:
                   - key:
                       id: 1001
                     set:
@@ -1803,7 +1803,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account: []
+        data.storage.tables.postgres.account: []
       id_seq:
         - 1
     steps:
@@ -1860,7 +1860,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -1918,7 +1918,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account: []
+        data.storage.tables.postgres.account: []
       id_seq:
         - 1
     steps:
@@ -1973,7 +1973,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: 0
             id: 1001
@@ -2047,7 +2047,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account: []
+        data.storage.tables.postgres.account: []
       id_seq:
         - 1001
     steps:
@@ -2111,7 +2111,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -2185,7 +2185,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -2237,7 +2237,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.account:
+                data.storage.tables.postgres.account:
                   - key:
                       id: 1001
                     set:
@@ -2263,7 +2263,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: 0
             id: 1001
@@ -2338,7 +2338,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -2413,7 +2413,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account: []
+        data.storage.tables.postgres.account: []
       id_seq:
         - 1001
     steps:
@@ -2478,7 +2478,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -2534,7 +2534,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.account:
+                data.storage.tables.postgres.account:
                   - key:
                       id: 1001
                     set:
@@ -2559,7 +2559,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: sample
             created_at: 0
             deleted_at: 0
@@ -2640,7 +2640,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: image/png
             created_at: 0
             deleted_at: null
@@ -2725,7 +2725,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment: []
+        data.storage.tables.postgres.attachment: []
       id_seq:
         - 1001
     steps:
@@ -2790,7 +2790,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: image/png
             created_at: 0
             deleted_at: null
@@ -2849,7 +2849,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.attachment:
+                data.storage.tables.postgres.attachment:
                   - key:
                       id: 1001
                     set:
@@ -2871,7 +2871,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: sample
             created_at: 0
             deleted_at: null
@@ -2958,7 +2958,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: image/png
             created_at: 0
             deleted_at: null
@@ -3049,7 +3049,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: sample
             created_at: 0
             deleted_at: null
@@ -3136,7 +3136,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment: []
+        data.storage.tables.postgres.attachment: []
       id_seq:
         - 1001
     steps:
@@ -3175,7 +3175,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.attachment:
+                data.storage.tables.postgres.attachment:
                   - content_type: image/png
                     created_at: 0
                     deleted_at: null
@@ -3219,7 +3219,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: sample
             created_at: 0
             deleted_at: 0
@@ -3296,7 +3296,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment: []
+        data.storage.tables.postgres.attachment: []
       id_seq:
         - 1001
     steps:
@@ -3357,7 +3357,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: image/png
             created_at: 0
             deleted_at: null
@@ -3412,7 +3412,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.attachment:
+                data.storage.tables.postgres.attachment:
                   - key:
                       id: 1001
                     set:
@@ -3435,7 +3435,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: sample
             created_at: 0
             deleted_at: 0
@@ -3510,7 +3510,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment: []
+        data.storage.tables.postgres.attachment: []
       id_seq:
         - 1001
     steps:
@@ -3569,7 +3569,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: sample
             created_at: 0
             deleted_at: null
@@ -3639,7 +3639,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: sample
             created_at: 0
             deleted_at: 0
@@ -3716,7 +3716,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment: []
+        data.storage.tables.postgres.attachment: []
       id_seq:
         - 1001
     steps:
@@ -3777,7 +3777,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: image/png
             created_at: 0
             deleted_at: null
@@ -3832,7 +3832,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.attachment:
+                data.storage.tables.postgres.attachment:
                   - key:
                       id: 1001
                     set:
@@ -3854,7 +3854,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment: []
+        data.storage.tables.postgres.attachment: []
       id_seq:
         - 1001
     steps:
@@ -3911,7 +3911,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: sample
             created_at: 0
             deleted_at: null
@@ -3979,7 +3979,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - content_type: sample
             created_at: 0
             deleted_at: null
@@ -4049,7 +4049,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -4058,7 +4058,7 @@ scenarios:
             status: 2
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -4069,7 +4069,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -4085,7 +4085,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -4178,7 +4178,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -4187,7 +4187,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -4198,7 +4198,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -4214,7 +4214,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -4307,7 +4307,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -4316,7 +4316,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -4327,7 +4327,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -4343,7 +4343,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -4436,7 +4436,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -4445,7 +4445,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -4456,7 +4456,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -4472,7 +4472,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -4562,7 +4562,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -4571,7 +4571,7 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
@@ -4582,7 +4582,7 @@ scenarios:
             tld: com
             updated_at: "2026-01-01T00:00:00Z"
             username: acceptance
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: "2026-01-01T00:15:00Z"
             access_token_hash: seed-access-hash-0123456789abcdef
             account_id: 1001
@@ -4598,7 +4598,7 @@ scenarios:
             status: 0
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 3001
@@ -4669,19 +4669,19 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.auth_email:
+                data.storage.tables.postgres.auth_email:
                   - key:
                       id: 3001
                     set:
                       status: 2
-                data.tables.token:
+                data.storage.tables.postgres.token:
                   - key:
                       id: 5001
                     set:
                       revoke_reason: 7
                       revoked_at: "2026-01-01T00:00:00Z"
                       status: 1
-                data.tables.verification_body:
+                data.storage.tables.postgres.verification_body:
                   - key:
                       id: 4001
                     set:
@@ -4702,7 +4702,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -4711,7 +4711,7 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
@@ -4722,8 +4722,8 @@ scenarios:
             tld: com
             updated_at: "2026-01-01T00:00:00Z"
             username: acceptance
-        data.tables.token: []
-        data.tables.verification_body: []
+        data.storage.tables.postgres.token: []
+        data.storage.tables.postgres.verification_body: []
       id_seq:
         - 3001
     steps:
@@ -4779,7 +4779,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.auth_email:
+                data.storage.tables.postgres.auth_email:
                   - key:
                       id: 3001
                     set:
@@ -4800,7 +4800,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -4809,7 +4809,7 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
@@ -4820,7 +4820,7 @@ scenarios:
             tld: com
             updated_at: "2026-01-01T00:00:00Z"
             username: acceptance
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: "2026-01-01T00:15:00Z"
             access_token_hash: seed-access-hash-0123456789abcdef
             account_id: 1001
@@ -4836,7 +4836,7 @@ scenarios:
             status: 0
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 3001
@@ -4904,7 +4904,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.auth_email:
+                data.storage.tables.postgres.auth_email:
                   - account_id: 1001
                     created_at: "2026-01-01T00:00:00Z"
                     deleted_at: null
@@ -4916,20 +4916,20 @@ scenarios:
                     updated_at: "2026-01-01T00:00:00Z"
                     username: acceptance2
               changed:
-                data.tables.auth_email:
+                data.storage.tables.postgres.auth_email:
                   - key:
                       id: 3001
                     set:
                       account_id: null
                       deleted_at: "2026-01-01T00:00:00Z"
-                data.tables.token:
+                data.storage.tables.postgres.token:
                   - key:
                       id: 5001
                     set:
                       revoke_reason: 7
                       revoked_at: "2026-01-01T00:00:00Z"
                       status: 1
-                data.tables.verification_body:
+                data.storage.tables.postgres.verification_body:
                   - key:
                       id: 4001
                     set:
@@ -4950,7 +4950,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -4959,9 +4959,9 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_email: []
-        data.tables.token: []
-        data.tables.verification_body: []
+        data.storage.tables.postgres.auth_email: []
+        data.storage.tables.postgres.token: []
+        data.storage.tables.postgres.verification_body: []
       id_seq:
         - 3001
     steps:
@@ -5018,7 +5018,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.auth_email:
+                data.storage.tables.postgres.auth_email:
                   - account_id: 1001
                     created_at: "2026-01-01T00:00:00Z"
                     deleted_at: null
@@ -5046,7 +5046,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -5055,7 +5055,7 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
@@ -5066,7 +5066,7 @@ scenarios:
             tld: com
             updated_at: "2026-01-01T00:00:00Z"
             username: acceptance
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: "2026-01-01T00:15:00Z"
             access_token_hash: seed-access-hash-0123456789abcdef
             account_id: 1001
@@ -5082,7 +5082,7 @@ scenarios:
             status: 0
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 3001
@@ -5177,7 +5177,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: 0
             id: 1001
@@ -5186,7 +5186,7 @@ scenarios:
             status: 3
             updated_at: 0
             user_id: null
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -5197,7 +5197,7 @@ scenarios:
             status: 1
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -5213,7 +5213,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -5307,7 +5307,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -5316,7 +5316,7 @@ scenarios:
             status: 2
             updated_at: 0
             user_id: null
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -5327,7 +5327,7 @@ scenarios:
             status: 1
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -5343,7 +5343,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -5437,7 +5437,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -5446,7 +5446,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -5457,7 +5457,7 @@ scenarios:
             status: 1
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -5473,7 +5473,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -5567,7 +5567,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -5576,7 +5576,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -5587,7 +5587,7 @@ scenarios:
             status: 1
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -5603,7 +5603,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -5697,7 +5697,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -5706,7 +5706,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -5717,7 +5717,7 @@ scenarios:
             status: 1
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -5733,7 +5733,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -5824,7 +5824,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -5833,7 +5833,7 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
@@ -5844,7 +5844,7 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             username: acceptance
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: "2026-01-01T00:15:00Z"
             access_token_hash: seed-access-hash-0123456789abcdef
             account_id: 1001
@@ -5860,7 +5860,7 @@ scenarios:
             status: 0
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.verification_body: []
+        data.storage.tables.postgres.verification_body: []
       id_seq:
         - 3001
     steps:
@@ -5917,12 +5917,12 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.auth_pwd:
+                data.storage.tables.postgres.auth_pwd:
                   - key:
                       id: 3001
                     set:
                       status: 2
-                data.tables.token:
+                data.storage.tables.postgres.token:
                   - key:
                       id: 5001
                     set:
@@ -5943,7 +5943,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -5952,7 +5952,7 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
@@ -5963,8 +5963,8 @@ scenarios:
             status: 2
             updated_at: "2026-01-01T00:00:00Z"
             username: acceptance
-        data.tables.token: []
-        data.tables.verification_body: []
+        data.storage.tables.postgres.token: []
+        data.storage.tables.postgres.verification_body: []
       id_seq:
         - 3001
     steps:
@@ -6021,7 +6021,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.auth_pwd:
+                data.storage.tables.postgres.auth_pwd:
                   - key:
                       id: 3001
                     set:
@@ -6040,7 +6040,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -6049,9 +6049,9 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_pwd: []
-        data.tables.token: []
-        data.tables.verification_body: []
+        data.storage.tables.postgres.auth_pwd: []
+        data.storage.tables.postgres.token: []
+        data.storage.tables.postgres.verification_body: []
       id_seq:
         - 3001
     steps:
@@ -6109,7 +6109,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.auth_pwd:
+                data.storage.tables.postgres.auth_pwd:
                   - account_id: 1001
                     created_at: "2026-01-01T00:00:00Z"
                     deleted_at: null
@@ -6121,7 +6121,7 @@ scenarios:
                     username: acceptance
               changed: {}
               ignore_columns:
-                data.tables.auth_pwd:
+                data.storage.tables.postgres.auth_pwd:
                   - password_hash
               removed: {}
               unchanged: strict
@@ -6139,7 +6139,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -6148,7 +6148,7 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
@@ -6159,7 +6159,7 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             username: acceptance
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: "2026-01-01T00:15:00Z"
             access_token_hash: seed-access-hash-0123456789abcdef
             account_id: 1001
@@ -6175,7 +6175,7 @@ scenarios:
             status: 0
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.verification_body: []
+        data.storage.tables.postgres.verification_body: []
       id_seq:
         - 3001
     steps:
@@ -6231,12 +6231,12 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.auth_pwd:
+                data.storage.tables.postgres.auth_pwd:
                   - key:
                       id: 3001
                     set:
                       updated_at: "2026-01-01T00:01:00Z"
-                data.tables.token:
+                data.storage.tables.postgres.token:
                   - key:
                       id: 5001
                     set:
@@ -6244,7 +6244,7 @@ scenarios:
                       revoked_at: "2026-01-01T00:01:00Z"
                       status: 1
               ignore_columns:
-                data.tables.auth_pwd:
+                data.storage.tables.postgres.auth_pwd:
                   - password_hash
               removed: {}
               unchanged: strict
@@ -6262,7 +6262,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -6271,8 +6271,8 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_pwd: []
-        data.tables.token:
+        data.storage.tables.postgres.auth_pwd: []
+        data.storage.tables.postgres.token:
           - access_expire_at: "2026-01-01T00:15:00Z"
             access_token_hash: seed-access-hash-0123456789abcdef
             account_id: 1001
@@ -6288,7 +6288,7 @@ scenarios:
             status: 0
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.verification_body: []
+        data.storage.tables.postgres.verification_body: []
       id_seq:
         - 3001
     steps:
@@ -6367,7 +6367,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -6376,7 +6376,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -6386,7 +6386,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -6402,7 +6402,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -6495,7 +6495,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -6504,7 +6504,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -6514,7 +6514,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -6530,7 +6530,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -6623,7 +6623,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -6632,7 +6632,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -6642,7 +6642,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -6658,7 +6658,7 @@ scenarios:
             status: 0
             updated_at: 0
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -6748,7 +6748,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -6757,7 +6757,7 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: "2026-01-01T00:00:00Z"
@@ -6767,7 +6767,7 @@ scenarios:
             operator: seed
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: "2026-01-01T00:15:00Z"
             access_token_hash: seed-access-hash-0123456789abcdef
             account_id: 1001
@@ -6783,7 +6783,7 @@ scenarios:
             status: 0
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 3001
@@ -6854,19 +6854,19 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.auth_phone:
+                data.storage.tables.postgres.auth_phone:
                   - key:
                       id: 3001
                     set:
                       status: 2
-                data.tables.token:
+                data.storage.tables.postgres.token:
                   - key:
                       id: 5001
                     set:
                       revoke_reason: 7
                       revoked_at: "2026-01-01T00:00:00Z"
                       status: 1
-                data.tables.verification_body:
+                data.storage.tables.postgres.verification_body:
                   - key:
                       id: 4001
                     set:
@@ -6887,7 +6887,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -6896,7 +6896,7 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: "2026-01-01T00:00:00Z"
@@ -6906,8 +6906,8 @@ scenarios:
             operator: seed
             status: 2
             updated_at: "2026-01-01T00:00:00Z"
-        data.tables.token: []
-        data.tables.verification_body: []
+        data.storage.tables.postgres.token: []
+        data.storage.tables.postgres.verification_body: []
       id_seq:
         - 3001
     steps:
@@ -6963,7 +6963,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.auth_phone:
+                data.storage.tables.postgres.auth_phone:
                   - key:
                       id: 3001
                     set:
@@ -6984,7 +6984,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -6993,7 +6993,7 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: "2026-01-01T00:00:00Z"
@@ -7003,7 +7003,7 @@ scenarios:
             operator: seed
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: "2026-01-01T00:15:00Z"
             access_token_hash: seed-access-hash-0123456789abcdef
             account_id: 1001
@@ -7019,7 +7019,7 @@ scenarios:
             status: 0
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 3001
@@ -7089,7 +7089,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.auth_phone:
+                data.storage.tables.postgres.auth_phone:
                   - account_id: 1001
                     code: "+86"
                     created_at: "2026-01-01T00:00:00Z"
@@ -7100,20 +7100,20 @@ scenarios:
                     status: 0
                     updated_at: "2026-01-01T00:00:00Z"
               changed:
-                data.tables.auth_phone:
+                data.storage.tables.postgres.auth_phone:
                   - key:
                       id: 3001
                     set:
                       account_id: null
                       deleted_at: "2026-01-01T00:00:00Z"
-                data.tables.token:
+                data.storage.tables.postgres.token:
                   - key:
                       id: 5001
                     set:
                       revoke_reason: 7
                       revoked_at: "2026-01-01T00:00:00Z"
                       status: 1
-                data.tables.verification_body:
+                data.storage.tables.postgres.verification_body:
                   - key:
                       id: 4001
                     set:
@@ -7134,7 +7134,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -7143,9 +7143,9 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_phone: []
-        data.tables.token: []
-        data.tables.verification_body: []
+        data.storage.tables.postgres.auth_phone: []
+        data.storage.tables.postgres.token: []
+        data.storage.tables.postgres.verification_body: []
       id_seq:
         - 3001
       request:
@@ -7204,7 +7204,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.auth_phone:
+                data.storage.tables.postgres.auth_phone:
                   - account_id: 1001
                     code: "+86"
                     created_at: "2026-01-01T00:00:00Z"
@@ -7231,7 +7231,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -7240,8 +7240,8 @@ scenarios:
             status: 2
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_phone: []
-        data.tables.token:
+        data.storage.tables.postgres.auth_phone: []
+        data.storage.tables.postgres.token:
           - access_expire_at: "2026-01-01T00:15:00Z"
             access_token_hash: seed-access-hash-0123456789abcdef
             account_id: 1001
@@ -7257,7 +7257,7 @@ scenarios:
             status: 0
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 3001
@@ -7347,7 +7347,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -7356,7 +7356,7 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: "2026-01-01T00:00:00Z"
@@ -7366,7 +7366,7 @@ scenarios:
             operator: seed
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: "2026-01-01T00:15:00Z"
             access_token_hash: seed-access-hash-0123456789abcdef
             account_id: 1001
@@ -7382,7 +7382,7 @@ scenarios:
             status: 0
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 3001
@@ -7474,7 +7474,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -7483,7 +7483,7 @@ scenarios:
             status: 2
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -7494,7 +7494,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -7504,7 +7504,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -7515,7 +7515,7 @@ scenarios:
             status: 1
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -7605,7 +7605,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -7614,7 +7614,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -7625,7 +7625,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -7635,7 +7635,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -7646,7 +7646,7 @@ scenarios:
             status: 1
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -7736,7 +7736,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -7745,7 +7745,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -7756,7 +7756,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -7766,7 +7766,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -7777,7 +7777,7 @@ scenarios:
             status: 1
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -7867,7 +7867,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -7876,7 +7876,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -7887,7 +7887,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -7897,7 +7897,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -7908,7 +7908,7 @@ scenarios:
             status: 1
             updated_at: 0
             username: alice
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -8001,7 +8001,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -8010,8 +8010,8 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_email: []
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_email: []
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: "2026-01-01T00:00:00Z"
@@ -8021,8 +8021,8 @@ scenarios:
             operator: null
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
-        data.tables.auth_pwd: []
-        data.tables.token: []
+        data.storage.tables.postgres.auth_pwd: []
+        data.storage.tables.postgres.token: []
       id_seq:
         - 2001
     steps:
@@ -8079,7 +8079,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.token:
+                data.storage.tables.postgres.token:
                   - access_expire_at: "2026-01-01T00:15:00Z"
                     account_id: 1001
                     created_at: "2026-01-01T00:00:00Z"
@@ -8095,7 +8095,7 @@ scenarios:
                     user_id: null
               changed: {}
               ignore_columns:
-                data.tables.token:
+                data.storage.tables.postgres.token:
                   - access_token_hash
                   - refresh_token_hash
               removed: {}
@@ -8147,7 +8147,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.token: []
+        data.storage.tables.postgres.token: []
       id_seq:
         - 1001
     steps:
@@ -8206,7 +8206,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -8258,7 +8258,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.token:
+                data.storage.tables.postgres.token:
                   - key:
                       id: 1001
                     set:
@@ -8282,7 +8282,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -8291,7 +8291,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: -1
             access_token_hash: access-hash
             account_id: 1001
@@ -8363,7 +8363,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -8372,7 +8372,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.token: []
+        data.storage.tables.postgres.token: []
       id_seq:
         - 1001
     steps:
@@ -8429,7 +8429,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -8438,7 +8438,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -8505,7 +8505,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -8514,7 +8514,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: -1
             access_token_hash: access-hash
             account_id: 1001
@@ -8595,7 +8595,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -8604,7 +8604,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.token: []
+        data.storage.tables.postgres.token: []
       id_seq:
         - 1001
     steps:
@@ -8670,7 +8670,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -8679,7 +8679,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - access_expire_at: 0
             access_token_hash: access-hash
             account_id: 1001
@@ -8737,7 +8737,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.token:
+                data.storage.tables.postgres.token:
                   - access_expire_at: 0
                     account_id: 1001
                     created_at: 0
@@ -8752,7 +8752,7 @@ scenarios:
                     updated_at: 0
                     user_id: null
               changed:
-                data.tables.token:
+                data.storage.tables.postgres.token:
                   - key:
                       id: 1001
                     set:
@@ -8761,7 +8761,7 @@ scenarios:
                       revoked_at: 0
                       status: 1
               ignore_columns:
-                data.tables.token:
+                data.storage.tables.postgres.token:
                   - access_token_hash
                   - refresh_token_hash
               removed: {}
@@ -8777,7 +8777,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -8786,8 +8786,8 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_email: []
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_email: []
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: "2026-01-01T00:00:00Z"
@@ -8797,7 +8797,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
-        data.tables.verification_body: []
+        data.storage.tables.postgres.verification_body: []
       id_seq:
         - 2001
     steps:
@@ -8850,7 +8850,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.verification_body:
+                data.storage.tables.postgres.verification_body:
                   - account_id: 1001
                     attempt_count: 0
                     auth_id: 3001
@@ -8866,7 +8866,7 @@ scenarios:
                     updated_at: "2026-01-01T00:00:00Z"
               changed: {}
               ignore_columns:
-                data.tables.verification_body:
+                data.storage.tables.postgres.verification_body:
                   - code_hash
                   - content
               removed: {}
@@ -8885,7 +8885,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -8894,7 +8894,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -8905,7 +8905,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -8915,7 +8915,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -9000,7 +9000,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -9009,7 +9009,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -9020,7 +9020,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -9030,7 +9030,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -9115,7 +9115,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -9124,7 +9124,7 @@ scenarios:
             status: 2
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -9135,7 +9135,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -9145,7 +9145,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -9230,7 +9230,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -9239,7 +9239,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -9250,7 +9250,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -9260,7 +9260,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -9345,7 +9345,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -9354,7 +9354,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -9365,7 +9365,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -9375,7 +9375,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.verification_action:
+        data.storage.tables.postgres.verification_action:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -9388,7 +9388,7 @@ scenarios:
             status: 0
             updated_at: 0
             verification_id: 1001
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -9481,7 +9481,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -9490,7 +9490,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -9501,7 +9501,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -9511,7 +9511,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.verification_action:
+        data.storage.tables.postgres.verification_action:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -9524,7 +9524,7 @@ scenarios:
             status: 0
             updated_at: 0
             verification_id: 1001
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -9617,7 +9617,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -9626,7 +9626,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -9637,7 +9637,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -9647,7 +9647,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.verification_action:
+        data.storage.tables.postgres.verification_action:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -9660,7 +9660,7 @@ scenarios:
             status: 0
             updated_at: 0
             verification_id: 1001
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -9753,7 +9753,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: 0
             deleted_at: null
             id: 1001
@@ -9762,7 +9762,7 @@ scenarios:
             status: 1
             updated_at: 0
             user_id: null
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -9773,7 +9773,7 @@ scenarios:
             tld: null
             updated_at: 0
             username: alice
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: 0
@@ -9783,7 +9783,7 @@ scenarios:
             operator: null
             status: 1
             updated_at: 0
-        data.tables.verification_action:
+        data.storage.tables.postgres.verification_action:
           - account_id: 1001
             created_at: 0
             deleted_at: null
@@ -9796,7 +9796,7 @@ scenarios:
             status: 0
             updated_at: 0
             verification_id: 1001
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 1001
@@ -9888,7 +9888,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -9897,8 +9897,8 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_email: []
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_email: []
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: "2026-01-01T00:00:00Z"
@@ -9908,8 +9908,8 @@ scenarios:
             operator: null
             status: 0
             updated_at: "2026-01-01T00:00:00Z"
-        data.tables.verification_action: []
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_action: []
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 5
             auth_id: 3001
@@ -9982,7 +9982,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.verification_action:
+                data.storage.tables.postgres.verification_action:
                   - account_id: 1001
                     created_at: "2026-01-01T00:00:00Z"
                     deleted_at: null
@@ -9996,7 +9996,7 @@ scenarios:
                     verification_id: 2001
               changed: {}
               ignore_columns:
-                data.tables.verification_action:
+                data.storage.tables.postgres.verification_action:
                   - input_hash
               removed: {}
               unchanged: strict
@@ -10019,7 +10019,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2025-12-31T23:00:00Z"
             deleted_at: null
             id: 1001
@@ -10028,8 +10028,8 @@ scenarios:
             status: 1
             updated_at: "2025-12-31T23:00:00Z"
             user_id: null
-        data.tables.auth_email: []
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_email: []
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: "2025-12-31T23:00:00Z"
@@ -10039,8 +10039,8 @@ scenarios:
             operator: null
             status: 0
             updated_at: "2025-12-31T23:00:00Z"
-        data.tables.verification_action: []
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_action: []
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 3001
@@ -10113,7 +10113,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.verification_action:
+                data.storage.tables.postgres.verification_action:
                   - account_id: 1001
                     created_at: "2026-01-01T00:00:00Z"
                     deleted_at: null
@@ -10127,7 +10127,7 @@ scenarios:
                     verification_id: 2001
               changed: {}
               ignore_columns:
-                data.tables.verification_action:
+                data.storage.tables.postgres.verification_action:
                   - input_hash
               removed: {}
               unchanged: strict
@@ -10150,7 +10150,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -10159,8 +10159,8 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_email: []
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_email: []
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: "2026-01-01T00:00:00Z"
@@ -10170,8 +10170,8 @@ scenarios:
             operator: null
             status: 0
             updated_at: "2026-01-01T00:00:00Z"
-        data.tables.verification_action: []
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_action: []
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 3001
@@ -10248,7 +10248,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.verification_action:
+                data.storage.tables.postgres.verification_action:
                   - account_id: 1001
                     created_at: "2026-01-01T00:00:00Z"
                     deleted_at: null
@@ -10261,13 +10261,13 @@ scenarios:
                     updated_at: "2026-01-01T00:00:00Z"
                     verification_id: 2001
               changed:
-                data.tables.verification_body:
+                data.storage.tables.postgres.verification_body:
                   - key:
                       id: 2001
                     set:
                       attempt_count: 1
               ignore_columns:
-                data.tables.verification_action:
+                data.storage.tables.postgres.verification_action:
                   - input_hash
               removed: {}
               unchanged: strict
@@ -10285,7 +10285,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - created_at: "2026-01-01T00:00:00Z"
             deleted_at: null
             id: 1001
@@ -10294,8 +10294,8 @@ scenarios:
             status: 1
             updated_at: "2026-01-01T00:00:00Z"
             user_id: null
-        data.tables.auth_email: []
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_email: []
+        data.storage.tables.postgres.auth_phone:
           - account_id: 1001
             code: "+86"
             created_at: "2026-01-01T00:00:00Z"
@@ -10305,8 +10305,8 @@ scenarios:
             operator: null
             status: 0
             updated_at: "2026-01-01T00:00:00Z"
-        data.tables.verification_action: []
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_action: []
+        data.storage.tables.postgres.verification_body:
           - account_id: 1001
             attempt_count: 0
             auth_id: 3001
@@ -10400,7 +10400,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.verification_action:
+                data.storage.tables.postgres.verification_action:
                   - account_id: 1001
                     created_at: "2026-01-01T00:00:00Z"
                     deleted_at: null
@@ -10413,12 +10413,12 @@ scenarios:
                     updated_at: "2026-01-01T00:00:00Z"
                     verification_id: 2001
               changed:
-                data.tables.auth_phone:
+                data.storage.tables.postgres.auth_phone:
                   - key:
                       id: 3001
                     set:
                       status: 1
-                data.tables.verification_body:
+                data.storage.tables.postgres.verification_body:
                   - key:
                       id: 2001
                     set:
@@ -10426,7 +10426,7 @@ scenarios:
                       status: 2
                       updated_at: "2026-01-01T00:01:00Z"
               ignore_columns:
-                data.tables.verification_action:
+                data.storage.tables.postgres.verification_action:
                   - input_hash
               removed: {}
               unchanged: strict
@@ -10451,11 +10451,11 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.account: []
-        data.tables.auth_email: []
-        data.tables.auth_phone: []
-        data.tables.verification_action: []
-        data.tables.verification_body: []
+        data.storage.tables.postgres.account: []
+        data.storage.tables.postgres.auth_email: []
+        data.storage.tables.postgres.auth_phone: []
+        data.storage.tables.postgres.verification_action: []
+        data.storage.tables.postgres.verification_body: []
       id_seq:
         - 2001
       request:
@@ -10539,7 +10539,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -10604,7 +10604,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -10688,7 +10688,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -10772,7 +10772,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -10856,7 +10856,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary: []
+        data.storage.tables.postgres.dictionary: []
       id_seq:
         - 1001
     steps:
@@ -10899,7 +10899,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.dictionary:
+                data.storage.tables.postgres.dictionary:
                   - code: sample_code
                     color: null
                     created_at: 0
@@ -10936,7 +10936,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -11023,7 +11023,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary: []
+        data.storage.tables.postgres.dictionary: []
       id_seq:
         - 1001
     steps:
@@ -11086,7 +11086,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -11139,7 +11139,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.dictionary:
+                data.storage.tables.postgres.dictionary:
                   - key:
                       id: 1001
                     set:
@@ -11162,7 +11162,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary: []
+        data.storage.tables.postgres.dictionary: []
       id_seq:
         - 1001
     steps:
@@ -11219,7 +11219,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -11283,7 +11283,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary: []
+        data.storage.tables.postgres.dictionary: []
       id_seq:
         - 1001
     steps:
@@ -11340,7 +11340,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -11404,7 +11404,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -11485,7 +11485,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -11566,7 +11566,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -11647,7 +11647,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary: []
+        data.storage.tables.postgres.dictionary: []
       id_seq:
         - 1001
     steps:
@@ -11686,7 +11686,7 @@ scenarios:
           then:
             db:
               added:
-                data.tables.dictionary:
+                data.storage.tables.postgres.dictionary:
                   - code: sample_code
                     color: null
                     created_at: 0
@@ -11724,7 +11724,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -11787,7 +11787,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary: []
+        data.storage.tables.postgres.dictionary: []
       id_seq:
         - 1001
     steps:
@@ -11852,7 +11852,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -11929,7 +11929,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: parent_code
             color: null
             created_at: 0
@@ -11994,7 +11994,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.dictionary:
+                data.storage.tables.postgres.dictionary:
                   - key:
                       id: 1001
                     set:
@@ -12018,7 +12018,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -12095,7 +12095,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary: []
+        data.storage.tables.postgres.dictionary: []
       id_seq:
         - 1001
     steps:
@@ -12160,7 +12160,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -12213,7 +12213,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.dictionary:
+                data.storage.tables.postgres.dictionary:
                   - key:
                       id: 1001
                     set:
@@ -12237,7 +12237,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -12318,7 +12318,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary: []
+        data.storage.tables.postgres.dictionary: []
       id_seq:
         - 1001
     steps:
@@ -12387,7 +12387,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - code: sample_code
             color: null
             created_at: 0
@@ -12440,7 +12440,7 @@ scenarios:
             db:
               added: {}
               changed:
-                data.tables.dictionary:
+                data.storage.tables.postgres.dictionary:
                   - key:
                       id: 1001
                     set:
@@ -12474,7 +12474,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.unit:
+        data.storage.tables.postgres.unit:
           - code: sample_code
             created_at: 0
             deleted_at: null
@@ -12540,7 +12540,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.unit: []
+        data.storage.tables.postgres.unit: []
       id_seq:
         - 1001
     steps:
@@ -12597,7 +12597,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.unit:
+        data.storage.tables.postgres.unit:
           - code: sample_code
             created_at: 0
             deleted_at: null
@@ -12664,7 +12664,7 @@ scenarios:
     given:
       clock: "2026-01-01T00:00:00Z"
       db:
-        data.tables.unit:
+        data.storage.tables.postgres.unit:
           - code: sample_code
             created_at: 0
             deleted_at: null

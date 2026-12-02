@@ -9,15 +9,25 @@ import (
 
 // httpTypeResolver 供 NormalizeHTTPDocument 解析 _types.basics.<name>。
 func (c *Checker) httpTypeResolver(name string) (map[string]any, error) {
-	family, _, ok := contractspec.SplitBasicsRef(name)
-	if !ok {
-		return nil, fmt.Errorf("unknown type %s", name)
-	}
 	params := map[string]any{}
-	if custom, ok := c.valueTypes.CustomTypes[family]; ok {
+	family := ""
+	if class, customName, ok := contractspec.SplitTypeRef(name); ok && class == contractspec.TypeClassCustom {
+		custom, ok := c.valueTypes.CustomTypes[customName]
+		if !ok {
+			return nil, fmt.Errorf("unknown type %s", name)
+		}
 		family, _, _ = custom.Basics()
 		params = custom.Params
-	} else if _, ok := c.valueTypes.TypeFamilies[family]; !ok {
+	} else if fam, _, ok := contractspec.SplitBasicsRef(name); ok {
+		family = fam
+		if custom, ok := c.valueTypes.CustomTypes[family]; ok {
+			family, _, _ = custom.Basics()
+			params = custom.Params
+		}
+	} else {
+		return nil, fmt.Errorf("unknown type %s", name)
+	}
+	if _, ok := c.valueTypes.TypeFamilies[family]; !ok {
 		return nil, fmt.Errorf("unknown type %s", name)
 	}
 	out := map[string]any{}

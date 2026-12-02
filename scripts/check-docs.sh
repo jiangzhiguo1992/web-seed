@@ -41,8 +41,8 @@ fi
 
 # _types 引用必须带命名空间：basics / structures / schemas。
 if hits=$(grep -rnE '_types\.[a-z]' docs contracts --include=*.md --include=*.yaml 2>/dev/null \
-  | grep -vE '_types\.(basics|structures|schemas)\.|_types\.yaml|_types\.\*|_types\.<|contracts/generated/' || true); [[ -n "$hits" ]]; then
-  echo "check-docs: unqualified _types reference (use _types.basics|structures|schemas.<name>):"
+  | grep -vE '_types\.(basics|structures|schemas)\.|_types\.custom\b|_types\.yaml|_types\.\*|_types\.<|contracts/generated/' || true); [[ -n "$hits" ]]; then
+  echo "check-docs: unqualified _types reference (use _types.basics|custom|structures|schemas.<name>):"
   echo "$hits"
   missing=1
 fi

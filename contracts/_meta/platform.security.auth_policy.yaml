@@ -43,7 +43,7 @@ fields:
     required: true
     description: "JWT 策略：access/refresh 记录通过 token 表校验吊销与轮换"
     fields:
-      - { name: persistence, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "JWT 哈希与吊销记录的持久化表" }
+      - { name: persistence, type: _types.basics.string, required: true, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "JWT 哈希与吊销记录的持久化表" }
       - { name: storage, type: _types.basics.string, required: true, enum: [ hash ], description: "JWT 只存哈希" }
       - { name: hash_algorithm, type: _types.basics.string, required: true, enum: [ sha256 ], description: "JWT 哈希算法" }
       - { name: issuer, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9._-]*$', description: "iss claim 值" }
@@ -72,7 +72,7 @@ fields:
           - { name: rotation, type: _types.basics.boolean, required: true, description: "每次刷新是否签发新 refresh JWT" }
           - { name: reuse_detection, type: _types.basics.boolean, required: true, description: "是否检测旧 refresh JWT 复用" }
           - { name: storage, type: _types.basics.string, required: true, enum: [ hash ], description: "refresh JWT 存储形态" }
-          - { name: table, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "refresh JWT 记录表" }
+          - { name: table, type: _types.basics.string, required: true, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "refresh JWT 记录表" }
       - name: revocation
         type: _types.structures.object
         required: true
@@ -99,7 +99,7 @@ fields:
     required: true
     description: "验证码策略"
     fields:
-      - { name: table, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "验证体表" }
+      - { name: table, type: _types.basics.string, required: true, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "验证体表" }
       - name: code
         type: _types.structures.object
         required: true

@@ -28,7 +28,7 @@ kinds:
     summary: "发送验证码"
     input:
       - { id: auth_type, type: data.enums.account.enums.auth_type, required: true, description: "认证方式" }
-      - { id: account_id, type: _types.basics.id, required: false, description: "目标账号 ID" }
+      - { id: account_id, type: _types.custom.id, required: false, description: "目标账号 ID" }
       - { id: target, type: _types.basics.string, required: true, description: "目标手机号或邮箱" }
       - { id: purpose, type: data.enums.account.enums.verification_purpose, required: true, description: "验证用途" }
     output:
@@ -54,7 +54,7 @@ kinds:
     summary: "校验验证码"
     input:
       - { id: auth_type, type: data.enums.account.enums.auth_type, required: true, description: "认证方式" }
-      - { id: account_id, type: _types.basics.id, required: false, description: "目标账号 ID" }
+      - { id: account_id, type: _types.custom.id, required: false, description: "目标账号 ID" }
       - { id: target, type: _types.basics.string, required: true, description: "目标手机号或邮箱" }
       - { id: purpose, type: data.enums.account.enums.verification_purpose, required: true, description: "验证用途" }
       - { id: code, type: _types.basics.string, required: true, description: "验证码" }
@@ -142,7 +142,7 @@ kinds:
   - id: bind_password
     summary: "绑定或修改密码"
     input:
-      - { id: account_id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { id: account_id, type: _types.custom.id, required: true, description: "账号 ID" }
       - { id: action, type: _types.basics.string, required: true, description: "绑定动作" }
       - { id: username, type: _types.basics.string, required: false, description: "登录用户名" }
       - { id: password, type: _types.basics.string, required: false, description: "新密码" }
@@ -161,7 +161,7 @@ kinds:
   - id: bind_phone
     summary: "绑定或换绑手机号"
     input:
-      - { id: account_id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { id: account_id, type: _types.custom.id, required: true, description: "账号 ID" }
       - { id: action, type: _types.basics.string, required: true, description: "绑定动作" }
       - { id: code, type: _types.basics.string, required: false, description: "验证码" }
       - { id: number, type: _types.basics.string, required: false, description: "手机号" }
@@ -180,7 +180,7 @@ kinds:
   - id: bind_email
     summary: "绑定或换绑邮箱"
     input:
-      - { id: account_id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { id: account_id, type: _types.custom.id, required: true, description: "账号 ID" }
       - { id: action, type: _types.basics.string, required: true, description: "绑定动作" }
       - { id: username, type: _types.basics.string, required: false, description: "邮箱用户名" }
       - { id: domain, type: _types.basics.string, required: false, description: "邮箱域名" }

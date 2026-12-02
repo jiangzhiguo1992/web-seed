@@ -38,7 +38,7 @@ func TestSchemaNodeOrderUsesKind(t *testing.T) {
 		{
 			name: "property keys",
 			body: "schemas:\n  X:\n    kind: _types.schemas.object\n    properties:\n      - description: \"a\"\n        name: a\n        schema:\n          type: _types.basics.string\n",
-			want: "field name must come before description",
+			want: "field schema must come before description",
 		},
 		{
 			name: "nested property schema keys",

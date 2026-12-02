@@ -103,7 +103,7 @@ actions:
           auth_type: { from: form.auth_type, type: _types.basics.string, required: true }
           target: { from: form.identifier, type: _types.basics.string, required: true }
           purpose: { from: form.purpose, type: _types.basics.string, required: true }
-          account_id: { from: form.account_id, type: _types.basics.id, optional: true }
+          account_id: { from: form.account_id, type: _types.custom.id, optional: true }
     label: "发送验证码"
     on_error:
       - { error: "platform.errors.auth.errors.AUTH_EMAIL_INVALID", ui: "field" }
@@ -120,7 +120,7 @@ actions:
           target: { from: form.identifier, type: _types.basics.string, required: true }
           purpose: { from: form.purpose, type: _types.basics.string, required: true }
           code: { from: form.code, type: _types.basics.string, required: true, secret: true }
-          account_id: { from: form.account_id, type: _types.basics.id, optional: true }
+          account_id: { from: form.account_id, type: _types.custom.id, optional: true }
     label: "校验验证码"
     on_error:
       - { error: "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED", ui: "inline" }

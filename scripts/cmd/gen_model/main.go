@@ -22,6 +22,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
@@ -68,7 +69,11 @@ func run(root string, check bool) error {
 	if err != nil {
 		return err
 	}
-	entities, err := loadEntities(abs, entitySchema, tables, enums, tableSchema.ValueTypes.CustomTypes)
+	storageRefs, err := loadStorageRefs(abs)
+	if err != nil {
+		return err
+	}
+	entities, err := loadEntities(abs, entitySchema, tables, enums, tableSchema.ValueTypes.CustomTypes, storageRefs)
 	if err != nil {
 		return err
 	}
@@ -301,8 +306,17 @@ func parseColumnsInto(out map[string]columnSpec, raw any, customs map[string]con
 		if isBasics {
 			typ = family
 		}
+		customName := ""
+		if class, name, ok := contractspec.SplitTypeRef(typ); ok && class == contractspec.TypeClassCustom {
+			customName = name
+		}
 		spec := columnSpec{Variant: variant}
-		if custom, ok := customs[typ]; ok {
+		if custom, ok := customs[func() string {
+			if customName != "" {
+				return customName
+			}
+			return typ
+		}()]; ok {
 			spec.Custom = typ
 			family, customVariant, _ := custom.Basics()
 			spec.Family = family
@@ -349,6 +363,7 @@ func loadEnums(root string, schema *contractspec.Schema) (map[string]enumSpec, e
 		if err != nil {
 			return nil, err
 		}
+		fileID, _ := doc["id"].(string)
 		for _, raw := range asList(doc["enums"]) {
 			m, _ := asMap(raw)
 			name, _ := m["id"].(string)
@@ -356,7 +371,7 @@ func loadEnums(root string, schema *contractspec.Schema) (map[string]enumSpec, e
 				continue
 			}
 			spec := enumSpec{
-				ID:     "data.enums." + name,
+				ID:     contractid.EnumID(fileID, name),
 				GoType: stringValue(m["go_type"]),
 				TSType: stringValue(m["ts_type"]),
 				Desc:   stringValue(m["description"]),
@@ -375,7 +390,7 @@ func loadEnums(root string, schema *contractspec.Schema) (map[string]enumSpec, e
 	return out, nil
 }
 
-func loadEntities(root string, schema *contractspec.Schema, tables map[string]map[string]columnSpec, enums map[string]enumSpec, customs map[string]contractspec.CustomValueType) ([]entitySpec, error) {
+func loadEntities(root string, schema *contractspec.Schema, tables map[string]map[string]columnSpec, enums map[string]enumSpec, customs map[string]contractspec.CustomValueType, storageRefs map[string]string) ([]entitySpec, error) {
 	files, err := filepath.Glob(filepath.Join(root, schema.Targets.Dir, schema.Targets.Glob))
 	if err != nil {
 		return nil, err
@@ -397,6 +412,9 @@ func loadEntities(root string, schema *contractspec.Schema, tables map[string]ma
 		var primary string
 		if list := asList(model["tables"]); len(list) > 0 {
 			primary, _ = list[0].(string)
+			if resolved, ok := storageRefs[primary]; ok {
+				primary = resolved
+			}
 		}
 		primCols := tables[primary]
 		spec := entitySpec{ID: stringValue(doc["id"]), GoName: goName, Public: firstUpper(goName)}
@@ -440,7 +458,7 @@ func baseFields(cols map[string]columnSpec) []fieldSpec {
 }
 
 func entityField(m map[string]any, tables map[string]map[string]columnSpec, primary string, enums map[string]enumSpec, customs map[string]contractspec.CustomValueType) (fieldSpec, bool) {
-	name := stringValue(m["name"])
+	name := stringValue(m["id"])
 	if name == "" {
 		return fieldSpec{}, false
 	}
@@ -493,7 +511,7 @@ func entityField(m map[string]any, tables map[string]map[string]columnSpec, prim
 		if sensitivity == "" {
 			sensitivity = "public"
 		}
-		jsonName := stringValue(m["id"])
+		jsonName := stringValue(m["json_name"])
 		if jsonName == "" {
 			jsonName = contractspec.SnakeCase(name)
 		}
@@ -509,7 +527,7 @@ func entityField(m map[string]any, tables map[string]map[string]columnSpec, prim
 	if spec.Family == "" {
 		return fieldSpec{}, false
 	}
-	jsonName := stringValue(m["id"])
+	jsonName := stringValue(m["json_name"])
 	if jsonName == "" {
 		jsonName = contractspec.SnakeCase(name)
 	}
@@ -528,7 +546,24 @@ func entityField(m map[string]any, tables map[string]map[string]columnSpec, prim
 }
 
 func typeSpec(typ string, customs map[string]contractspec.CustomValueType) columnSpec {
-	family, variant, _ := contractspec.SplitBasicsRef(typ)
+	family, variant := "", ""
+	if class, name, ok := contractspec.SplitTypeRef(typ); ok && class == contractspec.TypeClassCustom {
+		if custom, ok := customs[name]; ok {
+			family, variant, _ = custom.Basics()
+			spec := columnSpec{Family: family, Variant: variant, Custom: name}
+			if variant != "" {
+				spec.Bits, _ = strconv.Atoi(variant)
+			}
+			applyParams(&spec, custom.Params)
+			if spec.Family == "integer" && spec.Bits == 0 {
+				spec.Bits = 32
+			}
+			return spec
+		}
+	}
+	if fam, v, ok := contractspec.SplitBasicsRef(typ); ok {
+		family, variant = fam, v
+	}
 	if family != "" {
 		typ = family
 	}
@@ -866,4 +901,31 @@ func writeFile(path string, data []byte) error {
 		return err
 	}
 	return os.WriteFile(path, data, 0o644)
+}
+
+// loadStorageRefs 读取 storage.tables 的 data.storage.* -> data.tables.* 映射。
+func loadStorageRefs(root string) (map[string]string, error) {
+	doc, err := loadYAML(filepath.Join(root, "contracts/data/storage.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	tables, _ := asMap(doc["tables"])
+	for engine, raw := range tables {
+		entries, _ := asMap(raw)
+		for key, rawEntry := range entries {
+			entry, _ := asMap(rawEntry)
+			if entry == nil {
+				continue
+			}
+			if _, archive := entry["archive_of"]; archive {
+				continue
+			}
+			table, _ := entry["table"].(string)
+			if table != "" {
+				out[contractid.StorageTableID(engine, key)] = table
+			}
+		}
+	}
+	return out, nil
 }

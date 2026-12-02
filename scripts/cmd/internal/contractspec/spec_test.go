@@ -280,23 +280,23 @@ func TestLoadCustomTypesRequiresConcreteType(t *testing.T) {
 	}
 
 	write := func(body string) error {
-		dir := filepath.Join(root, "contracts/data")
+		dir := filepath.Join(root, "contracts/data/types")
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, "types.yaml"), []byte(body), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "custom.yaml"), []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		_, err := LoadCustomTypes(root, shared.TypeFamilies, shared.Commons.BasicsParams)
+		_, err := LoadCustomTypes(root, "data/types", shared.TypeFamilies, shared.Commons.BasicsParams)
 		return err
 	}
 
-	valid := `id: data.types
+	valid := `id: _types.custom
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: [ "x" ]
-custom_types:
+custom:
   id:
     type: _types.basics.integer.64
     description: "id"

@@ -97,7 +97,7 @@ then:
   db:
     added: { ... 其余列必须写全 ... }
     ignore_columns:
-      data.tables.verification_body: [ code_hash, content ]
+      data.storage.tables.postgres.verification_body: [ code_hash, content ]
 ```
 
 - 只允许本步骤写表上的 `sensitivity: secret` 列；expected 行不得再写它们。

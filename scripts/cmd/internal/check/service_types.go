@@ -155,7 +155,7 @@ func (c *Checker) resolveSchemaField(schema map[string]any, name string, seen ma
 	if props, ok := asList2(schema["properties"]); ok {
 		for _, raw := range props {
 			prop, _ := asMap(raw)
-			if pn, _ := prop["name"].(string); pn == name {
+			if pn, _ := prop["id"].(string); pn == name {
 				if ps, ok := schemaFromAny(prop["schema"]); ok {
 					return c.schemaTypeName(ps)
 				}
@@ -893,7 +893,7 @@ func (c *Checker) schemaFieldNode(node map[string]any, name string) (map[string]
 	if props, ok := asList2(node["properties"]); ok {
 		for _, raw := range props {
 			prop, _ := asMap(raw)
-			if pn, _ := prop["name"].(string); pn == name {
+			if pn, _ := prop["id"].(string); pn == name {
 				return schemaFromAny(prop["schema"])
 			}
 		}
@@ -956,7 +956,7 @@ func (c *Checker) checkBatchParamFields(sourceNode map[string]any, p queryParam,
 	}{}
 	for _, raw := range props {
 		prop, _ := asMap(raw)
-		name, _ := prop["name"].(string)
+		name, _ := prop["id"].(string)
 		schema, _ := schemaFromAny(prop["schema"])
 		if name == "" || schema == nil {
 			continue

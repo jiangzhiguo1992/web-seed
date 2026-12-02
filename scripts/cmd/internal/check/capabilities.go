@@ -107,7 +107,7 @@ func eventPayloadFields(raw any) map[string]eventField {
 	}
 	for _, rawProp := range asList(node["properties"]) {
 		prop, _ := asMap(rawProp)
-		name, _ := prop["name"].(string)
+		name, _ := prop["id"].(string)
 		if name == "" {
 			continue
 		}

@@ -463,7 +463,12 @@ func TestAnalyticsTypes(t *testing.T) {
   string: { description: "x" }
   integer: { description: "x" }
 `)
-	writeCapFile(t, root, "contracts/data/types.yaml", `custom_types:
+	writeCapFile(t, root, "contracts/data/types/custom.yaml", `id: _types.custom
+summary: "x"
+schema_version: 1
+stability: draft
+do_not: ["x"]
+custom:
   account_number: { type: _types.basics.string, description: "x" }
 `)
 	writeCapFile(t, root, "contracts/data/enums/account.yaml", `enums:
@@ -483,17 +488,17 @@ events:
     trigger: click
     properties:
       - { name: a, type: _types.basics.string, pii: false }
-      - { name: b, type: data.types.account_number, pii: false }
+      - { name: b, type: _types.custom.account_number, pii: false }
       - { name: c, type: data.enums.account_status, pii: false }
       - { name: d, type: _types.basics.ghost, pii: false }
-      - { name: e, type: data.types.ghost, pii: false }
+      - { name: e, type: _types.custom.ghost, pii: false }
 forbidden_properties: []
 provider: { default: noop, options: [noop] }
 `)
 	c := &Checker{root: root}
 	c.checkAnalytics()
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"_types.basics.ghost", "data.types.ghost"} {
+	for _, want := range []string{"_types.basics.ghost", "_types.custom.ghost"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}

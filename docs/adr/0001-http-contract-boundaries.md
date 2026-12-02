@@ -1,7 +1,7 @@
 # ADR 0001：HTTP 契约的边界与验收模型
 
 - 状态：已采纳（mount、错误模型、audience、consumer、多 app、模板封闭化、错误闭包、覆盖率报告已实现；acceptance runner 待实现）
-- 修订：文末「2026-11-23 决策修订」「2026-11-23 JWT 认证决策」「2026-11-25 `_types.basics.id` 决策」分别取代本文关于版本归属、`shared.yaml`、`_types.basics.any`、`request.idempotency`、旧认证方案以及 `_types.basics.positive_integer` 的结论。
+- 修订：文末「2026-11-23 决策修订」「2026-11-23 JWT 认证决策」「2026-11-25 `_types.custom.id` 决策」分别取代本文关于版本归属、`shared.yaml`、`_types.basics.any`、`request.idempotency`、旧认证方案以及 `_types.basics.positive_integer` 的结论。
 - 日期：2026-11-23
 - 关联：`contracts/capabilities/protocols/http/*.yaml`、`contracts/platform/http_conventions.yaml`、`contracts/_meta/cap.protocols.http.yaml`、`contracts/_meta/scenario.protocols.http.yaml`
 
@@ -238,7 +238,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 
 - `quality-refs` 只校验 `required_scenarios` 存在、make 目标存在、`must_test.id` 唯一；不判断 gate 是否真的 blocking，也不执行命令。
 - `versioning-refs` 只校验 `api.current`、`detection.command` 与弃用头；不校验 `accepted_breaking_changes` 的语义。
-- `analytics-refs` 校验事件名/HTTP ref/page/forbidden，并校验 `common_properties` 的 forbidden/命名/重复、事件内 property 重名、`trigger: mount` 必须有 page、`trigger: api_success` 必须有 ref；`analytics-types` 校验 property.type 是标量 basic type、`data.types` 自定义类型或 `data.enums` 枚举名，拒绝 `_types.basics.any` / `_types.basics.json`；不校验 property 的值域约束是否与业务字段一致。值域映射刻意不建模：property 是事件载荷，不保证等于表列/实体字段；直接按名字映射会产生 `account_id(string)` vs 表列 `integer` 这类假阳性；能确定枚举来源的属性（如 `page.account_list_viewed.filter_status`）已改为 `data.enums.account_status`，其余保持事件载荷类型。
+- `analytics-refs` 校验事件名/HTTP ref/page/forbidden，并校验 `common_properties` 的 forbidden/命名/重复、事件内 property 重名、`trigger: mount` 必须有 page、`trigger: api_success` 必须有 ref；`analytics-types` 校验 property.type 是标量 basic type、`_types.custom` 自定义类型或 `data.enums` 枚举名，拒绝 `_types.basics.any` / `_types.basics.json`；不校验 property 的值域约束是否与业务字段一致。值域映射刻意不建模：property 是事件载荷，不保证等于表列/实体字段；直接按名字映射会产生 `account_id(string)` vs 表列 `integer` 这类假阳性；能确定枚举来源的属性（如 `page.account_list_viewed.filter_status`）已改为 `data.enums.account_status`，其余保持事件载荷类型。
 - `analytics-pii` 校验 forbidden 名单 snake_case、同一 property 在 common/event 中的 type/pii 一致、pii:true 不得出现在 forbidden，并要求 `pii: true` 的属性被 `log_fields.never_log` 覆盖（`pii: false` 不得命中 never_log）；不把 property 自动映射到表列 sensitivity，表列覆盖由 `log-field-refs` 单独校验。`session_id`/`account_id` 当前按非 PII 关联 ID 处理，合规要求变化时需显式改 `pii: true`。
 - `log-field-refs` 校验字段名与 `required_for` 枚举、`never_log` 条目格式/重复，并反查 `data/tables/*.yaml` 中 `sensitivity: pii|secret` 的列是否被 `never_log` 覆盖；不校验日志调用点是否真的使用这些字段。`never_log` 的 `*_body` 曾把 analytics 的 `has_body` 误判为正文，已将属性改名为 `has_payload`；同类布尔字段（如未来的 `has_token`）会命中 `*_token`，命名时必须避开敏感后缀。`TestNeverLogPatterns` 固定了当前 glob 语义：`*_token` 命中 `access_token` 但不命中 `token_type`，`*_email` 命中 `contact_email` 但不命中 `email_verified`。
 - `metric-shape` 只校验指标名唯一、kind、forbidden labels；不强制 counter/histogram 的命名后缀。
@@ -289,12 +289,12 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 7. **operation 字段顺序**：固定为 `id` / `name` / `summary` / `service` / `request` / `response` / `used_by`；`used_by` 放最后，避免在 operation 主体中间打断请求/响应阅读。
 8. **认证方案名统一为 `Bearer`**：源契约 `auth: Bearer`，平台 `components.securitySchemes.Bearer` 同名；生成 OpenAPI 的 `security` 直接使用该名字，不再维护 `BearerAuth` 的额外映射。
 
-## 2026-11-25 `_types.basics.id` 决策
+## 2026-11-25 `_types.custom.id` 决策
 
 第 8 条的 `_types.basics.positive_integer` 已删除，账号 ID 不再区分 HTTP 与 service/query。统一规则：
 
-1. **单一 ID 类型**：实体 ID 与外键 ID 全部用 `_types.basics.id`（对应 `_types.basics.integer.64`，0 可作为无值哨兵）；分页、计数、状态码等非 ID 整数继续用 `_types.basics.integer.32`。
-2. **全链路覆盖**：表列、entity 字段（由来源列推断）、query/service/event 的 ID 参数和返回、HTTP path ID 参数、`contract-new` 骨架全部使用 `_types.basics.id`。
+1. **单一 ID 类型**：实体 ID 与外键 ID 全部用 `_types.custom.id`（对应 `_types.basics.integer.64`，0 可作为无值哨兵）；分页、计数、状态码等非 ID 整数继续用 `_types.basics.integer.32`。
+2. **全链路覆盖**：表列、entity 字段（由来源列推断）、query/service/event 的 ID 参数和返回、HTTP path ID 参数、`contract-new` 骨架全部使用 `_types.custom.id`。
 3. **硬校验**：`reference-target` 比较 integer 列的类型 variant 位宽；`query-param-column` 比较参数与列的位宽；`service-input-type` 比较赋值两端的 integer 位宽；`http-service-params` 比较 path/query/form 参数与 service 声明的 integer 位宽。32 位类型不能绑定或赋给 64 位 ID。
-4. **HTTP 取舍**：HTTP path ID 使用 `_types.basics.id` 后不再生成 `minimum: 1`；`0` 视为无效 ID，由查询返回未找到，而不是由 OpenAPI 层拒绝。
-5. **不引入 `id_positive`**：HTTP path 与 service/query 共用 `_types.basics.id`，`0` 只作为 service 内部“无值”哨兵（如 auth 的 `binding_id`）。若未来需要路径层拒绝，必须单独设计请求约束类型，不得把哨兵语义塞回领域 ID。当前决定接受 OpenAPI 缺少 `minimum`，以保持单一 ID 类型。
+4. **HTTP 取舍**：HTTP path ID 使用 `_types.custom.id` 后不再生成 `minimum: 1`；`0` 视为无效 ID，由查询返回未找到，而不是由 OpenAPI 层拒绝。
+5. **不引入 `id_positive`**：HTTP path 与 service/query 共用 `_types.custom.id`，`0` 只作为 service 内部“无值”哨兵（如 auth 的 `binding_id`）。若未来需要路径层拒绝，必须单独设计请求约束类型，不得把哨兵语义塞回领域 ID。当前决定接受 OpenAPI 缺少 `minimum`，以保持单一 ID 类型。

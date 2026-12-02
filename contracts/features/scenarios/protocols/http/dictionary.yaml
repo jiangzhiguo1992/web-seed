@@ -24,7 +24,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -56,7 +56,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary: [ ]
+        data.storage.tables.postgres.dictionary: [ ]
     steps:
       - id: step
         dimension: positive
@@ -76,7 +76,7 @@ scenarios:
             status: 201
           db:
             added:
-              data.tables.dictionary:
+              data.storage.tables.postgres.dictionary:
                 - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
             changed: { }
             removed: { }
@@ -94,7 +94,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -136,7 +136,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -178,7 +178,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: 9999, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -220,7 +220,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary: [ ]
+        data.storage.tables.postgres.dictionary: [ ]
     steps:
       - id: step
         dimension: positive
@@ -235,7 +235,7 @@ scenarios:
             status: 200
           db:
             added:
-              data.tables.dictionary:
+              data.storage.tables.postgres.dictionary:
                 - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
             changed: { }
             removed: { }
@@ -253,7 +253,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -290,7 +290,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -327,7 +327,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: 9999, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -364,7 +364,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -395,7 +395,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary: [ ]
+        data.storage.tables.postgres.dictionary: [ ]
     steps:
       - id: step
         dimension: negative
@@ -430,7 +430,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -461,7 +461,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary: [ ]
+        data.storage.tables.postgres.dictionary: [ ]
     steps:
       - id: step
         dimension: negative
@@ -496,7 +496,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -518,7 +518,7 @@ scenarios:
           db:
             added: { }
             changed:
-              data.tables.dictionary:
+              data.storage.tables.postgres.dictionary:
                 - key: { id: 1001 }
                   set: { name: "Updated", color: "#ffffff", sort: 10, remark: "updated", extra: { source: "test" } }
             removed: { }
@@ -536,7 +536,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary: [ ]
+        data.storage.tables.postgres.dictionary: [ ]
     steps:
       - id: step
         dimension: negative
@@ -577,7 +577,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -619,7 +619,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -635,7 +635,7 @@ scenarios:
           db:
             added: { }
             changed:
-              data.tables.dictionary:
+              data.storage.tables.postgres.dictionary:
                 - key: { id: 1001 }
                   set: { status: 2, deleted_at: 0 }
             removed: { }
@@ -653,7 +653,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary: [ ]
+        data.storage.tables.postgres.dictionary: [ ]
     steps:
       - id: step
         dimension: negative
@@ -688,7 +688,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
           - { id: 2001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: 1001, code: "child_code", name: "Child", color: null, sort: 0, remark: null, extra: null }
     steps:
@@ -725,7 +725,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -759,7 +759,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -777,7 +777,7 @@ scenarios:
           db:
             added: { }
             changed:
-              data.tables.dictionary:
+              data.storage.tables.postgres.dictionary:
                 - key: { id: 1001 }
                   set: { status: 1 }
             removed: { }
@@ -795,7 +795,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary: [ ]
+        data.storage.tables.postgres.dictionary: [ ]
     steps:
       - id: step
         dimension: negative
@@ -832,7 +832,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step
@@ -870,7 +870,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 2001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "parent_code", name: "Parent", color: null, sort: 0, remark: null, extra: null }
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
@@ -889,7 +889,7 @@ scenarios:
           db:
             added: { }
             changed:
-              data.tables.dictionary:
+              data.storage.tables.postgres.dictionary:
                 - key: { id: 1001 }
                   set: { parent_id: 2001 }
             removed: { }
@@ -907,7 +907,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary: [ ]
+        data.storage.tables.postgres.dictionary: [ ]
     steps:
       - id: step
         dimension: negative
@@ -944,7 +944,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.dictionary:
+        data.storage.tables.postgres.dictionary:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: 9999, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     steps:
       - id: step

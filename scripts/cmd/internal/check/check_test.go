@@ -613,17 +613,17 @@ supported_cache_engines: [redis]
 not_supported_topologies: [postgres, sharding]
 tables:
   postgres:
-    - { table: data.tables.x }
-    - { table: data.tables.z }
-    - { table: data.tables.z }
-    - { table: data.tables.base }
-    - { table: data.tables.unknown }
-    - { table: data.tables.w }
+    x: { table: data.tables.x, description: "x" }
+    z: { table: data.tables.z, description: "z" }
+    z2: { table: data.tables.z, description: "z2" }
+    base: { table: data.tables.base, description: "base" }
+    unknown: { table: data.tables.unknown, description: "unknown" }
+    w: { table: data.tables.w, description: "w" }
   mysql:
-    - { table: data.tables.w }
-  mongodb: []
+    w: { table: data.tables.w, description: "w" }
+  mongodb: { }
 caches:
-  memcached: []
+  memcached: { }
 `
 	if err := os.WriteFile(filepath.Join(dir, "storage.yaml"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -640,7 +640,7 @@ caches:
 		"physical table data.tables.y is not registered",
 		"data.tables.unknown does not match any data.tables contract",
 		"data.tables.base is the base contract, not a physical table",
-		"tables.postgres[2]: duplicates data.tables.z",
+		"tables.postgres.z2: duplicates data.tables.z",
 		"table data.tables.w is registered under both mysql and postgres",
 		"tables.mongodb is not a supported engine",
 		"caches.memcached is not a supported cache engine",
@@ -673,9 +673,9 @@ func TestStorageCachePrefixNamespace(t *testing.T) {
 			"data.tables.x": {"account_id": {typ: "integer"}},
 		},
 	}
-	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{
-			"prefix": "other:token", "cache_of": "data.tables.x", "key": []any{"col.account_id"},
+	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
+		"other:token": map[string]any{
+			"cache_of": "data.tables.x", "key": []any{"col.account_id"},
 			"retention": true, "unit": "days", "cache_ttl": 1,
 		},
 	}}}, entries, "contracts/data/storage.yaml")
@@ -703,9 +703,9 @@ func TestStorageCachePrefixNamespaceProjectFailure(t *testing.T) {
 			"data.tables.x": {"account_id": {typ: "integer"}},
 		},
 	}
-	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{
-			"prefix": "other:token", "cache_of": "data.tables.x", "key": []any{"col.account_id"},
+	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
+		"other:token": map[string]any{
+			"cache_of": "data.tables.x", "key": []any{"col.account_id"},
 			"retention": true, "unit": "days", "cache_ttl": 1,
 		},
 	}}}, entries, "contracts/data/storage.yaml")
@@ -722,11 +722,11 @@ func TestStorageCacheEntries(t *testing.T) {
 		"data.tables.x": {"account_id": {typ: "integer"}},
 	}}
 	c.checkStorageCaches(map[string]any{
-		"caches": map[string]any{"redis": []any{
-			map[string]any{"id": "a", "prefix": "x:a", "cache_of": "data.tables.x", "key": []any{"col.account_id"}},
-			map[string]any{"id": "b", "prefix": "x:b", "cache_of": "data.tables.unknown", "key": []any{"data.tables.unknown.columns.account_id"}},
-			map[string]any{"id": "c", "prefix": "x:c", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "size_class": "small"},
-			map[string]any{"id": "d", "prefix": "x:d", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.missing"}},
+		"caches": map[string]any{"redis": map[string]any{
+			"x:a": map[string]any{"cache_of": "data.tables.x", "key": []any{"col.account_id"}},
+			"x:b": map[string]any{"cache_of": "data.tables.unknown", "key": []any{"data.tables.unknown.columns.account_id"}},
+			"x:c": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "size_class": "small"},
+			"x:d": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.missing"}},
 		}},
 	}, entries, "contracts/data/storage.yaml")
 	errs := strings.Join(c.errs, "\n")
@@ -874,32 +874,32 @@ func TestStorageCacheRetentionFlatFields(t *testing.T) {
 	authority := &storageEntry{table: "data.tables.x", retention: &storageRetention{unit: "days", ttl: 30}}
 
 	c := &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"account_id": {typ: "integer"}}}}
-	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{"id": "a", "prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "days", "cache_ttl": 60},
+	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
+		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "days", "cache_ttl": 60},
 	}}}, map[string]*storageEntry{"data.tables.x": authority}, "w")
 	if !strings.Contains(entityErrs(c), "cache_ttl must not exceed data.tables.x ttl") {
 		t.Fatalf("cache_ttl > ttl not reported: %v", c.errs)
 	}
 
 	c = &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"account_id": {typ: "integer"}}}}
-	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{"id": "a", "prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "hours", "cache_ttl": 720},
+	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
+		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "hours", "cache_ttl": 720},
 	}}}, map[string]*storageEntry{"data.tables.x": authority}, "w")
 	if len(c.errs) != 0 {
 		t.Fatalf("cache_ttl equal to ttl reported: %v", c.errs)
 	}
 
 	c = &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"account_id": {typ: "integer"}}}}
-	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{"id": "a", "prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "days"},
+	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
+		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": true, "unit": "days"},
 	}}}, map[string]*storageEntry{"data.tables.x": authority}, "w")
 	if !strings.Contains(entityErrs(c), "cache_ttl is required") {
 		t.Fatalf("missing cache_ttl not reported: %v", c.errs)
 	}
 
 	c = &Checker{tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"account_id": {typ: "integer"}}}}
-	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{"id": "a", "prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": false, "unit": "days", "cache_ttl": 30},
+	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
+		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.account_id"}, "retention": false, "unit": "days", "cache_ttl": 30},
 	}}}, map[string]*storageEntry{"data.tables.x": authority}, "w")
 	errs := entityErrs(c)
 	if !strings.Contains(errs, "retention must be true for cache entries") || !strings.Contains(errs, "cache_ttl is only allowed when retention is true") {
@@ -909,8 +909,8 @@ func TestStorageCacheRetentionFlatFields(t *testing.T) {
 
 func TestStorageArchiveEntryShape(t *testing.T) {
 	c := &Checker{}
-	a := c.parseStorageArchive("postgres", "data.tables.src", map[string]any{
-		"id": "src_archive", "archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "skip", "table": "src_archive",
+	a := c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
+		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "skip", "table": "src_archive",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if len(c.errs) != 0 {
@@ -921,8 +921,8 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 	}
 
 	c = &Checker{}
-	c.parseStorageArchive("postgres", "data.tables.src", map[string]any{
-		"id": "src_archive", "archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "table": "src_archive",
+	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
+		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "table": "src_archive",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if got := entityErrs(c); !strings.Contains(got, "promotable archive requires on_conflict") || !strings.Contains(got, "[storage-archive-source]") {
@@ -930,8 +930,8 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 	}
 
 	c = &Checker{}
-	c.parseStorageArchive("postgres", "data.tables.src", map[string]any{
-		"id": "src_archive", "archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "merge", "table": "src_archive",
+	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
+		"archive_of": "data.tables.src", "description": "src 归档", "promotable": true, "on_conflict": "merge", "table": "src_archive",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if !strings.Contains(entityErrs(c), "on_conflict must be skip/overwrite/error") {
@@ -939,8 +939,8 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 	}
 
 	c = &Checker{}
-	c.parseStorageArchive("postgres", "data.tables.src", map[string]any{
-		"id": "src_archive", "archive_of": "data.tables.src", "description": "src 归档", "promotable": false, "on_conflict": "skip", "table": "src_archive",
+	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
+		"archive_of": "data.tables.src", "description": "src 归档", "promotable": false, "on_conflict": "skip", "table": "src_archive",
 		"age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if !strings.Contains(entityErrs(c), "on_conflict is only allowed when promotable is true") {
@@ -948,8 +948,8 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 	}
 
 	c = &Checker{}
-	c.parseStorageArchive("postgres", "data.tables.src", map[string]any{
-		"id": "src_archive", "archive_of": "data.tables.src", "description": "src 归档", "table": "Archive Table",
+	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
+		"archive_of": "data.tables.src", "description": "src 归档", "table": "Archive Table",
 		"age_by": "deleted_at", "after_unit": "weeks", "after": 0, "entities": []any{},
 	}, "storage tables.postgres[0]")
 	errs := entityErrs(c)
@@ -966,8 +966,8 @@ func TestStorageArchiveEntryShape(t *testing.T) {
 	}
 
 	c = &Checker{}
-	c.parseStorageArchive("postgres", "data.tables.src", map[string]any{
-		"id": "src_archive", "archive_of": "data.tables.src", "description": "src 归档", "age_by": "created_at", "after_unit": "days", "after": 90,
+	c.parseStorageArchive("postgres", "src_archive", "data.tables.src", map[string]any{
+		"archive_of": "data.tables.src", "description": "src 归档", "age_by": "created_at", "after_unit": "days", "after": 90,
 	}, "storage tables.postgres[0]")
 	if !strings.Contains(entityErrs(c), "table is required") {
 		t.Fatalf("missing archive table not reported: %v", c.errs)
@@ -2102,7 +2102,7 @@ model:
   extends: [ data.entities.base ]
   tables: [ data.tables.x ]
 fields:
-  - name: Status
+  - id: Status
     json_name: status
     type: "*data.enums.x.enums.x_status"
     source: { column: data.tables.x.columns.status }
@@ -2671,13 +2671,13 @@ func TestResolvedColumnTypeNameKeepsCustomType(t *testing.T) {
 	c := &Checker{
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.a": {"x": {typ: "data.tables.b.columns.y"}, "loop": {typ: "data.tables.a.columns.loop"}},
-			"data.tables.b": {"y": {typ: "_types.basics.account_number"}},
+			"data.tables.b": {"y": {typ: "_types.custom.account_number"}},
 		},
 		valueTypes: ValueTypes{CustomTypes: map[string]CustomValueType{
 			"account_number": {Type: "_types.basics.string"},
 		}},
 	}
-	if got := c.resolvedColumnTypeName("data.tables.a.columns.x"); got != "_types.basics.account_number" {
+	if got := c.resolvedColumnTypeName("data.tables.a.columns.x"); got != "_types.custom.account_number" {
 		t.Fatalf("chained type name = %q, want custom type", got)
 	}
 	if got := c.resolvedColumnType("data.tables.a.columns.x"); got != "string" {
@@ -3900,9 +3900,9 @@ func TestStorageCacheKeyOrderMatters(t *testing.T) {
 		"data.tables.x": {"a": {typ: "integer"}, "b": {typ: "integer"}},
 	}}
 	entries := map[string]*storageEntry{"data.tables.x": {table: "data.tables.x", engine: "mysql"}}
-	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": []any{
-		map[string]any{"id": "ab", "prefix": "x", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.a", "data.tables.x.columns.b"}, "retention": true, "unit": "days", "cache_ttl": 30},
-		map[string]any{"id": "ba", "prefix": "x:b", "cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.b", "data.tables.x.columns.a"}, "retention": true, "unit": "days", "cache_ttl": 30},
+	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
+		"x:a": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.a", "data.tables.x.columns.b"}, "retention": true, "unit": "days", "cache_ttl": 30},
+		"x:b": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.b", "data.tables.x.columns.a"}, "retention": true, "unit": "days", "cache_ttl": 30},
 	}}}, entries, "w")
 	if len(c.errs) != 0 {
 		t.Fatalf("key order reported as duplicate: %v", c.errs)

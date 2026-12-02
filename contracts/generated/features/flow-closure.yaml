@@ -44,7 +44,7 @@ flows:
             queries:
               - id: data.queries.account.queries.list_accounts
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
       - id: create
         summary: 创建账号
         triggers:
@@ -65,7 +65,7 @@ flows:
                   - name: user_id
                     from: form.user_id
                     optional: true
-                    type: _types.basics.id
+                    type: _types.custom.id
             effects:
               - effect: navigate
                 route: feature.routes.routes.account_detail
@@ -90,12 +90,12 @@ flows:
             queries:
               - id: data.queries.account.queries.create_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
                 writes:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.account.queries.exists_account_number
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
             events:
               - cap.events.account.topics.created
             lifecycles:
@@ -149,7 +149,7 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
             errors:
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
               - platform.errors.common.errors.COMMON_FORBIDDEN
@@ -176,7 +176,7 @@ flows:
                   - name: id
                     from: route.params.id
                     required: true
-                    type: _types.basics.id
+                    type: _types.custom.id
                   - name: nickname
                     from: form.nickname
                     required: true
@@ -202,12 +202,12 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.account.queries.update_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
                 writes:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
             errors:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
               - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
@@ -257,7 +257,7 @@ flows:
                   - name: id
                     from: route.params.id
                     required: true
-                    type: _types.basics.id
+                    type: _types.custom.id
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: panel
@@ -274,7 +274,7 @@ flows:
                   - name: id
                     from: row.id
                     required: true
-                    type: _types.basics.id
+                    type: _types.custom.id
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: toast
@@ -294,12 +294,12 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.account.queries.set_account_status
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
                 writes:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
             events:
               - cap.events.account.topics.activated
               - cap.events.account.topics.reactivated
@@ -332,7 +332,7 @@ flows:
                   - name: id
                     from: route.params.id
                     required: true
-                    type: _types.basics.id
+                    type: _types.custom.id
                   - name: reason
                     from: form.reason
                     required: true
@@ -356,12 +356,12 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.account.queries.set_account_status
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
                 writes:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
             events:
               - cap.events.account.topics.suspended
             lifecycles:
@@ -392,7 +392,7 @@ flows:
                   - name: id
                     from: route.params.id
                     required: true
-                    type: _types.basics.id
+                    type: _types.custom.id
             effects:
               - effect: close_page
               - effect: toast
@@ -412,7 +412,7 @@ flows:
                   - name: id
                     from: route.params.id
                     required: true
-                    type: _types.basics.id
+                    type: _types.custom.id
             effects:
               - effect: navigate
                 route: feature.routes.routes.account_list
@@ -432,7 +432,7 @@ flows:
                   - name: id
                     from: row.id
                     required: true
-                    type: _types.basics.id
+                    type: _types.custom.id
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: toast
@@ -456,12 +456,12 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.account.queries.soft_delete_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
                 writes:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
             events:
               - cap.events.account.dispatches.notify_deleted
               - cap.events.account.topics.deleted
@@ -479,19 +479,19 @@ flows:
             queries:
               - id: data.queries.auth.queries.soft_delete_auth_email_by_account
                 tables:
-                  - data.tables.auth_email
+                  - data.storage.tables.postgres.auth_email
                 writes:
-                  - data.tables.auth_email
+                  - data.storage.tables.postgres.auth_email
               - id: data.queries.auth.queries.soft_delete_auth_phone_by_account
                 tables:
-                  - data.tables.auth_phone
+                  - data.storage.tables.postgres.auth_phone
                 writes:
-                  - data.tables.auth_phone
+                  - data.storage.tables.postgres.auth_phone
               - id: data.queries.auth.queries.soft_delete_auth_pwd_by_account
                 tables:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
                 writes:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
             lifecycles:
               - cap.lifecycles.auth_contact.destroy
               - cap.lifecycles.auth_pwd.destroy
@@ -501,9 +501,9 @@ flows:
             queries:
               - id: data.queries.token.queries.revoke_tokens_by_account
                 tables:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
                 writes:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
             lifecycles:
               - cap.lifecycles.token.transitions.revoke
             errors:
@@ -512,9 +512,9 @@ flows:
             queries:
               - id: data.queries.verification.queries.revoke_active_verifications_by_account
                 tables:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
                 writes:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
             lifecycles:
               - cap.lifecycles.verification.transitions.revoke
             errors:
@@ -580,7 +580,7 @@ flows:
             queries:
               - id: data.queries.attachment.queries.list_attachments
                 tables:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
       - id: get
         summary: 查看附件元数据
         apis:
@@ -593,7 +593,7 @@ flows:
             queries:
               - id: data.queries.attachment.queries.get_attachment
                 tables:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
       - id: create_upload
@@ -613,9 +613,9 @@ flows:
             queries:
               - id: data.queries.attachment.queries.create_attachment
                 tables:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
                 writes:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
             lifecycles:
               - cap.lifecycles.attachment.create
             errors:
@@ -671,17 +671,17 @@ flows:
             queries:
               - id: data.queries.attachment.queries.get_attachment
                 tables:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
               - id: data.queries.attachment.queries.set_attachment_status
                 tables:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
                 writes:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
               - id: data.queries.attachment.queries.soft_delete_attachment
                 tables:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
                 writes:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
             lifecycles:
               - cap.lifecycles.attachment.destroy
               - cap.lifecycles.attachment.transitions.complete
@@ -701,7 +701,7 @@ flows:
             queries:
               - id: data.queries.attachment.queries.get_attachment
                 tables:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
@@ -717,12 +717,12 @@ flows:
             queries:
               - id: data.queries.attachment.queries.get_attachment
                 tables:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
               - id: data.queries.attachment.queries.soft_delete_attachment
                 tables:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
                 writes:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
             lifecycles:
               - cap.lifecycles.attachment.destroy
             errors:
@@ -740,12 +740,12 @@ flows:
             queries:
               - id: data.queries.attachment.queries.get_attachment
                 tables:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
               - id: data.queries.attachment.queries.set_attachment_status
                 tables:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
                 writes:
-                  - data.tables.attachment
+                  - data.storage.tables.postgres.attachment
             lifecycles:
               - cap.lifecycles.attachment.transitions.fail
             errors:
@@ -789,7 +789,7 @@ flows:
                   - name: account_id
                     from: form.account_id
                     optional: true
-                    type: _types.basics.id
+                    type: _types.custom.id
                   - name: auth_type
                     from: form.auth_type
                     required: true
@@ -829,32 +829,32 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.auth.queries.resolve_verification_target
                 tables:
-                  - data.tables.auth_phone
-                  - data.tables.auth_email
-                  - data.tables.account
+                  - data.storage.tables.postgres.auth_phone
+                  - data.storage.tables.postgres.auth_email
+                  - data.storage.tables.postgres.account
               - id: data.queries.verification.queries.create_verification
                 tables:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
                 writes:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
               - id: data.queries.verification.queries.mark_verification_sent
                 tables:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
                 writes:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
               - id: data.queries.verification.queries.revoke_active_verifications_by_auth
                 tables:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
                 writes:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
               - id: data.queries.verification.queries.set_verification_status
                 tables:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
                 writes:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
             lifecycles:
               - cap.lifecycles.verification.create
               - cap.lifecycles.verification.transitions.fail
@@ -948,7 +948,7 @@ flows:
                   - name: account_id
                     from: form.account_id
                     optional: true
-                    type: _types.basics.id
+                    type: _types.custom.id
                   - name: auth_type
                     from: form.auth_type
                     required: true
@@ -982,9 +982,9 @@ flows:
             queries:
               - id: data.queries.verification.queries.create_verification_action
                 tables:
-                  - data.tables.verification_action
+                  - data.storage.tables.postgres.verification_action
                 writes:
-                  - data.tables.verification_action
+                  - data.storage.tables.postgres.verification_action
           - id: cap.services.verification.services.verify
             calls:
               - cap.services.verification.services.record_failure
@@ -1005,40 +1005,40 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.auth.queries.resolve_verification_target
                 tables:
-                  - data.tables.auth_phone
-                  - data.tables.auth_email
-                  - data.tables.account
+                  - data.storage.tables.postgres.auth_phone
+                  - data.storage.tables.postgres.auth_email
+                  - data.storage.tables.postgres.account
               - id: data.queries.auth.queries.set_auth_email_status
                 tables:
-                  - data.tables.auth_email
+                  - data.storage.tables.postgres.auth_email
                 writes:
-                  - data.tables.auth_email
+                  - data.storage.tables.postgres.auth_email
               - id: data.queries.auth.queries.set_auth_phone_status
                 tables:
-                  - data.tables.auth_phone
+                  - data.storage.tables.postgres.auth_phone
                 writes:
-                  - data.tables.auth_phone
+                  - data.storage.tables.postgres.auth_phone
               - id: data.queries.verification.queries.consume_verification
                 tables:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
                 writes:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
               - id: data.queries.verification.queries.create_verification_action
                 tables:
-                  - data.tables.verification_action
+                  - data.storage.tables.postgres.verification_action
                 writes:
-                  - data.tables.verification_action
+                  - data.storage.tables.postgres.verification_action
               - id: data.queries.verification.queries.get_latest_verification
                 tables:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
               - id: data.queries.verification.queries.increment_verification_attempt
                 tables:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
                 writes:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
             lifecycles:
               - cap.lifecycles.auth_contact.transitions.verify
               - cap.lifecycles.verification.transitions.consume
@@ -1220,16 +1220,16 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.auth.queries.get_auth_email_by_username_domain
                 tables:
-                  - data.tables.auth_email
+                  - data.storage.tables.postgres.auth_email
               - id: data.queries.auth.queries.get_auth_phone_by_number
                 tables:
-                  - data.tables.auth_phone
+                  - data.storage.tables.postgres.auth_phone
               - id: data.queries.auth.queries.get_auth_pwd_by_username
                 tables:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
             events:
               - cap.events.account.topics.login_failed
             errors:
@@ -1243,9 +1243,9 @@ flows:
             queries:
               - id: data.queries.auth.queries.record_auth_pwd_login_failure
                 tables:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
                 writes:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
             events:
               - cap.events.account.topics.login_failed
             errors:
@@ -1255,9 +1255,9 @@ flows:
             queries:
               - id: data.queries.auth.queries.record_auth_pwd_login_success
                 tables:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
                 writes:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
             events:
               - cap.events.account.topics.login_succeeded
             errors:
@@ -1268,12 +1268,12 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.token.queries.create_token
                 tables:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
                 writes:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
             events:
               - cap.events.token.topics.issued
             lifecycles:
@@ -1352,10 +1352,10 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.token.queries.get_token_by_access
                 tables:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
             errors:
               - platform.errors.token.errors.AUTH_TOKEN_EXPIRED
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
@@ -1404,20 +1404,20 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.token.queries.create_token
                 tables:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
                 writes:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
               - id: data.queries.token.queries.get_token_by_refresh
                 tables:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
               - id: data.queries.token.queries.revoke_token
                 tables:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
                 writes:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
             lifecycles:
               - cap.lifecycles.token.create
               - cap.lifecycles.token.transitions.revoke
@@ -1429,9 +1429,9 @@ flows:
             queries:
               - id: data.queries.token.queries.revoke_tokens_by_account
                 tables:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
                 writes:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
             lifecycles:
               - cap.lifecycles.token.transitions.revoke
             errors:
@@ -1469,7 +1469,7 @@ flows:
                   - name: account_id
                     from: route.params.id
                     required: true
-                    type: _types.basics.id
+                    type: _types.custom.id
                   - name: action
                     from: form.action
                     required: true
@@ -1508,25 +1508,25 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.auth.queries.create_auth_pwd
                 tables:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
                 writes:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
               - id: data.queries.auth.queries.get_auth_pwd_by_id
                 tables:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
               - id: data.queries.auth.queries.set_auth_pwd_status
                 tables:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
                 writes:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
               - id: data.queries.auth.queries.update_auth_pwd_hash
                 tables:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
                 writes:
-                  - data.tables.auth_pwd
+                  - data.storage.tables.postgres.auth_pwd
             lifecycles:
               - cap.lifecycles.auth_pwd.create
               - cap.lifecycles.auth_pwd.transitions.disable
@@ -1541,9 +1541,9 @@ flows:
             queries:
               - id: data.queries.token.queries.revoke_tokens_by_account
                 tables:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
                 writes:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
             lifecycles:
               - cap.lifecycles.token.transitions.revoke
             errors:
@@ -1554,9 +1554,9 @@ flows:
             queries:
               - id: data.queries.verification.queries.revoke_active_verifications_by_auth
                 tables:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
                 writes:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
             lifecycles:
               - cap.lifecycles.verification.transitions.revoke
             errors:
@@ -1607,7 +1607,7 @@ flows:
                   - name: account_id
                     from: route.params.id
                     required: true
-                    type: _types.basics.id
+                    type: _types.custom.id
                   - name: action
                     from: form.action
                     required: true
@@ -1645,25 +1645,25 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.auth.queries.create_auth_phone
                 tables:
-                  - data.tables.auth_phone
+                  - data.storage.tables.postgres.auth_phone
                 writes:
-                  - data.tables.auth_phone
+                  - data.storage.tables.postgres.auth_phone
               - id: data.queries.auth.queries.get_auth_phone_by_id
                 tables:
-                  - data.tables.auth_phone
+                  - data.storage.tables.postgres.auth_phone
               - id: data.queries.auth.queries.set_auth_phone_status
                 tables:
-                  - data.tables.auth_phone
+                  - data.storage.tables.postgres.auth_phone
                 writes:
-                  - data.tables.auth_phone
+                  - data.storage.tables.postgres.auth_phone
               - id: data.queries.auth.queries.soft_delete_auth_phone_by_account
                 tables:
-                  - data.tables.auth_phone
+                  - data.storage.tables.postgres.auth_phone
                 writes:
-                  - data.tables.auth_phone
+                  - data.storage.tables.postgres.auth_phone
             lifecycles:
               - cap.lifecycles.auth_contact.create
               - cap.lifecycles.auth_contact.destroy
@@ -1678,9 +1678,9 @@ flows:
             queries:
               - id: data.queries.token.queries.revoke_tokens_by_account
                 tables:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
                 writes:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
             lifecycles:
               - cap.lifecycles.token.transitions.revoke
             errors:
@@ -1691,9 +1691,9 @@ flows:
             queries:
               - id: data.queries.verification.queries.revoke_active_verifications_by_auth
                 tables:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
                 writes:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
             lifecycles:
               - cap.lifecycles.verification.transitions.revoke
             errors:
@@ -1743,7 +1743,7 @@ flows:
                   - name: account_id
                     from: route.params.id
                     required: true
-                    type: _types.basics.id
+                    type: _types.custom.id
                   - name: action
                     from: form.action
                     required: true
@@ -1781,25 +1781,25 @@ flows:
             queries:
               - id: data.queries.account.queries.get_account
                 tables:
-                  - data.tables.account
+                  - data.storage.tables.postgres.account
               - id: data.queries.auth.queries.create_auth_email
                 tables:
-                  - data.tables.auth_email
+                  - data.storage.tables.postgres.auth_email
                 writes:
-                  - data.tables.auth_email
+                  - data.storage.tables.postgres.auth_email
               - id: data.queries.auth.queries.get_auth_email_by_id
                 tables:
-                  - data.tables.auth_email
+                  - data.storage.tables.postgres.auth_email
               - id: data.queries.auth.queries.set_auth_email_status
                 tables:
-                  - data.tables.auth_email
+                  - data.storage.tables.postgres.auth_email
                 writes:
-                  - data.tables.auth_email
+                  - data.storage.tables.postgres.auth_email
               - id: data.queries.auth.queries.soft_delete_auth_email_by_account
                 tables:
-                  - data.tables.auth_email
+                  - data.storage.tables.postgres.auth_email
                 writes:
-                  - data.tables.auth_email
+                  - data.storage.tables.postgres.auth_email
             lifecycles:
               - cap.lifecycles.auth_contact.create
               - cap.lifecycles.auth_contact.destroy
@@ -1814,9 +1814,9 @@ flows:
             queries:
               - id: data.queries.token.queries.revoke_tokens_by_account
                 tables:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
                 writes:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
             lifecycles:
               - cap.lifecycles.token.transitions.revoke
             errors:
@@ -1827,9 +1827,9 @@ flows:
             queries:
               - id: data.queries.verification.queries.revoke_active_verifications_by_auth
                 tables:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
                 writes:
-                  - data.tables.verification_body
+                  - data.storage.tables.postgres.verification_body
             lifecycles:
               - cap.lifecycles.verification.transitions.revoke
             errors:
@@ -1896,12 +1896,12 @@ flows:
             queries:
               - id: data.queries.token.queries.get_token_by_refresh
                 tables:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
               - id: data.queries.token.queries.revoke_token
                 tables:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
                 writes:
-                  - data.tables.token
+                  - data.storage.tables.postgres.token
             lifecycles:
               - cap.lifecycles.token.transitions.revoke
             errors:
@@ -1946,7 +1946,7 @@ flows:
             queries:
               - id: data.queries.dictionary.queries.list_root_dictionaries
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
       - id: children
         summary: 列出字典子节点
         apis:
@@ -1959,7 +1959,7 @@ flows:
             queries:
               - id: data.queries.dictionary.queries.list_dictionary_children
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
       - id: get
         summary: 按 ID 查看字典
         apis:
@@ -1972,7 +1972,7 @@ flows:
             queries:
               - id: data.queries.dictionary.queries.get_dictionary_by_id
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
       - id: get_by_code
@@ -1987,7 +1987,7 @@ flows:
             queries:
               - id: data.queries.dictionary.queries.get_dictionary
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
       - id: create
@@ -2006,15 +2006,15 @@ flows:
             queries:
               - id: data.queries.dictionary.queries.create_dictionary
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
                 writes:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
               - id: data.queries.dictionary.queries.exists_dictionary_code
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
               - id: data.queries.dictionary.queries.get_dictionary_by_id
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
             lifecycles:
               - cap.lifecycles.dictionary.create
             errors:
@@ -2066,12 +2066,12 @@ flows:
             queries:
               - id: data.queries.dictionary.queries.get_dictionary_by_id
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
               - id: data.queries.dictionary.queries.update_dictionary
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
                 writes:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_INVALID
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
@@ -2108,12 +2108,12 @@ flows:
             queries:
               - id: data.queries.dictionary.queries.get_dictionary_by_id
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
               - id: data.queries.dictionary.queries.move_dictionary
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
                 writes:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
               - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
@@ -2129,12 +2129,12 @@ flows:
             queries:
               - id: data.queries.dictionary.queries.get_dictionary_by_id
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
               - id: data.queries.dictionary.queries.set_dictionary_status
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
                 writes:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
             lifecycles:
               - cap.lifecycles.dictionary.transitions.disable
               - cap.lifecycles.dictionary.transitions.enable
@@ -2153,15 +2153,15 @@ flows:
             queries:
               - id: data.queries.dictionary.queries.exists_dictionary_children
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
               - id: data.queries.dictionary.queries.get_dictionary_by_id
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
               - id: data.queries.dictionary.queries.soft_delete_dictionary
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
                 writes:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
             lifecycles:
               - cap.lifecycles.dictionary.destroy
             errors:
@@ -2179,9 +2179,9 @@ flows:
             queries:
               - id: data.queries.dictionary.queries.bulk_create_dictionaries
                 tables:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
                 writes:
-                  - data.tables.dictionary
+                  - data.storage.tables.postgres.dictionary
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
               - platform.errors.dictionary.errors.DICTIONARY_INVALID

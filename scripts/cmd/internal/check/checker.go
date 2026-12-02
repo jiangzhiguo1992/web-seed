@@ -7,8 +7,10 @@ package check
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
@@ -41,6 +43,7 @@ type Checker struct {
 	tablePrimaryKey   map[string][]string
 	cacheEntries      map[string]storageCacheEntry
 	archiveEntries    map[string]storageArchiveEntry
+	storageTables     map[string]string
 	tableObjects      map[string]map[string]bool
 	objectNames       map[string]string
 	tableTargets      contractspec.Targets
@@ -198,6 +201,7 @@ func (c *Checker) run() {
 	c.entityTargets = entitySchema.Targets
 	c.queryTargets = querySchema.Targets
 	c.loadQueryIndex(querySchema)
+	c.loadStorageTableIndex()
 	c.tableTypeFamilies = map[string]bool{}
 	for name := range tableSchema.ValueTypes.TypeFamilies {
 		c.tableTypeFamilies[name] = true
@@ -464,4 +468,50 @@ func filterFields(fields []Field, names map[string]bool) []Field {
 		}
 	}
 	return out
+}
+
+// resolveTableID 把 data.storage.* 表引用解析为 data.tables.* 逻辑表 ID；其它引用原样返回。
+func (c *Checker) resolveTableID(ref string) string {
+	if id, ok := c.storageTables[ref]; ok {
+		return id
+	}
+	return ref
+}
+
+// loadStorageTableIndex 提前读取 storage.tables 的寻址键，供查询与实体在 storage 校验前解析表引用。
+func (c *Checker) loadStorageTableIndex() {
+	if c.root == "" {
+		return
+	}
+	doc, err := loadYAML(filepath.Join(c.root, "contracts/data/storage.yaml"))
+	if err != nil {
+		return
+	}
+	tables, _ := asMap(doc["tables"])
+	c.storageTables = map[string]string{}
+	for engine, raw := range tables {
+		entries, _ := asMap(raw)
+		for key, rawEntry := range entries {
+			entry, _ := asMap(rawEntry)
+			if entry == nil {
+				continue
+			}
+			if _, archive := entry["archive_of"]; archive {
+				continue
+			}
+			table, _ := entry["table"].(string)
+			if table != "" {
+				c.storageTables[contractid.StorageTableID(engine, key)] = table
+			}
+		}
+	}
+	for _, q := range c.queries {
+		for i, ref := range q.Targets {
+			q.Targets[i] = c.resolveTableID(ref)
+		}
+		for i, ref := range q.Writes {
+			q.Writes[i] = c.resolveTableID(ref)
+		}
+		c.queryTables[q.ID] = q.tableSet()
+	}
 }

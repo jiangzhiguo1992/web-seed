@@ -26,7 +26,7 @@ kinds:
     summary: "列出附件"
     input:
       - { id: owner_table_name, type: _types.basics.string, required: true, description: "归属表名" }
-      - { id: owner_id, type: _types.basics.id, required: true, description: "归属对象 ID" }
+      - { id: owner_id, type: _types.custom.id, required: true, description: "归属对象 ID" }
       - { id: purpose, type: _types.basics.string, required: false, description: "用途" }
       - { id: offset, type: _types.basics.integer.32, required: false, description: "分页偏移" }
       - { id: limit, type: _types.basics.integer.32, required: false, description: "分页大小" }
@@ -38,7 +38,7 @@ kinds:
   - id: get
     summary: "查看附件元数据"
     input:
-      - { id: id, type: _types.basics.id, required: true, description: "附件 ID" }
+      - { id: id, type: _types.custom.id, required: true, description: "附件 ID" }
     output:
       - { id: attachment, type: data.entities.attachment, description: "附件详情" }
     steps:
@@ -48,7 +48,7 @@ kinds:
     summary: "创建上传票据"
     input:
       - { id: owner_table_name, type: _types.basics.string, required: true, description: "归属表名" }
-      - { id: owner_id, type: _types.basics.id, required: true, description: "归属对象 ID" }
+      - { id: owner_id, type: _types.custom.id, required: true, description: "归属对象 ID" }
       - { id: purpose, type: _types.basics.string, required: true, description: "用途" }
       - { id: sort, type: _types.basics.integer.32, required: false, description: "排序" }
       - { id: original_name, type: _types.basics.string, required: true, description: "原始文件名" }
@@ -56,7 +56,7 @@ kinds:
       - { id: size_bytes, type: _types.basics.integer.64, required: true, description: "字节数" }
       - { id: sha256, type: _types.basics.string, required: true, description: "内容哈希" }
       - { id: visibility, type: _types.basics.string, required: false, description: "可见性" }
-      - { id: replaces_id, type: _types.basics.id, required: false, description: "被替换附件 ID" }
+      - { id: replaces_id, type: _types.custom.id, required: false, description: "被替换附件 ID" }
     output:
       - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, description: "上传票据" }
     steps:
@@ -73,7 +73,7 @@ kinds:
   - id: complete
     summary: "完成上传"
     input:
-      - { id: id, type: _types.basics.id, required: true, description: "附件 ID" }
+      - { id: id, type: _types.custom.id, required: true, description: "附件 ID" }
     output:
       - { id: attachment, type: data.entities.attachment, description: "完成后的附件" }
     steps:
@@ -82,7 +82,7 @@ kinds:
   - id: download
     summary: "获取下载签名"
     input:
-      - { id: id, type: _types.basics.id, required: true, description: "附件 ID" }
+      - { id: id, type: _types.custom.id, required: true, description: "附件 ID" }
     output:
       - { id: signed, type: cap.services.attachment.schemas.SignedURL, description: "下载签名" }
     steps:
@@ -91,7 +91,7 @@ kinds:
   - id: delete
     summary: "软删附件"
     input:
-      - { id: id, type: _types.basics.id, required: true, description: "附件 ID" }
+      - { id: id, type: _types.custom.id, required: true, description: "附件 ID" }
     output:
       - { id: err, type: error, description: "删除失败时返回错误" }
     steps:
@@ -100,7 +100,7 @@ kinds:
   - id: fail
     summary: "标记上传失败"
     input:
-      - { id: id, type: _types.basics.id, required: true, description: "附件 ID" }
+      - { id: id, type: _types.custom.id, required: true, description: "附件 ID" }
     output:
       - { id: attachment, type: data.entities.attachment, description: "失败后的附件" }
     steps:

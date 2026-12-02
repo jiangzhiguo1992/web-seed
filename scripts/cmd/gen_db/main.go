@@ -151,9 +151,9 @@ func loadEngineTables(root, engine string) (map[string]bool, error) {
 	if !ok {
 		return nil, fmt.Errorf("contracts/data/storage.yaml: tables.%s is required", engine)
 	}
-	list, ok := rawList.([]any)
+	list, ok := asMap(rawList)
 	if !ok {
-		return nil, fmt.Errorf("contracts/data/storage.yaml: tables.%s must be a list", engine)
+		return nil, fmt.Errorf("contracts/data/storage.yaml: tables.%s must be a map", engine)
 	}
 	out := map[string]bool{}
 	for _, raw := range list {
@@ -405,15 +405,16 @@ func parseColumns(raw any, customTypes map[string]contractspec.CustomValueType) 
 		if _, ok := m["fractional_seconds"]; ok {
 			c.FracSecondsSet = true
 		}
-		if family, variant, ok := contractspec.SplitBasicsRef(c.Type); ok {
+		if class, name, ok := contractspec.SplitTypeRef(c.Type); ok && class == contractspec.TypeClassCustom {
+			if nt, ok := customTypes[name]; ok {
+				family, variant, _ := nt.Basics()
+				c.Type = family
+				applyTypeVariant(&c, family, variant)
+				applyCustomParams(&c, nt.Params)
+			}
+		} else if family, variant, ok := contractspec.SplitBasicsRef(c.Type); ok {
 			c.Type = family
 			applyTypeVariant(&c, family, variant)
-		}
-		if nt, ok := customTypes[c.Type]; ok {
-			family, variant, _ := nt.Basics()
-			c.Type = family
-			applyTypeVariant(&c, family, variant)
-			applyCustomParams(&c, nt.Params)
 		}
 		out = append(out, c)
 	}

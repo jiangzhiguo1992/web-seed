@@ -40,9 +40,9 @@ kinds:
   - id: create
     summary: "创建账号"
     input:
-      - { id: number, type: _types.basics.account_number, required: true, description: "账号编号" }
-      - { id: nickname, type: _types.basics.account_nickname, required: true, description: "账号昵称" }
-      - { id: user_id, type: _types.basics.id, required: false, description: "关联用户 ID" }
+      - { id: number, type: _types.custom.account_number, required: true, description: "账号编号" }
+      - { id: nickname, type: _types.custom.account_nickname, required: true, description: "账号昵称" }
+      - { id: user_id, type: _types.custom.id, required: false, description: "关联用户 ID" }
     output:
       - { id: account, type: data.entities.account, description: "创建后的账号" }
     steps:
@@ -58,7 +58,7 @@ kinds:
   - id: view
     summary: "查看账号详情"
     input:
-      - { id: id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { id: id, type: _types.custom.id, required: true, description: "账号 ID" }
     output:
       - { id: account, type: data.entities.account, description: "账号详情" }
     steps:
@@ -68,8 +68,8 @@ kinds:
   - id: update
     summary: "更新账号资料"
     input:
-      - { id: id, type: _types.basics.id, required: true, description: "账号 ID" }
-      - { id: nickname, type: _types.basics.account_nickname, required: true, description: "新昵称" }
+      - { id: id, type: _types.custom.id, required: true, description: "账号 ID" }
+      - { id: nickname, type: _types.custom.account_nickname, required: true, description: "新昵称" }
     output:
       - { id: account, type: data.entities.account, description: "更新后的账号" }
     steps:
@@ -85,7 +85,7 @@ kinds:
   - id: activate
     summary: "激活或解封账号"
     input:
-      - { id: id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { id: id, type: _types.custom.id, required: true, description: "账号 ID" }
     output:
       - { id: account, type: data.entities.account, description: "激活后的账号" }
     steps:
@@ -98,8 +98,8 @@ kinds:
   - id: suspend
     summary: "封禁账号"
     input:
-      - { id: id, type: _types.basics.id, required: true, description: "账号 ID" }
-      - { id: reason, type: _types.basics.account_suspend_reason, required: true, description: "封禁原因" }
+      - { id: id, type: _types.custom.id, required: true, description: "账号 ID" }
+      - { id: reason, type: _types.custom.account_suspend_reason, required: true, description: "封禁原因" }
     output:
       - { id: account, type: data.entities.account, description: "封禁后的账号" }
     steps:
@@ -112,7 +112,7 @@ kinds:
   - id: delete
     summary: "软删账号"
     input:
-      - { id: id, type: _types.basics.id, required: true, description: "账号 ID" }
+      - { id: id, type: _types.custom.id, required: true, description: "账号 ID" }
     output:
       - { id: err, type: error, description: "删除失败时返回错误" }
     steps:

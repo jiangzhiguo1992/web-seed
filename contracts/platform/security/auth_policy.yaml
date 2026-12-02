@@ -9,7 +9,7 @@ do_not:
   - "token 表只存 JWT 哈希与吊销/轮换元数据，不存 JWT 原文"
 
 token:
-  persistence: data.tables.token
+  persistence: data.storage.tables.postgres.token
   storage: "hash"
   hash_algorithm: sha256
   issuer: web-seed
@@ -30,7 +30,7 @@ token:
     rotation: true
     reuse_detection: true
     storage: "hash"
-    table: data.tables.token
+    table: data.storage.tables.postgres.token
   revocation:
     strategy: server
     note: "JWT 验签后仍查 token 表 revoked_at；登出、refresh 轮换、账号删除、改密/换绑都会吊销记录；access JWT 的撤销即时生效"
@@ -45,7 +45,7 @@ password:
   breach_check: true
 
 verification:
-  table: data.tables.verification_body
+  table: data.storage.tables.postgres.verification_body
   code:
     length: 6
     charset: digits

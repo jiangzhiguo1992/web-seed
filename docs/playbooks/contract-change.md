@@ -69,7 +69,7 @@ make contract-impact id=<被修改的 ID>
 | 应用包含哪些接口 | `contracts/project.yaml` 的 `apps` 段 |
 | 定时任务 / 订阅 / 异步命令 | `contracts/capabilities/events/<module>.yaml` 的 `crons` / `topics[].subscribe` / `dispatches` |
 | 跨模块调用 | `contracts/capabilities/services/<module>.yaml` |
-| 表结构 / 表级物理事实 | `contracts/data/tables/<file>.yaml` + `contracts/data/storage.yaml` 的 `tables.<engine>` 普通条目（`description` / `retention`）；归档用 `archive_of` 条目（`description` + `promotable` 标明能否回迁，能回迁时必须写 `on_conflict`） |
+| 表结构 / 表级物理事实 | `contracts/data/tables/<file>.yaml` + `contracts/data/storage.yaml` 的 `tables.<engine>.<id>` 普通条目（`table` / `description` / `retention`）；归档用 `archive_of` 条目（`description` + `promotable` 标明能否回迁，能回迁时必须写 `on_conflict`） |
 | 查询 | `contracts/data/queries/<scope>.yaml` |
 | 枚举 | `contracts/data/enums/<module>.yaml` |
 | 实体 / 生命周期 / 事件 | `contracts/capabilities/{services,lifecycles,events}/**` |

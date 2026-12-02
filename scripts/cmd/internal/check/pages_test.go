@@ -289,16 +289,16 @@ func TestPageTypeCompatibleIntegerWidth(t *testing.T) {
 			"page_limit": {Type: "_types.basics.integer.32"},
 		}},
 	}
-	if c.pageTypeCompatible("_types.basics.integer.32", "_types.basics.id") {
+	if c.pageTypeCompatible("_types.basics.integer.32", "_types.custom.id") {
 		t.Fatal("integer.32 must not bind to id (integer.64)")
 	}
-	if !c.pageTypeCompatible("_types.basics.integer.64", "_types.basics.id") {
+	if !c.pageTypeCompatible("_types.basics.integer.64", "_types.custom.id") {
 		t.Fatal("integer.64 must bind to id")
 	}
-	if !c.pageTypeCompatible("_types.basics.page_limit", "_types.basics.integer.32") {
+	if !c.pageTypeCompatible("_types.custom.page_limit", "_types.basics.integer.32") {
 		t.Fatal("page_limit (integer.32) must bind to integer.32")
 	}
-	if c.pageTypeCompatible("_types.basics.page_limit", "_types.basics.id") {
+	if c.pageTypeCompatible("_types.custom.page_limit", "_types.custom.id") {
 		t.Fatal("page_limit (integer.32) must not bind to id (integer.64)")
 	}
 }

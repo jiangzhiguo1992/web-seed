@@ -68,118 +68,6 @@ func (s *AccountStatus) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// AttachmentStatus 附件状态
-type AttachmentStatus int32
-
-const (
-	AttachmentStatusUploading AttachmentStatus = 0 // 上传中；对象尚未可用
-	AttachmentStatusAvailable AttachmentStatus = 1 // 可用；已完成上传
-	AttachmentStatusDeleted   AttachmentStatus = 2 // 已软删；终态
-	AttachmentStatusFailure   AttachmentStatus = 3 // 上传失败；需新建附件重新上传
-)
-
-func (s AttachmentStatus) String() string {
-	switch s {
-	case AttachmentStatusUploading:
-		return "uploading"
-	case AttachmentStatusAvailable:
-		return "available"
-	case AttachmentStatusDeleted:
-		return "deleted"
-	case AttachmentStatusFailure:
-		return "failure"
-	default:
-		return ""
-	}
-}
-
-func ParseAttachmentStatus(v string) (AttachmentStatus, error) {
-	switch v {
-	case "uploading":
-		return AttachmentStatusUploading, nil
-	case "available":
-		return AttachmentStatusAvailable, nil
-	case "deleted":
-		return AttachmentStatusDeleted, nil
-	case "failure":
-		return AttachmentStatusFailure, nil
-	default:
-		return 0, fmt.Errorf("unknown AttachmentStatus %q", v)
-	}
-}
-
-func (s AttachmentStatus) MarshalJSON() ([]byte, error) {
-	name := s.String()
-	if name == "" {
-		return nil, fmt.Errorf("unknown AttachmentStatus %d", int32(s))
-	}
-	return json.Marshal(name)
-}
-
-func (s *AttachmentStatus) UnmarshalJSON(data []byte) error {
-	var v string
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	parsed, err := ParseAttachmentStatus(v)
-	if err != nil {
-		return err
-	}
-	*s = parsed
-	return nil
-}
-
-// AttachmentVisibility 附件访问级别
-type AttachmentVisibility int32
-
-const (
-	AttachmentVisibilityPrivate AttachmentVisibility = 0 // 私有；只能通过签名 URL 访问
-	AttachmentVisibilityPublic  AttachmentVisibility = 1 // 公开；可直接访问
-)
-
-func (s AttachmentVisibility) String() string {
-	switch s {
-	case AttachmentVisibilityPrivate:
-		return "private"
-	case AttachmentVisibilityPublic:
-		return "public"
-	default:
-		return ""
-	}
-}
-
-func ParseAttachmentVisibility(v string) (AttachmentVisibility, error) {
-	switch v {
-	case "private":
-		return AttachmentVisibilityPrivate, nil
-	case "public":
-		return AttachmentVisibilityPublic, nil
-	default:
-		return 0, fmt.Errorf("unknown AttachmentVisibility %q", v)
-	}
-}
-
-func (s AttachmentVisibility) MarshalJSON() ([]byte, error) {
-	name := s.String()
-	if name == "" {
-		return nil, fmt.Errorf("unknown AttachmentVisibility %d", int32(s))
-	}
-	return json.Marshal(name)
-}
-
-func (s *AttachmentVisibility) UnmarshalJSON(data []byte) error {
-	var v string
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	parsed, err := ParseAttachmentVisibility(v)
-	if err != nil {
-		return err
-	}
-	*s = parsed
-	return nil
-}
-
 // AuthBindAction 认证绑定动作（手机/邮箱）
 type AuthBindAction int32
 
@@ -414,62 +302,6 @@ func (s *AuthType) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// DictionaryStatus 字典状态
-type DictionaryStatus int32
-
-const (
-	DictionaryStatusEnabled  DictionaryStatus = 0 // 启用；可选择
-	DictionaryStatusDisabled DictionaryStatus = 1 // 停用；不可选择
-	DictionaryStatusDeleted  DictionaryStatus = 2 // 已软删；终态，不再读取
-)
-
-func (s DictionaryStatus) String() string {
-	switch s {
-	case DictionaryStatusEnabled:
-		return "enabled"
-	case DictionaryStatusDisabled:
-		return "disabled"
-	case DictionaryStatusDeleted:
-		return "deleted"
-	default:
-		return ""
-	}
-}
-
-func ParseDictionaryStatus(v string) (DictionaryStatus, error) {
-	switch v {
-	case "enabled":
-		return DictionaryStatusEnabled, nil
-	case "disabled":
-		return DictionaryStatusDisabled, nil
-	case "deleted":
-		return DictionaryStatusDeleted, nil
-	default:
-		return 0, fmt.Errorf("unknown DictionaryStatus %q", v)
-	}
-}
-
-func (s DictionaryStatus) MarshalJSON() ([]byte, error) {
-	name := s.String()
-	if name == "" {
-		return nil, fmt.Errorf("unknown DictionaryStatus %d", int32(s))
-	}
-	return json.Marshal(name)
-}
-
-func (s *DictionaryStatus) UnmarshalJSON(data []byte) error {
-	var v string
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	parsed, err := ParseDictionaryStatus(v)
-	if err != nil {
-		return err
-	}
-	*s = parsed
-	return nil
-}
-
 // LoginFailedReason 登录失败原因
 type LoginFailedReason int32
 
@@ -661,62 +493,6 @@ func (s *TokenStatus) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	parsed, err := ParseTokenStatus(v)
-	if err != nil {
-		return err
-	}
-	*s = parsed
-	return nil
-}
-
-// UnitStatus 计量单位状态
-type UnitStatus int32
-
-const (
-	UnitStatusEnabled  UnitStatus = 0 // 启用；可参与换算
-	UnitStatusDisabled UnitStatus = 1 // 停用；不可选择
-	UnitStatusDeleted  UnitStatus = 2 // 已软删；终态
-)
-
-func (s UnitStatus) String() string {
-	switch s {
-	case UnitStatusEnabled:
-		return "enabled"
-	case UnitStatusDisabled:
-		return "disabled"
-	case UnitStatusDeleted:
-		return "deleted"
-	default:
-		return ""
-	}
-}
-
-func ParseUnitStatus(v string) (UnitStatus, error) {
-	switch v {
-	case "enabled":
-		return UnitStatusEnabled, nil
-	case "disabled":
-		return UnitStatusDisabled, nil
-	case "deleted":
-		return UnitStatusDeleted, nil
-	default:
-		return 0, fmt.Errorf("unknown UnitStatus %q", v)
-	}
-}
-
-func (s UnitStatus) MarshalJSON() ([]byte, error) {
-	name := s.String()
-	if name == "" {
-		return nil, fmt.Errorf("unknown UnitStatus %d", int32(s))
-	}
-	return json.Marshal(name)
-}
-
-func (s *UnitStatus) UnmarshalJSON(data []byte) error {
-	var v string
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	parsed, err := ParseUnitStatus(v)
 	if err != nil {
 		return err
 	}
@@ -952,73 +728,298 @@ func (s *VerificationStatus) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// AttachmentStatus 附件状态
+type AttachmentStatus int32
+
+const (
+	AttachmentStatusUploading AttachmentStatus = 0 // 上传中；对象尚未可用
+	AttachmentStatusAvailable AttachmentStatus = 1 // 可用；已完成上传
+	AttachmentStatusDeleted   AttachmentStatus = 2 // 已软删；终态
+	AttachmentStatusFailure   AttachmentStatus = 3 // 上传失败；需新建附件重新上传
+)
+
+func (s AttachmentStatus) String() string {
+	switch s {
+	case AttachmentStatusUploading:
+		return "uploading"
+	case AttachmentStatusAvailable:
+		return "available"
+	case AttachmentStatusDeleted:
+		return "deleted"
+	case AttachmentStatusFailure:
+		return "failure"
+	default:
+		return ""
+	}
+}
+
+func ParseAttachmentStatus(v string) (AttachmentStatus, error) {
+	switch v {
+	case "uploading":
+		return AttachmentStatusUploading, nil
+	case "available":
+		return AttachmentStatusAvailable, nil
+	case "deleted":
+		return AttachmentStatusDeleted, nil
+	case "failure":
+		return AttachmentStatusFailure, nil
+	default:
+		return 0, fmt.Errorf("unknown AttachmentStatus %q", v)
+	}
+}
+
+func (s AttachmentStatus) MarshalJSON() ([]byte, error) {
+	name := s.String()
+	if name == "" {
+		return nil, fmt.Errorf("unknown AttachmentStatus %d", int32(s))
+	}
+	return json.Marshal(name)
+}
+
+func (s *AttachmentStatus) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	parsed, err := ParseAttachmentStatus(v)
+	if err != nil {
+		return err
+	}
+	*s = parsed
+	return nil
+}
+
+// AttachmentVisibility 附件访问级别
+type AttachmentVisibility int32
+
+const (
+	AttachmentVisibilityPrivate AttachmentVisibility = 0 // 私有；只能通过签名 URL 访问
+	AttachmentVisibilityPublic  AttachmentVisibility = 1 // 公开；可直接访问
+)
+
+func (s AttachmentVisibility) String() string {
+	switch s {
+	case AttachmentVisibilityPrivate:
+		return "private"
+	case AttachmentVisibilityPublic:
+		return "public"
+	default:
+		return ""
+	}
+}
+
+func ParseAttachmentVisibility(v string) (AttachmentVisibility, error) {
+	switch v {
+	case "private":
+		return AttachmentVisibilityPrivate, nil
+	case "public":
+		return AttachmentVisibilityPublic, nil
+	default:
+		return 0, fmt.Errorf("unknown AttachmentVisibility %q", v)
+	}
+}
+
+func (s AttachmentVisibility) MarshalJSON() ([]byte, error) {
+	name := s.String()
+	if name == "" {
+		return nil, fmt.Errorf("unknown AttachmentVisibility %d", int32(s))
+	}
+	return json.Marshal(name)
+}
+
+func (s *AttachmentVisibility) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	parsed, err := ParseAttachmentVisibility(v)
+	if err != nil {
+		return err
+	}
+	*s = parsed
+	return nil
+}
+
+// DictionaryStatus 字典状态
+type DictionaryStatus int32
+
+const (
+	DictionaryStatusEnabled  DictionaryStatus = 0 // 启用；可选择
+	DictionaryStatusDisabled DictionaryStatus = 1 // 停用；不可选择
+	DictionaryStatusDeleted  DictionaryStatus = 2 // 已软删；终态，不再读取
+)
+
+func (s DictionaryStatus) String() string {
+	switch s {
+	case DictionaryStatusEnabled:
+		return "enabled"
+	case DictionaryStatusDisabled:
+		return "disabled"
+	case DictionaryStatusDeleted:
+		return "deleted"
+	default:
+		return ""
+	}
+}
+
+func ParseDictionaryStatus(v string) (DictionaryStatus, error) {
+	switch v {
+	case "enabled":
+		return DictionaryStatusEnabled, nil
+	case "disabled":
+		return DictionaryStatusDisabled, nil
+	case "deleted":
+		return DictionaryStatusDeleted, nil
+	default:
+		return 0, fmt.Errorf("unknown DictionaryStatus %q", v)
+	}
+}
+
+func (s DictionaryStatus) MarshalJSON() ([]byte, error) {
+	name := s.String()
+	if name == "" {
+		return nil, fmt.Errorf("unknown DictionaryStatus %d", int32(s))
+	}
+	return json.Marshal(name)
+}
+
+func (s *DictionaryStatus) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	parsed, err := ParseDictionaryStatus(v)
+	if err != nil {
+		return err
+	}
+	*s = parsed
+	return nil
+}
+
+// UnitStatus 计量单位状态
+type UnitStatus int32
+
+const (
+	UnitStatusEnabled  UnitStatus = 0 // 启用；可参与换算
+	UnitStatusDisabled UnitStatus = 1 // 停用；不可选择
+	UnitStatusDeleted  UnitStatus = 2 // 已软删；终态
+)
+
+func (s UnitStatus) String() string {
+	switch s {
+	case UnitStatusEnabled:
+		return "enabled"
+	case UnitStatusDisabled:
+		return "disabled"
+	case UnitStatusDeleted:
+		return "deleted"
+	default:
+		return ""
+	}
+}
+
+func ParseUnitStatus(v string) (UnitStatus, error) {
+	switch v {
+	case "enabled":
+		return UnitStatusEnabled, nil
+	case "disabled":
+		return UnitStatusDisabled, nil
+	case "deleted":
+		return UnitStatusDeleted, nil
+	default:
+		return 0, fmt.Errorf("unknown UnitStatus %q", v)
+	}
+}
+
+func (s UnitStatus) MarshalJSON() ([]byte, error) {
+	name := s.String()
+	if name == "" {
+		return nil, fmt.Errorf("unknown UnitStatus %d", int32(s))
+	}
+	return json.Marshal(name)
+}
+
+func (s *UnitStatus) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	parsed, err := ParseUnitStatus(v)
+	if err != nil {
+		return err
+	}
+	*s = parsed
+	return nil
+}
+
 // Account 是 data.entities.account 的标量投影；关系字段按需加载。
 type Account struct {
-	ID        int64  `json:"id"`
-	Status    int32  `json:"status"`
-	CreatedAt int64  `json:"created_at"`
-	UpdatedAt int64  `json:"updated_at"`
-	DeletedAt *int64 `json:"deleted_at"`
-	Number    string `json:"number"`
-	Nickname  string `json:"nickname"`
-	UserID    *int64 `json:"user_id"`
+	ID        int64         `json:"id"`
+	Status    AccountStatus `json:"status"`
+	CreatedAt int64         `json:"created_at"`
+	UpdatedAt int64         `json:"updated_at"`
+	DeletedAt *int64        `json:"deleted_at"`
+	Number    string        `json:"number"`
+	Nickname  string        `json:"nickname"`
+	UserID    *int64        `json:"user_id"`
 }
 
 // Attachment 是 data.entities.attachment 的标量投影；关系字段按需加载。
 type Attachment struct {
-	ID             int64   `json:"id"`
-	Status         int32   `json:"status"`
-	CreatedAt      int64   `json:"created_at"`
-	UpdatedAt      int64   `json:"updated_at"`
-	DeletedAt      *int64  `json:"deleted_at"`
-	OwnerTableName string  `json:"owner_table_name"`
-	OwnerID        int64   `json:"owner_id"`
-	Purpose        string  `json:"purpose"`
-	Sort           int32   `json:"sort"`
-	ObjectKey      string  `json:"object_key"`
-	OriginalName   string  `json:"original_name"`
-	ContentType    string  `json:"content_type"`
-	SizeBytes      int64   `json:"size_bytes"`
-	Sha256         *string `json:"sha256"`
-	ReplacesID     *int64  `json:"replaces_id"`
+	ID             int64                `json:"id"`
+	Status         AttachmentStatus     `json:"status"`
+	CreatedAt      int64                `json:"created_at"`
+	UpdatedAt      int64                `json:"updated_at"`
+	DeletedAt      *int64               `json:"deleted_at"`
+	OwnerTableName string               `json:"owner_table_name"`
+	OwnerID        int64                `json:"owner_id"`
+	Purpose        string               `json:"purpose"`
+	Sort           int32                `json:"sort"`
+	ObjectKey      string               `json:"object_key"`
+	OriginalName   string               `json:"original_name"`
+	ContentType    string               `json:"content_type"`
+	SizeBytes      int64                `json:"size_bytes"`
+	Sha256         *string              `json:"sha256"`
+	Visibility     AttachmentVisibility `json:"visibility"`
+	ReplacesID     *int64               `json:"replaces_id"`
 }
 
 // authEmail 是 data.entities.auth_email 的内部标量投影；关系字段按需加载。
 type authEmail struct {
-	ID        int64   `json:"id"`
-	Status    int32   `json:"status"`
-	CreatedAt int64   `json:"created_at"`
-	UpdatedAt int64   `json:"updated_at"`
-	DeletedAt *int64  `json:"deleted_at"`
-	AccountID *int64  `json:"account_id"`
-	Username  string  `json:"username"`
-	Domain    string  `json:"domain"`
-	Entity    *string `json:"entity"`
-	TLD       *string `json:"tld"`
+	ID        int64      `json:"id"`
+	Status    AuthStatus `json:"status"`
+	CreatedAt int64      `json:"created_at"`
+	UpdatedAt int64      `json:"updated_at"`
+	DeletedAt *int64     `json:"deleted_at"`
+	AccountID *int64     `json:"account_id"`
+	Username  string     `json:"username"`
+	Domain    string     `json:"domain"`
+	Entity    *string    `json:"entity"`
+	TLD       *string    `json:"tld"`
 }
 
 // authPhone 是 data.entities.auth_phone 的内部标量投影；关系字段按需加载。
 type authPhone struct {
-	ID        int64   `json:"id"`
-	Status    int32   `json:"status"`
-	CreatedAt int64   `json:"created_at"`
-	UpdatedAt int64   `json:"updated_at"`
-	DeletedAt *int64  `json:"deleted_at"`
-	AccountID *int64  `json:"account_id"`
-	Code      string  `json:"code"`
-	Number    string  `json:"number"`
-	Operator  *string `json:"operator"`
+	ID        int64      `json:"id"`
+	Status    AuthStatus `json:"status"`
+	CreatedAt int64      `json:"created_at"`
+	UpdatedAt int64      `json:"updated_at"`
+	DeletedAt *int64     `json:"deleted_at"`
+	AccountID *int64     `json:"account_id"`
+	Code      string     `json:"code"`
+	Number    string     `json:"number"`
+	Operator  *string    `json:"operator"`
 }
 
 // authPwd 是 data.entities.auth_pwd 的内部标量投影；关系字段按需加载。
 type authPwd struct {
-	ID               int64  `json:"id"`
-	Status           int32  `json:"status"`
-	CreatedAt        int64  `json:"created_at"`
-	UpdatedAt        int64  `json:"updated_at"`
-	DeletedAt        *int64 `json:"deleted_at"`
-	AccountID        *int64 `json:"account_id"`
-	Username         string `json:"username"`
+	ID               int64      `json:"id"`
+	Status           AuthStatus `json:"status"`
+	CreatedAt        int64      `json:"created_at"`
+	UpdatedAt        int64      `json:"updated_at"`
+	DeletedAt        *int64     `json:"deleted_at"`
+	AccountID        *int64     `json:"account_id"`
+	Username         string     `json:"username"`
 	passwordHash     string
 	FailedLoginCount int32  `json:"failed_login_count"`
 	LockedUntil      *int64 `json:"locked_until"`
@@ -1026,80 +1027,84 @@ type authPwd struct {
 
 // Dictionary 是 data.entities.dictionary 的标量投影；关系字段按需加载。
 type Dictionary struct {
-	ID        int64           `json:"id"`
-	Status    int32           `json:"status"`
-	CreatedAt int64           `json:"created_at"`
-	UpdatedAt int64           `json:"updated_at"`
-	DeletedAt *int64          `json:"deleted_at"`
-	ParentID  *int64          `json:"parent_id"`
-	Code      string          `json:"code"`
-	Name      string          `json:"name"`
-	Color     *string         `json:"color"`
-	Sort      int32           `json:"sort"`
-	Remark    *string         `json:"remark"`
-	Extra     json.RawMessage `json:"extra"`
+	ID        int64            `json:"id"`
+	Status    DictionaryStatus `json:"status"`
+	CreatedAt int64            `json:"created_at"`
+	UpdatedAt int64            `json:"updated_at"`
+	DeletedAt *int64           `json:"deleted_at"`
+	ParentID  *int64           `json:"parent_id"`
+	Code      string           `json:"code"`
+	Name      string           `json:"name"`
+	Color     *string          `json:"color"`
+	Sort      int32            `json:"sort"`
+	Remark    *string          `json:"remark"`
+	Extra     json.RawMessage  `json:"extra"`
 }
 
 // token 是 data.entities.token 的内部标量投影；关系字段按需加载。
 type token struct {
-	ID               int64   `json:"id"`
-	Status           int32   `json:"status"`
-	CreatedAt        int64   `json:"created_at"`
-	UpdatedAt        int64   `json:"updated_at"`
-	DeletedAt        *int64  `json:"deleted_at"`
-	AccountID        int64   `json:"account_id"`
-	UserID           *int64  `json:"user_id"`
-	DeviceID         *string `json:"device_id"`
+	ID               int64       `json:"id"`
+	Status           TokenStatus `json:"status"`
+	CreatedAt        int64       `json:"created_at"`
+	UpdatedAt        int64       `json:"updated_at"`
+	DeletedAt        *int64      `json:"deleted_at"`
+	AccountID        int64       `json:"account_id"`
+	UserID           *int64      `json:"user_id"`
+	DeviceID         *string     `json:"device_id"`
 	accessTokenHash  string
 	refreshTokenHash string
-	AccessExpireAt   int64  `json:"access_expire_at"`
-	RefreshExpireAt  int64  `json:"refresh_expire_at"`
-	RevokedAt        *int64 `json:"revoked_at"`
-	ReplacedByID     *int64 `json:"replaced_by_id"`
+	AccessExpireAt   int64              `json:"access_expire_at"`
+	RefreshExpireAt  int64              `json:"refresh_expire_at"`
+	RevokedAt        *int64             `json:"revoked_at"`
+	RevokeReason     *TokenRevokeReason `json:"revoke_reason"`
+	ReplacedByID     *int64             `json:"replaced_by_id"`
 }
 
 // Unit 是 data.entities.unit 的标量投影；关系字段按需加载。
 type Unit struct {
-	ID        int64   `json:"id"`
-	Status    int32   `json:"status"`
-	CreatedAt int64   `json:"created_at"`
-	UpdatedAt int64   `json:"updated_at"`
-	DeletedAt *int64  `json:"deleted_at"`
-	ParentID  *int64  `json:"parent_id"`
-	Code      string  `json:"code"`
-	Name      string  `json:"name"`
-	Dimension string  `json:"dimension"`
-	Rate      *int64  `json:"rate"`
-	Symbol    *string `json:"symbol"`
-	Step      int32   `json:"step"`
-	Sort      int32   `json:"sort"`
-	Remark    *string `json:"remark"`
+	ID        int64      `json:"id"`
+	Status    UnitStatus `json:"status"`
+	CreatedAt int64      `json:"created_at"`
+	UpdatedAt int64      `json:"updated_at"`
+	DeletedAt *int64     `json:"deleted_at"`
+	ParentID  *int64     `json:"parent_id"`
+	Code      string     `json:"code"`
+	Name      string     `json:"name"`
+	Dimension string     `json:"dimension"`
+	Rate      *int64     `json:"rate"`
+	Symbol    *string    `json:"symbol"`
+	Step      int32      `json:"step"`
+	Sort      int32      `json:"sort"`
+	Remark    *string    `json:"remark"`
 }
 
 // verificationAction 是 data.entities.verification_action 的内部标量投影；关系字段按需加载。
 type verificationAction struct {
-	ID             int64   `json:"id"`
-	Status         int32   `json:"status"`
-	CreatedAt      int64   `json:"created_at"`
-	UpdatedAt      int64   `json:"updated_at"`
-	DeletedAt      *int64  `json:"deleted_at"`
-	VerificationID int64   `json:"verification_id"`
-	AccountID      int64   `json:"account_id"`
-	RequestIP      *string `json:"request_ip"`
-	DeviceID       *string `json:"device_id"`
-	Location       *string `json:"location"`
+	ID             int64              `json:"id"`
+	Status         int32              `json:"status"`
+	CreatedAt      int64              `json:"created_at"`
+	UpdatedAt      int64              `json:"updated_at"`
+	DeletedAt      *int64             `json:"deleted_at"`
+	VerificationID int64              `json:"verification_id"`
+	AccountID      int64              `json:"account_id"`
+	Result         VerificationResult `json:"result"`
+	RequestIP      *string            `json:"request_ip"`
+	DeviceID       *string            `json:"device_id"`
+	Location       *string            `json:"location"`
 	inputHash      string
 }
 
 // verificationBody 是 data.entities.verification_body 的内部标量投影；关系字段按需加载。
 type verificationBody struct {
-	ID           int64  `json:"id"`
-	Status       int32  `json:"status"`
-	CreatedAt    int64  `json:"created_at"`
-	UpdatedAt    int64  `json:"updated_at"`
-	DeletedAt    *int64 `json:"deleted_at"`
-	AccountID    int64  `json:"account_id"`
-	AuthID       int64  `json:"auth_id"`
+	ID           int64               `json:"id"`
+	Status       VerificationStatus  `json:"status"`
+	CreatedAt    int64               `json:"created_at"`
+	UpdatedAt    int64               `json:"updated_at"`
+	DeletedAt    *int64              `json:"deleted_at"`
+	AccountID    int64               `json:"account_id"`
+	AuthType     AuthType            `json:"auth_type"`
+	AuthID       int64               `json:"auth_id"`
+	Purpose      VerificationPurpose `json:"purpose"`
 	codeHash     string
 	content      *string
 	SentAt       *int64 `json:"sent_at"`

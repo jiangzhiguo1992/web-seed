@@ -94,7 +94,7 @@ type entityDoc struct {
 
 func baseColumnMeta() map[string]columnMeta {
 	return map[string]columnMeta{
-		"id":         {typ: "_types.basics.id", primaryKey: true},
+		"id":         {typ: "_types.custom.id", primaryKey: true},
 		"status":     {typ: "_types.basics.integer.32"},
 		"created_at": {typ: "_types.basics.timestamp.long"},
 		"updated_at": {typ: "_types.basics.timestamp.long"},
@@ -243,12 +243,15 @@ func parseEntityBaseFields(doc map[string]any) []entityFieldInfo {
 
 // parseEntityField 解析字段的公共部分；标量/关系变体在 checkEntityFields 中收窄。
 func parseEntityField(m map[string]any) *entityFieldInfo {
-	name, _ := m["name"].(string)
+	name, _ := m["id"].(string)
 	if name == "" {
 		return nil
 	}
 	f := &entityFieldInfo{Name: name}
-	f.JSONName, _ = m["id"].(string)
+	f.JSONName, _ = m["json_name"].(string)
+	if f.JSONName == "" {
+		f.JSONName = snakeCase(name)
+	}
 	if _, ok := m["description"]; ok {
 		f.HasDescription = true
 	}
@@ -313,7 +316,9 @@ func (c *Checker) parseEntity(doc map[string]any, rel string) *entityInfo {
 	e.OwnerModule, _ = doc["owner_module"].(string)
 	if model, ok := asMap(doc["model"]); ok {
 		e.Name, _ = model["name"].(string)
-		e.Tables = stringList(model["tables"])
+		for _, ref := range stringList(model["tables"]) {
+			e.Tables = append(e.Tables, c.resolveTableID(ref))
+		}
 	}
 	if len(e.Tables) > 0 {
 		e.Primary = e.Tables[0]
@@ -389,7 +394,7 @@ func (c *Checker) applyEntityFieldDefaults(e *entityInfo) {
 			typ := c.resolvedColumnTypeName(meta.typ)
 			family := normalizeContractType(typ)
 			if meta.primaryKey && family == "integer" {
-				typ = "_types.basics.id"
+				typ = "_types.custom.id"
 			} else if _, _, ok := contractspec.SplitBasicsRef(typ); !ok {
 				typ = "_types.basics." + family
 			}
@@ -575,7 +580,7 @@ func (c *Checker) checkBaseFieldFirst(ed entityDoc) {
 		if !ok {
 			continue
 		}
-		name, _ := m["name"].(string)
+		name, _ := m["id"].(string)
 		if _, isBase := entityBaseShape[name]; isBase && i != 0 {
 			c.rulef("entity-base-field-first", "%s: base field %s must be the first field", ed.rel, name)
 		}
@@ -592,7 +597,7 @@ func (c *Checker) checkEntityDoNot(ed entityDoc, short string) {
 	}
 	for _, raw := range asList(ed.doc["fields"]) {
 		if m, ok := asMap(raw); ok {
-			if n, _ := m["name"].(string); n != "" {
+			if n, _ := m["id"].(string); n != "" {
 				names[n] = true
 			}
 		}
@@ -641,7 +646,7 @@ func (c *Checker) checkEntityBase(schema *Schema) {
 		if !ok {
 			continue
 		}
-		name, _ := m["name"].(string)
+		name, _ := m["id"].(string)
 		if name == "" {
 			continue
 		}
@@ -943,21 +948,17 @@ func isExportedName(s string) bool {
 	return s != "" && s[0] >= 'A' && s[0] <= 'Z'
 }
 
-// checkEntityFieldMetadata 校验字段名与 id 这类生成语义。
+// checkEntityFieldMetadata 校验字段 id 与 json_name 这类生成语义。
 func (c *Checker) checkEntityFieldMetadata(e *entityInfo) {
 	jsonNames := map[string]string{}
 	for _, f := range e.Fields {
 		where := fmt.Sprintf("%s: fields.%s", e.Rel, f.Name)
 		if !isGoIdent(f.Name) || goKeywords[f.Name] {
-			c.rulef("entity-field-name", "%s: field name %q must be a valid non-keyword Go identifier", where, f.Name)
+			c.rulef("entity-field-name", "%s: field id %q must be a valid non-keyword Go identifier", where, f.Name)
 		}
 		jsonName := f.JSONName
-		if jsonName == "" {
-			c.rulef("entity-field-json-name", "%s: id is required", where)
-			continue
-		}
 		if prev, ok := jsonNames[jsonName]; ok {
-			c.rulef("entity-field-json-name", "%s: id %q already used by field %s", where, jsonName, prev)
+			c.rulef("entity-field-json-name", "%s: json_name %q already used by field %s", where, jsonName, prev)
 		} else {
 			jsonNames[jsonName] = f.Name
 		}
@@ -1169,7 +1170,11 @@ func (c *Checker) resolvedColumnType(typ string) string {
 		if family, _, ok := contractspec.SplitBasicsRef(typ); ok {
 			typ = family
 		}
-		if customType, ok := c.valueTypes.CustomTypes[typ]; ok {
+		customName := typ
+		if class, name, ok := contractspec.SplitTypeRef(typ); ok && class == contractspec.TypeClassCustom {
+			customName = name
+		}
+		if customType, ok := c.valueTypes.CustomTypes[customName]; ok {
 			if family, _, ok := customType.Basics(); ok {
 				return family
 			}

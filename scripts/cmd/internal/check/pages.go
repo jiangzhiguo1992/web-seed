@@ -2002,6 +2002,12 @@ func (c *Checker) pageTypeShape(t string) (base string, bits int, hasBits bool) 
 }
 
 func (c *Checker) pageBaseType(t string) string {
+	if class, name, ok := contractspec.SplitTypeRef(t); ok && class == contractspec.TypeClassCustom {
+		if custom, ok := c.valueTypes.CustomTypes[name]; ok {
+			family, _, _ := custom.Basics()
+			return "_types.basics." + family
+		}
+	}
 	family, variant, ok := contractspec.SplitBasicsRef(t)
 	if !ok {
 		return t
@@ -2015,14 +2021,14 @@ func (c *Checker) pageBaseType(t string) string {
 	return t
 }
 
-// loadPageTypeFamilies 读取 data.types.custom_types 的 type 所属族。
+// loadPageTypeFamilies 读取 _types.custom 的 type 所属族。
 func (c *Checker) loadPageTypeFamilies() map[string]string {
 	out := map[string]string{}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/data/types.yaml"))
+	doc, err := loadYAML(filepath.Join(c.root, "contracts/data/types/custom.yaml"))
 	if err != nil {
 		return out
 	}
-	custom, _ := asMap(doc["custom_types"])
+	custom, _ := asMap(doc["custom"])
 	for name, raw := range custom {
 		item, _ := asMap(raw)
 		typ, _ := item["type"].(string)
@@ -2087,7 +2093,7 @@ func objectFields(schemas map[string]any, typ string) map[string]string {
 	}
 	for _, raw := range asList(schema["properties"]) {
 		p, _ := asMap(raw)
-		name, _ := p["name"].(string)
+		name, _ := p["id"].(string)
 		if name == "" {
 			continue
 		}

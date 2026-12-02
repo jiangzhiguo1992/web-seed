@@ -20,13 +20,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.tables.auth_pwd:
+        data.storage.tables.postgres.auth_pwd:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
     steps:
       - id: submit
@@ -43,12 +43,12 @@ scenarios:
           route: feature.routes.routes.account_list
           db:
             added:
-              data.tables.token:
+              data.storage.tables.postgres.token:
                 - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
             changed: { }
             removed: { }
             ignore_columns:
-              data.tables.token: [ access_token_hash, refresh_token_hash ]
+              data.storage.tables.postgres.token: [ access_token_hash, refresh_token_hash ]
             unchanged: strict
   - id: login_send_code_success
     summary: "登录页发送验证码"
@@ -60,11 +60,11 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
     steps:
       - id: send_code
@@ -81,12 +81,12 @@ scenarios:
         then:
           db:
             added:
-              data.tables.verification_body:
+              data.storage.tables.postgres.verification_body:
                 - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, sent_at: 0, expire_at: 100, consumed_at: null, attempt_count: 0 }
             changed: { }
             removed: { }
             ignore_columns:
-              data.tables.verification_body: [ code_hash, content ]
+              data.storage.tables.postgres.verification_body: [ code_hash, content ]
             unchanged: strict
   - id: login_verify_code_success
     summary: "登录页校验验证码"
@@ -98,13 +98,13 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.tables.auth_phone:
+        data.storage.tables.postgres.auth_phone:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
-        data.tables.auth_email:
+        data.storage.tables.postgres.auth_email:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 1, code_hash: "hash", content: null, sent_at: 0, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: verify_code
@@ -122,15 +122,15 @@ scenarios:
         then:
           db:
             added:
-              data.tables.verification_action:
+              data.storage.tables.postgres.verification_action:
                 - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, verification_id: 1001, account_id: 1001, result: 1, request_ip: null, device_id: null, location: null }
             changed:
-              data.tables.verification_body:
+              data.storage.tables.postgres.verification_body:
                 - key: { id: 1001 }
                   set: { status: 2, consumed_at: 0, updated_at: 0 }
             removed: { }
             ignore_columns:
-              data.tables.verification_action: [ input_hash ]
+              data.storage.tables.postgres.verification_action: [ input_hash ]
             unchanged: strict
   - id: current_account_refresh_success
     summary: "当前账号页刷新 JWT"
@@ -143,9 +143,9 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     steps:
       - id: refresh
@@ -157,15 +157,15 @@ scenarios:
         then:
           db:
             added:
-              data.tables.token:
+              data.storage.tables.postgres.token:
                 - { id: 2001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
             changed:
-              data.tables.token:
+              data.storage.tables.postgres.token:
                 - key: { id: 1001 }
                   set: { status: 1, revoked_at: 0, revoke_reason: 0, replaced_by_id: 2001 }
             removed: { }
             ignore_columns:
-              data.tables.token: [ access_token_hash, refresh_token_hash ]
+              data.storage.tables.postgres.token: [ access_token_hash, refresh_token_hash ]
             unchanged: strict
   - id: current_account_logout_success
     summary: "当前账号页退出登录"
@@ -178,7 +178,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     steps:
       - id: logout
@@ -192,7 +192,7 @@ scenarios:
           db:
             added: { }
             changed:
-              data.tables.token:
+              data.storage.tables.postgres.token:
                 - key: { id: 1001 }
                   set: { status: 1, revoked_at: 0, revoke_reason: 2 }
             removed: { }
@@ -210,11 +210,11 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 3, code_hash: "hash", content: null, sent_at: 0, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: bind_password
@@ -232,7 +232,7 @@ scenarios:
         then:
           db:
             added:
-              data.tables.auth_pwd:
+              data.storage.tables.postgres.auth_pwd:
                 - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", password_hash: "hash", failed_login_count: 0, locked_until: null }
             changed: { }
             removed: { }
@@ -250,11 +250,11 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 3, code_hash: "hash", content: null, sent_at: 0, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: bind_phone
@@ -271,7 +271,7 @@ scenarios:
         then:
           db:
             added:
-              data.tables.auth_phone:
+              data.storage.tables.postgres.auth_phone:
                 - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, code: "+86", number: "13900139000", operator: null }
             changed: { }
             removed: { }
@@ -289,11 +289,11 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.account:
+        data.storage.tables.postgres.account:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, number: "A-001", nickname: "Alice", user_id: null }
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 2, auth_id: 1001, purpose: 4, code_hash: "hash", content: null, sent_at: 0, expire_at: 100, consumed_at: null, attempt_count: 0 }
     steps:
       - id: bind_email
@@ -310,7 +310,7 @@ scenarios:
         then:
           db:
             added:
-              data.tables.auth_email:
+              data.storage.tables.postgres.auth_email:
                 - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, username: "alice", domain: "example.com", entity: null, tld: null }
             changed: { }
             removed: { }

@@ -421,7 +421,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string) ([]byte, erro
 			ID:          "exists_" + name,
 			Description: "TODO: 查询语义",
 			Tables:      []queryTableScaffold{{Table: tableID}},
-			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "id", Type: "_types.basics.id"}},
+			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "id", Type: "_types.custom.id"}},
 			Returns:     []queryReturnScaffold{{Name: "exists", Kind: "scalar", Type: "_types.basics.boolean"}, {Name: "err", Kind: "error"}},
 			Errors:      []string{},
 			IndexRef:    []queryIndexRefScaffold{{Index: tableID + ".indexes.pk", Columns: []string{"id"}}},
@@ -762,7 +762,7 @@ type serviceSchemaScaffold struct {
 // servicePropertyScaffold 是 object.properties[] 的槽位条目：值域用 schema，
 // 方向/存在性/可空/默认值只在这里出现。
 type servicePropertyScaffold struct {
-	Name        string                `yaml:"name"`
+	Name        string                `yaml:"id"`
 	Schema      serviceSchemaScaffold `yaml:"schema"`
 	Required    bool                  `yaml:"required,omitempty"`
 	Nullable    bool                  `yaml:"nullable,omitempty"`
@@ -957,7 +957,6 @@ type httpResponseScaffold struct {
 }
 
 type httpOperationScaffold struct {
-	ID       string                          `yaml:"id"`
 	Summary  string                          `yaml:"summary"`
 	Service  string                          `yaml:"service"`
 	Request  map[string]any                  `yaml:"request"`
@@ -1048,7 +1047,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 				Kind: "_types.schemas.object",
 				Properties: []servicePropertyScaffold{{
 					Name:        "id",
-					Schema:      serviceSchemaScaffold{Type: "_types.basics.id"},
+					Schema:      serviceSchemaScaffold{Type: "_types.custom.id"},
 					Required:    true,
 					Description: "TODO: 字段说明",
 				}},
@@ -1059,7 +1058,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 			Summary:    "TODO: 服务说明",
 			Visibility: "public",
 			Params:     []methodArgScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "input", Type: fileID + ".schemas.GetInput"}},
-			Returns:    []methodArgScaffold{{Name: "value", Type: "_types.basics.any", Value: "step.load.value"}, {Name: "err", Type: "error", Value: "*"}},
+			Returns:    []methodArgScaffold{{Name: "value", Type: "_types.basics.any", Value: fileID + ".services.get.steps.load.output.value"}, {Name: "err", Type: "error", Value: "*"}},
 			TxMode:     "read_only",
 			Steps: []stepScaffold{
 				{
@@ -1138,7 +1137,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		Kinds: []flowKindScaffold{{
 			ID:      "example",
 			Summary: "TODO: 业务操作",
-			Input:   []flowIOScaffold{{Name: "id", Type: "_types.basics.id", Required: true, Description: "TODO: 入参说明"}},
+			Input:   []flowIOScaffold{{Name: "id", Type: "_types.custom.id", Required: true, Description: "TODO: 入参说明"}},
 			Output:  []flowIOScaffold{{Name: "result", Description: "TODO: 出参说明"}},
 			Steps: []flowStepScaffold{{
 				ID:        "example",
@@ -1267,7 +1266,7 @@ func RenderEvents(s *Schema, name, module, summary string) ([]byte, error) {
 					Kind: "_types.schemas.object",
 					Properties: []servicePropertyScaffold{{
 						Name:        "id",
-						Schema:      serviceSchemaScaffold{Type: "_types.basics.id"},
+						Schema:      serviceSchemaScaffold{Type: "_types.custom.id"},
 						Required:    true,
 						Description: "TODO: id 说明",
 					}},
@@ -1313,7 +1312,6 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		return nil, fmt.Errorf("RenderHTTP: cannot derive id from targets.id")
 	}
 	op := httpOperationScaffold{
-		ID:      httpMethod,
 		Service: service,
 		Summary: summary,
 		UsedBy:  []string{"feature.pages." + name},

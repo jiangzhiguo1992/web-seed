@@ -728,7 +728,7 @@ func loadCustomTypes(root string) (map[string]contractspec.CustomValueType, erro
 	if err != nil {
 		return nil, err
 	}
-	doc, err := contractspec.LoadCustomTypes(root, t.TypeFamilies, t.Commons.BasicsParams)
+	doc, err := contractspec.LoadCustomTypes(root, t.Targets.Dir, t.TypeFamilies, t.Commons.BasicsParams)
 	if err != nil {
 		return nil, err
 	}
@@ -840,7 +840,7 @@ func renderSchemaNode(node map[string]any, customTypes map[string]contractspec.C
 			if prop == nil {
 				return nil, fmt.Errorf("properties: property must be an object")
 			}
-			name, _ := prop["name"].(string)
+			name, _ := prop["id"].(string)
 			if name == "" {
 				return nil, fmt.Errorf("properties: property name required")
 			}
@@ -944,8 +944,19 @@ func applyPropertyAnnotations(prop, out map[string]any) {
 // httpTypeResolver 把 _types.basics.<name> 解析成 OpenAPI 标量 schema。
 func httpTypeResolver(customTypes map[string]contractspec.CustomValueType) openapispec.TypeResolver {
 	return func(name string) (map[string]any, error) {
-		family, _, ok := contractspec.SplitBasicsRef(name)
-		if !ok {
+		family := ""
+		if class, customName, ok := contractspec.SplitTypeRef(name); ok && class == contractspec.TypeClassCustom {
+			custom, ok := customTypes[customName]
+			if !ok {
+				return nil, fmt.Errorf("unknown type %s", name)
+			}
+			family, _, _ = custom.Basics()
+		} else if fam, _, ok := contractspec.SplitBasicsRef(name); ok {
+			family = fam
+			if custom, ok := customTypes[family]; ok {
+				family, _, _ = custom.Basics()
+			}
+		} else {
 			return nil, fmt.Errorf("unknown type %s", name)
 		}
 		if family == "any" {
@@ -963,8 +974,16 @@ func httpTypeResolver(customTypes map[string]contractspec.CustomValueType) opena
 }
 
 func scalarSchema(typ string, customTypes map[string]contractspec.CustomValueType) map[string]any {
-	family, variant, _ := contractspec.SplitBasicsRef(typ)
+	family, variant := "", ""
 	var params map[string]any
+	if class, name, ok := contractspec.SplitTypeRef(typ); ok && class == contractspec.TypeClassCustom {
+		if nt, ok := customTypes[name]; ok {
+			family, variant, _ = nt.Basics()
+			params = nt.Params
+		}
+	} else if fam, v, ok := contractspec.SplitBasicsRef(typ); ok {
+		family, variant = fam, v
+	}
 	if family == "" {
 		family = typ
 	}
@@ -1203,14 +1222,14 @@ func mergeEntityFields(base, own []any) []any {
 	ownNames := map[string]bool{}
 	for _, raw := range own {
 		field := asMap(raw)
-		if name, _ := field["name"].(string); name != "" {
+		if name, _ := field["id"].(string); name != "" {
 			ownNames[name] = true
 		}
 	}
 	out := make([]any, 0, len(base)+len(own))
 	for _, raw := range base {
 		field := asMap(raw)
-		if name, _ := field["name"].(string); name != "" && !ownNames[name] {
+		if name, _ := field["id"].(string); name != "" && !ownNames[name] {
 			out = append(out, raw)
 		}
 	}
@@ -1462,8 +1481,8 @@ func entitySchema(fields []any, enums map[string][]any, columns map[string]colum
 		if sensitivity == "secret" {
 			continue
 		}
-		name, _ := f["name"].(string)
-		jsonName, _ := f["id"].(string)
+		name, _ := f["id"].(string)
+		jsonName, _ := f["json_name"].(string)
 		if jsonName == "" {
 			jsonName = contractspec.SnakeCase(name)
 		}

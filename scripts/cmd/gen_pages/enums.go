@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"gopkg.in/yaml.v3"
 )
 
@@ -60,7 +61,7 @@ func loadPageEnums(root string) (map[string][]pageEnumOption, error) {
 		}
 		options := enumOptions(doc.States.Values)
 		domain := strings.TrimPrefix(doc.ID, "cap.lifecycles.")
-		if labels, ok := out["data.enums."+domain+".enums."+domain+"_status"]; ok {
+		if labels, ok := out[contractid.EnumID(contractid.PrefixID("data.enums.", domain), domain+"_status")]; ok {
 			byValue := map[string]string{}
 			for _, label := range labels {
 				byValue[label.Value] = label.Label

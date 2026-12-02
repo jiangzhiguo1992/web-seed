@@ -199,9 +199,7 @@ func NormalizeHTTPDoc(doc map[string]any) {
 					continue
 				}
 			}
-			if id, _ := op["id"].(string); id != "" {
-				op["id"] = HTTPOperationID(fileID, path, method)
-			}
+			op["id"] = HTTPOperationID(fileID, path, method)
 		}
 	}
 }

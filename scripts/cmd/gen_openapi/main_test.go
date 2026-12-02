@@ -106,7 +106,7 @@ func TestEntitySchemaInheritsColumnParams(t *testing.T) {
 			params: map[string]any{"min_len": 1, "max_len": 255, "pattern": "^[a-z]+$"},
 		},
 	}
-	fields := []any{map[string]any{"name": "Name", "source": map[string]any{"column": "data.tables.x.columns.name"}}}
+	fields := []any{map[string]any{"id": "Name", "source": map[string]any{"column": "data.tables.x.columns.name"}}}
 	schema := entitySchema(fields, nil, columns, nil)
 	props, _ := schema["properties"].(map[string]any)
 	name, _ := props["name"].(map[string]any)
@@ -121,8 +121,8 @@ func TestEntitySchemaExcludesInheritedSecretColumns(t *testing.T) {
 		"data.tables.x.columns.public_value": {typ: "_types.basics.string"},
 	}
 	fields := []any{
-		map[string]any{"name": "SecretValue", "source": map[string]any{"column": "data.tables.x.columns.secret_value"}},
-		map[string]any{"name": "PublicValue", "source": map[string]any{"column": "data.tables.x.columns.public_value"}},
+		map[string]any{"id": "SecretValue", "source": map[string]any{"column": "data.tables.x.columns.secret_value"}},
+		map[string]any{"id": "PublicValue", "source": map[string]any{"column": "data.tables.x.columns.public_value"}},
 	}
 	schema := entitySchema(fields, nil, columns, nil)
 	props, _ := schema["properties"].(map[string]any)
@@ -197,12 +197,12 @@ func writeFixture(t *testing.T, root, rel, body string) {
 
 func writeTypes(t *testing.T, root string) {
 	t.Helper()
-	writeFixture(t, root, "contracts/data/types.yaml", `id: data.types
+	writeFixture(t, root, "contracts/data/types/custom.yaml", `id: _types.custom
 summary: "test"
 schema_version: 1
 stability: draft
 do_not: ["test"]
-custom_types: {}
+custom: {}
 `)
 	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "contracts", "_meta", "_types.yaml"))
 	if err != nil {
@@ -295,7 +295,7 @@ schemas:
   X:
     kind: _types.schemas.object
     properties:
-      - { name: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
+      - { id: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
 services: []
 `)
 	writeFixture(t, root, "contracts/data/enums/account.yaml", `id: data.enums
@@ -440,9 +440,9 @@ topics:
       payload:
         kind: _types.schemas.object
         properties:
-          - { name: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
-          - { name: account, schema: { type: data.entities.account }, required: true, description: "account" }
-          - name: attributes
+          - { id: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
+          - { id: account, schema: { type: data.entities.account }, required: true, description: "account" }
+          - id: attributes
             schema:
               kind: _types.schemas.map
               values: { type: _types.basics.string }
@@ -454,7 +454,7 @@ topics:
 `)
 	writeFixture(t, root, "contracts/data/entities/account.yaml", `id: data.entities.account
 fields:
-  - { name: id, json_name: id, type: _types.basics.integer, description: "id" }
+  - { id: id, json_name: id, type: _types.basics.integer, description: "id" }
 `)
 	files, err := build(root)
 	if err != nil {
@@ -638,7 +638,7 @@ schemas:
   Input:
     kind: _types.schemas.object
     properties:
-      - { name: username, schema: { type: _types.basics.string }, required: true, description: "name" }
+      - { id: username, schema: { type: _types.basics.string }, required: true, description: "name" }
 services: []
 `)
 	writeFixture(t, root, "contracts/data/enums/account.yaml", `id: data.enums
@@ -895,7 +895,7 @@ schemas:
   X:
     kind: _types.schemas.object
     properties:
-      - { name: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
+      - { id: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
 services: []
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
@@ -1072,7 +1072,7 @@ func TestRenderSchemaAnnotations(t *testing.T) {
 		"kind": "_types.schemas.object",
 		"properties": []any{
 			map[string]any{
-				"name":        "id",
+				"id":          "id",
 				"schema":      map[string]any{"type": "_types.basics.string"},
 				"description": "id",
 				"nullable":    true,

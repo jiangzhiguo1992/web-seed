@@ -398,7 +398,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 		}
 	}
 	for _, file := range sortedStringKeys(a.EventFiles) {
-		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
+		fileID := contractid.PrefixID("cap.events.", strings.TrimSuffix(filepath.Base(file), ".yaml"))
 		for _, id := range a.EventFiles[file] {
 			full := contractid.EventTopicID(fileID, id)
 			ok, err := syncItemNestedField(filepath.Join(root, file), "topics", "id", id, "publish", "emitted_by", a.Events[full])
@@ -411,7 +411,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 		}
 	}
 	for _, file := range sortedStringKeys(a.DispatchFiles) {
-		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
+		fileID := contractid.PrefixID("cap.events.", strings.TrimSuffix(filepath.Base(file), ".yaml"))
 		for _, id := range a.DispatchFiles[file] {
 			full := contractid.EventDispatchID(fileID, id)
 			ok, err := syncItemField(filepath.Join(root, file), "dispatches", "id", id, "emitted_by", a.Events[full])
@@ -516,7 +516,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
+		fileID := contractid.PrefixID("cap.events.", strings.TrimSuffix(filepath.Base(file), ".yaml"))
 		for _, raw := range asList(doc["topics"]) {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)
@@ -539,7 +539,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		fileID := "cap.events." + strings.TrimSuffix(filepath.Base(file), ".yaml")
+		fileID := contractid.PrefixID("cap.events.", strings.TrimSuffix(filepath.Base(file), ".yaml"))
 		for _, raw := range asList(doc["dispatches"]) {
 			item, _ := asMap(raw)
 			id, _ := item["id"].(string)

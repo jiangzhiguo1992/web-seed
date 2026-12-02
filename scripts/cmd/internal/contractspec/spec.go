@@ -28,7 +28,7 @@ type Schema struct {
 }
 
 // SharedTypes 是 _meta/_types.yaml 的严格解析结果：类型族是元层词汇，
-// 由所有契约类型共享；项目级自定义类型在 contracts/data/types.yaml。
+// 由所有契约类型共享；项目级自定义类型在 contracts/data/types/custom.yaml。
 // Commons 是类型元层按类别共享的字段；当前只有 basics_params，后续可扩展。
 type Commons struct {
 	BasicsParams map[string]Field `yaml:"basics_params"`
@@ -37,16 +37,18 @@ type Commons struct {
 type SharedTypes struct {
 	ID           string                     `yaml:"id"`
 	Title        string                     `yaml:"title"`
+	Targets      Targets                    `yaml:"targets"`
 	Commons      Commons                    `yaml:"commons"`
 	TypeFamilies map[string]ValueTypeFamily `yaml:"basics"`
 	Structures   map[string]Structure       `yaml:"structures"`
 	Schemas      map[string]SchemaKind      `yaml:"schemas"`
 }
 
-// _types 引用的三个命名空间：basics=标量值域（含 data/types.yaml 自定义类型），
+// _types 引用的三个命名空间：basics=标量值域（含 _types.custom 自定义类型），
 // structures=字段树容器，schemas=schema 节点判别键。
 const (
 	TypeClassBasics     = "basics"
+	TypeClassCustom     = "custom"
 	TypeClassStructures = "structures"
 	TypeClassSchemas    = "schemas"
 )
@@ -75,7 +77,7 @@ func SplitTypeRef(ref string) (class, name string, ok bool) {
 		return "", "", false
 	}
 	switch class {
-	case TypeClassBasics, TypeClassStructures, TypeClassSchemas:
+	case TypeClassBasics, TypeClassCustom, TypeClassStructures, TypeClassSchemas:
 		return class, name, true
 	}
 	return "", "", false
@@ -112,6 +114,7 @@ var basicsRefRe = regexp.MustCompile(`_types\.basics\.([a-z][a-z0-9_]*)(?:\.[a-z
 // BareTypeName 去掉所有 _types 命名空间前缀与 basics 变体后缀，返回类型族裸名；
 // 用于与内部枚举比较（integer.32 -> integer）。
 func BareTypeName(ref string) string {
+	ref = strings.ReplaceAll(ref, "_types.custom.", "")
 	ref = strings.ReplaceAll(ref, "_types.structures.", "")
 	ref = strings.ReplaceAll(ref, "_types.schemas.", "")
 	ref = basicsRefRe.ReplaceAllString(ref, "$1")
@@ -125,7 +128,7 @@ type Structure struct {
 	Params      map[string]Field `yaml:"params"`
 }
 
-// CustomTypesDoc 是 contracts/data/types.yaml 的严格解析结果。
+// CustomTypesDoc 是 contracts/data/types/custom.yaml 的严格解析结果。
 // 自定义类型是 data 层词汇，随项目开发增长，不放在 _meta。
 type CustomTypesDoc struct {
 	ID            string                     `yaml:"id"`
@@ -133,10 +136,8 @@ type CustomTypesDoc struct {
 	SchemaVersion int                        `yaml:"schema_version"`
 	Stability     string                     `yaml:"stability"`
 	DoNot         []string                   `yaml:"do_not"`
-	CustomTypes   map[string]CustomValueType `yaml:"custom_types"`
+	CustomTypes   map[string]CustomValueType `yaml:"custom"`
 }
-
-const customTypesRel = "contracts/data/types.yaml"
 
 // TableOnlyBasicsParams 是只允许出现在表列上的类型族参数。
 // 自定义类型、entity、query、service、event 都不得声明这些参数。
@@ -170,7 +171,7 @@ func SchemaNodeKind(node map[string]any, kinds map[string]SchemaKind) (string, b
 	if typ == "" {
 		return "", false
 	}
-	if class, _, ok := SplitTypeRef(typ); ok && class == TypeClassBasics {
+	if class, _, ok := SplitTypeRef(typ); ok && (class == TypeClassBasics || class == TypeClassCustom) {
 		return "scalar", kinds["scalar"].Keys != nil
 	}
 	if strings.HasPrefix(typ, "data.") || (strings.HasPrefix(typ, "cap.services.") && strings.Contains(typ, ".schemas.")) {
@@ -212,7 +213,7 @@ func (t Targets) FileID(file string) string {
 type ValueTypes struct {
 	BasicsParams map[string]Field           `yaml:"basics_params"`
 	TypeFamilies map[string]ValueTypeFamily `yaml:"basics"`
-	CustomTypes  map[string]CustomValueType `yaml:"custom_types"`
+	CustomTypes  map[string]CustomValueType `yaml:"custom"`
 	Structures   map[string]Structure       `yaml:"structures"`
 	Schemas      map[string]SchemaKind      `yaml:"schemas"`
 }
@@ -326,7 +327,11 @@ func LoadSchemaByType(root, typ string) (*Schema, string, error) {
 		return nil, "", fmt.Errorf("%s: missing schemas (kinds is empty) in %s", foundPath, filepath.Join(dir, "_types.yaml"))
 	}
 	if needsSharedTypes(typ) {
-		doc, err := LoadCustomTypes(root, found.ValueTypes.TypeFamilies, found.ValueTypes.BasicsParams)
+		shared, err := LoadSharedTypes(dir)
+		if err != nil {
+			return nil, "", err
+		}
+		doc, err := LoadCustomTypes(root, shared.Targets.Dir, found.ValueTypes.TypeFamilies, found.ValueTypes.BasicsParams)
 		if err != nil {
 			return nil, "", err
 		}
@@ -367,6 +372,12 @@ func LoadSharedTypes(dir string) (*SharedTypes, error) {
 	}
 	if t.ID != "meta.types" {
 		return nil, fmt.Errorf("%s: id must be meta.types, got %q", path, t.ID)
+	}
+	if t.Targets.ID != "_types" {
+		return nil, fmt.Errorf("%s: targets.id must be _types, got %q", path, t.Targets.ID)
+	}
+	if t.Targets.Dir != "data/types" {
+		return nil, fmt.Errorf("%s: targets.dir must be data/types, got %q", path, t.Targets.Dir)
 	}
 	if len(t.TypeFamilies) == 0 {
 		return nil, fmt.Errorf("%s: basics must not be empty", path)
@@ -432,43 +443,57 @@ func validateSharedPatterns(path string, t *SharedTypes) error {
 	return nil
 }
 
-// LoadCustomTypes 严格解析 contracts/data/types.yaml；文件缺失视为没有自定义类型。
-func LoadCustomTypes(root string, families map[string]ValueTypeFamily, basicsParams map[string]Field) (*CustomTypesDoc, error) {
-	path := filepath.Join(root, customTypesRel)
-	b, err := os.ReadFile(path)
+// LoadCustomTypes 严格解析 _types targets.dir 下的自定义类型文件；文件缺失视为没有自定义类型。
+func LoadCustomTypes(root, dir string, families map[string]ValueTypeFamily, basicsParams map[string]Field) (*CustomTypesDoc, error) {
+	if dir == "" {
+		dir = "data/types"
+	}
+	base := filepath.Join(root, "contracts", dir)
+	files, err := filepath.Glob(filepath.Join(base, "*.yaml"))
 	if err != nil {
-		if os.IsNotExist(err) {
-			return &CustomTypesDoc{ID: "data.types", CustomTypes: map[string]CustomValueType{}}, nil
+		return nil, err
+	}
+	sort.Strings(files)
+	merged := &CustomTypesDoc{ID: "_types.custom", CustomTypes: map[string]CustomValueType{}}
+	for _, path := range files {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
 		}
+		dec := yaml.NewDecoder(bytes.NewReader(b))
+		dec.KnownFields(true)
+		var doc CustomTypesDoc
+		if err := dec.Decode(&doc); err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		if doc.ID != "_types.custom" {
+			return nil, fmt.Errorf("%s: id must be _types.custom, got %q", path, doc.ID)
+		}
+		if doc.SchemaVersion != 1 {
+			return nil, fmt.Errorf("%s: schema_version must be 1", path)
+		}
+		if strings.TrimSpace(doc.Summary) == "" {
+			return nil, fmt.Errorf("%s: summary must not be empty", path)
+		}
+		if len(doc.DoNot) == 0 {
+			return nil, fmt.Errorf("%s: do_not must not be empty", path)
+		}
+		switch doc.Stability {
+		case "stable", "draft", "deprecated":
+		default:
+			return nil, fmt.Errorf("%s: stability must be stable/draft/deprecated, got %q", path, doc.Stability)
+		}
+		for name, typ := range doc.CustomTypes {
+			if _, exists := merged.CustomTypes[name]; exists {
+				return nil, fmt.Errorf("%s: duplicate custom type %s", path, name)
+			}
+			merged.CustomTypes[name] = typ
+		}
+	}
+	if err := validateCustomTypes(base, families, basicsParams, merged.CustomTypes); err != nil {
 		return nil, err
 	}
-	dec := yaml.NewDecoder(bytes.NewReader(b))
-	dec.KnownFields(true)
-	var doc CustomTypesDoc
-	if err := dec.Decode(&doc); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
-	}
-	if doc.ID != "data.types" {
-		return nil, fmt.Errorf("%s: id must be data.types, got %q", path, doc.ID)
-	}
-	if doc.SchemaVersion != 1 {
-		return nil, fmt.Errorf("%s: schema_version must be 1", path)
-	}
-	if strings.TrimSpace(doc.Summary) == "" {
-		return nil, fmt.Errorf("%s: summary must not be empty", path)
-	}
-	if len(doc.DoNot) == 0 {
-		return nil, fmt.Errorf("%s: do_not must not be empty", path)
-	}
-	switch doc.Stability {
-	case "stable", "draft", "deprecated":
-	default:
-		return nil, fmt.Errorf("%s: stability must be stable/draft/deprecated, got %q", path, doc.Stability)
-	}
-	if err := validateCustomTypes(path, families, basicsParams, doc.CustomTypes); err != nil {
-		return nil, err
-	}
-	return &doc, nil
+	return merged, nil
 }
 
 // schemaNodeRequiredKeys 是 SchemaNodeKind 硬编码的四种节点及其结构键。

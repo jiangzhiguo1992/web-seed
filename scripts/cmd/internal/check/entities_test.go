@@ -244,12 +244,12 @@ func TestEntityBaseMerge(t *testing.T) {
 		},
 		"fields": []any{
 			map[string]any{
-				"name": "Status", "type": "data.enums.x.enums.x_status", "description": "status",
+				"id": "Status", "type": "data.enums.x.enums.x_status", "description": "status",
 				"source":     map[string]any{"column": "data.tables.x.columns.status"},
 				"validation": map[string]any{"column": "data.tables.x.columns.status"},
 			},
 			map[string]any{
-				"name": "Own", "json_name": "own", "type": "string", "description": "own",
+				"id": "Own", "json_name": "own", "type": "string", "description": "own",
 				"source":     map[string]any{"column": "data.tables.x.columns.own"},
 				"validation": map[string]any{"column": "data.tables.x.columns.own"},
 			},
@@ -274,8 +274,8 @@ func TestEntityBaseMerge(t *testing.T) {
 func TestEntityBaseFieldFirst(t *testing.T) {
 	c := &Checker{}
 	ed := entityDoc{rel: "x.yaml", doc: map[string]any{"fields": []any{
-		map[string]any{"name": "Own"},
-		map[string]any{"name": "Status"},
+		map[string]any{"id": "Own"},
+		map[string]any{"id": "Status"},
 	}}}
 	c.checkBaseFieldFirst(ed)
 	if !strings.Contains(entityErrs(c), "[entity-base-field-first]") {
@@ -402,7 +402,7 @@ func TestEntityRelationJoinColumnTypeMismatch(t *testing.T) {
 
 func TestEntityRelationRejectsEmptySource(t *testing.T) {
 	f := parseEntityField(map[string]any{
-		"name":        "Notes",
+		"id":          "Notes",
 		"type":        "data.entities.notes",
 		"description": "notes",
 		"source":      map[string]any{},
@@ -425,7 +425,7 @@ func TestEntityRelationJoinRequiresFromTo(t *testing.T) {
 	}
 	for name, join := range cases {
 		f := parseEntityField(map[string]any{
-			"name":        "Notes",
+			"id":          "Notes",
 			"type":        "data.entities.notes",
 			"description": "notes",
 			"source":      map[string]any{"join": join},
@@ -440,7 +440,7 @@ func TestEntityRelationJoinRequiresFromTo(t *testing.T) {
 
 func TestEntityRelationRejectsMixedSource(t *testing.T) {
 	f := parseEntityField(map[string]any{
-		"name":        "Notes",
+		"id":          "Notes",
 		"type":        "data.entities.notes",
 		"description": "notes",
 		"source": map[string]any{
@@ -473,7 +473,7 @@ func TestEntityScalarRejectsJoin(t *testing.T) {
 
 func TestEntityRelationRejectsNullable(t *testing.T) {
 	f := parseEntityField(map[string]any{
-		"name":        "Account",
+		"id":          "Account",
 		"type":        "data.entities.account",
 		"nullable":    true,
 		"description": "account",
@@ -1229,7 +1229,7 @@ func TestQueryParamColumnIntegerBits(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.Params[0].Type = "_types.basics.id"
+	q.Params[0].Type = "_types.custom.id"
 	c.checkQueryParamColumns(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("matching integer width reported: %v", c.errs)
@@ -1491,8 +1491,8 @@ func TestEntityFieldMetadata(t *testing.T) {
 	c.checkEntityFieldMetadata(e)
 	errs := entityErrs(c)
 	for _, want := range []string{
-		`id "emailAddress" already used by field Email`,
-		`field name "type" must be a valid non-keyword Go identifier`,
+		`json_name "emailAddress" already used by field Email`,
+		`field id "type" must be a valid non-keyword Go identifier`,
 	} {
 		if !strings.Contains(errs, want) {
 			t.Fatalf("missing %q in:\n%s", want, errs)
@@ -1532,7 +1532,7 @@ func TestStatusOverrideDoesNotInheritDescription(t *testing.T) {
 			"tables":  []any{"data.tables.x"},
 		},
 		"fields": []any{
-			map[string]any{"name": "Status", "json_name": "status", "type": "data.enums.x.enums.x_status"},
+			map[string]any{"id": "Status", "json_name": "status", "type": "data.enums.x.enums.x_status"},
 		},
 	}
 	e := c.parseEntity(doc, "contracts/data/entities/x.yaml")
@@ -1604,7 +1604,7 @@ func TestQueryReturnNullable(t *testing.T) {
 
 func TestEntityManyToManyThrough(t *testing.T) {
 	f := parseEntityField(map[string]any{
-		"name":        "Roles",
+		"id":          "Roles",
 		"type":        "_types.structures.list<data.entities.role>",
 		"description": "roles",
 		"source": map[string]any{"join": map[string]any{
@@ -1724,7 +1724,7 @@ func TestEntityFieldIntegerBits(t *testing.T) {
 	c := &Checker{
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.x": {
-				"id":   {typ: "_types.basics.id", primaryKey: true},
+				"id":   {typ: "_types.custom.id", primaryKey: true},
 				"sort": {typ: "_types.basics.integer.32"},
 			},
 		},
@@ -1749,7 +1749,7 @@ func TestEntityFieldIntegerBits(t *testing.T) {
 	}
 
 	c.errs = nil
-	c.checkScalarField(e, scalarField("ID2", "_types.basics.id", "data.tables.x", "id"), "x.yaml: fields.ID2", map[string]string{})
+	c.checkScalarField(e, scalarField("ID2", "_types.custom.id", "data.tables.x", "id"), "x.yaml: fields.ID2", map[string]string{})
 	if len(c.errs) != 0 {
 		t.Fatalf("id (integer.64) must match column id: %v", c.errs)
 	}

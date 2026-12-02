@@ -44,10 +44,10 @@ var storageEntryFields = storageFieldSet("table", "description", "retention", "u
 
 // storageArchiveFields 是归档条目的字段集：archive_of 指向原表，promotable 决定能否回迁，
 // on_conflict 是回迁冲突策略，table 是归档物理表名。
-var storageArchiveFields = storageFieldSet("id", "archive_of", "description", "promotable", "on_conflict", "table", "retention", "unit", "ttl", "age_by", "after_unit", "after")
+var storageArchiveFields = storageFieldSet("archive_of", "description", "promotable", "on_conflict", "table", "retention", "unit", "ttl", "age_by", "after_unit", "after")
 
 // storageCacheFields 是非权威副本条目的字段集。
-var storageCacheFields = storageFieldSet("id", "cache_of", "key", "prefix", "retention", "unit", "cache_ttl")
+var storageCacheFields = storageFieldSet("cache_of", "key", "retention", "unit", "cache_ttl")
 
 // storageEntry 是一张权威表在 storage.yaml 中的登记。
 type storageEntry struct {
@@ -165,6 +165,15 @@ func (c *Checker) checkStorage(tableIDs map[string]string, schema *Schema) {
 	entries, archives := c.checkStorageTables(rawTables, tableIDs, rel)
 	c.checkStorageArchives(archives, entries, tableIDs)
 	c.checkStorageCaches(doc, entries, rel)
+	for _, q := range c.queries {
+		for i, ref := range q.Targets {
+			q.Targets[i] = c.resolveTableID(ref)
+		}
+		c.queryTables[q.ID] = q.tableSet()
+		for i, ref := range q.Writes {
+			q.Writes[i] = c.resolveTableID(ref)
+		}
+	}
 }
 
 // checkStorageTables 校验 tables.<engine> 的条目形状、覆盖与表级物理事实。
@@ -172,21 +181,21 @@ func (c *Checker) checkStorageTables(rawTables map[string]any, tableIDs map[stri
 	registered := map[string]*storageEntry{}
 	var archives []storageArchiveEntry
 	for _, engine := range sortedAnyKeys(rawTables) {
-		list, ok := asList2(rawTables[engine])
+		list, ok := asMap(rawTables[engine])
 		if !ok {
-			c.rulef("storage-registry", "%s: tables.%s must be a list of table entries", rel, engine)
+			c.rulef("storage-registry", "%s: tables.%s must be a map keyed by table ID", rel, engine)
 			continue
 		}
 		seen := map[string]bool{}
-		for i, raw := range list {
-			where := fmt.Sprintf("%s: tables.%s[%d]", rel, engine, i)
-			entry, ok := asMap(raw)
+		for _, key := range sortedAnyKeys(list) {
+			where := fmt.Sprintf("%s: tables.%s.%s", rel, engine, key)
+			entry, ok := asMap(list[key])
 			if !ok {
 				c.rulef("storage-registry", "%s must be an object", where)
 				continue
 			}
 			if archiveOf, isArchive := entry["archive_of"]; isArchive {
-				if a := c.parseStorageArchive(engine, archiveOf, entry, where); a != nil {
+				if a := c.parseStorageArchive(engine, key, archiveOf, entry, where); a != nil {
 					archives = append(archives, *a)
 				}
 				continue
@@ -219,6 +228,10 @@ func (c *Checker) checkStorageTables(rawTables map[string]any, tableIDs map[stri
 				continue
 			}
 			e := &storageEntry{table: id, engine: engine}
+			if c.storageTables == nil {
+				c.storageTables = map[string]string{}
+			}
+			c.storageTables[contractid.StorageTableID(engine, key)] = id
 			desc, _ := entry["description"].(string)
 			if desc == "" {
 				c.rulef("storage-entry-description", "%s: description is required", where)
@@ -252,16 +265,16 @@ func (c *Checker) checkStorageCaches(doc map[string]any, entries map[string]*sto
 		return
 	}
 	for _, engine := range sortedAnyKeys(caches) {
-		list, ok := asList2(caches[engine])
+		list, ok := asMap(caches[engine])
 		if !ok {
-			c.rulef("storage-registry", "%s: caches.%s must be a list of cache entries", rel, engine)
+			c.rulef("storage-registry", "%s: caches.%s must be a map keyed by cache key", rel, engine)
 			continue
 		}
 		seen := map[string]bool{}
 		seenPrefix := map[string]bool{}
-		for i, rawEntry := range list {
-			where := fmt.Sprintf("%s: caches.%s[%d]", rel, engine, i)
-			entry, ok := asMap(rawEntry)
+		for _, cacheKey := range sortedAnyKeys(list) {
+			where := fmt.Sprintf("%s: caches.%s.%s", rel, engine, cacheKey)
+			entry, ok := asMap(list[cacheKey])
 			if !ok {
 				c.rulef("storage-registry", "%s must be an object", where)
 				continue
@@ -271,23 +284,16 @@ func (c *Checker) checkStorageCaches(doc map[string]any, entries map[string]*sto
 					c.rulef("storage-cache-fields", "%s: field %q is not allowed for cache entries", where, key)
 				}
 			}
-			prefix, _ := entry["prefix"].(string)
-			if prefix == "" {
-				c.rulef("storage-cache-prefix", "%s: prefix is required", where)
-			} else if !match(`^[a-z][a-z0-9_:-]*$`, prefix) {
-				c.rulef("storage-cache-prefix", "%s: prefix %q must match ^[a-z][a-z0-9_:-]*$", where, prefix)
+			prefix := cacheKey
+			if !match(`^[a-z][a-z0-9_:-]*$`, prefix) {
+				c.rulef("storage-cache-prefix", "%s: key %q must match ^[a-z][a-z0-9_:-]*$", where, prefix)
 			} else if seenPrefix[prefix] {
-				c.rulef("storage-cache-prefix", "%s: prefix %q duplicates within engine %s", where, prefix, engine)
+				c.rulef("storage-cache-prefix", "%s: key %q duplicates within engine %s", where, prefix, engine)
 			} else {
 				seenPrefix[prefix] = true
-				if project := c.projectName(); project != "" && !strings.HasPrefix(prefix, project+":") {
-					c.rulef("storage-cache-prefix", "%s: prefix %q must start with %q", where, prefix, project+":")
+				if project := c.projectName(); project != "" && !strings.HasPrefix(prefix, project+":") && !strings.HasPrefix(prefix, project+"-") {
+					c.rulef("storage-cache-prefix", "%s: key %q must start with %q or %q", where, prefix, project+":", project+"-")
 				}
-			}
-			cacheID, _ := entry["id"].(string)
-			if cacheID == "" {
-				c.rulef("storage-registry", "%s: id is required", where)
-				continue
 			}
 			id, _ := entry["cache_of"].(string)
 			if id == "" {
@@ -346,7 +352,7 @@ func (c *Checker) checkStorageCaches(doc map[string]any, entries map[string]*sto
 			if !validKey {
 				continue
 			}
-			ref := contractid.StorageCacheID(engine, cacheID)
+			ref := contractid.StorageCacheID(engine, cacheKey)
 			if c.cacheEntries == nil {
 				c.cacheEntries = map[string]storageCacheEntry{}
 			}
@@ -494,7 +500,7 @@ func (c *Checker) retentionUnit(entry map[string]any, where string) string {
 }
 
 // parseStorageArchive 解析归档条目：archive_of 指向原表，table 是归档物理表名。
-func (c *Checker) parseStorageArchive(engine string, rawArchiveOf any, entry map[string]any, where string) *storageArchiveEntry {
+func (c *Checker) parseStorageArchive(engine, id string, rawArchiveOf any, entry map[string]any, where string) *storageArchiveEntry {
 	archiveOf, _ := rawArchiveOf.(string)
 	if archiveOf == "" {
 		c.rulef("storage-archive-source", "%s: archive_of must be a non-empty table ID", where)
@@ -531,11 +537,6 @@ func (c *Checker) parseStorageArchive(engine string, rawArchiveOf any, entry map
 		}
 	} else if _, ok := entry["on_conflict"]; ok {
 		c.rulef("storage-archive-source", "%s: on_conflict is only allowed when promotable is true", where)
-	}
-	id, _ := entry["id"].(string)
-	if id == "" {
-		c.rulef("storage-archive-source", "%s: id is required", where)
-		return nil
 	}
 	ref := contractid.StorageTableID(engine, id)
 	name, _ := entry["table"].(string)

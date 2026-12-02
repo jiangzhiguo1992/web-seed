@@ -258,7 +258,7 @@ schemas:
   ExistsResult:
     kind: _types.schemas.object
     properties:
-      - { name: exists, schema: { type: _types.basics.boolean }, required: true, description: "是否存在" }
+      - { id: exists, schema: { type: _types.basics.boolean }, required: true, description: "是否存在" }
 services:
   - id: get
     summary: "读取脚手架查询"
@@ -266,7 +266,7 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
     returns:
       - { id: result, type: cap.services.scaffold.schemas.ExistsResult, value: step.wrap.result }
       - { id: err, type: error, value: "*" }
@@ -320,13 +320,12 @@ mount:
 paths:
   /admin:
     get:
-      id: get
       summary: "读取脚手架查询"
       service: cap.services.scaffold.services.get
       request:
         headers: []
         query:
-          - { name: id, type: _types.basics.id, description: "主键", to: params.id }
+          - { name: id, type: _types.custom.id, description: "主键", to: params.id }
       response:
         200:
           headers:

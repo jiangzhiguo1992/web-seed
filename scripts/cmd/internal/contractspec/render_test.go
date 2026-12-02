@@ -193,7 +193,7 @@ func TestRenderQuery(t *testing.T) {
 		t.Fatalf("query ctx param not scaffolded: %#v", q["params"])
 	}
 	param, _ := params[1].(map[string]any)
-	if param["type"] != "_types.basics.id" {
+	if param["type"] != "_types.custom.id" {
 		t.Fatalf("query id param must bind the 64-bit primary key: %#v", param)
 	}
 	ret, _ := returns[0].(map[string]any)
@@ -586,7 +586,7 @@ func TestRenderHTTP(t *testing.T) {
 	paths, _ := doc["paths"].(map[string]any)
 	path, _ := paths["/invoice"].(map[string]any)
 	op, _ := path["get"].(map[string]any)
-	if op["id"] != "get" || op["service"] != "cap.services.invoice.services.get" {
+	if _, hasID := op["id"]; hasID || op["service"] != "cap.services.invoice.services.get" {
 		t.Fatalf("operation = %#v", op)
 	}
 	usedBy, _ := op["used_by"].([]any)
@@ -594,7 +594,7 @@ func TestRenderHTTP(t *testing.T) {
 		t.Fatalf("used_by = %#v", op["used_by"])
 	}
 	opText := string(b)[strings.Index(string(b), "get:"):]
-	order := []string{"id:", "summary:", "service:", "request:", "response:", "used_by:"}
+	order := []string{"summary:", "service:", "request:", "response:", "used_by:"}
 	for i := 1; i < len(order); i++ {
 		prev := strings.Index(opText, order[i-1])
 		next := strings.Index(opText, order[i])

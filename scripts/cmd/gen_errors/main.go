@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"gopkg.in/yaml.v3"
 )
 
@@ -167,7 +168,7 @@ func renderGo(entries []errorEntry) string {
 	for _, e := range entries {
 		id := e.ErrorID
 		if id == "" {
-			id = "platform.errors.common.errors." + e.Code
+			id = contractid.ErrorID("platform.errors.common", e.Code)
 		}
 		fmt.Fprintf(&b, "\t\"%s\": {BizCode: %s, Status: %d, Retryable: %t},\n", id, goName(e.Code), e.Status, e.Retryable)
 	}

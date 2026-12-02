@@ -173,13 +173,14 @@ contracts/
 
 | 集合文件 | 文件 ID | 项 ID |
 |---|---|---|
+| `data/types/custom.yaml` | `_types.custom` | `_types.custom.<id>` |
 | `data/tables/<file>.yaml` | `data.tables.<file>` | `data.tables.<file>.columns.<column>` / `data.tables.<file>.constraints.<name>` |
-| `data/queries/<scope>.yaml` | `data.queries.<scope>` | `data.queries.<scope>.<snake_case(name)>`（name 显式） |
-| `data/enums/<module>.yaml` | `data.enums.<module>` | `data.enums.<name>`（name 派生，不写 id；跨文件全局唯一） |
-| `platform/security/permissions.yaml` | `platform.security.permissions` | `platform.security.permissions.<code>` |
-| `platform/security/roles.yaml` | `platform.security.roles` | `platform.security.roles.<code>` |
+| `data/queries/<scope>.yaml` | `data.queries.<scope>` | `data.queries.<scope>.queries.<id>`（id 显式） |
+| `data/enums/<module>.yaml` | `data.enums.<module>` | `data.enums.<module>.enums.<id>`（id 显式；跨文件全局唯一） |
+| `platform/security/permissions.yaml` | `platform.security.permissions` | `platform.security.permissions.permissions.<id>` |
+| `platform/security/roles.yaml` | `platform.security.roles` | `platform.security.roles.roles.<id>` |
 
-`data.storage` 是单例契约，没有项 ID；`tables/_base.yaml` 的 ID 固定为 `data.tables.base`，由 checker 写死识别。
+`data.storage` 是单例契约，但表/缓存条目有 ID：`data.storage.tables.<engine>.<id>` / `data.storage.caches.<engine>.<key>`；`tables/_base.yaml` 的 ID 固定为 `data.tables.base`，由 checker 写死识别。
 
 ### 3.2 唯一顺序：单向链
 
@@ -225,7 +226,7 @@ capabilities 契约内部按业务主体引用 `rules` / `states` / `events`，�
 
 | 不要写 | 改写为 |
 |---|---|
-| `returns: data.tables.account.row` | `returns: data.entities.account` |
+| `returns: data.entities.account` | `returns: data.entities.account` |
 | `emits: cap.events.*` | 由 `cap.events.*.publish.emitted_by` 声明；service 的 `kind: events` step 用 `events` 引用 topic 或 dispatch |
 | `service 条目声明 preconditions` | 由 `feature.flows.*.implemented_by` 声明；service 的 `kind: logic/when` step 用 `rules` 引用规则 |
 
@@ -264,7 +265,7 @@ feature.pages.account_list
        └─ rules → feature.flows.account.rules.*
             └─ implemented_by → cap.services.account.create
 
-cap.lifecycles.account ─subjects(status)→ data.entities.account ─table→ data.tables.account
+cap.lifecycles.account ─subjects(status)→ data.entities.account ─table→ data.storage.tables.postgres.account
 ```
 
 ### 3.4 契约变更流程

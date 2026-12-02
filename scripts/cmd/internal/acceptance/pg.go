@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -249,6 +251,30 @@ func LoadTableNames(root string) (map[string]string, error) {
 		if doc.ID != "" && doc.Table.Name != "" {
 			out[doc.ID] = doc.Table.Name
 		}
+	}
+	storagePath := filepath.Join(root, "contracts/data/storage.yaml")
+	if b, err := os.ReadFile(storagePath); err == nil {
+		var doc struct {
+			Tables map[string]map[string]struct {
+				Table     string `yaml:"table"`
+				ArchiveOf string `yaml:"archive_of"`
+			} `yaml:"tables"`
+		}
+		if err := yaml.Unmarshal(b, &doc); err != nil {
+			return nil, err
+		}
+		for engine, entries := range doc.Tables {
+			for key, entry := range entries {
+				if entry.ArchiveOf != "" {
+					continue
+				}
+				if name := out[entry.Table]; name != "" {
+					out[contractid.StorageTableID(engine, key)] = name
+				}
+			}
+		}
+	} else if !os.IsNotExist(err) {
+		return nil, err
 	}
 	return out, nil
 }

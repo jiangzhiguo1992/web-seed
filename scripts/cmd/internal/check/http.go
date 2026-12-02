@@ -1373,7 +1373,7 @@ func schemaPropertyMap(v any) map[string]any {
 	out := map[string]any{}
 	for _, raw := range asList(v) {
 		item, _ := asMap(raw)
-		name, _ := item["name"].(string)
+		name, _ := item["id"].(string)
 		if name == "" {
 			continue
 		}
@@ -1963,7 +1963,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 			def := target.typeSchemas[strings.TrimPrefix(decl, "*")]
 			for _, rawProp := range asList(def["properties"]) {
 				prop, _ := asMap(rawProp)
-				name, _ := prop["name"].(string)
+				name, _ := prop["id"].(string)
 				required, _ := prop["required"].(bool)
 				if required && !fields[name] {
 					c.rulef("http-service-params", "%s %s %s: form field %s is required by service parameter params.%s", rel, method, path, name, top)
@@ -2154,6 +2154,15 @@ func (c *Checker) httpServiceFamily(t string) string {
 	t = strings.TrimPrefix(strings.TrimSpace(t), "*")
 	if strings.HasPrefix(t, "_types.structures.list<") {
 		return "array"
+	}
+	if class, name, ok := contractspec.SplitTypeRef(t); ok && class == contractspec.TypeClassCustom {
+		if custom, ok := c.valueTypes.CustomTypes[name]; ok {
+			family, variant, _ := custom.Basics()
+			if family == "timestamp" && variant == "long" {
+				return "integer"
+			}
+			return c.httpServiceFamily(family)
+		}
 	}
 	if family, variant, ok := contractspec.SplitBasicsRef(t); ok {
 		if family == "timestamp" && variant == "long" {

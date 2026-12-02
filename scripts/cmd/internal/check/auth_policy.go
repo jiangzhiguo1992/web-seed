@@ -211,17 +211,26 @@ func (c *Checker) featurePageFiles() []string {
 // checkAuthStorage 校验认证策略引用的表与列真实存在。
 func (c *Checker) checkAuthStorage(rel string, doc map[string]any) {
 	token, _ := asMap(doc["token"])
-	if persistence, _ := token["persistence"].(string); persistence != "" && (c.isBaseTableRef(persistence) || !c.hasTable(persistence)) {
-		c.rulef("auth-policy-storage", "%s: token.persistence %s is not a declared physical table", rel, persistence)
+	if raw, _ := token["persistence"].(string); raw != "" {
+		persistence := c.resolveTableID(raw)
+		if c.isBaseTableRef(persistence) || !c.hasTable(persistence) {
+			c.rulef("auth-policy-storage", "%s: token.persistence %s is not a declared physical table", rel, raw)
+		}
 	}
 	if refresh, _ := asMap(token["refresh"]); refresh != nil {
-		if table, _ := refresh["table"].(string); table != "" && (c.isBaseTableRef(table) || !c.hasTable(table)) {
-			c.rulef("auth-policy-storage", "%s: token.refresh.table %s is not a declared physical table", rel, table)
+		if raw, _ := refresh["table"].(string); raw != "" {
+			table := c.resolveTableID(raw)
+			if c.isBaseTableRef(table) || !c.hasTable(table) {
+				c.rulef("auth-policy-storage", "%s: token.refresh.table %s is not a declared physical table", rel, raw)
+			}
 		}
 	}
 	if verification, _ := asMap(doc["verification"]); verification != nil {
-		if table, _ := verification["table"].(string); table != "" && (c.isBaseTableRef(table) || !c.hasTable(table)) {
-			c.rulef("auth-policy-storage", "%s: verification.table %s is not a declared physical table", rel, table)
+		if raw, _ := verification["table"].(string); raw != "" {
+			table := c.resolveTableID(raw)
+			if c.isBaseTableRef(table) || !c.hasTable(table) {
+				c.rulef("auth-policy-storage", "%s: verification.table %s is not a declared physical table", rel, raw)
+			}
 		}
 	}
 	password, _ := asMap(doc["password"])

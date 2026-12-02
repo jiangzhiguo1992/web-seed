@@ -19,7 +19,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.verification_body: [ ]
+        data.storage.tables.postgres.verification_body: [ ]
     input:
       id: 1001
       account_id: 1001
@@ -34,7 +34,7 @@ scenarios:
         row: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: hash, content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0}
       db:
         added:
-          data.tables.verification_body:
+          data.storage.tables.postgres.verification_body:
             - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
         changed: { }
         removed: { }
@@ -48,7 +48,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     input:
       id: 1001
@@ -60,7 +60,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.verification_body:
+          data.storage.tables.postgres.verification_body:
             - key: { id: 1001 }
               set: { sent_at: 0, status: 1 }
         removed: { }
@@ -74,7 +74,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     input:
       id: 1001
@@ -87,7 +87,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.verification_body:
+          data.storage.tables.postgres.verification_body:
             - key: { id: 1001 }
               set: { consumed_at: 0, updated_at: 0, status: 2 }
         removed: { }
@@ -101,7 +101,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 1 }
     input:
       id: 1001
@@ -113,7 +113,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.verification_body:
+          data.storage.tables.postgres.verification_body:
             - key: { id: 1001 }
               set: { attempt_count: 1, status: 0 }
         removed: { }
@@ -127,7 +127,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     input:
       id: 1001
@@ -138,7 +138,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.verification_body:
+          data.storage.tables.postgres.verification_body:
             - key: { id: 1001 }
               set: { status: 1 }
         removed: { }
@@ -152,7 +152,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     input:
       now: 0
@@ -164,7 +164,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.verification_body:
+          data.storage.tables.postgres.verification_body:
             - key: { id: 1001 }
               set: { status: 1 }
         removed: { }
@@ -178,7 +178,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     input:
       max_attempts: 0
@@ -190,7 +190,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.verification_body:
+          data.storage.tables.postgres.verification_body:
             - key: { id: 1001 }
               set: { status: 1 }
         removed: { }
@@ -204,7 +204,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     input:
       auth_type: 1
@@ -217,7 +217,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.verification_body:
+          data.storage.tables.postgres.verification_body:
             - key: { id: 1001 }
               set: { status: 4 }
         removed: { }
@@ -231,7 +231,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
     input:
       account_id: 1001
@@ -242,7 +242,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.verification_body:
+          data.storage.tables.postgres.verification_body:
             - key: { id: 1001 }
               set: { status: 4 }
         removed: { }
@@ -256,7 +256,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.verification_action: [ ]
+        data.storage.tables.postgres.verification_action: [ ]
     input:
       id: 1001
       verification_id: 1001
@@ -271,7 +271,7 @@ scenarios:
         row: { verification_id: 1001 }
       db:
         added:
-          data.tables.verification_action:
+          data.storage.tables.postgres.verification_action:
             - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, verification_id: 1001, account_id: 1001, result: 1, request_ip: null, device_id: null, location: null, input_hash: "hash" }
         changed: { }
         removed: { }
@@ -285,7 +285,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 1 }
     input:
       id: 1001
@@ -312,7 +312,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 1 }
     input:
       account_id: 1001
@@ -336,7 +336,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.verification_body:
+        data.storage.tables.postgres.verification_body:
           - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: "hash", content: null, sent_at: null, expire_at: 100, consumed_at: 0, attempt_count: 1 }
     input:
       id: 1001

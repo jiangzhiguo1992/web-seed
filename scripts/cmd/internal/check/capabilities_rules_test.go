@@ -1307,28 +1307,28 @@ func TestServiceTypesCompatibleIntegerBits(t *testing.T) {
 			"id": {Type: "_types.basics.integer.64"},
 		},
 	}}
-	if c.serviceTypesCompatible("_types.basics.integer", "_types.basics.id") {
+	if c.serviceTypesCompatible("_types.basics.integer", "_types.custom.id") {
 		t.Fatal("32-bit integer accepted as 64-bit id")
 	}
-	if c.serviceTypesCompatible("_types.basics.id", "_types.basics.integer") {
+	if c.serviceTypesCompatible("_types.custom.id", "_types.basics.integer") {
 		t.Fatal("64-bit id accepted as 32-bit integer")
 	}
-	if !c.serviceTypesCompatible("_types.basics.id", "_types.basics.id") {
+	if !c.serviceTypesCompatible("_types.custom.id", "_types.custom.id") {
 		t.Fatal("matching id types rejected")
 	}
 	if !c.serviceTypesCompatible("_types.basics.integer", "_types.basics.integer") {
 		t.Fatal("matching integer types rejected")
 	}
-	if c.serviceTypesCompatible("_types.basics.integer.32", "_types.basics.id") {
+	if c.serviceTypesCompatible("_types.basics.integer.32", "_types.custom.id") {
 		t.Fatal("integer.32 accepted as id (integer.64)")
 	}
-	if !c.serviceTypesCompatible("_types.basics.integer.64", "_types.basics.id") {
+	if !c.serviceTypesCompatible("_types.basics.integer.64", "_types.custom.id") {
 		t.Fatal("integer.64 rejected as id (integer.64)")
 	}
 	if c.sameServiceType("_types.basics.integer.32", "_types.basics.integer.64") {
 		t.Fatal("sameServiceType treats integer.32 and integer.64 as equal")
 	}
-	if !c.sameServiceType("_types.basics.id", "_types.basics.integer.64") {
+	if !c.sameServiceType("_types.custom.id", "_types.basics.integer.64") {
 		t.Fatal("sameServiceType does not resolve custom id to integer.64")
 	}
 }
@@ -1464,7 +1464,7 @@ topics:
       payload:
         kind: _types.schemas.object
         properties:
-          - { name: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
+          - { id: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
       emitted_by: [cap.services.x.services.emit]
     subscribe:
       - id: consume
@@ -1532,8 +1532,8 @@ topics:
       payload:
         kind: _types.schemas.object
         properties:
-          - { name: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
-          - { name: extra, schema: { type: _types.basics.string }, description: "payload 可多出未被消费的字段" }
+          - { id: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
+          - { id: extra, schema: { type: _types.basics.string }, description: "payload 可多出未被消费的字段" }
       emitted_by: [ cap.services.x.services.emit ]
     subscribe:
       - id: consume
@@ -1630,7 +1630,7 @@ dispatches:
     payload:
       kind: _types.schemas.object
       properties:
-        - { name: order_id, schema: { type: _types.basics.integer }, required: true, description: "id" }
+        - { id: order_id, schema: { type: _types.basics.integer }, required: true, description: "id" }
     service: cap.services.x.services.send
     emitted_by: [ cap.services.x.services.issue ]
     delay: 30m
@@ -1651,7 +1651,7 @@ dispatches:
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, rel, strings.Replace(valid, "name: order_id", "name: missing", 1))
+	writeCapFile(t, root, rel, strings.Replace(valid, "id: order_id", "id: missing", 1))
 	c.checkEventsDoc(schema, services, map[string]bool{"cap.services.x.services.send": true, "cap.services.x.services.issue": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "has no consumer param") {
 		t.Fatalf("unknown payload field not reported: %v", c.errs)
@@ -2167,12 +2167,12 @@ schemas:
   XInput:
     kind: _types.schemas.object
     properties:
-      - name: nested
+      - id: nested
         schema:
           kind: _types.schemas.object
           properties:
-            - { name: id, schema: { type: _types.basics.integer }, description: "id" }
-            - name: typo
+            - { id: id, schema: { type: _types.basics.integer }, description: "id" }
+            - id: typo
               schema:
                 type: _types.basics.string
                 bogus: 1
@@ -2218,12 +2218,12 @@ schemas:
   XInput:
     kind: _types.schemas.object
     properties:
-      - name: nested
+      - id: nested
         description: "nested"
         schema:
           kind: _types.schemas.object
           properties:
-            - { name: id, schema: { type: _types.basics.integer }, description: "id" }
+            - { id: id, schema: { type: _types.basics.integer }, description: "id" }
 services:
   - id: get
     summary: "x"
@@ -2314,7 +2314,7 @@ func TestSchemaPropertyDefault(t *testing.T) {
 
 func TestSchemaNestedValueIsValidated(t *testing.T) {
 	propertyKeys := []contractspec.Field{
-		{Name: "name", Type: "_types.basics.string", Required: true},
+		{Name: "id", Type: "_types.basics.string", Required: true},
 		{Name: "schema", Types: []string{"object", "array", "scalar", "ref"}, Required: true},
 		{Name: "description", Type: "_types.basics.string", Required: true},
 	}
@@ -2419,7 +2419,7 @@ func TestValidateFieldTypesSchemaKinds(t *testing.T) {
 
 func TestObjectValidation(t *testing.T) {
 	propertyKeys := []contractspec.Field{
-		{Name: "name", Type: "_types.basics.string", Required: true},
+		{Name: "id", Type: "_types.basics.string", Required: true},
 		{Name: "schema", Types: []string{"object", "array", "scalar", "ref"}, Required: true},
 		{Name: "description", Type: "_types.basics.string", Required: true},
 	}
@@ -2440,8 +2440,8 @@ func TestObjectValidation(t *testing.T) {
 	c.validateSchemaNode(map[string]any{
 		"kind": "_types.schemas.object",
 		"properties": []any{
-			map[string]any{"name": "status", "schema": map[string]any{"type": "_types.basics.string"}, "description": "状态"},
-			map[string]any{"name": "own_type", "schema": map[string]any{"type": "_types.basics.string"}, "description": "归属"},
+			map[string]any{"id": "status", "schema": map[string]any{"type": "_types.basics.string"}, "description": "状态"},
+			map[string]any{"id": "own_type", "schema": map[string]any{"type": "_types.basics.string"}, "description": "归属"},
 		},
 		"validation": []any{
 			map[string]any{"rule": "input.status != null || input.own_type != null", "message": "至少一个条件"},
@@ -2693,7 +2693,7 @@ func TestSchemaFieldSpecs(t *testing.T) {
 
 func TestSchemaPropertyRequiresSchemaAndDescription(t *testing.T) {
 	propertyKeys := []contractspec.Field{
-		{Name: "name", Type: "_types.basics.string", Required: true},
+		{Name: "id", Type: "_types.basics.string", Required: true},
 		{Name: "schema", Types: []string{"object", "array", "scalar", "ref"}, Required: true},
 		{Name: "description", Type: "_types.basics.string", Required: true},
 	}
@@ -3071,7 +3071,7 @@ paths:
 			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
 			typeSchemas: map[string]map[string]any{
 				"cap.services.x.services.schemas.Input": {"properties": []any{
-					map[string]any{"name": "username", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
+					map[string]any{"id": "username", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
 				}},
 			},
 		},
@@ -3116,8 +3116,8 @@ paths:
 			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
 			typeSchemas: map[string]map[string]any{
 				"cap.services.x.services.schemas.Input": {"properties": []any{
-					map[string]any{"name": "username", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
-					map[string]any{"name": "nickname", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
+					map[string]any{"id": "username", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
+					map[string]any{"id": "nickname", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
 				}},
 			},
 		},
@@ -3311,7 +3311,7 @@ func TestCustomTypeNameCollision(t *testing.T) {
 	c := &Checker{}
 	c.checkSharedTypes(schema)
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"custom_types.object: name collides with a structure", "custom_types.ref: name collides with a schema kind"} {
+	for _, want := range []string{"_types.custom.object: name collides with a structure", "_types.custom.ref: name collides with a schema kind"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q: %v", want, c.errs)
 		}
@@ -3432,43 +3432,43 @@ func TestCanonicalTypeRef(t *testing.T) {
 		in   string
 		want string
 	}{
-		{"_types.basics.id", "integer.64"},
-		{"*_types.basics.id", "integer.64"},
-		{"_types.structures.list<_types.basics.id>", "List<integer.64>"},
-		{"List<_types.basics.id>", "List<integer.64>"},
-		{"_types.structures.set<_types.basics.id>", "set<integer.64>"},
-		{"_types.structures.array<_types.basics.id>", "array<integer.64>"},
-		{"_types.structures.map<_types.basics.id>", "map<integer.64>"},
+		{"_types.custom.id", "integer.64"},
+		{"*_types.custom.id", "integer.64"},
+		{"_types.structures.list<_types.custom.id>", "List<integer.64>"},
+		{"List<_types.custom.id>", "List<integer.64>"},
+		{"_types.structures.set<_types.custom.id>", "set<integer.64>"},
+		{"_types.structures.array<_types.custom.id>", "array<integer.64>"},
+		{"_types.structures.map<_types.custom.id>", "map<integer.64>"},
 		{"_types.basics.integer.32", "integer.32"},
-		{"_types.basics.page_limit", "integer.32"},
-		{"_types.basics.money", "decimal"},
+		{"_types.custom.page_limit", "integer.32"},
+		{"_types.custom.money", "decimal"},
 		{"data.enums.x.enums.x", "data.enums.x.enums.x"},
 		{"_types.schemas.object", "object"},
 		{"data.tables.x.columns.id", "data.tables.x.columns.id"},
-		{"_types.structures.map<_types.structures.list<_types.structures.set<_types.basics.id>>>", "map<List<set<integer.64>>>"},
+		{"_types.structures.map<_types.structures.list<_types.structures.set<_types.custom.id>>>", "map<List<set<integer.64>>>"},
 	}
 	for _, tc := range cases {
 		if got := c.canonicalTypeRef(tc.in); got != tc.want {
 			t.Fatalf("canonicalTypeRef(%q) = %q, want %q", tc.in, got, tc.want)
 		}
 	}
-	if !c.sameServiceType("*_types.basics.id", "_types.basics.integer.64") {
+	if !c.sameServiceType("*_types.custom.id", "_types.basics.integer.64") {
 		t.Fatal("pointer id must equal integer.64")
 	}
-	if !c.sameServiceType("_types.structures.list<_types.basics.id>", "List<_types.basics.integer.64>") {
+	if !c.sameServiceType("_types.structures.list<_types.custom.id>", "List<_types.basics.integer.64>") {
 		t.Fatal("list of custom id must equal List<integer.64>")
 	}
-	if !c.sameServiceType("_types.structures.map<_types.basics.id>", "_types.structures.map<_types.basics.integer.64>") {
+	if !c.sameServiceType("_types.structures.map<_types.custom.id>", "_types.structures.map<_types.basics.integer.64>") {
 		t.Fatal("map of custom id must equal map of integer.64")
 	}
-	if c.sameServiceType("_types.structures.set<_types.basics.id>", "_types.structures.set<_types.basics.integer.32>") {
+	if c.sameServiceType("_types.structures.set<_types.custom.id>", "_types.structures.set<_types.basics.integer.32>") {
 		t.Fatal("set of integer.64 must not equal set of integer.32")
 	}
-	if c.sameServiceType("data.tables.x.columns.id", "_types.basics.id") {
+	if c.sameServiceType("data.tables.x.columns.id", "_types.custom.id") {
 		t.Fatal("column ref must not equal a type ref")
 	}
 	if !c.sameServiceType(
-		"_types.structures.map<_types.structures.list<_types.structures.set<_types.basics.id>>>",
+		"_types.structures.map<_types.structures.list<_types.structures.set<_types.custom.id>>>",
 		"_types.structures.map<_types.structures.list<_types.structures.set<_types.basics.integer.64>>>",
 	) {
 		t.Fatal("nested generic custom id must equal nested generic integer.64")
@@ -3491,9 +3491,9 @@ func TestHTTPIntegerBits(t *testing.T) {
 		serviceBits int
 	}{
 		{"_types.basics.integer.32", "_types.basics.integer.64", true, 32, 64},
-		{"_types.basics.id", "_types.basics.integer.64", false, 64, 64},
-		{"_types.basics.page_offset", "_types.basics.integer.32", false, 32, 32},
-		{"_types.basics.page_offset", "_types.basics.id", true, 32, 64},
+		{"_types.custom.id", "_types.basics.integer.64", false, 64, 64},
+		{"_types.custom.page_offset", "_types.basics.integer.32", false, 32, 32},
+		{"_types.custom.page_offset", "_types.custom.id", true, 32, 64},
 		{"_types.basics.string", "_types.basics.integer.32", false, 0, 0},
 		{"_types.basics.integer.32", "_types.basics.timestamp.long", false, 0, 0},
 	}
@@ -3536,7 +3536,7 @@ paths:
 		"cap.services.x.services.get": {
 			visibility:     "public",
 			requiredParams: map[string]bool{"id": true},
-			paramDecls:     map[string]string{"id": "_types.basics.id"},
+			paramDecls:     map[string]string{"id": "_types.custom.id"},
 		},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
@@ -3584,7 +3584,7 @@ paths:
 			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
 			typeSchemas: map[string]map[string]any{
 				"cap.services.x.services.schemas.Input": {"properties": []any{
-					map[string]any{"name": "sort", "schema": map[string]any{"type": "_types.basics.integer.32"}, "required": true},
+					map[string]any{"id": "sort", "schema": map[string]any{"type": "_types.basics.integer.32"}, "required": true},
 				}},
 			},
 		},

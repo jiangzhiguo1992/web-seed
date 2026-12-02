@@ -16,7 +16,7 @@
 | `scenarios/protocols/http/<file>.yaml` | 从 `cap.protocols.http.*` 出发：请求 → 响应 → 表数据变化，并引用 tables 场景 | `contracts/generated/scenarios/protocols/http/manifest.yaml` |
 | `scenarios/pages/<file>.yaml` | 页面动作 → 页面元素/数据变化 → 持久数据，并引用 protocols 场景 | `contracts/generated/scenarios/pages.yaml` |
 
-**规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，由 `kinds[].steps[].rules` 引用。`cap.services` 通过 service step 的 `rules` 反向引用 `feature.flows.rules.<flow>.<rule>`；`implemented_by` 由 `gen-graph` 写回。
+**规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，由 `kinds[].steps[].rules` 引用。`cap.services` 通过 service step 的 `rules` 反向引用 `feature.flows.<flow>.rules.<rule>`；`implemented_by` 由 `gen-graph` 写回。
 
 ## 2. 唯一权威关系
 
@@ -113,7 +113,7 @@ regions:
 
 - 有 `calls` 的动作必须声明 `kind`；无 `calls` 的纯导航/纯 UI 动作不得声明 `kind`。
 - `kind` 指向 `feature.flows.<flow>.<kind>`；动作的 `calls[].operation` 集合必须等于该 kind 的 `steps[].protocols` 集合。
-- `rules` 是该动作在前端执行或提示的业务规则；必须属于该 kind，且规则 `layers` 含 `frontend`；命名空间是 `feature.flows.rules.<flow>.<id>`。
+- `rules` 是该动作在前端执行或提示的业务规则；必须属于该 kind，且规则 `layers` 含 `frontend`；命名空间是 `feature.flows.<flow>.rules.<id>`。
 - `effects` 是动作成功后的页面效果：`navigate`（route）、`open_page`（非路由页，可带 `refresh_on_close`）、`close_page`（非路由页）、`refresh`（本页 source key）、`toast`。
 - `on_error` 的错误码必须是该动作某次 call 的 operation 业务错误码；`available_when` 的 lifecycle 与规则引用必须存在。
 
@@ -136,11 +136,11 @@ kinds:
   - id: create
     summary: "创建账号"
     input:
-      - { name: number, type: _types.basics.account_number, required: true, description: "账号编号" }
+      - { name: number, type: _types.custom.account_number, required: true, description: "账号编号" }
     output:
       - { name: account, type: data.entities.account, description: "创建后的账号" }
     steps:
-      - { id: validate, summary: "校验编号与昵称", layer: backend, rules: [ feature.flows.rules.account.number_format ] }
+      - { id: validate, summary: "校验编号与昵称", layer: backend, rules: [ feature.flows.account.rules.number_format ] }
       - { id: create, summary: "写入账号", layer: backend, protocols: [ cap.protocols.http.account.create ] }
 
 rules:
@@ -202,7 +202,7 @@ scenarios:
       - id: create
         dimension: positive
         operation: cap.protocols.http.account.create
-        rules: [ feature.flows.rules.account.number_format ]
+        rules: [ feature.flows.account.rules.number_format ]
         tables: [ scenario.tables.account.create_account ]
         when: { body: { number: "A-001", nickname: "Alice", user_id: null } }
         then:
@@ -236,7 +236,7 @@ scenarios:
         kind: create
         page: feature.pages.account_create
         action: submit
-        rules: [ feature.flows.rules.account.number_format ]
+        rules: [ feature.flows.account.rules.number_format ]
         protocols: [ scenario.protocols.http.account.create_success ]
         input: { number: "A-101", nickname: "Carol", user_id: null }
         then:

@@ -11,7 +11,7 @@
 
 | 文件 | 职责 |
 |---|---|
-| `_types.yaml` | 统一类型注册表：`commons.basics_params`（所有族共享参数，后续可扩展 `structures_params` / `schemas_params`）、`basics`（标量族 + 参数）、`structures`（list/set/array/map/object）、`schemas`（object/array/map/scalar/ref 节点）；项目级自定义类型在 `contracts/data/types.yaml`，与 `basics` 共用 `_types.basics.*` 命名空间 |
+| `_types.yaml` | 统一类型注册表：`commons.basics_params`（所有族共享参数，后续可扩展 `structures_params` / `schemas_params`）、`basics`（标量族 + 参数）、`structures`（list/set/array/map/object）、`schemas`（object/array/map/scalar/ref 节点）；项目级自定义类型在 `contracts/data/types/custom.yaml`，`_types.yaml` 的 `targets.id` 固定为 `_types`、`targets.dir` 固定为 `data/types`，自定义类型命名空间为 `_types.custom.*` |
 | `project.yaml` | 项目元信息、应用拓扑与 derive 输入 |
 | `data.tables.yaml` | 表、列、约束、索引 |
 | `data.storage.yaml` | 存储拓扑单例：权威引擎、缓存引擎、表级保留、缓存、归档 |
@@ -46,33 +46,43 @@
 | `platform.observability.metrics.yaml` | 指标名、标签与导出 |
 | `platform.architecture.go_arch.yaml` | Go 分层与模块依赖 |
 
-**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.events.<file>.topics.<id>`、`cap.events.<file>.crons.<id>`、`cap.events.<file>.dispatches.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.kinds.<id>`、`feature.routes.routes.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<file>.errors.<CODE>`、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`platform.analytics.events.events.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
+**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.custom.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.events.<file>.topics.<id>`、`cap.events.<file>.crons.<id>`、`cap.events.<file>.dispatches.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.kinds.<id>`、`feature.routes.routes.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<file>.errors.<CODE>`、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`platform.analytics.events.events.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
 
 `scripts/contract/scaffold.sh`（`make contract-new`）与 `scripts/contract/validate.sh`
 （`make contract-check`）是薄适配器；`scripts/cmd/` 是独立 Go module，schema 解析与校验都在那里。
 
 **没有 `schema/`、没有 `templates/`。** 字段规范只在 `_meta/<type>.yaml`；`contract-new` 从字段树渲染最小骨架，不维护第二份模板。
 
-### 1.1 `_types.yaml` 与 `data/types.yaml`
+### 1.1 `_types.yaml` 与 `data/types/custom.yaml`
 
 值类型与结构是 tables / entities / queries / services / events 共用的词汇，分两类注册：
 
 - `_meta/_types.yaml` 的 `basics` 定义标量族、参数与具体落型（`types.<variant>.{go,pg,ts}`）：位宽和时区形态只由 variant 表达（`integer.8/16/32/64`、`float.32/64`、`timestamp.time/long`、`datetime.timezone/time`），单变体族的 key 是族名本身（`string`/`boolean`/`decimal`/`json`/`bytes`/`any`/`bit`/`xml`），`geometry` 暂不实现；`pg` 是兼容集合（含 `json`/`jsonb`、`numeric`、`text`/`char`/`tsvector`/`tsquery`、`date`/`time`/`timetz`、`bit`/`varbit`、`xml`）；integer 的 `pg` 同时列基础类型与 `smallserial`/`serial`/`bigserial`，自增由 `auto_increment` 参数选择（仅表列），参数化由生成器追加（`min_len`/`max_len`/`pattern`/`precision`/...），`commons.basics_params` 定义所有 basics 族共享的参数（当前只有 `default`），`structures` 定义 `list`/`set`/`array`/`map`/`object` 五种容器（list/set/map 的集合大小参数是 `min_items`/`max_items`，array 用 `len`，map 另有 `key_patterns`；元素、map value 或 object field 的 `type` 可以是 `_types.basics.*` 或 `_types.structures.*`，递归包含类型族、自定义类型与容器），`schemas` 定义 `object`/`array`/`map`/`scalar`/`ref` 五种值域节点；这是元层，不随业务增长；
 - `any` 没有 `types`：具体 apps 实现时再决定落型，契约不约束；实例仍写 `_types.basics.any`。
-- `contracts/data/types.yaml` 的 `custom_types` 的 `type` 固定一个具体 basics 类型（如 `_types.basics.integer.64` / `_types.basics.string`）并附加固定参数，供表列与 schema 标量复用；这是 data 层词汇，随项目开发增长；
-- **所有契约**（含 `_meta` 字段规范）的 `type` 必须写具体类型：多变体族写 `_types.basics.integer.32` / `_types.basics.float.64`，单变体族写 `_types.basics.string`，自定义类型写 `_types.basics.id`；裸写多变体族（`_types.basics.integer`）和给单变体族加冗余 variant（`_types.basics.string.string`）都报 `schema.type-concrete`。`Field.type` 统一写 `_types.basics.*` 或 `_types.structures.*`，泛型写 `_types.structures.list<_types.structures.object>` / `_types.structures.map<_types.basics.string>`，可嵌套到 `_types.structures.list<_types.structures.map<_types.structures.object>>`；`data.queries.params[].fields` 用字段树描述对象批量参数的元素结构（仅 `_types.structures.object` / `_types.structures.list<_types.structures.object>`，非空），不要用 `_types.basics.json` 代替；`list<map<object>>` 的 `item_fields` 描述 map value 的字段；`list<map>` 不合法，`map` 必须显式给出 value 类型；`map` 的 key 默认 `string`，可写 `_types.structures.map<_types.basics.integer.32, _types.structures.object>` 指定 `integer` key；`key_patterns` 是 string key 的正则列表，全部匹配；`_types.yaml` 自身也必须使用全限定名；
+- `contracts/data/types/custom.yaml` 的 `custom` 的 `type` 固定一个具体 basics 类型（如 `_types.basics.integer.64` / `_types.basics.string`）并附加固定参数，供表列与 schema 标量复用；这是 data 层词汇，随项目开发增长；
+- **所有契约**（含 `_meta` 字段规范）的 `type` 必须写具体类型：多变体族写 `_types.basics.integer.32` / `_types.basics.float.64`，单变体族写 `_types.basics.string`，自定义类型写 `_types.custom.id`；裸写多变体族（`_types.basics.integer`）和给单变体族加冗余 variant（`_types.basics.string.string`）都报 `schema.type-concrete`。`Field.type` 统一写 `_types.basics.*` 或 `_types.structures.*`，泛型写 `_types.structures.list<_types.structures.object>` / `_types.structures.map<_types.basics.string>`，可嵌套到 `_types.structures.list<_types.structures.map<_types.structures.object>>`；`data.queries.params[].fields` 用字段树描述对象批量参数的元素结构（仅 `_types.structures.object` / `_types.structures.list<_types.structures.object>`，非空），不要用 `_types.basics.json` 代替；`list<map<object>>` 的 `item_fields` 描述 map value 的字段；`list<map>` 不合法，`map` 必须显式给出 value 类型；`map` 的 key 默认 `string`，可写 `_types.structures.map<_types.basics.integer.32, _types.structures.object>` 指定 `integer` key；`key_patterns` 是 string key 的正则列表，全部匹配；`_types.yaml` 自身也必须使用全限定名；
 - `structures.list` / `set` / `array` 声明 `fields.item`，`map` 声明 `fields.key` / `value`（均为 `type: "*"`、`required: true`），生成器与实现层统一使用这些名字；checker 按 `Field.type` 递归校验，不再为每个容器组合维护独立分支；`key_patterns` 是 AND 语义，多个正则必须同时匹配，且只允许 string key；
 - `list<object>` / `set<object>` / `array<object>` 必须声明 `item_fields`；空对象列表用 `list<any>`，不要用无字段的 `list<object>`；
-- `columns[].type` 必须是 `_types.basics.<name>`（类型族或自定义类型）或 `data.tables.<t>.columns.<id>`；表列不引用 `data.enums.*`；
-- schema 的 `scalar.type` 必须是 `_types.basics.<name>`；entity 字段的 `type` 与表列共用 `_types.basics.<name>` 值类型，可带一层 `*` 表示指针（等价 `nullable`），不写 Go 类型名；Go/TS 具体类型由类型族的 lowering 规则决定；
+- `columns[].type` 必须是 `_types.basics.<name>`、`_types.custom.<name>` 或 `data.tables.<t>.columns.<id>`；表列不引用 `data.enums.*`；
+- schema 的 `scalar.type` 必须是 `_types.basics.<name>` 或 `_types.custom.<name>`；entity 字段的 `type` 与表列共用 `_types.basics.*` / `_types.custom.*` 值类型，可带一层 `*` 表示指针（等价 `nullable`），不写 Go 类型名；Go/TS 具体类型由类型族的 lowering 规则决定；
 - `normalize` 由 `gen_openapi` 输出为 `x-normalize`，runtime 在写入前执行 lower/upper；`min_len`/`max_len`/`pattern`/`min`/`max`/`default` 由 OpenAPI 输出。
 - 新增族参数必须由生成器或检查器实际消费；消费点由 `TestTypeTableMatchesColumnType` / `TestTypeTableMatchesScalarMapping` 和生成器单测锁定，不再维护单独的消费方登记表。
 
-### 1.2 `_types.yaml` 的 `schemas`
+### 1.2 `data.storage`
+
+`data.storage` 是物理事实单例，不是表契约：
+
+- `tables.<engine>` 是 `表 ID -> 条目` 的 map；表 ID 是寻址键，条目内的 `table` 指向 `data.tables.<table>`。普通条目写 `table` / `description` / 可选 `retention`；归档条目的 key 是归档表名（如 `token_archive`），`table` 是归档物理表名，并用 `archive_of` 指向源表。
+- `caches.<engine>` 是 `缓存 key -> 条目` 的 map；key 同时是 Redis 前缀（如 `web-seed-token`），条目内不再写 `id` / `prefix`，只写 `cache_of` / `key` / `retention` / `unit` / `cache_ttl`。
+- 外部引用表时一律写 `data.storage.tables.<engine>.<id>`（缓存写 `data.storage.caches.<engine>.<key>`）；只有引用列、约束、索引时才写 `data.tables.<table>.columns|constraints|indexes.<id>`。
+- `data.tables.<table>` 本身只作为 storage 条目里的 `table` 值或表内部引用使用，不作为业务契约的外部表引用。
+- `make gen-graph` 只写回普通条目的 `description`，不写归档条目，也不生成归档表的 DDL。
+
+### 1.3 `_types.yaml` 的 `schemas`
 
 schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `properties`）、`array`（`kind: _types.schemas.array` + `items`）、
 `map`（`kind: _types.schemas.map` + `values`，键固定 string，另有 `min_items`/`max_items`/`key_patterns`/`validation`）、
-`scalar`（`type` 指向 `_types.basics.*`）、
+`scalar`（`type` 指向 `_types.basics.*` 或 `_types.custom.*`）、
 `ref`（`type` 指向 entity / enum / 全限定本地 schema）。
 
 - `object.properties[]` 是槽位条目：`name` + `schema` + `required`/`nullable`/`read_only`/`write_only`/`default`/`description`；
@@ -80,7 +90,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 - 槽位键出现在节点位置报 `schema.slot-position`；
 - `_types.yaml` 用 `schemas.<kind>.keys` 描述自身；判别键与结构键必须 `required: true`；
 - `cap.events` 的 `topics[].publish.payload` 投影为 `Event<File><Topic>` component；生成物只保留标准 schema，不携带事件扩展键。
-- `cap.protocols.http` 使用完整 OpenAPI 3.1，但源契约的 operation 直接写类型 ID；平台级组件在 `platform/http_conventions.components`，HTTP 文件可声明私有组件并由 `gen_openapi` 合并。`request` 写 headers/path/query/body，headers 独立于 body；path/query/body/form 用 `to` 指向 service 参数，值域字段统一叫 `type`；`response` 是以三位状态码为键的 map，写 msg/headers/body/errors；operation 字段顺序固定为 id/summary/service/request/response/used_by；header/query/body/body.fields 的 `required` 省略为 true，可选项写 false；认证用 `Authorization` header 的 `auth: Bearer`，不再有 security/mapping 字段。
+- `cap.protocols.http` 使用完整 OpenAPI 3.1，但源契约的 operation 直接写类型 ID；平台级组件在 `platform/http_conventions.components`，HTTP 文件可声明私有组件并由 `gen_openapi` 合并。`request` 写 headers/path/query/body，headers 独立于 body；path/query/body/form 用 `to` 指向 service 参数，值域字段统一叫 `type`；`response` 是以三位状态码为键的 map，写 msg/headers/body/errors；operation 字段顺序固定为 summary/service/request/response/used_by；operation ID 由文件 ID + path + method 派生，不写 id；header/query/body/body.fields 的 `required` 省略为 true，可选项写 false；认证用 `Authorization` header 的 `auth: Bearer`，不再有 security/mapping 字段。
 - `mount` 必须声明 `api_version` / `path` / `audience`：`api_version` 是 `v<数字>`，与 `mount.path`、`paths` key 一起由生成器派生 `servers: /<api_version>`；`paths` 必填且至少一个 operation。
 - `cap.protocols.http` 的文件级 `mount` 承载 `path` 与 `audience`：`path` 是公共资源前缀（`/account`）；audience 段在 `paths`（`/admin`），`audience` 来自 `platform/http_conventions.audiences`；operation 的 `used_by` 可选：省略表示 API-only，存在时必须精确等于页面引用，错误按 platform.errors 的 status 分组、`COMMON_*` 不在 operation 重复；平台基线状态（含 body/deprecated）由 `error_responses` 注入。
 - 槽位字段的值域可整体写 `types: [ _types.schemas.* ]`，即允许 `schemas` 下声明的全部节点种类；不要重复枚举节点种类。
@@ -111,7 +121,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | 命令 | 作用 |
 |---|---|
 | `make contract-new type=<type> name=<name> [module=...] [table=...] [service=...]` | 按 `_meta/<type>.yaml` 渲染最小骨架；`contract-new` 不支持的类型需手写 |
-| `make gen-graph` | 写回 `table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables[].description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `indexes[].used_by` / `enums[].used_by` / 规则锚点 / 生命周期动作与 `states.values[].steps` / `topics[].publish.emitted_by` / `dispatches[].emitted_by` |
+| `make gen-graph` | 写回 `table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `storage.tables.<engine>.<id>.description`（普通条目） / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `indexes[].used_by` / `enums[].used_by` / 规则锚点 / 生命周期动作与 `states.values[].steps` / `topics[].publish.emitted_by` / `dispatches[].emitted_by` |
 | `make gen-graph-check` | 只校验生成字段是否最新 |
 | `make contract-check` | 结构 / ID / 约束 / 索引 / 引用 / owner / 数据流 / 类型级规则 / service.used_by 与 states.values[].steps 对账 / 样式（基础值 / 语义颜色 / 品牌配色 / 属性词汇 / 引用 / 主题 / 配方 / 覆盖率 / 对比度） |
 | `make audit-types` | 审计全部契约 `type` 键：`_types.*` / 外部引用 / 显式例外，输出计数并以非零退出码报告裸类型 |
@@ -202,7 +212,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 
 - 不要重建 `contracts/_meta/schema/` 或 `templates/`；不要在 `_meta` 之外手写第二份字段模板。
 - 不要手写生成字段（`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `model.includes` / `model.included_by` / `model.queries` /
-  `query.used_by` / `services.used_by` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / `feature.flows.rules[].implemented_by` / 生命周期锚点与 `states.values[].steps` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`）。
+  `query.used_by` / `services.used_by` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / `feature.flows.<flow>.rules[].implemented_by` / 生命周期锚点与 `states.values[].steps` / `topics[].publish.emitted_by` / `dispatches[].emitted_by`）。
 - 不要只跑 `make gen` 而跳过 `make contract-check`。
 - 不要把硬约束只写进 `rules` 而不写 `implemented_by`。
 - 不要在 checker 里解析 `CHECK expr` 的 SQL 语义；只校验可判定的字面量。

@@ -18,7 +18,7 @@ sources:
     capability: cap.services.account.services.get
     operation: cap.protocols.http.account.paths./admin/{id}.get
     params:
-      id: { from: route.params.id, type: _types.basics.id, required: true }
+      id: { from: route.params.id, type: _types.custom.id, required: true }
 
 ui:
   widgets:
@@ -97,7 +97,7 @@ actions:
       - capability: cap.services.auth.services.bind_password
         operation: cap.protocols.http.auth.paths./bind/password.post
         params:
-          account_id: { from: route.params.id, type: _types.basics.id, required: true }
+          account_id: { from: route.params.id, type: _types.custom.id, required: true }
           action: { from: form.action, type: _types.basics.string, required: true }
           username: { from: form.username, type: _types.basics.string, optional: true }
           password: { from: form.password, type: _types.basics.string, optional: true, secret: true }
@@ -115,7 +115,7 @@ actions:
       - capability: cap.services.auth.services.bind_phone
         operation: cap.protocols.http.auth.paths./bind/phone.post
         params:
-          account_id: { from: route.params.id, type: _types.basics.id, required: true }
+          account_id: { from: route.params.id, type: _types.custom.id, required: true }
           action: { from: form.action, type: _types.basics.string, required: true }
           code: { from: form.code, type: _types.basics.string, optional: true }
           number: { from: form.phone, type: _types.basics.string, optional: true }
@@ -132,7 +132,7 @@ actions:
       - capability: cap.services.auth.services.bind_email
         operation: cap.protocols.http.auth.paths./bind/email.post
         params:
-          account_id: { from: route.params.id, type: _types.basics.id, required: true }
+          account_id: { from: route.params.id, type: _types.custom.id, required: true }
           action: { from: form.action, type: _types.basics.string, required: true }
           username: { from: form.username, type: _types.basics.string, optional: true }
           domain: { from: form.email, type: _types.basics.string, optional: true }

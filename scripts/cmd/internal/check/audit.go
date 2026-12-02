@@ -26,7 +26,7 @@ func AuditTypeVocabulary(root string) (*TypeAudit, error) {
 	if err != nil {
 		return nil, err
 	}
-	custom, err := contractspec.LoadCustomTypes(root, shared.TypeFamilies, shared.Commons.BasicsParams)
+	custom, err := contractspec.LoadCustomTypes(root, shared.Targets.Dir, shared.TypeFamilies, shared.Commons.BasicsParams)
 	if err != nil {
 		return nil, err
 	}

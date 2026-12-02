@@ -204,7 +204,7 @@ func TestServiceNestedInputPath(t *testing.T) {
 		"Filter": {
 			"kind": "_types.schemas.object",
 			"properties": []any{
-				map[string]any{"name": "status", "schema": map[string]any{"type": "integer"}},
+				map[string]any{"id": "status", "schema": map[string]any{"type": "integer"}},
 			},
 		},
 	}}
@@ -1315,7 +1315,7 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 			schemaPrefix + "DictionaryScalarInput": {
 				"kind": "_types.schemas.object",
 				"properties": []any{map[string]any{
-					"name":   "items",
+					"id":     "items",
 					"schema": map[string]any{"kind": "_types.schemas.array", "items": map[string]any{"type": "_types.basics.string"}},
 				}},
 			},
@@ -1323,7 +1323,7 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 				"kind": "_types.schemas.object",
 				"properties": []any{
 					map[string]any{
-						"name": "items",
+						"id": "items",
 						"schema": map[string]any{
 							"kind":  "array",
 							"items": map[string]any{"type": schemaPrefix + "DictionaryImportItem"},
@@ -1334,7 +1334,7 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 			schemaPrefix + "DictionaryRefInput": {
 				"kind": "_types.schemas.object",
 				"properties": []any{map[string]any{
-					"name":   "items",
+					"id":     "items",
 					"schema": map[string]any{"type": schemaPrefix + "DictionaryImportItems"},
 				}},
 			},
@@ -1345,8 +1345,8 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 			schemaPrefix + "DictionaryImportItem": {
 				"kind": "_types.schemas.object",
 				"properties": []any{
-					map[string]any{"name": "parent_id", "schema": map[string]any{"type": "_types.basics.id"}, "nullable": true},
-					map[string]any{"name": "code", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
+					map[string]any{"id": "parent_id", "schema": map[string]any{"type": "_types.custom.id"}, "nullable": true},
+					map[string]any{"id": "code", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
 				},
 			},
 		},
@@ -1361,7 +1361,7 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 			{
 				Name: "items", Type: "_types.structures.list<_types.structures.object>", HasFields: true,
 				Fields: []queryParamField{
-					{Name: "parent_id", Type: "_types.basics.id"},
+					{Name: "parent_id", Type: "_types.custom.id"},
 					{Name: "code", Type: "_types.basics.string", Required: true},
 				},
 			},
@@ -1431,7 +1431,7 @@ func TestBatchParamFieldsCrossCheck(t *testing.T) {
 		map[string]any{"id": "input", "ref": schemaPrefix + "DictionaryRefInput"},
 	}}}
 	q.Params[1].Fields = []queryParamField{
-		{Name: "parent_id", Type: "_types.basics.id"},
+		{Name: "parent_id", Type: "_types.custom.id"},
 		{Name: "code", Type: "_types.basics.string", Required: true},
 	}
 	c.checkQueryInput(map[string]any{"items": "params.input.items"}, q, q.ID, "f", "s", refTC)

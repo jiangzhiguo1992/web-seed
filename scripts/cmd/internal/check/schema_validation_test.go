@@ -34,8 +34,8 @@ func TestValueValidationLiterals(t *testing.T) {
 		},
 		{
 			name: "scalar custom integer",
-			body: "type: _types.basics.id\nvalidation:\n  - { rule: 'value != \"x\"', message: \"m\" }\n",
-			want: "is not an integer for _types.basics.id",
+			body: "type: _types.custom.id\nvalidation:\n  - { rule: 'value != \"x\"', message: \"m\" }\n",
+			want: "is not an integer for _types.custom.id",
 		},
 		{
 			name: "scalar null is allowed",
@@ -102,10 +102,10 @@ func TestObjectValidationLiterals(t *testing.T) {
 		{name: "invalid enum", rule: `input.auth_type != "bogus"`, want: `"bogus" is not a value of data.enums.auth.enums.auth_type`},
 		{name: "enum requires string", rule: `input.auth_type != 1`, want: "requires a string literal"},
 		{name: "integer type", rule: `input.count != "x"`, want: "is not an integer for _types.basics.integer.32"},
-		{name: "custom integer type", rule: `input.account_id != "x"`, want: "is not an integer for _types.basics.id"},
+		{name: "custom integer type", rule: `input.account_id != "x"`, want: "is not an integer for _types.custom.id"},
 		{name: "entity null only", rule: `input.account != "x"`, want: "data.entities.account must be compared with null only"},
 		{name: "container null only", rule: `input.tags != "x"`, want: "_types.schemas.array must be compared with null only"},
-		{name: "custom string type", rule: `input.identifier != 1`, want: "is not a string for _types.basics.auth_identifier"},
+		{name: "custom string type", rule: `input.identifier != 1`, want: "is not a string for _types.custom.auth_identifier"},
 		{name: "null is allowed", rule: `input.account != null`},
 		{name: "container null is allowed", rule: `input.tags != null`},
 		{name: "nested expression enum", rule: `(input.auth_type == "pwd" && input.password != null) || input.auth_type == "bogus"`, want: `"bogus" is not a value of data.enums.auth.enums.auth_type`},
@@ -118,13 +118,13 @@ func TestObjectValidationLiterals(t *testing.T) {
 			var node map[string]any
 			body := `kind: _types.schemas.object
 properties:
-  - { name: auth_type, schema: { type: data.enums.auth.enums.auth_type }, required: true, description: "认证类型" }
-  - { name: count, schema: { type: _types.basics.integer.32 }, description: "计数" }
-  - { name: account_id, schema: { type: _types.basics.id }, description: "账号 ID" }
-  - { name: account, schema: { type: data.entities.account }, description: "账号" }
-  - { name: tags, schema: { kind: _types.schemas.array, items: { type: _types.basics.string } }, description: "标签" }
-  - { name: identifier, schema: { type: _types.basics.auth_identifier }, description: "标识" }
-  - { name: password, schema: { type: _types.basics.string }, nullable: true, description: "密码" }
+  - { id: auth_type, schema: { type: data.enums.auth.enums.auth_type }, required: true, description: "认证类型" }
+  - { id: count, schema: { type: _types.basics.integer.32 }, description: "计数" }
+  - { id: account_id, schema: { type: _types.custom.id }, description: "账号 ID" }
+  - { id: account, schema: { type: data.entities.account }, description: "账号" }
+  - { id: tags, schema: { kind: _types.schemas.array, items: { type: _types.basics.string } }, description: "标签" }
+  - { id: identifier, schema: { type: _types.custom.auth_identifier }, description: "标识" }
+  - { id: password, schema: { type: _types.basics.string }, nullable: true, description: "密码" }
 validation:
   - { rule: '` + tc.rule + `', message: "校验失败" }
 `

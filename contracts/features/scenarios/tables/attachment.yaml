@@ -19,7 +19,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
     input:
       owner_table_name: "account"
@@ -44,7 +44,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
     input:
       id: 1001
@@ -65,7 +65,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.attachment: [ ]
+        data.storage.tables.postgres.attachment: [ ]
     input:
       id: 1001
       owner_table_name: "account"
@@ -85,7 +85,7 @@ scenarios:
         attachment: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: account, owner_id: 1001, purpose: attachment, sort: 0, object_key: sample/a.png, original_name: sample, content_type: sample, size_bytes: 0, sha256: null, visibility: 0, replaces_id: null}
       db:
         added:
-          data.tables.attachment:
+          data.storage.tables.postgres.attachment:
             - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
         changed: { }
         removed: { }
@@ -99,7 +99,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
     input:
       id: 1001
@@ -131,7 +131,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
     input:
       id: 1001
@@ -163,7 +163,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
     input:
       id: 1001
@@ -195,7 +195,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
     input:
       id: 1001
@@ -206,7 +206,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.attachment:
+          data.storage.tables.postgres.attachment:
             - key: { id: 1001 }
               set: { status: 1 }
         removed: { }
@@ -220,7 +220,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
     input:
       id: 1001
@@ -241,7 +241,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
     input:
       id: 1001
@@ -252,7 +252,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.attachment:
+          data.storage.tables.postgres.attachment:
             - key: { id: 1001 }
               set: { status: 2, deleted_at: 0 }
         removed: { }
@@ -266,7 +266,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - { id: 1001, status: 2, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
     input:
       id: 1001
@@ -287,7 +287,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
     input:
       cutoff: 0
@@ -298,7 +298,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.attachment:
+          data.storage.tables.postgres.attachment:
             - key: { id: 1001 }
               set: { status: 2, deleted_at: 0 }
         removed: { }
@@ -312,7 +312,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.attachment:
+        data.storage.tables.postgres.attachment:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: "account", owner_id: 1001, purpose: "attachment", sort: 0, object_key: "sample/a.png", original_name: "sample", content_type: "sample", size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
     input:
       cutoff: 0
@@ -323,7 +323,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.attachment:
+          data.storage.tables.postgres.attachment:
             - key: { id: 1001 }
               set: { status: 2, deleted_at: 0 }
         removed: { }

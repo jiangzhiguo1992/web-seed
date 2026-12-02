@@ -80,7 +80,7 @@ export const pageMeta = {
             "account_id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.basics.id"
+              "type": "_types.custom.id"
             },
             "action": {
               "from": "form.action",
@@ -135,7 +135,7 @@ export const pageMeta = {
             "account_id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.basics.id"
+              "type": "_types.custom.id"
             },
             "action": {
               "from": "form.action",
@@ -191,7 +191,7 @@ export const pageMeta = {
             "account_id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.basics.id"
+              "type": "_types.custom.id"
             },
             "action": {
               "from": "form.action",

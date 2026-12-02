@@ -649,11 +649,9 @@ func loadErrorBizCodes(root string) (errorBizCodes, error) {
 			}
 			if biz, ok := intValue(item["biz_code"]); ok {
 				out.code[code] = biz
-				out.code["platform.errors."+code] = biz
 			}
 			if status, ok := intValue(item["status"]); ok {
 				out.status[code] = status
-				out.status["platform.errors."+code] = status
 			}
 		}
 	}

@@ -92,7 +92,7 @@ func (c *Checker) validateObjectNode(m map[string]any, path string) {
 		if !ok {
 			continue // validateValue 的 list<object> 会报 must be object
 		}
-		if name, _ := pm["name"].(string); name != "" {
+		if name, _ := pm["id"].(string); name != "" {
 			names[name] = true
 			if schema, ok := asMap(pm["schema"]); ok {
 				propSchemas[name] = schema
@@ -515,8 +515,8 @@ func (c *Checker) validateScalarNode(m map[string]any, path string) {
 		c.rulef("schema.type", "%s.type: %s must use its kind structure", path, typ)
 		return
 	}
-	if class, _, ok := contractspec.SplitTypeRef(typ); !ok || class != contractspec.TypeClassBasics {
-		c.rulef("schema.type", "%s.type: must be a _types.basics.<name> reference, got %q", path, typ)
+	if class, _, ok := contractspec.SplitTypeRef(typ); !ok || (class != contractspec.TypeClassBasics && class != contractspec.TypeClassCustom) {
+		c.rulef("schema.type", "%s.type: must be a _types.basics.<name> or _types.custom.<name> reference, got %q", path, typ)
 		return
 	}
 	if c.valueType(typ) == "" {
@@ -676,6 +676,8 @@ func (c *Checker) valueType(typ string) string {
 	name := typ
 	if family, _, ok := contractspec.SplitBasicsRef(typ); ok {
 		name = family
+	} else if class, custom, ok := contractspec.SplitTypeRef(typ); ok && class == contractspec.TypeClassCustom {
+		name = custom
 	}
 	if _, ok := c.valueTypes.TypeFamilies[name]; ok {
 		return name

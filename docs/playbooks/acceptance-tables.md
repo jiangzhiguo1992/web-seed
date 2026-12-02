@@ -44,7 +44,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.account: [ ]
+        data.storage.tables.postgres.account: [ ]
     input:
       id: 1001
       status: 0
@@ -54,7 +54,7 @@ scenarios:
     expect:
       db:
         added:
-          data.tables.account:
+          data.storage.tables.postgres.account:
             - { id: 1001, status: 0, number: "A-001", nickname: "Alice", user_id: null }
         changed: { }
         removed: { }

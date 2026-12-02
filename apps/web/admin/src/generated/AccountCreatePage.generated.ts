@@ -85,7 +85,7 @@ export const pageMeta = {
             "user_id": {
               "from": "form.user_id",
               "optional": true,
-              "type": "_types.basics.id"
+              "type": "_types.custom.id"
             }
           }
         }

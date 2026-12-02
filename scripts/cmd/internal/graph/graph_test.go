@@ -83,7 +83,7 @@ model:
   queries: []
   included_by: []
 fields:
-  - { name: E2, type: data.entities.e2, source: { join: { from: data.tables.a.columns.id, to: data.tables.b.columns.id } }, description: "e2" }
+  - { id: E2, type: data.entities.e2, source: { join: { from: data.tables.a.columns.id, to: data.tables.b.columns.id } }, description: "e2" }
 validation:
   - id: v
     expr: "id > 0"
@@ -103,7 +103,7 @@ model:
 queries:
   - id: get_a
     returns:
-      - { name: e1, kind: entity, type: data.entities.e1 }
+      - { id: e1, kind: entity, type: data.entities.e1 }
     tables: [ data.tables.a ]
     constraints: [ data.tables.a.constraints.ck_a_code ]
     index_ref:
@@ -111,7 +111,7 @@ queries:
     used_by: []
   - id: get_b
     returns:
-      - { name: exists, kind: scalar, type: boolean }
+      - { id: exists, kind: scalar, type: boolean }
     tables: [ data.tables.b ]
     used_by: []
 `)
@@ -189,7 +189,7 @@ model:
 queries:
   - id: get_a
     returns:
-      - { name: e1, kind: entity, type: data.entities.e1 }
+      - { id: e1, kind: entity, type: data.entities.e1 }
     tables: [ data.tables.a ]
     used_by: []
 `)

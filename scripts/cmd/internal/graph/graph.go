@@ -152,6 +152,10 @@ func Compute(root string) (*Snapshot, error) {
 			return nil, fmt.Errorf("%s: missing %s target dir %s", root, name, target.dir)
 		}
 	}
+	storageRefs, err := loadStorageRefs(root)
+	if err != nil {
+		return nil, err
+	}
 	tables := map[string]*tableSet{}
 	entities := map[string]*entitySet{}
 	tableFiles := map[string]string{}
@@ -245,10 +249,14 @@ func Compute(root string) (*Snapshot, error) {
 		entities[id] = &entitySet{queries: map[string]bool{}, includes: map[string]EntityRelation{}, includedBy: map[string]EntityRelation{}}
 		entityFiles[id] = rel(root, f)
 		model, _ := asMap(doc["model"])
-		for _, table := range stringList(model["tables"]) {
+		for _, ref := range stringList(model["tables"]) {
+			table := storageRefs[ref]
+			if table == "" {
+				table = ref
+			}
 			ts := tables[table]
 			if ts == nil {
-				return nil, fmt.Errorf("%s: model.tables %s is not a data.tables contract", entityFiles[id], table)
+				return nil, fmt.Errorf("%s: model.tables %s is not a data.tables contract", entityFiles[id], ref)
 			}
 			ts.entities[id] = true
 		}
@@ -286,7 +294,7 @@ func Compute(root string) (*Snapshot, error) {
 				continue
 			}
 			fieldID, _ := field["id"].(string)
-			fieldName, _ := field["name"].(string)
+			fieldName, _ := field["id"].(string)
 			key := relationKey(targetID, fieldID)
 			target.includedBy[relationKey(id, fieldID)] = EntityRelation{Field: fieldName, Entity: id, Cardinality: inverseCardinality(card)}
 			entities[id].includes[key] = EntityRelation{Field: fieldName, Entity: targetID, Cardinality: card}
@@ -326,7 +334,11 @@ func Compute(root string) (*Snapshot, error) {
 				}
 				constraintQueries[cid][qid] = true
 			}
-			for _, t := range queryTableRefs(m) {
+			for _, ref := range queryTableRefs(m) {
+				t := storageRefs[ref]
+				if t == "" {
+					t = ref
+				}
 				if ts := tables[t]; ts != nil {
 					ts.queries[qid] = true
 				}
@@ -983,7 +995,7 @@ func splitTableIndexRef(ref string) (table, name string, ok bool) {
 	if len(parts) != 5 || parts[0] != "data" || parts[1] != "tables" || parts[2] == "" || parts[3] != "indexes" || parts[4] == "" {
 		return "", "", false
 	}
-	return "data.tables." + parts[2], parts[4], true
+	return contractid.PathID("data.tables", parts[2]), parts[4], true
 }
 
 // queryItemUsedBy 按 queries 列表顺序返回每项的 used_by。
@@ -1438,4 +1450,34 @@ func entityTypeID(typ string) string {
 		return typ
 	}
 	return ""
+}
+
+// loadStorageRefs 读取 data.storage.tables 的 storage ID -> data.tables ID 映射。
+func loadStorageRefs(root string) (map[string]string, error) {
+	doc, err := loadYAML(filepath.Join(root, "contracts/data/storage.yaml"))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return map[string]string{}, nil
+		}
+		return nil, err
+	}
+	out := map[string]string{}
+	tables, _ := asMap(doc["tables"])
+	for engine, raw := range tables {
+		entries, _ := asMap(raw)
+		for key, rawEntry := range entries {
+			entry, _ := asMap(rawEntry)
+			if entry == nil {
+				continue
+			}
+			if _, archive := entry["archive_of"]; archive {
+				continue
+			}
+			table, _ := entry["table"].(string)
+			if table != "" {
+				out[contractid.StorageTableID(engine, key)] = table
+			}
+		}
+	}
+	return out, nil
 }

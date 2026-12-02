@@ -20,12 +20,13 @@ func (c *Checker) checkServiceParamExpr(v any, doc map[string]any, stepIndex, al
 		if err := c.checkInputPath(doc, expr); err != nil {
 			c.rulef("service-input-ref", "%s: step %s input references %s: %v", rel, stepID, expr, err)
 		}
-	case strings.HasPrefix(expr, "step."):
-		ref, path, ok := splitStepField(expr)
+	case strings.HasPrefix(expr, "step.") || strings.HasPrefix(expr, "cap.services."):
+		service, ref, path, ok := splitServiceStepValue(expr)
 		if !ok {
 			c.rulef("service-input-format", "%s: step %s input %q is not a valid step reference", rel, stepID, expr)
 			return
 		}
+		_ = service
 		idx, exists := stepIndex[ref]
 		if !exists {
 			c.rulef("service-input-order", "%s: step %s input references step %s that is not an earlier step", rel, stepID, ref)
@@ -45,7 +46,7 @@ func (c *Checker) checkServiceParamExpr(v any, doc map[string]any, stepIndex, al
 			c.rulef("service-input-ref", "%s: step %s input references %s: %v", rel, stepID, expr, err)
 		}
 	default:
-		c.rulef("service-input-format", "%s: step %s input value %q must be params.<path> or step.<id>.<path> (inline expressions are not allowed; declare a logic step and reference its output)", rel, stepID, expr)
+		c.rulef("service-input-format", "%s: step %s input value %q must be params.<path> or <service>.services.<id>.steps.<id>.output.<path> (inline expressions are not allowed; declare a logic step and reference its output)", rel, stepID, expr)
 	}
 }
 
@@ -301,16 +302,17 @@ func outputRoot(path string) string {
 	return root
 }
 
-// inputValueType 解析 input 值的静态类型：params.<path> 或 step.<id>.<path>。
+// inputValueType 解析 input 值的静态类型：params.<path> 或 <service>.services.<id>.steps.<id>.output.<path>。
 func (c *Checker) inputValueType(value string, tc stepTypeContext) (string, error) {
 	switch {
 	case strings.HasPrefix(value, "params."):
 		return c.inputPathType(tc.doc, value)
-	case strings.HasPrefix(value, "step."):
-		ref, path, ok := splitStepField(value)
+	case strings.HasPrefix(value, "step.") || strings.HasPrefix(value, "cap.services."):
+		service, ref, path, ok := splitServiceStepValue(value)
 		if !ok {
 			return "", fmt.Errorf("invalid step reference")
 		}
+		_ = service
 		idx, ok := tc.stepIndex[ref]
 		if !ok {
 			return "", fmt.Errorf("step %s is not an earlier step", ref)
@@ -318,7 +320,7 @@ func (c *Checker) inputValueType(value string, tc stepTypeContext) (string, erro
 		target, _ := asMap(tc.steps[idx])
 		return c.stepOutputPathType(target, tc.stepOutputs[idx], path, whenFormula{}, ref)
 	default:
-		return "", fmt.Errorf("value must be params.<path> or step.<id>.<path>")
+		return "", fmt.Errorf("value must be params.<path> or <service>.services.<id>.steps.<id>.output.<path>")
 	}
 }
 
@@ -345,8 +347,8 @@ func (c *Checker) inputValueNullable(value string, tc stepTypeContext) (nullable
 			return c.walkNullableType(typ, n || strings.HasPrefix(strings.TrimSpace(typ), "*"), segs[1:])
 		}
 		return false, false
-	case strings.HasPrefix(value, "step."):
-		ref, path, ok := splitStepField(value)
+	case strings.HasPrefix(value, "step.") || strings.HasPrefix(value, "cap.services."):
+		_, ref, path, ok := splitServiceStepValue(value)
 		if !ok {
 			return false, false
 		}
@@ -411,7 +413,7 @@ func (c *Checker) resolveTypeFieldNullable(typ, name string) (bool, bool) {
 	if schema := c.methodTypeDefs[typ]; schema != nil {
 		for _, raw := range asList(schema["properties"]) {
 			prop, _ := asMap(raw)
-			if pn, _ := prop["name"].(string); pn != name {
+			if pn, _ := prop["id"].(string); pn != name {
 				continue
 			}
 			nullable, _ := prop["nullable"].(bool)
@@ -719,4 +721,35 @@ func (c *Checker) checkServiceCycles(edges map[string][]string) {
 			visit(n)
 		}
 	}
+}
+
+// splitServiceStepValue 解析 step 引用：旧式 step.<id>.<path> 或
+// <service>.services.<id>.steps.<id>.output.<path>。返回 service 为空表示旧式。
+func splitServiceStepValue(expr string) (service, step, path string, ok bool) {
+	if strings.HasPrefix(expr, "step.") {
+		step, path, ok = splitStepField(expr)
+		return "", step, path, ok
+	}
+	rest, ok := strings.CutPrefix(expr, "cap.services.")
+	if !ok {
+		return "", "", "", false
+	}
+	parts := strings.SplitN(rest, ".services.", 2)
+	if len(parts) != 2 {
+		return "", "", "", false
+	}
+	service = "cap.services." + parts[0]
+	stepPart := strings.SplitN(parts[1], ".steps.", 2)
+	if len(stepPart) != 2 {
+		return "", "", "", false
+	}
+	stepPart = strings.SplitN(stepPart[1], ".output.", 2)
+	if len(stepPart) != 2 {
+		return "", "", "", false
+	}
+	step, path = stepPart[0], stepPart[1]
+	if service == "" || step == "" || path == "" {
+		return "", "", "", false
+	}
+	return service, step, path, true
 }

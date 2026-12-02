@@ -9,22 +9,6 @@ export const AccountStatus = {
 
 export type AccountStatus = (typeof AccountStatus)[keyof typeof AccountStatus]
 
-export const AttachmentStatus = {
-  Uploading: "uploading",
-  Available: "available",
-  Deleted: "deleted",
-  Failure: "failure",
-} as const
-
-export type AttachmentStatus = (typeof AttachmentStatus)[keyof typeof AttachmentStatus]
-
-export const AttachmentVisibility = {
-  Private: "private",
-  Public: "public",
-} as const
-
-export type AttachmentVisibility = (typeof AttachmentVisibility)[keyof typeof AttachmentVisibility]
-
 export const AuthBindAction = {
   Create: "create",
   Enable: "enable",
@@ -59,14 +43,6 @@ export const AuthType = {
 
 export type AuthType = (typeof AuthType)[keyof typeof AuthType]
 
-export const DictionaryStatus = {
-  Enabled: "enabled",
-  Disabled: "disabled",
-  Deleted: "deleted",
-} as const
-
-export type DictionaryStatus = (typeof DictionaryStatus)[keyof typeof DictionaryStatus]
-
 export const LoginFailedReason = {
   BadPassword: "bad_password",
   Locked: "locked",
@@ -96,14 +72,6 @@ export const TokenStatus = {
 } as const
 
 export type TokenStatus = (typeof TokenStatus)[keyof typeof TokenStatus]
-
-export const UnitStatus = {
-  Enabled: "enabled",
-  Disabled: "disabled",
-  Deleted: "deleted",
-} as const
-
-export type UnitStatus = (typeof UnitStatus)[keyof typeof UnitStatus]
 
 export const VerificationPurpose = {
   Register: "register",
@@ -141,9 +109,41 @@ export const VerificationStatus = {
 
 export type VerificationStatus = (typeof VerificationStatus)[keyof typeof VerificationStatus]
 
+export const AttachmentStatus = {
+  Uploading: "uploading",
+  Available: "available",
+  Deleted: "deleted",
+  Failure: "failure",
+} as const
+
+export type AttachmentStatus = (typeof AttachmentStatus)[keyof typeof AttachmentStatus]
+
+export const AttachmentVisibility = {
+  Private: "private",
+  Public: "public",
+} as const
+
+export type AttachmentVisibility = (typeof AttachmentVisibility)[keyof typeof AttachmentVisibility]
+
+export const DictionaryStatus = {
+  Enabled: "enabled",
+  Disabled: "disabled",
+  Deleted: "deleted",
+} as const
+
+export type DictionaryStatus = (typeof DictionaryStatus)[keyof typeof DictionaryStatus]
+
+export const UnitStatus = {
+  Enabled: "enabled",
+  Disabled: "disabled",
+  Deleted: "deleted",
+} as const
+
+export type UnitStatus = (typeof UnitStatus)[keyof typeof UnitStatus]
+
 export interface Account {
   id: number
-  status: number
+  status: AccountStatus
   created_at: number
   updated_at: number
   deleted_at?: number | null
@@ -154,7 +154,7 @@ export interface Account {
 
 export interface Attachment {
   id: number
-  status: number
+  status: AttachmentStatus
   created_at: number
   updated_at: number
   deleted_at?: number | null
@@ -167,12 +167,13 @@ export interface Attachment {
   content_type: string
   size_bytes: number
   sha256?: string | null
+  visibility: AttachmentVisibility
   replaces_id?: number | null
 }
 
 export interface Dictionary {
   id: number
-  status: number
+  status: DictionaryStatus
   created_at: number
   updated_at: number
   deleted_at?: number | null
@@ -187,7 +188,7 @@ export interface Dictionary {
 
 export interface Unit {
   id: number
-  status: number
+  status: UnitStatus
   created_at: number
   updated_at: number
   deleted_at?: number | null

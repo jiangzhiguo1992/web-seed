@@ -1,7 +1,10 @@
-# 类型元层：类型族、容器、schema 节点；项目自定义类型在 contracts/data/types.yaml。
+# 类型元层：类型族、容器、schema 节点；项目自定义类型在 contracts/data/types/custom.yaml，命名空间 _types.custom。
 
 id: meta.types
 title: "统一类型注册表"
+targets:
+  id: _types
+  dir: data/types
 
 commons:
   basics_params:
@@ -145,10 +148,10 @@ schemas:
       - name: properties
         type: _types.structures.list<_types.structures.object>
         required: true
-        unique_key: name
+        unique_key: id
         description: "对象属性条目"
         item_fields:
-          - name: name
+          - name: id
             type: _types.basics.string
             required: true
             pattern: '^[a-z][a-z0-9_]*$'
@@ -257,13 +260,13 @@ schemas:
         item_fields: *value_validation
 
   scalar:
-    description: "标量节点；type 指向 _types.basics.*（类型族或 data/types.yaml 自定义类型）"
+    description: "标量节点；type 指向 _types.basics.* 或 _types.custom.*"
     keys:
       - name: type
         type: _types.basics.string
         required: true
-        pattern: '^_types\.basics\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?$'
-        description: "值类型引用 _types.basics.<name>"
+        pattern: '^_types\.(basics|custom)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?$'
+        description: "值类型引用 _types.basics.<name> 或 _types.custom.<name>"
       - name: validation
         type: _types.structures.list<_types.structures.object>
         required: false

@@ -77,7 +77,7 @@ func stringLeaf(expr typeExpr) bool {
 	return false
 }
 
-// parseTypeExpr 解析 Field.type：必须是 _types.<basics|structures>.<name>，
+// parseTypeExpr 解析 Field.type：必须是 _types.<basics|custom|structures>.<name>，
 // list<T>/map<T> 递归解析；struct 不接受泛型参数。
 const maxTypeDepth = 8
 
@@ -171,6 +171,12 @@ func parseTypeExprDepth(raw string, vt ValueTypes, depth int) (typeExpr, error) 
 		return typeExpr{Base: base, Args: args}, nil
 	}
 	switch class {
+	case contractspec.TypeClassCustom:
+		custom, ok := vt.CustomTypes[name]
+		if !ok {
+			return typeExpr{}, fmt.Errorf("unknown custom type %q", name)
+		}
+		return parseTypeExprDepth(custom.Type, vt, depth+1)
 	case contractspec.TypeClassBasics:
 		family, variant, hasVariant := splitBasicsName(name)
 		if fam, ok := vt.TypeFamilies[family]; ok {

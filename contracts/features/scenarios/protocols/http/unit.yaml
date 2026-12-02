@@ -24,7 +24,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.unit:
+        data.storage.tables.postgres.unit:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", dimension: "length", rate: null, symbol: null, step: 0, sort: 0, remark: null }
     steps:
       - id: step
@@ -57,7 +57,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.unit:
+        data.storage.tables.postgres.unit:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", dimension: "length", rate: null, symbol: null, step: 0, sort: 0, remark: null }
     steps:
       - id: step
@@ -88,7 +88,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.unit: [ ]
+        data.storage.tables.postgres.unit: [ ]
     steps:
       - id: step
         dimension: negative
@@ -123,7 +123,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.unit:
+        data.storage.tables.postgres.unit:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: "sample_code", name: "Sample", dimension: "length", rate: null, symbol: null, step: 0, sort: 0, remark: null }
     steps:
       - id: step

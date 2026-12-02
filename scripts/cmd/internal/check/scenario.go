@@ -125,14 +125,15 @@ func (c *Checker) checkTableScenarioItem(where, caseID string, sc map[string]any
 	given, _ := asMap(sc["given"])
 	givenDB := asMapValue(given["db"])
 	covered := map[string]bool{}
-	for table, rawRows := range givenDB {
+	for rawTable, rawRows := range givenDB {
+		table := c.resolveTableID(rawTable)
 		if len(asList(rawRows)) > 0 {
 			covered[table] = true
 		}
 		if !targets[table] {
 			c.rulef("table-scenario-db", "%s: given.db table %s is not read or written by %s", where, table, queryID)
 		}
-		for _, msg := range c.scenarioRowErrors(where, "given.db."+table, table, rawRows, false) {
+		for _, msg := range c.scenarioRowErrors(where, "given.db."+rawTable, table, rawRows, false) {
 			c.rulef("table-scenario-db", "%s", msg)
 		}
 	}
@@ -145,12 +146,13 @@ func (c *Checker) checkTableScenarioItem(where, caseID string, sc map[string]any
 	}
 	for _, key := range []string{"added", "changed", "removed"} {
 		rowsByTable := asMapValue(db[key])
-		for table, rawRows := range rowsByTable {
+		for rawTable, rawRows := range rowsByTable {
+			table := c.resolveTableID(rawTable)
 			covered[table] = true
 			if !writes[table] {
 				c.rulef("table-scenario-db", "%s: expect.db.%s table %s is not written by %s", where, key, table, queryID)
 			}
-			for _, msg := range c.scenarioRowErrors(where, "expect.db."+key+"."+table, table, rawRows, key == "changed") {
+			for _, msg := range c.scenarioRowErrors(where, "expect.db."+key+"."+rawTable, table, rawRows, key == "changed") {
 				c.rulef("table-scenario-db", "%s", msg)
 			}
 		}
@@ -303,12 +305,13 @@ func (c *Checker) checkProtocolScenarioItem(where, caseID string, sc map[string]
 	given, _ := asMap(sc["given"])
 	givenDB := asMapValue(given["db"])
 	covered := map[string]bool{}
-	for table, rawRows := range givenDB {
+	for rawTable, rawRows := range givenDB {
+		table := c.resolveTableID(rawTable)
 		covered[table] = true
 		if !allTargets[table] {
 			c.rulef("protocol-scenario-db", "%s: given.db table %s is not in the service chain of the scenario", where, table)
 		}
-		for _, msg := range c.scenarioRowErrors(where, "given.db."+table, table, rawRows, false) {
+		for _, msg := range c.scenarioRowErrors(where, "given.db."+rawTable, table, rawRows, false) {
 			c.rulef("protocol-scenario-db", "%s", msg)
 		}
 	}
@@ -448,12 +451,13 @@ func (c *Checker) checkProtocolScenarioItem(where, caseID string, sc map[string]
 		}
 		for _, key := range []string{"added", "changed", "removed"} {
 			rowsByTable := asMapValue(db[key])
-			for table, rawRows := range rowsByTable {
+			for rawTable, rawRows := range rowsByTable {
+				table := c.resolveTableID(rawTable)
 				covered[table] = true
 				if !writes[table] {
 					c.rulef("protocol-scenario-db", "%s: then.db.%s table %s is not written by %s", whereStep, key, table, opID)
 				}
-				for _, msg := range c.scenarioRowErrors(whereStep, "then.db."+key+"."+table, table, rawRows, key == "changed") {
+				for _, msg := range c.scenarioRowErrors(whereStep, "then.db."+key+"."+rawTable, table, rawRows, key == "changed") {
 					c.rulef("protocol-scenario-db", "%s", msg)
 				}
 			}
@@ -551,12 +555,13 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 	given, _ := asMap(sc["given"])
 	givenDB := asMapValue(given["db"])
 	covered := map[string]bool{}
-	for table, rawRows := range givenDB {
+	for rawTable, rawRows := range givenDB {
+		table := c.resolveTableID(rawTable)
 		covered[table] = true
 		if !allTargets[table] {
 			c.rulef("page-scenario-db", "%s: given.db table %s is not in the action service chain of %s", where, table, flowID)
 		}
-		for _, msg := range c.scenarioRowErrors(where, "given.db."+table, table, rawRows, false) {
+		for _, msg := range c.scenarioRowErrors(where, "given.db."+rawTable, table, rawRows, false) {
 			c.rulef("page-scenario-db", "%s", msg)
 		}
 	}
@@ -740,12 +745,13 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 		}
 		for _, key := range []string{"added", "changed", "removed"} {
 			rowsByTable := asMapValue(db[key])
-			for table, rawRows := range rowsByTable {
+			for rawTable, rawRows := range rowsByTable {
+				table := c.resolveTableID(rawTable)
 				covered[table] = true
 				if !stepWrites[table] {
 					c.rulef("page-scenario-db", "%s: then.db.%s table %s is not written by action %s.%s", whereStep, key, table, pageID, actionName)
 				}
-				for _, msg := range c.scenarioRowErrors(whereStep, "then.db."+key+"."+table, table, rawRows, key == "changed") {
+				for _, msg := range c.scenarioRowErrors(whereStep, "then.db."+key+"."+rawTable, table, rawRows, key == "changed") {
 					c.rulef("page-scenario-db", "%s", msg)
 				}
 			}
@@ -838,7 +844,7 @@ func (c *Checker) ignoreFieldError(bodyType, path string) string {
 		var property map[string]any
 		for _, rawProperty := range asList(def["properties"]) {
 			prop, _ := asMap(rawProperty)
-			if name, _ := prop["name"].(string); name == segment {
+			if name, _ := prop["id"].(string); name == segment {
 				property = prop
 				break
 			}
@@ -899,7 +905,8 @@ func (c *Checker) scenarioIgnoreErrors(where string, db map[string]any, writes m
 	}
 	added, _ := asMap(db["added"])
 	changed, _ := asMap(db["changed"])
-	for table, rawColumns := range ignore {
+	for rawTable, rawColumns := range ignore {
+		table := c.resolveTableID(rawTable)
 		columns := stringList(rawColumns)
 		if len(columns) == 0 {
 			errs = append(errs, fmt.Sprintf("%s: ignore_columns.%s must not be empty", where, table))
@@ -908,12 +915,12 @@ func (c *Checker) scenarioIgnoreErrors(where string, db map[string]any, writes m
 		if !writes[table] {
 			errs = append(errs, fmt.Sprintf("%s: ignore_columns table %s is not written by this step", where, table))
 		}
-		_, inAdded := added[table]
-		_, inChanged := changed[table]
+		_, inAdded := added[rawTable]
+		_, inChanged := changed[rawTable]
 		if !inAdded && !inChanged {
 			errs = append(errs, fmt.Sprintf("%s: ignore_columns.%s is only allowed with added or changed rows", where, table))
 		}
-		if len(asList(added[table])) == 0 && len(asList(changed[table])) == 0 {
+		if len(asList(added[rawTable])) == 0 && len(asList(changed[rawTable])) == 0 {
 			errs = append(errs, fmt.Sprintf("%s: ignore_columns.%s requires at least one added or changed row", where, table))
 		}
 		ignored := map[string]bool{}
@@ -933,7 +940,7 @@ func (c *Checker) scenarioIgnoreErrors(where string, db map[string]any, writes m
 			}
 			ignored[column] = true
 		}
-		for index, rawRow := range asList(added[table]) {
+		for index, rawRow := range asList(added[rawTable]) {
 			row, _ := asMap(rawRow)
 			for column := range ignored {
 				if _, ok := row[column]; ok {
@@ -941,7 +948,7 @@ func (c *Checker) scenarioIgnoreErrors(where string, db map[string]any, writes m
 				}
 			}
 		}
-		for index, rawRow := range asList(changed[table]) {
+		for index, rawRow := range asList(changed[rawTable]) {
 			row, _ := asMap(rawRow)
 			set, _ := asMap(row["set"])
 			key, _ := asMap(row["key"])

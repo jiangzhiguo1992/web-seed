@@ -115,7 +115,7 @@ func build(root string) ([]byte, error) {
 		}
 		for path, methods := range doc.Paths {
 			for method, op := range methods {
-				if op.ID == "" || !isMethod(method) {
+				if !isMethod(method) {
 					continue
 				}
 				pathParams := paramNames(op.Request.Path)

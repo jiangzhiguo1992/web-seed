@@ -19,7 +19,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.token: [ ]
+        data.storage.tables.postgres.token: [ ]
     input:
       id: 1001
       account_id: 1001
@@ -34,7 +34,7 @@ scenarios:
         row: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: access-hash, refresh_token_hash: refresh-hash, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null}
       db:
         added:
-          data.tables.token:
+          data.storage.tables.postgres.token:
             - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
         changed: { }
         removed: { }
@@ -48,7 +48,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     input:
       refresh_token_hash: "refresh-hash"
@@ -61,7 +61,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.token:
+          data.storage.tables.postgres.token:
             - key: { id: 1001 }
               set: { status: 1, revoked_at: 0, revoke_reason: 0, replaced_by_id: 1001 }
         removed: { }
@@ -75,7 +75,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     input:
       account_id: 1001
@@ -88,7 +88,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.token:
+          data.storage.tables.postgres.token:
             - key: { id: 1001 }
               set: { status: 1, revoked_at: 0, revoke_reason: 0 }
         removed: { }
@@ -102,7 +102,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     input:
       now: 0
@@ -114,7 +114,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.token:
+          data.storage.tables.postgres.token:
             - key: { id: 1001 }
               set: { status: 1 }
         removed: { }
@@ -128,7 +128,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     input:
       limit: 0
@@ -138,7 +138,7 @@ scenarios:
       db:
         added: { }
         changed:
-          data.tables.token:
+          data.storage.tables.postgres.token:
             - key: { id: 1001 }
               set: { status: 1 }
         removed: { }
@@ -152,7 +152,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     input:
       refresh_token_hash: "refresh-hash"
@@ -173,7 +173,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "refresh-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     input:
       access_token_hash: "access-hash"
@@ -194,7 +194,7 @@ scenarios:
       clock: "2026-01-01T00:00:00Z"
       id_seq: [ 1001 ]
       db:
-        data.tables.token:
+        data.storage.tables.postgres.token:
           - { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: "access-hash", refresh_token_hash: "missing-hash", access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
     input:
       refresh_token_hash: "refresh-hash"

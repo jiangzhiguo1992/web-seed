@@ -77,7 +77,7 @@ export const pageMeta = {
             "id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.basics.id"
+              "type": "_types.custom.id"
             }
           }
         }
@@ -118,7 +118,7 @@ export const pageMeta = {
             "id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.basics.id"
+              "type": "_types.custom.id"
             }
           }
         }
@@ -154,7 +154,7 @@ export const pageMeta = {
             "id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.basics.id"
+              "type": "_types.custom.id"
             },
             "nickname": {
               "from": "form.nickname",
@@ -214,7 +214,7 @@ export const pageMeta = {
             "id": {
               "from": "route.params.id",
               "required": true,
-              "type": "_types.basics.id"
+              "type": "_types.custom.id"
             },
             "reason": {
               "from": "form.reason",

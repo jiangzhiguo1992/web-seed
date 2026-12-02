@@ -78,7 +78,7 @@ export const pageMeta = {
             "account_id": {
               "from": "form.account_id",
               "optional": true,
-              "type": "_types.basics.id"
+              "type": "_types.custom.id"
             },
             "auth_type": {
               "from": "form.auth_type",
@@ -189,7 +189,7 @@ export const pageMeta = {
             "account_id": {
               "from": "form.account_id",
               "optional": true,
-              "type": "_types.basics.id"
+              "type": "_types.custom.id"
             },
             "auth_type": {
               "from": "form.auth_type",

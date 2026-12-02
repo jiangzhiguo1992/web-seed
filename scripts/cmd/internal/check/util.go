@@ -115,6 +115,10 @@ func isColumnType(t string, ct ValueTypes) bool {
 	if isTableColumnType(t) {
 		return true
 	}
+	if class, name, ok := contractspec.SplitTypeRef(t); ok && class == contractspec.TypeClassCustom {
+		_, ok := ct.CustomTypes[name]
+		return ok
+	}
 	family, _, ok := contractspec.SplitBasicsRef(t)
 	if !ok {
 		return false
@@ -258,6 +262,7 @@ func (c *Checker) canonicalTypeRef(typ string) string {
 			return family + "." + variant
 		}
 	}
+	s = strings.ReplaceAll(s, "_types.custom.", "")
 	s = strings.ReplaceAll(s, "_types.basics.", "")
 	s = strings.ReplaceAll(s, "_types.structures.", "")
 	s = strings.ReplaceAll(s, "_types.schemas.", "")
@@ -403,7 +408,7 @@ func (c *Checker) collectTypeFields(typ string, out map[string]string, seen map[
 		}
 		for _, raw := range asList(def["properties"]) {
 			prop, _ := asMap(raw)
-			name, _ := prop["name"].(string)
+			name, _ := prop["id"].(string)
 			if name == "" {
 				continue
 			}
