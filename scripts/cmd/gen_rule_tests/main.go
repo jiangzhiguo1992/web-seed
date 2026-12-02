@@ -24,6 +24,7 @@ import (
 
 type row struct {
 	Type          string
+	Kind          string
 	Rule          string
 	ImplementedBy string
 	Asserted      int
@@ -66,6 +67,9 @@ func main() {
 			fail(err)
 		}
 		for _, r := range rows {
+			if r.Type == "feature.flows" && r.Kind != "policy" && r.Kind != "invariant" {
+				continue
+			}
 			if r.Asserted == 0 && r.Dynamic == 0 && r.Scenario == 0 && r.Verified == 0 {
 				zero++
 			}
@@ -95,11 +99,11 @@ func build(root string) ([]byte, error) {
 	}
 	var buf bytes.Buffer
 	buf.WriteString("# 规则 → 测试映射\n\n")
-	buf.WriteString("> 自动生成；运行 `make gen-rule-tests`。`asserted` 是测试里对 rule ID 的字面断言次数；`dynamic` 是表驱动测试文件中的动态断言引用（每文件计 1）；`scenario` 是 scenario 步骤引用次数；`verified` 是 `verified_by` 条目数；四者都为 0 表示没有可追溯覆盖。\n\n")
-	buf.WriteString("| type | rule | implemented_by | asserted | dynamic | scenario | verified |\n")
-	buf.WriteString("|---|---|---|---|---|---|---|\n")
+	buf.WriteString("> 自动生成；运行 `make gen-rule-tests`。`asserted` 是测试里对 rule ID 的字面断言次数；`dynamic` 是表驱动测试文件中的动态断言引用（每文件计 1）；`scenario` 是 scenario 步骤引用次数；`verified` 是 `verified_by` 条目数；四者都为 0 表示没有可追溯覆盖；零覆盖门禁只统计 policy/invariant，constraint 由结构检查与 scenario 覆盖。\n\n")
+	buf.WriteString("| type | kind | rule | implemented_by | asserted | dynamic | scenario | verified |\n")
+	buf.WriteString("|---|---|---|---|---|---|---|---|\n")
 	for _, r := range rows {
-		fmt.Fprintf(&buf, "| %s | %s | %s | %d | %d | %d | %d |\n", r.Type, r.Rule, r.ImplementedBy, r.Asserted, r.Dynamic, r.Scenario, r.Verified)
+		fmt.Fprintf(&buf, "| %s | %s | %s | %s | %d | %d | %d | %d |\n", r.Type, r.Kind, r.Rule, r.ImplementedBy, r.Asserted, r.Dynamic, r.Scenario, r.Verified)
 	}
 	return buf.Bytes(), nil
 }
@@ -191,13 +195,11 @@ func loadRows(root string, testRefs map[string]ruletests.Ref, scenario map[strin
 		}
 		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		for _, r := range doc.Rules {
-			if r.Kind != "policy" && r.Kind != "invariant" {
-				continue
-			}
 			id := contractid.FlowRuleID(stem, r.ID)
 			tr := testRefs[id]
 			rows = append(rows, row{
 				Type:          "feature.flows",
+				Kind:          r.Kind,
 				Rule:          id,
 				ImplementedBy: strings.Join(r.ImplementedBy, ", "),
 				Asserted:      tr.Asserted,

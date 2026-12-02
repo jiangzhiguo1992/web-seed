@@ -852,6 +852,11 @@ func (c *Checker) checkFlowRuleTargets(where, stepID string, rule map[string]any
 				if entity := entityOfField(field); entity != "" {
 					checkEntity(entity, effect)
 				}
+				for _, rawAlso := range asList(decision["also"]) {
+					if entity := entityOfField(stringValue(rawAlso)); entity != "" {
+						checkEntity(entity, effect+" also")
+					}
+				}
 			case "record", "create", "revoke", "forbid":
 				checkEntity(stringValue(decision["entity"]), effect)
 			}

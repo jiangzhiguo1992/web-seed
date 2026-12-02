@@ -354,6 +354,63 @@ func TestFlowRuleTarget(t *testing.T) {
 	}
 	c.checkFlowRuleTargets("x.yaml", "step", setRule, map[string]bool{})
 	mustContainRule(t, c.errs, "flow-rule-target")
+
+	c.errs = nil
+	c.queries = map[string]*queryInfo{
+		"data.queries.x.q": {Targets: []string{"data.storage.tables.postgres.inside"}},
+	}
+	c.serviceQueryClosure = map[string]map[string]bool{
+		"cap.services.x.services.inside": {"data.queries.x.q": true},
+	}
+	c.entities = map[string]*entityInfo{
+		"data.entities.inside": {ID: "data.entities.inside", Tables: []string{"data.storage.tables.postgres.inside"}},
+		"data.entities.other":  {ID: "data.entities.other", Tables: []string{"data.storage.tables.postgres.other"}},
+	}
+	alsoRule := map[string]any{
+		"id":   "feature.flows.x.rules.r3",
+		"kind": "policy",
+		"decision": []any{
+			map[string]any{
+				"when":   "true",
+				"effect": "set",
+				"field":  "data.entities.inside.fields.status",
+				"also":   []any{"data.entities.other.fields.status"},
+			},
+		},
+	}
+	c.checkFlowRuleTargets("x.yaml", "step", alsoRule, map[string]bool{"cap.services.x.services.inside": true})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "also") {
+		t.Fatalf("also target outside closure not reported: %v", c.errs)
+	}
+}
+
+func TestFlowServiceInputAssembly(t *testing.T) {
+	c := &Checker{
+		serviceRequiredParams: map[string]map[string]bool{
+			"cap.services.x.services.get": {"input": true},
+		},
+		serviceParamDecls: map[string]map[string]string{
+			"cap.services.x.services.get": {"input": "cap.services.x.schemas.In"},
+		},
+		methodTypeDefs: map[string]map[string]any{
+			"cap.services.x.schemas.In": {"properties": []any{
+				map[string]any{"id": "id", "required": true},
+				map[string]any{"id": "note", "required": false},
+			}},
+		},
+	}
+	if required, ok := c.serviceInputFieldRequired("cap.services.x.services.get", "id"); !ok || !required {
+		t.Fatalf("id required = %v,%v", required, ok)
+	}
+	if required, ok := c.serviceInputFieldRequired("cap.services.x.services.get", "note"); !ok || required {
+		t.Fatalf("note required = %v,%v", required, ok)
+	}
+	if missing := c.missingRequiredFlowInputs("cap.services.x.services.get", map[string]bool{}); len(missing) != 1 || missing[0] != "id" {
+		t.Fatalf("missing = %v, want [id]", missing)
+	}
+	if missing := c.missingRequiredFlowInputs("cap.services.x.services.get", map[string]bool{"id": true}); len(missing) != 0 {
+		t.Fatalf("missing with id = %v", missing)
+	}
 }
 
 func TestFlowDataBoundary(t *testing.T) {

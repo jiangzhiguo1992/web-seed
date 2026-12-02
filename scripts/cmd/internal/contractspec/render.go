@@ -1006,7 +1006,7 @@ type httpOperationScaffold struct {
 	Service  string                          `yaml:"service"`
 	Request  map[string]any                  `yaml:"request"`
 	Response map[string]httpResponseScaffold `yaml:"response"`
-	UsedBy   []string                        `yaml:"used_by"`
+	UsedBy   []string                        `yaml:"used_by,omitempty"`
 }
 
 type httpFileScaffold struct {
@@ -1412,7 +1412,6 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	op := httpOperationScaffold{
 		Service:  service,
 		Summary:  summary,
-		UsedBy:   []string{contractid.PathID("feature.pages", name)},
 		Request:  request,
 		Response: response,
 	}

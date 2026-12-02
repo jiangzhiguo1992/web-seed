@@ -589,12 +589,11 @@ func TestRenderHTTP(t *testing.T) {
 	if _, hasID := op["id"]; hasID || op["service"] != "cap.services.invoice.services.get" {
 		t.Fatalf("operation = %#v", op)
 	}
-	usedBy, _ := op["used_by"].([]any)
-	if len(usedBy) != 1 || usedBy[0] != "feature.pages.invoice" {
-		t.Fatalf("used_by = %#v", op["used_by"])
+	if _, hasUsedBy := op["used_by"]; hasUsedBy {
+		t.Fatalf("scaffold must not invent a page consumer: %#v", op["used_by"])
 	}
 	opText := string(b)[strings.Index(string(b), "get:"):]
-	order := []string{"summary:", "service:", "request:", "response:", "used_by:"}
+	order := []string{"summary:", "service:", "request:", "response:"}
 	for i := 1; i < len(order); i++ {
 		prev := strings.Index(opText, order[i-1])
 		next := strings.Index(opText, order[i])
