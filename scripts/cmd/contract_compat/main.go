@@ -26,6 +26,7 @@ type enumValue struct {
 }
 
 type enumDef struct {
+	ID     string      `yaml:"id"`
 	Name   string      `yaml:"name"`
 	GoType string      `yaml:"go_type"`
 	TSType string      `yaml:"ts_type"`
@@ -160,10 +161,14 @@ func mergeEnums(dst enumSet, data []byte) error {
 		return err
 	}
 	for _, enum := range doc.Enums {
-		if enum.Name == "" {
+		key := enum.ID
+		if key == "" {
+			key = enum.Name
+		}
+		if key == "" {
 			continue
 		}
-		info := dst[enum.Name]
+		info := dst[key]
 		if info.Values == nil {
 			info.Values = map[string]int{}
 		}
@@ -178,7 +183,7 @@ func mergeEnums(dst enumSet, data []byte) error {
 				info.Values[value.Value] = value.Code
 			}
 		}
-		dst[enum.Name] = info
+		dst[key] = info
 	}
 	return nil
 }
