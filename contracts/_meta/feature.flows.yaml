@@ -78,12 +78,12 @@ fields:
         type: _types.structures.list<_types.structures.object>
         required: true
         min_items: 1
+        description: "业务出参；必须是 operation 的协议/服务返回字段集合，不得凭空声明"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "结果 ID" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
           - { name: value, type: _types.basics.string, required: false, pattern: '^(step\.[a-z][a-zA-Z0-9_]*\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*|operation\.input\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*)$', description: "结果来源；err 除外必须指向 step 输出或 operation 入参" }
           - { name: description, type: _types.basics.string, required: true, description: "结果说明" }
-        description: "业务出参；必须是 operation 的协议/服务返回字段集合，不得凭空声明"
       - name: steps
         type: _types.structures.list<_types.structures.object>
         required: true
