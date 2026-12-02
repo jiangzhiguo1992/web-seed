@@ -108,6 +108,23 @@ type Rule struct {
 	ImplementedBy []string `yaml:"implemented_by"`
 }
 
+// mergeFlowList 合并并去重两个字符串列表，保留排序稳定性。
+func mergeFlowList(a, b []string) []string {
+	set := map[string]bool{}
+	for _, item := range a {
+		set[item] = true
+	}
+	for _, item := range b {
+		set[item] = true
+	}
+	out := make([]string, 0, len(set))
+	for item := range set {
+		out = append(out, item)
+	}
+	sort.Strings(out)
+	return out
+}
+
 type index struct {
 	pages    map[string]map[string]any
 	httpOps  map[string]API
@@ -184,6 +201,7 @@ func Build(root string) (*Doc, error) {
 					if ruleID == "" {
 						continue
 					}
+					ruleDoc := rules[ruleID]
 					if ruleSeen[ruleID] {
 						for i := range kind.Rules {
 							if kind.Rules[i].ID != ruleID {
@@ -191,6 +209,9 @@ func Build(root string) (*Doc, error) {
 							}
 							implSet := map[string]bool{}
 							for _, svc := range kind.Rules[i].ImplementedBy {
+								implSet[svc] = true
+							}
+							for _, svc := range stringList(ruleDoc["implemented_by"]) {
 								implSet[svc] = true
 							}
 							for _, svc := range stringList(item["implemented_by"]) {
@@ -207,7 +228,6 @@ func Build(root string) (*Doc, error) {
 						continue
 					}
 					ruleSeen[ruleID] = true
-					ruleDoc := rules[ruleID]
 					if ruleDoc == nil {
 						continue
 					}
@@ -217,7 +237,7 @@ func Build(root string) (*Doc, error) {
 						Layers:        stringList(ruleDoc["layers"]),
 						Summary:       stringValue(ruleDoc["summary"]),
 						Errors:        stringList(ruleDoc["errors"]),
-						ImplementedBy: stringList(item["implemented_by"]),
+						ImplementedBy: mergeFlowList(stringList(ruleDoc["implemented_by"]), stringList(item["implemented_by"])),
 					})
 				}
 			}

@@ -255,10 +255,14 @@ schema_version: 1
 stability: draft
 do_not: []
 schemas:
-  ExistsResult:
+  GetInput:
     kind: _types.schemas.object
     properties:
-      - { id: exists, schema: { type: _types.basics.boolean }, required: true, description: "是否存在" }
+      - { id: id, schema: { type: _types.customs.id }, required: true, description: "主键" }
+  GetOutput:
+    kind: _types.schemas.object
+    properties:
+      - { id: value, schema: { type: _types.basics.any }, required: true, description: "结果" }
 services:
   - id: get
     summary: "读取脚手架查询"
@@ -266,16 +270,16 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
+      - { id: input, type: cap.services.scaffold.schemas.GetInput }
     returns:
-      - { id: result, type: cap.services.scaffold.schemas.ExistsResult, value: step.wrap.result }
+      - { id: value, type: cap.services.scaffold.schemas.GetOutput, value: step.wrap.value }
       - { id: err, type: error, value: "*" }
     steps:
       - id: load
         kind: query
         summary: "调用脚手架查询"
         input:
-          - { id: id, value: params.id, description: "主键" }
+          - { id: id, value: params.input.id, description: "主键" }
         output:
           - { id: exists, type: _types.basics.boolean, description: "是否存在" }
         errors: []
@@ -287,7 +291,7 @@ services:
         input:
           - { id: exists, value: step.load.exists, description: "是否存在" }
         output:
-          - { id: result, type: cap.services.scaffold.schemas.ExistsResult, description: "结果" }
+          - { id: value, type: cap.services.scaffold.schemas.GetOutput, description: "结果" }
         errors: []
         rules: []
         goto: note
@@ -325,7 +329,7 @@ paths:
       request:
         headers: []
         query:
-          - { name: id, type: _types.customs.id, description: "主键", to: params.id }
+          - { name: id, type: _types.customs.id, description: "主键", to: params.input.id }
       response:
         200:
           headers:
@@ -333,7 +337,7 @@ paths:
           msg: "成功"
           body:
             kind: json
-            type: cap.services.scaffold.schemas.ExistsResult
+            type: cap.services.scaffold.schemas.GetOutput
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/capabilities/protocols/http/scaffold.yaml"), []byte(httpContract), 0o644); err != nil {
 		t.Fatal(err)

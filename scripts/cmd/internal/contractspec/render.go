@@ -781,6 +781,7 @@ type serviceItemScaffold struct {
 	Params     []methodArgScaffold `yaml:"params"`
 	Returns    []methodArgScaffold `yaml:"returns"`
 	Steps      []stepScaffold      `yaml:"steps"`
+	UsedBy     []string            `yaml:"used_by"`
 }
 
 type stepScaffold struct {
@@ -984,6 +985,20 @@ type httpMountScaffold struct {
 type httpResponseScaffold struct {
 	Headers []any  `yaml:"headers"`
 	Msg     string `yaml:"msg"`
+	Body    any    `yaml:"body,omitempty"`
+}
+
+type httpHeaderScaffold struct {
+	Name        string `yaml:"name"`
+	Value       string `yaml:"value"`
+	Description string `yaml:"description"`
+}
+
+type httpQueryScaffold struct {
+	Name        string `yaml:"name"`
+	Type        string `yaml:"type"`
+	Description string `yaml:"description"`
+	To          string `yaml:"to"`
 }
 
 type httpOperationScaffold struct {
@@ -1082,21 +1097,31 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 					Description: "TODO: 字段说明",
 				}},
 			},
+			"GetOutput": {
+				Kind: "_types.schemas.object",
+				Properties: []servicePropertyScaffold{{
+					Name:        "value",
+					Schema:      serviceSchemaScaffold{Type: "_types.basics.any"},
+					Required:    true,
+					Description: "TODO: 字段说明",
+				}},
+			},
 		},
 		Services: []serviceItemScaffold{{
 			ID:         "get",
 			Summary:    "TODO: 服务说明",
 			Visibility: "public",
 			Params:     []methodArgScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "input", Type: fileID + ".schemas.GetInput"}},
-			Returns:    []methodArgScaffold{{Name: "value", Type: "_types.basics.any", Value: fileID + ".services.get.steps.load.output.value"}, {Name: "err", Type: "error", Value: "*"}},
+			Returns:    []methodArgScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Value: fileID + ".services.get.steps.load.output.value"}, {Name: "err", Type: "error", Value: "*"}},
 			TxMode:     "read_only",
+			UsedBy:     []string{contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get")},
 			Steps: []stepScaffold{
 				{
 					ID:      "load",
 					Kind:    "logic",
 					Summary: "TODO: 实现步骤",
 					Input:   []inputScaffold{{Name: "input", Value: "params.input", Description: "TODO: 入参用途"}},
-					Output:  []outputScaffold{{Name: "value", Type: "_types.basics.any", Description: "TODO: 产出说明"}},
+					Output:  []outputScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
 					Errors:  []string{"platform.errors.common.errors.COMMON_INTERNAL"},
 					Rules:   []ruleRefScaffold{},
 					Goto:    "$end",
@@ -1176,20 +1201,20 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		ID:            fileID,
 		Summary:       summary,
 		Stability:     scaffoldStability,
-		DoNot:         []string{"TODO: 实例级负向约束"},
+		DoNot:         []string{"TODO: 流程级负向约束"},
 		OwnerModule:   module,
 		Business:      []businessScaffold{{ID: "example", Summary: "TODO: 业务路径", Path: []string{"example"}}},
 		Operations: []flowOperationScaffold{{
 			ID:      "example",
 			Summary: "TODO: 业务操作",
-			Input:   []flowInputScaffold{{Name: "id", Type: "_types.customs.id", Required: true, Description: "TODO: 入参说明"}},
-			Output:  []flowOutputScaffold{{Name: "result", Type: "cap.services." + name + ".schemas.ExistsResult", Value: "step.example.result", Description: "TODO: 出参说明"}},
+			Input:   []flowInputScaffold{{Name: "input", Type: "cap.services." + name + ".schemas.GetInput", Required: true, Description: "TODO: 入参说明"}},
+			Output:  []flowOutputScaffold{{Name: "value", Type: "cap.services." + name + ".schemas.GetOutput", Value: "step.example.value", Description: "TODO: 出参说明"}},
 			Steps: []flowStepScaffold{{
 				ID:        "example",
 				Summary:   "TODO: 执行步骤",
 				Layer:     "backend",
-				Input:     []flowStepInputScaffold{{ID: "id", Value: "operation.input.id", Description: "TODO: 输入来源"}},
-				Output:    []flowStepOutputScaffold{{ID: "result", Type: "cap.services." + name + ".schemas.ExistsResult", Description: "TODO: 产出说明"}},
+				Input:     []flowStepInputScaffold{{ID: "input", Value: "operation.input.input", Description: "TODO: 输入来源"}},
+				Output:    []flowStepOutputScaffold{{ID: "value", Type: "cap.services." + name + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
 				Protocols: []string{contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get")},
 				Rules:     []flowOperationRuleScaffold{{Rule: contractid.FlowRuleID(name, "example"), ImplementedBy: []string{}}},
 			}},
@@ -1358,17 +1383,38 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	if fileID == "" {
 		return nil, fmt.Errorf("RenderHTTP: cannot derive id from targets.id")
 	}
-	op := httpOperationScaffold{
-		Service: service,
-		Summary: summary,
-		UsedBy:  []string{contractid.PathID("feature.pages", name)},
-		Request: map[string]any{"headers": []any{}},
-		Response: map[string]httpResponseScaffold{
-			"204": {
-				Msg:     "OK",
-				Headers: []any{},
-			},
+	response := map[string]httpResponseScaffold{
+		"204": {
+			Msg:     "OK",
+			Headers: []any{},
 		},
+	}
+	if strings.HasSuffix(service, ".services.get") {
+		response = map[string]httpResponseScaffold{
+			"200": {
+				Msg: "OK",
+				Headers: []any{
+					httpHeaderScaffold{Name: "Content-Type", Value: "application/json", Description: "响应体媒体类型"},
+				},
+				Body: map[string]any{
+					"kind": "json",
+					"type": strings.TrimSuffix(service, ".services.get") + ".schemas.GetOutput",
+				},
+			},
+		}
+	}
+	request := map[string]any{"headers": []any{}}
+	if strings.HasSuffix(service, ".services.get") {
+		request["query"] = []httpQueryScaffold{
+			{Name: "id", Type: "_types.customs.id", Description: "主键", To: "params.input.id"},
+		}
+	}
+	op := httpOperationScaffold{
+		Service:  service,
+		Summary:  summary,
+		UsedBy:   []string{contractid.PathID("feature.pages", name)},
+		Request:  request,
+		Response: response,
 	}
 	doc := httpFileScaffold{
 		SchemaVersion: intConst(s.Fields, "schema_version", 1),

@@ -14,7 +14,7 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/ruletests"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 var (
@@ -60,6 +60,7 @@ func (c *Checker) checkFeatureFlows() {
 	c.flowOperations = map[string]map[string]bool{}
 	c.flowRules = map[string]map[string]bool{}
 	c.flowRuleLayers = map[string]map[string]map[string]bool{}
+	c.flowRuleDocs = map[string]map[string]map[string]any{}
 	c.flowRuleImpl = map[string]map[string][]string{}
 	c.ruleLayerIndex = map[string]map[string]bool{}
 	c.ruleImplIndex = map[string][]string{}
@@ -98,6 +99,7 @@ func (c *Checker) checkFeatureFlows() {
 		c.flowOperations[fileID] = map[string]bool{}
 		c.flowRules[fileID] = map[string]bool{}
 		c.flowRuleLayers[fileID] = map[string]map[string]bool{}
+		c.flowRuleDocs[fileID] = map[string]map[string]any{}
 		c.flowRuleImpl[fileID] = map[string][]string{}
 		c.flowOperationRules[fileID] = map[string]map[string]bool{}
 		c.flowOperationProtocols[fileID] = map[string]map[string]bool{}
@@ -177,6 +179,7 @@ func (c *Checker) checkFeatureFlows() {
 			c.flowOperationRules[fileID][operationID] = stepRuleSet
 
 			kindInputs := map[string]string{}
+			kindInputRequired := map[string]bool{}
 			kindInputIDs := map[string]bool{}
 			for _, rawIn := range asList(item["input"]) {
 				in, _ := asMap(rawIn)
@@ -189,6 +192,7 @@ func (c *Checker) checkFeatureFlows() {
 				}
 				kindInputIDs[name] = true
 				kindInputs[name] = stringValue(in["type"])
+				kindInputRequired[name], _ = in["required"].(bool)
 			}
 			c.flowOperationInputs[fileID][operationID] = kindInputIDs
 
@@ -209,7 +213,7 @@ func (c *Checker) checkFeatureFlows() {
 			c.flowOperationProtocols[fileID][operationID] = protocols
 			closure := c.serviceClosure(protocols)
 			c.checkFlowOperationIO(where, item, closure)
-			c.checkFlowStepIO(where, item, kindInputs, steps, closure)
+			c.checkFlowStepIO(where, item, kindInputs, kindInputRequired, steps, closure)
 			c.checkFlowOperationRules(where, fileID, operationID, steps, closure, rules)
 		}
 
@@ -498,8 +502,43 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 	return out
 }
 
+// serviceInputFieldRequired 返回 service 顶层参数或 input 对象字段的 required。
+func (c *Checker) serviceInputFieldRequired(serviceID, field string) (bool, bool) {
+	if c.serviceRequiredParams[serviceID] != nil && c.serviceRequiredParams[serviceID][field] {
+		if typ := c.serviceParamDecls[serviceID][field]; typ != "" {
+			if class, name, ok := contractspec.SplitTypeRef(typ); ok && class == contractspec.TypeClassCustom {
+				if custom, ok := c.valueTypes.CustomTypes[name]; ok {
+					if _, hasDefault := custom.Params["default"]; hasDefault {
+						return false, true
+					}
+				}
+			}
+		}
+		return true, true
+	}
+	if typ, ok := c.serviceParamDecls[serviceID][field]; ok {
+		_ = typ
+		return false, true
+	}
+	for _, typ := range c.serviceParamDecls[serviceID] {
+		def := c.methodTypeDefs[typ]
+		if def == nil {
+			continue
+		}
+		for _, raw := range asList(def["properties"]) {
+			prop, _ := asMap(raw)
+			if stringValue(prop["id"]) != field {
+				continue
+			}
+			required, _ := prop["required"].(bool)
+			return required, true
+		}
+	}
+	return false, false
+}
+
 // checkFlowStepIO 校验 step 的输入来源、输出消费与 operation 的最终产出。
-func (c *Checker) checkFlowStepIO(where string, operation map[string]any, kindInputs map[string]string, steps []flowStep, closure map[string]bool) {
+func (c *Checker) checkFlowStepIO(where string, operation map[string]any, kindInputs map[string]string, kindInputRequired map[string]bool, steps []flowStep, closure map[string]bool) {
 	stepIndex := map[string]int{}
 	stepOutputs := map[string]map[string]string{}
 	for i, step := range steps {
@@ -649,6 +688,15 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, kindIn
 			if sourceType != "" && targetType != "" && !c.pageTypeCompatible(sourceType, targetType) {
 				c.rulef("flow-step-io", "%s.steps.%s: input %s type %s does not match service type %s", where, step.ID, in.ID, sourceType, targetType)
 			}
+			if strings.HasPrefix(in.Value, "operation.input.") {
+				root, _ := splitFlowRoot(strings.TrimPrefix(in.Value, "operation.input."))
+				if required, ok := c.serviceInputFieldRequired(op.Service, in.ID); ok {
+					opRequired := kindInputRequired[root]
+					if required != opRequired {
+						c.rulef("flow-step-io", "%s.steps.%s: input %s is required=%v in operation but required=%v in %s", where, step.ID, in.ID, opRequired, required, op.Service)
+					}
+				}
+			}
 		}
 
 		if len(step.Protocols) == 0 {
@@ -718,6 +766,9 @@ func (c *Checker) checkFlowOperationRules(where, fileID, operationID string, ste
 			if _, ok := declared[ruleID]; !ok {
 				declared[ruleID] = rule.ImplementedBy
 			}
+			if doc := c.flowRuleDocs[fileID][ruleID]; doc != nil {
+				c.checkFlowRuleTargets(where, step.ID, doc, closure)
+			}
 			if c.serviceRules != nil {
 				var want []string
 				if step.Layer != "frontend" {
@@ -770,6 +821,86 @@ func (c *Checker) checkFlowOperationRules(where, fileID, operationID string, ste
 	}
 }
 
+// checkFlowRuleTargets 校验规则目标落在 operation 的 service/实体闭包内。
+func (c *Checker) checkFlowRuleTargets(where, stepID string, rule map[string]any, closure map[string]bool) {
+	if c.serviceQueryClosure == nil {
+		return
+	}
+	entities := c.operationEntitySet(closure)
+	checkEntity := func(entity, label string) {
+		if entity == "" || c.entities[entity] == nil || entities[entity] {
+			return
+		}
+		c.rulef("flow-rule-target", "%s.steps.%s: %s entity %s is not in operation service/table closure", where, stepID, label, entity)
+	}
+	kind, _ := rule["kind"].(string)
+	switch kind {
+	case "constraint":
+		checkEntity(stringValue(rule["entity"]), "constraint")
+	case "policy":
+		for _, raw := range asList(rule["decision"]) {
+			decision, _ := asMap(raw)
+			effect := stringValue(decision["effect"])
+			switch effect {
+			case "call":
+				service := stringValue(decision["service"])
+				if service != "" && !closure[service] {
+					c.rulef("flow-rule-target", "%s.steps.%s: policy call service %s is not in operation closure", where, stepID, service)
+				}
+			case "set", "normalize":
+				field := stringValue(decision["field"])
+				if entity := entityOfField(field); entity != "" {
+					checkEntity(entity, effect)
+				}
+			case "record", "create", "revoke", "forbid":
+				checkEntity(stringValue(decision["entity"]), effect)
+			}
+		}
+	}
+}
+
+// operationEntitySet 返回 operation 的 service 查询链覆盖的实体。
+func (c *Checker) operationEntitySet(closure map[string]bool) map[string]bool {
+	tables := map[string]bool{}
+	for svc := range closure {
+		for qid := range c.serviceQueryClosure[svc] {
+			q := c.queries[qid]
+			if q == nil {
+				continue
+			}
+			for _, table := range q.Targets {
+				tables[table] = true
+			}
+			for _, table := range q.Writes {
+				tables[table] = true
+			}
+		}
+	}
+	out := map[string]bool{}
+	for id, entity := range c.entities {
+		for _, table := range entity.Tables {
+			if tables[table] {
+				out[id] = true
+				break
+			}
+		}
+	}
+	return out
+}
+
+// entityOfField 从 data.entities.<e>.fields.<f> 提取实体 ID。
+func entityOfField(field string) string {
+	const prefix = "data.entities."
+	const marker = ".fields."
+	if !strings.HasPrefix(field, prefix) {
+		return ""
+	}
+	if idx := strings.Index(field, marker); idx > len(prefix) {
+		return field[:idx]
+	}
+	return ""
+}
+
 // checkFlowRuleImplementation 校验 flow 规则的 implemented_by 与 service steps 完全一致。
 func (c *Checker) checkFlowRuleImplementation(rel, fileID string, rules map[string]bool) {
 	if c.serviceRules == nil {
@@ -805,16 +936,21 @@ func (c *Checker) missingRequiredFlowInputs(service string, have map[string]bool
 			missing = append(missing, name)
 			continue
 		}
+		properties := asList(def["properties"])
+		if len(properties) == 0 {
+			missing = append(missing, name)
+			continue
+		}
 		var fields []string
-		for _, raw := range asList(def["properties"]) {
+		for _, raw := range properties {
 			prop, _ := asMap(raw)
+			required, _ := prop["required"].(bool)
 			field, _ := prop["id"].(string)
-			if field != "" {
+			if field != "" && required {
 				fields = append(fields, field)
 			}
 		}
 		if len(fields) == 0 {
-			missing = append(missing, name)
 			continue
 		}
 		covered := true
@@ -1061,18 +1197,13 @@ func (c *Checker) checkFlowRuleVerification(rel string, doc map[string]any, scen
 				case "invariant":
 					registry = "invariantAssertions"
 				}
-				if registry != "" {
-					if keys, ok := registryKeys(string(b), registry); ok {
-						if keys[ruleID] {
-							continue
-						}
-						c.rulef("flow-rule-verified", "%s: %s %s is not a key in %s (%s)", rel, kind, ruleID, registry, ref)
-						continue
-					}
+				keys, ok := registryKeys(string(b), registry)
+				if !ok {
+					c.rulef("flow-rule-verified", "%s: %s %s test file %s must declare %s", rel, kind, ruleID, ref, registry)
+					continue
 				}
-				refs := ruletests.RefsIn(string(b), []string{ruleID})
-				if refs[ruleID].Asserted == 0 && refs[ruleID].Dynamic == 0 {
-					c.rulef("flow-rule-verified", "%s: %s %s is not asserted by test file %s (use %s or mustContainRule)", rel, kind, ruleID, ref, registry)
+				if !keys[ruleID] {
+					c.rulef("flow-rule-verified", "%s: %s %s is not a key in %s (%s)", rel, kind, ruleID, registry, ref)
 				}
 			default:
 				c.rulef("flow-rule-verified", "%s: %s %s has invalid verified_by %s", rel, kind, ruleID, ref)

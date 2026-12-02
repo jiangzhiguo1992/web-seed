@@ -57,18 +57,26 @@ operations:
     output:
       - { id: account, type: data.entities.account, value: step.create.account, description: "创建后的账号" }
     steps:
-      - id: validate
-        summary: "校验编号格式、昵称长度与编号唯一性"
-        layer: backend
+      - id: validateForm
+        summary: "表单本地校验编号格式与昵称长度"
+        layer: frontend
         input:
           - { id: number, value: operation.input.number, description: "账号编号" }
           - { id: nickname, value: operation.input.nickname, description: "账号昵称" }
         output: [ ]
         rules:
           - rule: feature.flows.account.rules.number_format
-            implemented_by: [ cap.services.account.services.create ]
+            implemented_by: []
           - rule: feature.flows.account.rules.nickname_length
-            implemented_by: [ cap.services.account.services.create ]
+            implemented_by: []
+      - id: validate
+        summary: "校验编号唯一性"
+        layer: backend
+        input:
+          - { id: number, value: operation.input.number, description: "账号编号" }
+          - { id: nickname, value: operation.input.nickname, description: "账号昵称" }
+        output: [ ]
+        rules:
           - rule: feature.flows.account.rules.number_unique
             implemented_by: [ cap.services.account.services.create ]
       - id: create

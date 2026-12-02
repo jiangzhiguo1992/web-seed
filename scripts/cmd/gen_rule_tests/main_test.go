@@ -24,7 +24,7 @@ rules:
 	}
 	rows, err := loadRows(root, map[string]ruletests.Ref{
 		"style-a": {Asserted: 1},
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

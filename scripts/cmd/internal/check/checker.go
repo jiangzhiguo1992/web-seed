@@ -102,6 +102,7 @@ type Checker struct {
 	flowOperations           map[string]map[string]bool
 	flowRules                map[string]map[string]bool
 	flowRuleLayers           map[string]map[string]map[string]bool
+	flowRuleDocs             map[string]map[string]map[string]any
 	flowRuleImpl             map[string]map[string][]string
 	ruleLayerIndex           map[string]map[string]bool
 	ruleImplIndex            map[string][]string

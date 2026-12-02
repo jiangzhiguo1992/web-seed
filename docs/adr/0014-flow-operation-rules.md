@@ -37,7 +37,7 @@ ADR 0005 决策 2 删除了 `kinds[].rules`，改为从 steps 并集派生。实
 - 每个 step 必须声明 `input` 与 `output`（可为空）。
 - `step.input.value` 只能是 `operation.input.<path>` 或前序 `step.<id>.<path>`；每个 step output 必须被后续 step input 或 `operation.output.value` 消费；每个 operation.input 必须被至少一个 step input 消费。
 - `operation.output` 除 `err` 外必须有 `value`；`err` 只能出现一次、type 必须 `error`、无 value。
-- 带 protocol 的 step：input 必须覆盖目标 service 必填参数，output 必须是目标 returns 子集，type 严格一致；每步至多一个 protocol。
+- 带 protocol 的 step：input 必须覆盖目标 service 必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 子集，type 同族兼容，required 一致；每步至多一个 protocol。
 - `layer=frontend` 的 step id 用 camelCase 本地函数名，必须非空 rules，不得带 protocol；`layer=backend` 用 snake_case。本地逻辑 + 远程访问拆为两个 step。
 
 ### 4. policy decision 直接表达目标
@@ -45,6 +45,11 @@ ADR 0005 决策 2 删除了 `kinds[].rules`，改为从 steps 并集派生。实
 - 删除顶层 `policy_targets` 与 `decision.target`。
 - `effect=call` 用 `service`；`record/create/revoke/forbid` 用 `entity`；`set/normalize` 用 `field`，可用 `also` 列出同一逻辑字段对应的其他实体字段。
 - 删除 `policy-target` 规则；`policy-decision` 直接校验 service/entity/field 是否存在，并拒绝 effect 不该带的字段。
+
+### 5. 规则目标闭包
+
+- `policy.decision` 的 `call` service、`entity`、`field` 所属实体，以及 `constraint.entity`，必须属于引用该规则的 operation 的 service/实体闭包；规则目标不再只校验“存在”。
+- `flow-rule-target` 是新的硬规则 ID。
 
 ## 后果
 

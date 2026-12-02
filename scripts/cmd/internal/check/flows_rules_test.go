@@ -308,6 +308,54 @@ func TestFlowFrontendStepRules(t *testing.T) {
 	mustContainRule(t, c.errs, "flow-rule-usage")
 }
 
+func TestFlowRuleVerificationScenario(t *testing.T) {
+	c := &Checker{root: "../../../.."}
+	doc := map[string]any{
+		"id": "feature.flows.x",
+		"rules": []any{
+			map[string]any{
+				"id":          "feature.flows.x.rules.r1",
+				"kind":        "invariant",
+				"verified_by": []any{"scenario.protocols.http.x.scenarios.s1"},
+			},
+		},
+	}
+	c.checkFlowRuleVerification("x.yaml", doc, map[string]map[string]bool{
+		"scenario.protocols.http.x.scenarios.s1": {"feature.flows.x.rules.r1": true},
+	})
+	if len(c.errs) != 0 {
+		t.Fatalf("scenario verification reported: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkFlowRuleVerification("x.yaml", doc, map[string]map[string]bool{})
+	mustContainRule(t, c.errs, "flow-rule-verified")
+}
+
+func TestFlowRuleTarget(t *testing.T) {
+	c := &Checker{serviceQueryClosure: map[string]map[string]bool{}}
+	rule := map[string]any{
+		"id":   "feature.flows.x.rules.r1",
+		"kind": "policy",
+		"decision": []any{
+			map[string]any{"when": "true", "effect": "call", "service": "cap.services.x.services.other"},
+		},
+	}
+	c.checkFlowRuleTargets("x.yaml", "step", rule, map[string]bool{})
+	mustContainRule(t, c.errs, "flow-rule-target")
+
+	c.errs = nil
+	c.entities = map[string]*entityInfo{"data.entities.other": {ID: "data.entities.other"}}
+	setRule := map[string]any{
+		"id":   "feature.flows.x.rules.r2",
+		"kind": "policy",
+		"decision": []any{
+			map[string]any{"when": "true", "effect": "set", "field": "data.entities.other.fields.status"},
+		},
+	}
+	c.checkFlowRuleTargets("x.yaml", "step", setRule, map[string]bool{})
+	mustContainRule(t, c.errs, "flow-rule-target")
+}
+
 func TestFlowDataBoundary(t *testing.T) {
 	c := &Checker{}
 	c.scanDataRefs("x.yaml", "", map[string]any{

@@ -72,12 +72,12 @@ operations:
       - { id: owner_table_name, type: _types.basics.string, required: true, description: "归属表名" }
       - { id: owner_id, type: _types.customs.id, required: true, description: "归属对象 ID" }
       - { id: purpose, type: _types.basics.string, required: true, description: "用途" }
-      - { id: sort, type: _types.basics.integer.32, required: false, description: "排序" }
+      - { id: sort, type: _types.basics.integer.32, required: true, description: "排序" }
       - { id: original_name, type: _types.basics.string, required: true, description: "原始文件名" }
       - { id: content_type, type: _types.basics.string, required: true, description: "媒体类型" }
-      - { id: size_bytes, type: _types.basics.integer.64, required: true, description: "字节数" }
-      - { id: sha256, type: _types.basics.string, required: true, description: "内容哈希" }
-      - { id: visibility, type: _types.basics.string, required: false, description: "可见性" }
+      - { id: size_bytes, type: _types.customs.byte_size, required: true, description: "字节数" }
+      - { id: sha256, type: _types.basics.string, required: false, description: "内容哈希" }
+      - { id: visibility, type: data.enums.system.enums.attachment_visibility, required: true, description: "可见性" }
       - { id: replaces_id, type: _types.customs.id, required: false, description: "被替换附件 ID" }
     output:
       - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: step.create.ticket, description: "上传票据" }

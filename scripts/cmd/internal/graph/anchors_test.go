@@ -273,3 +273,31 @@ transitions:
 		}
 	}
 }
+
+func TestSyncStepRuleFieldInlineRules(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "flow.yaml")
+	body := `operations:
+  - id: op
+    steps:
+      - id: step
+        rules: [ { rule: feature.flows.x.rules.r1, implemented_by: [] } ]
+`
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := syncStepRuleField(path, "op", "step", "feature.flows.x.rules.r1", []string{"cap.services.x.services.create"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !changed {
+		t.Fatal("expected write")
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(b)
+	if !strings.Contains(text, "        rules:\n") || !strings.Contains(text, "            implemented_by: [ cap.services.x.services.create ]") {
+		t.Fatalf("inline rules not expanded:\n%s", text)
+	}
+}

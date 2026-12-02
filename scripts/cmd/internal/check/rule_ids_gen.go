@@ -92,6 +92,7 @@ var knownRuleIDs = map[string]bool{
 	"flow-rule-anchor":            true,
 	"flow-rule-dsl":               true,
 	"flow-rule-structure":         true,
+	"flow-rule-target":            true,
 	"flow-rule-usage":             true,
 	"flow-rule-value":             true,
 	"flow-rule-verified":          true,

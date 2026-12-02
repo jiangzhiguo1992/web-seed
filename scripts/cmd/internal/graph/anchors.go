@@ -1378,6 +1378,67 @@ func renderFlowList(values []string) string {
 	return "[ " + strings.Join(values, ", ") + " ]"
 }
 
+// expandInlineStepRules 把 `rules: [ { rule: ..., implemented_by: [] } ]` 展开为 block 列表。
+func expandInlineStepRules(line string) ([]string, error) {
+	body := strings.TrimSpace(strings.TrimPrefix(line, "        rules:"))
+	if !strings.HasPrefix(body, "[") || !strings.HasSuffix(body, "]") {
+		return nil, fmt.Errorf("unsupported rules syntax")
+	}
+	items := splitFlowList(body[1 : len(body)-1])
+	if len(items) == 0 {
+		return nil, fmt.Errorf("empty rules list")
+	}
+	out := []string{"        rules:"}
+	for _, raw := range items {
+		item := strings.TrimSpace(raw)
+		if !strings.HasPrefix(item, "{") || !strings.HasSuffix(item, "}") {
+			return nil, fmt.Errorf("rule item must be a flow mapping")
+		}
+		ruleID := ""
+		impl := "[]"
+		for _, entry := range flowEntries(item[1 : len(item)-1]) {
+			switch flowScalar(entry.key) {
+			case "rule":
+				ruleID = flowScalar(entry.value)
+			case "implemented_by":
+				impl = strings.TrimSpace(entry.value)
+			}
+		}
+		if ruleID == "" {
+			return nil, fmt.Errorf("rule item missing rule")
+		}
+		out = append(out, "          - rule: "+ruleID, "            implemented_by: "+impl)
+	}
+	return out, nil
+}
+
+// splitFlowList 按顶层逗号切分 flow 列表内容，忽略嵌套 [] / {} 与引号内的逗号。
+func splitFlowList(body string) []string {
+	var out []string
+	start, depth := 0, 0
+	var quote byte
+	for i := 0; i < len(body); i++ {
+		c := body[i]
+		switch {
+		case quote != 0:
+			if c == quote {
+				quote = 0
+			}
+		case c == '"' || c == '\'':
+			quote = c
+		case c == '[' || c == '{':
+			depth++
+		case c == ']' || c == '}':
+			depth--
+		case c == ',' && depth == 0:
+			out = append(out, body[start:i])
+			start = i + 1
+		}
+	}
+	out = append(out, body[start:])
+	return out
+}
+
 // syncStepRuleField 写回 operations[].steps[].rules[].implemented_by，保留原有缩进。
 func syncStepRuleField(path, operationID, stepID, ruleID string, values []string) (bool, error) {
 	b, err := os.ReadFile(path)
@@ -1443,13 +1504,21 @@ func syncStepRuleField(path, operationID, stepID, ruleID string, values []string
 	}
 	rulesStart := -1
 	for j := stepStart + 1; j < stepEnd; j++ {
-		if lines[j] == "        rules:" {
+		if strings.HasPrefix(lines[j], "        rules:") {
 			rulesStart = j
 			break
 		}
 	}
 	if rulesStart < 0 {
 		return false, fmt.Errorf("%s: operation %s step %s has no rules list", path, operationID, stepID)
+	}
+	if lines[rulesStart] != "        rules:" {
+		expanded, err := expandInlineStepRules(lines[rulesStart])
+		if err != nil {
+			return false, fmt.Errorf("%s: operation %s step %s: %w", path, operationID, stepID, err)
+		}
+		lines = append(lines[:rulesStart], append(expanded, lines[rulesStart+1:]...)...)
+		stepEnd += len(expanded) - 1
 	}
 	ruleStart := -1
 	for j := rulesStart + 1; j < stepEnd; j++ {

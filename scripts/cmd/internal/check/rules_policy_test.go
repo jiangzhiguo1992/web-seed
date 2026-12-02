@@ -727,6 +727,45 @@ func TestPolicyDecisionTruthTables(t *testing.T) {
 	}
 }
 
+// TestPolicyDecisionMultiBranchEffects 覆盖多 decision policy 的非首个 effect。
+func TestPolicyDecisionMultiBranchEffects(t *testing.T) {
+	type want struct {
+		id      string
+		index   int
+		effect  string
+		service string
+		entity  string
+		value   string
+		errCode string
+	}
+	cases := []want{
+		{"feature.flows.auth.rules.refresh_reuse_detection", 1, "deny", "", "", "", "platform.errors.token.errors.AUTH_TOKEN_INVALID"},
+		{"feature.flows.auth.rules.verification_resend", 1, "create", "", "data.entities.verification_body", "", ""},
+		{"feature.flows.auth.rules.verification_action_append_only", 1, "forbid", "", "data.entities.verification_action", "delete", ""},
+		{"feature.flows.auth.rules.login_lockout", 1, "call", "cap.services.auth.services.record_login_failure", "", "", ""},
+	}
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.id, func(t *testing.T) {
+			rule, err := loadPolicyRule(tc.id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(rule.Decision) <= tc.index {
+				t.Fatalf("decision[%d] missing", tc.index)
+			}
+			d := rule.Decision[tc.index]
+			if d.Effect != tc.effect || d.Service != tc.service || d.Entity != tc.entity || d.Error != tc.errCode {
+				t.Fatalf("decision[%d] = %+v", tc.index, d)
+			}
+			value, _ := d.Value.(string)
+			if value != tc.value {
+				t.Fatalf("decision[%d].value = %q, want %q", tc.index, value, tc.value)
+			}
+		})
+	}
+}
+
 // TestPolicyDecisionExpressionsEvaluate 对每条 policy.decision.when 至少执行一次，
 // 确认表达式不依赖未声明的标识符或错误类型；语义真值表由 TestPolicyDecisionTruthTables 覆盖。
 func TestPolicyDecisionExpressionsEvaluate(t *testing.T) {

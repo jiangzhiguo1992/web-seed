@@ -180,11 +180,13 @@ rules:
 - `operations[].output` 是业务出参；除 `err` 外必须有 `value` 指向 step output；失败时用 `{ id: err, type: error }`，`err` 只能出现一次且无 value。
 - `operations[].steps[].rules` 是本步骤的规则，必须有非空；只能引用本 flow 的 rules。每个 step 的 rules 必须属于 operation 的实现载体集合（frontend 页面动作或 backend service 闭包）。
 - 所有 step 的 rules 并集必须等于 operation 后端闭包规则与页面 frontend 规则的并集，双向检查；页面动作 rules/available_when.rules 也必须属于该并集。
+- 同一条规则允许出现在多个 step，表示多个 step 的载体都必须满足它；不表示规则只在该 step 生效。
 - `steps[].rules[].implemented_by` 由 `gen-graph` 从 operation 闭包写回：backend step 等于闭包内声明该规则的 service 集合，frontend step 为空。
 - `operations[].steps` 是业务执行步骤：`layer=frontend` 是页面本地函数（camelCase，必须非空 rules，不得带 protocol）；`layer=backend` 是 service（snake_case，至多一个 protocol）。
 - 每个 step 必须声明 `input/output`（可为空）。`step.input.value` 只能是 `operation.input.<path>` 或前序 `step.<id>.<path>`；每个 step output 必须被后续 step input 或 `operation.output.value` 消费；每个 `operation.input` 必须被至少一个 step input 消费。
-- 带 protocol 的 step：input 必须覆盖目标 service 的必填参数，output 必须是目标 returns 的子集，type/nullable 严格一致。
+- 带 protocol 的 step：input 必须覆盖目标 service 的必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 的子集，type 同族兼容，required 一致。
 - `rules[].layers` 至少一项：`backend` 必须有非空 `implemented_by` 且至少一个实现在引用它的 operation 调用闭包内；`frontend` 必须被至少一个页面动作的 `rules` 或 `available_when.rules` 引用。
+- `policy.decision` 的 `call` service、`entity`、`field` 所属实体，以及 `constraint.entity`，必须属于引用该规则的 operation 的 service/实体闭包。
 - `policy`/`invariant` 必须有 `verified_by`：指向 `scenario.protocols.http.*` / `scenario.pages.*` 的步骤 `rules`，或测试文件。
 - `policy.decision` 用 `service`（call）、`entity`（record/create/revoke/forbid）、`field`（set/normalize）直接表达目标；没有顶层 `policy_targets` 注册表。
 
