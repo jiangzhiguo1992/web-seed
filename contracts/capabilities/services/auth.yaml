@@ -15,57 +15,57 @@ schemas:
   LoginInput:
     kind: _types.schemas.object
     properties:
-      - { name: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "认证类型" }
-      - { name: identifier, schema: { type: _types.basics.auth_identifier }, required: true, description: "登录标识" }
-      - { name: password, schema: { type: _types.basics.string }, nullable: true, write_only: true, description: "密码；仅请求写入，不回显" }
-      - { name: code, schema: { type: _types.basics.phone_code }, nullable: true, description: "手机号区号，例如 +86" }
-      - { name: device_id, schema: { type: _types.basics.device_id }, nullable: true, description: "设备标识" }
+      - { id: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "认证类型" }
+      - { id: identifier, schema: { type: _types.custom.auth_identifier }, required: true, description: "登录标识" }
+      - { id: password, schema: { type: _types.basics.string }, nullable: true, write_only: true, description: "密码；仅请求写入，不回显" }
+      - { id: code, schema: { type: _types.custom.phone_code }, nullable: true, description: "手机号区号，例如 +86" }
+      - { id: device_id, schema: { type: _types.custom.device_id }, nullable: true, description: "设备标识" }
     validation:
       - { rule: "input.auth_type != \"pwd\" || input.password != null", message: "密码认证必须提供密码" }
   BindPasswordInput:
     kind: _types.schemas.object
     properties:
-      - { name: action, schema: { type: data.enums.account.enums.auth_password_action }, required: true, description: "认证绑定动作" }
-      - { name: username, schema: { type: _types.basics.auth_username }, nullable: true, description: "用户名" }
-      - { name: password, schema: { type: _types.basics.string }, nullable: true, write_only: true, description: "密码；仅请求写入，不回显" }
+      - { id: action, schema: { type: data.enums.account.enums.auth_password_action }, required: true, description: "认证绑定动作" }
+      - { id: username, schema: { type: _types.custom.auth_username }, nullable: true, description: "用户名" }
+      - { id: password, schema: { type: _types.basics.string }, nullable: true, write_only: true, description: "密码；仅请求写入，不回显" }
     validation:
       - { rule: "input.action != \"create\" && input.action != \"update\" || input.password != null", message: "创建或修改密码必须提供密码" }
   BindPhoneInput:
     kind: _types.schemas.object
     properties:
-      - { name: action, schema: { type: data.enums.account.enums.auth_bind_action }, required: true, description: "认证绑定动作" }
-      - { name: code, schema: { type: _types.basics.phone_code }, nullable: true, description: "手机号区号，例如 +86" }
-      - { name: number, schema: { type: _types.basics.phone_number }, nullable: true, description: "手机号；只允许数字" }
+      - { id: action, schema: { type: data.enums.account.enums.auth_bind_action }, required: true, description: "认证绑定动作" }
+      - { id: code, schema: { type: _types.custom.phone_code }, nullable: true, description: "手机号区号，例如 +86" }
+      - { id: number, schema: { type: _types.custom.phone_number }, nullable: true, description: "手机号；只允许数字" }
     validation:
       - { rule: "input.action != \"create\" || input.number != null", message: "创建手机绑定必须提供手机号" }
   BindEmailInput:
     kind: _types.schemas.object
     properties:
-      - { name: action, schema: { type: data.enums.account.enums.auth_bind_action }, required: true, description: "认证绑定动作" }
-      - { name: username, schema: { type: _types.basics.email_username }, nullable: true, description: "用户名" }
-      - { name: domain, schema: { type: _types.basics.email_domain }, nullable: true, description: "邮箱域名" }
+      - { id: action, schema: { type: data.enums.account.enums.auth_bind_action }, required: true, description: "认证绑定动作" }
+      - { id: username, schema: { type: _types.custom.email_username }, nullable: true, description: "用户名" }
+      - { id: domain, schema: { type: _types.custom.email_domain }, nullable: true, description: "邮箱域名" }
     validation:
       - { rule: "input.action != \"create\" || input.username != null && input.domain != null", message: "创建邮箱绑定必须提供用户名和域名" }
   AuthBinding:
     kind: _types.schemas.object
     properties:
-      - { name: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "认证类型" }
-      - { name: auth_id, schema: { type: _types.basics.id }, required: true, description: "认证绑定 ID" }
-      - { name: account_id, schema: { type: _types.basics.id }, required: true, description: "账号 ID" }
-      - { name: status, schema: { type: data.enums.account.enums.auth_status }, required: true, description: "认证绑定状态" }
-      - { name: masked_target, schema: { type: _types.basics.string }, description: "脱敏后的接收目标" }
+      - { id: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "认证类型" }
+      - { id: auth_id, schema: { type: _types.custom.id }, required: true, description: "认证绑定 ID" }
+      - { id: account_id, schema: { type: _types.custom.id }, required: true, description: "账号 ID" }
+      - { id: status, schema: { type: data.enums.account.enums.auth_status }, required: true, description: "认证绑定状态" }
+      - { id: masked_target, schema: { type: _types.basics.string }, description: "脱敏后的接收目标" }
   AuthResult:
     kind: _types.schemas.object
     properties:
-      - { name: account, schema: { type: data.entities.account }, required: true, description: "账号实体" }
-      - { name: tokens, schema: { type: cap.services.token.schemas.AccessToken }, required: true, description: "访问令牌" }
-      - { name: attributes, schema: { type: cap.services.auth.schemas.AuthAttributes }, required: true, description: "登录结果属性" }
-      - { name: refresh, schema: { type: cap.services.token.schemas.RefreshToken }, required: true, description: "刷新 JWT" }
+      - { id: account, schema: { type: data.entities.account }, required: true, description: "账号实体" }
+      - { id: tokens, schema: { type: cap.services.token.schemas.AccessToken }, required: true, description: "访问令牌" }
+      - { id: attributes, schema: { type: cap.services.auth.schemas.AuthAttributes }, required: true, description: "登录结果属性" }
+      - { id: refresh, schema: { type: cap.services.token.schemas.RefreshToken }, required: true, description: "刷新 JWT" }
   AuthAttributes:
     kind: _types.schemas.object
     properties:
-      - { name: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "本次登录使用的认证类型" }
-      - { name: device_id, schema: { type: _types.basics.device_id }, nullable: true, description: "登录设备标识" }
+      - { id: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "本次登录使用的认证类型" }
+      - { id: device_id, schema: { type: _types.custom.device_id }, nullable: true, description: "登录设备标识" }
 
 services:
   - id: login
@@ -76,7 +76,7 @@ services:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.auth.schemas.LoginInput }
     returns:
-      - { id: result, type: cap.services.auth.schemas.AuthResult, value: step.build_result.result }
+      - { id: result, type: cap.services.auth.schemas.AuthResult, value: cap.services.auth.services.login.steps.build_result.output.result }
       - { id: err, type: error, value: "*" }
     steps:
       - id: load_branch
@@ -133,7 +133,7 @@ services:
         kind: query
         summary: "调用 data.queries.auth.queries.get_auth_phone_by_number"
         input:
-          - { id: code, value: step.phone_code.code, description: "手机号区号" }
+          - { id: code, value: cap.services.auth.services.login.steps.phone_code.output.code, description: "手机号区号" }
           - { id: number, value: params.input.identifier, description: "手机号" }
         output:
           - { id: row, type: data.entities.auth_phone }
@@ -143,8 +143,8 @@ services:
         kind: query
         summary: "调用 data.queries.auth.queries.get_auth_email_by_username_domain"
         input:
-          - { id: username, value: step.split_identifier.username, description: "用户名" }
-          - { id: domain, value: step.split_identifier.domain, description: "邮箱域名" }
+          - { id: username, value: cap.services.auth.services.login.steps.split_identifier.output.username, description: "用户名" }
+          - { id: domain, value: cap.services.auth.services.login.steps.split_identifier.output.domain, description: "邮箱域名" }
         output:
           - { id: row, type: data.entities.auth_email }
         query: data.queries.auth.queries.get_auth_email_by_username_domain
@@ -154,12 +154,12 @@ services:
         summary: "把命中的认证绑定行归一为登录校验输入"
         input:
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { id: pwd_row, value: step.get_auth_pwd_by_username.row, description: "密码绑定行" }
-          - { id: phone_row, value: step.get_auth_phone_by_number.row, description: "手机绑定行" }
-          - { id: email_row, value: step.get_auth_email_by_username_domain.row, description: "邮箱绑定行" }
+          - { id: pwd_row, value: cap.services.auth.services.login.steps.get_auth_pwd_by_username.output.row, description: "密码绑定行" }
+          - { id: phone_row, value: cap.services.auth.services.login.steps.get_auth_phone_by_number.output.row, description: "手机绑定行" }
+          - { id: email_row, value: cap.services.auth.services.login.steps.get_auth_email_by_username_domain.output.row, description: "邮箱绑定行" }
         output:
-          - { id: account_id, type: _types.basics.id, description: "命中的账号 ID" }
-          - { id: auth_pwd_id, type: _types.basics.id, description: "密码绑定 ID；手机/邮箱认证时为 null", nullable: true }
+          - { id: account_id, type: _types.custom.id, description: "命中的账号 ID" }
+          - { id: auth_pwd_id, type: _types.custom.id, description: "密码绑定 ID；手机/邮箱认证时为 null", nullable: true }
           - { id: failed_login_count, type: _types.basics.integer.32, description: "密码绑定当前的连续失败次数；非密码认证时为 0" }
           - { id: auth_status, type: data.enums.account.enums.auth_status, description: "命中的认证绑定状态" }
           - { id: password_hash, type: _types.basics.string, description: "密码哈希；非密码认证时为 null", nullable: true }
@@ -172,7 +172,7 @@ services:
         kind: query
         summary: "加载登录账号"
         input:
-          - { id: id, value: step.load.account_id, description: "认证绑定命中的账号 ID" }
+          - { id: id, value: cap.services.auth.services.login.steps.load.output.account_id, description: "认证绑定命中的账号 ID" }
         output:
           - { id: account, type: data.entities.account }
         query: data.queries.account.queries.get_account
@@ -181,13 +181,13 @@ services:
         kind: logic
         summary: "校验凭据、锁定与账号状态，输出登录结果"
         input:
-          - { id: account, value: step.load_account.account, description: "load_account 读到的账号" }
+          - { id: account, value: cap.services.auth.services.login.steps.load_account.output.account, description: "load_account 读到的账号" }
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
           - { id: password, value: params.input.password, description: "用户输入的密码" }
-          - { id: auth_status, value: step.load.auth_status, description: "认证绑定状态" }
-          - { id: password_hash, value: step.load.password_hash, description: "密码哈希" }
-          - { id: failed_login_count, value: step.load.failed_login_count, description: "当前连续失败次数" }
-          - { id: locked_until, value: step.load.locked_until, description: "锁定截止时间" }
+          - { id: auth_status, value: cap.services.auth.services.login.steps.load.output.auth_status, description: "认证绑定状态" }
+          - { id: password_hash, value: cap.services.auth.services.login.steps.load.output.password_hash, description: "密码哈希" }
+          - { id: failed_login_count, value: cap.services.auth.services.login.steps.load.output.failed_login_count, description: "当前连续失败次数" }
+          - { id: locked_until, value: cap.services.auth.services.login.steps.load.output.locked_until, description: "锁定截止时间" }
         output:
           - { id: success, type: _types.basics.boolean, description: "登录是否成功" }
           - { id: reason, type: data.enums.account.enums.login_failed_reason, description: "失败原因；成功时为 null", nullable: true }
@@ -217,9 +217,9 @@ services:
         kind: when
         summary: "按登录结果与认证类型选择记录与事件路径"
         input:
-          - { id: success, value: step.check.success, description: "登录是否成功" }
+          - { id: success, value: cap.services.auth.services.login.steps.check.output.success, description: "登录是否成功" }
           - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { id: reason, value: step.check.reason, description: "失败原因" }
+          - { id: reason, value: cap.services.auth.services.login.steps.check.output.reason, description: "失败原因" }
         output: [ ]
         when:
           - input: success
@@ -233,9 +233,9 @@ services:
         kind: service
         summary: "记录成功并发出成功事件"
         input:
-          - { id: account_id, value: step.load.account_id, description: "账号 ID" }
-          - { id: auth_pwd_id, value: step.load.auth_pwd_id, description: "密码绑定 ID；非密码登录为 null" }
-          - { id: login_at, value: step.now.login_at, description: "登录时间" }
+          - { id: account_id, value: cap.services.auth.services.login.steps.load.output.account_id, description: "账号 ID" }
+          - { id: auth_pwd_id, value: cap.services.auth.services.login.steps.load.output.auth_pwd_id, description: "密码绑定 ID；非密码登录为 null" }
+          - { id: login_at, value: cap.services.auth.services.login.steps.now.output.login_at, description: "登录时间" }
         output: [ ]
         service: cap.services.auth.services.record_login_success
         goto: issue_tokens
@@ -243,9 +243,9 @@ services:
         kind: logic
         summary: "确认密码失败路径上的绑定 ID 非空"
         input:
-          - { id: id, value: step.load.auth_pwd_id, description: "密码绑定 ID；可能为 null" }
+          - { id: id, value: cap.services.auth.services.login.steps.load.output.auth_pwd_id, description: "密码绑定 ID；可能为 null" }
         output:
-          - { id: id, type: _types.basics.id, description: "非空的密码绑定 ID" }
+          - { id: id, type: _types.custom.id, description: "非空的密码绑定 ID" }
         errors:
           - platform.errors.common.errors.COMMON_INTERNAL
         rules: [ ]
@@ -254,7 +254,7 @@ services:
         kind: logic
         summary: "确认密码失败路径上的失败原因非空"
         input:
-          - { id: reason, value: step.check.reason, description: "失败原因；可能为 null" }
+          - { id: reason, value: cap.services.auth.services.login.steps.check.output.reason, description: "失败原因；可能为 null" }
         output:
           - { id: reason, type: data.enums.account.enums.login_failed_reason, description: "非空的失败原因" }
         errors:
@@ -265,11 +265,11 @@ services:
         kind: service
         summary: "记录失败计数并发出失败事件"
         input:
-          - { id: account_id, value: step.load.account_id, description: "账号 ID" }
-          - { id: auth_pwd_id, value: step.pwd_failure_id.id, description: "密码绑定 ID" }
-          - { id: failed_login_count, value: step.load.failed_login_count, description: "当前连续失败次数" }
-          - { id: login_at, value: step.now.login_at, description: "登录时间" }
-          - { id: reason, value: step.pwd_fail_reason.reason, description: "失败原因" }
+          - { id: account_id, value: cap.services.auth.services.login.steps.load.output.account_id, description: "账号 ID" }
+          - { id: auth_pwd_id, value: cap.services.auth.services.login.steps.pwd_failure_id.output.id, description: "密码绑定 ID" }
+          - { id: failed_login_count, value: cap.services.auth.services.login.steps.load.output.failed_login_count, description: "当前连续失败次数" }
+          - { id: login_at, value: cap.services.auth.services.login.steps.now.output.login_at, description: "登录时间" }
+          - { id: reason, value: cap.services.auth.services.login.steps.pwd_fail_reason.output.reason, description: "失败原因" }
         output: [ ]
         service: cap.services.auth.services.record_login_failure
         goto: reject
@@ -277,7 +277,7 @@ services:
         kind: logic
         summary: "确认非密码失败路径上的失败原因非空"
         input:
-          - { id: reason, value: step.check.reason, description: "失败原因；可能为 null" }
+          - { id: reason, value: cap.services.auth.services.login.steps.check.output.reason, description: "失败原因；可能为 null" }
         output:
           - { id: reason, type: data.enums.account.enums.login_failed_reason, description: "非空的失败原因" }
         errors:
@@ -288,9 +288,9 @@ services:
         kind: events
         summary: "发出登录失败事件"
         input:
-          - { id: account_id, value: step.load.account_id, description: "账号 ID" }
-          - { id: reason, value: step.fail_reason.reason, description: "失败原因" }
-          - { id: failed_at, value: step.now.login_at, description: "登录失败时间" }
+          - { id: account_id, value: cap.services.auth.services.login.steps.load.output.account_id, description: "账号 ID" }
+          - { id: reason, value: cap.services.auth.services.login.steps.fail_reason.output.reason, description: "失败原因" }
+          - { id: failed_at, value: cap.services.auth.services.login.steps.now.output.login_at, description: "登录失败时间" }
         output: [ ]
         events:
           - ref: cap.events.account.topics.login_failed
@@ -299,7 +299,7 @@ services:
         kind: service
         summary: "为登录账号签发令牌"
         input:
-          - { id: account_id, value: step.load.account_id, description: "账号 ID" }
+          - { id: account_id, value: cap.services.auth.services.login.steps.load.output.account_id, description: "账号 ID" }
           - { id: device_id, value: params.input.device_id, description: "设备标识" }
         output:
           - { id: tokens, type: cap.services.token.schemas.TokenPair, description: "service 返回的 tokens" }
@@ -309,7 +309,7 @@ services:
         kind: logic
         summary: "拆分访问令牌与刷新令牌"
         input:
-          - { id: tokens, value: step.issue_tokens.tokens, description: "签发后的令牌对" }
+          - { id: tokens, value: cap.services.auth.services.login.steps.issue_tokens.output.tokens, description: "签发后的令牌对" }
         output:
           - { id: access, type: cap.services.token.schemas.AccessToken, description: "访问令牌" }
           - { id: refresh, type: cap.services.token.schemas.RefreshToken, description: "刷新令牌" }
@@ -320,9 +320,9 @@ services:
         kind: logic
         summary: "组装登录结果"
         input:
-          - { id: account, value: step.load_account.account, description: "账号实体" }
-          - { id: tokens, value: step.split_tokens.access, description: "访问令牌" }
-          - { id: refresh, value: step.split_tokens.refresh, description: "刷新令牌" }
+          - { id: account, value: cap.services.auth.services.login.steps.load_account.output.account, description: "账号实体" }
+          - { id: tokens, value: cap.services.auth.services.login.steps.split_tokens.output.access, description: "访问令牌" }
+          - { id: refresh, value: cap.services.auth.services.login.steps.split_tokens.output.refresh, description: "刷新令牌" }
           - { id: auth_type, value: params.input.auth_type, description: "登录认证类型" }
           - { id: device_id, value: params.input.device_id, description: "登录设备标识" }
         output:
@@ -334,7 +334,7 @@ services:
         kind: logic
         summary: "按失败原因返回统一登录错误"
         input:
-          - { id: reason, value: step.check.reason, description: "失败原因" }
+          - { id: reason, value: cap.services.auth.services.login.steps.check.output.reason, description: "失败原因" }
         output: [ ]
         errors:
           - platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
@@ -360,10 +360,10 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.basics.id }
+      - { id: account_id, type: _types.custom.id }
       - { id: input, type: cap.services.auth.schemas.BindPasswordInput }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.to_binding.binding }
+      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: cap.services.auth.services.bind_password.steps.to_binding.output.binding }
       - { id: err, type: error, value: "*" }
     steps:
       - id: load_account
@@ -379,7 +379,7 @@ services:
         kind: logic
         summary: "校验账号可变更认证绑定"
         input:
-          - { id: account, value: step.load_account.account, description: "认证绑定所属账号" }
+          - { id: account, value: cap.services.auth.services.bind_password.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
         errors:
           - platform.errors.account.errors.ACCOUNT_SUSPENDED
@@ -396,7 +396,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
           - { id: username, value: params.input.username, description: "用户名；用于定位现有绑定" }
         output:
-          - { id: binding_id, type: _types.basics.id, description: "目标密码绑定 ID" }
+          - { id: binding_id, type: _types.custom.id, description: "目标密码绑定 ID" }
           - { id: auth_type, type: data.enums.account.enums.auth_type, description: "本服务的认证类型常量" }
         errors: [ ]
         rules: [ ]
@@ -467,11 +467,11 @@ services:
         summary: "调用 data.queries.auth.queries.create_auth_pwd"
         lifecycles: [ cap.lifecycles.auth_pwd.create ]
         input:
-          - { id: id, value: step.resolve.binding_id, description: "认证绑定 ID" }
+          - { id: id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
-          - { id: status, value: step.create_status.status, description: "绑定状态 verified" }
-          - { id: username, value: step.create_username.username, description: "用户名" }
-          - { id: password_hash, value: step.hash_create.password_hash, description: "密码哈希" }
+          - { id: status, value: cap.services.auth.services.bind_password.steps.create_status.output.status, description: "绑定状态 verified" }
+          - { id: username, value: cap.services.auth.services.bind_password.steps.create_username.output.username, description: "用户名" }
+          - { id: password_hash, value: cap.services.auth.services.bind_password.steps.hash_create.output.password_hash, description: "密码哈希" }
         output: [ ]
         query: data.queries.auth.queries.create_auth_pwd
         goto: load
@@ -500,8 +500,8 @@ services:
         kind: query
         summary: "调用 data.queries.auth.queries.update_auth_pwd_hash"
         input:
-          - { id: id, value: step.resolve.binding_id, description: "认证绑定 ID" }
-          - { id: password_hash, value: step.hash_update.password_hash, description: "密码哈希" }
+          - { id: id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
+          - { id: password_hash, value: cap.services.auth.services.bind_password.steps.hash_update.output.password_hash, description: "密码哈希" }
         output: [ ]
         query: data.queries.auth.queries.update_auth_pwd_hash
         goto: load
@@ -521,8 +521,8 @@ services:
         state_gate:
           - { lifecycle: cap.lifecycles.auth_pwd, values: [ disabled ] }
         input:
-          - { id: id, value: step.resolve.binding_id, description: "认证绑定 ID" }
-          - { id: status, value: step.enable_status.status, description: "绑定状态 verified" }
+          - { id: id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
+          - { id: status, value: cap.services.auth.services.bind_password.steps.enable_status.output.status, description: "绑定状态 verified" }
         output: [ ]
         query: data.queries.auth.queries.set_auth_pwd_status
         goto: load
@@ -542,8 +542,8 @@ services:
         state_gate:
           - { lifecycle: cap.lifecycles.auth_pwd, values: [ verified ] }
         input:
-          - { id: id, value: step.resolve.binding_id, description: "认证绑定 ID" }
-          - { id: status, value: step.disable_status.status, description: "绑定状态 disabled" }
+          - { id: id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
+          - { id: status, value: cap.services.auth.services.bind_password.steps.disable_status.output.status, description: "绑定状态 disabled" }
         output: [ ]
         query: data.queries.auth.queries.set_auth_pwd_status
         goto: revoke_verifications
@@ -551,8 +551,8 @@ services:
         kind: service
         summary: "停用或换绑后作废对应未消费验证体"
         input:
-          - { id: auth_type, value: step.resolve.auth_type, description: "认证类型" }
-          - { id: auth_id, value: step.resolve.binding_id, description: "认证绑定 ID" }
+          - { id: auth_type, value: cap.services.auth.services.bind_password.steps.resolve.output.auth_type, description: "认证类型" }
+          - { id: auth_id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output: [ ]
         service: cap.services.verification.services.revoke_by_auth
         goto: load
@@ -560,7 +560,7 @@ services:
         kind: query
         summary: "读取变更后的密码绑定"
         input:
-          - { id: id, value: step.resolve.binding_id, description: "认证绑定 ID" }
+          - { id: id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output:
           - { id: row, type: data.entities.auth_pwd }
         query: data.queries.auth.queries.get_auth_pwd_by_id
@@ -569,7 +569,7 @@ services:
         kind: logic
         summary: "把密码绑定行映射为 AuthBinding"
         input:
-          - { id: row, value: step.load.row, description: "密码绑定行" }
+          - { id: row, value: cap.services.auth.services.bind_password.steps.load.output.row, description: "密码绑定行" }
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "认证绑定" }
         errors: [ ]
@@ -605,10 +605,10 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.basics.id }
+      - { id: account_id, type: _types.custom.id }
       - { id: input, type: cap.services.auth.schemas.BindPhoneInput }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.to_binding.binding }
+      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: cap.services.auth.services.bind_phone.steps.to_binding.output.binding }
       - { id: err, type: error, value: "*" }
     steps:
       - id: load_account
@@ -624,7 +624,7 @@ services:
         kind: logic
         summary: "校验账号可变更认证绑定"
         input:
-          - { id: account, value: step.load_account.account, description: "认证绑定所属账号" }
+          - { id: account, value: cap.services.auth.services.bind_phone.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
         errors:
           - platform.errors.account.errors.ACCOUNT_SUSPENDED
@@ -641,7 +641,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
           - { id: number, value: params.input.number, description: "手机号；用于定位现有绑定" }
         output:
-          - { id: binding_id, type: _types.basics.id, description: "现有手机绑定 ID；create 时为 0" }
+          - { id: binding_id, type: _types.custom.id, description: "现有手机绑定 ID；create 时为 0" }
           - { id: auth_type, type: data.enums.account.enums.auth_type, description: "本服务的认证类型常量" }
         errors: [ ]
         rules: [ ]
@@ -651,7 +651,7 @@ services:
         summary: "生成新的手机绑定 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.basics.id, description: "新手机绑定 ID" }
+          - { id: id, type: _types.custom.id, description: "新手机绑定 ID" }
         errors: [ ]
         rules: [ ]
         goto: branch
@@ -710,8 +710,8 @@ services:
         kind: service
         summary: "换绑前作废旧绑定的未消费验证体"
         input:
-          - { id: auth_type, value: step.resolve.auth_type, description: "认证类型" }
-          - { id: auth_id, value: step.resolve.binding_id, description: "旧手机绑定 ID" }
+          - { id: auth_type, value: cap.services.auth.services.bind_phone.steps.resolve.output.auth_type, description: "认证类型" }
+          - { id: auth_id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "旧手机绑定 ID" }
         output: [ ]
         service: cap.services.verification.services.revoke_by_auth
         goto: replace_operator
@@ -729,12 +729,12 @@ services:
         summary: "创建新的手机绑定"
         lifecycles: [ cap.lifecycles.auth_contact.create ]
         input:
-          - { id: id, value: step.new_id.id, description: "新手机绑定 ID" }
+          - { id: id, value: cap.services.auth.services.bind_phone.steps.new_id.output.id, description: "新手机绑定 ID" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
-          - { id: status, value: step.replace_status.status, description: "绑定状态 unverified" }
-          - { id: code, value: step.replace_phone_target.code, description: "手机号区号" }
-          - { id: number, value: step.replace_phone_target.number, description: "手机号" }
-          - { id: operator, value: step.replace_operator.operator, description: "操作者标识" }
+          - { id: status, value: cap.services.auth.services.bind_phone.steps.replace_status.output.status, description: "绑定状态 unverified" }
+          - { id: code, value: cap.services.auth.services.bind_phone.steps.replace_phone_target.output.code, description: "手机号区号" }
+          - { id: number, value: cap.services.auth.services.bind_phone.steps.replace_phone_target.output.number, description: "手机号" }
+          - { id: operator, value: cap.services.auth.services.bind_phone.steps.replace_operator.output.operator, description: "操作者标识" }
         output: [ ]
         query: data.queries.auth.queries.create_auth_phone
         goto: merge_id
@@ -774,12 +774,12 @@ services:
         summary: "创建手机绑定"
         lifecycles: [ cap.lifecycles.auth_contact.create ]
         input:
-          - { id: id, value: step.new_id.id, description: "新手机绑定 ID" }
+          - { id: id, value: cap.services.auth.services.bind_phone.steps.new_id.output.id, description: "新手机绑定 ID" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
-          - { id: status, value: step.create_status.status, description: "绑定状态 unverified" }
-          - { id: code, value: step.create_phone.code, description: "手机号区号" }
-          - { id: number, value: step.create_phone.number, description: "手机号" }
-          - { id: operator, value: step.request_operator.operator, description: "操作者标识" }
+          - { id: status, value: cap.services.auth.services.bind_phone.steps.create_status.output.status, description: "绑定状态 unverified" }
+          - { id: code, value: cap.services.auth.services.bind_phone.steps.create_phone.output.code, description: "手机号区号" }
+          - { id: number, value: cap.services.auth.services.bind_phone.steps.create_phone.output.number, description: "手机号" }
+          - { id: operator, value: cap.services.auth.services.bind_phone.steps.request_operator.output.operator, description: "操作者标识" }
         output: [ ]
         query: data.queries.auth.queries.create_auth_phone
         goto: merge_id
@@ -799,8 +799,8 @@ services:
         state_gate:
           - { lifecycle: cap.lifecycles.auth_contact, values: [ disabled ] }
         input:
-          - { id: id, value: step.resolve.binding_id, description: "认证绑定 ID" }
-          - { id: status, value: step.enable_status.status, description: "绑定状态 verified" }
+          - { id: id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "认证绑定 ID" }
+          - { id: status, value: cap.services.auth.services.bind_phone.steps.enable_status.output.status, description: "绑定状态 verified" }
         output: [ ]
         query: data.queries.auth.queries.set_auth_phone_status
         goto: merge_id
@@ -820,8 +820,8 @@ services:
         state_gate:
           - { lifecycle: cap.lifecycles.auth_contact, values: [ verified ] }
         input:
-          - { id: id, value: step.resolve.binding_id, description: "认证绑定 ID" }
-          - { id: status, value: step.disable_status.status, description: "绑定状态 disabled" }
+          - { id: id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "认证绑定 ID" }
+          - { id: status, value: cap.services.auth.services.bind_phone.steps.disable_status.output.status, description: "绑定状态 disabled" }
         output: [ ]
         query: data.queries.auth.queries.set_auth_phone_status
         goto: revoke_verifications
@@ -829,8 +829,8 @@ services:
         kind: service
         summary: "停用后作废对应未消费验证体"
         input:
-          - { id: auth_type, value: step.resolve.auth_type, description: "认证类型" }
-          - { id: auth_id, value: step.resolve.binding_id, description: "认证绑定 ID" }
+          - { id: auth_type, value: cap.services.auth.services.bind_phone.steps.resolve.output.auth_type, description: "认证类型" }
+          - { id: auth_id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output: [ ]
         service: cap.services.verification.services.revoke_by_auth
         goto: merge_id
@@ -839,10 +839,10 @@ services:
         summary: "按 action 选择新 ID 或现有绑定 ID"
         input:
           - { id: action, value: params.input.action, description: "绑定动作" }
-          - { id: existing_id, value: step.resolve.binding_id, description: "现有绑定 ID；create 时为 0" }
-          - { id: new_id, value: step.new_id.id, description: "新绑定 ID" }
+          - { id: existing_id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "现有绑定 ID；create 时为 0" }
+          - { id: new_id, value: cap.services.auth.services.bind_phone.steps.new_id.output.id, description: "新绑定 ID" }
         output:
-          - { id: target_id, type: _types.basics.id, description: "最终读取的绑定 ID" }
+          - { id: target_id, type: _types.custom.id, description: "最终读取的绑定 ID" }
         errors: [ ]
         rules: [ ]
         goto: load
@@ -850,7 +850,7 @@ services:
         kind: query
         summary: "读取变更后的手机绑定"
         input:
-          - { id: id, value: step.merge_id.target_id, description: "认证绑定 ID" }
+          - { id: id, value: cap.services.auth.services.bind_phone.steps.merge_id.output.target_id, description: "认证绑定 ID" }
         output:
           - { id: row, type: data.entities.auth_phone }
         query: data.queries.auth.queries.get_auth_phone_by_id
@@ -859,7 +859,7 @@ services:
         kind: logic
         summary: "把手机绑定行映射为 AuthBinding"
         input:
-          - { id: row, value: step.load.row, description: "手机绑定行" }
+          - { id: row, value: cap.services.auth.services.bind_phone.steps.load.output.row, description: "手机绑定行" }
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "认证绑定" }
         errors: [ ]
@@ -895,10 +895,10 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.basics.id }
+      - { id: account_id, type: _types.custom.id }
       - { id: input, type: cap.services.auth.schemas.BindEmailInput }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.to_binding.binding }
+      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: cap.services.auth.services.bind_email.steps.to_binding.output.binding }
       - { id: err, type: error, value: "*" }
     steps:
       - id: load_account
@@ -914,7 +914,7 @@ services:
         kind: logic
         summary: "校验账号可变更认证绑定"
         input:
-          - { id: account, value: step.load_account.account, description: "认证绑定所属账号" }
+          - { id: account, value: cap.services.auth.services.bind_email.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
         errors:
           - platform.errors.account.errors.ACCOUNT_SUSPENDED
@@ -932,7 +932,7 @@ services:
           - { id: username, value: params.input.username, description: "用户名；用于定位现有绑定" }
           - { id: domain, value: params.input.domain, description: "邮箱域名；用于定位现有绑定" }
         output:
-          - { id: binding_id, type: _types.basics.id, description: "现有邮箱绑定 ID；create 时为 0" }
+          - { id: binding_id, type: _types.custom.id, description: "现有邮箱绑定 ID；create 时为 0" }
           - { id: auth_type, type: data.enums.account.enums.auth_type, description: "本服务的认证类型常量" }
         errors: [ ]
         rules: [ ]
@@ -942,7 +942,7 @@ services:
         summary: "生成新的邮箱绑定 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.basics.id, description: "新邮箱绑定 ID" }
+          - { id: id, type: _types.custom.id, description: "新邮箱绑定 ID" }
         errors: [ ]
         rules: [ ]
         goto: branch
@@ -992,7 +992,7 @@ services:
         kind: logic
         summary: "拆分换绑邮箱的域名主体与顶级域"
         input:
-          - { id: domain, value: step.replace_email_target.domain, description: "邮箱域名" }
+          - { id: domain, value: cap.services.auth.services.bind_email.steps.replace_email_target.output.domain, description: "邮箱域名" }
         output:
           - { id: entity, type: _types.basics.string, description: "域名主体" }
           - { id: tld, type: _types.basics.string, description: "顶级域" }
@@ -1015,8 +1015,8 @@ services:
         kind: service
         summary: "换绑前作废旧绑定的未消费验证体"
         input:
-          - { id: auth_type, value: step.resolve.auth_type, description: "认证类型" }
-          - { id: auth_id, value: step.resolve.binding_id, description: "旧邮箱绑定 ID" }
+          - { id: auth_type, value: cap.services.auth.services.bind_email.steps.resolve.output.auth_type, description: "认证类型" }
+          - { id: auth_id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "旧邮箱绑定 ID" }
         output: [ ]
         service: cap.services.verification.services.revoke_by_auth
         goto: replace_create
@@ -1025,13 +1025,13 @@ services:
         summary: "创建新的邮箱绑定"
         lifecycles: [ cap.lifecycles.auth_contact.create ]
         input:
-          - { id: id, value: step.new_id.id, description: "新邮箱绑定 ID" }
+          - { id: id, value: cap.services.auth.services.bind_email.steps.new_id.output.id, description: "新邮箱绑定 ID" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
-          - { id: status, value: step.replace_status.status, description: "绑定状态 unverified" }
-          - { id: username, value: step.replace_email_target.username, description: "用户名" }
-          - { id: domain, value: step.replace_email_target.domain, description: "邮箱域名" }
-          - { id: entity, value: step.replace_email_parts.entity, description: "域名主体" }
-          - { id: tld, value: step.replace_email_parts.tld, description: "顶级域" }
+          - { id: status, value: cap.services.auth.services.bind_email.steps.replace_status.output.status, description: "绑定状态 unverified" }
+          - { id: username, value: cap.services.auth.services.bind_email.steps.replace_email_target.output.username, description: "用户名" }
+          - { id: domain, value: cap.services.auth.services.bind_email.steps.replace_email_target.output.domain, description: "邮箱域名" }
+          - { id: entity, value: cap.services.auth.services.bind_email.steps.replace_email_parts.output.entity, description: "域名主体" }
+          - { id: tld, value: cap.services.auth.services.bind_email.steps.replace_email_parts.output.tld, description: "顶级域" }
         output: [ ]
         query: data.queries.auth.queries.create_auth_email
         goto: merge_id
@@ -1061,7 +1061,7 @@ services:
         kind: logic
         summary: "拆分创建邮箱的域名主体与顶级域"
         input:
-          - { id: domain, value: step.create_email_target.domain, description: "邮箱域名" }
+          - { id: domain, value: cap.services.auth.services.bind_email.steps.create_email_target.output.domain, description: "邮箱域名" }
         output:
           - { id: entity, type: _types.basics.string, description: "域名主体" }
           - { id: tld, type: _types.basics.string, description: "顶级域" }
@@ -1076,13 +1076,13 @@ services:
         summary: "创建邮箱绑定"
         lifecycles: [ cap.lifecycles.auth_contact.create ]
         input:
-          - { id: id, value: step.new_id.id, description: "新邮箱绑定 ID" }
+          - { id: id, value: cap.services.auth.services.bind_email.steps.new_id.output.id, description: "新邮箱绑定 ID" }
           - { id: account_id, value: params.account_id, description: "账号 ID" }
-          - { id: status, value: step.create_status.status, description: "绑定状态 unverified" }
-          - { id: username, value: step.create_email_target.username, description: "用户名" }
-          - { id: domain, value: step.create_email_target.domain, description: "邮箱域名" }
-          - { id: entity, value: step.email_parts.entity, description: "域名主体" }
-          - { id: tld, value: step.email_parts.tld, description: "顶级域" }
+          - { id: status, value: cap.services.auth.services.bind_email.steps.create_status.output.status, description: "绑定状态 unverified" }
+          - { id: username, value: cap.services.auth.services.bind_email.steps.create_email_target.output.username, description: "用户名" }
+          - { id: domain, value: cap.services.auth.services.bind_email.steps.create_email_target.output.domain, description: "邮箱域名" }
+          - { id: entity, value: cap.services.auth.services.bind_email.steps.email_parts.output.entity, description: "域名主体" }
+          - { id: tld, value: cap.services.auth.services.bind_email.steps.email_parts.output.tld, description: "顶级域" }
         output: [ ]
         query: data.queries.auth.queries.create_auth_email
         goto: merge_id
@@ -1102,8 +1102,8 @@ services:
         state_gate:
           - { lifecycle: cap.lifecycles.auth_contact, values: [ disabled ] }
         input:
-          - { id: id, value: step.resolve.binding_id, description: "认证绑定 ID" }
-          - { id: status, value: step.enable_status.status, description: "绑定状态 verified" }
+          - { id: id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "认证绑定 ID" }
+          - { id: status, value: cap.services.auth.services.bind_email.steps.enable_status.output.status, description: "绑定状态 verified" }
         output: [ ]
         query: data.queries.auth.queries.set_auth_email_status
         goto: merge_id
@@ -1123,8 +1123,8 @@ services:
         state_gate:
           - { lifecycle: cap.lifecycles.auth_contact, values: [ verified ] }
         input:
-          - { id: id, value: step.resolve.binding_id, description: "认证绑定 ID" }
-          - { id: status, value: step.disable_status.status, description: "绑定状态 disabled" }
+          - { id: id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "认证绑定 ID" }
+          - { id: status, value: cap.services.auth.services.bind_email.steps.disable_status.output.status, description: "绑定状态 disabled" }
         output: [ ]
         query: data.queries.auth.queries.set_auth_email_status
         goto: revoke_verifications
@@ -1132,8 +1132,8 @@ services:
         kind: service
         summary: "停用后作废对应未消费验证体"
         input:
-          - { id: auth_type, value: step.resolve.auth_type, description: "认证类型" }
-          - { id: auth_id, value: step.resolve.binding_id, description: "认证绑定 ID" }
+          - { id: auth_type, value: cap.services.auth.services.bind_email.steps.resolve.output.auth_type, description: "认证类型" }
+          - { id: auth_id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output: [ ]
         service: cap.services.verification.services.revoke_by_auth
         goto: merge_id
@@ -1142,10 +1142,10 @@ services:
         summary: "按 action 选择新 ID 或现有绑定 ID"
         input:
           - { id: action, value: params.input.action, description: "绑定动作" }
-          - { id: existing_id, value: step.resolve.binding_id, description: "现有绑定 ID；create 时为 0" }
-          - { id: new_id, value: step.new_id.id, description: "新绑定 ID" }
+          - { id: existing_id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "现有绑定 ID；create 时为 0" }
+          - { id: new_id, value: cap.services.auth.services.bind_email.steps.new_id.output.id, description: "新绑定 ID" }
         output:
-          - { id: target_id, type: _types.basics.id, description: "最终读取的绑定 ID" }
+          - { id: target_id, type: _types.custom.id, description: "最终读取的绑定 ID" }
         errors: [ ]
         rules: [ ]
         goto: load
@@ -1153,7 +1153,7 @@ services:
         kind: query
         summary: "读取变更后的邮箱绑定"
         input:
-          - { id: id, value: step.merge_id.target_id, description: "认证绑定 ID" }
+          - { id: id, value: cap.services.auth.services.bind_email.steps.merge_id.output.target_id, description: "认证绑定 ID" }
         output:
           - { id: row, type: data.entities.auth_email }
         query: data.queries.auth.queries.get_auth_email_by_id
@@ -1162,7 +1162,7 @@ services:
         kind: logic
         summary: "把邮箱绑定行映射为 AuthBinding"
         input:
-          - { id: row, value: step.load.row, description: "邮箱绑定行" }
+          - { id: row, value: cap.services.auth.services.bind_email.steps.load.output.row, description: "邮箱绑定行" }
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "认证绑定" }
         errors: [ ]
@@ -1198,8 +1198,8 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.basics.id }
-      - { id: auth_pwd_id, type: _types.basics.id, nullable: true }
+      - { id: account_id, type: _types.custom.id }
+      - { id: auth_pwd_id, type: _types.custom.id, nullable: true }
       - { id: login_at, type: _types.basics.timestamp.long }
     returns:
       - { id: err, type: error, value: "*" }
@@ -1221,7 +1221,7 @@ services:
         input:
           - { id: id, value: params.auth_pwd_id, description: "密码绑定 ID；可能为 null" }
         output:
-          - { id: id, type: _types.basics.id, description: "非空的密码绑定 ID" }
+          - { id: id, type: _types.custom.id, description: "非空的密码绑定 ID" }
         errors:
           - platform.errors.common.errors.COMMON_INTERNAL
         rules: [ ]
@@ -1230,7 +1230,7 @@ services:
         kind: query
         summary: "记录登录成功并清零失败计数"
         input:
-          - { id: id, value: step.reset_id.id, description: "密码绑定 ID" }
+          - { id: id, value: cap.services.auth.services.record_login_success.steps.reset_id.output.id, description: "密码绑定 ID" }
         output: [ ]
         errors:
           - platform.errors.common.errors.COMMON_INTERNAL
@@ -1255,8 +1255,8 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.basics.id }
-      - { id: auth_pwd_id, type: _types.basics.id }
+      - { id: account_id, type: _types.custom.id }
+      - { id: auth_pwd_id, type: _types.custom.id }
       - { id: failed_login_count, type: _types.basics.integer.32 }
       - { id: login_at, type: _types.basics.timestamp.long }
       - { id: reason, type: data.enums.account.enums.login_failed_reason }
@@ -1278,8 +1278,8 @@ services:
         summary: "按连续失败次数与锁定策略计算锁定截止时间"
         input:
           - { id: failed_login_count, value: params.failed_login_count, description: "当前连续失败次数" }
-          - { id: max_attempts, value: step.load_policy.max_attempts, description: "最大连续失败次数" }
-          - { id: lockout, value: step.load_policy.lockout, description: "锁定时长（秒）" }
+          - { id: max_attempts, value: cap.services.auth.services.record_login_failure.steps.load_policy.output.max_attempts, description: "最大连续失败次数" }
+          - { id: lockout, value: cap.services.auth.services.record_login_failure.steps.load_policy.output.lockout, description: "锁定时长（秒）" }
         output:
           - { id: lock_until, type: _types.basics.timestamp.long, description: "锁定截止时间" }
         errors:
@@ -1292,7 +1292,7 @@ services:
         summary: "调用 data.queries.auth.queries.record_auth_pwd_login_failure"
         input:
           - { id: id, value: params.auth_pwd_id, description: "密码绑定 ID" }
-          - { id: lock_until, value: step.lock_until.lock_until, description: "锁定截止时间" }
+          - { id: lock_until, value: cap.services.auth.services.record_login_failure.steps.lock_until.output.lock_until, description: "锁定截止时间" }
         output: [ ]
         errors:
           - platform.errors.common.errors.COMMON_INTERNAL
@@ -1318,7 +1318,7 @@ services:
     tx_mode: none
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.basics.id }
+      - { id: account_id, type: _types.custom.id }
     returns:
       - { id: err, type: error, value: "*" }
     steps:

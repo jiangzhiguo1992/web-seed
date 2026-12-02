@@ -15,50 +15,50 @@ schemas:
   DictionaryPage:
     kind: _types.schemas.object
     properties:
-      - { name: items, schema: { kind: _types.schemas.array, items: { type: data.entities.dictionary } }, required: true, description: "分页项列表" }
-      - { name: offset, schema: { type: _types.basics.page_offset }, required: true, description: "当前页偏移" }
-      - { name: limit, schema: { type: _types.basics.page_limit }, required: true, description: "当前页大小" }
-      - { name: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
+      - { id: items, schema: { kind: _types.schemas.array, items: { type: data.entities.dictionary } }, required: true, description: "分页项列表" }
+      - { id: offset, schema: { type: _types.custom.page_offset }, required: true, description: "当前页偏移" }
+      - { id: limit, schema: { type: _types.custom.page_limit }, required: true, description: "当前页大小" }
+      - { id: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
   CreateDictionaryInput:
     kind: _types.schemas.object
     properties:
-      - { name: parent_id, schema: { type: _types.basics.id }, nullable: true, description: "父节点 ID；顶级为空" }
-      - { name: code, schema: { type: _types.basics.string }, required: true, description: "全局唯一编码" }
-      - { name: name, schema: { type: _types.basics.string }, required: true, description: "展示名" }
-      - { name: color, schema: { type: _types.basics.string }, nullable: true, description: "展示颜色 #RRGGBB" }
-      - { name: sort, schema: { type: _types.basics.integer.32 }, required: true, description: "排序" }
-      - { name: remark, schema: { type: _types.basics.string }, nullable: true, description: "备注" }
-      - { name: extra, schema: { type: _types.basics.json }, nullable: true, description: "扩展元数据" }
+      - { id: parent_id, schema: { type: _types.custom.id }, nullable: true, description: "父节点 ID；顶级为空" }
+      - { id: code, schema: { type: _types.basics.string }, required: true, description: "全局唯一编码" }
+      - { id: name, schema: { type: _types.basics.string }, required: true, description: "展示名" }
+      - { id: color, schema: { type: _types.basics.string }, nullable: true, description: "展示颜色 #RRGGBB" }
+      - { id: sort, schema: { type: _types.basics.integer.32 }, required: true, description: "排序" }
+      - { id: remark, schema: { type: _types.basics.string }, nullable: true, description: "备注" }
+      - { id: extra, schema: { type: _types.basics.json }, nullable: true, description: "扩展元数据" }
   UpdateDictionaryInput:
     kind: _types.schemas.object
     properties:
-      - { name: name, schema: { type: _types.basics.string }, required: true, description: "展示名" }
-      - { name: color, schema: { type: _types.basics.string }, nullable: true, description: "展示颜色 #RRGGBB" }
-      - { name: sort, schema: { type: _types.basics.integer.32 }, required: true, description: "排序" }
-      - { name: remark, schema: { type: _types.basics.string }, nullable: true, description: "备注" }
-      - { name: extra, schema: { type: _types.basics.json }, nullable: true, description: "扩展元数据" }
+      - { id: name, schema: { type: _types.basics.string }, required: true, description: "展示名" }
+      - { id: color, schema: { type: _types.basics.string }, nullable: true, description: "展示颜色 #RRGGBB" }
+      - { id: sort, schema: { type: _types.basics.integer.32 }, required: true, description: "排序" }
+      - { id: remark, schema: { type: _types.basics.string }, nullable: true, description: "备注" }
+      - { id: extra, schema: { type: _types.basics.json }, nullable: true, description: "扩展元数据" }
   SetDictionaryStatusInput:
     kind: _types.schemas.object
     properties:
-      - { name: status, schema: { type: data.enums.system.enums.dictionary_status }, required: true, description: "目标状态" }
+      - { id: status, schema: { type: data.enums.system.enums.dictionary_status }, required: true, description: "目标状态" }
   MoveDictionaryInput:
     kind: _types.schemas.object
     properties:
-      - { name: parent_id, schema: { type: _types.basics.id }, nullable: true, description: "新父节点；null 表示移到顶级" }
+      - { id: parent_id, schema: { type: _types.custom.id }, nullable: true, description: "新父节点；null 表示移到顶级" }
   DictionaryImportItem:
     kind: _types.schemas.object
     properties:
-      - { name: parent_id, schema: { type: _types.basics.id }, nullable: true, description: "父节点 ID；null 表示顶级" }
-      - { name: code, schema: { type: _types.basics.string }, required: true, description: "全局唯一编码" }
-      - { name: name, schema: { type: _types.basics.string }, required: true, description: "展示名" }
-      - { name: color, schema: { type: _types.basics.string }, nullable: true, description: "展示颜色 #RRGGBB" }
-      - { name: sort, schema: { type: _types.basics.integer.32 }, required: true, description: "排序" }
-      - { name: remark, schema: { type: _types.basics.string }, nullable: true, description: "备注" }
-      - { name: extra, schema: { type: _types.basics.json }, nullable: true, description: "扩展元数据" }
+      - { id: parent_id, schema: { type: _types.custom.id }, nullable: true, description: "父节点 ID；null 表示顶级" }
+      - { id: code, schema: { type: _types.basics.string }, required: true, description: "全局唯一编码" }
+      - { id: name, schema: { type: _types.basics.string }, required: true, description: "展示名" }
+      - { id: color, schema: { type: _types.basics.string }, nullable: true, description: "展示颜色 #RRGGBB" }
+      - { id: sort, schema: { type: _types.basics.integer.32 }, required: true, description: "排序" }
+      - { id: remark, schema: { type: _types.basics.string }, nullable: true, description: "备注" }
+      - { id: extra, schema: { type: _types.basics.json }, nullable: true, description: "扩展元数据" }
   DictionaryImportInput:
     kind: _types.schemas.object
     properties:
-      - name: items
+      - id: items
         schema:
           kind: _types.schemas.array
           items: { type: cap.services.dictionary.schemas.DictionaryImportItem }
@@ -67,7 +67,7 @@ schemas:
   ImportResult:
     kind: _types.schemas.object
     properties:
-      - { name: affected_rows, schema: { type: _types.basics.integer.32 }, required: true, description: "成功写入的行数" }
+      - { id: affected_rows, schema: { type: _types.basics.integer.32 }, required: true, description: "成功写入的行数" }
 
 services:
   - id: list_roots
@@ -76,10 +76,10 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: offset, type: _types.basics.page_offset }
-      - { id: limit, type: _types.basics.page_limit }
+      - { id: offset, type: _types.custom.page_offset }
+      - { id: limit, type: _types.custom.page_limit }
     returns:
-      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.paginate.page }
+      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: cap.services.dictionary.services.list_roots.steps.paginate.output.page }
       - { id: err, type: error, value: "*" }
     steps:
       - id: list_root_dictionaries
@@ -97,7 +97,7 @@ services:
         kind: logic
         summary: "把字典列表包装成分页结果"
         input:
-          - { id: dictionaries, value: step.list_root_dictionaries.dictionaries, description: "查询到的字典列表" }
+          - { id: dictionaries, value: cap.services.dictionary.services.list_roots.steps.list_root_dictionaries.output.dictionaries, description: "查询到的字典列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
@@ -114,11 +114,11 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.basics.id }
-      - { id: offset, type: _types.basics.page_offset }
-      - { id: limit, type: _types.basics.page_limit }
+      - { id: parent_id, type: _types.custom.id }
+      - { id: offset, type: _types.custom.page_offset }
+      - { id: limit, type: _types.custom.page_limit }
     returns:
-      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.paginate.page }
+      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: cap.services.dictionary.services.list_children.steps.paginate.output.page }
       - { id: err, type: error, value: "*" }
     steps:
       - id: list_dictionary_children
@@ -137,7 +137,7 @@ services:
         kind: logic
         summary: "把子节点列表包装成分页结果"
         input:
-          - { id: children, value: step.list_dictionary_children.children, description: "查询到的子节点列表" }
+          - { id: children, value: cap.services.dictionary.services.list_children.steps.list_dictionary_children.output.children, description: "查询到的子节点列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
@@ -156,7 +156,7 @@ services:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.get_dictionary.dictionary, nullable: true }
+      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.get.steps.get_dictionary.output.dictionary, nullable: true }
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_dictionary
@@ -173,7 +173,7 @@ services:
         kind: logic
         summary: "软删行按不存在处理"
         input:
-          - { id: dictionary, value: step.get_dictionary.dictionary, description: "查询到的字典节点" }
+          - { id: dictionary, value: cap.services.dictionary.services.get.steps.get_dictionary.output.dictionary, description: "查询到的字典节点" }
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
@@ -188,9 +188,9 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.get_dictionary.dictionary, nullable: true }
+      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.get_by_id.steps.get_dictionary.output.dictionary, nullable: true }
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_dictionary
@@ -207,7 +207,7 @@ services:
         kind: logic
         summary: "软删行按不存在处理"
         input:
-          - { id: dictionary, value: step.get_dictionary.dictionary, description: "查询到的字典节点" }
+          - { id: dictionary, value: cap.services.dictionary.services.get_by_id.steps.get_dictionary.output.dictionary, description: "查询到的字典节点" }
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
@@ -224,7 +224,7 @@ services:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.dictionary.schemas.CreateDictionaryInput }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.create_dictionary.dictionary }
+      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.create.steps.create_dictionary.output.dictionary }
       - { id: err, type: error, value: "*" }
     steps:
       - id: new_id
@@ -232,7 +232,7 @@ services:
         summary: "生成新字典 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.basics.id, description: "新字典 ID" }
+          - { id: id, type: _types.custom.id, description: "新字典 ID" }
         errors: [ ]
         rules: [ ]
         goto: status_enabled
@@ -274,7 +274,7 @@ services:
         kind: logic
         summary: "编码已占用时拒绝创建"
         input:
-          - { id: exists, value: step.exists_code.exists, description: "编码是否已被占用" }
+          - { id: exists, value: cap.services.dictionary.services.create.steps.exists_code.output.exists, description: "编码是否已被占用" }
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
@@ -305,7 +305,7 @@ services:
         kind: logic
         summary: "父节点不存在或已软删时拒绝创建"
         input:
-          - { id: parent, value: step.load_parent.dictionary, description: "父节点" }
+          - { id: parent, value: cap.services.dictionary.services.create.steps.load_parent.output.dictionary, description: "父节点" }
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
@@ -316,7 +316,7 @@ services:
         summary: "调用 data.queries.dictionary.queries.create_dictionary"
         lifecycles: [ cap.lifecycles.dictionary.create ]
         input:
-          - { id: id, value: step.new_id.id, description: "新字典 ID" }
+          - { id: id, value: cap.services.dictionary.services.create.steps.new_id.output.id, description: "新字典 ID" }
           - { id: parent_id, value: params.input.parent_id, description: "父节点 ID；顶级为 null" }
           - { id: code, value: params.input.code, description: "字典编码" }
           - { id: name, value: params.input.name, description: "展示名" }
@@ -324,7 +324,7 @@ services:
           - { id: sort, value: params.input.sort, description: "排序" }
           - { id: remark, value: params.input.remark, description: "备注" }
           - { id: extra, value: params.input.extra, description: "扩展元数据" }
-          - { id: status, value: step.status_enabled.status, description: "初始状态 enabled" }
+          - { id: status, value: cap.services.dictionary.services.create.steps.status_enabled.output.status, description: "初始状态 enabled" }
         output:
           - { id: dictionary, type: data.entities.dictionary }
         errors:
@@ -342,10 +342,10 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
       - { id: input, type: cap.services.dictionary.schemas.UpdateDictionaryInput }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.update_dictionary.dictionary }
+      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.update.steps.update_dictionary.output.dictionary }
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_dictionary
@@ -362,7 +362,7 @@ services:
         kind: logic
         summary: "不存在或已软删时按不存在处理"
         input:
-          - { id: dictionary, value: step.get_dictionary.dictionary, description: "当前字典" }
+          - { id: dictionary, value: cap.services.dictionary.services.update.steps.get_dictionary.output.dictionary, description: "当前字典" }
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
@@ -406,10 +406,10 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
       - { id: input, type: cap.services.dictionary.schemas.SetDictionaryStatusInput }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.set_dictionary_status.dictionary }
+      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.set_status.steps.set_dictionary_status.output.dictionary }
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_dictionary
@@ -426,7 +426,7 @@ services:
         kind: logic
         summary: "不存在或已软删时按不存在处理"
         input:
-          - { id: dictionary, value: step.get_dictionary.dictionary, description: "当前字典" }
+          - { id: dictionary, value: cap.services.dictionary.services.set_status.steps.get_dictionary.output.dictionary, description: "当前字典" }
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
@@ -466,7 +466,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
     returns:
       - { id: err, type: error, value: "*" }
     steps:
@@ -484,7 +484,7 @@ services:
         kind: logic
         summary: "不存在或已软删时按不存在处理"
         input:
-          - { id: dictionary, value: step.get_dictionary.dictionary, description: "当前字典" }
+          - { id: dictionary, value: cap.services.dictionary.services.delete.steps.get_dictionary.output.dictionary, description: "当前字典" }
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
@@ -504,7 +504,7 @@ services:
         kind: logic
         summary: "存在子节点时拒绝软删"
         input:
-          - { id: exists, value: step.exists_children.exists, description: "是否存在子节点" }
+          - { id: exists, value: cap.services.dictionary.services.delete.steps.exists_children.output.exists, description: "是否存在子节点" }
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
@@ -527,7 +527,7 @@ services:
           - { lifecycle: cap.lifecycles.dictionary, values: [ enabled, disabled ] }
         input:
           - { id: id, value: params.id, description: "字典 ID" }
-          - { id: status, value: step.status_deleted.status, description: "目标状态 deleted" }
+          - { id: status, value: cap.services.dictionary.services.delete.steps.status_deleted.output.status, description: "目标状态 deleted" }
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
@@ -542,10 +542,10 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
       - { id: input, type: cap.services.dictionary.schemas.MoveDictionaryInput }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.move_dictionary.dictionary }
+      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.move.steps.move_dictionary.output.dictionary }
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_dictionary
@@ -562,7 +562,7 @@ services:
         kind: logic
         summary: "不存在或已软删时按不存在处理"
         input:
-          - { id: dictionary, value: step.get_dictionary.dictionary, description: "当前字典" }
+          - { id: dictionary, value: cap.services.dictionary.services.move.steps.get_dictionary.output.dictionary, description: "当前字典" }
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
@@ -593,7 +593,7 @@ services:
         kind: logic
         summary: "新父节点必须存在且未软删"
         input:
-          - { id: parent, value: step.load_parent.dictionary, description: "新父节点" }
+          - { id: parent, value: cap.services.dictionary.services.move.steps.load_parent.output.dictionary, description: "新父节点" }
         output: [ ]
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
@@ -633,7 +633,7 @@ services:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.dictionary.schemas.DictionaryImportInput }
     returns:
-      - { id: result, type: cap.services.dictionary.schemas.ImportResult, value: step.build_result.result }
+      - { id: result, type: cap.services.dictionary.schemas.ImportResult, value: cap.services.dictionary.services.import.steps.build_result.output.result }
       - { id: err, type: error, value: "*" }
     steps:
       - id: validate_import
@@ -663,7 +663,7 @@ services:
         kind: logic
         summary: "把写入行数包装成导入结果"
         input:
-          - { id: affected_rows, value: step.bulk_create_dictionaries.affected_rows, description: "写入行数" }
+          - { id: affected_rows, value: cap.services.dictionary.services.import.steps.bulk_create_dictionaries.output.affected_rows, description: "写入行数" }
         output:
           - { id: result, type: cap.services.dictionary.schemas.ImportResult, description: "导入结果" }
         errors: [ ]

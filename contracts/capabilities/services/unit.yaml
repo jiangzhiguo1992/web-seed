@@ -12,10 +12,10 @@ schemas:
   UnitPage:
     kind: _types.schemas.object
     properties:
-      - { name: items, schema: { kind: _types.schemas.array, items: { type: data.entities.unit } }, required: true, description: "分页项列表" }
-      - { name: offset, schema: { type: _types.basics.page_offset }, required: true, description: "当前页偏移" }
-      - { name: limit, schema: { type: _types.basics.page_limit }, required: true, description: "当前页大小" }
-      - { name: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
+      - { id: items, schema: { kind: _types.schemas.array, items: { type: data.entities.unit } }, required: true, description: "分页项列表" }
+      - { id: offset, schema: { type: _types.custom.page_offset }, required: true, description: "当前页偏移" }
+      - { id: limit, schema: { type: _types.custom.page_limit }, required: true, description: "当前页大小" }
+      - { id: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
 
 services:
   - id: get
@@ -26,7 +26,7 @@ services:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string }
     returns:
-      - { id: unit, type: data.entities.unit, value: step.load.unit, nullable: true }
+      - { id: unit, type: data.entities.unit, value: cap.services.unit.services.get.steps.load.output.unit, nullable: true }
       - { id: err, type: error, value: "*" }
     steps:
       - id: load
@@ -43,7 +43,7 @@ services:
         kind: logic
         summary: "不存在时返回 UNIT_NOT_FOUND"
         input:
-          - { id: unit, value: step.load.unit, description: "查询到的单位" }
+          - { id: unit, value: cap.services.unit.services.get.steps.load.output.unit, description: "查询到的单位" }
         output: [ ]
         errors:
           - platform.errors.system.errors.UNIT_NOT_FOUND
@@ -62,7 +62,7 @@ services:
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:
-      - { id: page, type: cap.services.unit.schemas.UnitPage, value: step.paginate.page }
+      - { id: page, type: cap.services.unit.schemas.UnitPage, value: cap.services.unit.services.list.steps.paginate.output.page }
       - { id: err, type: error, value: "*" }
     steps:
       - id: list_units
@@ -81,7 +81,7 @@ services:
         kind: logic
         summary: "把单位列表包装成分页结果"
         input:
-          - { id: units, value: step.list_units.units, description: "查询到的单位列表" }
+          - { id: units, value: cap.services.unit.services.list.steps.list_units.output.units, description: "查询到的单位列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
@@ -98,11 +98,11 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.basics.id }
+      - { id: parent_id, type: _types.custom.id }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
     returns:
-      - { id: page, type: cap.services.unit.schemas.UnitPage, value: step.paginate.page }
+      - { id: page, type: cap.services.unit.schemas.UnitPage, value: cap.services.unit.services.list_children.steps.paginate.output.page }
       - { id: err, type: error, value: "*" }
     steps:
       - id: children
@@ -121,7 +121,7 @@ services:
         kind: logic
         summary: "把子单位列表包装成分页结果"
         input:
-          - { id: units, value: step.children.units, description: "查询到的子单位列表" }
+          - { id: units, value: cap.services.unit.services.list_children.steps.children.output.units, description: "查询到的子单位列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:

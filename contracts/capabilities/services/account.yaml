@@ -14,24 +14,24 @@ schemas:
   CreateAccountInput:
     kind: _types.schemas.object
     properties:
-      - { name: number, schema: { type: _types.basics.account_number }, required: true, description: "账号编号" }
-      - { name: nickname, schema: { type: _types.basics.account_nickname }, required: true, description: "账号昵称" }
-      - { name: user_id, schema: { type: _types.basics.id }, nullable: true, description: "关联用户 ID" }
+      - { id: number, schema: { type: _types.custom.account_number }, required: true, description: "账号编号" }
+      - { id: nickname, schema: { type: _types.custom.account_nickname }, required: true, description: "账号昵称" }
+      - { id: user_id, schema: { type: _types.custom.id }, nullable: true, description: "关联用户 ID" }
   UpdateAccountInput:
     kind: _types.schemas.object
     properties:
-      - { name: nickname, schema: { type: _types.basics.account_nickname }, required: true, description: "账号昵称" }
+      - { id: nickname, schema: { type: _types.custom.account_nickname }, required: true, description: "账号昵称" }
   SuspendAccountInput:
     kind: _types.schemas.object
     properties:
-      - { name: reason, schema: { type: _types.basics.account_suspend_reason }, required: true, description: "封禁原因" }
+      - { id: reason, schema: { type: _types.custom.account_suspend_reason }, required: true, description: "封禁原因" }
   AccountPage:
     kind: _types.schemas.object
     properties:
-      - { name: items, schema: { kind: _types.schemas.array, items: { type: data.entities.account } }, required: true, description: "分页项列表" }
-      - { name: offset, schema: { type: _types.basics.page_offset }, required: true, description: "当前页偏移" }
-      - { name: limit, schema: { type: _types.basics.page_limit }, required: true, description: "当前页大小" }
-      - { name: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
+      - { id: items, schema: { kind: _types.schemas.array, items: { type: data.entities.account } }, required: true, description: "分页项列表" }
+      - { id: offset, schema: { type: _types.custom.page_offset }, required: true, description: "当前页偏移" }
+      - { id: limit, schema: { type: _types.custom.page_limit }, required: true, description: "当前页大小" }
+      - { id: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
 
 services:
   - id: get
@@ -40,9 +40,9 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
     returns:
-      - { id: account, type: data.entities.account, value: step.get_account.account }
+      - { id: account, type: data.entities.account, value: cap.services.account.services.get.steps.get_account.output.account }
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_account
@@ -58,7 +58,7 @@ services:
         kind: logic
         summary: "校验账号可见性"
         input:
-          - { id: account, value: step.get_account.account, description: "查询到的账号" }
+          - { id: account, value: cap.services.account.services.get.steps.get_account.output.account, description: "查询到的账号" }
         output: [ ]
         errors:
           - platform.errors.account.errors.ACCOUNT_NOT_FOUND
@@ -76,10 +76,10 @@ services:
     params:
       - { id: ctx, type: context.Context }
       - { id: status, type: data.enums.account.enums.account_status, nullable: true }
-      - { id: offset, type: _types.basics.page_offset }
-      - { id: limit, type: _types.basics.page_limit }
+      - { id: offset, type: _types.custom.page_offset }
+      - { id: limit, type: _types.custom.page_limit }
     returns:
-      - { id: page, type: cap.services.account.schemas.AccountPage, value: step.paginate.page }
+      - { id: page, type: cap.services.account.schemas.AccountPage, value: cap.services.account.services.list.steps.paginate.output.page }
       - { id: err, type: error, value: "*" }
     steps:
       - id: list_accounts
@@ -97,7 +97,7 @@ services:
         kind: logic
         summary: "把账号列表包装成分页结果"
         input:
-          - { id: accounts, value: step.list_accounts.accounts, description: "查询到的账号列表" }
+          - { id: accounts, value: cap.services.account.services.list.steps.list_accounts.output.accounts, description: "查询到的账号列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页上限" }
         output:
@@ -116,7 +116,7 @@ services:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.account.schemas.CreateAccountInput }
     returns:
-      - { id: account, type: data.entities.account, value: step.create_account.account }
+      - { id: account, type: data.entities.account, value: cap.services.account.services.create.steps.create_account.output.account }
       - { id: err, type: error, value: "*" }
     steps:
       - id: new_id
@@ -124,7 +124,7 @@ services:
         summary: "生成新账号 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.basics.id, description: "新账号 ID" }
+          - { id: id, type: _types.custom.id, description: "新账号 ID" }
         errors: [ ]
         rules: [ ]
         goto: status_pending
@@ -164,7 +164,7 @@ services:
         kind: logic
         summary: "编号已占用时拒绝创建"
         input:
-          - { id: exists, value: step.exists_account_number.exists, description: "编号是否已被占用" }
+          - { id: exists, value: cap.services.account.services.create.steps.exists_account_number.output.exists, description: "编号是否已被占用" }
         output: [ ]
         errors:
           - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
@@ -176,11 +176,11 @@ services:
         summary: "调用 data.queries.account.queries.create_account"
         lifecycles: [ cap.lifecycles.account.create ]
         input:
-          - { id: id, value: step.new_id.id, description: "新账号 ID" }
+          - { id: id, value: cap.services.account.services.create.steps.new_id.output.id, description: "新账号 ID" }
           - { id: number, value: params.input.number, description: "账号编号" }
           - { id: nickname, value: params.input.nickname, description: "账号昵称" }
           - { id: user_id, value: params.input.user_id, description: "关联用户 ID" }
-          - { id: status, value: step.status_pending.status, description: "初始状态 pending" }
+          - { id: status, value: cap.services.account.services.create.steps.status_pending.output.status, description: "初始状态 pending" }
         output:
           - { id: account, type: data.entities.account }
         query: data.queries.account.queries.create_account
@@ -189,10 +189,10 @@ services:
         kind: events
         summary: "发出账号创建事件"
         input:
-          - { id: id, value: step.create_account.account.id, description: "账号 ID" }
-          - { id: number, value: step.create_account.account.number, description: "账号编号" }
-          - { id: status, value: step.create_account.account.status, description: "账号创建后的状态" }
-          - { id: created_at, value: step.create_account.account.created_at, description: "创建时间" }
+          - { id: id, value: cap.services.account.services.create.steps.create_account.output.account.id, description: "账号 ID" }
+          - { id: number, value: cap.services.account.services.create.steps.create_account.output.account.number, description: "账号编号" }
+          - { id: status, value: cap.services.account.services.create.steps.create_account.output.account.status, description: "账号创建后的状态" }
+          - { id: created_at, value: cap.services.account.services.create.steps.create_account.output.account.created_at, description: "创建时间" }
         output: [ ]
         events:
           - ref: cap.events.account.topics.created
@@ -206,10 +206,10 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
       - { id: input, type: cap.services.account.schemas.UpdateAccountInput }
     returns:
-      - { id: account, type: data.entities.account, value: step.update_account.account }
+      - { id: account, type: data.entities.account, value: cap.services.account.services.update.steps.update_account.output.account }
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_account
@@ -225,7 +225,7 @@ services:
         kind: logic
         summary: "校验可见性与软删状态后更新资料"
         input:
-          - { id: account, value: step.get_account.account, description: "当前账号" }
+          - { id: account, value: cap.services.account.services.update.steps.get_account.output.account, description: "当前账号" }
           - { id: nickname, value: params.input.nickname, description: "新昵称" }
         output: [ ]
         errors:
@@ -257,7 +257,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
     returns:
       - { id: err, type: error, value: "*" }
     steps:
@@ -274,7 +274,7 @@ services:
         kind: logic
         summary: "校验软删前置条件"
         input:
-          - { id: account, value: step.get_account.account, description: "待删除账号" }
+          - { id: account, value: cap.services.account.services.delete.steps.get_account.output.account, description: "待删除账号" }
         output: [ ]
         errors:
           - platform.errors.account.errors.ACCOUNT_NOT_FOUND
@@ -322,7 +322,7 @@ services:
           - { lifecycle: cap.lifecycles.account, values: [ active, pending, suspended ] }
         input:
           - { id: id, value: params.id, description: "待软删账号 ID" }
-          - { id: status, value: step.status_deleted.status, description: "目标状态 deleted" }
+          - { id: status, value: cap.services.account.services.delete.steps.status_deleted.output.status, description: "目标状态 deleted" }
         output: [ ]
         query: data.queries.account.queries.soft_delete_account
         goto: emit_deleted
@@ -331,7 +331,7 @@ services:
         summary: "发出账号删除事件"
         input:
           - { id: id, value: params.id, description: "账号 ID" }
-          - { id: deleted_at, value: step.now.deleted_at, description: "软删时间" }
+          - { id: deleted_at, value: cap.services.account.services.delete.steps.now.output.deleted_at, description: "软删时间" }
         output: [ ]
         events:
           - ref: cap.events.account.topics.deleted
@@ -341,7 +341,7 @@ services:
         summary: "投递账号注销异步通知"
         input:
           - { id: account_id, value: params.id, description: "账号 ID" }
-          - { id: deleted_at, value: step.now.deleted_at, description: "软删时间" }
+          - { id: deleted_at, value: cap.services.account.services.delete.steps.now.output.deleted_at, description: "软删时间" }
         output: [ ]
         events:
           - ref: cap.events.account.dispatches.notify_deleted
@@ -355,9 +355,9 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
     returns:
-      - { id: account, type: data.entities.account, value: step.set_account_status.account }
+      - { id: account, type: data.entities.account, value: cap.services.account.services.activate.steps.set_account_status.output.account }
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_account
@@ -373,7 +373,7 @@ services:
         kind: logic
         summary: "校验账号可激活状态"
         input:
-          - { id: account, value: step.get_account.account, description: "当前账号" }
+          - { id: account, value: cap.services.account.services.activate.steps.get_account.output.account, description: "当前账号" }
         output: [ ]
         errors:
           - platform.errors.account.errors.ACCOUNT_NOT_FOUND
@@ -399,7 +399,7 @@ services:
           - { lifecycle: cap.lifecycles.account, values: [ pending, suspended ] }
         input:
           - { id: id, value: params.id, description: "待激活账号 ID" }
-          - { id: status, value: step.target_status.status, description: "目标状态：激活" }
+          - { id: status, value: cap.services.account.services.activate.steps.target_status.output.status, description: "目标状态：激活" }
         output:
           - { id: account, type: data.entities.account }
         query: data.queries.account.queries.set_account_status
@@ -417,7 +417,7 @@ services:
         kind: when
         summary: "按原状态选择激活或解封事件"
         input:
-          - { id: status, value: step.get_account.account.status, description: "操作前的账号状态" }
+          - { id: status, value: cap.services.account.services.activate.steps.get_account.output.account.status, description: "操作前的账号状态" }
         output: [ ]
         when:
           - input: status
@@ -429,7 +429,7 @@ services:
         summary: "发出账号激活事件"
         input:
           - { id: id, value: params.id, description: "账号 ID" }
-          - { id: activated_at, value: step.now.activated_at, description: "激活时间" }
+          - { id: activated_at, value: cap.services.account.services.activate.steps.now.output.activated_at, description: "激活时间" }
         output: [ ]
         events:
           - ref: cap.events.account.topics.activated
@@ -439,7 +439,7 @@ services:
         summary: "发出账号解封事件"
         input:
           - { id: id, value: params.id, description: "账号 ID" }
-          - { id: reactivated_at, value: step.now.activated_at, description: "解封时间" }
+          - { id: reactivated_at, value: cap.services.account.services.activate.steps.now.output.activated_at, description: "解封时间" }
         output: [ ]
         events:
           - ref: cap.events.account.topics.reactivated
@@ -453,10 +453,10 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
       - { id: input, type: cap.services.account.schemas.SuspendAccountInput }
     returns:
-      - { id: account, type: data.entities.account, value: step.set_account_status.account }
+      - { id: account, type: data.entities.account, value: cap.services.account.services.suspend.steps.set_account_status.output.account }
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_account
@@ -472,7 +472,7 @@ services:
         kind: logic
         summary: "校验账号可封禁状态"
         input:
-          - { id: account, value: step.get_account.account, description: "当前账号" }
+          - { id: account, value: cap.services.account.services.suspend.steps.get_account.output.account, description: "当前账号" }
         output: [ ]
         errors:
           - platform.errors.account.errors.ACCOUNT_NOT_FOUND
@@ -498,7 +498,7 @@ services:
           - { lifecycle: cap.lifecycles.account, values: [ active ] }
         input:
           - { id: id, value: params.id, description: "待封禁账号 ID" }
-          - { id: status, value: step.target_status.status, description: "目标状态：封禁" }
+          - { id: status, value: cap.services.account.services.suspend.steps.target_status.output.status, description: "目标状态：封禁" }
         output:
           - { id: account, type: data.entities.account }
         query: data.queries.account.queries.set_account_status
@@ -518,7 +518,7 @@ services:
         input:
           - { id: id, value: params.id, description: "账号 ID" }
           - { id: reason, value: params.input.reason, description: "封禁原因" }
-          - { id: suspended_at, value: step.now.suspended_at, description: "封禁时间" }
+          - { id: suspended_at, value: cap.services.account.services.suspend.steps.now.output.suspended_at, description: "封禁时间" }
         output: [ ]
         events:
           - ref: cap.events.account.topics.suspended
@@ -532,7 +532,7 @@ services:
     tx_mode: none
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.basics.id }
+      - { id: account_id, type: _types.custom.id }
       - { id: deleted_at, type: _types.basics.timestamp.long }
     returns:
       - { id: err, type: error, value: "*" }

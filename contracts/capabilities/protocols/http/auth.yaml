@@ -17,7 +17,6 @@ mount:
 paths:
   /login:
     post:
-      id: login
       summary: "登录"
       service: cap.services.auth.services.login
       request:
@@ -54,7 +53,6 @@ paths:
 
   /verification/send:
     post:
-      id: verification_send
       summary: "发送验证码"
       service: cap.services.verification.services.send
       request:
@@ -85,7 +83,6 @@ paths:
 
   /verification/verify:
     post:
-      id: verification_verify
       summary: "校验验证码"
       service: cap.services.verification.services.verify
       request:
@@ -121,7 +118,6 @@ paths:
 
   /refresh:
     post:
-      id: refresh
       summary: "刷新 JWT"
       service: cap.services.token.services.refresh
       request:
@@ -150,7 +146,6 @@ paths:
 
   /logout:
     post:
-      id: logout
       summary: "吊销 refresh JWT"
       service: cap.services.token.services.logout
       request:
@@ -173,7 +168,6 @@ paths:
 
   /bind/password:
     post:
-      id: bind_password
       summary: "创建、修改或启停密码认证绑定"
       service: cap.services.auth.services.bind_password
       request:
@@ -216,7 +210,6 @@ paths:
 
   /bind/phone:
     post:
-      id: bind_phone
       summary: "创建、换绑或启停手机号认证绑定"
       service: cap.services.auth.services.bind_phone
       request:
@@ -255,7 +248,6 @@ paths:
 
   /bind/email:
     post:
-      id: bind_email
       summary: "创建、换绑或启停邮箱认证绑定"
       service: cap.services.auth.services.bind_email
       request:
@@ -294,7 +286,6 @@ paths:
 
   /me:
     get:
-      id: me
       summary: "校验访问令牌并返回当前账号"
       service: cap.services.token.services.verify
       request:

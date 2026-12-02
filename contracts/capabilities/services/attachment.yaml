@@ -18,35 +18,35 @@ schemas:
   AttachmentPage:
     kind: _types.schemas.object
     properties:
-      - { name: items, schema: { kind: _types.schemas.array, items: { type: data.entities.attachment } }, required: true, description: "分页项列表" }
-      - { name: offset, schema: { type: _types.basics.page_offset }, required: true, description: "当前页偏移" }
-      - { name: limit, schema: { type: _types.basics.page_limit }, required: true, description: "当前页大小" }
-      - { name: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
+      - { id: items, schema: { kind: _types.schemas.array, items: { type: data.entities.attachment } }, required: true, description: "分页项列表" }
+      - { id: offset, schema: { type: _types.custom.page_offset }, required: true, description: "当前页偏移" }
+      - { id: limit, schema: { type: _types.custom.page_limit }, required: true, description: "当前页大小" }
+      - { id: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
   CreateUploadInput:
     kind: _types.schemas.object
     properties:
-      - { name: owner_table_name, schema: { type: _types.basics.string }, required: true, description: "所有者物理表名" }
-      - { name: owner_id, schema: { type: _types.basics.id }, required: true, description: "所有者行 ID" }
-      - { name: purpose, schema: { type: _types.basics.string }, required: true, description: "用途：icon/avatar/attachment 等" }
-      - { name: sort, schema: { type: _types.basics.integer.32 }, required: true, description: "同一 owner+purpose 内的排序" }
-      - { name: original_name, schema: { type: _types.basics.string }, required: true, description: "原始文件名" }
-      - { name: content_type, schema: { type: _types.basics.string }, required: true, description: "MIME 类型" }
-      - { name: size_bytes, schema: { type: _types.basics.byte_size }, required: true, description: "对象大小（字节）" }
-      - { name: sha256, schema: { type: _types.basics.string }, nullable: true, description: "SHA-256 十六进制" }
-      - { name: visibility, schema: { type: data.enums.system.enums.attachment_visibility }, required: true, description: "访问级别" }
-      - { name: replaces_id, schema: { type: _types.basics.id }, nullable: true, description: "被替换的旧附件 ID；新上传为 null" }
+      - { id: owner_table_name, schema: { type: _types.basics.string }, required: true, description: "所有者物理表名" }
+      - { id: owner_id, schema: { type: _types.custom.id }, required: true, description: "所有者行 ID" }
+      - { id: purpose, schema: { type: _types.basics.string }, required: true, description: "用途：icon/avatar/attachment 等" }
+      - { id: sort, schema: { type: _types.basics.integer.32 }, required: true, description: "同一 owner+purpose 内的排序" }
+      - { id: original_name, schema: { type: _types.basics.string }, required: true, description: "原始文件名" }
+      - { id: content_type, schema: { type: _types.basics.string }, required: true, description: "MIME 类型" }
+      - { id: size_bytes, schema: { type: _types.custom.byte_size }, required: true, description: "对象大小（字节）" }
+      - { id: sha256, schema: { type: _types.basics.string }, nullable: true, description: "SHA-256 十六进制" }
+      - { id: visibility, schema: { type: data.enums.system.enums.attachment_visibility }, required: true, description: "访问级别" }
+      - { id: replaces_id, schema: { type: _types.custom.id }, nullable: true, description: "被替换的旧附件 ID；新上传为 null" }
   UploadTicket:
     kind: _types.schemas.object
     properties:
-      - { name: attachment_id, schema: { type: _types.basics.id }, required: true, description: "附件 ID" }
-      - { name: object_key, schema: { type: _types.basics.string }, required: true, description: "对象存储 key" }
-      - { name: upload_url, schema: { type: _types.basics.string }, required: true, description: "预签名上传 URL" }
-      - { name: expires_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "上传 URL 过期时间" }
+      - { id: attachment_id, schema: { type: _types.custom.id }, required: true, description: "附件 ID" }
+      - { id: object_key, schema: { type: _types.basics.string }, required: true, description: "对象存储 key" }
+      - { id: upload_url, schema: { type: _types.basics.string }, required: true, description: "预签名上传 URL" }
+      - { id: expires_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "上传 URL 过期时间" }
   SignedURL:
     kind: _types.schemas.object
     properties:
-      - { name: url, schema: { type: _types.basics.string }, required: true, description: "预签名下载 URL" }
-      - { name: expires_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "下载 URL 过期时间" }
+      - { id: url, schema: { type: _types.basics.string }, required: true, description: "预签名下载 URL" }
+      - { id: expires_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "下载 URL 过期时间" }
 
 services:
   - id: list
@@ -56,12 +56,12 @@ services:
     params:
       - { id: ctx, type: context.Context }
       - { id: owner_table_name, type: _types.basics.string }
-      - { id: owner_id, type: _types.basics.id }
+      - { id: owner_id, type: _types.custom.id }
       - { id: purpose, type: _types.basics.string, nullable: true }
-      - { id: offset, type: _types.basics.page_offset }
-      - { id: limit, type: _types.basics.page_limit }
+      - { id: offset, type: _types.custom.page_offset }
+      - { id: limit, type: _types.custom.page_limit }
     returns:
-      - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: step.paginate.page }
+      - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: cap.services.attachment.services.list.steps.paginate.output.page }
       - { id: err, type: error, value: "*" }
     steps:
       - id: list_attachments
@@ -82,7 +82,7 @@ services:
         kind: logic
         summary: "把附件列表包装成分页结果"
         input:
-          - { id: attachments, value: step.list_attachments.attachments, description: "查询到的附件列表" }
+          - { id: attachments, value: cap.services.attachment.services.list.steps.list_attachments.output.attachments, description: "查询到的附件列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
@@ -99,9 +99,9 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
     returns:
-      - { id: attachment, type: data.entities.attachment, value: step.get_attachment.attachment, nullable: true }
+      - { id: attachment, type: data.entities.attachment, value: cap.services.attachment.services.get.steps.get_attachment.output.attachment, nullable: true }
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_attachment
@@ -118,7 +118,7 @@ services:
         kind: logic
         summary: "软删行按不存在处理"
         input:
-          - { id: attachment, value: step.get_attachment.attachment, description: "查询到的附件" }
+          - { id: attachment, value: cap.services.attachment.services.get.steps.get_attachment.output.attachment, description: "查询到的附件" }
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
@@ -135,7 +135,7 @@ services:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.attachment.schemas.CreateUploadInput }
     returns:
-      - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: step.build_ticket.ticket }
+      - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: cap.services.attachment.services.create_upload.steps.build_ticket.output.ticket }
       - { id: err, type: error, value: "*" }
     steps:
       - id: new_id
@@ -143,7 +143,7 @@ services:
         summary: "生成新附件 ID"
         input: [ ]
         output:
-          - { id: id, type: _types.basics.id, description: "新附件 ID" }
+          - { id: id, type: _types.custom.id, description: "新附件 ID" }
         errors: [ ]
         rules: [ ]
         goto: new_object_key
@@ -201,18 +201,18 @@ services:
         summary: "调用 data.queries.attachment.queries.create_attachment"
         lifecycles: [ cap.lifecycles.attachment.create ]
         input:
-          - { id: id, value: step.new_id.id, description: "新附件 ID" }
+          - { id: id, value: cap.services.attachment.services.create_upload.steps.new_id.output.id, description: "新附件 ID" }
           - { id: owner_table_name, value: params.input.owner_table_name, description: "所有者物理表名" }
           - { id: owner_id, value: params.input.owner_id, description: "所有者行 ID" }
           - { id: purpose, value: params.input.purpose, description: "用途" }
           - { id: sort, value: params.input.sort, description: "排序" }
-          - { id: object_key, value: step.new_object_key.object_key, description: "新对象 key" }
+          - { id: object_key, value: cap.services.attachment.services.create_upload.steps.new_object_key.output.object_key, description: "新对象 key" }
           - { id: original_name, value: params.input.original_name, description: "原始文件名" }
           - { id: content_type, value: params.input.content_type, description: "MIME 类型" }
           - { id: size_bytes, value: params.input.size_bytes, description: "对象大小" }
           - { id: sha256, value: params.input.sha256, description: "SHA-256" }
           - { id: visibility, value: params.input.visibility, description: "访问级别" }
-          - { id: status, value: step.status_uploading.status, description: "初始状态 uploading" }
+          - { id: status, value: cap.services.attachment.services.create_upload.steps.status_uploading.output.status, description: "初始状态 uploading" }
           - { id: replaces_id, value: params.input.replaces_id, description: "被替换的旧附件 ID" }
         output:
           - { id: attachment, type: data.entities.attachment }
@@ -226,7 +226,7 @@ services:
         kind: logic
         summary: "签发预签名上传 URL"
         input:
-          - { id: object_key, value: step.new_object_key.object_key, description: "对象 key" }
+          - { id: object_key, value: cap.services.attachment.services.create_upload.steps.new_object_key.output.object_key, description: "对象 key" }
           - { id: content_type, value: params.input.content_type, description: "MIME 类型" }
           - { id: size_bytes, value: params.input.size_bytes, description: "对象大小" }
         output:
@@ -239,10 +239,10 @@ services:
         kind: logic
         summary: "组装上传票据"
         input:
-          - { id: attachment_id, value: step.create_attachment.attachment.id, description: "附件 ID" }
-          - { id: object_key, value: step.new_object_key.object_key, description: "对象 key" }
-          - { id: upload_url, value: step.sign_upload.upload_url, description: "上传 URL" }
-          - { id: expires_at, value: step.sign_upload.expires_at, description: "过期时间" }
+          - { id: attachment_id, value: cap.services.attachment.services.create_upload.steps.create_attachment.output.attachment.id, description: "附件 ID" }
+          - { id: object_key, value: cap.services.attachment.services.create_upload.steps.new_object_key.output.object_key, description: "对象 key" }
+          - { id: upload_url, value: cap.services.attachment.services.create_upload.steps.sign_upload.output.upload_url, description: "上传 URL" }
+          - { id: expires_at, value: cap.services.attachment.services.create_upload.steps.sign_upload.output.expires_at, description: "过期时间" }
         output:
           - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, description: "上传票据" }
         errors: [ ]
@@ -257,9 +257,9 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
     returns:
-      - { id: attachment, type: data.entities.attachment, value: step.set_attachment_status.attachment }
+      - { id: attachment, type: data.entities.attachment, value: cap.services.attachment.services.complete_upload.steps.set_attachment_status.output.attachment }
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_attachment
@@ -276,7 +276,7 @@ services:
         kind: logic
         summary: "不存在或已软删时按不存在处理"
         input:
-          - { id: attachment, value: step.get_attachment.attachment, description: "当前附件" }
+          - { id: attachment, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment, description: "当前附件" }
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
@@ -286,7 +286,7 @@ services:
         kind: logic
         summary: "只有 uploading 可完成"
         input:
-          - { id: status, value: step.get_attachment.attachment.status, description: "当前状态" }
+          - { id: status, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.status, description: "当前状态" }
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
@@ -296,10 +296,10 @@ services:
         kind: logic
         summary: "校验对象已上传、大小/类型与元数据一致，sha256 非空时内容哈希必须一致"
         input:
-          - { id: object_key, value: step.get_attachment.attachment.object_key, description: "对象 key" }
-          - { id: content_type, value: step.get_attachment.attachment.content_type, description: "声明的 MIME 类型" }
-          - { id: size_bytes, value: step.get_attachment.attachment.size_bytes, description: "声明的大小" }
-          - { id: sha256, value: step.get_attachment.attachment.sha256, description: "声明的 SHA-256；可为空" }
+          - { id: object_key, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.object_key, description: "对象 key" }
+          - { id: content_type, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.content_type, description: "声明的 MIME 类型" }
+          - { id: size_bytes, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.size_bytes, description: "声明的大小" }
+          - { id: sha256, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.sha256, description: "声明的 SHA-256；可为空" }
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_INVALID
@@ -322,7 +322,7 @@ services:
           - { lifecycle: cap.lifecycles.attachment, values: [ uploading ] }
         input:
           - { id: id, value: params.id, description: "附件 ID" }
-          - { id: status, value: step.status_available.status, description: "目标状态 available" }
+          - { id: status, value: cap.services.attachment.services.complete_upload.steps.status_available.output.status, description: "目标状态 available" }
         output:
           - { id: attachment, type: data.entities.attachment }
         errors:
@@ -342,7 +342,7 @@ services:
         kind: when
         summary: "无 replaces_id 时结束；有则软删旧附件"
         input:
-          - { id: replaces_id, value: step.get_attachment.attachment.replaces_id, description: "被替换的旧附件 ID" }
+          - { id: replaces_id, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.replaces_id, description: "被替换的旧附件 ID" }
         output: [ ]
         when:
           - input: replaces_id
@@ -356,8 +356,8 @@ services:
         state_gate:
           - { lifecycle: cap.lifecycles.attachment, values: [ uploading, available, failure ] }
         input:
-          - { id: id, value: step.get_attachment.attachment.replaces_id, description: "旧附件 ID" }
-          - { id: status, value: step.status_deleted.status, description: "目标状态 deleted" }
+          - { id: id, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.replaces_id, description: "旧附件 ID" }
+          - { id: status, value: cap.services.attachment.services.complete_upload.steps.status_deleted.output.status, description: "目标状态 deleted" }
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
@@ -372,9 +372,9 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
     returns:
-      - { id: attachment, type: data.entities.attachment, value: step.set_attachment_status.attachment }
+      - { id: attachment, type: data.entities.attachment, value: cap.services.attachment.services.fail_upload.steps.set_attachment_status.output.attachment }
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_attachment
@@ -391,7 +391,7 @@ services:
         kind: logic
         summary: "不存在或已软删时按不存在处理"
         input:
-          - { id: attachment, value: step.get_attachment.attachment, description: "当前附件" }
+          - { id: attachment, value: cap.services.attachment.services.fail_upload.steps.get_attachment.output.attachment, description: "当前附件" }
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
@@ -401,7 +401,7 @@ services:
         kind: logic
         summary: "只有 uploading 可以标记失败"
         input:
-          - { id: status, value: step.get_attachment.attachment.status, description: "当前状态" }
+          - { id: status, value: cap.services.attachment.services.fail_upload.steps.get_attachment.output.attachment.status, description: "当前状态" }
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
@@ -424,7 +424,7 @@ services:
           - { lifecycle: cap.lifecycles.attachment, values: [ uploading ] }
         input:
           - { id: id, value: params.id, description: "附件 ID" }
-          - { id: status, value: step.status_failed.status, description: "目标状态 failure" }
+          - { id: status, value: cap.services.attachment.services.fail_upload.steps.status_failed.output.status, description: "目标状态 failure" }
         output:
           - { id: attachment, type: data.entities.attachment }
         errors:
@@ -440,9 +440,9 @@ services:
     tx_mode: read_only
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
     returns:
-      - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: step.build_signed.signed }
+      - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: cap.services.attachment.services.get_download_url.steps.build_signed.output.signed }
       - { id: err, type: error, value: "*" }
     steps:
       - id: get_attachment
@@ -459,7 +459,7 @@ services:
         kind: logic
         summary: "不存在或已软删时按不存在处理"
         input:
-          - { id: attachment, value: step.get_attachment.attachment, description: "当前附件" }
+          - { id: attachment, value: cap.services.attachment.services.get_download_url.steps.get_attachment.output.attachment, description: "当前附件" }
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
@@ -469,7 +469,7 @@ services:
         kind: logic
         summary: "只有 available 可以签发下载 URL"
         input:
-          - { id: status, value: step.get_attachment.attachment.status, description: "当前状态" }
+          - { id: status, value: cap.services.attachment.services.get_download_url.steps.get_attachment.output.attachment.status, description: "当前状态" }
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
@@ -479,8 +479,8 @@ services:
         kind: logic
         summary: "签发预签名下载 URL"
         input:
-          - { id: object_key, value: step.get_attachment.attachment.object_key, description: "对象 key" }
-          - { id: visibility, value: step.get_attachment.attachment.visibility, description: "访问级别" }
+          - { id: object_key, value: cap.services.attachment.services.get_download_url.steps.get_attachment.output.attachment.object_key, description: "对象 key" }
+          - { id: visibility, value: cap.services.attachment.services.get_download_url.steps.get_attachment.output.attachment.visibility, description: "访问级别" }
         output:
           - { id: url, type: _types.basics.string, description: "下载 URL" }
           - { id: expires_at, type: _types.basics.timestamp.long, description: "下载 URL 过期时间" }
@@ -491,8 +491,8 @@ services:
         kind: logic
         summary: "组装下载签名结果"
         input:
-          - { id: url, value: step.sign_download.url, description: "下载 URL" }
-          - { id: expires_at, value: step.sign_download.expires_at, description: "过期时间" }
+          - { id: url, value: cap.services.attachment.services.get_download_url.steps.sign_download.output.url, description: "下载 URL" }
+          - { id: expires_at, value: cap.services.attachment.services.get_download_url.steps.sign_download.output.expires_at, description: "过期时间" }
         output:
           - { id: signed, type: cap.services.attachment.schemas.SignedURL, description: "下载签名" }
         errors: [ ]
@@ -507,7 +507,7 @@ services:
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.id }
+      - { id: id, type: _types.custom.id }
     returns:
       - { id: err, type: error, value: "*" }
     steps:
@@ -525,7 +525,7 @@ services:
         kind: logic
         summary: "不存在或已软删时按不存在处理"
         input:
-          - { id: attachment, value: step.get_attachment.attachment, description: "当前附件" }
+          - { id: attachment, value: cap.services.attachment.services.delete.steps.get_attachment.output.attachment, description: "当前附件" }
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
@@ -548,7 +548,7 @@ services:
           - { lifecycle: cap.lifecycles.attachment, values: [ uploading, available, failure ] }
         input:
           - { id: id, value: params.id, description: "附件 ID" }
-          - { id: status, value: step.status_deleted.status, description: "目标状态 deleted" }
+          - { id: status, value: cap.services.attachment.services.delete.steps.status_deleted.output.status, description: "目标状态 deleted" }
         output: [ ]
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
@@ -564,7 +564,7 @@ services:
     params:
       - { id: ctx, type: context.Context }
     returns:
-      - { id: affected_rows, type: _types.basics.integer.32, value: step.sum.affected_rows }
+      - { id: affected_rows, type: _types.basics.integer.32, value: cap.services.attachment.services.cleanup_stale_uploads.steps.sum.output.affected_rows }
       - { id: err, type: error, value: "*" }
     steps:
       - id: cutoff
@@ -589,8 +589,8 @@ services:
         kind: query
         summary: "软删 stale uploading"
         input:
-          - { id: cutoff, value: step.cutoff.cutoff, description: "截止时间" }
-          - { id: status, value: step.status_deleted.status, description: "目标状态 deleted" }
+          - { id: cutoff, value: cap.services.attachment.services.cleanup_stale_uploads.steps.cutoff.output.cutoff, description: "截止时间" }
+          - { id: status, value: cap.services.attachment.services.cleanup_stale_uploads.steps.status_deleted.output.status, description: "目标状态 deleted" }
         output:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors: [ ]
@@ -600,8 +600,8 @@ services:
         kind: query
         summary: "软删 stale failure"
         input:
-          - { id: cutoff, value: step.cutoff.cutoff, description: "截止时间" }
-          - { id: status, value: step.status_deleted.status, description: "目标状态 deleted" }
+          - { id: cutoff, value: cap.services.attachment.services.cleanup_stale_uploads.steps.cutoff.output.cutoff, description: "截止时间" }
+          - { id: status, value: cap.services.attachment.services.cleanup_stale_uploads.steps.status_deleted.output.status, description: "目标状态 deleted" }
         output:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors: [ ]
@@ -611,8 +611,8 @@ services:
         kind: logic
         summary: "汇总两类 stale 附件的清理行数"
         input:
-          - { id: uploading_rows, value: step.soft_delete_stale.affected_rows, description: "stale uploading 行数" }
-          - { id: failed_rows, value: step.soft_delete_failed.affected_rows, description: "stale failure 行数" }
+          - { id: uploading_rows, value: cap.services.attachment.services.cleanup_stale_uploads.steps.soft_delete_stale.output.affected_rows, description: "stale uploading 行数" }
+          - { id: failed_rows, value: cap.services.attachment.services.cleanup_stale_uploads.steps.soft_delete_failed.output.affected_rows, description: "stale failure 行数" }
         output:
           - { id: affected_rows, type: _types.basics.integer.32, description: "清理总行数" }
         errors: [ ]
