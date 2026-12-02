@@ -69,7 +69,7 @@ fields:
         min_items: 1
         generated: true
         write: forbidden
-        pattern: '^(data\.entities\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*|cap\.events\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*|cap\.protocols\.http\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$'
+        pattern: '^(data\.entities\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*|cap\.events\.[a-z][a-z0-9_]*\.(topics|dispatches)\.[a-z][a-z0-9_]*|cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}-]+\.[a-z]+)$'
         description: "使用该枚举的 entity / service / event / http operation；由 make gen-graph 写入"
 
 rules:
