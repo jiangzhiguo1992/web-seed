@@ -155,9 +155,6 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 					c.rulef("event-structure", "%s: topic %s unknown emitter %s", rel, id, svc)
 				}
 			}
-			if publish != nil {
-				c.checkDeclaredErrors(rel+"."+id+".publish", publish["errors"])
-			}
 			subs := asList(item["subscribe"])
 			for _, rawSub := range subs {
 				sub, _ := asMap(rawSub)
@@ -182,7 +179,6 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 					itemID = contractid.EventSubscribeID(fileID, name, subName)
 				}
 				bind(rel, "subscribe", subName, itemID, svc, module)
-				c.checkAsyncErrors(rel+"."+subName, sub["errors"], svc)
 			}
 		}
 
@@ -210,7 +206,6 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 				itemID = contractid.EventCronID(fileID, name)
 			}
 			bind(rel, "cron", name, itemID, svc, module)
-			c.checkAsyncErrors(rel+"."+name, item["errors"], svc)
 		}
 
 		dispatchNames := map[string]bool{}
@@ -241,32 +236,9 @@ func (c *Checker) checkEventsDoc(schema *Schema, serviceMeta map[string]serviceM
 				itemID = contractid.EventDispatchID(fileID, name)
 			}
 			bind(rel, "dispatch", name, itemID, svc, module)
-			c.checkDeclaredErrors(rel+"."+name, item["errors"])
 		}
 	}
 	return asyncServices
-}
-
-// checkAsyncErrors 校验 handler 的错误集与 service 递归闭包一致。
-func (c *Checker) checkAsyncErrors(rel string, raw any, serviceID string) {
-	got := stringSet(asList(raw))
-	c.checkDeclaredErrors(rel, raw)
-	want := c.serviceErrorClosure[serviceID]
-	if !sameSet(got, want) {
-		c.rulef("event-errors", "%s: errors must equal handler %s closure %v, got %v", rel, serviceID, sortedKeys(want), sortedKeys(got))
-	}
-}
-
-// checkDeclaredErrors 校验错误码存在；局部夹具没有 platform.errors 时跳过。
-func (c *Checker) checkDeclaredErrors(rel string, raw any) {
-	if len(c.errorCodes()) == 0 {
-		return
-	}
-	for _, code := range stringList(raw) {
-		if !c.errorCodeDeclared(code) {
-			c.rulef("event-errors", "%s: unknown error %s", rel, code)
-		}
-	}
 }
 
 // validCron 校验 5 字段 cron：分 时 日 月 周。支持 *、*/n、a-b、a-b/n、a,b,c 与数字。

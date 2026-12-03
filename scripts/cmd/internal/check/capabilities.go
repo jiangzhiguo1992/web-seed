@@ -178,13 +178,11 @@ func (c *Checker) checkCapabilities() {
 
 	serviceFiles := glob(c.root, filepath.Join(serviceSchema.Targets.Dir, serviceSchema.Targets.Glob))
 	lifecycleFiles := glob(c.root, filepath.Join(lifecycleSchema.Targets.Dir, lifecycleSchema.Targets.Glob))
-	eventFiles := glob(c.root, filepath.Join(eventSchema.Targets.Dir, eventSchema.Targets.Glob))
 	model, err := stepclosure.Load(stepclosure.Sources{
 		Services:   serviceFiles,
 		Queries:    c.queryFiles(),
 		Entities:   c.entityFiles(),
 		Lifecycles: lifecycleFiles,
-		Events:     eventFiles,
 	})
 	if err != nil {
 		c.rulef("schema.load", "load step closure: %v", err)
@@ -197,7 +195,6 @@ func (c *Checker) checkCapabilities() {
 	c.lifecycleActionRules = model.ActionRules()
 	c.lifecycleActionErrors = model.ActionErrors()
 	c.lifecycleGateLifecycle = model.GateLifecycles()
-	c.lifecycleGateValues = model.GateValues()
 	c.validationErrors = model.Validations
 	typeNames := map[string]bool{}
 	typeOwners := map[string]string{}

@@ -537,7 +537,28 @@ func TestServiceLifecycleGate(t *testing.T) {
 	}}, []any{})
 	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, c.lifecycleRefs, map[string]bool{})
+	if len(c.errs) != 0 {
+		t.Fatalf("action without gate rejected: %v", c.errs)
+	}
+
+	c.errs = nil
+	bad := serviceGateDoc([]any{map[string]any{
+		"ref": "cap.lifecycles.x.transitions.activate", "kind": "gates",
+	}}, []any{})
+	c.checkServiceItem(bad, "f", "cap.services.x.services.run", "x",
+		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, c.lifecycleRefs, map[string]bool{})
 	mustContainRule(t, c.errs, "service-lifecycle-gate")
+
+	c.errs = nil
+	c.lifecycleRefs["cap.lifecycles.x.gates.admin"] = true
+	gateOnly := serviceGateDoc([]any{map[string]any{
+		"ref": "cap.lifecycles.x.gates.admin", "kind": "gates",
+	}}, []any{})
+	c.checkServiceItem(gateOnly, "f", "cap.services.x.services.run", "x",
+		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, c.lifecycleRefs, map[string]bool{})
+	if len(c.errs) != 0 {
+		t.Fatalf("gate-only step rejected: %v", c.errs)
+	}
 }
 
 func TestServiceRuleClosure(t *testing.T) {
@@ -1429,13 +1450,11 @@ topics:
     publish:
       payload:
         type: data.entities.account
-      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by: [cap.services.x.services.create]
     subscribe:
       - id: consume
         summary: "x"
         service: cap.services.x.services.create
-        errors: [ ]
 `
 	writeCapFile(t, root, rel, valid)
 	c := &Checker{
@@ -1476,13 +1495,11 @@ topics:
         kind: _types.schemas.object
         properties:
           - { id: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
-      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by: [cap.services.x.services.emit]
     subscribe:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
-        errors: [ ]
         concurrency: {key: x_consume, ttl: 1h}
 `
 	writeCapFile(t, root, rel, valid)
@@ -1524,13 +1541,6 @@ topics:
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[async-service]") {
 		t.Fatalf("unknown subscribe service not reported: %v", c.errs)
 	}
-
-	writeCapFile(t, root, rel, strings.Replace(valid, "        errors: [ ]", "        errors: [ platform.errors.common.errors.COMMON_INTERNAL ]", 1))
-	c.errs = nil
-	c.checkEventsDoc(schema, services, serviceIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[event-errors]") {
-		t.Fatalf("subscribe error closure not reported: %v", c.errs)
-	}
 }
 
 func TestCheckEventSubscribePayload(t *testing.T) {
@@ -1554,7 +1564,6 @@ topics:
         properties:
           - { id: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
           - { id: extra, schema: { type: _types.basics.string }, description: "payload 可多出未被消费的字段" }
-      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by: [ cap.services.x.services.emit ]
     subscribe:
       - id: consume
@@ -1614,7 +1623,6 @@ topics:
     idempotent: false
     publish:
       payload: { type: data.entities.account }
-      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by: [ cap.services.x.services.emit ]
     subscribe:
       - id: consume
@@ -1654,7 +1662,6 @@ dispatches:
       properties:
         - { id: order_id, schema: { type: _types.basics.integer }, required: true, description: "id" }
     service: cap.services.x.services.send
-    errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
     emitted_by: [ cap.services.x.services.issue ]
     delay: 30m
 `
@@ -1745,13 +1752,11 @@ topics:
     idempotent: false
     publish:
       payload: { type: _types.basics.integer }
-      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by: [cap.services.x.services.get]
     subscribe:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
-        errors: [ ]
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{"cap.services.x.services.get": {module: "x"}}
@@ -3649,15 +3654,10 @@ subjects:
 states:
   values: [pending, active]
   initial: pending
-  final: []
-transitions:
-  - id: activate
-    from: [pending]
-    to: active
-    implemented_by: [cap.services.x.services.run.steps.run]
+  final: [active]
 gates:
-  - id: from_pending
-    values: [active]
+  - id: admin
+    values: [admin, owner]
     implemented_by: [cap.services.x.services.run.steps.run]
 `)
 	doc, err := loadYAML(filepath.Join(root, rel))
@@ -3666,16 +3666,12 @@ gates:
 	}
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}, errCodeSet: map[string]bool{}}
 	c.lifecycleStates = map[string]map[string]bool{"cap.lifecycles.x": {"pending": true, "active": true}}
-	c.lifecycleActionStates = map[string]map[string]map[string]bool{"cap.lifecycles.x.transitions.activate": {"cap.lifecycles.x": {"pending": true}}}
-	c.lifecycleGateValues = map[string]map[string]bool{"cap.lifecycles.x.gates.from_pending": {"active": true}}
 	c.checkLifecycleDoc(doc, rel, schema,
 		map[string]bool{"cap.services.x.services.run.steps.run": true},
 		map[string][]stepLifecycleRef{"cap.services.x.services.run.steps.run": {
-			{Ref: "cap.lifecycles.x.transitions.activate", Kind: "transitions"},
-			{Ref: "cap.lifecycles.x.gates.from_pending", Kind: "gates"},
+			{Ref: "cap.lifecycles.x.gates.admin", Kind: "gates"},
 		}}, c.lifecycleStates)
-	mustContainRule(t, c.errs, "lifecycle-gates")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "values must equal") {
-		t.Fatalf("gate values mismatch not reported: %v", c.errs)
+	if strings.Contains(strings.Join(c.errs, "\n"), "[lifecycle-gates]") {
+		t.Fatalf("independent gate rejected: %v", c.errs)
 	}
 }

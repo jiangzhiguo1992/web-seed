@@ -1417,7 +1417,6 @@ flows:
             lifecycles:
               - cap.lifecycles.token.create
             errors:
-              - platform.errors.common.errors.COMMON_INTERNAL
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
         rules:
           - id: feature.flows.auth.rules.login_form_required

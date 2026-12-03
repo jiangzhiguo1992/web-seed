@@ -279,7 +279,6 @@ services:
           - { id: tokens, type: cap.services.token.schemas.TokenPair, description: "service 返回的 tokens" }
         errors:
           - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: cap.services.token.services.issue }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.token.services.issue }
         service: cap.services.token.services.issue
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: cap.services.token.services.issue }

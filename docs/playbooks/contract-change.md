@@ -105,11 +105,11 @@ make contract-new type=feature.pages name=note_list summary="备注列表页" la
 make contract-check
 ```
 
-校验结构、ID、字段顺序（以 `_meta/<type>.yaml` 的 `fields` / `item_fields` 为准）、`table.extends`、基类列、约束/索引命名与字段、`do_not` 具体性、`owner_module` 写归属、`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / 生命周期动作、`gates[].implemented_by` 对账（以上为生成物）；`gates[].values` 声明被检查的状态集合，checker 校验其等于实现动作的源状态并集，以及手写的 query `constraints` / service step `validations` 前向引用。不通过不要进入生成。
+校验结构、ID、字段顺序（以 `_meta/<type>.yaml` 的 `fields` / `item_fields` 为准）、`table.extends`、基类列、约束/索引命名与字段、`do_not` 具体性、`owner_module` 写归属、`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / 生命周期动作、`gates[].implemented_by` 对账（以上为生成物）；`gates[].values` 声明独立前置检查允许的条件值，不与动作源状态绑定，以及手写的 query `constraints` / service step `validations` 前向引用。不通过不要进入生成。
 
 修改 `rules` 的 `implemented_by` 后，运行 `make gen-rule-ids` 更新 `rule_ids_gen.go`；`make contract-check` 会拒绝过期的生成文件。
 
-service step 的 `lifecycles` 使用 `{ref, kind}`；`errors` / `rules` 必须覆盖 query、子 service、lifecycle requires、validation `on_violation` 的闭包，本步自身产生时省略 `source`，派生项写 `source`。lifecycle 只声明被 step 引用的 `gates`，`gates[].implemented_by` 由 `make gen-graph` 写回；gate 保留 `id`、`values` 与 `implemented_by`，`values` 必须等于引用它的 step 动作源状态并集；`states.values` 是纯状态名列表，不再生成 step 锚点。事件的 `publish.errors` / `dispatch.errors` 必须声明同步失败面，每个 topic 的 `subscribe` 至少一个内部消费者；`subscribe.errors` / `crons[].errors` 必须等于 handler service 的递归错误闭包。
+service step 的 `lifecycles` 使用 `{ref, kind}`；`errors` / `rules` 必须覆盖 query、子 service、lifecycle requires、validation `on_violation` 的闭包，本步自身产生时省略 `source`，派生项写 `source`。lifecycle 只声明被 step 引用的 `gates`，`gates[].implemented_by` 由 `make gen-graph` 写回；gate 保留 `id`、`values` 与 `implemented_by`，是独立前置检查，可单独引用或与任意动作并存，`values` 不从动作推导；`states.values` 是纯状态名列表，不再生成 step 锚点。事件是异步边界：topic 的 `subscribe` 至少一个内部消费者，但 `publish` / `subscribe` / `crons` / `dispatches` 都不声明 errors，异步失败不进入发射 step 的同步错误闭包。
 
 ---
 

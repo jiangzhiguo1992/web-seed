@@ -970,7 +970,6 @@ type eventSubscribeScaffold struct {
 
 type eventPublishScaffold struct {
 	Payload   eventPayloadScaffold `yaml:"payload"`
-	Errors    []string             `yaml:"errors"`
 	EmittedBy []string             `yaml:"emitted_by"`
 }
 
@@ -1346,7 +1345,6 @@ func RenderEvents(s *Schema, name, module, summary string) ([]byte, error) {
 						Description: "TODO: id 说明",
 					}},
 				},
-				Errors:    []string{"platform.errors.common.errors.COMMON_INTERNAL"},
 				EmittedBy: []string{},
 			},
 			Subscribe: []eventSubscribeScaffold{{

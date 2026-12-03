@@ -144,8 +144,7 @@ services:
           - { id: account, value: cap.services.token.services.issue.steps.load_account.output.account, description: "账号实体" }
           - { id: issued_at, value: cap.services.token.services.issue.steps.now.output.issued_at, description: "签发时间" }
         output: [ ]
-        errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.events.token.topics.issued }
+        errors: [ ]
         events:
           - ref: cap.events.token.topics.issued
         rules: [ ]

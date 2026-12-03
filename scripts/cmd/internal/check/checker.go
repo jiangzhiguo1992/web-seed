@@ -90,7 +90,6 @@ type Checker struct {
 	lifecycleActionErrors    map[string]map[string]bool
 	lifecycleRefs            map[string]bool
 	lifecycleGateLifecycle   map[string]string
-	lifecycleGateValues      map[string]map[string]bool
 	validationRefs           map[string]map[string]bool
 	validationErrors         map[string]string
 	closure                  *stepclosure.Model

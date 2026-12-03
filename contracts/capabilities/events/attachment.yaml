@@ -15,6 +15,5 @@ crons:
     service: cap.services.attachment.services.cleanup_stale_uploads
     schedule: "*/30 * * * *"
     overlap: forbid
-    errors: [ ]
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
     concurrency: { key: attachment_cleanup_stale, ttl: 30m }

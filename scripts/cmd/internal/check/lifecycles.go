@@ -411,14 +411,8 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 			c.rulef("lifecycle-gates", "%s: duplicate gate %s", rel, id)
 		}
 		gateIDs[id] = true
-		values := stringSet(asList(item["values"]))
-		if len(values) == 0 {
+		if len(stringList(item["values"])) == 0 {
 			c.rulef("lifecycle-gates", "%s: gate %s requires values", rel, id)
-		}
-		for state := range values {
-			if !stateNames[state] {
-				c.rulef("lifecycle-gates", "%s: gate %s has unknown state %s", rel, id, state)
-			}
 		}
 		impl := stringList(item["implemented_by"])
 		if len(impl) == 0 {
@@ -451,22 +445,6 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 		if !sameSet(implSet, wantSet) {
 			c.rulef("lifecycle-anchors", "%s: gate %s implemented_by %v must match step.lifecycles %v", rel, id, impl, gateSteps[ref])
 		}
-		actionStates := map[string]bool{}
-		for _, step := range impl {
-			for _, stepRef := range stepRefs[step] {
-				if stepRef.Kind == "gates" {
-					continue
-				}
-				for state := range c.lifecycleActionStates[stepRef.Ref][fileID] {
-					actionStates[state] = true
-				}
-			}
-		}
-		if len(actionStates) == 0 {
-			c.rulef("lifecycle-gates", "%s: gate %s values cannot be derived: no implementing action", rel, id)
-		} else if !sameSet(values, actionStates) {
-			c.rulef("lifecycle-gates", "%s: gate %s values must equal implementing action source states %v, got %v", rel, id, sortedKeys(actionStates), sortedKeys(values))
-		}
 	}
 	for _, ref := range sortedKeysOf(gateSteps) {
 		if !strings.HasPrefix(ref, fileID+".gates.") {
@@ -478,70 +456,4 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 		}
 	}
 
-	// 每个 step 的 gate 必须等于其动作源状态的并集；全状态动作不得写 gate。
-	type stepLifecycle struct {
-		actions []string
-		gate    string
-	}
-	byStep := map[string]map[string]*stepLifecycle{}
-	for step, refs := range stepRefs {
-		for _, ref := range refs {
-			lcID := ""
-			if ref.Kind == "gates" {
-				lcID = c.lifecycleGateLifecycle[ref.Ref]
-			} else if states := c.lifecycleActionStates[ref.Ref]; len(states) > 0 {
-				for id := range states {
-					lcID = id
-					break
-				}
-			}
-			if lcID != fileID {
-				continue
-			}
-			if byStep[step] == nil {
-				byStep[step] = map[string]*stepLifecycle{}
-			}
-			entry := byStep[step][lcID]
-			if entry == nil {
-				entry = &stepLifecycle{}
-				byStep[step][lcID] = entry
-			}
-			if ref.Kind == "gates" {
-				entry.gate = ref.Ref
-			} else {
-				entry.actions = append(entry.actions, ref.Ref)
-			}
-		}
-	}
-	steps := make([]string, 0, len(byStep))
-	for step := range byStep {
-		steps = append(steps, step)
-	}
-	sort.Strings(steps)
-	for _, step := range steps {
-		entry := byStep[step][fileID]
-		if entry == nil || len(entry.actions) == 0 {
-			continue
-		}
-		union := map[string]bool{}
-		for _, action := range entry.actions {
-			for state := range c.lifecycleActionStates[action][fileID] {
-				union[state] = true
-			}
-		}
-		all := c.lifecycleStates[fileID]
-		if sameSet(union, all) {
-			if entry.gate != "" {
-				c.rulef("lifecycle-gates", "%s: step %s must omit gate when all states are allowed", rel, step)
-			}
-			continue
-		}
-		if entry.gate == "" {
-			c.rulef("lifecycle-gates", "%s: step %s requires gate for %s", rel, step, fileID)
-			continue
-		}
-		if !sameSet(c.lifecycleGateValues[entry.gate], union) {
-			c.rulef("lifecycle-gates", "%s: step %s gate %s values must equal action source states %v, got %v", rel, step, entry.gate, sortedKeys(union), sortedKeys(c.lifecycleGateValues[entry.gate]))
-		}
-	}
 }

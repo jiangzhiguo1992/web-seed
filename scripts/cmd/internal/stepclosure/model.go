@@ -16,7 +16,6 @@ type Sources struct {
 	Queries    []string
 	Entities   []string
 	Lifecycles []string
-	Events     []string
 }
 
 // Model 是规则/错误闭包所需的契约事实。
@@ -24,7 +23,6 @@ type Model struct {
 	Services     map[string]*Service
 	QueryErrors  map[string]map[string]bool
 	Validations  map[string]string
-	EventErrors  map[string]map[string]bool // 同步事件错误：topic.publish / dispatch
 	Actions      map[string]*Action
 	Gates        map[string]*Gate
 	Lifecycles   map[string]map[string]bool
@@ -46,7 +44,6 @@ type Step struct {
 	Service        string
 	Lifecycles     []LifecycleRef
 	Validations    []string
-	Events         []string
 	DeclaredRules  []RuleRef
 	DeclaredErrors []ErrorRef
 }
@@ -76,7 +73,6 @@ type Action struct {
 
 type Gate struct {
 	Lifecycle string
-	Values    map[string]bool
 }
 
 // Load 解析文件并计算所有 service 的规则/错误闭包。
@@ -85,7 +81,6 @@ func Load(s Sources) (*Model, error) {
 		Services:      map[string]*Service{},
 		QueryErrors:   map[string]map[string]bool{},
 		Validations:   map[string]string{},
-		EventErrors:   map[string]map[string]bool{},
 		Actions:       map[string]*Action{},
 		Gates:         map[string]*Gate{},
 		Lifecycles:    map[string]map[string]bool{},
@@ -121,30 +116,6 @@ func Load(s Sources) (*Model, error) {
 			if id != "" && code != "" {
 				m.Validations[fileID+".validation."+id] = code
 			}
-		}
-	}
-	for _, file := range s.Events {
-		doc, err := loadYAML(file)
-		if err != nil {
-			return nil, err
-		}
-		fileID, _ := doc["id"].(string)
-		for _, raw := range asList(doc["topics"]) {
-			t, _ := asMap(raw)
-			id, _ := t["id"].(string)
-			if id == "" {
-				continue
-			}
-			publish, _ := asMap(t["publish"])
-			m.EventErrors[fileID+".topics."+id] = stringSet(asList(publish["errors"]))
-		}
-		for _, raw := range asList(doc["dispatches"]) {
-			d, _ := asMap(raw)
-			id, _ := d["id"].(string)
-			if id == "" {
-				continue
-			}
-			m.EventErrors[fileID+".dispatches."+id] = stringSet(asList(d["errors"]))
 		}
 	}
 	for _, file := range s.Lifecycles {
@@ -201,7 +172,7 @@ func Load(s Sources) (*Model, error) {
 			if id == "" {
 				continue
 			}
-			m.Gates[fileID+".gates."+id] = &Gate{Lifecycle: fileID, Values: stringSet(asList(g["values"]))}
+			m.Gates[fileID+".gates."+id] = &Gate{Lifecycle: fileID}
 		}
 	}
 	for _, file := range s.Services {
@@ -230,13 +201,6 @@ func Load(s Sources) (*Model, error) {
 				for _, rawLc := range asList(st["lifecycles"]) {
 					if lc, ok := asMap(rawLc); ok {
 						step.Lifecycles = append(step.Lifecycles, LifecycleRef{Ref: stringValue(lc["ref"]), Kind: stringValue(lc["kind"])})
-					}
-				}
-				for _, rawEvent := range asList(st["events"]) {
-					if ev, ok := asMap(rawEvent); ok {
-						if ref := stringValue(ev["ref"]); ref != "" {
-							step.Events = append(step.Events, ref)
-						}
 					}
 				}
 				for _, rawRule := range asList(st["rules"]) {
@@ -298,11 +262,6 @@ func (m *Model) computeClosures() {
 				}
 				for _, vid := range step.Validations {
 					if code := m.Validations[vid]; code != "" {
-						out[code] = true
-					}
-				}
-				for _, ref := range step.Events {
-					for code := range m.EventErrors[ref] {
 						out[code] = true
 					}
 				}
@@ -393,15 +352,6 @@ func (m *Model) ActionErrors() map[string]map[string]bool {
 	return out
 }
 
-// GateValues 返回 gate ID -> 允许状态集合。
-func (m *Model) GateValues() map[string]map[string]bool {
-	out := map[string]map[string]bool{}
-	for id, gate := range m.Gates {
-		out[id] = gate.Values
-	}
-	return out
-}
-
 // GateLifecycles 返回 gate ID -> lifecycle ID。
 func (m *Model) GateLifecycles() map[string]string {
 	out := map[string]string{}
@@ -482,11 +432,6 @@ func (m *Model) ExpectedErrors(serviceID, stepID string) map[string]map[string]b
 	for _, vid := range step.Validations {
 		if code := m.Validations[vid]; code != "" {
 			add(code, vid)
-		}
-	}
-	for _, ref := range step.Events {
-		for code := range m.EventErrors[ref] {
-			add(code, ref)
 		}
 	}
 	return out

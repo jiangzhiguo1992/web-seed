@@ -19,7 +19,6 @@ func loadStepClosure(root string, serviceTarget scanTarget) (*stepclosure.Model,
 		"data.queries":   &sources.Queries,
 		"data.entities":  &sources.Entities,
 		"cap.lifecycles": &sources.Lifecycles,
-		"cap.events":     &sources.Events,
 	} {
 		target, err := resolveTarget(root, typ)
 		if err != nil {

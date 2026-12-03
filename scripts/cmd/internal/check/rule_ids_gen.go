@@ -75,7 +75,6 @@ var knownRuleIDs = map[string]bool{
 	"error-naming":                true,
 	"error-used-by":               true,
 	"event-cron-schedule":         true,
-	"event-errors":                true,
 	"event-file-shape":            true,
 	"event-structure":             true,
 	"extends-conflict":            true,

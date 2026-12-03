@@ -20,7 +20,6 @@
 | meta.styles | style-a11y | style-a11y | 1 | 0 | 0 |
 | cap.events | event-structure | event-structure | 1 | 1 | 0 |
 | cap.events | event-file-shape | event-file-shape | 2 | 1 | 0 |
-| cap.events | event-errors | event-errors | 1 | 1 | 0 |
 | cap.events | async-service | async-service | 3 | 1 | 0 |
 | cap.events | async-structure | async-structure | 1 | 1 | 0 |
 | cap.events | event-cron-schedule | event-cron-schedule | 1 | 1 | 0 |

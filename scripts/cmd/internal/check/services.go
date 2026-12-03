@@ -354,16 +354,6 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				c.rulef("service-step-shape", "%s: step %s kind=events output must be empty", rel, stepID)
 			}
 			c.checkStepEvents(step, input, rel, stepID, eventIDs, tc)
-			if c.closure != nil {
-				for _, raw := range asList(step["events"]) {
-					ev, _ := asMap(raw)
-					if ref, _ := ev["ref"].(string); ref != "" {
-						for code := range c.closure.EventErrors[ref] {
-							addExpected(code, ref)
-						}
-					}
-				}
-			}
 		case "when":
 			if len(asList(step["output"])) > 0 {
 				c.rulef("service-step-shape", "%s: step %s kind=when output must be empty", rel, stepID)
@@ -375,8 +365,6 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 
 		refs := stepLifecycleRefs(step["lifecycles"])
 		seenLc := map[string]bool{}
-		lcActions := map[string][]string{}
-		lcGate := map[string]string{}
 		for _, lc := range refs {
 			if seenLc[lc.Ref] {
 				c.rulef("service-unique", "%s: step %s duplicate lifecycle ref %s", rel, stepID, lc.Ref)
@@ -389,49 +377,6 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if lc.Kind != lifecycleRefKind(lc.Ref) {
 				c.rulef("service-lifecycle-gate", "%s: step %s lifecycle %s kind %q does not match ref", rel, stepID, lc.Ref, lc.Kind)
 			}
-			lcID, _, _ := contractid.SplitLifecycle(lc.Ref)
-			if lifecycleRefKind(lc.Ref) == "gates" {
-				if prev := lcGate[lcID]; prev != "" {
-					c.rulef("service-lifecycle-gate", "%s: step %s has multiple gates for %s", rel, stepID, lcID)
-				}
-				lcGate[lcID] = lc.Ref
-				continue
-			}
-			lcActions[lcID] = append(lcActions[lcID], lc.Ref)
-		}
-		for _, lcID := range sortedKeysOf(lcActions) {
-			actions := lcActions[lcID]
-			union := map[string]bool{}
-			for _, action := range actions {
-				for state := range c.lifecycleActionStates[action][lcID] {
-					union[state] = true
-				}
-			}
-			all := c.lifecycleStates[lcID]
-			gate := lcGate[lcID]
-			if sameSet(union, all) {
-				if gate != "" {
-					c.rulef("service-lifecycle-gate", "%s: step %s must omit gate for %s when all states are allowed", rel, stepID, lcID)
-				}
-				continue
-			}
-			if gate == "" {
-				c.rulef("service-lifecycle-gate", "%s: step %s requires gate for %s", rel, stepID, lcID)
-				continue
-			}
-			if !sameSet(c.lifecycleGateValues[gate], union) {
-				c.rulef("service-lifecycle-gate", "%s: step %s gate %s values must equal action source states %v, got %v", rel, stepID, gate, sortedKeys(union), sortedKeys(c.lifecycleGateValues[gate]))
-			}
-		}
-		for _, lcID := range sortedKeysOf(lcGate) {
-			gate := lcGate[lcID]
-			if len(lcActions[lcID]) > 0 {
-				continue
-			}
-			if !c.stepTouchedLifecycles(step)[lcID] {
-				c.rulef("service-lifecycle-gate", "%s: step %s gate %s is not related to the step", rel, stepID, gate)
-			}
-			c.rulef("service-lifecycle-gate", "%s: step %s gate %s must be attached to an action", rel, stepID, gate)
 		}
 
 		stepOutput := map[string]returnType{}

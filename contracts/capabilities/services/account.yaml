@@ -344,8 +344,7 @@ services:
           - { id: account_id, value: params.id, description: "账号 ID" }
           - { id: deleted_at, value: cap.services.account.services.delete.steps.now.output.deleted_at, description: "软删时间" }
         output: [ ]
-        errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.events.account.dispatches.notify_deleted }
+        errors: [ ]
         events:
           - ref: cap.events.account.dispatches.notify_deleted
         rules: [ ]
