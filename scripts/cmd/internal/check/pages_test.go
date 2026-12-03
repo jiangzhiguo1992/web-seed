@@ -80,7 +80,7 @@ permissions:
 `)
 	valid := `id: feature.pages.x
 summary: "x"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not: []
 page: x

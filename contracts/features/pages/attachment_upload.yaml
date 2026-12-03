@@ -2,7 +2,7 @@
 
 id: feature.pages.attachment_upload
 summary: "附件上传弹窗"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not:
   - "上传弹窗只提交元数据；对象字节由预签名 URL 直传"

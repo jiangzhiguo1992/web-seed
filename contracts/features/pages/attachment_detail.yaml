@@ -2,7 +2,7 @@
 
 id: feature.pages.attachment_detail
 summary: "附件详情页"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not:
   - "下载地址只是临时签名，不落库"

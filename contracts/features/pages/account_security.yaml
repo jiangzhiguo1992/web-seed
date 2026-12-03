@@ -2,7 +2,7 @@
 
 id: feature.pages.account_security
 summary: "账号认证安全页"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not:
   - "认证绑定只通过 cap.services.auth.services.bind_*；页面不得直连 auth_* 表"

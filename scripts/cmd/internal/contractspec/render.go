@@ -1209,7 +1209,10 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 			ID:      "example",
 			Summary: "TODO: 业务操作",
 			Params:  []flowInputScaffold{{Name: "input", Type: "cap.services." + name + ".schemas.GetInput", Required: true, Description: "TODO: 入参说明"}},
-			Returns: []flowOutputScaffold{{Name: "value", Type: "cap.services." + name + ".schemas.GetOutput", Value: "step.example.output.value", Description: "TODO: 出参说明"}},
+			Returns: []flowOutputScaffold{
+				{Name: "value", Type: "cap.services." + name + ".schemas.GetOutput", Value: "step.example.output.value", Description: "TODO: 出参说明"},
+				{Name: "err", Type: "error", Value: "*", Description: "失败时返回错误"},
+			},
 			Steps: []flowStepScaffold{{
 				ID:      "example",
 				Summary: "TODO: 执行步骤",

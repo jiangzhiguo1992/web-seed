@@ -2,7 +2,7 @@
 
 id: feature.pages.dictionary_list
 summary: "字典列表页"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not:
   - "字典列表只展示根节点；子节点在详情页读取"

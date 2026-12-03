@@ -3,7 +3,7 @@
 
 id: feature.pages.account_filter_drawer
 summary: "账号筛选抽屉"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not:
   - "筛选条件必须最终写入 source query，不要只保存在抽屉组件里"

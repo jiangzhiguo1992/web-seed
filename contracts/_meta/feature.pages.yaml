@@ -25,7 +25,7 @@ fields:
   - name: schema_version
     type: _types.basics.integer.32
     required: true
-    const: 3
+    const: 1
     description: "格式版本"
 
   - name: stability

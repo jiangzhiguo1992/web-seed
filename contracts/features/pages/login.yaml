@@ -3,7 +3,7 @@
 
 id: feature.pages.login
 summary: "登录页"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not:
   - "不要把 token 存进 localStorage"

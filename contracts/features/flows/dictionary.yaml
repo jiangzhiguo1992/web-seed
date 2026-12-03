@@ -32,6 +32,7 @@ operations:
       - { id: limit, type: _types.basics.integer.32, required: false, description: "分页大小" }
     returns:
       - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.list.output.page, description: "根节点分页" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validatePaging
         summary: "本地校验分页参数"
@@ -54,7 +55,8 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: cap.services.dictionary.services.list_roots }
-        protocols: [ "cap.protocols.http.dictionary.paths./admin.get" ]
+        protocols:
+          - cap.protocols.http.dictionary.paths./admin.get
     implemented_by: [ feature.pages.dictionary_list ]
   - id: children
     summary: "列出字典子节点"
@@ -64,6 +66,7 @@ operations:
       - { id: limit, type: _types.basics.integer.32, required: false, description: "分页大小" }
     returns:
       - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.children.output.page, description: "子节点分页" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateChildrenInput
         summary: "本地校验父节点与分页参数"
@@ -88,7 +91,8 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: cap.services.dictionary.services.list_children }
-        protocols: [ "cap.protocols.http.dictionary.paths./admin/{id}/children.get" ]
+        protocols:
+          - cap.protocols.http.dictionary.paths./admin/{id}/children.get
     implemented_by: [ feature.pages.dictionary_detail ]
   - id: get
     summary: "按 ID 查看字典"
@@ -96,6 +100,7 @@ operations:
       - { id: id, type: _types.customs.id, required: true, description: "字典 ID" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: step.get.output.dictionary, description: "字典详情" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateDictionaryId
         summary: "本地校验字典 ID 格式"
@@ -117,7 +122,8 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: "cap.protocols.http.dictionary.paths./admin/{id}.get" }
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: cap.services.dictionary.services.get_by_id }
-        protocols: [ "cap.protocols.http.dictionary.paths./admin/{id}.get" ]
+        protocols:
+          - cap.protocols.http.dictionary.paths./admin/{id}.get
     implemented_by: [ feature.pages.dictionary_detail ]
   - id: get_by_code
     summary: "按 code 查看字典"
@@ -125,6 +131,7 @@ operations:
       - { id: code, type: _types.basics.string, required: true, description: "字典 code" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: step.get.output.dictionary, description: "字典详情" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateDictionaryCode
         summary: "本地校验字典编码格式"
@@ -146,7 +153,8 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: "cap.protocols.http.dictionary.paths./admin/code/{code}.get" }
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: cap.services.dictionary.services.get }
-        protocols: [ "cap.protocols.http.dictionary.paths./admin/code/{code}.get" ]
+        protocols:
+          - cap.protocols.http.dictionary.paths./admin/code/{code}.get
     implemented_by: [ feature.pages.dictionary_code_detail ]
   - id: create
     summary: "创建字典"
@@ -160,6 +168,7 @@ operations:
       - { id: extra, type: _types.basics.json, required: false, description: "扩展数据" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: step.create.output.dictionary, description: "创建后的字典" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateDictionaryInput
         summary: "本地校验字典创建字段"
@@ -209,7 +218,8 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, source: cap.protocols.http.dictionary.paths./admin.post }
         rules:
           - { rule: feature.flows.dictionary.rules.code_format, implemented_by: cap.services.dictionary.services.create }
-        protocols: [ "cap.protocols.http.dictionary.paths./admin.post" ]
+        protocols:
+          - cap.protocols.http.dictionary.paths./admin.post
     implemented_by: [ feature.pages.dictionary_create ]
   - id: update
     summary: "更新字典"
@@ -222,6 +232,7 @@ operations:
       - { id: extra, type: _types.basics.json, required: false, description: "扩展数据" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: step.update.output.dictionary, description: "更新后的字典" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateDictionaryInput
         summary: "本地校验字典 ID 与更新字段"
@@ -267,7 +278,8 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: "cap.protocols.http.dictionary.paths./admin/{id}.patch" }
         rules:
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: cap.services.dictionary.services.update }
-        protocols: [ "cap.protocols.http.dictionary.paths./admin/{id}.patch" ]
+        protocols:
+          - cap.protocols.http.dictionary.paths./admin/{id}.patch
     implemented_by: [ feature.pages.dictionary_detail ]
   - id: move
     summary: "移动字典节点"
@@ -276,6 +288,7 @@ operations:
       - { id: parent_id, type: _types.customs.id, required: false, description: "新父节点 ID" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: step.move.output.dictionary, description: "移动后的字典" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateMoveTarget
         summary: "本地校验字典 ID 与父节点 ID 格式"
@@ -300,7 +313,8 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, source: "cap.protocols.http.dictionary.paths./admin/{id}/move.post" }
         rules:
           - { rule: feature.flows.dictionary.rules.move_acyclic, implemented_by: cap.services.dictionary.services.move }
-        protocols: [ "cap.protocols.http.dictionary.paths./admin/{id}/move.post" ]
+        protocols:
+          - cap.protocols.http.dictionary.paths./admin/{id}/move.post
     implemented_by: [ feature.pages.dictionary_detail ]
   - id: set_status
     summary: "启停字典"
@@ -309,6 +323,7 @@ operations:
       - { id: status, type: data.enums.system.enums.dictionary_status, required: true, description: "目标状态" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: step.set_status.output.dictionary, description: "启停后的字典" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateStatus
         summary: "本地校验字典状态输入"
@@ -333,7 +348,8 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: "cap.protocols.http.dictionary.paths./admin/{id}/status.post" }
         rules:
           - { rule: feature.flows.dictionary.rules.status_transition, implemented_by: cap.services.dictionary.services.set_status }
-        protocols: [ "cap.protocols.http.dictionary.paths./admin/{id}/status.post" ]
+        protocols:
+          - cap.protocols.http.dictionary.paths./admin/{id}/status.post
     implemented_by: [ feature.pages.dictionary_detail ]
   - id: delete
     summary: "软删字典"
@@ -362,7 +378,8 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: "cap.protocols.http.dictionary.paths./admin/{id}.delete" }
         rules:
           - { rule: feature.flows.dictionary.rules.delete_has_children, implemented_by: cap.services.dictionary.services.delete }
-        protocols: [ "cap.protocols.http.dictionary.paths./admin/{id}.delete" ]
+        protocols:
+          - cap.protocols.http.dictionary.paths./admin/{id}.delete
     implemented_by: [ feature.pages.dictionary_detail ]
   - id: import
     summary: "批量导入字典"
@@ -370,6 +387,7 @@ operations:
       - { id: input, type: cap.services.dictionary.schemas.DictionaryImportInput, required: true, description: "导入批次" }
     returns:
       - { id: result, type: cap.services.dictionary.schemas.ImportResult, value: step.import.output.result, description: "导入结果" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateImportInput
         summary: "本地校验导入数据"
@@ -394,7 +412,8 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, source: cap.protocols.http.dictionary.paths./admin/import.post }
         rules:
           - { rule: feature.flows.dictionary.rules.import_codes_unique, implemented_by: cap.services.dictionary.services.import }
-        protocols: [ "cap.protocols.http.dictionary.paths./admin/import.post" ]
+        protocols:
+          - cap.protocols.http.dictionary.paths./admin/import.post
     implemented_by: [ feature.pages.dictionary_import ]
 rules:
   - id: code_format

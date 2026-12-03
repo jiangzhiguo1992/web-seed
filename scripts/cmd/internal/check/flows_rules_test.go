@@ -21,6 +21,7 @@ operations:
       - { id: id, type: _types.customs.id, required: true, description: "x" }
     returns:
       - { id: result, type: _types.basics.string, value: step.create.output.result, description: "x" }
+      - { id: err, type: error, value: '*', description: "x" }
     steps:
       - id: create
         summary: "x"
@@ -147,7 +148,8 @@ operations:
     summary: "x"
     params:
       - { id: name, type: _types.basics.string, required: true, description: "x" }
-    returns: []
+    returns:
+      - { id: err, type: error, value: '*', description: "x" }
     steps:
       - id: validateForm
         summary: "x"
@@ -337,4 +339,37 @@ func TestFlowPathTypeLeadingIndex(t *testing.T) {
 	if !ok || ref.out != "items" || ref.path != "[0].name" {
 		t.Fatalf("parsed ref = %+v, ok=%v", ref, ok)
 	}
+}
+
+func TestFlowFrontendErrorWithoutSource(t *testing.T) {
+	c := &Checker{
+		errCodeSet:          map[string]bool{"COMMON_INTERNAL": true},
+		serviceErrorClosure: map[string]map[string]bool{"cap.services.x.services.create": {"platform.errors.common.errors.COMMON_INTERNAL": true}},
+	}
+	steps := []flowStep{{
+		ID:     "validate",
+		Kind:   "frontend",
+		Rules:  []flowOperationRule{{Rule: "feature.flows.x.rules.r1"}},
+		Errors: []flowStepError{{Code: "platform.errors.common.errors.COMMON_INTERNAL"}},
+	}}
+	c.checkFlowOperationErrors("contracts/features/flows/x.yaml", "feature.flows.x", "create", steps,
+		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{})
+	if len(c.errs) != 0 {
+		t.Fatalf("frontend error without source rejected: %v", c.errs)
+	}
+}
+
+func TestFlowBackendErrorRequiresSource(t *testing.T) {
+	c := &Checker{
+		errCodeSet:          map[string]bool{"COMMON_INTERNAL": true},
+		serviceErrorClosure: map[string]map[string]bool{"cap.services.x.services.create": {"platform.errors.common.errors.COMMON_INTERNAL": true}},
+	}
+	steps := []flowStep{{
+		ID:     "create",
+		Kind:   "backend",
+		Errors: []flowStepError{{Code: "platform.errors.common.errors.COMMON_INTERNAL"}},
+	}}
+	c.checkFlowOperationErrors("contracts/features/flows/x.yaml", "feature.flows.x", "create", steps,
+		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{})
+	mustContainRule(t, c.errs, "flow-step-errors")
 }

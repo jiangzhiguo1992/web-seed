@@ -2,7 +2,7 @@
 
 id: feature.pages.dictionary_import
 summary: "批量导入字典弹窗"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not:
   - "导入是整批事务；不要在页面逐条提交"

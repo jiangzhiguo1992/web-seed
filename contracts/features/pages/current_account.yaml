@@ -2,7 +2,7 @@
 
 id: feature.pages.current_account
 summary: "当前账号页"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not:
   - "认证状态只能通过 cap.services.token.services.verify 获取，不要解析 JWT"

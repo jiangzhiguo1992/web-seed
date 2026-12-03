@@ -103,7 +103,9 @@ operations:
   - id: <operation>
     summary: "..."
     params: [ { id: ..., type: ..., required: true, description: "..." } ]
-    returns: [ { id: ..., type: ..., value: step.<step>.<output>, description: "..." } ]
+    returns:
+      - { id: ..., type: ..., value: step.<step>.<output>, description: "..." }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateForm
         summary: "..."

@@ -32,6 +32,7 @@ operations:
       - { id: limit, type: _types.basics.integer.32, required: false, description: "分页大小" }
     returns:
       - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: step.list.output.page, description: "附件分页" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateAttachmentFilter
         summary: "本地校验附件过滤与分页参数"
@@ -60,7 +61,8 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: cap.services.attachment.services.list }
-        protocols: [ "cap.protocols.http.attachment.paths./admin.get" ]
+        protocols:
+          - cap.protocols.http.attachment.paths./admin.get
     implemented_by: [ feature.pages.attachment_list ]
   - id: get
     summary: "查看附件元数据"
@@ -68,6 +70,7 @@ operations:
       - { id: id, type: _types.customs.id, required: true, description: "附件 ID" }
     returns:
       - { id: attachment, type: data.entities.attachment, value: step.get.output.attachment, description: "附件详情" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateAttachmentId
         summary: "本地校验附件 ID 格式"
@@ -89,7 +92,8 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}.get" }
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: cap.services.attachment.services.get }
-        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}.get" ]
+        protocols:
+          - cap.protocols.http.attachment.paths./admin/{id}.get
     implemented_by: [ feature.pages.attachment_detail ]
   - id: create_upload
     summary: "创建上传票据"
@@ -106,6 +110,7 @@ operations:
       - { id: replaces_id, type: _types.customs.id, required: false, description: "被替换附件 ID" }
     returns:
       - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: step.create.output.ticket, description: "上传票据" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateUploadMetadata
         summary: "本地校验所有者、用途与上传文件元数据"
@@ -162,7 +167,8 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, source: cap.protocols.http.attachment.paths./admin.post }
         rules:
           - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: cap.services.attachment.services.create_upload }
-        protocols: [ "cap.protocols.http.attachment.paths./admin.post" ]
+        protocols:
+          - cap.protocols.http.attachment.paths./admin.post
     implemented_by: [ feature.pages.attachment_upload ]
   - id: complete
     summary: "完成上传"
@@ -170,6 +176,7 @@ operations:
       - { id: id, type: _types.customs.id, required: true, description: "附件 ID" }
     returns:
       - { id: attachment, type: data.entities.attachment, value: step.complete.output.attachment, description: "完成后的附件" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateAttachmentId
         summary: "本地校验附件 ID 格式"
@@ -193,7 +200,8 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}/complete.post" }
         rules:
           - { rule: feature.flows.attachment.rules.complete_requires_uploading, implemented_by: cap.services.attachment.services.complete_upload }
-        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}/complete.post" ]
+        protocols:
+          - cap.protocols.http.attachment.paths./admin/{id}/complete.post
     implemented_by: [ feature.pages.attachment_detail ]
   - id: download
     summary: "获取下载签名"
@@ -201,6 +209,7 @@ operations:
       - { id: id, type: _types.customs.id, required: true, description: "附件 ID" }
     returns:
       - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: step.download.output.signed, description: "下载签名" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateAttachmentId
         summary: "本地校验附件 ID 格式"
@@ -223,7 +232,8 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}/download.get" }
         rules:
           - { rule: feature.flows.attachment.rules.download_requires_available, implemented_by: cap.services.attachment.services.get_download_url }
-        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}/download.get" ]
+        protocols:
+          - cap.protocols.http.attachment.paths./admin/{id}/download.get
     implemented_by: [ feature.pages.attachment_detail ]
   - id: delete
     summary: "软删附件"
@@ -252,7 +262,8 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}.delete" }
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: cap.services.attachment.services.delete }
-        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}.delete" ]
+        protocols:
+          - cap.protocols.http.attachment.paths./admin/{id}.delete
     implemented_by: [ feature.pages.attachment_detail, feature.pages.attachment_list ]
   - id: fail
     summary: "标记上传失败"
@@ -260,6 +271,7 @@ operations:
       - { id: id, type: _types.customs.id, required: true, description: "附件 ID" }
     returns:
       - { id: attachment, type: data.entities.attachment, value: step.fail.output.attachment, description: "失败后的附件" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateAttachmentId
         summary: "本地校验附件 ID 格式"
@@ -282,7 +294,8 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}/fail.post" }
         rules:
           - { rule: feature.flows.attachment.rules.fail_requires_uploading, implemented_by: cap.services.attachment.services.fail_upload }
-        protocols: [ "cap.protocols.http.attachment.paths./admin/{id}/fail.post" ]
+        protocols:
+          - cap.protocols.http.attachment.paths./admin/{id}/fail.post
     implemented_by: [ feature.pages.attachment_detail ]
 rules:
   - id: owner_table_format

@@ -150,7 +150,7 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 	}
 	page := `id: feature.pages.scaffold
 summary: "x"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not: []
 page: scaffold
@@ -290,7 +290,7 @@ func TestScaffoldCheckRun(t *testing.T) {
 	}
 	page := `id: feature.pages.scaffold
 summary: "x"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not: []
 page: scaffold

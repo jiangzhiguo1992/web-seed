@@ -2,7 +2,7 @@
 
 id: feature.pages.dictionary_create
 summary: "新建字典弹窗"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not:
   - "父节点只能从现有字典中选择；不要手填任意号段"

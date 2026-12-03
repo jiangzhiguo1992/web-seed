@@ -2,7 +2,7 @@
 
 id: feature.pages.attachment_list
 summary: "附件列表页"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not:
   - "附件列表必须带 owner_table_name 与 owner_id，不提供全局扫描"

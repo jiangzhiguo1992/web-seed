@@ -33,6 +33,7 @@ operations:
       - { id: purpose, type: data.enums.account.enums.verification_purpose, required: true, description: "验证用途" }
     returns:
       - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: step.send.output.verification, description: "验证体发送结果" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateTarget
         summary: "本地校验验证目标格式"
@@ -103,7 +104,8 @@ operations:
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.protocols.http.auth.paths./verification/send.post }
         rules:
           - { rule: feature.flows.auth.rules.verification_target_normalization, implemented_by: cap.services.verification.services.send }
-        protocols: [ "cap.protocols.http.auth.paths./verification/send.post" ]
+        protocols:
+          - cap.protocols.http.auth.paths./verification/send.post
     implemented_by: [ feature.pages.login ]
   - id: verify_code
     summary: "校验验证码"
@@ -115,6 +117,7 @@ operations:
       - { id: code, type: _types.basics.string, required: true, description: "验证码" }
     returns:
       - { id: result, type: cap.services.verification.schemas.VerificationResult, value: step.verify.output.result, description: "校验结果" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateCode
         summary: "本地校验验证码格式"
@@ -182,7 +185,8 @@ operations:
           - { rule: feature.flows.auth.rules.verification_action_recorded, implemented_by: cap.services.verification.services.verify }
           - { rule: feature.flows.auth.rules.verification_action_append_only, implemented_by: cap.services.verification.services.verify }
           - { rule: feature.flows.auth.rules.verification_consumed_consistent, implemented_by: cap.services.verification.services.verify }
-        protocols: [ "cap.protocols.http.auth.paths./verification/verify.post" ]
+        protocols:
+          - cap.protocols.http.auth.paths./verification/verify.post
     implemented_by: [ feature.pages.login ]
   - id: login
     summary: "登录"
@@ -194,6 +198,7 @@ operations:
       - { id: device_id, type: _types.basics.string, required: false, description: "设备标识" }
     returns:
       - { id: result, type: cap.services.auth.schemas.AuthResult, value: step.login.output.result, description: "登录结果" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateLoginForm
         summary: "按 auth_type 本地校验登录表单"
@@ -251,7 +256,8 @@ operations:
           - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: cap.protocols.http.auth.paths./login.post }
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, implemented_by: cap.services.auth.services.login }
-        protocols: [ "cap.protocols.http.auth.paths./login.post" ]
+        protocols:
+          - cap.protocols.http.auth.paths./login.post
     implemented_by: [ feature.pages.login ]
   - id: profile
     summary: "读取当前账号"
@@ -259,6 +265,7 @@ operations:
       - { id: access_token, type: _types.basics.string, required: true, description: "访问令牌" }
     returns:
       - { id: account, type: data.entities.account, value: step.verify.output.account, description: "当前账号" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: verify
         summary: "校验令牌并读取账号"
@@ -272,7 +279,8 @@ operations:
           - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: cap.protocols.http.auth.paths./me.get }
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, implemented_by: cap.services.token.services.verify }
-        protocols: [ "cap.protocols.http.auth.paths./me.get" ]
+        protocols:
+          - cap.protocols.http.auth.paths./me.get
     implemented_by: [ feature.pages.current_account ]
   - id: refresh
     summary: "刷新 JWT"
@@ -280,6 +288,7 @@ operations:
       - { id: refresh_token, type: _types.basics.string, required: true, description: "刷新令牌" }
     returns:
       - { id: result, type: cap.services.token.schemas.RefreshResult, value: step.refresh.output.result, description: "新令牌对" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: guard
         summary: "校验账号与旧令牌状态"
@@ -306,7 +315,8 @@ operations:
           - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: cap.protocols.http.auth.paths./refresh.post }
         rules:
           - { rule: feature.flows.auth.rules.refresh_reuse_detection, implemented_by: cap.services.token.services.refresh }
-        protocols: [ "cap.protocols.http.auth.paths./refresh.post" ]
+        protocols:
+          - cap.protocols.http.auth.paths./refresh.post
     implemented_by: [ feature.pages.current_account ]
   - id: bind_password
     summary: "绑定或修改密码"
@@ -317,6 +327,7 @@ operations:
       - { id: password, type: _types.basics.string, required: false, description: "新密码" }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, description: "密码绑定结果" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validatePassword
         summary: "create/update 时本地校验用户名与密码强度"
@@ -373,7 +384,8 @@ operations:
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.protocols.http.auth.paths./bind/password.post }
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, implemented_by: cap.services.auth.services.bind_password }
-        protocols: [ "cap.protocols.http.auth.paths./bind/password.post" ]
+        protocols:
+          - cap.protocols.http.auth.paths./bind/password.post
     implemented_by: [ feature.pages.account_security ]
   - id: bind_phone
     summary: "绑定或换绑手机号"
@@ -384,6 +396,7 @@ operations:
       - { id: number, type: _types.basics.string, required: false, description: "手机号" }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, description: "手机号绑定结果" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validatePhone
         summary: "bind 时本地校验手机号格式"
@@ -437,7 +450,8 @@ operations:
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.protocols.http.auth.paths./bind/phone.post }
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: cap.services.auth.services.bind_phone }
-        protocols: [ "cap.protocols.http.auth.paths./bind/phone.post" ]
+        protocols:
+          - cap.protocols.http.auth.paths./bind/phone.post
     implemented_by: [ feature.pages.account_security ]
   - id: bind_email
     summary: "绑定或换绑邮箱"
@@ -448,6 +462,7 @@ operations:
       - { id: domain, type: _types.basics.string, required: false, description: "邮箱域名" }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, description: "邮箱绑定结果" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateEmail
         summary: "bind 时本地校验邮箱格式"
@@ -502,7 +517,8 @@ operations:
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.protocols.http.auth.paths./bind/email.post }
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: cap.services.auth.services.bind_email }
-        protocols: [ "cap.protocols.http.auth.paths./bind/email.post" ]
+        protocols:
+          - cap.protocols.http.auth.paths./bind/email.post
     implemented_by: [ feature.pages.account_security ]
   - id: logout
     summary: "退出登录"
@@ -521,7 +537,8 @@ operations:
           - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: cap.protocols.http.auth.paths./logout.post }
         rules:
           - { rule: feature.flows.auth.rules.logout_revokes_refresh, implemented_by: cap.services.token.services.logout }
-        protocols: [ "cap.protocols.http.auth.paths./logout.post" ]
+        protocols:
+          - cap.protocols.http.auth.paths./logout.post
     implemented_by: [ feature.pages.current_account ]
 rules:
   - id: verification_one_time

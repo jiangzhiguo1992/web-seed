@@ -2,7 +2,7 @@
 
 id: feature.pages.dictionary_code_detail
 summary: "字典编码详情页"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not:
   - "按 code 查询只返回单个节点，不展开子节点"

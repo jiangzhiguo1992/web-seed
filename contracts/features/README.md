@@ -144,6 +144,7 @@ operations:
       - { id: number, type: _types.customs.account_number, required: true, description: "账号编号" }
     returns:
       - { id: account, type: data.entities.account, value: step.create.account, description: "创建后的账号" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateForm
         summary: "表单本地校验编号格式"

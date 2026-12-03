@@ -3,7 +3,7 @@
 
 id: feature.pages.account_delete_confirm
 summary: "删除账号确认弹窗"
-schema_version: 3
+schema_version: 1
 stability: draft
 do_not:
   - "删除动作不可撤销；确认按钮必须是 danger"

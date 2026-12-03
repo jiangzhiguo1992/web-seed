@@ -116,7 +116,7 @@ fields:
 
           - name: errors
             type: _types.structures.list<_types.structures.object>
-            required: false
+            required: true
             unique_key: error
             description: "本步可产生的全部错误及直接来源；由 query / 子 service / lifecycle / validation 带出，不得遗漏"
             item_fields:

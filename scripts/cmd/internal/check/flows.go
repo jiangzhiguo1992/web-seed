@@ -526,7 +526,13 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 	consumedOutputs := map[string]bool{}
 	consumedInputs := map[string]bool{}
 	errCount := 0
-	for _, raw := range asList(operation["returns"]) {
+	returns := asList(operation["returns"])
+	if len(returns) == 0 {
+		c.rulef("flow-step-io", "%s: returns must end with err error", where)
+	} else if last, _ := asMap(returns[len(returns)-1]); stringValue(last["id"]) != "err" || stringValue(last["type"]) != "error" || stringValue(last["value"]) != "*" {
+		c.rulef("flow-step-io", "%s: returns must end with {id: err, type: error, value: \"*\"}", where)
+	}
+	for _, raw := range returns {
 		o, _ := asMap(raw)
 		name := stringValue(o["id"])
 		value := stringValue(o["value"])

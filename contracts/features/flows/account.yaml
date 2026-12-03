@@ -34,6 +34,7 @@ operations:
       - { id: limit, type: _types.basics.integer.32, required: false, description: "分页大小" }
     returns:
       - { id: page, type: cap.services.account.schemas.AccountPage, value: step.list.output.page, description: "账号分页结果" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateFilters
         summary: "本地归一化并校验筛选与分页参数"
@@ -58,7 +59,8 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.account.rules.visible_only, implemented_by: cap.services.account.services.list }
-        protocols: [ "cap.protocols.http.account.paths./admin.get" ]
+        protocols:
+          - cap.protocols.http.account.paths./admin.get
     implemented_by: [ feature.pages.account_list ]
   - id: create
     summary: "创建账号"
@@ -68,6 +70,7 @@ operations:
       - { id: user_id, type: _types.customs.id, required: false, description: "关联用户 ID" }
     returns:
       - { id: account, type: data.entities.account, value: step.create.output.account, description: "创建后的账号" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateForm
         summary: "表单本地校验编号格式与昵称长度"
@@ -111,7 +114,8 @@ operations:
           - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, source: cap.protocols.http.account.paths./admin.post }
         rules:
           - { rule: feature.flows.account.rules.number_format, implemented_by: cap.services.account.services.create }
-        protocols: [ "cap.protocols.http.account.paths./admin.post" ]
+        protocols:
+          - cap.protocols.http.account.paths./admin.post
     implemented_by: [ feature.pages.account_create ]
   - id: view
     summary: "查看账号详情"
@@ -119,6 +123,7 @@ operations:
       - { id: id, type: _types.customs.id, required: true, description: "账号 ID" }
     returns:
       - { id: account, type: data.entities.account, value: step.read.output.account, description: "账号详情" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateId
         summary: "本地校验账号 ID 格式"
@@ -141,7 +146,8 @@ operations:
           - { error: platform.errors.common.errors.COMMON_FORBIDDEN, source: "cap.protocols.http.account.paths./admin/{id}.get" }
         rules:
           - { rule: feature.flows.account.rules.self_only, implemented_by: cap.services.account.services.get }
-        protocols: [ "cap.protocols.http.account.paths./admin/{id}.get" ]
+        protocols:
+          - cap.protocols.http.account.paths./admin/{id}.get
       - id: authorize
         summary: "校验可见性"
         kind: backend
@@ -161,6 +167,7 @@ operations:
       - { id: nickname, type: _types.customs.account_nickname, required: true, description: "新昵称" }
     returns:
       - { id: account, type: data.entities.account, value: step.update.output.account, description: "更新后的账号" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateForm
         summary: "本地校验账号 ID 与昵称长度"
@@ -216,7 +223,8 @@ operations:
           - { error: platform.errors.common.errors.COMMON_FORBIDDEN, source: "cap.protocols.http.account.paths./admin/{id}.patch" }
         rules:
           - { rule: feature.flows.account.rules.self_only, implemented_by: cap.services.account.services.update }
-        protocols: [ "cap.protocols.http.account.paths./admin/{id}.patch" ]
+        protocols:
+          - cap.protocols.http.account.paths./admin/{id}.patch
     implemented_by: [ feature.pages.account_detail ]
   - id: activate
     summary: "激活或解封账号"
@@ -224,6 +232,7 @@ operations:
       - { id: id, type: _types.customs.id, required: true, description: "账号 ID" }
     returns:
       - { id: account, type: data.entities.account, value: step.activate.output.account, description: "激活后的账号" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateAccountId
         summary: "本地校验账号 ID 格式"
@@ -259,7 +268,8 @@ operations:
           - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, source: "cap.protocols.http.account.paths./admin/{id}/activate.post" }
         rules:
           - { rule: feature.flows.account.rules.activate_requires_pending_or_suspended, implemented_by: cap.services.account.services.activate }
-        protocols: [ "cap.protocols.http.account.paths./admin/{id}/activate.post" ]
+        protocols:
+          - cap.protocols.http.account.paths./admin/{id}/activate.post
     implemented_by: [ feature.pages.account_detail, feature.pages.account_list ]
   - id: suspend
     summary: "封禁账号"
@@ -268,6 +278,7 @@ operations:
       - { id: reason, type: _types.customs.account_suspend_reason, required: true, description: "封禁原因" }
     returns:
       - { id: account, type: data.entities.account, value: step.suspend.output.account, description: "封禁后的账号" }
+      - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateAccountId
         summary: "本地校验账号 ID 格式"
@@ -304,7 +315,8 @@ operations:
           - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, source: "cap.protocols.http.account.paths./admin/{id}/suspend.post" }
         rules:
           - { rule: feature.flows.account.rules.suspend_requires_active, implemented_by: cap.services.account.services.suspend }
-        protocols: [ "cap.protocols.http.account.paths./admin/{id}/suspend.post" ]
+        protocols:
+          - cap.protocols.http.account.paths./admin/{id}/suspend.post
     implemented_by: [ feature.pages.account_detail ]
   - id: delete
     summary: "软删账号"
@@ -337,7 +349,8 @@ operations:
           - { rule: feature.flows.account.rules.deleted_cannot_modify, implemented_by: cap.services.account.services.delete }
           - { rule: feature.flows.account.rules.delete_revokes_auth, implemented_by: cap.services.account.services.delete }
           - { rule: feature.flows.account.rules.deleted_status_consistent, implemented_by: cap.services.account.services.delete }
-        protocols: [ "cap.protocols.http.account.paths./admin/{id}.delete" ]
+        protocols:
+          - cap.protocols.http.account.paths./admin/{id}.delete
     implemented_by: [ feature.pages.account_delete_confirm, feature.pages.account_detail, feature.pages.account_list ]
 
 rules:
