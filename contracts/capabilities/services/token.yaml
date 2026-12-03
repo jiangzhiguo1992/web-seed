@@ -121,7 +121,7 @@ services:
         errors:
           - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: cap.lifecycles.token.create }
         lifecycles:
-          - { ref: cap.lifecycles.token.create, kind: create }
+          - cap.lifecycles.token.create
         query: data.queries.token.queries.create_token
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: cap.lifecycles.token.create }
@@ -327,7 +327,7 @@ services:
         errors:
           - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: cap.lifecycles.token.create }
         lifecycles:
-          - { ref: cap.lifecycles.token.create, kind: create }
+          - cap.lifecycles.token.create
         query: data.queries.token.queries.create_token
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: cap.lifecycles.token.create }
@@ -344,8 +344,8 @@ services:
         errors:
           - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: data.queries.token.queries.revoke_token }
         lifecycles:
-          - { ref: cap.lifecycles.token.transitions.revoke, kind: transitions }
-          - { ref: cap.lifecycles.token.gates.from_active, kind: gates }
+          - cap.lifecycles.token.transitions.revoke
+          - cap.lifecycles.token.gates.from_active
         query: data.queries.token.queries.revoke_token
         rules: [ ]
         goto: build_result
@@ -434,8 +434,8 @@ services:
         errors:
           - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: data.queries.token.queries.revoke_token }
         lifecycles:
-          - { ref: cap.lifecycles.token.transitions.revoke, kind: transitions }
-          - { ref: cap.lifecycles.token.gates.from_active, kind: gates }
+          - cap.lifecycles.token.transitions.revoke
+          - cap.lifecycles.token.gates.from_active
         query: data.queries.token.queries.revoke_token
         rules: [ ]
         goto: $end
@@ -491,8 +491,8 @@ services:
         errors:
           - { error: platform.errors.common.errors.COMMON_INTERNAL }
         lifecycles:
-          - { ref: cap.lifecycles.token.transitions.revoke, kind: transitions }
-          - { ref: cap.lifecycles.token.gates.from_active, kind: gates }
+          - cap.lifecycles.token.transitions.revoke
+          - cap.lifecycles.token.gates.from_active
         query: data.queries.token.queries.revoke_tokens_by_account
         rules: [ ]
         goto: $end
@@ -551,8 +551,8 @@ services:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors: [ ]
         lifecycles:
-          - { ref: cap.lifecycles.token.transitions.expire, kind: transitions }
-          - { ref: cap.lifecycles.token.gates.from_active, kind: gates }
+          - cap.lifecycles.token.transitions.expire
+          - cap.lifecycles.token.gates.from_active
         query: data.queries.token.queries.expire_tokens
         rules: [ ]
         goto: $end

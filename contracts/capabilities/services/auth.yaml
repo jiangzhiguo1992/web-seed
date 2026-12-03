@@ -459,7 +459,7 @@ services:
           - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: data.queries.auth.queries.create_auth_pwd }
           - { error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN, source: data.queries.auth.queries.create_auth_pwd }
         lifecycles:
-          - { ref: cap.lifecycles.auth_pwd.create, kind: create }
+          - cap.lifecycles.auth_pwd.create
         query: data.queries.auth.queries.create_auth_pwd
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_pwd.create }
@@ -516,8 +516,8 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: cap.lifecycles.auth_pwd.transitions.enable }
         lifecycles:
-          - { ref: cap.lifecycles.auth_pwd.transitions.enable, kind: transitions }
-          - { ref: cap.lifecycles.auth_pwd.gates.from_disabled, kind: gates }
+          - cap.lifecycles.auth_pwd.transitions.enable
+          - cap.lifecycles.auth_pwd.gates.from_disabled
         query: data.queries.auth.queries.set_auth_pwd_status
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_pwd.transitions.enable }
@@ -542,8 +542,8 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: cap.lifecycles.auth_pwd.transitions.disable }
         lifecycles:
-          - { ref: cap.lifecycles.auth_pwd.transitions.disable, kind: transitions }
-          - { ref: cap.lifecycles.auth_pwd.gates.from_verified, kind: gates }
+          - cap.lifecycles.auth_pwd.transitions.disable
+          - cap.lifecycles.auth_pwd.gates.from_verified
         query: data.queries.auth.queries.set_auth_pwd_status
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_pwd.transitions.disable }
@@ -722,7 +722,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: cap.lifecycles.auth_contact.destroy }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.destroy, kind: destroy }
+          - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_phone_by_account
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.destroy }
@@ -765,7 +765,7 @@ services:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: cap.lifecycles.auth_contact.create }
           - { error: platform.errors.auth.errors.AUTH_PHONE_TAKEN, source: data.queries.auth.queries.create_auth_phone }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.create, kind: create }
+          - cap.lifecycles.auth_contact.create
         query: data.queries.auth.queries.create_auth_phone
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.create }
@@ -817,7 +817,7 @@ services:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: cap.lifecycles.auth_contact.create }
           - { error: platform.errors.auth.errors.AUTH_PHONE_TAKEN, source: data.queries.auth.queries.create_auth_phone }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.create, kind: create }
+          - cap.lifecycles.auth_contact.create
         query: data.queries.auth.queries.create_auth_phone
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.create }
@@ -842,8 +842,8 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: cap.lifecycles.auth_contact.transitions.enable }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.transitions.enable, kind: transitions }
-          - { ref: cap.lifecycles.auth_contact.gates.from_disabled, kind: gates }
+          - cap.lifecycles.auth_contact.transitions.enable
+          - cap.lifecycles.auth_contact.gates.from_disabled
         query: data.queries.auth.queries.set_auth_phone_status
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.transitions.enable }
@@ -868,8 +868,8 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: cap.lifecycles.auth_contact.transitions.disable }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.transitions.disable, kind: transitions }
-          - { ref: cap.lifecycles.auth_contact.gates.from_verified, kind: gates }
+          - cap.lifecycles.auth_contact.transitions.disable
+          - cap.lifecycles.auth_contact.gates.from_verified
         query: data.queries.auth.queries.set_auth_phone_status
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.transitions.disable }
@@ -1075,7 +1075,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: cap.lifecycles.auth_contact.destroy }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.destroy, kind: destroy }
+          - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_email_by_account
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.destroy }
@@ -1111,7 +1111,7 @@ services:
           - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: data.queries.auth.queries.create_auth_email }
           - { error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN, source: data.queries.auth.queries.create_auth_email }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.create, kind: create }
+          - cap.lifecycles.auth_contact.create
         query: data.queries.auth.queries.create_auth_email
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.create }
@@ -1170,7 +1170,7 @@ services:
           - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: data.queries.auth.queries.create_auth_email }
           - { error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN, source: data.queries.auth.queries.create_auth_email }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.create, kind: create }
+          - cap.lifecycles.auth_contact.create
         query: data.queries.auth.queries.create_auth_email
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.create }
@@ -1195,8 +1195,8 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: cap.lifecycles.auth_contact.transitions.enable }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.transitions.enable, kind: transitions }
-          - { ref: cap.lifecycles.auth_contact.gates.from_disabled, kind: gates }
+          - cap.lifecycles.auth_contact.transitions.enable
+          - cap.lifecycles.auth_contact.gates.from_disabled
         query: data.queries.auth.queries.set_auth_email_status
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.transitions.enable }
@@ -1221,8 +1221,8 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: cap.lifecycles.auth_contact.transitions.disable }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.transitions.disable, kind: transitions }
-          - { ref: cap.lifecycles.auth_contact.gates.from_verified, kind: gates }
+          - cap.lifecycles.auth_contact.transitions.disable
+          - cap.lifecycles.auth_contact.gates.from_verified
         query: data.queries.auth.queries.set_auth_email_status
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.transitions.disable }
@@ -1419,7 +1419,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: cap.lifecycles.auth_pwd.destroy }
         lifecycles:
-          - { ref: cap.lifecycles.auth_pwd.destroy, kind: destroy }
+          - cap.lifecycles.auth_pwd.destroy
         query: data.queries.auth.queries.soft_delete_auth_pwd_by_account
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_pwd.destroy }
@@ -1433,7 +1433,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: cap.lifecycles.auth_contact.destroy }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.destroy, kind: destroy }
+          - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_phone_by_account
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.destroy }
@@ -1447,7 +1447,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: cap.lifecycles.auth_contact.destroy }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.destroy, kind: destroy }
+          - cap.lifecycles.auth_contact.destroy
         query: data.queries.auth.queries.soft_delete_auth_email_by_account
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.destroy }

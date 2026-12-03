@@ -231,8 +231,8 @@ services:
         output: [ ]
         errors: [ ]
         lifecycles:
-          - { ref: cap.lifecycles.verification.transitions.revoke, kind: transitions }
-          - { ref: cap.lifecycles.verification.gates.from_pending_sent, kind: gates }
+          - cap.lifecycles.verification.transitions.revoke
+          - cap.lifecycles.verification.gates.from_pending_sent
         query: data.queries.verification.queries.revoke_active_verifications_by_auth
         rules: [ ]
         goto: create
@@ -254,7 +254,7 @@ services:
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: cap.lifecycles.verification.create }
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: data.queries.verification.queries.create_verification }
         lifecycles:
-          - { ref: cap.lifecycles.verification.create, kind: create }
+          - cap.lifecycles.verification.create
         query: data.queries.verification.queries.create_verification
         rules:
           - { rule: feature.flows.auth.rules.verification_account_active, source: cap.lifecycles.verification.create }
@@ -271,8 +271,8 @@ services:
         errors:
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: cap.lifecycles.verification.transitions.send }
         lifecycles:
-          - { ref: cap.lifecycles.verification.transitions.send, kind: transitions }
-          - { ref: cap.lifecycles.verification.gates.from_pending, kind: gates }
+          - cap.lifecycles.verification.transitions.send
+          - cap.lifecycles.verification.gates.from_pending
         query: data.queries.verification.queries.mark_verification_sent
         rules:
           - { rule: feature.flows.auth.rules.verification_account_active, source: cap.lifecycles.verification.transitions.send }
@@ -344,8 +344,8 @@ services:
         errors:
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: cap.lifecycles.verification.transitions.fail }
         lifecycles:
-          - { ref: cap.lifecycles.verification.transitions.fail, kind: transitions }
-          - { ref: cap.lifecycles.verification.gates.from_sent, kind: gates }
+          - cap.lifecycles.verification.transitions.fail
+          - cap.lifecycles.verification.gates.from_sent
         query: data.queries.verification.queries.set_verification_status
         rules:
           - { rule: feature.flows.auth.rules.verification_account_active, source: cap.lifecycles.verification.transitions.fail }
@@ -669,8 +669,8 @@ services:
         errors:
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: cap.lifecycles.verification.transitions.consume }
         lifecycles:
-          - { ref: cap.lifecycles.verification.transitions.consume, kind: transitions }
-          - { ref: cap.lifecycles.verification.gates.from_sent, kind: gates }
+          - cap.lifecycles.verification.transitions.consume
+          - cap.lifecycles.verification.gates.from_sent
         query: data.queries.verification.queries.consume_verification
         rules:
           - { rule: feature.flows.auth.rules.verification_account_active, source: cap.lifecycles.verification.transitions.consume }
@@ -784,8 +784,8 @@ services:
           - { error: platform.errors.common.errors.COMMON_INTERNAL }
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.transitions.verify, kind: transitions }
-          - { ref: cap.lifecycles.auth_contact.gates.from_unverified, kind: gates }
+          - cap.lifecycles.auth_contact.transitions.verify
+          - cap.lifecycles.auth_contact.gates.from_unverified
         query: data.queries.auth.queries.set_auth_phone_status
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.transitions.verify }
@@ -803,8 +803,8 @@ services:
           - { error: platform.errors.common.errors.COMMON_INTERNAL }
           - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID }
         lifecycles:
-          - { ref: cap.lifecycles.auth_contact.transitions.verify, kind: transitions }
-          - { ref: cap.lifecycles.auth_contact.gates.from_unverified, kind: gates }
+          - cap.lifecycles.auth_contact.transitions.verify
+          - cap.lifecycles.auth_contact.gates.from_unverified
         query: data.queries.auth.queries.set_auth_email_status
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.transitions.verify }
@@ -925,8 +925,8 @@ services:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors: [ ]
         lifecycles:
-          - { ref: cap.lifecycles.verification.transitions.expire, kind: transitions }
-          - { ref: cap.lifecycles.verification.gates.from_pending_sent, kind: gates }
+          - cap.lifecycles.verification.transitions.expire
+          - cap.lifecycles.verification.gates.from_pending_sent
         query: data.queries.verification.queries.expire_stale_verifications
         rules: [ ]
         goto: revoke_exhausted
@@ -941,8 +941,8 @@ services:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors: [ ]
         lifecycles:
-          - { ref: cap.lifecycles.verification.transitions.revoke, kind: transitions }
-          - { ref: cap.lifecycles.verification.gates.from_pending_sent, kind: gates }
+          - cap.lifecycles.verification.transitions.revoke
+          - cap.lifecycles.verification.gates.from_pending_sent
         query: data.queries.verification.queries.revoke_exhausted_verifications
         rules: [ ]
         goto: $end
@@ -1002,8 +1002,8 @@ services:
         output: [ ]
         errors: [ ]
         lifecycles:
-          - { ref: cap.lifecycles.verification.transitions.revoke, kind: transitions }
-          - { ref: cap.lifecycles.verification.gates.from_pending_sent, kind: gates }
+          - cap.lifecycles.verification.transitions.revoke
+          - cap.lifecycles.verification.gates.from_pending_sent
         query: data.queries.verification.queries.revoke_active_verifications_by_auth
         rules: [ ]
         goto: $end
@@ -1041,8 +1041,8 @@ services:
         errors:
           - { error: platform.errors.common.errors.COMMON_INTERNAL }
         lifecycles:
-          - { ref: cap.lifecycles.verification.transitions.revoke, kind: transitions }
-          - { ref: cap.lifecycles.verification.gates.from_pending_sent, kind: gates }
+          - cap.lifecycles.verification.transitions.revoke
+          - cap.lifecycles.verification.gates.from_pending_sent
         query: data.queries.verification.queries.revoke_active_verifications_by_account
         rules: [ ]
         goto: $end

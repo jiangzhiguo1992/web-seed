@@ -68,7 +68,7 @@ events ──service──> services（subscribe / cron / dispatch）
 | service → service | `services/**` 的 step | `kind: service` + `service` |
 | service → rule | `services/**` 的 step | `rules[].rule` + `rules[].source`（任意 kind） |
 | service → error | `services/**` 的 step | `errors[].error` + `errors[].source`（任意 kind） |
-| service → lifecycle | `services/**` 的 step | `lifecycles[].ref` + `kind`（create/destroy/transitions/gates） |
+| service → lifecycle | `services/**` 的 step | `lifecycles[]` 里的 lifecycle ID 字符串 |
 | service → event | `services/**` 的 step | `kind: events` + `events[].ref` |
 | lifecycle → service | `lifecycles/**` 的 create/destroy/transitions/gates | `implemented_by`（生成） |
 | 异步任务 → service | `events/**` 的 subscribe/crons/dispatches | `service` |
@@ -125,7 +125,7 @@ events ──service──> services（subscribe / cron / dispatch）
 - 幂等转换用 `from` 自环表达，不单独维护幂等列表。
 - 跨维度前置写 `requires`（状态集合 + 解释规则 + `on_violation`），列表内 AND，requires 图不得有环；实现该动作的 service 必须自行校验。`[强制: lifecycle-requires]`
 - 声明了动作就必须有实现：`create/destroy/transitions[].implemented_by` 不得为空，由 `step.lifecycles` 反推写入。`[强制: lifecycle-anchors]`
-- 前置检查由 `gates[]` 声明：`values` 是该检查允许的条件值，与 create/destroy/transitions 无关，step 可单独引用 gate 或与任意动作并存；`implemented_by` 由 `step.lifecycles` 的 `kind: gates` 反推；未被引用的 gate 不创建。`[强制: lifecycle-gates]` `[强制: lifecycle-anchors]`
+- 前置检查由 `gates[]` 声明：`values` 是该检查允许的条件值，与 create/destroy/transitions 无关，step 可单独引用 gate 或与任意动作并存；`implemented_by` 由 `step.lifecycles` 中以 `.gates.` 结尾的引用反推；未被引用的 gate 不创建。`[强制: lifecycle-gates]` `[强制: lifecycle-anchors]`
 - 每个 step 的 `errors` 必须覆盖 query、子 service、lifecycle requires 与 validation 带来的全部错误，`source` 指向直接来源；`rules` 同理覆盖 lifecycle requires 与子 service 规则。`[强制: service-errors]` `[强制: service-rule-closure]`
 
 ### 4.3 events：三种触发源，不要混用

@@ -343,7 +343,7 @@ services:
           - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, source: data.queries.dictionary.queries.create_dictionary }
           - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, source: data.queries.dictionary.queries.create_dictionary }
         lifecycles:
-          - { ref: cap.lifecycles.dictionary.create, kind: create }
+          - cap.lifecycles.dictionary.create
         query: data.queries.dictionary.queries.create_dictionary
         rules: [ ]
         goto: $end
@@ -471,9 +471,9 @@ services:
         errors:
           - { error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION, source: data.queries.dictionary.queries.set_dictionary_status }
         lifecycles:
-          - { ref: cap.lifecycles.dictionary.transitions.enable, kind: transitions }
-          - { ref: cap.lifecycles.dictionary.transitions.disable, kind: transitions }
-          - { ref: cap.lifecycles.dictionary.gates.from_disabled_enabled, kind: gates }
+          - cap.lifecycles.dictionary.transitions.enable
+          - cap.lifecycles.dictionary.transitions.disable
+          - cap.lifecycles.dictionary.gates.from_disabled_enabled
         query: data.queries.dictionary.queries.set_dictionary_status
         rules: [ ]
         goto: $end
@@ -552,8 +552,8 @@ services:
         errors:
           - { error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN, source: data.queries.dictionary.queries.soft_delete_dictionary }
         lifecycles:
-          - { ref: cap.lifecycles.dictionary.destroy, kind: destroy }
-          - { ref: cap.lifecycles.dictionary.gates.from_disabled_enabled, kind: gates }
+          - cap.lifecycles.dictionary.destroy
+          - cap.lifecycles.dictionary.gates.from_disabled_enabled
         query: data.queries.dictionary.queries.soft_delete_dictionary
         rules: [ ]
         goto: $end

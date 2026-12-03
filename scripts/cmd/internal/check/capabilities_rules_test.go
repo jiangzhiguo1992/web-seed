@@ -532,9 +532,7 @@ func TestServiceLifecycleGate(t *testing.T) {
 		},
 		lifecycleRefs: map[string]bool{"cap.lifecycles.x.transitions.activate": true},
 	}
-	doc := serviceGateDoc([]any{map[string]any{
-		"ref": "cap.lifecycles.x.transitions.activate", "kind": "transitions",
-	}}, []any{})
+	doc := serviceGateDoc([]any{"cap.lifecycles.x.transitions.activate"}, []any{})
 	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, c.lifecycleRefs, map[string]bool{})
 	if len(c.errs) != 0 {
@@ -542,18 +540,14 @@ func TestServiceLifecycleGate(t *testing.T) {
 	}
 
 	c.errs = nil
-	bad := serviceGateDoc([]any{map[string]any{
-		"ref": "cap.lifecycles.x.transitions.activate", "kind": "gates",
-	}}, []any{})
+	bad := serviceGateDoc([]any{"cap.lifecycles.x.gates.missing"}, []any{})
 	c.checkServiceItem(bad, "f", "cap.services.x.services.run", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, c.lifecycleRefs, map[string]bool{})
-	mustContainRule(t, c.errs, "service-lifecycle-gate")
+	mustContainRule(t, c.errs, "service-ref")
 
 	c.errs = nil
 	c.lifecycleRefs["cap.lifecycles.x.gates.admin"] = true
-	gateOnly := serviceGateDoc([]any{map[string]any{
-		"ref": "cap.lifecycles.x.gates.admin", "kind": "gates",
-	}}, []any{})
+	gateOnly := serviceGateDoc([]any{"cap.lifecycles.x.gates.admin"}, []any{})
 	c.checkServiceItem(gateOnly, "f", "cap.services.x.services.run", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, c.lifecycleRefs, map[string]bool{})
 	if len(c.errs) != 0 {
@@ -571,7 +565,7 @@ func TestServiceRuleClosure(t *testing.T) {
 		lifecycleRefs:          map[string]bool{action: true},
 		lifecycleGateLifecycle: map[string]string{},
 	}
-	doc := serviceGateDoc([]any{map[string]any{"ref": action, "kind": "transitions"}}, []any{
+	doc := serviceGateDoc([]any{action}, []any{
 		map[string]any{"rule": rule, "source": ""},
 	})
 	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",

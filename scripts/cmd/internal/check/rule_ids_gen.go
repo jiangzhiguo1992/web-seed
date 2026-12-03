@@ -250,7 +250,6 @@ var knownRuleIDs = map[string]bool{
 	"service-input-ref":           true,
 	"service-input-required":      true,
 	"service-input-type":          true,
-	"service-lifecycle-gate":      true,
 	"service-merge":               true,
 	"service-output":              true,
 	"service-output-nullable":     true,

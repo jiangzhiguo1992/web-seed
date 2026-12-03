@@ -42,15 +42,10 @@ type Step struct {
 	Kind           string
 	Query          string
 	Service        string
-	Lifecycles     []LifecycleRef
+	Lifecycles     []string
 	Validations    []string
 	DeclaredRules  []RuleRef
 	DeclaredErrors []ErrorRef
-}
-
-type LifecycleRef struct {
-	Ref  string
-	Kind string
 }
 
 type RuleRef struct {
@@ -199,8 +194,8 @@ func Load(s Sources) (*Model, error) {
 					Validations: stringList(st["validations"]),
 				}
 				for _, rawLc := range asList(st["lifecycles"]) {
-					if lc, ok := asMap(rawLc); ok {
-						step.Lifecycles = append(step.Lifecycles, LifecycleRef{Ref: stringValue(lc["ref"]), Kind: stringValue(lc["kind"])})
+					if ref, ok := rawLc.(string); ok && ref != "" {
+						step.Lifecycles = append(step.Lifecycles, ref)
 					}
 				}
 				for _, rawRule := range asList(st["rules"]) {
@@ -254,7 +249,7 @@ func (m *Model) computeClosures() {
 					}
 				}
 				for _, lc := range step.Lifecycles {
-					if a := m.Actions[lc.Ref]; a != nil {
+					if a := m.Actions[lc]; a != nil {
 						for code := range a.Errors {
 							out[code] = true
 						}
@@ -290,7 +285,7 @@ func (m *Model) computeClosures() {
 					}
 				}
 				for _, lc := range step.Lifecycles {
-					if a := m.Actions[lc.Ref]; a != nil {
+					if a := m.Actions[lc]; a != nil {
 						for rule := range a.Rules {
 							out[rule] = true
 						}
@@ -384,9 +379,9 @@ func (m *Model) ExpectedRules(serviceID, stepID string) map[string]map[string]bo
 		return out
 	}
 	for _, lc := range step.Lifecycles {
-		if a := m.Actions[lc.Ref]; a != nil {
+		if a := m.Actions[lc]; a != nil {
 			for rule := range a.Rules {
-				add(rule, lc.Ref)
+				add(rule, lc)
 			}
 		}
 	}
@@ -423,9 +418,9 @@ func (m *Model) ExpectedErrors(serviceID, stepID string) map[string]map[string]b
 		}
 	}
 	for _, lc := range step.Lifecycles {
-		if a := m.Actions[lc.Ref]; a != nil {
+		if a := m.Actions[lc]; a != nil {
 			for code := range a.Errors {
-				add(code, lc.Ref)
+				add(code, lc)
 			}
 		}
 	}

@@ -41,7 +41,7 @@ services:
       - id: create
         kind: logic
         rules: [ { rule: feature.flows.x.rules.r1 } ]
-        lifecycles: [ { ref: cap.lifecycles.x.create, kind: create } ]
+        lifecycles: [ cap.lifecycles.x.create ]
       - id: emit_created
         kind: events
         events: [{ref: cap.events.x.topics.created}]
@@ -51,8 +51,8 @@ services:
         kind: logic
         rules: [ { rule: feature.flows.x.rules.r1 } ]
         lifecycles:
-          - { ref: cap.lifecycles.x.transitions.activate, kind: transitions }
-          - { ref: cap.lifecycles.x.gates.from_pending, kind: gates }
+          - cap.lifecycles.x.transitions.activate
+          - cap.lifecycles.x.gates.from_pending
       - id: emit_activated
         kind: events
         events: [{ref: cap.events.x.topics.activated}]
@@ -61,8 +61,8 @@ services:
       - id: soft_delete
         kind: logic
         lifecycles:
-          - { ref: cap.lifecycles.x.destroy, kind: destroy }
-          - { ref: cap.lifecycles.x.gates.from_pending_active, kind: gates }
+          - cap.lifecycles.x.destroy
+          - cap.lifecycles.x.gates.from_pending_active
   - id: consume
     steps:
       - id: handle
@@ -212,21 +212,21 @@ services:
     steps:
       - id: create
         kind: logic
-        lifecycles: [ { ref: cap.lifecycles.x.create, kind: create } ]
+        lifecycles: [ cap.lifecycles.x.create ]
   - id: activate
     steps:
       - id: transition
         kind: logic
         lifecycles:
-          - { ref: cap.lifecycles.x.transitions.activate, kind: transitions }
-          - { ref: cap.lifecycles.x.gates.from_pending, kind: gates }
+          - cap.lifecycles.x.transitions.activate
+          - cap.lifecycles.x.gates.from_pending
   - id: delete
     steps:
       - id: soft_delete
         kind: logic
         lifecycles:
-          - { ref: cap.lifecycles.x.destroy, kind: destroy }
-          - { ref: cap.lifecycles.x.gates.from_pending_active, kind: gates }
+          - cap.lifecycles.x.destroy
+          - cap.lifecycles.x.gates.from_pending_active
 `)
 	writeFixture(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
 subjects:

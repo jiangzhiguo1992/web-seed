@@ -57,7 +57,7 @@
 | cap.services | service-signature | service-signature | 2 | 1 | 0 |
 | cap.services | service-unique | service-unique | 1 | 1 | 0 |
 | cap.services | service-schema | service-schema | 1 | 1 | 0 |
-| cap.services | service-ref | service-ref | 3 | 1 | 0 |
+| cap.services | service-ref | service-ref | 4 | 1 | 0 |
 | cap.services | service-owner-write | service-owner-write | 1 | 1 | 0 |
 | cap.services | service-errors | service-errors | 1 | 0 | 0 |
 | cap.services | service-rule-closure | service-rule-closure | 1 | 1 | 0 |
@@ -65,7 +65,6 @@
 | cap.services | service-page-schema | service-page-schema | 1 | 0 | 0 |
 | cap.services | service-step-fields | service-step-fields | 0 | 1 | 0 |
 | cap.services | service-step-target | service-step-target | 0 | 1 | 0 |
-| cap.services | service-lifecycle-gate | service-lifecycle-gate | 1 | 1 | 0 |
 | cap.services | service-step-shape | service-step-shape | 0 | 1 | 0 |
 | cap.services | service-when-shape | service-when-shape | 3 | 0 | 0 |
 | cap.services | service-when-refs | service-when-refs | 3 | 0 | 0 |

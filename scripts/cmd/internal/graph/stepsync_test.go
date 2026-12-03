@@ -29,7 +29,7 @@ services:
       - id: load
         kind: query
         query: data.queries.x.queries.get
-        lifecycles: [ { ref: cap.lifecycles.x.create, kind: create } ]
+        lifecycles: [ cap.lifecycles.x.create ]
         rules: [ ]
         errors: [ ]
   - id: parent

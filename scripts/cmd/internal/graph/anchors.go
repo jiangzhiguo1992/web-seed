@@ -149,11 +149,11 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					serviceCalls[serviceID] = append(serviceCalls[serviceID], ref)
 				}
 				for _, lc := range parseStepLifecycleRefs(step["lifecycles"]) {
-					if strings.Contains(lc.Ref, ".gates.") {
-						a.addLifecycleGate(lc.Ref, fullStepID)
+					if strings.Contains(lc, ".gates.") {
+						a.addLifecycleGate(lc, fullStepID)
 						continue
 					}
-					a.addLifecycleStep(lc.Ref, fullStepID)
+					a.addLifecycleStep(lc, fullStepID)
 				}
 				for _, rawRule := range asList(step["rules"]) {
 					rm, _ := asMap(rawRule)
@@ -431,23 +431,12 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	return a, nil
 }
 
-type lifecycleStepRef struct {
-	Ref  string
-	Kind string
-}
-
-// parseStepLifecycleRefs 读取 step.lifecycles 的 [{ref, kind}]。
-func parseStepLifecycleRefs(raw any) []lifecycleStepRef {
-	var out []lifecycleStepRef
+// parseStepLifecycleRefs 读取 step.lifecycles 的 lifecycle ID 列表。
+func parseStepLifecycleRefs(raw any) []string {
+	out := []string{}
 	for _, item := range asList(raw) {
-		m, ok := asMap(item)
-		if !ok {
-			continue
-		}
-		ref, _ := m["ref"].(string)
-		kind, _ := m["kind"].(string)
-		if ref != "" {
-			out = append(out, lifecycleStepRef{Ref: ref, Kind: kind})
+		if ref, ok := item.(string); ok && ref != "" {
+			out = append(out, ref)
 		}
 	}
 	return out

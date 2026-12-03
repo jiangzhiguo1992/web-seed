@@ -79,7 +79,7 @@ services:
       - id: write
         kind: query
         query: data.queries.x.queries.create_thing
-        lifecycles: [ { ref: cap.lifecycles.x.create, kind: create } ]
+        lifecycles: [ cap.lifecycles.x.create ]
         goto: emit
       - id: emit
         kind: events

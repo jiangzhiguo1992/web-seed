@@ -192,7 +192,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, source: data.queries.account.queries.create_account }
         lifecycles:
-          - { ref: cap.lifecycles.account.create, kind: create }
+          - cap.lifecycles.account.create
         query: data.queries.account.queries.create_account
         rules: [ ]
         goto: $end
@@ -332,8 +332,8 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: data.queries.account.queries.soft_delete_account }
         lifecycles:
-          - { ref: cap.lifecycles.account.destroy, kind: destroy }
-          - { ref: cap.lifecycles.account.gates.from_active_pending_suspended, kind: gates }
+          - cap.lifecycles.account.destroy
+          - cap.lifecycles.account.gates.from_active_pending_suspended
         query: data.queries.account.queries.soft_delete_account
         rules: [ ]
         goto: notify_deleted
@@ -407,9 +407,9 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: data.queries.account.queries.set_account_status }
         lifecycles:
-          - { ref: cap.lifecycles.account.transitions.activate, kind: transitions }
-          - { ref: cap.lifecycles.account.transitions.reactivate, kind: transitions }
-          - { ref: cap.lifecycles.account.gates.from_pending_suspended, kind: gates }
+          - cap.lifecycles.account.transitions.activate
+          - cap.lifecycles.account.transitions.reactivate
+          - cap.lifecycles.account.gates.from_pending_suspended
         query: data.queries.account.queries.set_account_status
         rules: [ ]
         goto: $end
@@ -473,8 +473,8 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: data.queries.account.queries.set_account_status }
         lifecycles:
-          - { ref: cap.lifecycles.account.transitions.suspend, kind: transitions }
-          - { ref: cap.lifecycles.account.gates.from_active, kind: gates }
+          - cap.lifecycles.account.transitions.suspend
+          - cap.lifecycles.account.gates.from_active
         query: data.queries.account.queries.set_account_status
         rules: [ ]
         goto: $end

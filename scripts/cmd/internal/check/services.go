@@ -374,9 +374,6 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				c.rulef("service-ref", "%s: step %s unknown lifecycle ref %s", rel, stepID, lc.Ref)
 				continue
 			}
-			if lc.Kind != lifecycleRefKind(lc.Ref) {
-				c.rulef("service-lifecycle-gate", "%s: step %s lifecycle %s kind %q does not match ref", rel, stepID, lc.Ref, lc.Kind)
-			}
 		}
 
 		stepOutput := map[string]returnType{}

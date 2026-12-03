@@ -62,24 +62,15 @@ func stepRules(raw any) []stepRuleRef {
 	return out
 }
 
-// stepLifecycleRefs 读取 [{ref, kind}]。
+// stepLifecycleRefs 读取 lifecycle ID 列表。
 func stepLifecycleRefs(raw any) []stepLifecycleRef {
 	var out []stepLifecycleRef
 	for _, item := range asList(raw) {
-		if ref, ok := item.(string); ok && ref != "" {
-			out = append(out, stepLifecycleRef{Ref: ref, Kind: lifecycleRefKind(ref)})
+		ref, ok := item.(string)
+		if !ok || ref == "" {
 			continue
 		}
-		m, ok := asMap(item)
-		if !ok {
-			continue
-		}
-		ref, _ := m["ref"].(string)
-		kind, _ := m["kind"].(string)
-		if ref == "" {
-			continue
-		}
-		out = append(out, stepLifecycleRef{Ref: ref, Kind: kind})
+		out = append(out, stepLifecycleRef{Ref: ref, Kind: lifecycleRefKind(ref)})
 	}
 	return out
 }
@@ -87,14 +78,14 @@ func stepLifecycleRefs(raw any) []stepLifecycleRef {
 // lifecycleRefKind 从 ref 后缀推断动作类型。
 func lifecycleRefKind(ref string) string {
 	switch {
-	case strings.HasSuffix(ref, ".create"):
-		return "create"
-	case strings.HasSuffix(ref, ".destroy"):
-		return "destroy"
 	case strings.Contains(ref, ".transitions."):
 		return "transitions"
 	case strings.Contains(ref, ".gates."):
 		return "gates"
+	case strings.HasSuffix(ref, ".create"):
+		return "create"
+	case strings.HasSuffix(ref, ".destroy"):
+		return "destroy"
 	}
 	return ""
 }
