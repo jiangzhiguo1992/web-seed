@@ -43,10 +43,12 @@ transitions:
       - cap.services.attachment.services.fail_upload.steps.set_attachment_status
 gates:
   - id: from_available_failure_uploading
+    values: [ available, failure, uploading ]
     implemented_by:
       - cap.services.attachment.services.complete_upload.steps.soft_delete_old
       - cap.services.attachment.services.delete.steps.soft_delete_attachment
   - id: from_uploading
+    values: [ uploading ]
     implemented_by:
       - cap.services.attachment.services.complete_upload.steps.set_attachment_status
       - cap.services.attachment.services.fail_upload.steps.set_attachment_status

@@ -45,6 +45,7 @@ transitions:
       - cap.services.token.services.expire.steps.expire_tokens
 gates:
   - id: from_active
+    values: [ active ]
     implemented_by:
       - cap.services.token.services.refresh.steps.revoke_token
       - cap.services.token.services.logout.steps.revoke_token

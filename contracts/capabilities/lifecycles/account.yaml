@@ -46,11 +46,14 @@ transitions:
       - cap.services.account.services.activate.steps.set_account_status
 gates:
   - id: from_active
+    values: [ active ]
     implemented_by:
       - cap.services.account.services.suspend.steps.set_account_status
   - id: from_active_pending_suspended
+    values: [ active, pending, suspended ]
     implemented_by:
       - cap.services.account.services.delete.steps.soft_delete_account
   - id: from_pending_suspended
+    values: [ pending, suspended ]
     implemented_by:
       - cap.services.account.services.activate.steps.set_account_status

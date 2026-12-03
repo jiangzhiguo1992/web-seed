@@ -79,9 +79,11 @@ transitions:
       - cap.services.verification.services.send.steps.mark_failed
 gates:
   - id: from_pending
+    values: [ pending ]
     implemented_by:
       - cap.services.verification.services.send.steps.mark_sent
   - id: from_pending_sent
+    values: [ pending, sent ]
     implemented_by:
       - cap.services.verification.services.send.steps.revoke_old
       - cap.services.verification.services.cleanup.steps.expire_stale
@@ -89,6 +91,7 @@ gates:
       - cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth
       - cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
   - id: from_sent
+    values: [ sent ]
     implemented_by:
       - cap.services.verification.services.send.steps.mark_failed
       - cap.services.verification.services.verify.steps.consume

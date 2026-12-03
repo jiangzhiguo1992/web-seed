@@ -411,6 +411,15 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 			c.rulef("lifecycle-gates", "%s: duplicate gate %s", rel, id)
 		}
 		gateIDs[id] = true
+		values := stringSet(asList(item["values"]))
+		if len(values) == 0 {
+			c.rulef("lifecycle-gates", "%s: gate %s requires values", rel, id)
+		}
+		for state := range values {
+			if !stateNames[state] {
+				c.rulef("lifecycle-gates", "%s: gate %s has unknown state %s", rel, id, state)
+			}
+		}
 		impl := stringList(item["implemented_by"])
 		if len(impl) == 0 {
 			c.rulef("lifecycle-gates", "%s: gate %s is not referenced by any step", rel, id)
@@ -513,6 +522,10 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 		}
 		if entry.gate == "" {
 			c.rulef("lifecycle-gates", "%s: step %s requires gate for %s", rel, step, fileID)
+			continue
+		}
+		if !sameSet(c.lifecycleGateValues[entry.gate], union) {
+			c.rulef("lifecycle-gates", "%s: step %s gate %s values must equal action source states %v, got %v", rel, step, entry.gate, sortedKeys(union), sortedKeys(c.lifecycleGateValues[entry.gate]))
 		}
 	}
 }

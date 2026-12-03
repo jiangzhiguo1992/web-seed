@@ -197,6 +197,7 @@ func (c *Checker) checkCapabilities() {
 	c.lifecycleActionRules = model.ActionRules()
 	c.lifecycleActionErrors = model.ActionErrors()
 	c.lifecycleGateLifecycle = model.GateLifecycles()
+	c.lifecycleGateValues = model.GateValues()
 	c.validationErrors = model.Validations
 	typeNames := map[string]bool{}
 	typeOwners := map[string]string{}

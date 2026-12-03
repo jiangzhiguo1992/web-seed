@@ -66,9 +66,8 @@ fields:
           - { name: emitted_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "发射该主题的服务项；至少一个，由 gen-graph 写入" }
       - name: subscribe
         type: _types.structures.list<_types.structures.object>
-        required: false
-        min_items: 1
-        description: "订阅侧：消费该主题的异步任务"
+        required: true
+        description: "订阅侧：消费该主题的异步任务；空列表表示无内部消费者"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "订阅项名" }
           - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
@@ -125,7 +124,7 @@ fields:
       - *event_concurrency
 
 rules:
-  - { id: event-structure, text: "topic ID 为 cap.events.<file>.<id> 且全局唯一；topic 本地 id 在文件内唯一；version >= 1；topic.publish.emitted_by 与 dispatch.emitted_by 必须指向存在的 cap.services.*；topic.subscribe 的 handler 非 ctx 参数必须能在 topic.publish.payload 中找到同名且 required/nullable/类型一致（payload 可多出字段）；dispatch payload 字段必须与唯一消费者 service 的非 ctx 参数同名、required/nullable 一致且类型一致，不多不少", implemented_by: [ event-structure ] }
+  - { id: event-structure, text: "topic ID 为 cap.events.<file>.<id> 且全局唯一；topic 本地 id 在文件内唯一；version >= 1；topic.publish 与 subscribe 必须同时存在，subscribe 为空表示只供外部消费；publish.emitted_by 与 dispatch.emitted_by 必须指向存在的 cap.services.*；topic.subscribe 的 handler 非 ctx 参数必须能在 topic.publish.payload 中找到同名且 required/nullable/类型一致（payload 可多出字段）；dispatch payload 字段必须与唯一消费者 service 的非 ctx 参数同名、required/nullable 一致且类型一致，不多不少", implemented_by: [ event-structure ] }
   - { id: event-file-shape, text: "契约 ID 必须与 targets 派生一致；topics/crons/dispatches 至少一个非空；topic、subscribe、cron、dispatch 的 ID 共享 cap.events.* 空间且全局唯一", implemented_by: [ event-file-shape ] }
   - { id: event-errors, text: "publish.errors/dispatch.errors 必须是存在的 platform.errors.*；subscribe.errors/cron.errors 必须等于 handler service 的递归错误闭包", implemented_by: [ event-errors ] }
   - { id: async-service, text: "subscribe.service / cron.service / dispatch.service 必须存在且与 events 文件的 owner_module 同模块；被异步任务引用的 service 不得被 cap.protocols.http 绑定", implemented_by: [ async-service ] }

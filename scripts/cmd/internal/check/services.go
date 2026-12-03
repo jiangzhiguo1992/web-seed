@@ -417,6 +417,10 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			}
 			if gate == "" {
 				c.rulef("service-lifecycle-gate", "%s: step %s requires gate for %s", rel, stepID, lcID)
+				continue
+			}
+			if !sameSet(c.lifecycleGateValues[gate], union) {
+				c.rulef("service-lifecycle-gate", "%s: step %s gate %s values must equal action source states %v, got %v", rel, stepID, gate, sortedKeys(union), sortedKeys(c.lifecycleGateValues[gate]))
 			}
 		}
 		for _, lcID := range sortedKeysOf(lcGate) {

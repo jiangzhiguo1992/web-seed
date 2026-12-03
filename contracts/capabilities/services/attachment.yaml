@@ -90,7 +90,7 @@ services:
           - { id: page, type: cap.services.attachment.schemas.AttachmentPage, description: "附件分页结果" }
         errors: [ ]
         rules:
-          - { rule: feature.flows.attachment.rules.visible_only, source: "" }
+          - { rule: feature.flows.attachment.rules.visible_only }
         goto: $end
     used_by:
       - cap.protocols.http.attachment.paths./admin.get
@@ -124,9 +124,9 @@ services:
           - { id: attachment, value: cap.services.attachment.services.get.steps.get_attachment.output.attachment, description: "查询到的附件" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND }
         rules:
-          - { rule: feature.flows.attachment.rules.visible_only, source: "" }
+          - { rule: feature.flows.attachment.rules.visible_only }
         goto: $end
     used_by:
       - cap.protocols.http.attachment.paths./admin/{id}.get
@@ -181,13 +181,13 @@ services:
           - { id: sha256, value: params.input.sha256, description: "SHA-256" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, source: "" }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, source: "" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN }
         rules:
-          - { rule: feature.flows.attachment.rules.owner_table_format, source: "" }
-          - { rule: feature.flows.attachment.rules.purpose_format, source: "" }
-          - { rule: feature.flows.attachment.rules.sha256_format, source: "" }
-          - { rule: feature.flows.attachment.rules.size_non_negative, source: "" }
+          - { rule: feature.flows.attachment.rules.owner_table_format }
+          - { rule: feature.flows.attachment.rules.purpose_format }
+          - { rule: feature.flows.attachment.rules.sha256_format }
+          - { rule: feature.flows.attachment.rules.size_non_negative }
         goto: validate_owner
       - id: validate_owner
         kind: logic
@@ -197,7 +197,7 @@ services:
           - { id: owner_id, value: params.input.owner_id, description: "所有者行 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, source: "" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID }
         rules: [ ]
         goto: create_attachment
       - id: create_attachment
@@ -286,7 +286,7 @@ services:
           - { id: attachment, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment, description: "当前附件" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND }
         rules: [ ]
         goto: check_status
       - id: check_status
@@ -296,9 +296,9 @@ services:
           - { id: status, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.status, description: "当前状态" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, source: "" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION }
         rules:
-          - { rule: feature.flows.attachment.rules.complete_requires_uploading, source: "" }
+          - { rule: feature.flows.attachment.rules.complete_requires_uploading }
         goto: verify_object
       - id: verify_object
         kind: logic
@@ -310,7 +310,7 @@ services:
           - { id: sha256, value: cap.services.attachment.services.complete_upload.steps.get_attachment.output.attachment.sha256, description: "声明的 SHA-256；可为空" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, source: "" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID }
         rules: [ ]
         goto: status_available
       - id: status_available
@@ -407,7 +407,7 @@ services:
           - { id: attachment, value: cap.services.attachment.services.fail_upload.steps.get_attachment.output.attachment, description: "当前附件" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND }
         rules: [ ]
         goto: check_status
       - id: check_status
@@ -417,9 +417,9 @@ services:
           - { id: status, value: cap.services.attachment.services.fail_upload.steps.get_attachment.output.attachment.status, description: "当前状态" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, source: "" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION }
         rules:
-          - { rule: feature.flows.attachment.rules.fail_requires_uploading, source: "" }
+          - { rule: feature.flows.attachment.rules.fail_requires_uploading }
         goto: status_failed
       - id: status_failed
         kind: logic
@@ -478,7 +478,7 @@ services:
           - { id: attachment, value: cap.services.attachment.services.get_download_url.steps.get_attachment.output.attachment, description: "当前附件" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND }
         rules: [ ]
         goto: check_available
       - id: check_available
@@ -488,9 +488,9 @@ services:
           - { id: status, value: cap.services.attachment.services.get_download_url.steps.get_attachment.output.attachment.status, description: "当前状态" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, source: "" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION }
         rules:
-          - { rule: feature.flows.attachment.rules.download_requires_available, source: "" }
+          - { rule: feature.flows.attachment.rules.download_requires_available }
         goto: sign_download
       - id: sign_download
         kind: logic
@@ -546,9 +546,9 @@ services:
           - { id: attachment, value: cap.services.attachment.services.delete.steps.get_attachment.output.attachment, description: "当前附件" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND }
         rules:
-          - { rule: feature.flows.attachment.rules.visible_only, source: "" }
+          - { rule: feature.flows.attachment.rules.visible_only }
         goto: status_deleted
       - id: status_deleted
         kind: logic

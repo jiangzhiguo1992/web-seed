@@ -76,6 +76,7 @@ type Action struct {
 
 type Gate struct {
 	Lifecycle string
+	Values    map[string]bool
 }
 
 // Load 解析文件并计算所有 service 的规则/错误闭包。
@@ -200,7 +201,7 @@ func Load(s Sources) (*Model, error) {
 			if id == "" {
 				continue
 			}
-			m.Gates[fileID+".gates."+id] = &Gate{Lifecycle: fileID}
+			m.Gates[fileID+".gates."+id] = &Gate{Lifecycle: fileID, Values: stringSet(asList(g["values"]))}
 		}
 	}
 	for _, file := range s.Services {
@@ -388,6 +389,15 @@ func (m *Model) ActionErrors() map[string]map[string]bool {
 	out := map[string]map[string]bool{}
 	for id, action := range m.Actions {
 		out[id] = action.Errors
+	}
+	return out
+}
+
+// GateValues 返回 gate ID -> 允许状态集合。
+func (m *Model) GateValues() map[string]map[string]bool {
+	out := map[string]map[string]bool{}
+	for id, gate := range m.Gates {
+		out[id] = gate.Values
 	}
 	return out
 }

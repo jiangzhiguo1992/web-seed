@@ -499,6 +499,7 @@ create:
   implemented_by: []
 gates:
   - id: from_missing
+    values: [ active ]
     implemented_by: []
 `)
 	doc, err := loadYAML(filepath.Join(root, rel))
@@ -1429,6 +1430,7 @@ topics:
       payload:
         type: data.entities.account
       emitted_by: [cap.services.x.services.create]
+    subscribe: [ ]
 `
 	writeCapFile(t, root, rel, valid)
 	c := &Checker{
@@ -1736,6 +1738,7 @@ topics:
     publish:
       payload: { type: _types.basics.integer }
       emitted_by: [cap.services.x.services.get]
+    subscribe: [ ]
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{"cap.services.x.services.get": {module: "x"}}

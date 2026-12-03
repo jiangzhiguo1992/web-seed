@@ -25,6 +25,7 @@ topics:
       errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.account.services.create
+    subscribe: [ ]
   - id: activated
     summary: "账号激活或解封"
     version: 1
@@ -38,6 +39,7 @@ topics:
       errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.account.services.activate
+    subscribe: [ ]
   - id: suspended
     summary: "账号封禁"
     version: 1
@@ -52,6 +54,7 @@ topics:
       errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.account.services.suspend
+    subscribe: [ ]
   - id: reactivated
     summary: "账号解封"
     version: 1
@@ -65,6 +68,7 @@ topics:
       errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.account.services.activate
+    subscribe: [ ]
   - id: deleted
     summary: "账号软删"
     version: 1
@@ -78,6 +82,7 @@ topics:
       errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.account.services.delete
+    subscribe: [ ]
   - id: login_succeeded
     summary: "登录成功"
     version: 1
@@ -101,6 +106,7 @@ topics:
       errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.auth.services.record_login_success
+    subscribe: [ ]
   - id: login_failed
     summary: "登录失败"
     version: 1
@@ -116,6 +122,7 @@ topics:
       emitted_by:
         - cap.services.auth.services.login
         - cap.services.auth.services.record_login_failure
+    subscribe: [ ]
 
 dispatches:
   - id: notify_deleted

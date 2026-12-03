@@ -106,7 +106,7 @@ services:
         output:
           - { id: code, type: _types.basics.string, description: "非空的手机号区号" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: "" }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS }
         rules: [ ]
         goto: get_auth_phone_by_number
       - id: split_identifier
@@ -174,7 +174,7 @@ services:
           - { id: password_hash, type: _types.basics.string, description: "密码哈希；非密码认证时为 null", nullable: true }
           - { id: locked_until, type: _types.basics.timestamp.long, description: "密码绑定锁定截止时间", nullable: true }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: "" }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS }
         rules: [ ]
         goto: load_account
       - id: load_account
@@ -203,17 +203,17 @@ services:
           - { id: success, type: _types.basics.boolean, description: "登录是否成功" }
           - { id: reason, type: data.enums.account.enums.login_failed_reason, description: "失败原因；成功时为 null", nullable: true }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: "" }
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: "" }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS }
           - { error: platform.errors.auth.errors.AUTH_LOCKED, source: data.entities.auth_pwd.validation.lock_consistency }
         validations:
           - data.entities.auth_pwd.validation.lock_consistency
         rules:
-          - { rule: feature.flows.auth.rules.auth_login_rejects_deleted_account, source: "" }
-          - { rule: feature.flows.auth.rules.auth_login_rejects_pending_account, source: "" }
-          - { rule: feature.flows.auth.rules.auth_login_rejects_suspended_account, source: "" }
-          - { rule: feature.flows.auth.rules.auth_login_requires_verified, source: "" }
-          - { rule: feature.flows.auth.rules.login_lockout, source: "" }
+          - { rule: feature.flows.auth.rules.auth_login_rejects_deleted_account }
+          - { rule: feature.flows.auth.rules.auth_login_rejects_pending_account }
+          - { rule: feature.flows.auth.rules.auth_login_rejects_suspended_account }
+          - { rule: feature.flows.auth.rules.auth_login_requires_verified }
+          - { rule: feature.flows.auth.rules.login_lockout }
         goto: now
       - id: now
         kind: logic
@@ -263,7 +263,7 @@ services:
         output:
           - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: "" }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL }
         rules: [ ]
         goto: pwd_fail_reason
       - id: pwd_fail_reason
@@ -274,7 +274,7 @@ services:
         output:
           - { id: reason, type: data.enums.account.enums.login_failed_reason, description: "非空的失败原因" }
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: "" }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL }
         rules: [ ]
         goto: record_login_failure
       - id: record_login_failure
@@ -302,7 +302,7 @@ services:
         output:
           - { id: reason, type: data.enums.account.enums.login_failed_reason, description: "非空的失败原因" }
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: "" }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL }
         rules: [ ]
         goto: emit_login_failed
       - id: emit_login_failed
@@ -366,9 +366,9 @@ services:
           - { id: reason, value: cap.services.auth.services.login.steps.check.output.reason, description: "失败原因" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: "" }
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: "" }
-          - { error: platform.errors.auth.errors.AUTH_LOCKED, source: "" }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS }
+          - { error: platform.errors.auth.errors.AUTH_LOCKED }
         rules: [ ]
         goto: $end
       - id: reject_type
@@ -377,7 +377,7 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: "" }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS }
         rules: [ ]
         goto: $end
     used_by:
@@ -413,11 +413,11 @@ services:
           - { id: account, value: cap.services.auth.services.bind_password.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: "" }
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: "" }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED }
         rules:
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: "" }
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: "" }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account }
         goto: resolve
       - id: resolve
         kind: logic
@@ -471,7 +471,7 @@ services:
         output:
           - { id: username, type: _types.basics.string, description: "非空的用户名" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: "" }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS }
         rules: [ ]
         goto: check_password_create
       - id: check_password_create
@@ -481,9 +481,9 @@ services:
           - { id: password, value: params.input.password, description: "明文密码" }
         output: [ ]
         errors:
-          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, source: "" }
+          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD }
         rules:
-          - { rule: feature.flows.auth.rules.password_strength, source: "" }
+          - { rule: feature.flows.auth.rules.password_strength }
         goto: hash_create
       - id: hash_create
         kind: logic
@@ -523,9 +523,9 @@ services:
           - { id: password, value: params.input.password, description: "明文密码" }
         output: [ ]
         errors:
-          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, source: "" }
+          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD }
         rules:
-          - { rule: feature.flows.auth.rules.password_strength, source: "" }
+          - { rule: feature.flows.auth.rules.password_strength }
         goto: hash_update
       - id: hash_update
         kind: logic
@@ -692,11 +692,11 @@ services:
           - { id: account, value: cap.services.auth.services.bind_phone.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: "" }
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: "" }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED }
         rules:
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: "" }
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: "" }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account }
         goto: resolve
       - id: resolve
         kind: logic
@@ -761,7 +761,7 @@ services:
           - { id: code, type: _types.basics.string, description: "非空的手机号区号" }
           - { id: number, type: _types.basics.string, description: "非空的手机号" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: "" }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID }
         rules: [ ]
         goto: replace_soft_delete
       - id: replace_soft_delete
@@ -841,7 +841,7 @@ services:
           - { id: code, type: _types.basics.string, description: "非空的手机号区号" }
           - { id: number, type: _types.basics.string, description: "非空的手机号" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: "" }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID }
         rules: [ ]
         goto: request_operator
       - id: request_operator
@@ -1030,11 +1030,11 @@ services:
           - { id: account, value: cap.services.auth.services.bind_email.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: "" }
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: "" }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED }
         rules:
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: "" }
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: "" }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account }
         goto: resolve
       - id: resolve
         kind: logic
@@ -1100,7 +1100,7 @@ services:
           - { id: username, type: _types.basics.string, description: "非空的用户名" }
           - { id: domain, type: _types.basics.string, description: "非空的邮箱域名" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: "" }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID }
         rules: [ ]
         goto: replace_email_parts
       - id: replace_email_parts
@@ -1187,7 +1187,7 @@ services:
           - { id: username, type: _types.basics.string, description: "非空的用户名" }
           - { id: domain, type: _types.basics.string, description: "非空的邮箱域名" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: "" }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID }
         rules: [ ]
         goto: email_parts
       - id: email_parts
@@ -1386,7 +1386,7 @@ services:
         output:
           - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: "" }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL }
         rules: [ ]
         goto: record_auth_pwd_login_success
       - id: record_auth_pwd_login_success
@@ -1396,7 +1396,7 @@ services:
           - { id: id, value: cap.services.auth.services.record_login_success.steps.reset_id.output.id, description: "密码绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: "" }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL }
         query: data.queries.auth.queries.record_auth_pwd_login_success
         rules: [ ]
         goto: emit_login_succeeded
@@ -1450,9 +1450,9 @@ services:
         output:
           - { id: lock_until, type: _types.basics.timestamp.long, description: "锁定截止时间" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_LOCKED, source: "" }
+          - { error: platform.errors.auth.errors.AUTH_LOCKED }
         rules:
-          - { rule: feature.flows.auth.rules.login_lockout, source: "" }
+          - { rule: feature.flows.auth.rules.login_lockout }
         goto: record_auth_pwd_login_failure
       - id: record_auth_pwd_login_failure
         kind: query
@@ -1462,7 +1462,7 @@ services:
           - { id: lock_until, value: cap.services.auth.services.record_login_failure.steps.lock_until.output.lock_until, description: "锁定截止时间" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: "" }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL }
         query: data.queries.auth.queries.record_auth_pwd_login_failure
         rules: [ ]
         goto: emit_login_failed

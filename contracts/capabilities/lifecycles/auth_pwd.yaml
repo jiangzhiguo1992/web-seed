@@ -56,8 +56,10 @@ transitions:
       - cap.services.auth.services.bind_password.steps.enable_pwd_status
 gates:
   - id: from_disabled
+    values: [ disabled ]
     implemented_by:
       - cap.services.auth.services.bind_password.steps.enable_pwd_status
   - id: from_verified
+    values: [ verified ]
     implemented_by:
       - cap.services.auth.services.bind_password.steps.disable_pwd_status

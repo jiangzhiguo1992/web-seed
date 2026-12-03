@@ -76,14 +76,17 @@ transitions:
       - cap.services.auth.services.bind_phone.steps.enable_phone_status
 gates:
   - id: from_disabled
+    values: [ disabled ]
     implemented_by:
       - cap.services.auth.services.bind_phone.steps.enable_phone_status
       - cap.services.auth.services.bind_email.steps.enable_email_status
   - id: from_unverified
+    values: [ unverified ]
     implemented_by:
       - cap.services.verification.services.verify.steps.apply_phone_verified
       - cap.services.verification.services.verify.steps.apply_email_verified
   - id: from_verified
+    values: [ verified ]
     implemented_by:
       - cap.services.auth.services.bind_phone.steps.disable_phone_status
       - cap.services.auth.services.bind_email.steps.disable_email_status

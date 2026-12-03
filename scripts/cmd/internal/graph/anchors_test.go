@@ -100,8 +100,10 @@ transitions:
     implemented_by: []
 gates:
   - id: from_pending
+    values: [pending]
     implemented_by: []
   - id: from_pending_active
+    values: [pending, active]
     implemented_by: []
 `)
 	writeFixture(t, root, "contracts/capabilities/events/x.yaml", `id: cap.events.x
@@ -167,8 +169,8 @@ topics:
 		"implemented_by:\n    - cap.services.x.services.create.steps.create",
 		"implemented_by:\n    - cap.services.x.services.delete.steps.soft_delete",
 		"implemented_by:\n      - cap.services.x.services.activate.steps.transition",
-		"  - id: from_pending\n    implemented_by:\n      - cap.services.x.services.activate.steps.transition",
-		"  - id: from_pending_active\n    implemented_by:\n      - cap.services.x.services.delete.steps.soft_delete",
+		"  - id: from_pending\n    values: [pending]\n    implemented_by:\n      - cap.services.x.services.activate.steps.transition",
+		"  - id: from_pending_active\n    values: [pending, active]\n    implemented_by:\n      - cap.services.x.services.delete.steps.soft_delete",
 	} {
 		if !strings.Contains(string(lifecycle), want) {
 			t.Fatalf("lifecycle missing %q:\n%s", want, lifecycle)
@@ -248,8 +250,10 @@ transitions:
       - cap.services.x.services.activate.steps.old
 gates:
   - id: from_pending
+    values: [pending]
     implemented_by: []
   - id: from_pending_active
+    values: [pending, active]
     implemented_by: []
 `)
 
@@ -283,7 +287,7 @@ gates:
 		"implemented_by:\n    - cap.services.x.services.create.steps.create",
 		"implemented_by:\n    - cap.services.x.services.delete.steps.soft_delete",
 		"implemented_by:\n      - cap.services.x.services.activate.steps.transition",
-		"  - id: from_pending\n    implemented_by:\n      - cap.services.x.services.activate.steps.transition",
+		"  - id: from_pending\n    values: [pending]\n    implemented_by:\n      - cap.services.x.services.activate.steps.transition",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("lifecycle missing %q:\n%s", want, text)

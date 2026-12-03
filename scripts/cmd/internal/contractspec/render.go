@@ -916,7 +916,7 @@ type lifecycleFileScaffold struct {
 
 type lifecycleGateScaffold struct {
 	ID            string   `yaml:"id"`
-	States        []string `yaml:"states"`
+	Values        []string `yaml:"values"`
 	ImplementedBy []string `yaml:"implemented_by"`
 }
 
@@ -954,11 +954,18 @@ type eventsFileScaffold struct {
 }
 
 type eventTopicScaffold struct {
-	ID         string               `yaml:"id"`
-	Summary    string               `yaml:"summary"`
-	Version    int                  `yaml:"version"`
-	Idempotent bool                 `yaml:"idempotent"`
-	Publish    eventPublishScaffold `yaml:"publish"`
+	ID         string                   `yaml:"id"`
+	Summary    string                   `yaml:"summary"`
+	Version    int                      `yaml:"version"`
+	Idempotent bool                     `yaml:"idempotent"`
+	Publish    eventPublishScaffold     `yaml:"publish"`
+	Subscribe  []eventSubscribeScaffold `yaml:"subscribe"`
+}
+
+type eventSubscribeScaffold struct {
+	ID      string `yaml:"id"`
+	Summary string `yaml:"summary"`
+	Service string `yaml:"service"`
 }
 
 type eventPublishScaffold struct {
@@ -1257,7 +1264,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		}
 	}
 	if f, ok := FindField(s.Fields, "gates"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "states": true, "implemented_by": true}, "cap.lifecycles.gates"); err != nil {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "values": true, "implemented_by": true}, "cap.lifecycles.gates"); err != nil {
 			return nil, err
 		}
 	}
@@ -1340,6 +1347,7 @@ func RenderEvents(s *Schema, name, module, summary string) ([]byte, error) {
 				},
 				EmittedBy: []string{},
 			},
+			Subscribe: []eventSubscribeScaffold{},
 		}},
 	}
 	b, err := marshal2(doc)
