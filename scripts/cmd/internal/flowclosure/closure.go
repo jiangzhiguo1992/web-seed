@@ -122,6 +122,21 @@ func Build(root string) (*Doc, error) {
 		return nil, err
 	}
 	sort.Strings(files)
+	// 规则允许跨流程引用，先建立全局规则索引再展开 operation。
+	ruleDocs := map[string]map[string]any{}
+	for _, file := range files {
+		flowDoc, err := loadYAML(file)
+		if err != nil {
+			return nil, err
+		}
+		contractid.NormalizeFlowRules(flowDoc, strings.TrimSuffix(filepath.Base(file), ".yaml"))
+		for _, raw := range asList(flowDoc["rules"]) {
+			item := asMap(raw)
+			if id := stringValue(item["id"]); id != "" {
+				ruleDocs[id] = item
+			}
+		}
+	}
 	doc := &Doc{SchemaVersion: 1, GeneratedFrom: "contracts/features/flows"}
 	for _, file := range files {
 		flowDoc, err := loadYAML(file)
@@ -138,13 +153,6 @@ func Build(root string) (*Doc, error) {
 			item := asMap(raw)
 			if id := stringValue(item["id"]); id != "" {
 				flow.Pipelines = append(flow.Pipelines, Pipeline{ID: id, Summary: stringValue(item["summary"]), Path: stringList(item["path"])})
-			}
-		}
-		rules := map[string]map[string]any{}
-		for _, raw := range asList(flowDoc["rules"]) {
-			item := asMap(raw)
-			if id := stringValue(item["id"]); id != "" {
-				rules[id] = item
 			}
 		}
 		pageIDs := make([]string, 0, len(idx.pages))
@@ -181,7 +189,7 @@ func Build(root string) (*Doc, error) {
 					if ruleID == "" {
 						continue
 					}
-					ruleDoc := rules[ruleID]
+					ruleDoc := ruleDocs[ruleID]
 					if ruleSeen[ruleID] {
 						continue
 					}

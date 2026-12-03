@@ -37,10 +37,19 @@ operations:
         rules:
           - rule: feature.flows.x.rules.r1
             implemented_by: [ cap.services.x.services.create ]
+          - rule: feature.flows.y.rules.r2
+            implemented_by: [ cap.services.x.services.create ]
         protocols: cap.protocols.http.x.paths./x.post
 rules:
   - id: r1
     summary: "r1"
+    used_by: [ feature.flows.x.operations.create ]
+`)
+	write("contracts/features/flows/y.yaml", `id: feature.flows.y
+summary: "y"
+rules:
+  - id: r2
+    summary: "r2"
     used_by: [ feature.flows.x.operations.create ]
 `)
 	write("contracts/features/pages/x.yaml", `id: feature.pages.x
@@ -118,15 +127,18 @@ queries:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(doc.Flows) != 1 || len(doc.Flows[0].Operations) != 1 {
+	if len(doc.Flows) != 2 || len(doc.Flows[0].Operations) != 1 {
 		t.Fatalf("unexpected doc: %+v", doc)
 	}
 	if len(doc.Flows[0].Pipelines) != 1 || len(doc.Flows[0].Pipelines[0].Path) != 1 || doc.Flows[0].Pipelines[0].Path[0] != "create" {
 		t.Fatalf("pipelines = %+v", doc.Flows[0].Pipelines)
 	}
 	kind := doc.Flows[0].Operations[0]
-	if len(kind.Rules) != 1 || kind.Rules[0].Summary != "r1" || len(kind.Rules[0].UsedBy) != 1 {
+	if len(kind.Rules) != 2 || kind.Rules[0].Summary != "r1" || len(kind.Rules[0].UsedBy) != 1 {
 		t.Fatalf("rules = %+v", kind.Rules)
+	}
+	if kind.Rules[1].ID != "feature.flows.y.rules.r2" || kind.Rules[1].Summary != "r2" {
+		t.Fatalf("cross-flow rule = %+v", kind.Rules[1])
 	}
 	if len(kind.Triggers) != 1 || len(kind.Triggers[0].Calls) != 1 {
 		t.Fatalf("triggers = %+v", kind.Triggers)

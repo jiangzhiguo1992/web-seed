@@ -561,7 +561,7 @@ rules:
     used_by: [ feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone, feature.flows.auth.operations.verify_code ]
   - id: auth_binding_rejects_deleted_account
     summary: "已删除账号不可变更认证绑定"
-    used_by: [ feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone, feature.flows.auth.operations.verify_code ]
+    used_by: [ feature.flows.account.operations.delete, feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone, feature.flows.auth.operations.verify_code ]
   - id: auth_token_requires_active_account
     summary: "非 active 账号不可签发、刷新或使用 JWT"
     used_by: [ feature.flows.auth.operations.login, feature.flows.auth.operations.profile, feature.flows.auth.operations.refresh ]

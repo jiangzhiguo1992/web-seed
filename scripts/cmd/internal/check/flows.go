@@ -60,7 +60,6 @@ func (c *Checker) checkFeatureFlows() {
 	c.checkRules(schema)
 	c.flowIDs = map[string]bool{}
 	c.flowOperations = map[string]map[string]bool{}
-	c.flowRules = map[string]map[string]bool{}
 	c.flowOperationRules = map[string]map[string]map[string]bool{}
 	c.flowOperationFrontend = map[string]map[string]map[string]bool{}
 	c.flowOperationBackend = map[string]map[string]map[string]bool{}
@@ -70,8 +69,25 @@ func (c *Checker) checkFeatureFlows() {
 	pages := c.loadPageIndex()
 	ruleOwners := map[string]string{}
 	ruleOperations := map[string][]string{}
+	usedRules := map[string]bool{}
+	flowRuleIDs := map[string]bool{}
 	protocolOwner := map[string][2]string{}
 	stepErrorUsers := map[string]map[string]bool{}
+
+	// 预扫描全部流程规则 ID，使 step.rules 可以跨流程引用。
+	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		contractid.NormalizeFlowRules(doc, strings.TrimSuffix(filepath.Base(file), ".yaml"))
+		for _, raw := range asList(doc["rules"]) {
+			item, _ := asMap(raw)
+			if id, _ := item["id"].(string); id != "" {
+				flowRuleIDs[id] = true
+			}
+		}
+	}
 
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
 		doc, err := loadYAML(file)
@@ -96,7 +112,6 @@ func (c *Checker) checkFeatureFlows() {
 		}
 		c.flowIDs[fileID] = true
 		c.flowOperations[fileID] = map[string]bool{}
-		c.flowRules[fileID] = map[string]bool{}
 		c.flowOperationRules[fileID] = map[string]map[string]bool{}
 		c.flowOperationFrontend[fileID] = map[string]map[string]bool{}
 		c.flowOperationBackend[fileID] = map[string]map[string]bool{}
@@ -121,7 +136,6 @@ func (c *Checker) checkFeatureFlows() {
 			rules[id] = true
 			ruleDocs[id] = item
 		}
-		c.flowRules[fileID] = rules
 
 		operations := asList(doc["operations"])
 		operationIDs := map[string]bool{}
@@ -139,7 +153,6 @@ func (c *Checker) checkFeatureFlows() {
 			operationOrder = append(operationOrder, id)
 		}
 
-		usedRules := map[string]bool{}
 		for _, raw := range operations {
 			item, _ := asMap(raw)
 			operationID, _ := item["id"].(string)
@@ -213,7 +226,7 @@ func (c *Checker) checkFeatureFlows() {
 			closure := c.serviceClosure(protocols)
 			c.checkFlowOperationIO(where, item, closure)
 			c.checkFlowStepIO(where, item, paramTypes, paramRequired, steps, closure)
-			c.checkFlowOperationRules(where, fileID, operationID, steps, closure, rules)
+			c.checkFlowOperationRules(where, steps, closure, flowRuleIDs)
 			c.checkFlowOperationUsedBy(where, item, protocols)
 			c.checkFlowOperationErrors(where, fileID, operationID, steps, closure, stepErrorUsers)
 		}
@@ -260,13 +273,9 @@ func (c *Checker) checkFeatureFlows() {
 				c.rulef("flow-structure", "%s: operation %s is missing from every pipelines path", rel, operationID)
 			}
 		}
-		for ruleID := range rules {
-			if !usedRules[ruleID] {
-				c.rulef("flow-rule-usage", "%s: rule %s is not referenced by any step.rules", rel, ruleID)
-			}
-		}
 		c.checkFlowRuleUsedBy(rel, fileID, rules, ruleDocs, ruleOperations)
 	}
+	c.checkFlowRuleUsage(ruleOwners, usedRules)
 
 	// 页面动作反向认领 operation；动作的 operation 集合必须等于 operation 的协议集合。
 	for pageID, page := range pages {
@@ -741,7 +750,7 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 }
 
 // checkFlowOperationRules 校验 step.rules 的载体覆盖与双向并集。
-func (c *Checker) checkFlowOperationRules(where, fileID, operationID string, steps []flowStep, closure map[string]bool, flowRules map[string]bool) {
+func (c *Checker) checkFlowOperationRules(where string, steps []flowStep, closure map[string]bool, flowRuleIDs map[string]bool) {
 	declared := map[string]bool{}
 	frontendDeclared := map[string]bool{}
 	for _, step := range steps {
@@ -753,8 +762,8 @@ func (c *Checker) checkFlowOperationRules(where, fileID, operationID string, ste
 			if ruleID == "" {
 				continue
 			}
-			if !flowRules[ruleID] {
-				c.rulef("flow-operation-rules", "%s.steps.%s: rule %s is not declared in flow", where, step.ID, ruleID)
+			if !flowRuleIDs[ruleID] {
+				c.rulef("flow-operation-rules", "%s.steps.%s: rule %s is not declared in any flow", where, step.ID, ruleID)
 				continue
 			}
 			declared[ruleID] = true
@@ -778,13 +787,8 @@ func (c *Checker) checkFlowOperationRules(where, fileID, operationID string, ste
 	}
 
 	if c.serviceRules != nil {
-		prefix := fileID + ".rules."
 		for svc := range closure {
 			for ruleID := range c.serviceRules[svc] {
-				// 跨 flow 的规则由规则所属 flow 负责验收；本 flow 只要求覆盖自己的规则。
-				if !strings.HasPrefix(ruleID, prefix) {
-					continue
-				}
 				if !declared[ruleID] {
 					c.rulef("flow-operation-rules", "%s: service %s implements rule %s outside step.rules", where, svc, ruleID)
 				}
@@ -954,6 +958,16 @@ func (c *Checker) checkFlowErrorUsedBy(stepErrorUsers map[string]map[string]bool
 	for code, got := range c.errorUsedBy {
 		if len(got) > 0 && !seen[code] {
 			c.rulef("error-used-by", "%s: used_by %v has no flow step declaring it", code, got)
+		}
+	}
+}
+
+// checkFlowRuleUsage 校验每条规则至少被一个流程的 step.rules 引用。
+// 规则允许跨流程引用，因此使用方不要求与声明方相同。
+func (c *Checker) checkFlowRuleUsage(ruleOwners map[string]string, usedRules map[string]bool) {
+	for ruleID, rel := range ruleOwners {
+		if !usedRules[ruleID] {
+			c.rulef("flow-rule-usage", "%s: rule %s is not referenced by any step.rules", rel, ruleID)
 		}
 	}
 }

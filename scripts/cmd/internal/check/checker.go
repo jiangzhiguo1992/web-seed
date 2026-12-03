@@ -107,7 +107,6 @@ type Checker struct {
 	routeIDSet               map[string]bool
 	routePaths               map[string]string
 	flowOperations           map[string]map[string]bool
-	flowRules                map[string]map[string]bool
 	tableCases               map[string]tableCaseInfo
 	protocolCases            map[string]map[string]bool
 	flowOperationRules       map[string]map[string]map[string]bool

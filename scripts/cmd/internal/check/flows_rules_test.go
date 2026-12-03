@@ -134,6 +134,54 @@ func TestFlowBackendRuleAnchor(t *testing.T) {
 	mustContainRule(t, c.errs, "flow-operation-rule-anchor")
 }
 
+func TestFlowRulesClosureIncludesOtherFlows(t *testing.T) {
+	c := &Checker{
+		serviceRules: map[string]map[string]bool{
+			"cap.services.x.services.create": {
+				"feature.flows.x.rules.r1":     true,
+				"feature.flows.other.rules.r2": true,
+			},
+		},
+	}
+	flowRuleIDs := map[string]bool{
+		"feature.flows.x.rules.r1":     true,
+		"feature.flows.other.rules.r2": true,
+	}
+	closure := map[string]bool{"cap.services.x.services.create": true}
+	steps := []flowStep{{
+		ID: "create", Kind: "backend",
+		Rules: []flowOperationRule{{
+			Rule:          "feature.flows.x.rules.r1",
+			ImplementedBy: "cap.services.x.services.create",
+		}},
+	}}
+	c.checkFlowOperationRules("x.operations.create", steps, closure, flowRuleIDs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "feature.flows.other.rules.r2") {
+		t.Fatalf("cross-flow rule must be required in step.rules: %v", c.errs)
+	}
+
+	c.errs = nil
+	steps[0].Rules = append(steps[0].Rules, flowOperationRule{
+		Rule:          "feature.flows.other.rules.r2",
+		ImplementedBy: "cap.services.x.services.create",
+	})
+	c.checkFlowOperationRules("x.operations.create", steps, closure, flowRuleIDs)
+	if len(c.errs) != 0 {
+		t.Fatalf("cross-flow rule in step.rules reported: %v", c.errs)
+	}
+}
+
+func TestFlowRuleUsageIsGlobal(t *testing.T) {
+	owners := map[string]string{"feature.flows.x.rules.r1": "contracts/features/flows/x.yaml"}
+	c := &Checker{}
+	c.checkFlowRuleUsage(owners, map[string]bool{"feature.flows.x.rules.r1": true})
+	if len(c.errs) != 0 {
+		t.Fatalf("rule used by another flow reported: %v", c.errs)
+	}
+	c.checkFlowRuleUsage(owners, map[string]bool{})
+	mustContainRule(t, c.errs, "flow-rule-usage")
+}
+
 func validFrontendFlowYAML() string {
 	return `id: feature.flows.x
 summary: "x"

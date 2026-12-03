@@ -200,7 +200,7 @@
 | feature.flows | flow-operation-rules | flow-operation-rules | 1 | 0 | 0 |
 | feature.flows | flow-operation-rule-anchor | flow-operation-rule-anchor | 1 | 0 | 0 |
 | feature.flows | flow-operation | flow-operation | 0 | 0 | 0 |
-| feature.flows | flow-rule-usage | flow-rule-usage | 0 | 0 | 0 |
+| feature.flows | flow-rule-usage | flow-rule-usage | 1 | 0 | 0 |
 | feature.flows | flow-rule-anchor | flow-rule-anchor | 1 | 0 | 0 |
 | feature.flows | flow-operation-used-by | flow-operation-used-by | 1 | 0 | 0 |
 | feature.flows | flow-step-errors | flow-step-errors | 2 | 0 | 0 |
@@ -302,7 +302,7 @@
 | feature.flows | feature.flows.auth.rules.auth_login_rejects_suspended_account | feature.flows.auth.operations.login | 0 | 0 | 1 |
 | feature.flows | feature.flows.auth.rules.auth_login_rejects_deleted_account | feature.flows.auth.operations.login | 0 | 0 | 1 |
 | feature.flows | feature.flows.auth.rules.auth_binding_rejects_suspended_account | feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone, feature.flows.auth.operations.verify_code | 0 | 0 | 12 |
-| feature.flows | feature.flows.auth.rules.auth_binding_rejects_deleted_account | feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone, feature.flows.auth.operations.verify_code | 0 | 0 | 11 |
+| feature.flows | feature.flows.auth.rules.auth_binding_rejects_deleted_account | feature.flows.account.operations.delete, feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone, feature.flows.auth.operations.verify_code | 0 | 0 | 11 |
 | feature.flows | feature.flows.auth.rules.auth_token_requires_active_account | feature.flows.auth.operations.login, feature.flows.auth.operations.profile, feature.flows.auth.operations.refresh | 0 | 0 | 1 |
 | feature.flows | feature.flows.auth.rules.refresh_reuse_detection | feature.flows.auth.operations.refresh | 0 | 0 | 0 |
 | feature.flows | feature.flows.auth.rules.verification_purpose_status | feature.flows.auth.operations.send_code, feature.flows.auth.operations.verify_code | 0 | 0 | 1 |

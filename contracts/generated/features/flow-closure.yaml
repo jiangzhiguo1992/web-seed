@@ -534,6 +534,14 @@ flows:
             summary: status=deleted 当且仅当 deleted_at 非空
             used_by:
               - feature.flows.account.operations.delete
+          - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+            summary: 已删除账号不可变更认证绑定
+            used_by:
+              - feature.flows.account.operations.delete
+              - feature.flows.auth.operations.bind_email
+              - feature.flows.auth.operations.bind_password
+              - feature.flows.auth.operations.bind_phone
+              - feature.flows.auth.operations.verify_code
   - id: feature.flows.attachment
     summary: 附件功能流程
     pipelines:
@@ -1244,6 +1252,7 @@ flows:
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
             used_by:
+              - feature.flows.account.operations.delete
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
@@ -1682,6 +1691,7 @@ flows:
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
             used_by:
+              - feature.flows.account.operations.delete
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
@@ -1818,6 +1828,7 @@ flows:
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
             used_by:
+              - feature.flows.account.operations.delete
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
@@ -1954,6 +1965,7 @@ flows:
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
             used_by:
+              - feature.flows.account.operations.delete
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone

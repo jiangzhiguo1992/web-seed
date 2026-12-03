@@ -344,6 +344,7 @@ operations:
           - { rule: feature.flows.account.rules.deleted_cannot_modify, implemented_by: cap.services.account.services.delete }
           - { rule: feature.flows.account.rules.delete_revokes_auth, implemented_by: cap.services.account.services.delete }
           - { rule: feature.flows.account.rules.deleted_status_consistent, implemented_by: cap.services.account.services.delete }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, implemented_by: cap.services.account.services.delete }
     implemented_by: [ feature.pages.account_delete_confirm, feature.pages.account_detail, feature.pages.account_list ]
 
 rules:
