@@ -55,7 +55,7 @@
 | cap.services | service-used-by | service-used-by | 1 | 1 | 0 |
 | cap.services | service-id | service-id | 1 | 1 | 0 |
 | cap.services | service-signature | service-signature | 2 | 1 | 0 |
-| cap.services | service-unique | service-unique | 1 | 1 | 0 |
+| cap.services | service-unique | service-unique | 2 | 2 | 0 |
 | cap.services | service-schema | service-schema | 1 | 1 | 0 |
 | cap.services | service-ref | service-ref | 4 | 1 | 0 |
 | cap.services | service-owner-write | service-owner-write | 1 | 1 | 0 |

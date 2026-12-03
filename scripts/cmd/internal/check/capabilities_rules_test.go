@@ -553,6 +553,15 @@ func TestServiceLifecycleGate(t *testing.T) {
 	if len(c.errs) != 0 {
 		t.Fatalf("gate-only step rejected: %v", c.errs)
 	}
+
+	c.errs = nil
+	duplicate := serviceGateDoc([]any{
+		"cap.lifecycles.x.gates.admin",
+		"cap.lifecycles.x.gates.admin",
+	}, []any{})
+	c.checkServiceItem(duplicate, "f", "cap.services.x.services.run", "x",
+		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, c.lifecycleRefs, map[string]bool{})
+	mustContainRule(t, c.errs, "service-unique")
 }
 
 func TestServiceRuleClosure(t *testing.T) {

@@ -446,14 +446,4 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 			c.rulef("lifecycle-anchors", "%s: gate %s implemented_by %v must match step.lifecycles %v", rel, id, impl, gateSteps[ref])
 		}
 	}
-	for _, ref := range sortedKeysOf(gateSteps) {
-		if !strings.HasPrefix(ref, fileID+".gates.") {
-			continue
-		}
-		id := strings.TrimPrefix(ref, fileID+".gates.")
-		if !gateIDs[id] {
-			c.rulef("lifecycle-gates", "%s: step references unknown gate %s", rel, ref)
-		}
-	}
-
 }
