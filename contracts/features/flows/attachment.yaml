@@ -50,6 +50,7 @@ operations:
       - id: list
         summary: "读取附件分页"
         kind: backend
+        protocols: cap.protocols.http.attachment.paths./admin.get
         input:
           - { id: owner_table_name, value: params.owner_table_name, description: "归属表名" }
           - { id: owner_id, value: params.owner_id, description: "归属对象 ID" }
@@ -61,8 +62,6 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: cap.services.attachment.services.list }
-        protocols:
-          - cap.protocols.http.attachment.paths./admin.get
     implemented_by: [ feature.pages.attachment_list ]
   - id: get
     summary: "查看附件元数据"
@@ -84,6 +83,7 @@ operations:
       - id: get
         summary: "读取附件"
         kind: backend
+        protocols: cap.protocols.http.attachment.paths./admin/{id}.get
         input:
           - { id: id, value: params.id, description: "附件 ID" }
         output:
@@ -92,8 +92,6 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}.get" }
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: cap.services.attachment.services.get }
-        protocols:
-          - cap.protocols.http.attachment.paths./admin/{id}.get
     implemented_by: [ feature.pages.attachment_detail ]
   - id: create_upload
     summary: "创建上传票据"
@@ -148,6 +146,7 @@ operations:
       - id: create
         summary: "创建上传票据"
         kind: backend
+        protocols: cap.protocols.http.attachment.paths./admin.post
         input:
           - { id: owner_table_name, value: params.owner_table_name, description: "归属表名" }
           - { id: owner_id, value: params.owner_id, description: "归属对象 ID" }
@@ -167,8 +166,6 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, source: cap.protocols.http.attachment.paths./admin.post }
         rules:
           - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: cap.services.attachment.services.create_upload }
-        protocols:
-          - cap.protocols.http.attachment.paths./admin.post
     implemented_by: [ feature.pages.attachment_upload ]
   - id: complete
     summary: "完成上传"
@@ -190,6 +187,7 @@ operations:
       - id: complete
         summary: "确认对象已上传"
         kind: backend
+        protocols: cap.protocols.http.attachment.paths./admin/{id}/complete.post
         input:
           - { id: id, value: params.id, description: "附件 ID" }
         output:
@@ -200,8 +198,6 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}/complete.post" }
         rules:
           - { rule: feature.flows.attachment.rules.complete_requires_uploading, implemented_by: cap.services.attachment.services.complete_upload }
-        protocols:
-          - cap.protocols.http.attachment.paths./admin/{id}/complete.post
     implemented_by: [ feature.pages.attachment_detail ]
   - id: download
     summary: "获取下载签名"
@@ -223,6 +219,7 @@ operations:
       - id: download
         summary: "签发下载 URL"
         kind: backend
+        protocols: cap.protocols.http.attachment.paths./admin/{id}/download.get
         input:
           - { id: id, value: params.id, description: "附件 ID" }
         output:
@@ -232,8 +229,6 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}/download.get" }
         rules:
           - { rule: feature.flows.attachment.rules.download_requires_available, implemented_by: cap.services.attachment.services.get_download_url }
-        protocols:
-          - cap.protocols.http.attachment.paths./admin/{id}/download.get
     implemented_by: [ feature.pages.attachment_detail ]
   - id: delete
     summary: "软删附件"
@@ -254,6 +249,7 @@ operations:
       - id: delete
         summary: "软删附件"
         kind: backend
+        protocols: cap.protocols.http.attachment.paths./admin/{id}.delete
         input:
           - { id: id, value: params.id, description: "附件 ID" }
         output: [ ]
@@ -262,8 +258,6 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}.delete" }
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: cap.services.attachment.services.delete }
-        protocols:
-          - cap.protocols.http.attachment.paths./admin/{id}.delete
     implemented_by: [ feature.pages.attachment_detail, feature.pages.attachment_list ]
   - id: fail
     summary: "标记上传失败"
@@ -285,6 +279,7 @@ operations:
       - id: fail
         summary: "标记失败并记录原因"
         kind: backend
+        protocols: cap.protocols.http.attachment.paths./admin/{id}/fail.post
         input:
           - { id: id, value: params.id, description: "附件 ID" }
         output:
@@ -294,8 +289,6 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}/fail.post" }
         rules:
           - { rule: feature.flows.attachment.rules.fail_requires_uploading, implemented_by: cap.services.attachment.services.fail_upload }
-        protocols:
-          - cap.protocols.http.attachment.paths./admin/{id}/fail.post
     implemented_by: [ feature.pages.attachment_detail ]
 rules:
   - id: owner_table_format

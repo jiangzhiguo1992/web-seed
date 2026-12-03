@@ -276,7 +276,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				roots := map[string]bool{}
 				for _, rawStep := range asList(operation["steps"]) {
 					step, _ := asMap(rawStep)
-					for _, opID := range stringList(step["protocols"]) {
+					if opID := stringValue(step["protocols"]); opID != "" {
 						if svc := httpService[opID]; svc != "" {
 							roots[svc] = true
 						}

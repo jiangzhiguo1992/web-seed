@@ -168,6 +168,7 @@ operations:
       - id: create
         summary: "写入账号"
         kind: backend
+        protocols: cap.protocols.http.account.paths./admin.post
         input:
           - { id: number, value: params.number, description: "账号编号" }
         output:
@@ -175,7 +176,6 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.account.rules.number_format, implemented_by: cap.services.account.services.create }
-        protocols: [ cap.protocols.http.account.paths./admin.post ]
     implemented_by: [ feature.pages.account_create ]
 
 rules:

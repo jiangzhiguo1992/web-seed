@@ -872,14 +872,14 @@ type flowOutputScaffold struct {
 }
 
 type flowStepScaffold struct {
-	ID        string                      `yaml:"id"`
-	Summary   string                      `yaml:"summary"`
-	Kind      string                      `yaml:"kind"`
-	Input     []flowStepInputScaffold     `yaml:"input"`
-	Output    []flowStepOutputScaffold    `yaml:"output"`
-	Errors    []string                    `yaml:"errors"`
-	Rules     []flowOperationRuleScaffold `yaml:"rules"`
-	Protocols []string                    `yaml:"protocols,omitempty"`
+	ID       string                      `yaml:"id"`
+	Summary  string                      `yaml:"summary"`
+	Kind     string                      `yaml:"kind"`
+	Protocol string                      `yaml:"protocols,omitempty"`
+	Input    []flowStepInputScaffold     `yaml:"input"`
+	Output   []flowStepOutputScaffold    `yaml:"output"`
+	Errors   []string                    `yaml:"errors"`
+	Rules    []flowOperationRuleScaffold `yaml:"rules"`
 }
 
 type flowStepInputScaffold struct {
@@ -1214,16 +1214,14 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 				{Name: "err", Type: "error", Value: "*", Description: "失败时返回错误"},
 			},
 			Steps: []flowStepScaffold{{
-				ID:      "example",
-				Summary: "TODO: 执行步骤",
-				Kind:    "backend",
-				Input:   []flowStepInputScaffold{{ID: "input", Value: "params.input", Description: "TODO: 输入来源"}},
-				Output:  []flowStepOutputScaffold{{ID: "value", Type: "cap.services." + name + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
-				Errors:  []string{},
-				Rules:   []flowOperationRuleScaffold{{Rule: contractid.FlowRuleID(name, "example")}},
-				Protocols: []string{
-					contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get"),
-				},
+				ID:       "example",
+				Summary:  "TODO: 执行步骤",
+				Kind:     "backend",
+				Input:    []flowStepInputScaffold{{ID: "input", Value: "params.input", Description: "TODO: 输入来源"}},
+				Output:   []flowStepOutputScaffold{{ID: "value", Type: "cap.services." + name + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
+				Errors:   []string{},
+				Rules:    []flowOperationRuleScaffold{{Rule: contractid.FlowRuleID(name, "example")}},
+				Protocol: contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get"),
 			}},
 			ImplementedBy: []string{},
 		}},

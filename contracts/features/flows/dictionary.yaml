@@ -47,6 +47,7 @@ operations:
       - id: list
         summary: "读取根节点"
         kind: backend
+        protocols: cap.protocols.http.dictionary.paths./admin.get
         input:
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
@@ -55,8 +56,6 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: cap.services.dictionary.services.list_roots }
-        protocols:
-          - cap.protocols.http.dictionary.paths./admin.get
     implemented_by: [ feature.pages.dictionary_list ]
   - id: children
     summary: "列出字典子节点"
@@ -82,6 +81,7 @@ operations:
       - id: children
         summary: "读取子节点"
         kind: backend
+        protocols: cap.protocols.http.dictionary.paths./admin/{id}/children.get
         input:
           - { id: parent_id, value: params.parent_id, description: "父节点 ID" }
           - { id: offset, value: params.offset, description: "分页偏移" }
@@ -91,8 +91,6 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: cap.services.dictionary.services.list_children }
-        protocols:
-          - cap.protocols.http.dictionary.paths./admin/{id}/children.get
     implemented_by: [ feature.pages.dictionary_detail ]
   - id: get
     summary: "按 ID 查看字典"
@@ -114,6 +112,7 @@ operations:
       - id: get
         summary: "按 ID 读取"
         kind: backend
+        protocols: cap.protocols.http.dictionary.paths./admin/{id}.get
         input:
           - { id: id, value: params.id, description: "字典 ID" }
         output:
@@ -122,8 +121,6 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: "cap.protocols.http.dictionary.paths./admin/{id}.get" }
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: cap.services.dictionary.services.get_by_id }
-        protocols:
-          - cap.protocols.http.dictionary.paths./admin/{id}.get
     implemented_by: [ feature.pages.dictionary_detail ]
   - id: get_by_code
     summary: "按 code 查看字典"
@@ -145,6 +142,7 @@ operations:
       - id: get
         summary: "按 code 读取"
         kind: backend
+        protocols: cap.protocols.http.dictionary.paths./admin/code/{code}.get
         input:
           - { id: code, value: params.code, description: "字典 code" }
         output:
@@ -153,8 +151,6 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: "cap.protocols.http.dictionary.paths./admin/code/{code}.get" }
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: cap.services.dictionary.services.get }
-        protocols:
-          - cap.protocols.http.dictionary.paths./admin/code/{code}.get
     implemented_by: [ feature.pages.dictionary_code_detail ]
   - id: create
     summary: "创建字典"
@@ -202,6 +198,7 @@ operations:
       - id: create
         summary: "写入字典"
         kind: backend
+        protocols: cap.protocols.http.dictionary.paths./admin.post
         input:
           - { id: parent_id, value: params.parent_id, description: "父节点 ID" }
           - { id: code, value: params.code, description: "字典 code" }
@@ -218,8 +215,6 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, source: cap.protocols.http.dictionary.paths./admin.post }
         rules:
           - { rule: feature.flows.dictionary.rules.code_format, implemented_by: cap.services.dictionary.services.create }
-        protocols:
-          - cap.protocols.http.dictionary.paths./admin.post
     implemented_by: [ feature.pages.dictionary_create ]
   - id: update
     summary: "更新字典"
@@ -264,6 +259,7 @@ operations:
       - id: update
         summary: "写入字典"
         kind: backend
+        protocols: cap.protocols.http.dictionary.paths./admin/{id}.patch
         input:
           - { id: id, value: params.id, description: "字典 ID" }
           - { id: name, value: params.name, description: "展示名" }
@@ -278,8 +274,6 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: "cap.protocols.http.dictionary.paths./admin/{id}.patch" }
         rules:
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: cap.services.dictionary.services.update }
-        protocols:
-          - cap.protocols.http.dictionary.paths./admin/{id}.patch
     implemented_by: [ feature.pages.dictionary_detail ]
   - id: move
     summary: "移动字典节点"
@@ -303,6 +297,7 @@ operations:
       - id: move
         summary: "更新父节点"
         kind: backend
+        protocols: cap.protocols.http.dictionary.paths./admin/{id}/move.post
         input:
           - { id: id, value: params.id, description: "字典 ID" }
           - { id: parent_id, value: params.parent_id, description: "新父节点 ID" }
@@ -313,8 +308,6 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, source: "cap.protocols.http.dictionary.paths./admin/{id}/move.post" }
         rules:
           - { rule: feature.flows.dictionary.rules.move_acyclic, implemented_by: cap.services.dictionary.services.move }
-        protocols:
-          - cap.protocols.http.dictionary.paths./admin/{id}/move.post
     implemented_by: [ feature.pages.dictionary_detail ]
   - id: set_status
     summary: "启停字典"
@@ -338,6 +331,7 @@ operations:
       - id: set_status
         summary: "更新状态"
         kind: backend
+        protocols: cap.protocols.http.dictionary.paths./admin/{id}/status.post
         input:
           - { id: id, value: params.id, description: "字典 ID" }
           - { id: status, value: params.status, description: "目标状态" }
@@ -348,8 +342,6 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: "cap.protocols.http.dictionary.paths./admin/{id}/status.post" }
         rules:
           - { rule: feature.flows.dictionary.rules.status_transition, implemented_by: cap.services.dictionary.services.set_status }
-        protocols:
-          - cap.protocols.http.dictionary.paths./admin/{id}/status.post
     implemented_by: [ feature.pages.dictionary_detail ]
   - id: delete
     summary: "软删字典"
@@ -370,6 +362,7 @@ operations:
       - id: delete
         summary: "软删字典"
         kind: backend
+        protocols: cap.protocols.http.dictionary.paths./admin/{id}.delete
         input:
           - { id: id, value: params.id, description: "字典 ID" }
         output: [ ]
@@ -378,8 +371,6 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: "cap.protocols.http.dictionary.paths./admin/{id}.delete" }
         rules:
           - { rule: feature.flows.dictionary.rules.delete_has_children, implemented_by: cap.services.dictionary.services.delete }
-        protocols:
-          - cap.protocols.http.dictionary.paths./admin/{id}.delete
     implemented_by: [ feature.pages.dictionary_detail ]
   - id: import
     summary: "批量导入字典"
@@ -402,6 +393,7 @@ operations:
       - id: import
         summary: "批量写入字典"
         kind: backend
+        protocols: cap.protocols.http.dictionary.paths./admin/import.post
         input:
           - { id: input, value: params.input, description: "导入批次" }
         output:
@@ -412,8 +404,6 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, source: cap.protocols.http.dictionary.paths./admin/import.post }
         rules:
           - { rule: feature.flows.dictionary.rules.import_codes_unique, implemented_by: cap.services.dictionary.services.import }
-        protocols:
-          - cap.protocols.http.dictionary.paths./admin/import.post
     implemented_by: [ feature.pages.dictionary_import ]
 rules:
   - id: code_format

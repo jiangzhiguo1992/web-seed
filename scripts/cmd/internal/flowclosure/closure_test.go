@@ -37,7 +37,7 @@ operations:
         rules:
           - rule: feature.flows.x.rules.r1
             implemented_by: [ cap.services.x.services.create ]
-        protocols: [ cap.protocols.http.x.paths./x.post ]
+        protocols: cap.protocols.http.x.paths./x.post
 rules:
   - id: r1
     summary: "r1"

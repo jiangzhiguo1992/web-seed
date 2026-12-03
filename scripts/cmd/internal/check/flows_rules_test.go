@@ -26,6 +26,7 @@ operations:
       - id: create
         summary: "x"
         kind: backend
+        protocols: cap.protocols.http.x.paths./x.post
         input:
           - { id: id, value: params.id, description: "x" }
         output:
@@ -33,7 +34,6 @@ operations:
         errors: []
         rules:
           - { rule: feature.flows.x.rules.r1, implemented_by: cap.services.x.services.create }
-        protocols: [ cap.protocols.http.x.paths./x.post ]
     implemented_by: [ feature.pages.x ]
 rules:
   - id: r1
@@ -163,13 +163,13 @@ operations:
       - id: create
         summary: "x"
         kind: backend
+        protocols: cap.protocols.http.x.paths./x.post
         input:
           - { id: name, value: params.name, description: "x" }
         output: []
         errors: []
         rules:
           - { rule: feature.flows.x.rules.r2, implemented_by: cap.services.x.services.create }
-        protocols: [ cap.protocols.http.x.paths./x.post ]
     implemented_by: [ feature.pages.x ]
 rules:
   - id: r1

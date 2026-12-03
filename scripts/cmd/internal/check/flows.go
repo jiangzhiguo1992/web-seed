@@ -20,13 +20,13 @@ var (
 
 // flowStep 是 operation 内的一个业务步骤。
 type flowStep struct {
-	ID        string
-	Kind      string
-	Rules     []flowOperationRule
-	Protocols []string
-	Input     []flowStepInput
-	Output    []flowStepOutput
-	Errors    []flowStepError
+	ID       string
+	Kind     string
+	Rules    []flowOperationRule
+	Protocol string
+	Input    []flowStepInput
+	Output   []flowStepOutput
+	Errors   []flowStepError
 }
 
 type flowStepError struct {
@@ -196,7 +196,8 @@ func (c *Checker) checkFeatureFlows() {
 
 			protocols := map[string]bool{}
 			for _, step := range steps {
-				for _, opID := range step.Protocols {
+				if step.Protocol != "" {
+					opID := step.Protocol
 					if _, ok := c.httpOps[opID]; !ok {
 						c.rulef("flow-operation-steps", "%s.steps.%s: unknown operation %s", where, step.ID, opID)
 						continue
@@ -423,23 +424,20 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 			c.rulef("flow-operation-steps", "%s.steps.%s: kind must be frontend/backend", where, id)
 		}
 		step := flowStep{
-			ID:        id,
-			Kind:      kind,
-			Rules:     c.parseFlowStepRules(where, id, kind, item),
-			Protocols: stringList(item["protocols"]),
+			ID:       id,
+			Kind:     kind,
+			Rules:    c.parseFlowStepRules(where, id, kind, item),
+			Protocol: stringValue(item["protocols"]),
 		}
 		for _, rawErr := range asList(item["errors"]) {
 			e, _ := asMap(rawErr)
 			step.Errors = append(step.Errors, flowStepError{Code: stringValue(e["error"]), Source: stringValue(e["source"])})
 		}
-		if kind == "frontend" && len(step.Protocols) > 0 {
+		if kind == "frontend" && step.Protocol != "" {
 			c.rulef("flow-operation-steps", "%s.steps.%s: frontend step must not declare protocols", where, id)
 		}
 		if len(step.Rules) == 0 {
 			c.rulef("flow-operation-steps", "%s.steps.%s: step requires non-empty rules", where, id)
-		}
-		if len(step.Protocols) > 1 {
-			c.rulef("flow-operation-steps", "%s.steps.%s: step allows at most one protocol", where, id)
 		}
 		inputSeen := map[string]bool{}
 		for _, rawIn := range asList(item["input"]) {
@@ -674,10 +672,10 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 				continue
 			}
 
-			if len(step.Protocols) == 0 {
+			if step.Protocol == "" {
 				continue
 			}
-			opID := step.Protocols[0]
+			opID := step.Protocol
 			op, ok := c.httpOps[opID]
 			if !ok {
 				continue
@@ -701,10 +699,10 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 			}
 		}
 
-		if len(step.Protocols) == 0 {
+		if step.Protocol == "" {
 			continue
 		}
-		opID := step.Protocols[0]
+		opID := step.Protocol
 		op, ok := c.httpOps[opID]
 		if !ok {
 			continue
@@ -886,9 +884,9 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 		// 后端 step：来源只能是本步 protocol 或 implemented_by service，且必须覆盖来源闭包内全部错误。
 		carriers := map[string]string{} // source -> service
 		covered := map[string]bool{}
-		if len(step.Protocols) > 0 {
-			if op, ok := c.httpOps[step.Protocols[0]]; ok {
-				carriers[step.Protocols[0]] = op.Service
+		if step.Protocol != "" {
+			if op, ok := c.httpOps[step.Protocol]; ok {
+				carriers[step.Protocol] = op.Service
 				covered[op.Service] = true
 			}
 		}

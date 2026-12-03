@@ -162,7 +162,7 @@ func Build(root string) (*Doc, error) {
 			apiSeen := map[string]bool{}
 			for _, rawStep := range asList(kindDoc["steps"]) {
 				step := asMap(rawStep)
-				for _, opID := range stringList(step["protocols"]) {
+				if opID := stringValue(step["protocols"]); opID != "" {
 					if apiSeen[opID] {
 						continue
 					}
