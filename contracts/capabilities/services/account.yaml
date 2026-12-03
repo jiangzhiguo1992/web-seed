@@ -63,10 +63,10 @@ services:
           - { id: account, value: cap.services.account.services.get.steps.get_account.output.account, description: "查询到的账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, source: self }
-          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, source: self }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, source: [ self ] }
+          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, source: [ self ] }
         rules:
-          - { rule: feature.flows.account.rules.self_only, source: self }
+          - { rule: feature.flows.account.rules.self_only, source: [ self ] }
         goto: $end
     used_by:
       - cap.protocols.http.account.paths./admin/{id}.get
@@ -108,7 +108,7 @@ services:
           - { id: page, type: cap.services.account.schemas.AccountPage, description: "账号分页结果" }
         errors: [ ]
         rules:
-          - { rule: feature.flows.account.rules.visible_only, source: self }
+          - { rule: feature.flows.account.rules.visible_only, source: [ self ] }
         goto: $end
     used_by:
       - cap.protocols.http.account.paths./admin.get
@@ -150,11 +150,11 @@ services:
           - { id: nickname, value: params.input.nickname, description: "账号昵称" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, source: self }
-          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID, source: self }
+          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, source: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID, source: [ self ] }
         rules:
-          - { rule: feature.flows.account.rules.nickname_length, source: self }
-          - { rule: feature.flows.account.rules.number_format, source: self }
+          - { rule: feature.flows.account.rules.nickname_length, source: [ self ] }
+          - { rule: feature.flows.account.rules.number_format, source: [ self ] }
         goto: exists_account_number
       - id: exists_account_number
         kind: query
@@ -174,9 +174,9 @@ services:
           - { id: exists, value: cap.services.account.services.create.steps.exists_account_number.output.exists, description: "编号是否已被占用" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, source: self }
+          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, source: [ self ] }
         rules:
-          - { rule: feature.flows.account.rules.number_unique, source: self }
+          - { rule: feature.flows.account.rules.number_unique, source: [ self ] }
         goto: create_account
       - id: create_account
         kind: query
@@ -190,7 +190,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, source: data.queries.account.queries.create_account }
+          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, source: [ data.queries.account.queries.create_account ] }
         lifecycles:
           - cap.lifecycles.account.create
         query: data.queries.account.queries.create_account
@@ -230,14 +230,14 @@ services:
           - { id: nickname, value: params.input.nickname, description: "新昵称" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: self }
-          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, source: self }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, source: self }
-          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, source: self }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, source: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, source: [ self ] }
+          - { error: platform.errors.common.errors.COMMON_FORBIDDEN, source: [ self ] }
         rules:
-          - { rule: feature.flows.account.rules.deleted_cannot_modify, source: self }
-          - { rule: feature.flows.account.rules.nickname_length, source: self }
-          - { rule: feature.flows.account.rules.self_only, source: self }
+          - { rule: feature.flows.account.rules.deleted_cannot_modify, source: [ self ] }
+          - { rule: feature.flows.account.rules.nickname_length, source: [ self ] }
+          - { rule: feature.flows.account.rules.self_only, source: [ self ] }
         goto: update_account
       - id: update_account
         kind: query
@@ -282,14 +282,14 @@ services:
           - { id: account, value: cap.services.account.services.delete.steps.get_account.output.account, description: "待删除账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: self }
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: self }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, source: self }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: self }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, source: [ self ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ self ] }
         rules:
-          - { rule: feature.flows.account.rules.delete_revokes_auth, source: self }
-          - { rule: feature.flows.account.rules.deleted_cannot_modify, source: self }
-          - { rule: feature.flows.account.rules.deleted_status_consistent, source: self }
+          - { rule: feature.flows.account.rules.delete_revokes_auth, source: [ self ] }
+          - { rule: feature.flows.account.rules.deleted_cannot_modify, source: [ self ] }
+          - { rule: feature.flows.account.rules.deleted_status_consistent, source: [ self ] }
         goto: revoke_auth
       - id: revoke_auth
         kind: service
@@ -298,11 +298,11 @@ services:
           - { id: account_id, value: params.id, description: "被注销账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: [ cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens, cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications ] }
         service: cap.services.auth.services.revoke_all_for_account
         rules:
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
         goto: now
       - id: now
         kind: logic
@@ -330,7 +330,7 @@ services:
           - { id: status, value: cap.services.account.services.delete.steps.status_deleted.output.status, description: "目标状态 deleted" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: data.queries.account.queries.soft_delete_account }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: [ data.queries.account.queries.soft_delete_account ] }
         lifecycles:
           - cap.lifecycles.account.destroy
           - cap.lifecycles.account.gates.from_active_pending_suspended
@@ -381,11 +381,11 @@ services:
           - { id: account, value: cap.services.account.services.activate.steps.get_account.output.account, description: "当前账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: self }
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: self }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, source: self }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, source: [ self ] }
         rules:
-          - { rule: feature.flows.account.rules.activate_requires_pending_or_suspended, source: self }
+          - { rule: feature.flows.account.rules.activate_requires_pending_or_suspended, source: [ self ] }
         goto: target_status
       - id: target_status
         kind: logic
@@ -405,7 +405,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: data.queries.account.queries.set_account_status }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: [ data.queries.account.queries.set_account_status ] }
         lifecycles:
           - cap.lifecycles.account.transitions.activate
           - cap.lifecycles.account.transitions.reactivate
@@ -447,11 +447,11 @@ services:
           - { id: reason, value: params.input.reason, description: "封禁原因，用于审计" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: self }
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: self }
-          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, source: self }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: [ self ] }
+          - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, source: [ self ] }
         rules:
-          - { rule: feature.flows.account.rules.suspend_requires_active, source: self }
+          - { rule: feature.flows.account.rules.suspend_requires_active, source: [ self ] }
         goto: target_status
       - id: target_status
         kind: logic
@@ -471,7 +471,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: data.queries.account.queries.set_account_status }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: [ data.queries.account.queries.set_account_status ] }
         lifecycles:
           - cap.lifecycles.account.transitions.suspend
           - cap.lifecycles.account.gates.from_active

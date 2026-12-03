@@ -72,11 +72,11 @@ services:
           - { id: username, type: _types.basics.string, description: "邮箱本地部分；手机目标为空" }
           - { id: domain, type: _types.basics.string, description: "邮箱域名；手机目标为空" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: self }
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: self }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: self }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: [ self ] }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: [ self ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ self ] }
         rules:
-          - { rule: feature.flows.auth.rules.verification_target_normalization, source: self }
+          - { rule: feature.flows.auth.rules.verification_target_normalization, source: [ self ] }
         goto: resolve_target
       - id: resolve_target
         kind: query
@@ -92,9 +92,9 @@ services:
           - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
           - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: data.queries.auth.queries.resolve_verification_target }
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: data.queries.auth.queries.resolve_verification_target }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: data.queries.auth.queries.resolve_verification_target }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: [ data.queries.auth.queries.resolve_verification_target ] }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: [ data.queries.auth.queries.resolve_verification_target ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ data.queries.auth.queries.resolve_verification_target ] }
         query: data.queries.auth.queries.resolve_verification_target
         rules: [ ]
         goto: resolve_auth_id
@@ -111,16 +111,16 @@ services:
           - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
           - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: self }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: self }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: self }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ self ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ self ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ self ] }
         rules:
-          - { rule: feature.flows.auth.rules.verification_auth_binding, source: self }
-          - { rule: feature.flows.auth.rules.verification_no_enumeration, source: self }
-          - { rule: feature.flows.auth.rules.verification_purpose_status, source: self }
-          - { rule: feature.flows.auth.rules.verification_register_account, source: self }
-          - { rule: feature.flows.auth.rules.verification_resend, source: self }
-          - { rule: feature.flows.auth.rules.verification_target_normalization, source: self }
+          - { rule: feature.flows.auth.rules.verification_auth_binding, source: [ self ] }
+          - { rule: feature.flows.auth.rules.verification_no_enumeration, source: [ self ] }
+          - { rule: feature.flows.auth.rules.verification_purpose_status, source: [ self ] }
+          - { rule: feature.flows.auth.rules.verification_register_account, source: [ self ] }
+          - { rule: feature.flows.auth.rules.verification_resend, source: [ self ] }
+          - { rule: feature.flows.auth.rules.verification_target_normalization, source: [ self ] }
         goto: load_account
       - id: load_account
         kind: query
@@ -140,9 +140,9 @@ services:
           - { id: account, value: cap.services.verification.services.send.steps.load_account.output.account, description: "验证目标账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: self }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ self ] }
         rules:
-          - { rule: feature.flows.auth.rules.verification_account_active, source: self }
+          - { rule: feature.flows.auth.rules.verification_account_active, source: [ self ] }
         goto: gen_code
       - id: gen_code
         kind: logic
@@ -251,13 +251,13 @@ services:
         output:
           - { id: row, type: data.entities.verification_body }
         errors:
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: cap.lifecycles.verification.create }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: data.queries.verification.queries.create_verification }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ cap.lifecycles.verification.create ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ data.queries.verification.queries.create_verification ] }
         lifecycles:
           - cap.lifecycles.verification.create
         query: data.queries.verification.queries.create_verification
         rules:
-          - { rule: feature.flows.auth.rules.verification_account_active, source: cap.lifecycles.verification.create }
+          - { rule: feature.flows.auth.rules.verification_account_active, source: [ cap.lifecycles.verification.create ] }
         goto: mark_sent
       - id: mark_sent
         kind: query
@@ -269,13 +269,13 @@ services:
         output:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors:
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: cap.lifecycles.verification.transitions.send }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ cap.lifecycles.verification.transitions.send ] }
         lifecycles:
           - cap.lifecycles.verification.transitions.send
           - cap.lifecycles.verification.gates.from_pending
         query: data.queries.verification.queries.mark_verification_sent
         rules:
-          - { rule: feature.flows.auth.rules.verification_account_active, source: cap.lifecycles.verification.transitions.send }
+          - { rule: feature.flows.auth.rules.verification_account_active, source: [ cap.lifecycles.verification.transitions.send ] }
         goto: mark_sent_result
       - id: mark_sent_result
         kind: when
@@ -296,7 +296,7 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: self }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ self ] }
         rules: [ ]
         goto: $end
       - id: send
@@ -342,13 +342,13 @@ services:
           - { id: status, value: cap.services.verification.services.send.steps.status_failed.output.status, description: "目标状态：发送失败" }
         output: [ ]
         errors:
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: cap.lifecycles.verification.transitions.fail }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ cap.lifecycles.verification.transitions.fail ] }
         lifecycles:
           - cap.lifecycles.verification.transitions.fail
           - cap.lifecycles.verification.gates.from_sent
         query: data.queries.verification.queries.set_verification_status
         rules:
-          - { rule: feature.flows.auth.rules.verification_account_active, source: cap.lifecycles.verification.transitions.fail }
+          - { rule: feature.flows.auth.rules.verification_account_active, source: [ cap.lifecycles.verification.transitions.fail ] }
         goto: deny_send_failed
       - id: deny_send_failed
         kind: logic
@@ -356,7 +356,7 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: self }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ self ] }
         rules: [ ]
         goto: $end
     used_by:
@@ -385,9 +385,9 @@ services:
           - { id: username, type: _types.basics.string, description: "邮箱本地部分；手机目标为空" }
           - { id: domain, type: _types.basics.string, description: "邮箱域名；手机目标为空" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: self }
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: self }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: self }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: [ self ] }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: [ self ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ self ] }
         rules: [ ]
         goto: resolve_target
       - id: resolve_target
@@ -404,9 +404,9 @@ services:
           - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
           - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: data.queries.auth.queries.resolve_verification_target }
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: data.queries.auth.queries.resolve_verification_target }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: data.queries.auth.queries.resolve_verification_target }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: [ data.queries.auth.queries.resolve_verification_target ] }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: [ data.queries.auth.queries.resolve_verification_target ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ data.queries.auth.queries.resolve_verification_target ] }
         query: data.queries.auth.queries.resolve_verification_target
         rules: [ ]
         goto: resolve_auth_id
@@ -423,9 +423,9 @@ services:
           - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
           - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
         errors:
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: self }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ self ] }
         rules:
-          - { rule: feature.flows.auth.rules.verification_target_normalization, source: self }
+          - { rule: feature.flows.auth.rules.verification_target_normalization, source: [ self ] }
         goto: load_account
       - id: load_account
         kind: query
@@ -445,9 +445,9 @@ services:
           - { id: account, value: cap.services.verification.services.verify.steps.load_account.output.account, description: "验证目标账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: self }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ self ] }
         rules:
-          - { rule: feature.flows.auth.rules.verification_account_active, source: self }
+          - { rule: feature.flows.auth.rules.verification_account_active, source: [ self ] }
         goto: load_verification
       - id: load_verification
         kind: query
@@ -546,17 +546,17 @@ services:
         output:
           - { id: outcome, type: data.enums.account.enums.verification_result, description: "本次校验结果" }
         errors:
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, source: self }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED, source: self }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: self }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, source: [ self ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED, source: [ self ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ self ] }
         rules:
-          - { rule: feature.flows.auth.rules.verification_attempts, source: self }
-          - { rule: feature.flows.auth.rules.verification_auth_binding, source: self }
-          - { rule: feature.flows.auth.rules.verification_expiry, source: self }
-          - { rule: feature.flows.auth.rules.verification_no_enumeration, source: self }
-          - { rule: feature.flows.auth.rules.verification_one_time, source: self }
-          - { rule: feature.flows.auth.rules.verification_purpose_status, source: self }
-          - { rule: feature.flows.auth.rules.verification_register_account, source: self }
+          - { rule: feature.flows.auth.rules.verification_attempts, source: [ self ] }
+          - { rule: feature.flows.auth.rules.verification_auth_binding, source: [ self ] }
+          - { rule: feature.flows.auth.rules.verification_expiry, source: [ self ] }
+          - { rule: feature.flows.auth.rules.verification_no_enumeration, source: [ self ] }
+          - { rule: feature.flows.auth.rules.verification_one_time, source: [ self ] }
+          - { rule: feature.flows.auth.rules.verification_purpose_status, source: [ self ] }
+          - { rule: feature.flows.auth.rules.verification_register_account, source: [ self ] }
         goto: record_branch
       - id: record_branch
         kind: when
@@ -667,13 +667,13 @@ services:
           - { id: status, value: cap.services.verification.services.verify.steps.status_consumed.output.status, description: "目标状态：已消费" }
         output: [ ]
         errors:
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: cap.lifecycles.verification.transitions.consume }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ cap.lifecycles.verification.transitions.consume, data.queries.verification.queries.consume_verification ] }
         lifecycles:
           - cap.lifecycles.verification.transitions.consume
           - cap.lifecycles.verification.gates.from_sent
         query: data.queries.verification.queries.consume_verification
         rules:
-          - { rule: feature.flows.auth.rules.verification_account_active, source: cap.lifecycles.verification.transitions.consume }
+          - { rule: feature.flows.auth.rules.verification_account_active, source: [ cap.lifecycles.verification.transitions.consume ] }
         goto: record_done
       - id: increment
         kind: query
@@ -693,7 +693,7 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED, source: self }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED, source: [ self ] }
         rules: [ ]
         goto: $end
       - id: deny_attempts
@@ -702,7 +702,7 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, source: self }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, source: [ self ] }
         rules: [ ]
         goto: $end
       - id: deny_invalid
@@ -711,7 +711,7 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: self }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ self ] }
         rules: [ ]
         goto: $end
       - id: record_done
@@ -725,12 +725,12 @@ services:
           - { id: result, type: cap.services.verification.schemas.VerificationResult, description: "校验结果" }
           - { id: verified, type: _types.basics.boolean, description: "是否验证通过" }
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: self }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: self }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ self ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ self ] }
         rules:
-          - { rule: feature.flows.auth.rules.verification_action_append_only, source: self }
-          - { rule: feature.flows.auth.rules.verification_action_recorded, source: self }
-          - { rule: feature.flows.auth.rules.verification_consumed_consistent, source: self }
+          - { rule: feature.flows.auth.rules.verification_action_append_only, source: [ self ] }
+          - { rule: feature.flows.auth.rules.verification_action_recorded, source: [ self ] }
+          - { rule: feature.flows.auth.rules.verification_consumed_consistent, source: [ self ] }
         goto: status_verified
       - id: status_verified
         kind: logic
@@ -739,9 +739,9 @@ services:
         output:
           - { id: status, type: data.enums.account.enums.auth_status, description: "目标状态：已认证" }
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: self }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ self ] }
         rules:
-          - { rule: feature.flows.auth.rules.verification_success_sets_verified, source: self }
+          - { rule: feature.flows.auth.rules.verification_success_sets_verified, source: [ self ] }
         goto: require_verified
       - id: require_verified
         kind: when
@@ -780,16 +780,16 @@ services:
           - { id: status, value: cap.services.verification.services.verify.steps.status_verified.output.status, description: "目标状态：已认证" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: cap.lifecycles.auth_contact.transitions.verify }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: self }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: self }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ self ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ self ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.verify
           - cap.lifecycles.auth_contact.gates.from_unverified
         query: data.queries.auth.queries.set_auth_phone_status
         rules:
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.transitions.verify }
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: cap.lifecycles.auth_contact.transitions.verify }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
         goto: $end
       - id: apply_email_verified
         kind: query
@@ -799,16 +799,16 @@ services:
           - { id: status, value: cap.services.verification.services.verify.steps.status_verified.output.status, description: "目标状态：已认证" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: cap.lifecycles.auth_contact.transitions.verify }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: self }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: self }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ self ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ self ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.verify
           - cap.lifecycles.auth_contact.gates.from_unverified
         query: data.queries.auth.queries.set_auth_email_status
         rules:
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: cap.lifecycles.auth_contact.transitions.verify }
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: cap.lifecycles.auth_contact.transitions.verify }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: [ cap.lifecycles.auth_contact.transitions.verify ] }
         goto: $end
     used_by:
       - cap.protocols.http.auth.paths./verification/verify.post
@@ -986,10 +986,10 @@ services:
           - { id: auth_id, value: params.auth_id, description: "要作废的认证绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: self }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: self }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ self ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ self ] }
         rules:
-          - { rule: feature.flows.auth.rules.verification_auth_change, source: self }
+          - { rule: feature.flows.auth.rules.verification_auth_change, source: [ self ] }
         goto: revoke_active_verifications_by_auth
       - id: revoke_active_verifications_by_auth
         kind: query
@@ -1039,7 +1039,7 @@ services:
           - { id: status, value: cap.services.verification.services.revoke_by_account.steps.status_revoked.output.status, description: "目标状态：已作废" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: self }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ self ] }
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
           - cap.lifecycles.verification.gates.from_pending_sent

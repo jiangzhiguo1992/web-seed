@@ -466,7 +466,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 
 		declaredErrors := stepErrors(step["errors"])
 		for _, item := range declaredErrors {
-			if item.Source == "" || item.Source == "self" {
+			if hasSelfSource(item.Sources) {
 				addExpected(item.Code, "self")
 			}
 		}
@@ -479,18 +479,20 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if !c.errorCodeDeclared(item.Code) {
 				c.rulef("service-ref", "%s: step %s unknown error %s", rel, stepID, item.Code)
 			}
-			if item.Source == "" {
-				c.rulef("service-errors", "%s: step %s error %s requires source; use self for errors produced by this step", rel, stepID, item.Code)
+			if len(item.Sources) == 0 {
+				c.rulef("service-errors", "%s: step %s error %s requires non-empty source list", rel, stepID, item.Code)
 				continue
 			}
-			if item.Source == "self" {
-				if kind == "service" && !c.serviceErrorClosure[targetServiceRef][item.Code] {
-					c.rulef("service-errors", "%s: step %s error %s source self is not in target service closure", rel, stepID, item.Code)
+			for _, source := range item.Sources {
+				if source == "self" {
+					if kind == "service" && !c.serviceErrorClosure[targetServiceRef][item.Code] {
+						c.rulef("service-errors", "%s: step %s error %s source self is not in target service closure", rel, stepID, item.Code)
+					}
+					continue
 				}
-				continue
-			}
-			if !expectedErrors[item.Code][item.Source] {
-				c.rulef("service-errors", "%s: step %s error %s source %s is not a carrier of this step", rel, stepID, item.Code, item.Source)
+				if !expectedErrors[item.Code][source] {
+					c.rulef("service-errors", "%s: step %s error %s source %s is not a carrier of this step", rel, stepID, item.Code, source)
+				}
 			}
 		}
 		for _, code := range sortedKeysOf(expectedErrors) {
@@ -524,7 +526,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		}
 		declaredRules := stepRules(step["rules"])
 		for _, item := range declaredRules {
-			if item.Source == "" || item.Source == "self" {
+			if hasSelfSource(item.Sources) {
 				addRuleSource(item.Rule, "self")
 			}
 		}
@@ -538,18 +540,20 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				c.rulef("service-ref", "%s: step %s unknown rule %s", rel, stepID, item.Rule)
 			}
 			sources := expectedRules[item.Rule]
-			if item.Source == "" {
-				c.rulef("service-rule-closure", "%s: step %s rule %s requires source; use self for rules implemented by this step", rel, stepID, item.Rule)
+			if len(item.Sources) == 0 {
+				c.rulef("service-rule-closure", "%s: step %s rule %s requires non-empty source list", rel, stepID, item.Rule)
 				continue
 			}
-			if item.Source == "self" {
-				if kind == "service" && c.serviceRules[targetServiceRef][item.Rule] {
-					c.rulef("service-rule-closure", "%s: step %s rule %s is derivable from target service; use its step as source", rel, stepID, item.Rule)
+			for _, source := range item.Sources {
+				if source == "self" {
+					if kind == "service" && c.serviceRules[targetServiceRef][item.Rule] {
+						c.rulef("service-rule-closure", "%s: step %s rule %s is derivable from target service; use its step as source", rel, stepID, item.Rule)
+					}
+					continue
 				}
-				continue
-			}
-			if !sources[item.Source] {
-				c.rulef("service-rule-closure", "%s: step %s rule %s source %s is not a carrier of this step", rel, stepID, item.Rule, item.Source)
+				if !sources[source] {
+					c.rulef("service-rule-closure", "%s: step %s rule %s source %s is not a carrier of this step", rel, stepID, item.Rule, source)
+				}
 			}
 		}
 		for _, rule := range sortedKeysOf(expectedRules) {

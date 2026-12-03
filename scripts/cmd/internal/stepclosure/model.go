@@ -53,13 +53,13 @@ type Step struct {
 }
 
 type RuleRef struct {
-	Rule   string
-	Source string
+	Rule    string
+	Sources []string
 }
 
 type ErrorRef struct {
-	Error  string
-	Source string
+	Error   string
+	Sources []string
 }
 
 type Action struct {
@@ -68,6 +68,7 @@ type Action struct {
 	States    map[string]bool
 	Rules     map[string]bool
 	Errors    map[string]bool
+	Steps     []string
 }
 
 type Gate struct {
@@ -136,7 +137,7 @@ func Load(s Sources) (*Model, error) {
 			for _, state := range sourceStates {
 				statesSet[state] = true
 			}
-			a := &Action{Kind: kind, Lifecycle: fileID, States: statesSet, Rules: map[string]bool{}, Errors: map[string]bool{}}
+			a := &Action{Kind: kind, Lifecycle: fileID, States: statesSet, Rules: map[string]bool{}, Errors: map[string]bool{}, Steps: stringList(item["implemented_by"])}
 			for _, rawReq := range asList(item["requires"]) {
 				req, _ := asMap(rawReq)
 				for _, rule := range stringList(req["rules"]) {
@@ -208,16 +209,16 @@ func Load(s Sources) (*Model, error) {
 				}
 				for _, rawRule := range asList(st["rules"]) {
 					if rule, ok := asMap(rawRule); ok {
-						step.DeclaredRules = append(step.DeclaredRules, RuleRef{Rule: stringValue(rule["rule"]), Source: stringValue(rule["source"])})
+						step.DeclaredRules = append(step.DeclaredRules, RuleRef{Rule: stringValue(rule["rule"]), Sources: sourceList(rule["source"])})
 					} else if rule, ok := rawRule.(string); ok && rule != "" {
-						step.DeclaredRules = append(step.DeclaredRules, RuleRef{Rule: rule})
+						step.DeclaredRules = append(step.DeclaredRules, RuleRef{Rule: rule, Sources: []string{"self"}})
 					}
 				}
 				for _, rawErr := range asList(st["errors"]) {
 					if err, ok := asMap(rawErr); ok {
-						step.DeclaredErrors = append(step.DeclaredErrors, ErrorRef{Error: stringValue(err["error"]), Source: stringValue(err["source"])})
+						step.DeclaredErrors = append(step.DeclaredErrors, ErrorRef{Error: stringValue(err["error"]), Sources: sourceList(err["source"])})
 					} else if code, ok := rawErr.(string); ok && code != "" {
-						step.DeclaredErrors = append(step.DeclaredErrors, ErrorRef{Error: code})
+						step.DeclaredErrors = append(step.DeclaredErrors, ErrorRef{Error: code, Sources: []string{"self"}})
 					}
 				}
 				service.Steps = append(service.Steps, step)
@@ -244,7 +245,7 @@ func (m *Model) computeClosures() {
 		if svc != nil {
 			for _, step := range svc.Steps {
 				for _, item := range step.DeclaredErrors {
-					if item.Source == "" || item.Source == "self" {
+					if hasSelf(item.Sources) {
 						out[item.Error] = true
 					}
 				}
@@ -288,7 +289,7 @@ func (m *Model) computeClosures() {
 		if svc != nil {
 			for _, step := range svc.Steps {
 				for _, item := range step.DeclaredRules {
-					if item.Source == "" || item.Source == "self" {
+					if hasSelf(item.Sources) {
 						out[item.Rule] = true
 					}
 				}
@@ -325,7 +326,7 @@ func (m *Model) computeStepClosures() {
 			stepID := serviceID + ".steps." + step.ID
 			errs := map[string]bool{}
 			for _, item := range step.DeclaredErrors {
-				if item.Source == "" || item.Source == "self" {
+				if hasSelf(item.Sources) {
 					errs[item.Error] = true
 				}
 			}
@@ -353,7 +354,7 @@ func (m *Model) computeStepClosures() {
 
 			rules := map[string]bool{}
 			for _, item := range step.DeclaredRules {
-				if item.Source == "" || item.Source == "self" {
+				if hasSelf(item.Sources) {
 					rules[item.Rule] = true
 				}
 			}
@@ -423,6 +424,32 @@ func (m *Model) ActionRules() map[string]map[string]bool {
 	return out
 }
 
+// RuleImplementations 返回规则的全部直接实现 step：
+// service step 的自实现规则 + requires 该规则的 lifecycle 动作的 implemented_by step。
+func (m *Model) RuleImplementations(ruleID string) []string {
+	set := map[string]bool{}
+	for serviceID, service := range m.Services {
+		for _, step := range service.Steps {
+			for _, ref := range step.DeclaredRules {
+				if ref.Rule == ruleID && hasSelf(ref.Sources) {
+					set[serviceID+".steps."+step.ID] = true
+				}
+			}
+		}
+	}
+	for _, action := range m.Actions {
+		if !action.Rules[ruleID] {
+			continue
+		}
+		for _, step := range action.Steps {
+			if step != "" {
+				set[step] = true
+			}
+		}
+	}
+	return sortedSources(set)
+}
+
 // ActionErrors 返回动作 ID -> requires on_violation 错误。
 func (m *Model) ActionErrors() map[string]map[string]bool {
 	out := map[string]map[string]bool{}
@@ -470,7 +497,7 @@ func (m *Model) ExpectedRules(serviceID, stepID string) map[string]map[string]bo
 		return out
 	}
 	for _, item := range step.DeclaredRules {
-		if item.Source == "" || item.Source == "self" {
+		if hasSelf(item.Sources) {
 			add(item.Rule, "self")
 		}
 	}
@@ -508,7 +535,7 @@ func (m *Model) ExpectedErrors(serviceID, stepID string) map[string]map[string]b
 		return out
 	}
 	for _, item := range step.DeclaredErrors {
-		if item.Source == "" || item.Source == "self" {
+		if hasSelf(item.Sources) {
 			add(item.Error, "self")
 		}
 	}
@@ -551,21 +578,15 @@ func (m *Model) MergedRules(serviceID, stepID string) []RuleRef {
 			continue
 		}
 		sources := expected[item.Rule]
-		if len(sources) == 0 && item.Source != "" {
+		if len(sources) == 0 && len(item.Sources) > 0 {
 			continue
 		}
-		source := item.Source
-		if source == "" {
-			source = "self"
-		} else if len(sources) > 0 && !sources[source] {
-			source = firstKey(sources)
-		}
-		out = append(out, RuleRef{Rule: item.Rule, Source: source})
+		out = append(out, RuleRef{Rule: item.Rule, Sources: mergeSources(item.Sources, sources)})
 		seen[item.Rule] = true
 	}
 	for _, rule := range sortedKeys(expected) {
 		if !seen[rule] {
-			out = append(out, RuleRef{Rule: rule, Source: firstKey(expected[rule])})
+			out = append(out, RuleRef{Rule: rule, Sources: sortedSources(expected[rule])})
 			seen[rule] = true
 		}
 	}
@@ -586,21 +607,15 @@ func (m *Model) MergedErrors(serviceID, stepID string) []ErrorRef {
 			continue
 		}
 		sources := expected[item.Error]
-		if len(sources) == 0 && item.Source != "" {
+		if len(sources) == 0 && len(item.Sources) > 0 {
 			continue
 		}
-		source := item.Source
-		if source == "" {
-			source = "self"
-		} else if len(sources) > 0 && !sources[source] {
-			source = firstKey(sources)
-		}
-		out = append(out, ErrorRef{Error: item.Error, Source: source})
+		out = append(out, ErrorRef{Error: item.Error, Sources: mergeSources(item.Sources, sources)})
 		seen[item.Error] = true
 	}
 	for _, code := range sortedKeys(expected) {
 		if !seen[code] {
-			out = append(out, ErrorRef{Error: code, Source: firstKey(expected[code])})
+			out = append(out, ErrorRef{Error: code, Sources: sortedSources(expected[code])})
 			seen[code] = true
 		}
 	}
@@ -684,14 +699,70 @@ func sortedKeys(m map[string]map[string]bool) []string {
 	return out
 }
 
-func firstKey(m map[string]bool) string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
+func sourceList(v any) []string {
+	switch value := v.(type) {
+	case string:
+		if value == "" {
+			return nil
+		}
+		return []string{value}
+	case []any:
+		var out []string
+		for _, item := range value {
+			if s, ok := item.(string); ok && s != "" {
+				out = append(out, s)
+			}
+		}
+		return out
 	}
-	sort.Strings(out)
-	if len(out) == 0 {
-		return ""
+	return nil
+}
+
+func hasSelf(sources []string) bool {
+	if len(sources) == 0 {
+		return true
 	}
-	return out[0]
+	for _, source := range sources {
+		if source == "" || source == "self" {
+			return true
+		}
+	}
+	return false
+}
+
+// mergeSources 合并手写来源与闭包期望来源：丢弃 stale 来源，补齐全部期望来源。
+func mergeSources(declared []string, expected map[string]bool) []string {
+	if len(expected) == 0 {
+		if len(declared) == 0 {
+			return []string{"self"}
+		}
+		return sortedSources(map[string]bool{"self": true})
+	}
+	set := map[string]bool{}
+	for _, source := range declared {
+		if expected[source] {
+			set[source] = true
+		}
+	}
+	for source := range expected {
+		set[source] = true
+	}
+	return sortedSources(set)
+}
+
+func sortedSources(set map[string]bool) []string {
+	out := make([]string, 0, len(set))
+	for source := range set {
+		out = append(out, source)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i] == "self" {
+			return out[j] != "self"
+		}
+		if out[j] == "self" {
+			return false
+		}
+		return out[i] < out[j]
+	})
+	return out
 }

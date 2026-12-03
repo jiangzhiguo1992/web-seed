@@ -40,6 +40,25 @@ type Operation struct {
 	APIs     []API     `yaml:"apis"`
 	Services []Service `yaml:"services"`
 	Rules    []Rule    `yaml:"rules,omitempty"`
+	Steps    []Step    `yaml:"steps,omitempty"`
+}
+
+type Step struct {
+	ID        string      `yaml:"id"`
+	Kind      string      `yaml:"kind"`
+	Protocols []string    `yaml:"protocols,omitempty"`
+	Rules     []StepRule  `yaml:"rules,omitempty"`
+	Errors    []StepError `yaml:"errors,omitempty"`
+}
+
+type StepRule struct {
+	Rule          string   `yaml:"rule"`
+	ImplementedBy []string `yaml:"implemented_by"`
+}
+
+type StepError struct {
+	Error   string   `yaml:"error"`
+	Sources []string `yaml:"source"`
 }
 
 type Trigger struct {
@@ -84,13 +103,31 @@ type API struct {
 }
 
 type Service struct {
-	ID         string   `yaml:"id"`
-	Calls      []string `yaml:"calls,omitempty"`
-	Rules      []string `yaml:"rules,omitempty"`
-	Queries    []Query  `yaml:"queries,omitempty"`
-	Events     []string `yaml:"events,omitempty"`
-	Lifecycles []string `yaml:"lifecycles,omitempty"`
-	Errors     []string `yaml:"errors,omitempty"`
+	ID         string        `yaml:"id"`
+	Calls      []string      `yaml:"calls,omitempty"`
+	Rules      []string      `yaml:"rules,omitempty"`
+	Queries    []Query       `yaml:"queries,omitempty"`
+	Events     []string      `yaml:"events,omitempty"`
+	Lifecycles []string      `yaml:"lifecycles,omitempty"`
+	Errors     []string      `yaml:"errors,omitempty"`
+	Steps      []ServiceStep `yaml:"steps,omitempty"`
+}
+
+type ServiceStep struct {
+	ID     string             `yaml:"id"`
+	Kind   string             `yaml:"kind"`
+	Rules  []ServiceStepRule  `yaml:"rules,omitempty"`
+	Errors []ServiceStepError `yaml:"errors,omitempty"`
+}
+
+type ServiceStepRule struct {
+	Rule   string   `yaml:"rule"`
+	Source []string `yaml:"source"`
+}
+
+type ServiceStepError struct {
+	Error  string   `yaml:"error"`
+	Source []string `yaml:"source"`
 }
 
 type Query struct {
@@ -167,6 +204,36 @@ func Build(root string) (*Doc, error) {
 				continue
 			}
 			kindKey := flowID + ".operations." + kind.ID
+			for _, rawStep := range asList(kindDoc["steps"]) {
+				stepDoc := asMap(rawStep)
+				step := Step{
+					ID:        stringValue(stepDoc["id"]),
+					Kind:      stringValue(stepDoc["kind"]),
+					Protocols: stringList(stepDoc["protocols"]),
+				}
+				if step.ID == "" {
+					continue
+				}
+				for _, rawRule := range asList(stepDoc["rules"]) {
+					rule := asMap(rawRule)
+					if id := stringValue(rule["rule"]); id != "" {
+						step.Rules = append(step.Rules, StepRule{
+							Rule:          id,
+							ImplementedBy: stringList(rule["implemented_by"]),
+						})
+					}
+				}
+				for _, rawErr := range asList(stepDoc["errors"]) {
+					err := asMap(rawErr)
+					if code := stringValue(err["error"]); code != "" {
+						step.Errors = append(step.Errors, StepError{
+							Error:   code,
+							Sources: stringList(err["source"]),
+						})
+					}
+				}
+				kind.Steps = append(kind.Steps, step)
+			}
 			apiSeen := map[string]bool{}
 			for _, rawStep := range asList(kindDoc["steps"]) {
 				step := asMap(rawStep)
@@ -393,6 +460,8 @@ func serviceClosure(idx *index, apis []API) []Service {
 		for _, raw := range asList(item["steps"]) {
 			step := asMap(raw)
 			kind := stringValue(step["kind"])
+			stepID := stringValue(step["id"])
+			serviceStep := ServiceStep{ID: id + ".steps." + stepID, Kind: kind}
 			switch kind {
 			case "logic", "when":
 				for _, rawRule := range asList(step["rules"]) {
@@ -430,12 +499,24 @@ func serviceClosure(idx *index, apis []API) []Service {
 			}
 			for _, rawErr := range asList(step["errors"]) {
 				code := stringValue(rawErr)
+				sources := []string{}
 				if m := asMap(rawErr); m != nil {
 					code = stringValue(m["error"])
+					sources = stringList(m["source"])
 				}
 				if code != "" {
 					errorSeen[code] = true
+					serviceStep.Errors = append(serviceStep.Errors, ServiceStepError{Error: code, Source: sources})
 				}
+			}
+			for _, rawRule := range asList(step["rules"]) {
+				rule := asMap(rawRule)
+				if ruleID := stringValue(rule["rule"]); ruleID != "" {
+					serviceStep.Rules = append(serviceStep.Rules, ServiceStepRule{Rule: ruleID, Source: stringList(rule["source"])})
+				}
+			}
+			if stepID != "" && (len(serviceStep.Rules) > 0 || len(serviceStep.Errors) > 0) {
+				svc.Steps = append(svc.Steps, serviceStep)
 			}
 		}
 		for qid := range querySeen {
@@ -529,6 +610,12 @@ func boolValue(v any) bool {
 }
 
 func stringList(v any) []string {
+	if s, ok := v.(string); ok {
+		if s == "" {
+			return nil
+		}
+		return []string{s}
+	}
 	out := []string{}
 	for _, raw := range asList(v) {
 		if s, ok := raw.(string); ok && s != "" {

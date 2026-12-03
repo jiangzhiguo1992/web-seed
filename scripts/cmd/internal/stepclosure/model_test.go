@@ -94,6 +94,36 @@ queries:
 	}
 }
 
+func TestRuleImplementations(t *testing.T) {
+	root := t.TempDir()
+	services := writeFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+services:
+  - id: s
+    steps:
+      - { id: own, kind: logic, rules: [{ rule: feature.flows.x.rules.r1, source: [self] }], errors: [] }
+      - { id: lc, kind: query, lifecycles: [cap.lifecycles.x.create], rules: [], errors: [] }
+      - { id: lc2, kind: query, lifecycles: [cap.lifecycles.x.create], rules: [], errors: [] }
+`)
+	lifecycles := writeFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
+states:
+  values: [ pending, active ]
+create:
+  requires:
+    - rules: [ feature.flows.x.rules.r2 ]
+  implemented_by: [ cap.services.x.services.s.steps.lc, cap.services.x.services.s.steps.lc2 ]
+`)
+	model, err := Load(Sources{Services: []string{services}, Lifecycles: []string{lifecycles}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := model.RuleImplementations("feature.flows.x.rules.r1"); len(got) != 1 || got[0] != "cap.services.x.services.s.steps.own" {
+		t.Fatalf("r1 implementations = %v", got)
+	}
+	if got := model.RuleImplementations("feature.flows.x.rules.r2"); len(got) != 2 || got[0] != "cap.services.x.services.s.steps.lc" || got[1] != "cap.services.x.services.s.steps.lc2" {
+		t.Fatalf("r2 implementations = %v", got)
+	}
+}
+
 func TestStepSourceSelf(t *testing.T) {
 	root := t.TempDir()
 	services := writeFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
@@ -110,11 +140,11 @@ services:
 		t.Fatal(err)
 	}
 	rules := model.MergedRules("cap.services.x.services.s", "own")
-	if len(rules) != 1 || rules[0].Source != "self" {
+	if len(rules) != 1 || len(rules[0].Sources) != 1 || rules[0].Sources[0] != "self" {
 		t.Fatalf("rules = %+v", rules)
 	}
 	errs := model.MergedErrors("cap.services.x.services.s", "own")
-	if len(errs) != 1 || errs[0].Source != "self" {
+	if len(errs) != 1 || len(errs[0].Sources) != 1 || errs[0].Sources[0] != "self" {
 		t.Fatalf("errors = %+v", errs)
 	}
 }

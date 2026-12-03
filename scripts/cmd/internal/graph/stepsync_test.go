@@ -32,12 +32,18 @@ services:
         lifecycles: [ cap.lifecycles.x.create ]
         rules: [ ]
         errors: [ ]
+      - id: own
+        kind: logic
+        rules:
+          - { rule: feature.flows.x.rules.r2, source: [ self ] }
+        errors: [ ]
   - id: parent
     steps:
       - id: call
         kind: service
         service: cap.services.x.services.child
-        rules: [ ]
+        rules:
+          - { rule: feature.flows.x.rules.r2, source: [ cap.services.x.services.child.steps.own ] }
         errors: [ ]
 `)
 	writeFixture(t, root, "contracts/data/queries/x.yaml", `id: data.queries.x
@@ -63,6 +69,9 @@ create:
 	if a.StepClosure == nil {
 		t.Fatal("step closure not loaded")
 	}
+	if got := a.Rules["feature.flows.x.rules.r2"]; len(got) != 1 || got[0] != "cap.services.x.services.child.steps.own" {
+		t.Fatalf("rules = %v", got)
+	}
 	if _, err := a.Write(root); err != nil {
 		t.Fatal(err)
 	}
@@ -79,12 +88,12 @@ create:
 	}
 	text := string(b)
 	for _, want := range []string{
-		`- { rule: feature.flows.x.rules.r1, source: cap.lifecycles.x.create }`,
-		`- { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.lifecycles.x.create }`,
-		`- { error: platform.errors.common.errors.QUERY, source: data.queries.x.queries.get }`,
-		`- { rule: feature.flows.x.rules.r1, source: cap.services.x.services.child.steps.load }`,
-		`- { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.x.services.child.steps.load }`,
-		`- { error: platform.errors.common.errors.QUERY, source: cap.services.x.services.child.steps.load }`,
+		`- { rule: feature.flows.x.rules.r1, source: [ cap.lifecycles.x.create ] }`,
+		`- { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.lifecycles.x.create ] }`,
+		`- { error: platform.errors.common.errors.QUERY, source: [ data.queries.x.queries.get ] }`,
+		`- { rule: feature.flows.x.rules.r1, source: [ cap.services.x.services.child.steps.load ] }`,
+		`- { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.services.x.services.child.steps.load ] }`,
+		`- { error: platform.errors.common.errors.QUERY, source: [ cap.services.x.services.child.steps.load ] }`,
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("missing %q:\n%s", want, text)

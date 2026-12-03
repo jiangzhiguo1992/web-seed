@@ -796,13 +796,13 @@ type stepScaffold struct {
 }
 
 type stepErrorScaffold struct {
-	Error  string `yaml:"error"`
-	Source string `yaml:"source,omitempty"`
+	Error   string   `yaml:"error"`
+	Sources []string `yaml:"source,omitempty"`
 }
 
 type ruleRefScaffold struct {
-	Rule   string `yaml:"rule"`
-	Source string `yaml:"source,omitempty"`
+	Rule    string   `yaml:"rule"`
+	Sources []string `yaml:"source,omitempty"`
 }
 
 type inputScaffold struct {
@@ -853,8 +853,8 @@ type flowOperationScaffold struct {
 }
 
 type flowOperationRuleScaffold struct {
-	Rule          string `yaml:"rule"`
-	ImplementedBy string `yaml:"implemented_by,omitempty"`
+	Rule          string   `yaml:"rule"`
+	ImplementedBy []string `yaml:"implemented_by,omitempty"`
 }
 
 type flowInputScaffold struct {
@@ -1123,7 +1123,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 					Summary: "TODO: 实现步骤",
 					Input:   []inputScaffold{{Name: "input", Value: "params.input", Description: "TODO: 入参用途"}},
 					Output:  []outputScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
-					Errors:  []stepErrorScaffold{{Error: "platform.errors.common.errors.COMMON_INTERNAL", Source: "self"}},
+					Errors:  []stepErrorScaffold{{Error: "platform.errors.common.errors.COMMON_INTERNAL", Sources: []string{"self"}}},
 					Rules:   []ruleRefScaffold{},
 					Goto:    "$end",
 				},

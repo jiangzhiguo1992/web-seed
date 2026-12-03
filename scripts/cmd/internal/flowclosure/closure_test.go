@@ -33,12 +33,13 @@ operations:
       - id: create
         summary: "create"
         kind: backend
-        errors: []
+        errors:
+          - { error: platform.errors.common.errors.X, source: [ cap.services.x.services.create.steps.validate ] }
         rules:
           - rule: feature.flows.x.rules.r1
-            implemented_by: [ cap.services.x.services.create ]
+            implemented_by: cap.services.x.services.create.steps.validate
           - rule: feature.flows.y.rules.r2
-            implemented_by: [ cap.services.x.services.create ]
+            implemented_by: cap.services.x.services.create.steps.validate
         protocols: cap.protocols.http.x.paths./x.post
 rules:
   - id: r1
@@ -82,8 +83,8 @@ services:
       - id: validate
         kind: logic
         rules:
-          - { rule: feature.flows.x.rules.r1 }
-        errors: [ { error: platform.errors.common.errors.X } ]
+          - { rule: feature.flows.x.rules.r1, source: [ self ] }
+        errors: [ { error: platform.errors.common.errors.X, source: [ self ] } ]
         goto: write
       - id: write
         kind: query
@@ -167,5 +168,27 @@ queries:
 	}
 	if len(create.Events) != 1 || len(create.Lifecycles) != 1 || len(create.Errors) != 1 {
 		t.Fatalf("events/lifecycles/errors = %+v", create)
+	}
+	if len(create.Steps) != 1 || create.Steps[0].ID != "cap.services.x.services.create.steps.validate" {
+		t.Fatalf("service steps = %+v", create.Steps)
+	}
+	if len(create.Steps[0].Rules) != 1 || len(create.Steps[0].Rules[0].Source) != 1 || create.Steps[0].Rules[0].Source[0] != "self" {
+		t.Fatalf("service step rules = %+v", create.Steps[0].Rules)
+	}
+	if len(create.Steps[0].Errors) != 1 || len(create.Steps[0].Errors[0].Source) != 1 || create.Steps[0].Errors[0].Source[0] != "self" {
+		t.Fatalf("service step errors = %+v", create.Steps[0].Errors)
+	}
+	if len(kind.Steps) != 1 || kind.Steps[0].ID != "create" || kind.Steps[0].Kind != "backend" {
+		t.Fatalf("steps = %+v", kind.Steps)
+	}
+	step := kind.Steps[0]
+	if len(step.Protocols) != 1 || step.Protocols[0] != "cap.protocols.http.x.paths./x.post" {
+		t.Fatalf("step protocols = %+v", step.Protocols)
+	}
+	if len(step.Rules) != 2 || len(step.Rules[0].ImplementedBy) != 1 || step.Rules[0].ImplementedBy[0] != "cap.services.x.services.create.steps.validate" {
+		t.Fatalf("step rules = %+v", step.Rules)
+	}
+	if len(step.Errors) != 1 || step.Errors[0].Error != "platform.errors.common.errors.X" || len(step.Errors[0].Sources) != 1 {
+		t.Fatalf("step errors = %+v", step.Errors)
 	}
 }

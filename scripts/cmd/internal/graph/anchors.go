@@ -21,7 +21,7 @@ type operationRuleAnchor struct {
 	Operation     string
 	Step          string
 	Rule          string
-	ImplementedBy string
+	ImplementedBy []string
 }
 
 // lifecycleFileAction 是生命周期文件里的一个动作，供 Write/Check 定位。
@@ -166,8 +166,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				for _, rawRule := range asList(step["rules"]) {
 					rm, _ := asMap(rawRule)
 					ruleID, _ := rm["rule"].(string)
-					source, _ := rm["source"].(string)
-					if ruleID != "" && (source == "" || source == "self") {
+					if ruleID != "" && hasSelfSource(sourceList(rm["source"])) {
 						a.addRule(ruleID, fullStepID)
 					}
 				}
@@ -327,19 +326,15 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 							continue
 						}
 						a.FlowRuleUsedBy[ruleID] = append(a.FlowRuleUsedBy[ruleID], fullOperationID)
-						impl := "self"
+						impl := []string{"self"}
 						if kind != "frontend" {
-							var implemented []string
+							impl = []string{}
 							for _, candidate := range a.Rules[ruleID] {
 								if closure[serviceIDFromStep(candidate)] {
-									implemented = append(implemented, candidate)
+									impl = append(impl, candidate)
 								}
 							}
-							sort.Strings(implemented)
-							impl = ""
-							if len(implemented) > 0 {
-								impl = implemented[0]
-							}
+							sort.Strings(impl)
 						}
 						a.OperationRuleFiles[relFile] = append(a.OperationRuleFiles[relFile], operationRuleAnchor{
 							Operation:     operationID,
@@ -746,9 +741,9 @@ func (a *Anchors) Check(root string) ([]string, error) {
 				if ruleID, _ := item["rule"].(string); ruleID != anchor.Rule {
 					continue
 				}
-				got := stringValue(item["implemented_by"])
-				if got != anchor.ImplementedBy {
-					drift = append(drift, fmt.Sprintf("%s: %s.steps.%s.rules.%s.implemented_by must be %q, got %q", file, anchor.Operation, anchor.Step, anchor.Rule, anchor.ImplementedBy, got))
+				got := sourceList(item["implemented_by"])
+				if !sameSet(got, anchor.ImplementedBy) {
+					drift = append(drift, fmt.Sprintf("%s: %s.steps.%s.rules.%s.implemented_by must be %v, got %v", file, anchor.Operation, anchor.Step, anchor.Rule, anchor.ImplementedBy, got))
 				}
 			}
 		}
@@ -1534,9 +1529,20 @@ func expandInlineStepRules(line string) ([]string, error) {
 		if ruleID == "" {
 			return nil, fmt.Errorf("rule item missing rule")
 		}
-		out = append(out, "          - rule: "+ruleID, "            implemented_by: "+impl)
+		out = append(out, "          - rule: "+ruleID, "            implemented_by: "+renderImplementedByValue(impl))
 	}
 	return out, nil
+}
+
+func renderImplementedByValue(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == "[]" {
+		return "[]"
+	}
+	if strings.HasPrefix(raw, "[") {
+		return raw
+	}
+	return "[ " + raw + " ]"
 }
 
 // splitFlowList 按顶层逗号切分 flow 列表内容，忽略嵌套 [] / {} 与引号内的逗号。
@@ -1566,8 +1572,8 @@ func splitFlowList(body string) []string {
 	return out
 }
 
-// syncStepRuleField 写回 operations[].steps[].rules[] 的单行 implemented_by。
-func syncStepRuleField(path, operationID, stepID, ruleID, implementedBy string) (bool, error) {
+// syncStepRuleField 写回 operations[].steps[].rules[] 的 implemented_by 列表。
+func syncStepRuleField(path, operationID, stepID, ruleID string, implementedBy []string) (bool, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return false, err
@@ -1617,8 +1623,8 @@ func syncStepRuleField(path, operationID, stepID, ruleID, implementedBy string) 
 		}
 	}
 	rendered := "          - { rule: " + ruleID
-	if implementedBy != "" {
-		rendered += ", implemented_by: " + implementedBy
+	if len(implementedBy) > 0 {
+		rendered += ", implemented_by: " + renderFlowList(implementedBy)
 	}
 	rendered += " }"
 	for j := stepStart + 1; j < stepEnd; j++ {

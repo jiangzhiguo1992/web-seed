@@ -47,6 +47,13 @@ flows:
               - id: data.queries.account.queries.list_accounts
                 tables:
                   - data.storage.tables.postgres.account
+            steps:
+              - id: cap.services.account.services.list.steps.paginate
+                kind: logic
+                rules:
+                  - rule: feature.flows.account.rules.visible_only
+                    source:
+                      - self
         rules:
           - id: feature.flows.account.rules.filter_format
             summary: 状态筛选与分页参数必须合法
@@ -56,6 +63,21 @@ flows:
             summary: 账号列表只返回未删除账号
             used_by:
               - feature.flows.account.operations.browse
+        steps:
+          - id: validateFilters
+            kind: frontend
+            rules:
+              - rule: feature.flows.account.rules.filter_format
+                implemented_by:
+                  - self
+          - id: list
+            kind: backend
+            protocols:
+              - cap.protocols.http.account.paths./admin.get
+            rules:
+              - rule: feature.flows.account.rules.visible_only
+                implemented_by:
+                  - cap.services.account.services.list.steps.paginate
       - id: create
         summary: 创建账号
         triggers:
@@ -113,6 +135,39 @@ flows:
               - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
               - platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
               - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+            steps:
+              - id: cap.services.account.services.create.steps.validate
+                kind: logic
+                rules:
+                  - rule: feature.flows.account.rules.nickname_length
+                    source:
+                      - self
+                  - rule: feature.flows.account.rules.number_format
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+                    source:
+                      - self
+                  - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+                    source:
+                      - self
+              - id: cap.services.account.services.create.steps.check_unique
+                kind: logic
+                rules:
+                  - rule: feature.flows.account.rules.number_unique
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+                    source:
+                      - self
+              - id: cap.services.account.services.create.steps.create_account
+                kind: query
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+                    source:
+                      - data.queries.account.queries.create_account
         rules:
           - id: feature.flows.account.rules.number_format
             summary: 账号编号只允许字母、数字、下划线和短横线，长度 4–64
@@ -127,6 +182,61 @@ flows:
             summary: 未删除账号内编号唯一
             used_by:
               - feature.flows.account.operations.create
+        steps:
+          - id: validateForm
+            kind: frontend
+            rules:
+              - rule: feature.flows.account.rules.number_format
+                implemented_by:
+                  - self
+              - rule: feature.flows.account.rules.nickname_length
+                implemented_by:
+                  - self
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+                source:
+                  - feature.flows.account.rules.number_format
+              - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+                source:
+                  - feature.flows.account.rules.nickname_length
+          - id: validate
+            kind: backend
+            rules:
+              - rule: feature.flows.account.rules.number_unique
+                implemented_by:
+                  - cap.services.account.services.create.steps.check_unique
+              - rule: feature.flows.account.rules.nickname_length
+                implemented_by:
+                  - cap.services.account.services.create.steps.validate
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+                source:
+                  - cap.services.account.services.create.steps.validate
+              - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+                source:
+                  - cap.services.account.services.create.steps.validate
+              - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+                source:
+                  - cap.services.account.services.create.steps.check_unique
+          - id: create
+            kind: backend
+            protocols:
+              - cap.protocols.http.account.paths./admin.post
+            rules:
+              - rule: feature.flows.account.rules.number_format
+                implemented_by:
+                  - cap.services.account.services.create.steps.validate
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+                source:
+                  - cap.services.account.services.create.steps.validate
+              - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+                source:
+                  - cap.services.account.services.create.steps.validate
+              - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+                source:
+                  - cap.services.account.services.create.steps.check_unique
+                  - cap.services.account.services.create.steps.create_account
       - id: view
         summary: 查看账号详情
         apis:
@@ -145,6 +255,20 @@ flows:
             errors:
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
               - platform.errors.common.errors.COMMON_FORBIDDEN
+            steps:
+              - id: cap.services.account.services.get.steps.load
+                kind: logic
+                rules:
+                  - rule: feature.flows.account.rules.self_only
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                    source:
+                      - self
+                  - error: platform.errors.common.errors.COMMON_FORBIDDEN
+                    source:
+                      - self
         rules:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
@@ -159,6 +283,41 @@ flows:
             used_by:
               - feature.flows.account.operations.update
               - feature.flows.account.operations.view
+        steps:
+          - id: validateId
+            kind: frontend
+            rules:
+              - rule: feature.flows.account.rules.account_id_format
+                implemented_by:
+                  - self
+          - id: read
+            kind: backend
+            protocols:
+              - cap.protocols.http.account.paths./admin/{id}.get
+            rules:
+              - rule: feature.flows.account.rules.self_only
+                implemented_by:
+                  - cap.services.account.services.get.steps.load
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                source:
+                  - cap.services.account.services.get.steps.load
+              - error: platform.errors.common.errors.COMMON_FORBIDDEN
+                source:
+                  - cap.services.account.services.get.steps.load
+          - id: authorize
+            kind: backend
+            rules:
+              - rule: feature.flows.account.rules.self_only
+                implemented_by:
+                  - cap.services.account.services.get.steps.load
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                source:
+                  - cap.services.account.services.get.steps.load
+              - error: platform.errors.common.errors.COMMON_FORBIDDEN
+                source:
+                  - cap.services.account.services.get.steps.load
       - id: update
         summary: 更新账号资料
         triggers:
@@ -208,6 +367,32 @@ flows:
               - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
               - platform.errors.common.errors.COMMON_FORBIDDEN
+            steps:
+              - id: cap.services.account.services.update.steps.validate
+                kind: logic
+                rules:
+                  - rule: feature.flows.account.rules.deleted_cannot_modify
+                    source:
+                      - self
+                  - rule: feature.flows.account.rules.nickname_length
+                    source:
+                      - self
+                  - rule: feature.flows.account.rules.self_only
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                    source:
+                      - self
+                  - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+                    source:
+                      - self
+                  - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                    source:
+                      - self
+                  - error: platform.errors.common.errors.COMMON_FORBIDDEN
+                    source:
+                      - self
         rules:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
@@ -232,6 +417,82 @@ flows:
             used_by:
               - feature.flows.account.operations.delete
               - feature.flows.account.operations.update
+        steps:
+          - id: validateForm
+            kind: frontend
+            rules:
+              - rule: feature.flows.account.rules.account_id_format
+                implemented_by:
+                  - self
+              - rule: feature.flows.account.rules.nickname_length
+                implemented_by:
+                  - self
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+                source:
+                  - feature.flows.account.rules.nickname_length
+          - id: authorize
+            kind: backend
+            rules:
+              - rule: feature.flows.account.rules.self_only
+                implemented_by:
+                  - cap.services.account.services.update.steps.validate
+              - rule: feature.flows.account.rules.deleted_cannot_modify
+                implemented_by:
+                  - cap.services.account.services.update.steps.validate
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.account.services.update.steps.validate
+              - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+                source:
+                  - cap.services.account.services.update.steps.validate
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                source:
+                  - cap.services.account.services.update.steps.validate
+              - error: platform.errors.common.errors.COMMON_FORBIDDEN
+                source:
+                  - cap.services.account.services.update.steps.validate
+          - id: validate
+            kind: backend
+            rules:
+              - rule: feature.flows.account.rules.nickname_length
+                implemented_by:
+                  - cap.services.account.services.update.steps.validate
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.account.services.update.steps.validate
+              - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+                source:
+                  - cap.services.account.services.update.steps.validate
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                source:
+                  - cap.services.account.services.update.steps.validate
+              - error: platform.errors.common.errors.COMMON_FORBIDDEN
+                source:
+                  - cap.services.account.services.update.steps.validate
+          - id: update
+            kind: backend
+            protocols:
+              - cap.protocols.http.account.paths./admin/{id}.patch
+            rules:
+              - rule: feature.flows.account.rules.self_only
+                implemented_by:
+                  - cap.services.account.services.update.steps.validate
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.account.services.update.steps.validate
+              - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+                source:
+                  - cap.services.account.services.update.steps.validate
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                source:
+                  - cap.services.account.services.update.steps.validate
+              - error: platform.errors.common.errors.COMMON_FORBIDDEN
+                source:
+                  - cap.services.account.services.update.steps.validate
       - id: activate
         summary: 激活或解封账号
         triggers:
@@ -295,6 +556,29 @@ flows:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
               - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            steps:
+              - id: cap.services.account.services.activate.steps.check
+                kind: logic
+                rules:
+                  - rule: feature.flows.account.rules.activate_requires_pending_or_suspended
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                    source:
+                      - self
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - self
+                  - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                    source:
+                      - self
+              - id: cap.services.account.services.activate.steps.set_account_status
+                kind: query
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - data.queries.account.queries.set_account_status
         rules:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
@@ -308,6 +592,48 @@ flows:
             summary: 只有 pending 或 suspended 账号可以激活
             used_by:
               - feature.flows.account.operations.activate
+        steps:
+          - id: validateAccountId
+            kind: frontend
+            rules:
+              - rule: feature.flows.account.rules.account_id_format
+                implemented_by:
+                  - self
+          - id: guard
+            kind: backend
+            rules:
+              - rule: feature.flows.account.rules.activate_requires_pending_or_suspended
+                implemented_by:
+                  - cap.services.account.services.activate.steps.check
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.account.services.activate.steps.check
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.account.services.activate.steps.check
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                source:
+                  - cap.services.account.services.activate.steps.check
+          - id: activate
+            kind: backend
+            protocols:
+              - cap.protocols.http.account.paths./admin/{id}/activate.post
+            rules:
+              - rule: feature.flows.account.rules.activate_requires_pending_or_suspended
+                implemented_by:
+                  - cap.services.account.services.activate.steps.check
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.account.services.activate.steps.check
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.account.services.activate.steps.check
+                  - cap.services.account.services.activate.steps.set_account_status
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                source:
+                  - cap.services.account.services.activate.steps.check
       - id: suspend
         summary: 封禁账号
         triggers:
@@ -357,6 +683,29 @@ flows:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
               - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            steps:
+              - id: cap.services.account.services.suspend.steps.check
+                kind: logic
+                rules:
+                  - rule: feature.flows.account.rules.suspend_requires_active
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                    source:
+                      - self
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - self
+                  - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                    source:
+                      - self
+              - id: cap.services.account.services.suspend.steps.set_account_status
+                kind: query
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - data.queries.account.queries.set_account_status
         rules:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
@@ -370,6 +719,48 @@ flows:
             summary: 只有 active 账号可以封禁
             used_by:
               - feature.flows.account.operations.suspend
+        steps:
+          - id: validateAccountId
+            kind: frontend
+            rules:
+              - rule: feature.flows.account.rules.account_id_format
+                implemented_by:
+                  - self
+          - id: guard
+            kind: backend
+            rules:
+              - rule: feature.flows.account.rules.suspend_requires_active
+                implemented_by:
+                  - cap.services.account.services.suspend.steps.check
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.account.services.suspend.steps.check
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.account.services.suspend.steps.check
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                source:
+                  - cap.services.account.services.suspend.steps.check
+          - id: suspend
+            kind: backend
+            protocols:
+              - cap.protocols.http.account.paths./admin/{id}/suspend.post
+            rules:
+              - rule: feature.flows.account.rules.suspend_requires_active
+                implemented_by:
+                  - cap.services.account.services.suspend.steps.check
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.account.services.suspend.steps.check
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.account.services.suspend.steps.check
+                  - cap.services.account.services.suspend.steps.set_account_status
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                source:
+                  - cap.services.account.services.suspend.steps.check
       - id: delete
         summary: 软删账号
         triggers:
@@ -462,6 +853,56 @@ flows:
               - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
               - platform.errors.common.errors.COMMON_INTERNAL
+            steps:
+              - id: cap.services.account.services.delete.steps.check
+                kind: logic
+                rules:
+                  - rule: feature.flows.account.rules.delete_revokes_auth
+                    source:
+                      - self
+                  - rule: feature.flows.account.rules.deleted_cannot_modify
+                    source:
+                      - self
+                  - rule: feature.flows.account.rules.deleted_status_consistent
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                    source:
+                      - self
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - self
+                  - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                    source:
+                      - self
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
+              - id: cap.services.account.services.delete.steps.revoke_auth
+                kind: service
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account
+                      - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account
+                      - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                    source:
+                      - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account
+                      - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account
+                      - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens
+                      - cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications
+              - id: cap.services.account.services.delete.steps.soft_delete_account
+                kind: query
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - data.queries.account.queries.soft_delete_account
           - id: cap.services.auth.services.revoke_all_for_account
             calls:
               - cap.services.token.services.revoke_by_account
@@ -488,6 +929,49 @@ flows:
             errors:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
               - platform.errors.common.errors.COMMON_INTERNAL
+            steps:
+              - id: cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_pwd.destroy
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                    source:
+                      - cap.lifecycles.auth_pwd.destroy
+              - id: cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.destroy
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                    source:
+                      - cap.lifecycles.auth_contact.destroy
+              - id: cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.destroy
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                    source:
+                      - cap.lifecycles.auth_contact.destroy
+              - id: cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens
+                kind: service
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+              - id: cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications
+                kind: service
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
           - id: cap.services.token.services.revoke_by_account
             queries:
               - id: data.queries.token.queries.revoke_tokens_by_account
@@ -500,6 +984,13 @@ flows:
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
+            steps:
+              - id: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+                kind: query
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
           - id: cap.services.verification.services.revoke_by_account
             queries:
               - id: data.queries.verification.queries.revoke_active_verifications_by_account
@@ -512,6 +1003,13 @@ flows:
               - cap.lifecycles.verification.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
+            steps:
+              - id: cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
+                kind: query
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
         rules:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
@@ -542,6 +1040,55 @@ flows:
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
               - feature.flows.auth.operations.verify_code
+        steps:
+          - id: validateAccountId
+            kind: frontend
+            rules:
+              - rule: feature.flows.account.rules.account_id_format
+                implemented_by:
+                  - self
+          - id: delete
+            kind: backend
+            protocols:
+              - cap.protocols.http.account.paths./admin/{id}.delete
+            rules:
+              - rule: feature.flows.account.rules.deleted_cannot_modify
+                implemented_by:
+                  - cap.services.account.services.delete.steps.check
+              - rule: feature.flows.account.rules.delete_revokes_auth
+                implemented_by:
+                  - cap.services.account.services.delete.steps.check
+              - rule: feature.flows.account.rules.deleted_status_consistent
+                implemented_by:
+                  - cap.services.account.services.delete.steps.check
+              - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                implemented_by:
+                  - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account
+                  - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account
+                  - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.account.services.delete.steps.check
+                  - cap.services.account.services.delete.steps.revoke_auth
+                  - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account
+                  - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account
+                  - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.account.services.delete.steps.check
+                  - cap.services.account.services.delete.steps.soft_delete_account
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                source:
+                  - cap.services.account.services.delete.steps.check
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                source:
+                  - cap.services.account.services.delete.steps.check
+                  - cap.services.account.services.delete.steps.revoke_auth
+                  - cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens
+                  - cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications
+                  - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+                  - cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
   - id: feature.flows.attachment
     summary: 附件功能流程
     pipelines:
@@ -577,6 +1124,13 @@ flows:
               - id: data.queries.attachment.queries.list_attachments
                 tables:
                   - data.storage.tables.postgres.attachment
+            steps:
+              - id: cap.services.attachment.services.list.steps.paginate
+                kind: logic
+                rules:
+                  - rule: feature.flows.attachment.rules.visible_only
+                    source:
+                      - self
         rules:
           - id: feature.flows.attachment.rules.attachment_filter_format
             summary: 所有者与分页参数必须合法
@@ -588,6 +1142,21 @@ flows:
               - feature.flows.attachment.operations.delete
               - feature.flows.attachment.operations.get
               - feature.flows.attachment.operations.list
+        steps:
+          - id: validateAttachmentFilter
+            kind: frontend
+            rules:
+              - rule: feature.flows.attachment.rules.attachment_filter_format
+                implemented_by:
+                  - self
+          - id: list
+            kind: backend
+            protocols:
+              - cap.protocols.http.attachment.paths./admin.get
+            rules:
+              - rule: feature.flows.attachment.rules.visible_only
+                implemented_by:
+                  - cap.services.attachment.services.list.steps.paginate
       - id: get
         summary: 查看附件元数据
         apis:
@@ -605,6 +1174,17 @@ flows:
                   - data.storage.tables.postgres.attachment
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            steps:
+              - id: cap.services.attachment.services.get.steps.check
+                kind: logic
+                rules:
+                  - rule: feature.flows.attachment.rules.visible_only
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                    source:
+                      - self
         rules:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
@@ -620,6 +1200,25 @@ flows:
               - feature.flows.attachment.operations.delete
               - feature.flows.attachment.operations.get
               - feature.flows.attachment.operations.list
+        steps:
+          - id: validateAttachmentId
+            kind: frontend
+            rules:
+              - rule: feature.flows.attachment.rules.attachment_id_format
+                implemented_by:
+                  - self
+          - id: get
+            kind: backend
+            protocols:
+              - cap.protocols.http.attachment.paths./admin/{id}.get
+            rules:
+              - rule: feature.flows.attachment.rules.visible_only
+                implemented_by:
+                  - cap.services.attachment.services.get.steps.check
+            errors:
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                source:
+                  - cap.services.attachment.services.get.steps.check
       - id: create_upload
         summary: 创建上传票据
         triggers:
@@ -702,6 +1301,47 @@ flows:
               - platform.errors.attachment.errors.ATTACHMENT_INVALID
               - platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
               - platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
+            steps:
+              - id: cap.services.attachment.services.create_upload.steps.validate
+                kind: logic
+                rules:
+                  - rule: feature.flows.attachment.rules.owner_table_format
+                    source:
+                      - self
+                  - rule: feature.flows.attachment.rules.purpose_format
+                    source:
+                      - self
+                  - rule: feature.flows.attachment.rules.sha256_format
+                    source:
+                      - self
+                  - rule: feature.flows.attachment.rules.size_non_negative
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
+                    source:
+                      - self
+                  - error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
+                    source:
+                      - self
+              - id: cap.services.attachment.services.create_upload.steps.validate_owner
+                kind: logic
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
+                    source:
+                      - self
+              - id: cap.services.attachment.services.create_upload.steps.create_attachment
+                kind: query
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
+                    source:
+                      - data.queries.attachment.queries.create_attachment
+                  - error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
+                    source:
+                      - data.queries.attachment.queries.create_attachment
+                  - error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
+                    source:
+                      - data.queries.attachment.queries.create_attachment
         rules:
           - id: feature.flows.attachment.rules.upload_metadata_format
             summary: 所有者表名、用途、文件名、MIME、大小与摘要必须合法
@@ -723,6 +1363,60 @@ flows:
             summary: sha256 为 64 位小写十六进制
             used_by:
               - feature.flows.attachment.operations.create_upload
+        steps:
+          - id: validateUploadMetadata
+            kind: frontend
+            rules:
+              - rule: feature.flows.attachment.rules.upload_metadata_format
+                implemented_by:
+                  - self
+            errors:
+              - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
+                source:
+                  - feature.flows.attachment.rules.upload_metadata_format
+          - id: validate
+            kind: backend
+            rules:
+              - rule: feature.flows.attachment.rules.owner_table_format
+                implemented_by:
+                  - cap.services.attachment.services.create_upload.steps.validate
+              - rule: feature.flows.attachment.rules.purpose_format
+                implemented_by:
+                  - cap.services.attachment.services.create_upload.steps.validate
+              - rule: feature.flows.attachment.rules.size_non_negative
+                implemented_by:
+                  - cap.services.attachment.services.create_upload.steps.validate
+              - rule: feature.flows.attachment.rules.sha256_format
+                implemented_by:
+                  - cap.services.attachment.services.create_upload.steps.validate
+            errors:
+              - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
+                source:
+                  - cap.services.attachment.services.create_upload.steps.validate
+              - error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
+                source:
+                  - cap.services.attachment.services.create_upload.steps.validate
+          - id: create
+            kind: backend
+            protocols:
+              - cap.protocols.http.attachment.paths./admin.post
+            rules:
+              - rule: feature.flows.attachment.rules.owner_table_format
+                implemented_by:
+                  - cap.services.attachment.services.create_upload.steps.validate
+            errors:
+              - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
+                source:
+                  - cap.services.attachment.services.create_upload.steps.create_attachment
+                  - cap.services.attachment.services.create_upload.steps.validate
+              - error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
+                source:
+                  - cap.services.attachment.services.create_upload.steps.create_attachment
+                  - cap.services.attachment.services.create_upload.steps.validate
+              - error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
+                source:
+                  - cap.services.attachment.services.create_upload.steps.create_attachment
+                  - cap.services.attachment.services.create_upload.steps.validate_owner
       - id: complete
         summary: 完成上传
         triggers:
@@ -780,6 +1474,41 @@ flows:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_INVALID
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            steps:
+              - id: cap.services.attachment.services.complete_upload.steps.check
+                kind: logic
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                    source:
+                      - self
+              - id: cap.services.attachment.services.complete_upload.steps.check_status
+                kind: logic
+                rules:
+                  - rule: feature.flows.attachment.rules.complete_requires_uploading
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                    source:
+                      - self
+              - id: cap.services.attachment.services.complete_upload.steps.verify_object
+                kind: logic
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
+                    source:
+                      - self
+              - id: cap.services.attachment.services.complete_upload.steps.set_attachment_status
+                kind: query
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                    source:
+                      - data.queries.attachment.queries.set_attachment_status
+              - id: cap.services.attachment.services.complete_upload.steps.soft_delete_old
+                kind: query
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                    source:
+                      - data.queries.attachment.queries.soft_delete_attachment
         rules:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
@@ -793,6 +1522,33 @@ flows:
             summary: 只有 uploading 状态的附件可以完成上传
             used_by:
               - feature.flows.attachment.operations.complete
+        steps:
+          - id: validateAttachmentId
+            kind: frontend
+            rules:
+              - rule: feature.flows.attachment.rules.attachment_id_format
+                implemented_by:
+                  - self
+          - id: complete
+            kind: backend
+            protocols:
+              - cap.protocols.http.attachment.paths./admin/{id}/complete.post
+            rules:
+              - rule: feature.flows.attachment.rules.complete_requires_uploading
+                implemented_by:
+                  - cap.services.attachment.services.complete_upload.steps.check_status
+            errors:
+              - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.attachment.services.complete_upload.steps.check_status
+                  - cap.services.attachment.services.complete_upload.steps.set_attachment_status
+                  - cap.services.attachment.services.complete_upload.steps.soft_delete_old
+              - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
+                source:
+                  - cap.services.attachment.services.complete_upload.steps.verify_object
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                source:
+                  - cap.services.attachment.services.complete_upload.steps.check
       - id: download
         summary: 获取下载签名
         apis:
@@ -811,6 +1567,23 @@ flows:
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            steps:
+              - id: cap.services.attachment.services.get_download_url.steps.check
+                kind: logic
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                    source:
+                      - self
+              - id: cap.services.attachment.services.get_download_url.steps.check_available
+                kind: logic
+                rules:
+                  - rule: feature.flows.attachment.rules.download_requires_available
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                    source:
+                      - self
         rules:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
@@ -824,6 +1597,28 @@ flows:
             summary: 只有 available 状态的附件可以签发下载 URL
             used_by:
               - feature.flows.attachment.operations.download
+        steps:
+          - id: validateAttachmentId
+            kind: frontend
+            rules:
+              - rule: feature.flows.attachment.rules.attachment_id_format
+                implemented_by:
+                  - self
+          - id: download
+            kind: backend
+            protocols:
+              - cap.protocols.http.attachment.paths./admin/{id}/download.get
+            rules:
+              - rule: feature.flows.attachment.rules.download_requires_available
+                implemented_by:
+                  - cap.services.attachment.services.get_download_url.steps.check_available
+            errors:
+              - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.attachment.services.get_download_url.steps.check_available
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                source:
+                  - cap.services.attachment.services.get_download_url.steps.check
       - id: delete
         summary: 软删附件
         triggers:
@@ -888,6 +1683,23 @@ flows:
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            steps:
+              - id: cap.services.attachment.services.delete.steps.check
+                kind: logic
+                rules:
+                  - rule: feature.flows.attachment.rules.visible_only
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                    source:
+                      - self
+              - id: cap.services.attachment.services.delete.steps.soft_delete_attachment
+                kind: query
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                    source:
+                      - data.queries.attachment.queries.soft_delete_attachment
         rules:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
@@ -903,6 +1715,28 @@ flows:
               - feature.flows.attachment.operations.delete
               - feature.flows.attachment.operations.get
               - feature.flows.attachment.operations.list
+        steps:
+          - id: validateAttachmentId
+            kind: frontend
+            rules:
+              - rule: feature.flows.attachment.rules.attachment_id_format
+                implemented_by:
+                  - self
+          - id: delete
+            kind: backend
+            protocols:
+              - cap.protocols.http.attachment.paths./admin/{id}.delete
+            rules:
+              - rule: feature.flows.attachment.rules.visible_only
+                implemented_by:
+                  - cap.services.attachment.services.delete.steps.check
+            errors:
+              - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.attachment.services.delete.steps.soft_delete_attachment
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                source:
+                  - cap.services.attachment.services.delete.steps.check
       - id: fail
         summary: 标记上传失败
         triggers:
@@ -950,6 +1784,29 @@ flows:
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+            steps:
+              - id: cap.services.attachment.services.fail_upload.steps.check
+                kind: logic
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                    source:
+                      - self
+              - id: cap.services.attachment.services.fail_upload.steps.check_status
+                kind: logic
+                rules:
+                  - rule: feature.flows.attachment.rules.fail_requires_uploading
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                    source:
+                      - self
+              - id: cap.services.attachment.services.fail_upload.steps.set_attachment_status
+                kind: query
+                errors:
+                  - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                    source:
+                      - data.queries.attachment.queries.set_attachment_status
         rules:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
@@ -963,6 +1820,29 @@ flows:
             summary: 只有 uploading 状态的附件可以标记上传失败
             used_by:
               - feature.flows.attachment.operations.fail
+        steps:
+          - id: validateAttachmentId
+            kind: frontend
+            rules:
+              - rule: feature.flows.attachment.rules.attachment_id_format
+                implemented_by:
+                  - self
+          - id: fail
+            kind: backend
+            protocols:
+              - cap.protocols.http.attachment.paths./admin/{id}/fail.post
+            rules:
+              - rule: feature.flows.attachment.rules.fail_requires_uploading
+                implemented_by:
+                  - cap.services.attachment.services.fail_upload.steps.check_status
+            errors:
+              - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.attachment.services.fail_upload.steps.check_status
+                  - cap.services.attachment.services.fail_upload.steps.set_attachment_status
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                source:
+                  - cap.services.attachment.services.fail_upload.steps.check
   - id: feature.flows.auth
     summary: 认证功能流程
     pipelines:
@@ -1081,6 +1961,121 @@ flows:
               - platform.errors.common.errors.COMMON_INTERNAL
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            steps:
+              - id: cap.services.verification.services.send.steps.normalize_target
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.verification_target_normalization
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                    source:
+                      - self
+                  - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                    source:
+                      - self
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - self
+              - id: cap.services.verification.services.send.steps.resolve_target
+                kind: query
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                    source:
+                      - data.queries.auth.queries.resolve_verification_target
+                  - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                    source:
+                      - data.queries.auth.queries.resolve_verification_target
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - data.queries.auth.queries.resolve_verification_target
+              - id: cap.services.verification.services.send.steps.resolve_auth_id
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.verification_auth_binding
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.verification_no_enumeration
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.verification_purpose_status
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.verification_register_account
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.verification_resend
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.verification_target_normalization
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                    source:
+                      - self
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - self
+              - id: cap.services.verification.services.send.steps.check_account
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.verification_account_active
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                    source:
+                      - self
+              - id: cap.services.verification.services.send.steps.create
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.verification_account_active
+                    source:
+                      - cap.lifecycles.verification.create
+                errors:
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                    source:
+                      - cap.lifecycles.verification.create
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - data.queries.verification.queries.create_verification
+              - id: cap.services.verification.services.send.steps.mark_sent
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.verification_account_active
+                    source:
+                      - cap.lifecycles.verification.transitions.send
+                errors:
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                    source:
+                      - cap.lifecycles.verification.transitions.send
+              - id: cap.services.verification.services.send.steps.deny_stale
+                kind: logic
+                errors:
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                    source:
+                      - self
+              - id: cap.services.verification.services.send.steps.mark_failed
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.verification_account_active
+                    source:
+                      - cap.lifecycles.verification.transitions.fail
+                errors:
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                    source:
+                      - cap.lifecycles.verification.transitions.fail
+              - id: cap.services.verification.services.send.steps.deny_send_failed
+                kind: logic
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
         rules:
           - id: feature.flows.auth.rules.verification_target_format
             summary: 验证目标必须符合 auth_type 对应的手机号或邮箱格式
@@ -1120,6 +2115,111 @@ flows:
             used_by:
               - feature.flows.auth.operations.send_code
               - feature.flows.auth.operations.verify_code
+        steps:
+          - id: validateTarget
+            kind: frontend
+            rules:
+              - rule: feature.flows.auth.rules.verification_target_format
+                implemented_by:
+                  - self
+            errors:
+              - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                source:
+                  - feature.flows.auth.rules.verification_target_format
+              - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                source:
+                  - feature.flows.auth.rules.verification_target_format
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                source:
+                  - feature.flows.auth.rules.verification_target_format
+          - id: normalize
+            kind: backend
+            rules:
+              - rule: feature.flows.auth.rules.verification_target_normalization
+                implemented_by:
+                  - cap.services.verification.services.send.steps.normalize_target
+                  - cap.services.verification.services.send.steps.resolve_auth_id
+            errors:
+              - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                source:
+                  - cap.services.verification.services.send.steps.normalize_target
+              - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                source:
+                  - cap.services.verification.services.send.steps.normalize_target
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                source:
+                  - cap.services.verification.services.send.steps.normalize_target
+          - id: validate
+            kind: backend
+            rules:
+              - rule: feature.flows.auth.rules.verification_no_enumeration
+                implemented_by:
+                  - cap.services.verification.services.send.steps.resolve_auth_id
+              - rule: feature.flows.auth.rules.verification_register_account
+                implemented_by:
+                  - cap.services.verification.services.send.steps.resolve_auth_id
+              - rule: feature.flows.auth.rules.verification_auth_binding
+                implemented_by:
+                  - cap.services.verification.services.send.steps.resolve_auth_id
+              - rule: feature.flows.auth.rules.verification_purpose_status
+                implemented_by:
+                  - cap.services.verification.services.send.steps.resolve_auth_id
+              - rule: feature.flows.auth.rules.verification_resend
+                implemented_by:
+                  - cap.services.verification.services.send.steps.resolve_auth_id
+              - rule: feature.flows.auth.rules.verification_account_active
+                implemented_by:
+                  - cap.services.verification.services.send.steps.check_account
+                  - cap.services.verification.services.send.steps.create
+                  - cap.services.verification.services.send.steps.mark_failed
+                  - cap.services.verification.services.send.steps.mark_sent
+            errors:
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                source:
+                  - cap.services.verification.services.send.steps.resolve_auth_id
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                source:
+                  - cap.services.verification.services.send.steps.check_account
+                  - cap.services.verification.services.send.steps.resolve_auth_id
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                source:
+                  - cap.services.verification.services.send.steps.resolve_auth_id
+          - id: send
+            kind: backend
+            protocols:
+              - cap.protocols.http.auth.paths./verification/send.post
+            rules:
+              - rule: feature.flows.auth.rules.verification_target_normalization
+                implemented_by:
+                  - cap.services.verification.services.send.steps.normalize_target
+                  - cap.services.verification.services.send.steps.resolve_auth_id
+            errors:
+              - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                source:
+                  - cap.services.verification.services.send.steps.normalize_target
+                  - cap.services.verification.services.send.steps.resolve_target
+              - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                source:
+                  - cap.services.verification.services.send.steps.normalize_target
+                  - cap.services.verification.services.send.steps.resolve_target
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                source:
+                  - cap.services.verification.services.send.steps.deny_send_failed
+                  - cap.services.verification.services.send.steps.resolve_auth_id
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                source:
+                  - cap.services.verification.services.send.steps.check_account
+                  - cap.services.verification.services.send.steps.create
+                  - cap.services.verification.services.send.steps.deny_stale
+                  - cap.services.verification.services.send.steps.mark_failed
+                  - cap.services.verification.services.send.steps.mark_sent
+                  - cap.services.verification.services.send.steps.resolve_auth_id
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                source:
+                  - cap.services.verification.services.send.steps.create
+                  - cap.services.verification.services.send.steps.normalize_target
+                  - cap.services.verification.services.send.steps.resolve_auth_id
+                  - cap.services.verification.services.send.steps.resolve_target
       - id: verify_code
         summary: 校验验证码
         triggers:
@@ -1237,6 +2337,181 @@ flows:
               - platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            steps:
+              - id: cap.services.verification.services.verify.steps.normalize_target
+                kind: logic
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                    source:
+                      - self
+                  - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                    source:
+                      - self
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - self
+              - id: cap.services.verification.services.verify.steps.resolve_target
+                kind: query
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                    source:
+                      - data.queries.auth.queries.resolve_verification_target
+                  - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                    source:
+                      - data.queries.auth.queries.resolve_verification_target
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - data.queries.auth.queries.resolve_verification_target
+              - id: cap.services.verification.services.verify.steps.resolve_auth_id
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.verification_target_normalization
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - self
+              - id: cap.services.verification.services.verify.steps.check_account
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.verification_account_active
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                    source:
+                      - self
+              - id: cap.services.verification.services.verify.steps.check
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.verification_attempts
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.verification_auth_binding
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.verification_expiry
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.verification_no_enumeration
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.verification_one_time
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.verification_purpose_status
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.verification_register_account
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+                    source:
+                      - self
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
+                    source:
+                      - self
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                    source:
+                      - self
+              - id: cap.services.verification.services.verify.steps.consume
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.verification_account_active
+                    source:
+                      - cap.lifecycles.verification.transitions.consume
+                errors:
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                    source:
+                      - cap.lifecycles.verification.transitions.consume
+                      - data.queries.verification.queries.consume_verification
+              - id: cap.services.verification.services.verify.steps.deny_expired
+                kind: logic
+                errors:
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
+                    source:
+                      - self
+              - id: cap.services.verification.services.verify.steps.deny_attempts
+                kind: logic
+                errors:
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+                    source:
+                      - self
+              - id: cap.services.verification.services.verify.steps.deny_invalid
+                kind: logic
+                errors:
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                    source:
+                      - self
+              - id: cap.services.verification.services.verify.steps.record_done
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.verification_action_append_only
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.verification_action_recorded
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.verification_consumed_consistent
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                    source:
+                      - self
+              - id: cap.services.verification.services.verify.steps.status_verified
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.verification_success_sets_verified
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
+              - id: cap.services.verification.services.verify.steps.apply_phone_verified
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.verify
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.verify
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.verify
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                    source:
+                      - self
+              - id: cap.services.verification.services.verify.steps.apply_email_verified
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.verify
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.verify
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.verify
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                    source:
+                      - self
         rules:
           - id: feature.flows.auth.rules.verification_code_format
             summary: 验证码必须是定长数字
@@ -1315,6 +2590,135 @@ flows:
             summary: consumed 状态当且仅当 consumed_at 非空
             used_by:
               - feature.flows.auth.operations.verify_code
+        steps:
+          - id: validateCode
+            kind: frontend
+            rules:
+              - rule: feature.flows.auth.rules.verification_code_format
+                implemented_by:
+                  - self
+            errors:
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                source:
+                  - feature.flows.auth.rules.verification_code_format
+          - id: validate
+            kind: backend
+            rules:
+              - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.apply_email_verified
+                  - cap.services.verification.services.verify.steps.apply_phone_verified
+              - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.apply_email_verified
+                  - cap.services.verification.services.verify.steps.apply_phone_verified
+              - rule: feature.flows.auth.rules.verification_target_normalization
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.resolve_auth_id
+              - rule: feature.flows.auth.rules.verification_one_time
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.check
+              - rule: feature.flows.auth.rules.verification_expiry
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.check
+              - rule: feature.flows.auth.rules.verification_attempts
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.check
+              - rule: feature.flows.auth.rules.verification_auth_binding
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.check
+              - rule: feature.flows.auth.rules.verification_purpose_status
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.check
+              - rule: feature.flows.auth.rules.verification_no_enumeration
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.check
+              - rule: feature.flows.auth.rules.verification_register_account
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.check
+              - rule: feature.flows.auth.rules.verification_account_active
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.check_account
+                  - cap.services.verification.services.verify.steps.consume
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.verification.services.verify.steps.apply_email_verified
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                source:
+                  - cap.services.verification.services.verify.steps.apply_email_verified
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+                source:
+                  - cap.services.verification.services.verify.steps.check
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
+                source:
+                  - cap.services.verification.services.verify.steps.check
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                source:
+                  - cap.services.verification.services.verify.steps.apply_email_verified
+                  - cap.services.verification.services.verify.steps.check
+                  - cap.services.verification.services.verify.steps.check_account
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                source:
+                  - cap.services.verification.services.verify.steps.resolve_auth_id
+          - id: verify
+            kind: backend
+            protocols:
+              - cap.protocols.http.auth.paths./verification/verify.post
+            rules:
+              - rule: feature.flows.auth.rules.verification_success_sets_verified
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.status_verified
+              - rule: feature.flows.auth.rules.verification_action_recorded
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.record_done
+              - rule: feature.flows.auth.rules.verification_action_append_only
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.record_done
+              - rule: feature.flows.auth.rules.verification_consumed_consistent
+                implemented_by:
+                  - cap.services.verification.services.verify.steps.record_done
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.verification.services.verify.steps.apply_email_verified
+                  - cap.services.verification.services.verify.steps.apply_phone_verified
+              - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                source:
+                  - cap.services.verification.services.verify.steps.normalize_target
+                  - cap.services.verification.services.verify.steps.resolve_target
+              - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                source:
+                  - cap.services.verification.services.verify.steps.normalize_target
+                  - cap.services.verification.services.verify.steps.resolve_target
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                source:
+                  - cap.services.verification.services.verify.steps.apply_email_verified
+                  - cap.services.verification.services.verify.steps.apply_phone_verified
+                  - cap.services.verification.services.verify.steps.record_done
+                  - cap.services.verification.services.verify.steps.status_verified
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+                source:
+                  - cap.services.verification.services.verify.steps.check
+                  - cap.services.verification.services.verify.steps.deny_attempts
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
+                source:
+                  - cap.services.verification.services.verify.steps.check
+                  - cap.services.verification.services.verify.steps.deny_expired
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
+                source:
+                  - cap.services.verification.services.verify.steps.apply_email_verified
+                  - cap.services.verification.services.verify.steps.apply_phone_verified
+                  - cap.services.verification.services.verify.steps.check
+                  - cap.services.verification.services.verify.steps.check_account
+                  - cap.services.verification.services.verify.steps.consume
+                  - cap.services.verification.services.verify.steps.deny_invalid
+                  - cap.services.verification.services.verify.steps.record_done
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                source:
+                  - cap.services.verification.services.verify.steps.normalize_target
+                  - cap.services.verification.services.verify.steps.resolve_auth_id
+                  - cap.services.verification.services.verify.steps.resolve_target
       - id: login
         summary: 登录
         triggers:
@@ -1388,6 +2792,109 @@ flows:
               - platform.errors.auth.errors.AUTH_LOCKED
               - platform.errors.common.errors.COMMON_INTERNAL
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
+            steps:
+              - id: cap.services.auth.services.login.steps.phone_code
+                kind: logic
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                    source:
+                      - self
+              - id: cap.services.auth.services.login.steps.split_identifier
+                kind: logic
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                    source:
+                      - data.entities.auth_email.validation.domain_parts
+              - id: cap.services.auth.services.login.steps.load
+                kind: logic
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                    source:
+                      - self
+              - id: cap.services.auth.services.login.steps.check
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.auth_login_rejects_deleted_account
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.auth_login_rejects_pending_account
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.auth_login_rejects_suspended_account
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.auth_login_requires_verified
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.login_lockout
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                    source:
+                      - self
+                  - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                    source:
+                      - self
+                  - error: platform.errors.auth.errors.AUTH_LOCKED
+                    source:
+                      - data.entities.auth_pwd.validation.lock_consistency
+              - id: cap.services.auth.services.login.steps.record_login_success
+                kind: service
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success
+                      - cap.services.auth.services.record_login_success.steps.reset_id
+              - id: cap.services.auth.services.login.steps.pwd_failure_id
+                kind: logic
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
+              - id: cap.services.auth.services.login.steps.record_login_failure
+                kind: service
+                rules:
+                  - rule: feature.flows.auth.rules.login_lockout
+                    source:
+                      - cap.services.auth.services.record_login_failure.steps.lock_until
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_LOCKED
+                    source:
+                      - cap.services.auth.services.record_login_failure.steps.lock_until
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure
+              - id: cap.services.auth.services.login.steps.issue_tokens
+                kind: service
+                rules:
+                  - rule: feature.flows.auth.rules.auth_token_requires_active_account
+                    source:
+                      - cap.services.token.services.issue.steps.check_account
+                      - cap.services.token.services.issue.steps.create_token
+                errors:
+                  - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                    source:
+                      - cap.services.token.services.issue.steps.check_account
+                      - cap.services.token.services.issue.steps.create_token
+              - id: cap.services.auth.services.login.steps.reject
+                kind: logic
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                    source:
+                      - self
+                  - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                    source:
+                      - self
+                  - error: platform.errors.auth.errors.AUTH_LOCKED
+                    source:
+                      - self
+              - id: cap.services.auth.services.login.steps.reject_type
+                kind: logic
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                    source:
+                      - self
           - id: cap.services.auth.services.record_login_failure
             rules:
               - feature.flows.auth.rules.login_lockout
@@ -1400,6 +2907,23 @@ flows:
             errors:
               - platform.errors.auth.errors.AUTH_LOCKED
               - platform.errors.common.errors.COMMON_INTERNAL
+            steps:
+              - id: cap.services.auth.services.record_login_failure.steps.lock_until
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.login_lockout
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_LOCKED
+                    source:
+                      - self
+              - id: cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure
+                kind: query
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
           - id: cap.services.auth.services.record_login_success
             queries:
               - id: data.queries.auth.queries.record_auth_pwd_login_success
@@ -1409,6 +2933,19 @@ flows:
                   - data.storage.tables.postgres.auth_pwd
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
+            steps:
+              - id: cap.services.auth.services.record_login_success.steps.reset_id
+                kind: logic
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
+              - id: cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success
+                kind: query
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
           - id: cap.services.token.services.issue
             rules:
               - feature.flows.auth.rules.auth_token_requires_active_account
@@ -1427,6 +2964,27 @@ flows:
               - cap.lifecycles.token.create
             errors:
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
+            steps:
+              - id: cap.services.token.services.issue.steps.check_account
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.auth_token_requires_active_account
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                    source:
+                      - self
+              - id: cap.services.token.services.issue.steps.create_token
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_token_requires_active_account
+                    source:
+                      - cap.lifecycles.token.create
+                errors:
+                  - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                    source:
+                      - cap.lifecycles.token.create
         rules:
           - id: feature.flows.auth.rules.login_form_required
             summary: 密码登录必须有密码，验证码登录必须有验证码
@@ -1458,6 +3016,89 @@ flows:
               - feature.flows.auth.operations.login
               - feature.flows.auth.operations.profile
               - feature.flows.auth.operations.refresh
+        steps:
+          - id: validateLoginForm
+            kind: frontend
+            rules:
+              - rule: feature.flows.auth.rules.login_form_required
+                implemented_by:
+                  - self
+            errors:
+              - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                source:
+                  - feature.flows.auth.rules.login_form_required
+          - id: validate
+            kind: backend
+            rules:
+              - rule: feature.flows.auth.rules.auth_login_requires_verified
+                implemented_by:
+                  - cap.services.auth.services.login.steps.check
+              - rule: feature.flows.auth.rules.auth_login_rejects_pending_account
+                implemented_by:
+                  - cap.services.auth.services.login.steps.check
+              - rule: feature.flows.auth.rules.auth_login_rejects_suspended_account
+                implemented_by:
+                  - cap.services.auth.services.login.steps.check
+              - rule: feature.flows.auth.rules.auth_login_rejects_deleted_account
+                implemented_by:
+                  - cap.services.auth.services.login.steps.check
+              - rule: feature.flows.auth.rules.login_lockout
+                implemented_by:
+                  - cap.services.auth.services.login.steps.check
+                  - cap.services.auth.services.record_login_failure.steps.lock_until
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                source:
+                  - cap.services.auth.services.login.steps.check
+              - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                source:
+                  - cap.services.auth.services.login.steps.check
+              - error: platform.errors.auth.errors.AUTH_LOCKED
+                source:
+                  - cap.services.auth.services.login.steps.check
+          - id: login
+            kind: backend
+            protocols:
+              - cap.protocols.http.auth.paths./login.post
+            rules:
+              - rule: feature.flows.auth.rules.auth_token_requires_active_account
+                implemented_by:
+                  - cap.services.token.services.issue.steps.check_account
+                  - cap.services.token.services.issue.steps.create_token
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                source:
+                  - cap.services.auth.services.login.steps.check
+                  - cap.services.auth.services.login.steps.reject
+              - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                source:
+                  - cap.services.auth.services.login.steps.split_identifier
+              - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                source:
+                  - cap.services.auth.services.login.steps.check
+                  - cap.services.auth.services.login.steps.load
+                  - cap.services.auth.services.login.steps.phone_code
+                  - cap.services.auth.services.login.steps.reject
+                  - cap.services.auth.services.login.steps.reject_type
+              - error: platform.errors.auth.errors.AUTH_LOCKED
+                source:
+                  - cap.services.auth.services.login.steps.check
+                  - cap.services.auth.services.login.steps.record_login_failure
+                  - cap.services.auth.services.login.steps.reject
+                  - cap.services.auth.services.record_login_failure.steps.lock_until
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                source:
+                  - cap.services.auth.services.login.steps.pwd_failure_id
+                  - cap.services.auth.services.login.steps.record_login_failure
+                  - cap.services.auth.services.login.steps.record_login_success
+                  - cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure
+                  - cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success
+                  - cap.services.auth.services.record_login_success.steps.reset_id
+              - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                source:
+                  - cap.services.auth.services.login.steps.issue_tokens
+                  - cap.services.token.services.issue.steps.check_account
+                  - cap.services.token.services.issue.steps.create_token
       - id: profile
         summary: 读取当前账号
         apis:
@@ -1479,6 +3120,20 @@ flows:
             errors:
               - platform.errors.token.errors.AUTH_TOKEN_EXPIRED
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
+            steps:
+              - id: cap.services.token.services.verify.steps.verify
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.auth_token_requires_active_account
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+                    source:
+                      - self
+                  - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                    source:
+                      - self
         rules:
           - id: feature.flows.auth.rules.auth_token_requires_active_account
             summary: 非 active 账号不可签发、刷新或使用 JWT
@@ -1486,6 +3141,22 @@ flows:
               - feature.flows.auth.operations.login
               - feature.flows.auth.operations.profile
               - feature.flows.auth.operations.refresh
+        steps:
+          - id: verify
+            kind: backend
+            protocols:
+              - cap.protocols.http.auth.paths./me.get
+            rules:
+              - rule: feature.flows.auth.rules.auth_token_requires_active_account
+                implemented_by:
+                  - cap.services.token.services.verify.steps.verify
+            errors:
+              - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+                source:
+                  - cap.services.token.services.verify.steps.verify
+              - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                source:
+                  - cap.services.token.services.verify.steps.verify
       - id: refresh
         summary: 刷新 JWT
         triggers:
@@ -1541,6 +3212,58 @@ flows:
               - platform.errors.common.errors.COMMON_INTERNAL
               - platform.errors.token.errors.AUTH_TOKEN_EXPIRED
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
+            steps:
+              - id: cap.services.token.services.refresh.steps.revoke_reuse
+                kind: service
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+              - id: cap.services.token.services.refresh.steps.reject_reuse
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.refresh_reuse_detection
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                    source:
+                      - self
+              - id: cap.services.token.services.refresh.steps.check_account
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.auth_token_requires_active_account
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                    source:
+                      - self
+              - id: cap.services.token.services.refresh.steps.validate
+                kind: logic
+                errors:
+                  - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+                    source:
+                      - self
+                  - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                    source:
+                      - self
+              - id: cap.services.token.services.refresh.steps.create_token
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_token_requires_active_account
+                    source:
+                      - cap.lifecycles.token.create
+                errors:
+                  - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                    source:
+                      - cap.lifecycles.token.create
+              - id: cap.services.token.services.refresh.steps.revoke_token
+                kind: query
+                errors:
+                  - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                    source:
+                      - data.queries.token.queries.revoke_token
           - id: cap.services.token.services.revoke_by_account
             queries:
               - id: data.queries.token.queries.revoke_tokens_by_account
@@ -1553,6 +3276,13 @@ flows:
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
+            steps:
+              - id: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+                kind: query
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
         rules:
           - id: feature.flows.auth.rules.auth_token_requires_active_account
             summary: 非 active 账号不可签发、刷新或使用 JWT
@@ -1564,6 +3294,41 @@ flows:
             summary: 复用已吊销 refresh JWT 时吊销账号全部 token 记录
             used_by:
               - feature.flows.auth.operations.refresh
+        steps:
+          - id: guard
+            kind: backend
+            rules:
+              - rule: feature.flows.auth.rules.auth_token_requires_active_account
+                implemented_by:
+                  - cap.services.token.services.refresh.steps.check_account
+                  - cap.services.token.services.refresh.steps.create_token
+            errors:
+              - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                source:
+                  - cap.services.token.services.refresh.steps.check_account
+          - id: refresh
+            kind: backend
+            protocols:
+              - cap.protocols.http.auth.paths./refresh.post
+            rules:
+              - rule: feature.flows.auth.rules.refresh_reuse_detection
+                implemented_by:
+                  - cap.services.token.services.refresh.steps.reject_reuse
+            errors:
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                source:
+                  - cap.services.token.services.refresh.steps.revoke_reuse
+                  - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+              - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+                source:
+                  - cap.services.token.services.refresh.steps.validate
+              - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                source:
+                  - cap.services.token.services.refresh.steps.check_account
+                  - cap.services.token.services.refresh.steps.create_token
+                  - cap.services.token.services.refresh.steps.reject_reuse
+                  - cap.services.token.services.refresh.steps.revoke_token
+                  - cap.services.token.services.refresh.steps.validate
       - id: bind_password
         summary: 绑定或修改密码
         triggers:
@@ -1649,6 +3414,113 @@ flows:
               - platform.errors.auth.errors.AUTH_WEAK_PASSWORD
               - platform.errors.common.errors.COMMON_INTERNAL
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            steps:
+              - id: cap.services.auth.services.bind_password.steps.check_account
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                    source:
+                      - self
+                  - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                    source:
+                      - self
+              - id: cap.services.auth.services.bind_password.steps.create_username
+                kind: logic
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                    source:
+                      - self
+              - id: cap.services.auth.services.bind_password.steps.check_password_create
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.password_strength
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
+                    source:
+                      - self
+              - id: cap.services.auth.services.bind_password.steps.create_auth_pwd
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_pwd.create
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - cap.lifecycles.auth_pwd.create
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - cap.lifecycles.auth_pwd.create
+                  - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                    source:
+                      - data.queries.auth.queries.create_auth_pwd
+                  - error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN
+                    source:
+                      - data.queries.auth.queries.create_auth_pwd
+              - id: cap.services.auth.services.bind_password.steps.check_password_update
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.password_strength
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
+                    source:
+                      - self
+              - id: cap.services.auth.services.bind_password.steps.enable_pwd_status
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_pwd.transitions.enable
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - cap.lifecycles.auth_pwd.transitions.enable
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - cap.lifecycles.auth_pwd.transitions.enable
+              - id: cap.services.auth.services.bind_password.steps.disable_pwd_status
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_pwd.transitions.disable
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - cap.lifecycles.auth_pwd.transitions.disable
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - cap.lifecycles.auth_pwd.transitions.disable
+              - id: cap.services.auth.services.bind_password.steps.revoke_verifications
+                kind: service
+                rules:
+                  - rule: feature.flows.auth.rules.verification_auth_change
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+              - id: cap.services.auth.services.bind_password.steps.revoke_tokens
+                kind: service
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
           - id: cap.services.token.services.revoke_by_account
             queries:
               - id: data.queries.token.queries.revoke_tokens_by_account
@@ -1661,6 +3533,13 @@ flows:
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
+            steps:
+              - id: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+                kind: query
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
           - id: cap.services.verification.services.revoke_by_auth
             rules:
               - feature.flows.auth.rules.verification_auth_change
@@ -1676,6 +3555,20 @@ flows:
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            steps:
+              - id: cap.services.verification.services.revoke_by_auth.steps.guard
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.verification_auth_change
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - self
         rules:
           - id: feature.flows.auth.rules.password_strength
             summary: create 时用户名与密码必填；create/update 时密码必须满足 auth_policy.password
@@ -1702,6 +3595,90 @@ flows:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
+        steps:
+          - id: validatePassword
+            kind: frontend
+            rules:
+              - rule: feature.flows.auth.rules.password_strength
+                implemented_by:
+                  - self
+            errors:
+              - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                source:
+                  - feature.flows.auth.rules.password_strength
+              - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
+                source:
+                  - feature.flows.auth.rules.password_strength
+          - id: validate
+            kind: backend
+            rules:
+              - rule: feature.flows.auth.rules.password_strength
+                implemented_by:
+                  - cap.services.auth.services.bind_password.steps.check_password_create
+                  - cap.services.auth.services.bind_password.steps.check_password_update
+              - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                implemented_by:
+                  - cap.services.auth.services.bind_password.steps.check_account
+                  - cap.services.auth.services.bind_password.steps.create_auth_pwd
+                  - cap.services.auth.services.bind_password.steps.disable_pwd_status
+                  - cap.services.auth.services.bind_password.steps.enable_pwd_status
+              - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                implemented_by:
+                  - cap.services.auth.services.bind_password.steps.check_account
+                  - cap.services.auth.services.bind_password.steps.create_auth_pwd
+                  - cap.services.auth.services.bind_password.steps.disable_pwd_status
+                  - cap.services.auth.services.bind_password.steps.enable_pwd_status
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.auth.services.bind_password.steps.check_account
+              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                source:
+                  - cap.services.auth.services.bind_password.steps.check_account
+              - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
+                source:
+                  - cap.services.auth.services.bind_password.steps.check_password_create
+          - id: bind
+            kind: backend
+            protocols:
+              - cap.protocols.http.auth.paths./bind/password.post
+            rules:
+              - rule: feature.flows.auth.rules.verification_auth_change
+                implemented_by:
+                  - cap.services.verification.services.revoke_by_auth.steps.guard
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.auth.services.bind_password.steps.check_account
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.auth.services.bind_password.steps.create_auth_pwd
+                  - cap.services.auth.services.bind_password.steps.disable_pwd_status
+                  - cap.services.auth.services.bind_password.steps.enable_pwd_status
+              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                source:
+                  - cap.services.auth.services.bind_password.steps.check_account
+              - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                source:
+                  - cap.services.auth.services.bind_password.steps.create_auth_pwd
+                  - cap.services.auth.services.bind_password.steps.create_username
+              - error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN
+                source:
+                  - cap.services.auth.services.bind_password.steps.create_auth_pwd
+              - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
+                source:
+                  - cap.services.auth.services.bind_password.steps.check_password_create
+                  - cap.services.auth.services.bind_password.steps.check_password_update
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                source:
+                  - cap.services.auth.services.bind_password.steps.revoke_tokens
+                  - cap.services.auth.services.bind_password.steps.revoke_verifications
+                  - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+                  - cap.services.verification.services.revoke_by_auth.steps.guard
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                source:
+                  - cap.services.auth.services.bind_password.steps.revoke_verifications
+                  - cap.services.verification.services.revoke_by_auth.steps.guard
       - id: bind_phone
         summary: 绑定或换绑手机号
         triggers:
@@ -1786,6 +3763,135 @@ flows:
               - platform.errors.auth.errors.AUTH_PHONE_TAKEN
               - platform.errors.common.errors.COMMON_INTERNAL
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            steps:
+              - id: cap.services.auth.services.bind_phone.steps.check_account
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                    source:
+                      - self
+                  - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                    source:
+                      - self
+              - id: cap.services.auth.services.bind_phone.steps.replace_phone_target
+                kind: logic
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                    source:
+                      - self
+              - id: cap.services.auth.services.bind_phone.steps.replace_soft_delete
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.destroy
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                    source:
+                      - cap.lifecycles.auth_contact.destroy
+              - id: cap.services.auth.services.bind_phone.steps.replace_revoke
+                kind: service
+                rules:
+                  - rule: feature.flows.auth.rules.verification_auth_change
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+              - id: cap.services.auth.services.bind_phone.steps.replace_create
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.create
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - cap.lifecycles.auth_contact.create
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - cap.lifecycles.auth_contact.create
+                  - error: platform.errors.auth.errors.AUTH_PHONE_TAKEN
+                    source:
+                      - data.queries.auth.queries.create_auth_phone
+              - id: cap.services.auth.services.bind_phone.steps.create_phone
+                kind: logic
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                    source:
+                      - self
+              - id: cap.services.auth.services.bind_phone.steps.create_auth_phone
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.create
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - cap.lifecycles.auth_contact.create
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - cap.lifecycles.auth_contact.create
+                  - error: platform.errors.auth.errors.AUTH_PHONE_TAKEN
+                    source:
+                      - data.queries.auth.queries.create_auth_phone
+              - id: cap.services.auth.services.bind_phone.steps.enable_phone_status
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.enable
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.enable
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.enable
+              - id: cap.services.auth.services.bind_phone.steps.disable_phone_status
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.disable
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.disable
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.disable
+              - id: cap.services.auth.services.bind_phone.steps.revoke_verifications
+                kind: service
+                rules:
+                  - rule: feature.flows.auth.rules.verification_auth_change
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+              - id: cap.services.auth.services.bind_phone.steps.revoke_tokens
+                kind: service
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
           - id: cap.services.token.services.revoke_by_account
             queries:
               - id: data.queries.token.queries.revoke_tokens_by_account
@@ -1798,6 +3904,13 @@ flows:
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
+            steps:
+              - id: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+                kind: query
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
           - id: cap.services.verification.services.revoke_by_auth
             rules:
               - feature.flows.auth.rules.verification_auth_change
@@ -1813,6 +3926,20 @@ flows:
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            steps:
+              - id: cap.services.verification.services.revoke_by_auth.steps.guard
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.verification_auth_change
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - self
         rules:
           - id: feature.flows.auth.rules.phone_format
             summary: bind 时手机号必须为 E.164 格式
@@ -1839,6 +3966,97 @@ flows:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
+        steps:
+          - id: validatePhone
+            kind: frontend
+            rules:
+              - rule: feature.flows.auth.rules.phone_format
+                implemented_by:
+                  - self
+            errors:
+              - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                source:
+                  - feature.flows.auth.rules.phone_format
+          - id: validate
+            kind: backend
+            rules:
+              - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                implemented_by:
+                  - cap.services.auth.services.bind_phone.steps.check_account
+                  - cap.services.auth.services.bind_phone.steps.create_auth_phone
+                  - cap.services.auth.services.bind_phone.steps.disable_phone_status
+                  - cap.services.auth.services.bind_phone.steps.enable_phone_status
+                  - cap.services.auth.services.bind_phone.steps.replace_create
+              - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                implemented_by:
+                  - cap.services.auth.services.bind_phone.steps.check_account
+                  - cap.services.auth.services.bind_phone.steps.create_auth_phone
+                  - cap.services.auth.services.bind_phone.steps.disable_phone_status
+                  - cap.services.auth.services.bind_phone.steps.enable_phone_status
+                  - cap.services.auth.services.bind_phone.steps.replace_create
+                  - cap.services.auth.services.bind_phone.steps.replace_soft_delete
+              - rule: feature.flows.auth.rules.verification_auth_change
+                implemented_by:
+                  - cap.services.verification.services.revoke_by_auth.steps.guard
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.auth.services.bind_phone.steps.check_account
+              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                source:
+                  - cap.services.auth.services.bind_phone.steps.check_account
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                source:
+                  - cap.services.verification.services.revoke_by_auth.steps.guard
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                source:
+                  - cap.services.verification.services.revoke_by_auth.steps.guard
+          - id: bind
+            kind: backend
+            protocols:
+              - cap.protocols.http.auth.paths./bind/phone.post
+            rules:
+              - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                implemented_by:
+                  - cap.services.auth.services.bind_phone.steps.check_account
+                  - cap.services.auth.services.bind_phone.steps.create_auth_phone
+                  - cap.services.auth.services.bind_phone.steps.disable_phone_status
+                  - cap.services.auth.services.bind_phone.steps.enable_phone_status
+                  - cap.services.auth.services.bind_phone.steps.replace_create
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.auth.services.bind_phone.steps.check_account
+                  - cap.services.auth.services.bind_phone.steps.replace_soft_delete
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.auth.services.bind_phone.steps.create_auth_phone
+                  - cap.services.auth.services.bind_phone.steps.disable_phone_status
+                  - cap.services.auth.services.bind_phone.steps.enable_phone_status
+                  - cap.services.auth.services.bind_phone.steps.replace_create
+              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                source:
+                  - cap.services.auth.services.bind_phone.steps.check_account
+              - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                source:
+                  - cap.services.auth.services.bind_phone.steps.create_phone
+                  - cap.services.auth.services.bind_phone.steps.replace_phone_target
+              - error: platform.errors.auth.errors.AUTH_PHONE_TAKEN
+                source:
+                  - cap.services.auth.services.bind_phone.steps.create_auth_phone
+                  - cap.services.auth.services.bind_phone.steps.replace_create
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                source:
+                  - cap.services.auth.services.bind_phone.steps.replace_revoke
+                  - cap.services.auth.services.bind_phone.steps.revoke_tokens
+                  - cap.services.auth.services.bind_phone.steps.revoke_verifications
+                  - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+                  - cap.services.verification.services.revoke_by_auth.steps.guard
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                source:
+                  - cap.services.auth.services.bind_phone.steps.replace_revoke
+                  - cap.services.auth.services.bind_phone.steps.revoke_verifications
+                  - cap.services.verification.services.revoke_by_auth.steps.guard
       - id: bind_email
         summary: 绑定或换绑邮箱
         triggers:
@@ -1923,6 +4141,153 @@ flows:
               - platform.errors.auth.errors.AUTH_EMAIL_TAKEN
               - platform.errors.common.errors.COMMON_INTERNAL
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            steps:
+              - id: cap.services.auth.services.bind_email.steps.check_account
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - self
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                    source:
+                      - self
+                  - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                    source:
+                      - self
+              - id: cap.services.auth.services.bind_email.steps.replace_email_target
+                kind: logic
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                    source:
+                      - self
+              - id: cap.services.auth.services.bind_email.steps.replace_email_parts
+                kind: logic
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                    source:
+                      - data.entities.auth_email.validation.domain_parts
+              - id: cap.services.auth.services.bind_email.steps.replace_soft_delete
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.destroy
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                    source:
+                      - cap.lifecycles.auth_contact.destroy
+              - id: cap.services.auth.services.bind_email.steps.replace_revoke
+                kind: service
+                rules:
+                  - rule: feature.flows.auth.rules.verification_auth_change
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+              - id: cap.services.auth.services.bind_email.steps.replace_create
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.create
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - cap.lifecycles.auth_contact.create
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - cap.lifecycles.auth_contact.create
+                  - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                    source:
+                      - data.queries.auth.queries.create_auth_email
+                  - error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN
+                    source:
+                      - data.queries.auth.queries.create_auth_email
+              - id: cap.services.auth.services.bind_email.steps.create_email_target
+                kind: logic
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                    source:
+                      - self
+              - id: cap.services.auth.services.bind_email.steps.email_parts
+                kind: logic
+                errors:
+                  - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                    source:
+                      - data.entities.auth_email.validation.domain_parts
+              - id: cap.services.auth.services.bind_email.steps.create_auth_email
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.create
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - cap.lifecycles.auth_contact.create
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - cap.lifecycles.auth_contact.create
+                  - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                    source:
+                      - data.queries.auth.queries.create_auth_email
+                  - error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN
+                    source:
+                      - data.queries.auth.queries.create_auth_email
+              - id: cap.services.auth.services.bind_email.steps.enable_email_status
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.enable
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.enable
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.enable
+              - id: cap.services.auth.services.bind_email.steps.disable_email_status
+                kind: query
+                rules:
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.disable
+                  - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.disable
+                errors:
+                  - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                    source:
+                      - cap.lifecycles.auth_contact.transitions.disable
+              - id: cap.services.auth.services.bind_email.steps.revoke_verifications
+                kind: service
+                rules:
+                  - rule: feature.flows.auth.rules.verification_auth_change
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - cap.services.verification.services.revoke_by_auth.steps.guard
+              - id: cap.services.auth.services.bind_email.steps.revoke_tokens
+                kind: service
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
           - id: cap.services.token.services.revoke_by_account
             queries:
               - id: data.queries.token.queries.revoke_tokens_by_account
@@ -1935,6 +4300,13 @@ flows:
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
+            steps:
+              - id: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+                kind: query
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
           - id: cap.services.verification.services.revoke_by_auth
             rules:
               - feature.flows.auth.rules.verification_auth_change
@@ -1950,6 +4322,20 @@ flows:
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            steps:
+              - id: cap.services.verification.services.revoke_by_auth.steps.guard
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.verification_auth_change
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.common.errors.COMMON_INTERNAL
+                    source:
+                      - self
+                  - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                    source:
+                      - self
         rules:
           - id: feature.flows.auth.rules.email_format
             summary: bind 时邮箱本地部分与域名必须合法
@@ -1976,6 +4362,101 @@ flows:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
+        steps:
+          - id: validateEmail
+            kind: frontend
+            rules:
+              - rule: feature.flows.auth.rules.email_format
+                implemented_by:
+                  - self
+            errors:
+              - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                source:
+                  - feature.flows.auth.rules.email_format
+          - id: validate
+            kind: backend
+            rules:
+              - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                implemented_by:
+                  - cap.services.auth.services.bind_email.steps.check_account
+                  - cap.services.auth.services.bind_email.steps.create_auth_email
+                  - cap.services.auth.services.bind_email.steps.disable_email_status
+                  - cap.services.auth.services.bind_email.steps.enable_email_status
+                  - cap.services.auth.services.bind_email.steps.replace_create
+              - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+                implemented_by:
+                  - cap.services.auth.services.bind_email.steps.check_account
+                  - cap.services.auth.services.bind_email.steps.create_auth_email
+                  - cap.services.auth.services.bind_email.steps.disable_email_status
+                  - cap.services.auth.services.bind_email.steps.enable_email_status
+                  - cap.services.auth.services.bind_email.steps.replace_create
+                  - cap.services.auth.services.bind_email.steps.replace_soft_delete
+              - rule: feature.flows.auth.rules.verification_auth_change
+                implemented_by:
+                  - cap.services.verification.services.revoke_by_auth.steps.guard
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.auth.services.bind_email.steps.check_account
+              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                source:
+                  - cap.services.auth.services.bind_email.steps.check_account
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                source:
+                  - cap.services.verification.services.revoke_by_auth.steps.guard
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                source:
+                  - cap.services.verification.services.revoke_by_auth.steps.guard
+          - id: bind
+            kind: backend
+            protocols:
+              - cap.protocols.http.auth.paths./bind/email.post
+            rules:
+              - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+                implemented_by:
+                  - cap.services.auth.services.bind_email.steps.check_account
+                  - cap.services.auth.services.bind_email.steps.create_auth_email
+                  - cap.services.auth.services.bind_email.steps.disable_email_status
+                  - cap.services.auth.services.bind_email.steps.enable_email_status
+                  - cap.services.auth.services.bind_email.steps.replace_create
+            errors:
+              - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                source:
+                  - cap.services.auth.services.bind_email.steps.check_account
+                  - cap.services.auth.services.bind_email.steps.replace_soft_delete
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.auth.services.bind_email.steps.create_auth_email
+                  - cap.services.auth.services.bind_email.steps.disable_email_status
+                  - cap.services.auth.services.bind_email.steps.enable_email_status
+                  - cap.services.auth.services.bind_email.steps.replace_create
+              - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+                source:
+                  - cap.services.auth.services.bind_email.steps.check_account
+              - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                source:
+                  - cap.services.auth.services.bind_email.steps.create_auth_email
+                  - cap.services.auth.services.bind_email.steps.create_email_target
+                  - cap.services.auth.services.bind_email.steps.email_parts
+                  - cap.services.auth.services.bind_email.steps.replace_create
+                  - cap.services.auth.services.bind_email.steps.replace_email_parts
+                  - cap.services.auth.services.bind_email.steps.replace_email_target
+              - error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN
+                source:
+                  - cap.services.auth.services.bind_email.steps.create_auth_email
+                  - cap.services.auth.services.bind_email.steps.replace_create
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                source:
+                  - cap.services.auth.services.bind_email.steps.replace_revoke
+                  - cap.services.auth.services.bind_email.steps.revoke_tokens
+                  - cap.services.auth.services.bind_email.steps.revoke_verifications
+                  - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+                  - cap.services.verification.services.revoke_by_auth.steps.guard
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                source:
+                  - cap.services.auth.services.bind_email.steps.replace_revoke
+                  - cap.services.auth.services.bind_email.steps.revoke_verifications
+                  - cap.services.verification.services.revoke_by_auth.steps.guard
       - id: logout
         summary: 退出登录
         triggers:
@@ -2018,11 +4499,42 @@ flows:
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
+            steps:
+              - id: cap.services.token.services.logout.steps.validate
+                kind: logic
+                rules:
+                  - rule: feature.flows.auth.rules.logout_revokes_refresh
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                    source:
+                      - self
+              - id: cap.services.token.services.logout.steps.revoke_token
+                kind: query
+                errors:
+                  - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                    source:
+                      - data.queries.token.queries.revoke_token
         rules:
           - id: feature.flows.auth.rules.logout_revokes_refresh
             summary: 登出必须吊销刷新令牌
             used_by:
               - feature.flows.auth.operations.logout
+        steps:
+          - id: logout
+            kind: backend
+            protocols:
+              - cap.protocols.http.auth.paths./logout.post
+            rules:
+              - rule: feature.flows.auth.rules.logout_revokes_refresh
+                implemented_by:
+                  - cap.services.token.services.logout.steps.validate
+            errors:
+              - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                source:
+                  - cap.services.token.services.logout.steps.revoke_token
+                  - cap.services.token.services.logout.steps.validate
   - id: feature.flows.dictionary
     summary: 字典功能流程
     pipelines:
@@ -2066,6 +4578,13 @@ flows:
               - id: data.queries.dictionary.queries.list_root_dictionaries
                 tables:
                   - data.storage.tables.postgres.dictionary
+            steps:
+              - id: cap.services.dictionary.services.list_roots.steps.paginate
+                kind: logic
+                rules:
+                  - rule: feature.flows.dictionary.rules.visible_only
+                    source:
+                      - self
         rules:
           - id: feature.flows.dictionary.rules.paging_format
             summary: 分页偏移与上限必须为非负整数
@@ -2078,6 +4597,21 @@ flows:
               - feature.flows.dictionary.operations.get
               - feature.flows.dictionary.operations.get_by_code
               - feature.flows.dictionary.operations.list
+        steps:
+          - id: validatePaging
+            kind: frontend
+            rules:
+              - rule: feature.flows.dictionary.rules.paging_format
+                implemented_by:
+                  - self
+          - id: list
+            kind: backend
+            protocols:
+              - cap.protocols.http.dictionary.paths./admin.get
+            rules:
+              - rule: feature.flows.dictionary.rules.visible_only
+                implemented_by:
+                  - cap.services.dictionary.services.list_roots.steps.paginate
       - id: children
         summary: 列出字典子节点
         apis:
@@ -2093,6 +4627,13 @@ flows:
               - id: data.queries.dictionary.queries.list_dictionary_children
                 tables:
                   - data.storage.tables.postgres.dictionary
+            steps:
+              - id: cap.services.dictionary.services.list_children.steps.paginate
+                kind: logic
+                rules:
+                  - rule: feature.flows.dictionary.rules.visible_only
+                    source:
+                      - self
         rules:
           - id: feature.flows.dictionary.rules.children_input_format
             summary: 父节点 ID 与分页参数必须合法
@@ -2105,6 +4646,21 @@ flows:
               - feature.flows.dictionary.operations.get
               - feature.flows.dictionary.operations.get_by_code
               - feature.flows.dictionary.operations.list
+        steps:
+          - id: validateChildrenInput
+            kind: frontend
+            rules:
+              - rule: feature.flows.dictionary.rules.children_input_format
+                implemented_by:
+                  - self
+          - id: children
+            kind: backend
+            protocols:
+              - cap.protocols.http.dictionary.paths./admin/{id}/children.get
+            rules:
+              - rule: feature.flows.dictionary.rules.visible_only
+                implemented_by:
+                  - cap.services.dictionary.services.list_children.steps.paginate
       - id: get
         summary: 按 ID 查看字典
         apis:
@@ -2122,6 +4678,17 @@ flows:
                   - data.storage.tables.postgres.dictionary
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            steps:
+              - id: cap.services.dictionary.services.get_by_id.steps.check
+                kind: logic
+                rules:
+                  - rule: feature.flows.dictionary.rules.visible_only
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                    source:
+                      - self
         rules:
           - id: feature.flows.dictionary.rules.dictionary_id_format
             summary: 字典 ID 必须为正整数
@@ -2136,6 +4703,25 @@ flows:
               - feature.flows.dictionary.operations.get
               - feature.flows.dictionary.operations.get_by_code
               - feature.flows.dictionary.operations.list
+        steps:
+          - id: validateDictionaryId
+            kind: frontend
+            rules:
+              - rule: feature.flows.dictionary.rules.dictionary_id_format
+                implemented_by:
+                  - self
+          - id: get
+            kind: backend
+            protocols:
+              - cap.protocols.http.dictionary.paths./admin/{id}.get
+            rules:
+              - rule: feature.flows.dictionary.rules.visible_only
+                implemented_by:
+                  - cap.services.dictionary.services.get_by_id.steps.check
+            errors:
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                source:
+                  - cap.services.dictionary.services.get_by_id.steps.check
       - id: get_by_code
         summary: 按 code 查看字典
         apis:
@@ -2153,6 +4739,17 @@ flows:
                   - data.storage.tables.postgres.dictionary
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            steps:
+              - id: cap.services.dictionary.services.get.steps.check
+                kind: logic
+                rules:
+                  - rule: feature.flows.dictionary.rules.visible_only
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                    source:
+                      - self
         rules:
           - id: feature.flows.dictionary.rules.dictionary_code_format
             summary: 字典编码只允许字母、数字、下划线和短横线
@@ -2165,6 +4762,25 @@ flows:
               - feature.flows.dictionary.operations.get
               - feature.flows.dictionary.operations.get_by_code
               - feature.flows.dictionary.operations.list
+        steps:
+          - id: validateDictionaryCode
+            kind: frontend
+            rules:
+              - rule: feature.flows.dictionary.rules.dictionary_code_format
+                implemented_by:
+                  - self
+          - id: get
+            kind: backend
+            protocols:
+              - cap.protocols.http.dictionary.paths./admin/code/{code}.get
+            rules:
+              - rule: feature.flows.dictionary.rules.visible_only
+                implemented_by:
+                  - cap.services.dictionary.services.get.steps.check
+            errors:
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                source:
+                  - cap.services.dictionary.services.get.steps.check
       - id: create
         summary: 创建字典
         triggers:
@@ -2240,6 +4856,47 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
               - platform.errors.dictionary.errors.DICTIONARY_INVALID
               - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+            steps:
+              - id: cap.services.dictionary.services.create.steps.validate
+                kind: logic
+                rules:
+                  - rule: feature.flows.dictionary.rules.code_format
+                    source:
+                      - self
+                  - rule: feature.flows.dictionary.rules.color_format
+                    source:
+                      - self
+                  - rule: feature.flows.dictionary.rules.name_length
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                    source:
+                      - self
+              - id: cap.services.dictionary.services.create.steps.check_code
+                kind: logic
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+                    source:
+                      - self
+              - id: cap.services.dictionary.services.create.steps.check_parent
+                kind: logic
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+                    source:
+                      - self
+              - id: cap.services.dictionary.services.create.steps.create_dictionary
+                kind: query
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+                    source:
+                      - data.queries.dictionary.queries.create_dictionary
+                  - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                    source:
+                      - data.queries.dictionary.queries.create_dictionary
+                  - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+                    source:
+                      - data.queries.dictionary.queries.create_dictionary
         rules:
           - id: feature.flows.dictionary.rules.dictionary_input_format
             summary: 字典编码、名称、颜色与排序必须合法
@@ -2259,6 +4916,54 @@ flows:
             used_by:
               - feature.flows.dictionary.operations.create
               - feature.flows.dictionary.operations.update
+        steps:
+          - id: validateDictionaryInput
+            kind: frontend
+            rules:
+              - rule: feature.flows.dictionary.rules.dictionary_input_format
+                implemented_by:
+                  - self
+            errors:
+              - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                source:
+                  - feature.flows.dictionary.rules.dictionary_input_format
+          - id: validate
+            kind: backend
+            rules:
+              - rule: feature.flows.dictionary.rules.code_format
+                implemented_by:
+                  - cap.services.dictionary.services.create.steps.validate
+              - rule: feature.flows.dictionary.rules.name_length
+                implemented_by:
+                  - cap.services.dictionary.services.create.steps.validate
+              - rule: feature.flows.dictionary.rules.color_format
+                implemented_by:
+                  - cap.services.dictionary.services.create.steps.validate
+            errors:
+              - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                source:
+                  - cap.services.dictionary.services.create.steps.validate
+          - id: create
+            kind: backend
+            protocols:
+              - cap.protocols.http.dictionary.paths./admin.post
+            rules:
+              - rule: feature.flows.dictionary.rules.code_format
+                implemented_by:
+                  - cap.services.dictionary.services.create.steps.validate
+            errors:
+              - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+                source:
+                  - cap.services.dictionary.services.create.steps.check_code
+                  - cap.services.dictionary.services.create.steps.create_dictionary
+              - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                source:
+                  - cap.services.dictionary.services.create.steps.create_dictionary
+                  - cap.services.dictionary.services.create.steps.validate
+              - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+                source:
+                  - cap.services.dictionary.services.create.steps.check_parent
+                  - cap.services.dictionary.services.create.steps.create_dictionary
       - id: update
         summary: 更新字典
         triggers:
@@ -2324,6 +5029,32 @@ flows:
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_INVALID
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            steps:
+              - id: cap.services.dictionary.services.update.steps.check
+                kind: logic
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                    source:
+                      - self
+              - id: cap.services.dictionary.services.update.steps.validate
+                kind: logic
+                rules:
+                  - rule: feature.flows.dictionary.rules.color_format
+                    source:
+                      - self
+                  - rule: feature.flows.dictionary.rules.name_length
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                    source:
+                      - self
+              - id: cap.services.dictionary.services.update.steps.update_dictionary
+                kind: query
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                    source:
+                      - data.queries.dictionary.queries.update_dictionary
         rules:
           - id: feature.flows.dictionary.rules.dictionary_id_format
             summary: 字典 ID 必须为正整数
@@ -2345,6 +5076,49 @@ flows:
             used_by:
               - feature.flows.dictionary.operations.create
               - feature.flows.dictionary.operations.update
+        steps:
+          - id: validateDictionaryInput
+            kind: frontend
+            rules:
+              - rule: feature.flows.dictionary.rules.dictionary_id_format
+                implemented_by:
+                  - self
+              - rule: feature.flows.dictionary.rules.dictionary_update_format
+                implemented_by:
+                  - self
+            errors:
+              - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                source:
+                  - feature.flows.dictionary.rules.dictionary_update_format
+          - id: validate
+            kind: backend
+            rules:
+              - rule: feature.flows.dictionary.rules.name_length
+                implemented_by:
+                  - cap.services.dictionary.services.update.steps.validate
+              - rule: feature.flows.dictionary.rules.color_format
+                implemented_by:
+                  - cap.services.dictionary.services.update.steps.validate
+            errors:
+              - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                source:
+                  - cap.services.dictionary.services.update.steps.validate
+          - id: update
+            kind: backend
+            protocols:
+              - cap.protocols.http.dictionary.paths./admin/{id}.patch
+            rules:
+              - rule: feature.flows.dictionary.rules.name_length
+                implemented_by:
+                  - cap.services.dictionary.services.update.steps.validate
+            errors:
+              - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                source:
+                  - cap.services.dictionary.services.update.steps.update_dictionary
+                  - cap.services.dictionary.services.update.steps.validate
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                source:
+                  - cap.services.dictionary.services.update.steps.check
       - id: move
         summary: 移动字典节点
         triggers:
@@ -2393,6 +5167,35 @@ flows:
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
               - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+            steps:
+              - id: cap.services.dictionary.services.move.steps.check
+                kind: logic
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                    source:
+                      - self
+              - id: cap.services.dictionary.services.move.steps.check_parent
+                kind: logic
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+                    source:
+                      - self
+              - id: cap.services.dictionary.services.move.steps.validate_cycle
+                kind: logic
+                rules:
+                  - rule: feature.flows.dictionary.rules.move_acyclic
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+                    source:
+                      - self
+              - id: cap.services.dictionary.services.move.steps.move_dictionary
+                kind: query
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+                    source:
+                      - data.queries.dictionary.queries.move_dictionary
         rules:
           - id: feature.flows.dictionary.rules.move_target_format
             summary: 字典 ID 与父节点 ID 必须合法
@@ -2402,6 +5205,30 @@ flows:
             summary: 字典不能移动到自身或其后代节点
             used_by:
               - feature.flows.dictionary.operations.move
+        steps:
+          - id: validateMoveTarget
+            kind: frontend
+            rules:
+              - rule: feature.flows.dictionary.rules.move_target_format
+                implemented_by:
+                  - self
+          - id: move
+            kind: backend
+            protocols:
+              - cap.protocols.http.dictionary.paths./admin/{id}/move.post
+            rules:
+              - rule: feature.flows.dictionary.rules.move_acyclic
+                implemented_by:
+                  - cap.services.dictionary.services.move.steps.validate_cycle
+            errors:
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                source:
+                  - cap.services.dictionary.services.move.steps.check
+              - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+                source:
+                  - cap.services.dictionary.services.move.steps.check_parent
+                  - cap.services.dictionary.services.move.steps.move_dictionary
+                  - cap.services.dictionary.services.move.steps.validate_cycle
       - id: set_status
         summary: 启停字典
         triggers:
@@ -2454,6 +5281,29 @@ flows:
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            steps:
+              - id: cap.services.dictionary.services.set_status.steps.check
+                kind: logic
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                    source:
+                      - self
+              - id: cap.services.dictionary.services.set_status.steps.validate
+                kind: logic
+                rules:
+                  - rule: feature.flows.dictionary.rules.status_transition
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
+                    source:
+                      - self
+              - id: cap.services.dictionary.services.set_status.steps.set_dictionary_status
+                kind: query
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
+                    source:
+                      - data.queries.dictionary.queries.set_dictionary_status
         rules:
           - id: feature.flows.dictionary.rules.status_input_format
             summary: 状态必须是已声明的字典状态
@@ -2463,6 +5313,29 @@ flows:
             summary: 字典状态必须发生实际变化
             used_by:
               - feature.flows.dictionary.operations.set_status
+        steps:
+          - id: validateStatus
+            kind: frontend
+            rules:
+              - rule: feature.flows.dictionary.rules.status_input_format
+                implemented_by:
+                  - self
+          - id: set_status
+            kind: backend
+            protocols:
+              - cap.protocols.http.dictionary.paths./admin/{id}/status.post
+            rules:
+              - rule: feature.flows.dictionary.rules.status_transition
+                implemented_by:
+                  - cap.services.dictionary.services.set_status.steps.validate
+            errors:
+              - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
+                source:
+                  - cap.services.dictionary.services.set_status.steps.set_dictionary_status
+                  - cap.services.dictionary.services.set_status.steps.validate
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                source:
+                  - cap.services.dictionary.services.set_status.steps.check
       - id: delete
         summary: 软删字典
         triggers:
@@ -2511,6 +5384,29 @@ flows:
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+            steps:
+              - id: cap.services.dictionary.services.delete.steps.check
+                kind: logic
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                    source:
+                      - self
+              - id: cap.services.dictionary.services.delete.steps.check_children
+                kind: logic
+                rules:
+                  - rule: feature.flows.dictionary.rules.delete_has_children
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
+                    source:
+                      - self
+              - id: cap.services.dictionary.services.delete.steps.soft_delete_dictionary
+                kind: query
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
+                    source:
+                      - data.queries.dictionary.queries.soft_delete_dictionary
         rules:
           - id: feature.flows.dictionary.rules.dictionary_id_format
             summary: 字典 ID 必须为正整数
@@ -2522,6 +5418,29 @@ flows:
             summary: 存在子节点的字典不可删除
             used_by:
               - feature.flows.dictionary.operations.delete
+        steps:
+          - id: validateDictionaryId
+            kind: frontend
+            rules:
+              - rule: feature.flows.dictionary.rules.dictionary_id_format
+                implemented_by:
+                  - self
+          - id: delete
+            kind: backend
+            protocols:
+              - cap.protocols.http.dictionary.paths./admin/{id}.delete
+            rules:
+              - rule: feature.flows.dictionary.rules.delete_has_children
+                implemented_by:
+                  - cap.services.dictionary.services.delete.steps.check_children
+            errors:
+              - error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
+                source:
+                  - cap.services.dictionary.services.delete.steps.check_children
+                  - cap.services.dictionary.services.delete.steps.soft_delete_dictionary
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                source:
+                  - cap.services.dictionary.services.delete.steps.check
       - id: import
         summary: 批量导入字典
         triggers:
@@ -2563,6 +5482,29 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
               - platform.errors.dictionary.errors.DICTIONARY_INVALID
               - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+            steps:
+              - id: cap.services.dictionary.services.import.steps.validate_import
+                kind: logic
+                rules:
+                  - rule: feature.flows.dictionary.rules.import_codes_unique
+                    source:
+                      - self
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                    source:
+                      - self
+              - id: cap.services.dictionary.services.import.steps.bulk_create_dictionaries
+                kind: query
+                errors:
+                  - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+                    source:
+                      - data.queries.dictionary.queries.bulk_create_dictionaries
+                  - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                    source:
+                      - data.queries.dictionary.queries.bulk_create_dictionaries
+                  - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+                    source:
+                      - data.queries.dictionary.queries.bulk_create_dictionaries
         rules:
           - id: feature.flows.dictionary.rules.import_input_format
             summary: 导入条目必须包含合法编码与名称
@@ -2572,3 +5514,33 @@ flows:
             summary: 批量导入的字典编码不可重复
             used_by:
               - feature.flows.dictionary.operations.import
+        steps:
+          - id: validateImportInput
+            kind: frontend
+            rules:
+              - rule: feature.flows.dictionary.rules.import_input_format
+                implemented_by:
+                  - self
+            errors:
+              - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                source:
+                  - feature.flows.dictionary.rules.import_input_format
+          - id: import
+            kind: backend
+            protocols:
+              - cap.protocols.http.dictionary.paths./admin/import.post
+            rules:
+              - rule: feature.flows.dictionary.rules.import_codes_unique
+                implemented_by:
+                  - cap.services.dictionary.services.import.steps.validate_import
+            errors:
+              - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+                source:
+                  - cap.services.dictionary.services.import.steps.bulk_create_dictionaries
+              - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                source:
+                  - cap.services.dictionary.services.import.steps.bulk_create_dictionaries
+                  - cap.services.dictionary.services.import.steps.validate_import
+              - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+                source:
+                  - cap.services.dictionary.services.import.steps.bulk_create_dictionaries

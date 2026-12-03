@@ -46,7 +46,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.attachment.rules.attachment_filter_format, implemented_by: self }
+          - { rule: feature.flows.attachment.rules.attachment_filter_format, implemented_by: [ self ] }
       - id: list
         summary: "读取附件分页"
         kind: backend
@@ -61,7 +61,7 @@ operations:
           - { id: page, type: cap.services.attachment.schemas.AttachmentPage, description: "附件分页" }
         errors: [ ]
         rules:
-          - { rule: feature.flows.attachment.rules.visible_only, implemented_by: cap.services.attachment.services.list.steps.paginate }
+          - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.list.steps.paginate ] }
     implemented_by:
       - feature.pages.attachment_list
   - id: get
@@ -80,7 +80,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: self }
+          - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: [ self ] }
       - id: get
         summary: "读取附件"
         kind: backend
@@ -90,9 +90,9 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, description: "附件详情" }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}.get" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: [ cap.services.attachment.services.get.steps.check ] }
         rules:
-          - { rule: feature.flows.attachment.rules.visible_only, implemented_by: cap.services.attachment.services.get.steps.check }
+          - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.get.steps.check ] }
     implemented_by:
       - feature.pages.attachment_detail
   - id: create_upload
@@ -124,9 +124,9 @@ operations:
           - { id: sha256, value: params.sha256, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, source: feature.flows.attachment.rules.upload_metadata_format }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, source: [ feature.flows.attachment.rules.upload_metadata_format ] }
         rules:
-          - { rule: feature.flows.attachment.rules.upload_metadata_format, implemented_by: self }
+          - { rule: feature.flows.attachment.rules.upload_metadata_format, implemented_by: [ self ] }
       - id: validate
         summary: "校验归属表名、用途、大小与哈希"
         kind: backend
@@ -137,14 +137,13 @@ operations:
           - { id: sha256, value: params.sha256, description: "内容哈希" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, source: cap.services.attachment.services.create_upload.steps.create_attachment }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, source: cap.services.attachment.services.create_upload.steps.create_attachment }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, source: cap.services.attachment.services.create_upload.steps.create_attachment }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, source: [ cap.services.attachment.services.create_upload.steps.validate ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, source: [ cap.services.attachment.services.create_upload.steps.validate ] }
         rules:
-          - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: cap.services.attachment.services.create_upload.steps.validate }
-          - { rule: feature.flows.attachment.rules.purpose_format, implemented_by: cap.services.attachment.services.create_upload.steps.validate }
-          - { rule: feature.flows.attachment.rules.size_non_negative, implemented_by: cap.services.attachment.services.create_upload.steps.validate }
-          - { rule: feature.flows.attachment.rules.sha256_format, implemented_by: cap.services.attachment.services.create_upload.steps.validate }
+          - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
+          - { rule: feature.flows.attachment.rules.purpose_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
+          - { rule: feature.flows.attachment.rules.size_non_negative, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
+          - { rule: feature.flows.attachment.rules.sha256_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
       - id: create
         summary: "创建上传票据"
         kind: backend
@@ -163,11 +162,11 @@ operations:
         output:
           - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, description: "上传票据" }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, source: cap.protocols.http.attachment.paths./admin.post }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, source: cap.protocols.http.attachment.paths./admin.post }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, source: cap.protocols.http.attachment.paths./admin.post }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, source: [ cap.services.attachment.services.create_upload.steps.create_attachment, cap.services.attachment.services.create_upload.steps.validate ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, source: [ cap.services.attachment.services.create_upload.steps.create_attachment, cap.services.attachment.services.create_upload.steps.validate ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, source: [ cap.services.attachment.services.create_upload.steps.create_attachment, cap.services.attachment.services.create_upload.steps.validate_owner ] }
         rules:
-          - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: cap.services.attachment.services.create_upload.steps.validate }
+          - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
     implemented_by:
       - feature.pages.attachment_upload
   - id: complete
@@ -186,7 +185,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: self }
+          - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: [ self ] }
       - id: complete
         summary: "确认对象已上传"
         kind: backend
@@ -196,11 +195,11 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, description: "完成后的附件" }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, source: "cap.protocols.http.attachment.paths./admin/{id}/complete.post" }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, source: "cap.protocols.http.attachment.paths./admin/{id}/complete.post" }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}/complete.post" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, source: [ cap.services.attachment.services.complete_upload.steps.check_status, cap.services.attachment.services.complete_upload.steps.set_attachment_status, cap.services.attachment.services.complete_upload.steps.soft_delete_old ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, source: [ cap.services.attachment.services.complete_upload.steps.verify_object ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: [ cap.services.attachment.services.complete_upload.steps.check ] }
         rules:
-          - { rule: feature.flows.attachment.rules.complete_requires_uploading, implemented_by: cap.services.attachment.services.complete_upload.steps.check_status }
+          - { rule: feature.flows.attachment.rules.complete_requires_uploading, implemented_by: [ cap.services.attachment.services.complete_upload.steps.check_status ] }
     implemented_by:
       - feature.pages.attachment_detail
   - id: download
@@ -219,7 +218,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: self }
+          - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: [ self ] }
       - id: download
         summary: "签发下载 URL"
         kind: backend
@@ -229,10 +228,10 @@ operations:
         output:
           - { id: signed, type: cap.services.attachment.schemas.SignedURL, description: "下载签名" }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, source: "cap.protocols.http.attachment.paths./admin/{id}/download.get" }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}/download.get" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, source: [ cap.services.attachment.services.get_download_url.steps.check_available ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: [ cap.services.attachment.services.get_download_url.steps.check ] }
         rules:
-          - { rule: feature.flows.attachment.rules.download_requires_available, implemented_by: cap.services.attachment.services.get_download_url.steps.check_available }
+          - { rule: feature.flows.attachment.rules.download_requires_available, implemented_by: [ cap.services.attachment.services.get_download_url.steps.check_available ] }
     implemented_by:
       - feature.pages.attachment_detail
   - id: delete
@@ -250,7 +249,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: self }
+          - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: [ self ] }
       - id: delete
         summary: "软删附件"
         kind: backend
@@ -259,10 +258,10 @@ operations:
           - { id: id, value: params.id, description: "附件 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, source: "cap.protocols.http.attachment.paths./admin/{id}.delete" }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}.delete" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, source: [ cap.services.attachment.services.delete.steps.soft_delete_attachment ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: [ cap.services.attachment.services.delete.steps.check ] }
         rules:
-          - { rule: feature.flows.attachment.rules.visible_only, implemented_by: cap.services.attachment.services.delete.steps.check }
+          - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.delete.steps.check ] }
     implemented_by:
       - feature.pages.attachment_detail
       - feature.pages.attachment_list
@@ -282,7 +281,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: self }
+          - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: [ self ] }
       - id: fail
         summary: "标记失败并记录原因"
         kind: backend
@@ -292,10 +291,10 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, description: "失败后的附件" }
         errors:
-          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, source: "cap.protocols.http.attachment.paths./admin/{id}/fail.post" }
-          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: "cap.protocols.http.attachment.paths./admin/{id}/fail.post" }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, source: [ cap.services.attachment.services.fail_upload.steps.check_status, cap.services.attachment.services.fail_upload.steps.set_attachment_status ] }
+          - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: [ cap.services.attachment.services.fail_upload.steps.check ] }
         rules:
-          - { rule: feature.flows.attachment.rules.fail_requires_uploading, implemented_by: cap.services.attachment.services.fail_upload.steps.check_status }
+          - { rule: feature.flows.attachment.rules.fail_requires_uploading, implemented_by: [ cap.services.attachment.services.fail_upload.steps.check_status ] }
     implemented_by:
       - feature.pages.attachment_detail
 rules:

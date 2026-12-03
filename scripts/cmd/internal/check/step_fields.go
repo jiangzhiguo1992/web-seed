@@ -4,13 +4,13 @@ package check
 import "strings"
 
 type stepErrorRef struct {
-	Code   string
-	Source string
+	Code    string
+	Sources []string
 }
 
 type stepRuleRef struct {
-	Rule   string
-	Source string
+	Rule    string
+	Sources []string
 }
 
 type stepLifecycleRef struct {
@@ -18,12 +18,12 @@ type stepLifecycleRef struct {
 	Kind string
 }
 
-// stepErrors 读取 [{error, source}]；source 为空表示本步自身产生。
+// stepErrors 读取 [{error, source}]；source 是来源 ID 列表。
 func stepErrors(raw any) []stepErrorRef {
 	var out []stepErrorRef
 	for _, item := range asList(raw) {
 		if code, ok := item.(string); ok && code != "" {
-			out = append(out, stepErrorRef{Code: code})
+			out = append(out, stepErrorRef{Code: code, Sources: []string{"self"}})
 			continue
 		}
 		m, ok := asMap(item)
@@ -31,21 +31,20 @@ func stepErrors(raw any) []stepErrorRef {
 			continue
 		}
 		code, _ := m["error"].(string)
-		source, _ := m["source"].(string)
 		if code == "" {
 			continue
 		}
-		out = append(out, stepErrorRef{Code: code, Source: source})
+		out = append(out, stepErrorRef{Code: code, Sources: sourceList(m["source"])})
 	}
 	return out
 }
 
-// stepRules 读取 [{rule, source}]；source 为空表示本步自身规则。
+// stepRules 读取 [{rule, source}]；source 是来源 ID 列表。
 func stepRules(raw any) []stepRuleRef {
 	var out []stepRuleRef
 	for _, item := range asList(raw) {
 		if rule, ok := item.(string); ok && rule != "" {
-			out = append(out, stepRuleRef{Rule: rule})
+			out = append(out, stepRuleRef{Rule: rule, Sources: []string{"self"}})
 			continue
 		}
 		m, ok := asMap(item)
@@ -53,13 +52,44 @@ func stepRules(raw any) []stepRuleRef {
 			continue
 		}
 		rule, _ := m["rule"].(string)
-		source, _ := m["source"].(string)
 		if rule == "" {
 			continue
 		}
-		out = append(out, stepRuleRef{Rule: rule, Source: source})
+		out = append(out, stepRuleRef{Rule: rule, Sources: sourceList(m["source"])})
 	}
 	return out
+}
+
+// sourceList 读取字符串或字符串列表；兼容迁移前的单值 source。
+func sourceList(raw any) []string {
+	switch value := raw.(type) {
+	case string:
+		if value == "" {
+			return nil
+		}
+		return []string{value}
+	case []any:
+		var out []string
+		for _, item := range value {
+			if s, ok := item.(string); ok && s != "" {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+func hasSelfSource(sources []string) bool {
+	if len(sources) == 0 {
+		return true
+	}
+	for _, source := range sources {
+		if source == "" || source == "self" {
+			return true
+		}
+	}
+	return false
 }
 
 // stepLifecycleRefs 读取 lifecycle ID 列表。

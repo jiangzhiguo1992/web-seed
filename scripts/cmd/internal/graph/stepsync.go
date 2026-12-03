@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/stepclosure"
@@ -131,11 +132,11 @@ func syncStepObjectList(path, serviceID, stepID, field string, items []string) (
 	return true, os.WriteFile(path, []byte(out), 0o644)
 }
 
-// renderRules 把规则项渲染成 flow mapping，保持 rule/source 顺序。
+// renderRules 把规则项渲染成 flow mapping。
 func renderRules(items []stepclosure.RuleRef) []string {
 	out := make([]string, 0, len(items))
 	for _, item := range items {
-		out = append(out, renderRef("{ rule: "+item.Rule, item.Source))
+		out = append(out, renderRef("{ rule: "+item.Rule, item.Sources))
 	}
 	return out
 }
@@ -144,17 +145,18 @@ func renderRules(items []stepclosure.RuleRef) []string {
 func renderErrors(items []stepclosure.ErrorRef) []string {
 	out := make([]string, 0, len(items))
 	for _, item := range items {
-		out = append(out, renderRef("{ error: "+item.Error, item.Source))
+		out = append(out, renderRef("{ error: "+item.Error, item.Sources))
 	}
 	return out
 }
 
-// renderRef 只在实际有 source 时输出 source 字段。
-func renderRef(head, source string) string {
-	if source == "" {
+// renderRef 输出 source 列表。
+func renderRef(head string, sources []string) string {
+	sources = sortSources(sources)
+	if len(sources) == 0 {
 		return head + " }"
 	}
-	return head + ", source: " + source + " }"
+	return head + ", source: [ " + strings.Join(sources, ", ") + " ] }"
 }
 
 // ruleLines 把契约里的 rules 渲染成与生成器一致的文本。
@@ -163,9 +165,8 @@ func ruleLines(raw any) []string {
 	for _, item := range asList(raw) {
 		m, _ := asMap(item)
 		rule, _ := m["rule"].(string)
-		source, _ := m["source"].(string)
 		if rule != "" {
-			out = append(out, renderRef("{ rule: "+rule, source))
+			out = append(out, renderRef("{ rule: "+rule, sourceList(m["source"])))
 		}
 	}
 	return out
@@ -177,10 +178,56 @@ func errorLines(raw any) []string {
 	for _, item := range asList(raw) {
 		m, _ := asMap(item)
 		code, _ := m["error"].(string)
-		source, _ := m["source"].(string)
 		if code != "" {
-			out = append(out, renderRef("{ error: "+code, source))
+			out = append(out, renderRef("{ error: "+code, sourceList(m["source"])))
 		}
 	}
+	return out
+}
+
+// sourceList 读取字符串或字符串列表；兼容迁移前的单值 source。
+func sourceList(raw any) []string {
+	switch value := raw.(type) {
+	case string:
+		if value == "" {
+			return nil
+		}
+		return []string{value}
+	case []any:
+		var out []string
+		for _, item := range value {
+			if s, ok := item.(string); ok && s != "" {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+func hasSelfSource(sources []string) bool {
+	if len(sources) == 0 {
+		return true
+	}
+	for _, source := range sources {
+		if source == "" || source == "self" {
+			return true
+		}
+	}
+	return false
+}
+
+// sortSources 把 self 放在最前，其余按字典序，保证写回稳定。
+func sortSources(sources []string) []string {
+	out := append([]string(nil), sources...)
+	sort.Slice(out, func(i, j int) bool {
+		if out[i] == "self" {
+			return out[j] != "self"
+		}
+		if out[j] == "self" {
+			return false
+		}
+		return out[i] < out[j]
+	})
 	return out
 }
