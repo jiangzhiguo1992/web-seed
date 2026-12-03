@@ -10,7 +10,6 @@ do_not:
 scenarios:
 
 
-
   - id: create_auth_pwd
     summary: "CreateAuthPwd 数据层验收"
     dimension: positive

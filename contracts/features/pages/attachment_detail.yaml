@@ -71,10 +71,10 @@ ui:
       label: "过期时间"
       render: relative_time
   view_states:
-    loading: {}
+    loading: { }
     empty: { enabled: false }
-    error: {}
-    forbidden: {}
+    error: { }
+    forbidden: { }
 
 actions:
   complete:

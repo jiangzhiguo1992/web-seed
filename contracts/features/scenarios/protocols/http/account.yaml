@@ -11,8 +11,6 @@ do_not:
 scenarios:
 
 
-
-
   - id: create_success
     summary: "创建账号成功"
     actor:

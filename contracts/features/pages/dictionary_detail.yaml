@@ -106,10 +106,10 @@ ui:
     limit_default: 20
     limit_max: 100
   view_states:
-    loading: {}
+    loading: { }
     empty: { enabled: false }
-    error: {}
-    forbidden: {}
+    error: { }
+    forbidden: { }
 
 actions:
   update:

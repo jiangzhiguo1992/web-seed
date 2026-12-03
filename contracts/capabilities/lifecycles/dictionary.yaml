@@ -14,7 +14,7 @@ states:
   values:
     - { value: enabled, steps: [ cap.services.dictionary.services.delete.steps.soft_delete_dictionary, cap.services.dictionary.services.set_status.steps.set_dictionary_status ] }
     - { value: disabled, steps: [ cap.services.dictionary.services.delete.steps.soft_delete_dictionary, cap.services.dictionary.services.set_status.steps.set_dictionary_status ] }
-    - { value: deleted, steps: [] }
+    - { value: deleted, steps: [ ] }
   initial: enabled
   final: [ deleted ]
 

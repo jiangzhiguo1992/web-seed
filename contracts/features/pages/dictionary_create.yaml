@@ -57,9 +57,9 @@ ui:
       optional: true
       label: "扩展元数据"
   view_states:
-    idle: {}
-    loading: {}
-    error: {}
+    idle: { }
+    loading: { }
+    error: { }
     forbidden: { enabled: false }
 
 actions:

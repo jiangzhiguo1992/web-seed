@@ -68,12 +68,12 @@ ui:
       maxLength: 200
       label: "封禁原因"
   view_states:
-    loading: {}
+    loading: { }
     empty:
       enabled: false
       note: "详情页无空态，不存在时进入 error/not_found"
-    error: {}
-    forbidden: {}
+    error: { }
+    forbidden: { }
 
 actions:
   edit:

@@ -19,8 +19,8 @@ ui:
     - { id: not_found_state, widget: empty_state, variant: not_found, states: [ idle, empty ] }
     - { id: back_home_btn, widget: button, variant: secondary, triggers: [ { on: click, action: back_home } ] }
   view_states:
-    idle: {}
-    empty: {}
+    idle: { }
+    empty: { }
     loading: { enabled: false }
     error: { enabled: false }
     forbidden: { enabled: false }

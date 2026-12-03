@@ -10,7 +10,6 @@ do_not:
 scenarios:
 
 
-
   - id: create_token
     summary: "CreateToken 数据层验收"
     dimension: positive
@@ -31,7 +30,7 @@ scenarios:
       refresh_expire_at: 100
     expect:
       returns:
-        row: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: access-hash, refresh_token_hash: refresh-hash, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null}
+        row: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: access-hash, refresh_token_hash: refresh-hash, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
       db:
         added:
           data.storage.tables.postgres.token:
@@ -158,7 +157,7 @@ scenarios:
       refresh_token_hash: "refresh-hash"
     expect:
       returns:
-        row: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: access-hash, refresh_token_hash: refresh-hash, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null}
+        row: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: access-hash, refresh_token_hash: refresh-hash, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
       db:
         added: { }
         changed: { }
@@ -179,7 +178,7 @@ scenarios:
       access_token_hash: "access-hash"
     expect:
       returns:
-        row: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: access-hash, refresh_token_hash: refresh-hash, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null}
+        row: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, user_id: null, device_id: null, access_token_hash: access-hash, refresh_token_hash: refresh-hash, access_expire_at: 0, refresh_expire_at: 100, revoked_at: null, revoke_reason: null, replaced_by_id: null }
       db:
         added: { }
         changed: { }

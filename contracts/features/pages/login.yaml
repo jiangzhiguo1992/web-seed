@@ -69,10 +69,10 @@ ui:
       optional: true
       label: "账号 ID"
   view_states:
-    idle: {}
-    loading: {}
-    error: {}
-    forbidden: {}
+    idle: { }
+    loading: { }
+    error: { }
+    forbidden: { }
 
 actions:
   submit:

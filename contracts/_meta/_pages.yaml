@@ -34,17 +34,17 @@ layouts:
       - name: toolbar
         required: true
         max: 4
-        accepts: [filters, button, dropdown_menu, tabs, toggle, date_picker]
+        accepts: [ filters, button, dropdown_menu, tabs, toggle, date_picker ]
       - name: body
         required: true
         max: 12
-        accepts: [table, skeleton, empty_state, alert, text, badge, button, dropdown_menu]
+        accepts: [ table, skeleton, empty_state, alert, text, badge, button, dropdown_menu ]
       - name: footer
         required: false
         max: 3
-        accepts: [pagination, button, text]
-    required_widgets: [table]
-    forbidden_widgets: [chart, timeline]
+        accepts: [ pagination, button, text ]
+    required_widgets: [ table ]
+    forbidden_widgets: [ chart, timeline ]
     max_widgets: 12
 
   detail:
@@ -53,21 +53,21 @@ layouts:
       - name: header
         required: false
         max: 4
-        accepts: [field, badge, text, button, breadcrumb, tabs, avatar]
+        accepts: [ field, badge, text, button, breadcrumb, tabs, avatar ]
       - name: body
         required: true
         max: 12
-        accepts: [detail, form, skeleton, alert, tabs, command_palette, date_picker, switch, progress, spinner, avatar, text, badge, table, timeline, accordion, carousel, chart, empty_state]
+        accepts: [ detail, form, skeleton, alert, tabs, command_palette, date_picker, switch, progress, spinner, avatar, text, badge, table, timeline, accordion, carousel, chart, empty_state ]
       - name: aside
         required: false
         max: 4
-        accepts: [menu, detail, text, badge, alert, button, tabs, anchor, progress]
+        accepts: [ menu, detail, text, badge, alert, button, tabs, anchor, progress ]
       - name: footer
         required: false
         max: 3
-        accepts: [button, pagination, text, dropdown_menu]
-    required_widgets: [detail]
-    forbidden_widgets: []
+        accepts: [ button, pagination, text, dropdown_menu ]
+    required_widgets: [ detail ]
+    forbidden_widgets: [ ]
     max_widgets: 14
 
   form:
@@ -76,17 +76,17 @@ layouts:
       - name: header
         required: false
         max: 4
-        accepts: [detail, text, badge, breadcrumb, tabs, avatar]
+        accepts: [ detail, text, badge, breadcrumb, tabs, avatar ]
       - name: body
         required: true
         max: 10
-        accepts: [form, skeleton, alert, text, detail, empty_state]
+        accepts: [ form, skeleton, alert, text, detail, empty_state ]
       - name: footer
         required: false
         max: 3
-        accepts: [button, text]
-    required_widgets: [form]
-    forbidden_widgets: [table, chart, timeline]
+        accepts: [ button, text ]
+    required_widgets: [ form ]
+    forbidden_widgets: [ table, chart, timeline ]
     max_widgets: 10
 
   dashboard:
@@ -95,25 +95,25 @@ layouts:
       - name: header
         required: false
         max: 4
-        accepts: [breadcrumb, text, badge, button, tabs]
+        accepts: [ breadcrumb, text, badge, button, tabs ]
       - name: toolbar
         required: false
         max: 4
-        accepts: [filters, button, dropdown_menu, tabs, toggle, date_picker]
+        accepts: [ filters, button, dropdown_menu, tabs, toggle, date_picker ]
       - name: body
         required: true
         max: 12
-        accepts: [chart, detail, table, skeleton, alert, text, badge, progress, spinner, empty_state]
+        accepts: [ chart, detail, table, skeleton, alert, text, badge, progress, spinner, empty_state ]
       - name: aside
         required: false
         max: 4
-        accepts: [menu, detail, text, badge, alert, button, tabs, anchor]
+        accepts: [ menu, detail, text, badge, alert, button, tabs, anchor ]
       - name: footer
         required: false
         max: 3
-        accepts: [button, pagination, text]
-    required_widgets: [chart]
-    forbidden_widgets: [form, timeline]
+        accepts: [ button, pagination, text ]
+    required_widgets: [ chart ]
+    forbidden_widgets: [ form, timeline ]
     max_widgets: 14
 
   activity:
@@ -122,21 +122,21 @@ layouts:
       - name: header
         required: false
         max: 4
-        accepts: [breadcrumb, text, badge, button, tabs]
+        accepts: [ breadcrumb, text, badge, button, tabs ]
       - name: body
         required: true
         max: 12
-        accepts: [timeline, detail, text, badge, alert, skeleton, empty_state, avatar, tabs]
+        accepts: [ timeline, detail, text, badge, alert, skeleton, empty_state, avatar, tabs ]
       - name: aside
         required: false
         max: 4
-        accepts: [detail, text, badge, alert, button, menu, anchor]
+        accepts: [ detail, text, badge, alert, button, menu, anchor ]
       - name: footer
         required: false
         max: 3
-        accepts: [button, pagination, text]
-    required_widgets: [timeline]
-    forbidden_widgets: [table, chart, form]
+        accepts: [ button, pagination, text ]
+    required_widgets: [ timeline ]
+    forbidden_widgets: [ table, chart, form ]
     max_widgets: 12
 
   auth:
@@ -145,13 +145,13 @@ layouts:
       - name: body
         required: true
         max: 6
-        accepts: [form, alert, text, empty_state]
+        accepts: [ form, alert, text, empty_state ]
       - name: footer
         required: false
         max: 2
-        accepts: [button, text]
-    required_widgets: [form]
-    forbidden_widgets: [table, detail, chart, timeline]
+        accepts: [ button, text ]
+    required_widgets: [ form ]
+    forbidden_widgets: [ table, detail, chart, timeline ]
     max_widgets: 6
 
   dialog:
@@ -160,13 +160,13 @@ layouts:
       - name: body
         required: true
         max: 6
-        accepts: [text, alert, empty_state, avatar]
+        accepts: [ text, alert, empty_state, avatar ]
       - name: footer
         required: false
         max: 3
-        accepts: [button, text]
-    required_widgets: []
-    forbidden_widgets: [table, form, detail, chart, timeline]
+        accepts: [ button, text ]
+    required_widgets: [ ]
+    forbidden_widgets: [ table, form, detail, chart, timeline ]
     max_widgets: 8
 
   empty:
@@ -175,11 +175,11 @@ layouts:
       - name: body
         required: true
         max: 5
-        accepts: [empty_state, text, avatar, alert]
+        accepts: [ empty_state, text, avatar, alert ]
       - name: footer
         required: false
         max: 2
-        accepts: [button, text]
-    required_widgets: [empty_state]
-    forbidden_widgets: [form, table, chart, timeline]
+        accepts: [ button, text ]
+    required_widgets: [ empty_state ]
+    forbidden_widgets: [ form, table, chart, timeline ]
     max_widgets: 5

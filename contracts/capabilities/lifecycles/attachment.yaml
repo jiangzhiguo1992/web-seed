@@ -17,7 +17,7 @@ states:
     - { value: uploading, steps: [ cap.services.attachment.services.complete_upload.steps.set_attachment_status, cap.services.attachment.services.complete_upload.steps.soft_delete_old, cap.services.attachment.services.delete.steps.soft_delete_attachment, cap.services.attachment.services.fail_upload.steps.set_attachment_status ] }
     - { value: available, steps: [ cap.services.attachment.services.complete_upload.steps.soft_delete_old, cap.services.attachment.services.delete.steps.soft_delete_attachment ] }
     - { value: failure, steps: [ cap.services.attachment.services.complete_upload.steps.soft_delete_old, cap.services.attachment.services.delete.steps.soft_delete_attachment ] }
-    - { value: deleted, steps: [] }
+    - { value: deleted, steps: [ ] }
   initial: uploading
   final: [ deleted ]
 

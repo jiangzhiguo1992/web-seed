@@ -11,8 +11,6 @@ do_not:
 scenarios:
 
 
-
-
   - id: send_code_success
     summary: "向已验证手机号发送登录验证码"
     actor:

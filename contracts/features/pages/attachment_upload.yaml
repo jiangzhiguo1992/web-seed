@@ -65,9 +65,9 @@ ui:
       optional: true
       label: "替换附件 ID"
   view_states:
-    idle: {}
-    loading: {}
-    error: {}
+    idle: { }
+    loading: { }
+    error: { }
     forbidden: { enabled: false }
 
 actions:

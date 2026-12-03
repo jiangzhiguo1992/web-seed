@@ -5,7 +5,7 @@ summary: "手机/邮箱认证绑定生命周期"
 owner_module: account
 schema_version: 1
 stability: draft
-do_not: []
+do_not: [ ]
 
 subjects:
   - { entity: data.entities.auth_phone, field: status }

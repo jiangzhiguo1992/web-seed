@@ -10,7 +10,6 @@ do_not:
 scenarios:
 
 
-
   - id: create_verification
     summary: "CreateVerification 数据层验收"
     dimension: positive
@@ -31,7 +30,7 @@ scenarios:
       expire_at: 100
     expect:
       returns:
-        row: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: hash, content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0}
+        row: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: hash, content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 0 }
       db:
         added:
           data.storage.tables.postgres.verification_body:
@@ -321,7 +320,7 @@ scenarios:
       purpose: 0
     expect:
       returns:
-        row: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: hash, content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 1}
+        row: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, account_id: 1001, auth_type: 1, auth_id: 1001, purpose: 0, code_hash: hash, content: null, sent_at: null, expire_at: 100, consumed_at: null, attempt_count: 1 }
       db:
         added: { }
         changed: { }

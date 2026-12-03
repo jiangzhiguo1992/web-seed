@@ -10,8 +10,6 @@ do_not:
 scenarios:
 
 
-
-
   - id: list_success_200
     summary: "cap.protocols.http.attachment.paths./admin.get 200 正向用例（结构性；runner 待实现）"
     pending: true

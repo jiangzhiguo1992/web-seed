@@ -52,10 +52,10 @@ ui:
       label: "创建时间"
       render: relative_time
   view_states:
-    loading: {}
+    loading: { }
     empty: { enabled: false }
-    error: {}
-    forbidden: {}
+    error: { }
+    forbidden: { }
 
 regions:
   body:

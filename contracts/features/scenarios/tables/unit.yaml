@@ -10,7 +10,6 @@ do_not:
 scenarios:
 
 
-
   - id: get_unit_by_code
     summary: "GetUnitByCode 正向用例（结构性；runner 待实现）"
     dimension: positive
@@ -25,7 +24,7 @@ scenarios:
       code: "sample_code"
     expect:
       returns:
-        unit: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, dimension: sample, rate: null, symbol: null, step: 0, sort: 0, remark: null}
+        unit: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, dimension: sample, rate: null, symbol: null, step: 0, sort: 0, remark: null }
       db:
         added: { }
         changed: { }
@@ -48,7 +47,7 @@ scenarios:
       limit: 20
     expect:
       returns:
-        units: [ {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, dimension: sample, rate: null, symbol: null, step: 0, sort: 0, remark: null} ]
+        units: [ { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, dimension: sample, rate: null, symbol: null, step: 0, sort: 0, remark: null } ]
       db:
         added: { }
         changed: { }

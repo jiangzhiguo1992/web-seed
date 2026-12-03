@@ -5,7 +5,7 @@ summary: "账号域跨端枚举集合"
 owner_module: account
 schema_version: 1
 stability: draft
-do_not: []
+do_not: [ ]
 
 enums:
   - id: account_status

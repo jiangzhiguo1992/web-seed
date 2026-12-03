@@ -60,11 +60,11 @@ ui:
       enum: cap.lifecycles.account.states.values
       render: badge
   view_states:
-    loading: {}
+    loading: { }
     empty:
       enabled: false
       note: "认证页无空态"
-    error: {}
+    error: { }
     forbidden:
       action: "back_to_login"
 

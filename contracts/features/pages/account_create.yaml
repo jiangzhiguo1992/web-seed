@@ -41,13 +41,13 @@ ui:
       optional: true
       label: "关联用户"
   view_states:
-    idle: {}
-    loading: {}
+    idle: { }
+    loading: { }
     empty:
       enabled: false
       note: "表单页无空态"
-    error: {}
-    forbidden: {}
+    error: { }
+    forbidden: { }
 
 actions:
   submit:

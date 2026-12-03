@@ -58,11 +58,11 @@ ui:
     limit_default: 20
     limit_max: 100
   view_states:
-    loading: {}
+    loading: { }
     empty:
       action: "create"
-    error: {}
-    forbidden: {}
+    error: { }
+    forbidden: { }
   empty_copy:
     title: "还没有账号"
     description: "创建第一个账号开始使用"

@@ -28,9 +28,9 @@ ui:
       required: true
       label: "导入内容"
   view_states:
-    idle: {}
-    loading: {}
-    error: {}
+    idle: { }
+    loading: { }
+    error: { }
     forbidden: { enabled: false }
 
 actions:

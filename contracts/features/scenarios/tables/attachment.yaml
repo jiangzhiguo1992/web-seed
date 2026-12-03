@@ -10,7 +10,6 @@ do_not:
 scenarios:
 
 
-
   - id: list_attachments
     summary: "ListAttachments 正向用例（结构性；runner 待实现）"
     dimension: positive
@@ -29,7 +28,7 @@ scenarios:
       limit: 20
     expect:
       returns:
-        attachments: [ {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: account, owner_id: 1001, purpose: attachment, sort: 0, object_key: sample/a.png, original_name: sample, content_type: sample, size_bytes: 0, sha256: null, visibility: 0, replaces_id: null} ]
+        attachments: [ { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: account, owner_id: 1001, purpose: attachment, sort: 0, object_key: sample/a.png, original_name: sample, content_type: sample, size_bytes: 0, sha256: null, visibility: 0, replaces_id: null } ]
       db:
         added: { }
         changed: { }
@@ -50,7 +49,7 @@ scenarios:
       id: 1001
     expect:
       returns:
-        attachment: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: account, owner_id: 1001, purpose: attachment, sort: 0, object_key: sample/a.png, original_name: sample, content_type: sample, size_bytes: 0, sha256: null, visibility: 0, replaces_id: null}
+        attachment: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: account, owner_id: 1001, purpose: attachment, sort: 0, object_key: sample/a.png, original_name: sample, content_type: sample, size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
       db:
         added: { }
         changed: { }
@@ -82,7 +81,7 @@ scenarios:
       replaces_id: null
     expect:
       returns:
-        attachment: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: account, owner_id: 1001, purpose: attachment, sort: 0, object_key: sample/a.png, original_name: sample, content_type: sample, size_bytes: 0, sha256: null, visibility: 0, replaces_id: null}
+        attachment: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: account, owner_id: 1001, purpose: attachment, sort: 0, object_key: sample/a.png, original_name: sample, content_type: sample, size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
       db:
         added:
           data.storage.tables.postgres.attachment:
@@ -202,7 +201,7 @@ scenarios:
       status: 1
     expect:
       returns:
-        attachment: {id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: account, owner_id: 1001, purpose: attachment, sort: 0, object_key: sample/a.png, original_name: sample, content_type: sample, size_bytes: 0, sha256: null, visibility: 0, replaces_id: null}
+        attachment: { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, owner_table_name: account, owner_id: 1001, purpose: attachment, sort: 0, object_key: sample/a.png, original_name: sample, content_type: sample, size_bytes: 0, sha256: null, visibility: 0, replaces_id: null }
       db:
         added: { }
         changed:

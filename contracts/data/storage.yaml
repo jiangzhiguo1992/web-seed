@@ -4,7 +4,7 @@ id: data.storage
 summary: "数据存储约束"
 schema_version: 1
 stability: draft
-do_not: []
+do_not: [ ]
 
 supported_engines: [ postgres ]
 supported_cache_engines: [ redis ]

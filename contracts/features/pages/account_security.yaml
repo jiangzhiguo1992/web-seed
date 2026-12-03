@@ -83,12 +83,12 @@ ui:
       optional: true
       label: "邮箱"
   view_states:
-    loading: {}
+    loading: { }
     empty:
       enabled: false
       note: "安全页无空态"
-    error: {}
-    forbidden: {}
+    error: { }
+    forbidden: { }
 
 actions:
   bind_password:

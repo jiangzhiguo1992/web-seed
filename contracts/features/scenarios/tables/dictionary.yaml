@@ -10,7 +10,6 @@ do_not:
 scenarios:
 
 
-
   - id: list_root_dictionaries
     summary: "ListRootDictionaries 正向用例（结构性；runner 待实现）"
     dimension: positive
@@ -26,7 +25,7 @@ scenarios:
       limit: 20
     expect:
       returns:
-        dictionaries: [ {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null} ]
+        dictionaries: [ { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null } ]
       db:
         added: { }
         changed: { }
@@ -71,7 +70,7 @@ scenarios:
       code: "sample_code"
     expect:
       returns:
-        dictionary: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null}
+        dictionary: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null }
       db:
         added: { }
         changed: { }
@@ -92,7 +91,7 @@ scenarios:
       id: 1001
     expect:
       returns:
-        dictionary: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null}
+        dictionary: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null }
       db:
         added: { }
         changed: { }
@@ -163,7 +162,7 @@ scenarios:
       status: 0
     expect:
       returns:
-        dictionary: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null}
+        dictionary: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null }
       db:
         added:
           data.storage.tables.postgres.dictionary:
@@ -325,7 +324,7 @@ scenarios:
       status: 1
     expect:
       returns:
-        dictionary: {id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null}
+        dictionary: { id: 1001, status: 1, created_at: 0, updated_at: 0, deleted_at: null, parent_id: null, code: sample_code, name: Sample, color: null, sort: 0, remark: null, extra: null }
       db:
         added: { }
         changed:

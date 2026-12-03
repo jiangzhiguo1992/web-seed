@@ -56,11 +56,11 @@ ui:
     limit_default: 20
     limit_max: 100
   view_states:
-    loading: {}
+    loading: { }
     empty:
       action: "open_create"
-    error: {}
-    forbidden: {}
+    error: { }
+    forbidden: { }
 
 actions:
   open_create:

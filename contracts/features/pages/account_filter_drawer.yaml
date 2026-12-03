@@ -28,7 +28,7 @@ ui:
     - { id: cancel_btn, widget: button, variant: secondary, triggers: [ { on: click, action: cancel } ] }
     - { id: apply_btn, widget: button, variant: primary, triggers: [ { on: click, action: apply } ] }
   view_states:
-    idle: {}
+    idle: { }
     loading: { enabled: false }
     empty: { enabled: false }
     error: { enabled: false }

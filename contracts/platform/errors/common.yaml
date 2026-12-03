@@ -5,17 +5,17 @@ stability: draft
 do_not:
   - "通用错误码不绑定具体业务域"
 errors:
-  - { id: COMMON_BAD_REQUEST, biz_code: 1001, status: 400, retryable: false, i18n: errors.common.bad_request, message: "请求参数不合法", used_by: [  ] }
-  - { id: COMMON_UNAUTHORIZED, biz_code: 1002, status: 401, retryable: false, i18n: errors.common.unauthorized, message: "未认证", used_by: [  ] }
+  - { id: COMMON_BAD_REQUEST, biz_code: 1001, status: 400, retryable: false, i18n: errors.common.bad_request, message: "请求参数不合法", used_by: [ ] }
+  - { id: COMMON_UNAUTHORIZED, biz_code: 1002, status: 401, retryable: false, i18n: errors.common.unauthorized, message: "未认证", used_by: [ ] }
   - { id: COMMON_FORBIDDEN, biz_code: 1003, status: 403, retryable: false, i18n: errors.common.forbidden, message: "无权限", used_by: [ feature.flows.account.operations.update.steps.authorize, feature.flows.account.operations.update.steps.update, feature.flows.account.operations.update.steps.validate, feature.flows.account.operations.view.steps.authorize, feature.flows.account.operations.view.steps.read ] }
-  - { id: COMMON_NOT_FOUND, biz_code: 1004, status: 404, retryable: false, i18n: errors.common.not_found, message: "资源不存在", used_by: [  ] }
-  - { id: COMMON_CONFLICT, biz_code: 1005, status: 409, retryable: false, i18n: errors.common.conflict, message: "状态冲突", used_by: [  ] }
-  - { id: COMMON_RATE_LIMITED, biz_code: 1006, status: 429, retryable: true, i18n: errors.common.rate_limited, message: "请求过于频繁", used_by: [  ] }
+  - { id: COMMON_NOT_FOUND, biz_code: 1004, status: 404, retryable: false, i18n: errors.common.not_found, message: "资源不存在", used_by: [ ] }
+  - { id: COMMON_CONFLICT, biz_code: 1005, status: 409, retryable: false, i18n: errors.common.conflict, message: "状态冲突", used_by: [ ] }
+  - { id: COMMON_RATE_LIMITED, biz_code: 1006, status: 429, retryable: true, i18n: errors.common.rate_limited, message: "请求过于频繁", used_by: [ ] }
   - { id: COMMON_INTERNAL, biz_code: 1007, status: 500, retryable: true, i18n: errors.common.internal, message: "服务端错误", used_by: [ feature.flows.account.operations.delete.steps.delete, feature.flows.auth.operations.bind_email.steps.bind, feature.flows.auth.operations.bind_email.steps.validate, feature.flows.auth.operations.bind_password.steps.bind, feature.flows.auth.operations.bind_password.steps.validate, feature.flows.auth.operations.bind_phone.steps.bind, feature.flows.auth.operations.bind_phone.steps.validate, feature.flows.auth.operations.login.steps.login, feature.flows.auth.operations.login.steps.validate, feature.flows.auth.operations.refresh.steps.guard, feature.flows.auth.operations.refresh.steps.refresh, feature.flows.auth.operations.send_code.steps.normalize, feature.flows.auth.operations.send_code.steps.send, feature.flows.auth.operations.send_code.steps.validate, feature.flows.auth.operations.verify_code.steps.validate, feature.flows.auth.operations.verify_code.steps.verify ] }
-  - { id: COMMON_AUDIT_FAILED, biz_code: 1008, status: 500, retryable: true, i18n: errors.common.audit_failed, message: "审计写入失败", used_by: [  ] }
-  - { id: COMMON_LOOP_EXHAUSTED, biz_code: 1009, status: 503, retryable: true, i18n: errors.common.loop_exhausted, message: "循环次数超过上限，请稍后重试", used_by: [  ] }
-  - { id: COMMON_UNAVAILABLE, biz_code: 1010, status: 503, retryable: true, i18n: errors.common.unavailable, message: "服务暂不可用", used_by: [  ] }
-  - { id: COMMON_PAYLOAD_TOO_LARGE, biz_code: 1011, status: 413, retryable: false, i18n: errors.common.payload_too_large, message: "请求体超过上限", used_by: [  ] }
-  - { id: COMMON_UNSUPPORTED_MEDIA_TYPE, biz_code: 1012, status: 415, retryable: false, i18n: errors.common.unsupported_media_type, message: "不支持的 Content-Type", used_by: [  ] }
-  - { id: COMMON_GONE, biz_code: 1013, status: 410, retryable: false, i18n: errors.common.gone, message: "端点已移除", used_by: [  ] }
-  - { id: COMMON_METHOD_NOT_ALLOWED, biz_code: 1014, status: 405, retryable: false, i18n: errors.common.method_not_allowed, message: "方法不允许", used_by: [  ] }
+  - { id: COMMON_AUDIT_FAILED, biz_code: 1008, status: 500, retryable: true, i18n: errors.common.audit_failed, message: "审计写入失败", used_by: [ ] }
+  - { id: COMMON_LOOP_EXHAUSTED, biz_code: 1009, status: 503, retryable: true, i18n: errors.common.loop_exhausted, message: "循环次数超过上限，请稍后重试", used_by: [ ] }
+  - { id: COMMON_UNAVAILABLE, biz_code: 1010, status: 503, retryable: true, i18n: errors.common.unavailable, message: "服务暂不可用", used_by: [ ] }
+  - { id: COMMON_PAYLOAD_TOO_LARGE, biz_code: 1011, status: 413, retryable: false, i18n: errors.common.payload_too_large, message: "请求体超过上限", used_by: [ ] }
+  - { id: COMMON_UNSUPPORTED_MEDIA_TYPE, biz_code: 1012, status: 415, retryable: false, i18n: errors.common.unsupported_media_type, message: "不支持的 Content-Type", used_by: [ ] }
+  - { id: COMMON_GONE, biz_code: 1013, status: 410, retryable: false, i18n: errors.common.gone, message: "端点已移除", used_by: [ ] }
+  - { id: COMMON_METHOD_NOT_ALLOWED, biz_code: 1014, status: 405, retryable: false, i18n: errors.common.method_not_allowed, message: "方法不允许", used_by: [ ] }

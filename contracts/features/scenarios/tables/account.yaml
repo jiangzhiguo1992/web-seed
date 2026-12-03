@@ -10,7 +10,6 @@ do_not:
 scenarios:
 
 
-
   - id: create_account
     summary: "CreateAccount 数据层验收"
     dimension: positive
@@ -28,7 +27,7 @@ scenarios:
       user_id: null
     expect:
       returns:
-        account: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: A-001, nickname: Alice, user_id: null}
+        account: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: A-001, nickname: Alice, user_id: null }
       db:
         added:
           data.storage.tables.postgres.account:
@@ -126,7 +125,7 @@ scenarios:
       id: 1001
     expect:
       returns:
-        account: {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: A-001, nickname: Alice, user_id: null}
+        account: { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: A-001, nickname: Alice, user_id: null }
       db:
         added: { }
         changed: { }
@@ -170,7 +169,7 @@ scenarios:
       limit: 20
     expect:
       returns:
-        accounts: [ {id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: A-001, nickname: Alice, user_id: null} ]
+        accounts: [ { id: 1001, status: 0, created_at: 0, updated_at: 0, deleted_at: null, number: A-001, nickname: Alice, user_id: null } ]
       db:
         added: { }
         changed: { }

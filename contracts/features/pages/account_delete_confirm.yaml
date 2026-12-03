@@ -31,11 +31,11 @@ ui:
     - { id: cancel_btn, widget: button, variant: secondary, triggers: [ { on: click, action: cancel } ] }
     - { id: confirm_btn, widget: button, variant: danger, triggers: [ { on: click, action: confirm } ] }
   view_states:
-    idle: {}
-    loading: {}
+    idle: { }
+    loading: { }
     empty: { enabled: false }
-    error: {}
-    forbidden: {}
+    error: { }
+    forbidden: { }
   copy:
     title: "删除账号"
     description: "删除后账号与认证信息都会被吊销，且不可恢复。"
