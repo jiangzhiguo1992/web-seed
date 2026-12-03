@@ -161,6 +161,13 @@ topics:
 			t.Fatalf("%s missing %q:\n%s", file, want, b)
 		}
 	}
+	flowText, err := os.ReadFile(filepath.Join(root, "contracts/features/flows/x.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(flowText), "    implemented_by: []") {
+		t.Fatalf("flow missing operation implemented_by block:\n%s", flowText)
+	}
 	lifecycle, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/lifecycles/x.yaml"))
 	if err != nil {
 		t.Fatal(err)

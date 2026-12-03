@@ -78,8 +78,44 @@ queries:
 		}
 	}
 	expected := model.ExpectedRules("cap.services.x.services.parent", "c")
-	if !expected["feature.flows.x.rules.child"]["cap.services.x.services.child"] {
-		t.Fatalf("expected child rule from sub-service, got %v", expected)
+	if !expected["feature.flows.x.rules.child"]["cap.services.x.services.child.steps.a"] {
+		t.Fatalf("expected child rule from sub-service step a, got %v", expected)
+	}
+	if !expected["feature.flows.x.rules.own"]["cap.services.x.services.child.steps.b"] {
+		t.Fatalf("expected child rule from sub-service step b, got %v", expected)
+	}
+	expectedErrors := model.ExpectedErrors("cap.services.x.services.parent", "c")
+	for _, source := range []string{
+		"cap.services.x.services.child.steps.a",
+	} {
+		if !expectedErrors["platform.errors.common.errors.CHILD"][source] {
+			t.Fatalf("expected child error from %s, got %v", source, expectedErrors)
+		}
+	}
+}
+
+func TestStepSourceSelf(t *testing.T) {
+	root := t.TempDir()
+	services := writeFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+services:
+  - id: s
+    steps:
+      - id: own
+        kind: logic
+        errors: [platform.errors.common.errors.OWN]
+        rules: [{ rule: feature.flows.x.rules.own }]
+`)
+	model, err := Load(Sources{Services: []string{services}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := model.MergedRules("cap.services.x.services.s", "own")
+	if len(rules) != 1 || rules[0].Source != "self" {
+		t.Fatalf("rules = %+v", rules)
+	}
+	errs := model.MergedErrors("cap.services.x.services.s", "own")
+	if len(errs) != 1 || errs[0].Source != "self" {
+		t.Fatalf("errors = %+v", errs)
 	}
 }
 

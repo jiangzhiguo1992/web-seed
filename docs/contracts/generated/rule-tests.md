@@ -203,7 +203,7 @@
 | feature.flows | flow-rule-usage | flow-rule-usage | 1 | 0 | 0 |
 | feature.flows | flow-rule-anchor | flow-rule-anchor | 1 | 0 | 0 |
 | feature.flows | flow-operation-used-by | flow-operation-used-by | 1 | 0 | 0 |
-| feature.flows | flow-step-errors | flow-step-errors | 2 | 0 | 0 |
+| feature.flows | flow-step-errors | flow-step-errors | 3 | 0 | 0 |
 | feature.flows | flow-refs | flow-refs | 0 | 0 | 0 |
 | feature.flows | flow-data-boundary | flow-data-boundary | 0 | 0 | 0 |
 | feature.pages | page-structure | page-structure | 0 | 1 | 0 |

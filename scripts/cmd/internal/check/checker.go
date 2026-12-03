@@ -79,6 +79,8 @@ type Checker struct {
 	serviceQueries           map[string]map[string]bool
 	serviceCalls             map[string]map[string]bool
 	serviceRules             map[string]map[string]bool
+	serviceStepRules         map[string]map[string]bool
+	serviceStepErrors        map[string]map[string]bool
 	serviceRequiredParams    map[string]map[string]bool
 	serviceParamDecls        map[string]map[string]string
 	serviceStepIDs           map[string]bool

@@ -106,7 +106,7 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 					"kind":    "logic",
 					"summary": "x",
 					"rules":   []any{},
-					"errors":  []any{"platform.errors.common.errors.COMMON_INTERNAL"},
+					"errors":  []any{map[string]any{"error": "platform.errors.common.errors.COMMON_INTERNAL", "source": "self"}},
 					"output":  output,
 					"goto":    "$end",
 				},
@@ -575,7 +575,7 @@ func TestServiceRuleClosure(t *testing.T) {
 		lifecycleGateLifecycle: map[string]string{},
 	}
 	doc := serviceGateDoc([]any{action}, []any{
-		map[string]any{"rule": rule, "source": ""},
+		map[string]any{"rule": rule, "source": "cap.services.x.services.other.steps.nope"},
 	})
 	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 		map[string]serviceMeta{}, map[string]bool{rule: true}, map[string]bool{}, c.lifecycleRefs, map[string]bool{})
@@ -2197,7 +2197,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 			"query": "data.queries.x.queries.q",
 			"errors": []any{
 				map[string]any{"error": "platform.errors.common.errors.A", "source": "data.queries.x.queries.q"},
-				map[string]any{"error": "platform.errors.common.errors.B", "source": ""},
+				map[string]any{"error": "platform.errors.common.errors.B", "source": "self"},
 			},
 		})
 		if errs := check(t, doc); len(errs) != 0 {

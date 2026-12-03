@@ -121,7 +121,7 @@ fields:
             description: "本步可产生的全部错误及直接来源；由 query / 子 service / lifecycle / validation 带出，不得遗漏"
             item_fields:
               - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "错误 ID" }
-              - { name: source, type: _types.basics.string, required: false, pattern: '^(data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*|cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)|data\.entities\.[a-z][a-z0-9_]*\.validation\.[a-z][a-z0-9_]*|cap\.events\.[a-z][a-z0-9_]*\.(topics|dispatches)\.[a-z][a-z0-9_]*)$', description: "直接来源 ID；本步自身产生时省略该字段" }
+              - { name: source, type: _types.basics.string, required: true, pattern: '^(self|data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*|cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)|data\.entities\.[a-z][a-z0-9_]*\.validation\.[a-z][a-z0-9_]*)$', description: "直接来源 ID；子 service 必须精确到 step；本步自身产生时写 self" }
 
           - { name: lifecycles, type: _types.structures.list<_types.basics.string>, required: false, unique: true, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*|gates\.[a-z][a-z0-9_]*)$', description: "本步实现或检查的生命周期动作/门禁 ID" }
           - { name: validations, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.entities\.[a-z][a-z0-9_]*\.validation\.[a-z][a-z0-9_]*$', description: "本步依赖的实体校验 ID；反向 entity.validation.used_by 按此字段写回" }
@@ -154,7 +154,7 @@ fields:
             description: "业务规则依据；由 lifecycle requires 与子 service 带出的规则不得遗漏"
             item_fields:
               - { name: rule, type: _types.basics.string, required: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*$', description: "业务规则 ID" }
-              - { name: source, type: _types.basics.string, required: false, pattern: '^(cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*)$', description: "直接来源 ID；本步自身规则省略该字段" }
+              - { name: source, type: _types.basics.string, required: true, pattern: '^(self|cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*)$', description: "直接来源 ID；子 service 必须精确到 step；本步自身规则写 self" }
 
           - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-z0-9_]*)$', description: "唯一跳转目标；$end 结束 service" }
 
@@ -168,8 +168,8 @@ rules:
   - { id: service-schema, text: "schemas 名必须是 Go 标识符且全局唯一；schema 类型名在所有 service 文件中全局唯一", implemented_by: [ service-schema ] }
   - { id: service-ref, text: "query / service / events[].ref / lifecycles / rules / validations 引用必须存在；params/returns/schemas 中的 data.enums.* / data.entities.* / 本地类型必须存在（语法由 service-param-type 校验）；events[].ref 必须指向 cap.events topics 或 dispatches", implemented_by: [ service-ref ] }
   - { id: service-owner-write, text: "query 的写表必须属于 service 文件的 owner_module；跨模块写必须走 kind=service", implemented_by: [ service-owner-write ] }
-  - { id: service-errors, text: "step.errors 必须是 [{error, source}]；必须完整覆盖 query.errors（source=query ID）、kind=service 目标 service 的递归错误闭包（source=service ID）、lifecycles 动作 requires[].on_violation（source=action ID）、validations 的 on_violation（source=validation ID）；source 为空表示本步自身产生，此时 kind=service 只允许目标闭包内的错误；events 不贡献同步错误；service 项不再声明 errors", implemented_by: [ service-errors ] }
-  - { id: service-rule-closure, text: "step.rules 必须是 [{rule, source}]；必须完整覆盖 lifecycles 动作 requires[].rules（source=action ID）与 kind=service 目标 service 的递归规则闭包（source=service ID）；source 为空表示本步自身规则；可推导的规则不得写空 source", implemented_by: [ service-rule-closure ] }
+  - { id: service-errors, text: "step.errors 必须是 [{error, source}]，source 必填；必须完整覆盖 query.errors（source=query ID）、kind=service 目标 service 的递归错误闭包（source=目标 service 中直接产生该错误的 step ID）、lifecycles 动作 requires[].on_violation（source=action ID）、validations 的 on_violation（source=validation ID）；本步自身产生的错误写 self，此时 kind=service 只允许目标闭包内的错误；events 不贡献同步错误；service 项不再声明 errors", implemented_by: [ service-errors ] }
+  - { id: service-rule-closure, text: "step.rules 必须是 [{rule, source}]，source 必填；必须完整覆盖 lifecycles 动作 requires[].rules（source=action ID）与 kind=service 目标 service 的递归规则闭包（source=目标 service 中直接携带该规则的 step ID）；本步自身规则写 self；可推导的规则不得写 self 或空 source", implemented_by: [ service-rule-closure ] }
   - { id: service-visibility, text: "cap.protocols.http.service 只能指向 visibility=public 且未被 `cap.events` 异步任务引用的 service；跨模块 kind=service 只能指向 visibility=public 的目标；internal 目标只能被同模块引用", implemented_by: [ service-visibility ] }
   - { id: service-page-schema, text: "schema 名以 Page 结尾时，properties 必须含 required 的 items(_types.structures.array)、offset(_types.customs.page_offset)、limit(_types.customs.page_limit)、has_more(_types.basics.boolean)", implemented_by: [ service-page-schema ] }
   - { id: service-step-fields, text: "每个 kind 只允许公共字段、数据流字段与自身专属字段：query→query、service→service、events→events、when→when；query/service 是单值字符串 ID；errors/lifecycles/validations/rules 是任意 kind 都可带的标记；input 项必须写 name 与 value，output 项必须写 name/type", implemented_by: [ service-step-fields ] }

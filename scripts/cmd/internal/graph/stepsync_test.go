@@ -82,7 +82,9 @@ create:
 		`- { rule: feature.flows.x.rules.r1, source: cap.lifecycles.x.create }`,
 		`- { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.lifecycles.x.create }`,
 		`- { error: platform.errors.common.errors.QUERY, source: data.queries.x.queries.get }`,
-		`- { rule: feature.flows.x.rules.r1, source: cap.services.x.services.child }`,
+		`- { rule: feature.flows.x.rules.r1, source: cap.services.x.services.child.steps.load }`,
+		`- { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.x.services.child.steps.load }`,
+		`- { error: platform.errors.common.errors.QUERY, source: cap.services.x.services.child.steps.load }`,
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("missing %q:\n%s", want, text)

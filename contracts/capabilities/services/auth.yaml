@@ -106,7 +106,7 @@ services:
         output:
           - { id: code, type: _types.basics.string, description: "非空的手机号区号" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: self }
         rules: [ ]
         goto: get_auth_phone_by_number
       - id: split_identifier
@@ -174,7 +174,7 @@ services:
           - { id: password_hash, type: _types.basics.string, description: "密码哈希；非密码认证时为 null", nullable: true }
           - { id: locked_until, type: _types.basics.timestamp.long, description: "密码绑定锁定截止时间", nullable: true }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: self }
         rules: [ ]
         goto: load_account
       - id: load_account
@@ -203,17 +203,17 @@ services:
           - { id: success, type: _types.basics.boolean, description: "登录是否成功" }
           - { id: reason, type: data.enums.account.enums.login_failed_reason, description: "失败原因；成功时为 null", nullable: true }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED }
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: self }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: self }
           - { error: platform.errors.auth.errors.AUTH_LOCKED, source: data.entities.auth_pwd.validation.lock_consistency }
         validations:
           - data.entities.auth_pwd.validation.lock_consistency
         rules:
-          - { rule: feature.flows.auth.rules.auth_login_rejects_deleted_account }
-          - { rule: feature.flows.auth.rules.auth_login_rejects_pending_account }
-          - { rule: feature.flows.auth.rules.auth_login_rejects_suspended_account }
-          - { rule: feature.flows.auth.rules.auth_login_requires_verified }
-          - { rule: feature.flows.auth.rules.login_lockout }
+          - { rule: feature.flows.auth.rules.auth_login_rejects_deleted_account, source: self }
+          - { rule: feature.flows.auth.rules.auth_login_rejects_pending_account, source: self }
+          - { rule: feature.flows.auth.rules.auth_login_rejects_suspended_account, source: self }
+          - { rule: feature.flows.auth.rules.auth_login_requires_verified, source: self }
+          - { rule: feature.flows.auth.rules.login_lockout, source: self }
         goto: record_branch
       - id: record_branch
         kind: when
@@ -240,7 +240,7 @@ services:
           - { id: auth_pwd_id, value: cap.services.auth.services.login.steps.load.output.auth_pwd_id, description: "密码绑定 ID；非密码登录为 null" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.auth.services.record_login_success }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success }
         service: cap.services.auth.services.record_login_success
         rules: [ ]
         goto: issue_tokens
@@ -252,7 +252,7 @@ services:
         output:
           - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: self }
         rules: [ ]
         goto: record_login_failure
       - id: record_login_failure
@@ -263,11 +263,11 @@ services:
           - { id: failed_login_count, value: cap.services.auth.services.login.steps.load.output.failed_login_count, description: "当前连续失败次数" }
         output: [ ]
         errors:
-          - { error: platform.errors.auth.errors.AUTH_LOCKED, source: cap.services.auth.services.record_login_failure }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.auth.services.record_login_failure }
+          - { error: platform.errors.auth.errors.AUTH_LOCKED, source: cap.services.auth.services.record_login_failure.steps.lock_until }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure }
         service: cap.services.auth.services.record_login_failure
         rules:
-          - { rule: feature.flows.auth.rules.login_lockout, source: cap.services.auth.services.record_login_failure }
+          - { rule: feature.flows.auth.rules.login_lockout, source: cap.services.auth.services.record_login_failure.steps.lock_until }
         goto: reject
       - id: issue_tokens
         kind: service
@@ -278,10 +278,10 @@ services:
         output:
           - { id: tokens, type: cap.services.token.schemas.TokenPair, description: "service 返回的 tokens" }
         errors:
-          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: cap.services.token.services.issue }
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: cap.services.token.services.issue.steps.check_account }
         service: cap.services.token.services.issue
         rules:
-          - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: cap.services.token.services.issue }
+          - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: cap.services.token.services.issue.steps.check_account }
         goto: split_tokens
       - id: split_tokens
         kind: logic
@@ -315,9 +315,9 @@ services:
           - { id: reason, value: cap.services.auth.services.login.steps.check.output.reason, description: "失败原因" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED }
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS }
-          - { error: platform.errors.auth.errors.AUTH_LOCKED }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: self }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: self }
+          - { error: platform.errors.auth.errors.AUTH_LOCKED, source: self }
         rules: [ ]
         goto: $end
       - id: reject_type
@@ -326,7 +326,7 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: self }
         rules: [ ]
         goto: $end
     used_by:
@@ -362,11 +362,11 @@ services:
           - { id: account, value: cap.services.auth.services.bind_password.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED }
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: self }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: self }
         rules:
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account }
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: self }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: self }
         goto: resolve
       - id: resolve
         kind: logic
@@ -420,7 +420,7 @@ services:
         output:
           - { id: username, type: _types.basics.string, description: "非空的用户名" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: self }
         rules: [ ]
         goto: check_password_create
       - id: check_password_create
@@ -430,9 +430,9 @@ services:
           - { id: password, value: params.input.password, description: "明文密码" }
         output: [ ]
         errors:
-          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD }
+          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, source: self }
         rules:
-          - { rule: feature.flows.auth.rules.password_strength }
+          - { rule: feature.flows.auth.rules.password_strength, source: self }
         goto: hash_create
       - id: hash_create
         kind: logic
@@ -472,9 +472,9 @@ services:
           - { id: password, value: params.input.password, description: "明文密码" }
         output: [ ]
         errors:
-          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD }
+          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, source: self }
         rules:
-          - { rule: feature.flows.auth.rules.password_strength }
+          - { rule: feature.flows.auth.rules.password_strength, source: self }
         goto: hash_update
       - id: hash_update
         kind: logic
@@ -557,11 +557,11 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_password.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.verification.services.revoke_by_auth }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.services.verification.services.revoke_by_auth }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.verification.services.revoke_by_auth.steps.guard }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.services.verification.services.revoke_by_auth.steps.guard }
         service: cap.services.verification.services.revoke_by_auth
         rules:
-          - { rule: feature.flows.auth.rules.verification_auth_change, source: cap.services.verification.services.revoke_by_auth }
+          - { rule: feature.flows.auth.rules.verification_auth_change, source: cap.services.verification.services.revoke_by_auth.steps.guard }
         goto: load
       - id: load
         kind: query
@@ -604,7 +604,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.token.services.revoke_by_account }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: $end
@@ -641,11 +641,11 @@ services:
           - { id: account, value: cap.services.auth.services.bind_phone.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED }
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: self }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: self }
         rules:
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account }
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: self }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: self }
         goto: resolve
       - id: resolve
         kind: logic
@@ -710,7 +710,7 @@ services:
           - { id: code, type: _types.basics.string, description: "非空的手机号区号" }
           - { id: number, type: _types.basics.string, description: "非空的手机号" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: self }
         rules: [ ]
         goto: replace_soft_delete
       - id: replace_soft_delete
@@ -735,11 +735,11 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "旧手机绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.verification.services.revoke_by_auth }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.services.verification.services.revoke_by_auth }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.verification.services.revoke_by_auth.steps.guard }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.services.verification.services.revoke_by_auth.steps.guard }
         service: cap.services.verification.services.revoke_by_auth
         rules:
-          - { rule: feature.flows.auth.rules.verification_auth_change, source: cap.services.verification.services.revoke_by_auth }
+          - { rule: feature.flows.auth.rules.verification_auth_change, source: cap.services.verification.services.revoke_by_auth.steps.guard }
         goto: replace_operator
       - id: replace_operator
         kind: logic
@@ -790,7 +790,7 @@ services:
           - { id: code, type: _types.basics.string, description: "非空的手机号区号" }
           - { id: number, type: _types.basics.string, description: "非空的手机号" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: self }
         rules: [ ]
         goto: request_operator
       - id: request_operator
@@ -883,11 +883,11 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_phone.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.verification.services.revoke_by_auth }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.services.verification.services.revoke_by_auth }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.verification.services.revoke_by_auth.steps.guard }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.services.verification.services.revoke_by_auth.steps.guard }
         service: cap.services.verification.services.revoke_by_auth
         rules:
-          - { rule: feature.flows.auth.rules.verification_auth_change, source: cap.services.verification.services.revoke_by_auth }
+          - { rule: feature.flows.auth.rules.verification_auth_change, source: cap.services.verification.services.revoke_by_auth.steps.guard }
         goto: merge_id
       - id: merge_id
         kind: logic
@@ -942,7 +942,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.token.services.revoke_by_account }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: $end
@@ -979,11 +979,11 @@ services:
           - { id: account, value: cap.services.auth.services.bind_email.steps.load_account.output.account, description: "认证绑定所属账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED }
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: self }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: self }
         rules:
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account }
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: self }
+          - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, source: self }
         goto: resolve
       - id: resolve
         kind: logic
@@ -1049,7 +1049,7 @@ services:
           - { id: username, type: _types.basics.string, description: "非空的用户名" }
           - { id: domain, type: _types.basics.string, description: "非空的邮箱域名" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: self }
         rules: [ ]
         goto: replace_email_parts
       - id: replace_email_parts
@@ -1088,11 +1088,11 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "旧邮箱绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.verification.services.revoke_by_auth }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.services.verification.services.revoke_by_auth }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.verification.services.revoke_by_auth.steps.guard }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.services.verification.services.revoke_by_auth.steps.guard }
         service: cap.services.verification.services.revoke_by_auth
         rules:
-          - { rule: feature.flows.auth.rules.verification_auth_change, source: cap.services.verification.services.revoke_by_auth }
+          - { rule: feature.flows.auth.rules.verification_auth_change, source: cap.services.verification.services.revoke_by_auth.steps.guard }
         goto: replace_create
       - id: replace_create
         kind: query
@@ -1136,7 +1136,7 @@ services:
           - { id: username, type: _types.basics.string, description: "非空的用户名" }
           - { id: domain, type: _types.basics.string, description: "非空的邮箱域名" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: self }
         rules: [ ]
         goto: email_parts
       - id: email_parts
@@ -1236,11 +1236,11 @@ services:
           - { id: auth_id, value: cap.services.auth.services.bind_email.steps.resolve.output.binding_id, description: "认证绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.verification.services.revoke_by_auth }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.services.verification.services.revoke_by_auth }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.verification.services.revoke_by_auth.steps.guard }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: cap.services.verification.services.revoke_by_auth.steps.guard }
         service: cap.services.verification.services.revoke_by_auth
         rules:
-          - { rule: feature.flows.auth.rules.verification_auth_change, source: cap.services.verification.services.revoke_by_auth }
+          - { rule: feature.flows.auth.rules.verification_auth_change, source: cap.services.verification.services.revoke_by_auth.steps.guard }
         goto: merge_id
       - id: merge_id
         kind: logic
@@ -1295,7 +1295,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.token.services.revoke_by_account }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: $end
@@ -1333,7 +1333,7 @@ services:
         output:
           - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: self }
         rules: [ ]
         goto: record_auth_pwd_login_success
       - id: record_auth_pwd_login_success
@@ -1343,7 +1343,7 @@ services:
           - { id: id, value: cap.services.auth.services.record_login_success.steps.reset_id.output.id, description: "密码绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: self }
         query: data.queries.auth.queries.record_auth_pwd_login_success
         rules: [ ]
         goto: $end
@@ -1381,9 +1381,9 @@ services:
         output:
           - { id: lock_until, type: _types.basics.timestamp.long, description: "锁定截止时间" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_LOCKED }
+          - { error: platform.errors.auth.errors.AUTH_LOCKED, source: self }
         rules:
-          - { rule: feature.flows.auth.rules.login_lockout }
+          - { rule: feature.flows.auth.rules.login_lockout, source: self }
         goto: record_auth_pwd_login_failure
       - id: record_auth_pwd_login_failure
         kind: query
@@ -1393,7 +1393,7 @@ services:
           - { id: lock_until, value: cap.services.auth.services.record_login_failure.steps.lock_until.output.lock_until, description: "锁定截止时间" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: self }
         query: data.queries.auth.queries.record_auth_pwd_login_failure
         rules: [ ]
         goto: $end
@@ -1459,7 +1459,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.token.services.revoke_by_account }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account }
         service: cap.services.token.services.revoke_by_account
         rules: [ ]
         goto: revoke_verifications
@@ -1470,7 +1470,7 @@ services:
           - { id: account_id, value: params.account_id, description: "账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.verification.services.revoke_by_account }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account }
         service: cap.services.verification.services.revoke_by_account
         rules: [ ]
         goto: $end

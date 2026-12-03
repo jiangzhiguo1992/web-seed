@@ -33,7 +33,7 @@ operations:
           - { id: result, type: _types.basics.string, description: "x" }
         errors: []
         rules:
-          - { rule: feature.flows.x.rules.r1, implemented_by: cap.services.x.services.create }
+          - { rule: feature.flows.x.rules.r1, implemented_by: cap.services.x.services.create.steps.create }
     implemented_by: [ feature.pages.x ]
 rules:
   - id: r1
@@ -77,8 +77,11 @@ func newFlowChecker(t *testing.T, flow, page string) *Checker {
 		methodReturns: map[string]map[string]returnType{
 			"cap.services.x.services.create": {"result": {typ: "_types.basics.string"}},
 		},
-		serviceRules: map[string]map[string]bool{
-			"cap.services.x.services.create": {"feature.flows.x.rules.r1": true},
+		serviceStepRules: map[string]map[string]bool{
+			"cap.services.x.services.create.steps.create": {"feature.flows.x.rules.r1": true},
+		},
+		serviceStepErrors: map[string]map[string]bool{
+			"cap.services.x.services.create.steps.create": {},
 		},
 		serviceErrorClosure: map[string]map[string]bool{
 			"cap.services.x.services.create": {},
@@ -130,7 +133,7 @@ func TestFlowOperationAndRuleUsedBy(t *testing.T) {
 
 func TestFlowBackendRuleAnchor(t *testing.T) {
 	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "implemented_by: cap.services.x.services.create", "implemented_by: cap.services.x.services.other"))
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "implemented_by: cap.services.x.services.create.steps.create", "implemented_by: cap.services.x.services.create.steps.other"))
 	mustContainRule(t, c.errs, "flow-operation-rule-anchor")
 }
 
@@ -207,7 +210,7 @@ operations:
         output: []
         errors: []
         rules:
-          - { rule: feature.flows.x.rules.r1 }
+          - { rule: feature.flows.x.rules.r1, implemented_by: self }
       - id: create
         summary: "x"
         kind: backend
@@ -217,7 +220,7 @@ operations:
         output: []
         errors: []
         rules:
-          - { rule: feature.flows.x.rules.r2, implemented_by: cap.services.x.services.create }
+          - { rule: feature.flows.x.rules.r2, implemented_by: cap.services.x.services.create.steps.create }
     implemented_by: [ feature.pages.x ]
 rules:
   - id: r1
@@ -245,7 +248,7 @@ actions:
 func TestFlowFrontendRule(t *testing.T) {
 	c := newFlowChecker(t, validFrontendFlowYAML(), validFrontendPageYAML())
 	c.pageParamTypes["cap.services.x.services.create"] = map[string]string{"name": "_types.basics.string"}
-	c.serviceRules["cap.services.x.services.create"] = map[string]bool{"feature.flows.x.rules.r2": true}
+	c.serviceStepRules["cap.services.x.services.create.steps.create"] = map[string]bool{"feature.flows.x.rules.r2": true}
 	c.errs = nil
 	c.pages = nil
 	c.checkFeatureFlows()
@@ -253,9 +256,9 @@ func TestFlowFrontendRule(t *testing.T) {
 		t.Fatalf("valid frontend flow reported: %v", c.errs)
 	}
 
-	reloadFlow(t, c, mustReplace(t, validFrontendFlowYAML(), "          - { rule: feature.flows.x.rules.r1 }", "          - { rule: feature.flows.x.rules.r1, implemented_by: cap.services.x.services.create }"))
+	reloadFlow(t, c, mustReplace(t, validFrontendFlowYAML(), "          - { rule: feature.flows.x.rules.r1, implemented_by: self }", "          - { rule: feature.flows.x.rules.r1, implemented_by: cap.services.x.services.create.steps.create }"))
 	c.pageParamTypes["cap.services.x.services.create"] = map[string]string{"name": "_types.basics.string"}
-	c.serviceRules["cap.services.x.services.create"] = map[string]bool{"feature.flows.x.rules.r2": true}
+	c.serviceStepRules["cap.services.x.services.create.steps.create"] = map[string]bool{"feature.flows.x.rules.r2": true}
 	c.errs = nil
 	c.pages = nil
 	c.checkFeatureFlows()
@@ -264,7 +267,7 @@ func TestFlowFrontendRule(t *testing.T) {
 	writeCapFile(t, c.root, "contracts/features/pages/x.yaml", mustReplace(t, validFrontendPageYAML(), "    rules: [ feature.flows.x.rules.r1 ]", "    rules: [ feature.flows.x.rules.r2 ]"))
 	reloadFlow(t, c, validFrontendFlowYAML())
 	c.pageParamTypes["cap.services.x.services.create"] = map[string]string{"name": "_types.basics.string"}
-	c.serviceRules["cap.services.x.services.create"] = map[string]bool{"feature.flows.x.rules.r2": true}
+	c.serviceStepRules["cap.services.x.services.create.steps.create"] = map[string]bool{"feature.flows.x.rules.r2": true}
 	c.errs = nil
 	c.pages = nil
 	c.checkFeatureFlows()
@@ -281,7 +284,7 @@ func TestFlowStepErrors(t *testing.T) {
 	mustContainRule(t, c.errs, "flow-step-errors")
 
 	c.errorUsedBy = map[string][]string{"platform.errors.common.errors.COMMON_INTERNAL": {"wrong"}}
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "        errors: []", "        errors: [ platform.errors.common.errors.COMMON_INTERNAL ]"))
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "        errors: []", "        errors: [ { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.protocols.http.x.paths./x.post } ]"))
 	c.errCodeSet = map[string]bool{"COMMON_INTERNAL": true}
 	c.serviceErrorClosure["cap.services.x.services.create"] = map[string]bool{"platform.errors.common.errors.COMMON_INTERNAL": true}
 	c.errorUsedBy = map[string][]string{"platform.errors.common.errors.COMMON_INTERNAL": {"wrong"}}
@@ -389,7 +392,7 @@ func TestFlowPathTypeLeadingIndex(t *testing.T) {
 	}
 }
 
-func TestFlowFrontendErrorWithoutSource(t *testing.T) {
+func TestFlowFrontendErrorRequiresSource(t *testing.T) {
 	c := &Checker{
 		errCodeSet:          map[string]bool{"COMMON_INTERNAL": true},
 		serviceErrorClosure: map[string]map[string]bool{"cap.services.x.services.create": {"platform.errors.common.errors.COMMON_INTERNAL": true}},
@@ -402,8 +405,14 @@ func TestFlowFrontendErrorWithoutSource(t *testing.T) {
 	}}
 	c.checkFlowOperationErrors("contracts/features/flows/x.yaml", "feature.flows.x", "create", steps,
 		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{})
+	mustContainRule(t, c.errs, "flow-step-errors")
+
+	c.errs = nil
+	steps[0].Errors[0].Source = "self"
+	c.checkFlowOperationErrors("contracts/features/flows/x.yaml", "feature.flows.x", "create", steps,
+		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{})
 	if len(c.errs) != 0 {
-		t.Fatalf("frontend error without source rejected: %v", c.errs)
+		t.Fatalf("frontend self error rejected: %v", c.errs)
 	}
 }
 

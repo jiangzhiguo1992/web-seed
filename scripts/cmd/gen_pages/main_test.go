@@ -19,8 +19,18 @@ func TestRenderCurrentAccountComponent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != 9 {
-		t.Fatalf("generated %d components, want 9", len(files))
+	entries, err := os.ReadDir(filepath.Join(root, "contracts/features/pages"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := 0
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".yaml") {
+			want++
+		}
+	}
+	if len(files) != want {
+		t.Fatalf("generated %d components, want %d", len(files), want)
 	}
 	var body string
 	for _, file := range files {

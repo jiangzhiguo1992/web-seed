@@ -73,11 +73,19 @@ func newAnchors() *Anchors {
 	}
 }
 
-func (a *Anchors) addRule(ruleID, serviceID string) {
-	if ruleID == "" || contains(a.Rules[ruleID], serviceID) {
+func (a *Anchors) addRule(ruleID, stepID string) {
+	if ruleID == "" || contains(a.Rules[ruleID], stepID) {
 		return
 	}
-	a.Rules[ruleID] = append(a.Rules[ruleID], serviceID)
+	a.Rules[ruleID] = append(a.Rules[ruleID], stepID)
+}
+
+// serviceIDFromStep 从 cap.services.<file>.services.<id>.steps.<step> 取回 service ID。
+func serviceIDFromStep(stepID string) string {
+	if idx := strings.Index(stepID, ".steps."); idx >= 0 {
+		return stepID[:idx]
+	}
+	return ""
 }
 
 func (a *Anchors) addLifecycleStep(actionID, stepID string) {
@@ -157,8 +165,10 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				}
 				for _, rawRule := range asList(step["rules"]) {
 					rm, _ := asMap(rawRule)
-					if ruleID, _ := rm["rule"].(string); ruleID != "" {
-						a.addRule(ruleID, serviceID)
+					ruleID, _ := rm["rule"].(string)
+					source, _ := rm["source"].(string)
+					if ruleID != "" && (source == "" || source == "self") {
+						a.addRule(ruleID, fullStepID)
 					}
 				}
 				switch kind, _ := step["kind"].(string); kind {
@@ -174,6 +184,15 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					if ref, _ := step["service"].(string); ref != "" {
 						a.ServiceUsedBy[ref] = append(a.ServiceUsedBy[ref], serviceID)
 					}
+				}
+			}
+		}
+	}
+	if a.StepClosure != nil {
+		for actionID, rules := range a.StepClosure.ActionRules() {
+			for rule := range rules {
+				for _, stepID := range a.LifecycleSteps[actionID] {
+					a.addRule(rule, stepID)
 				}
 			}
 		}
@@ -308,19 +327,19 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 							continue
 						}
 						a.FlowRuleUsedBy[ruleID] = append(a.FlowRuleUsedBy[ruleID], fullOperationID)
-						if kind == "frontend" {
-							continue
-						}
-						var implemented []string
-						for _, svc := range a.Rules[ruleID] {
-							if closure[svc] {
-								implemented = append(implemented, svc)
+						impl := "self"
+						if kind != "frontend" {
+							var implemented []string
+							for _, candidate := range a.Rules[ruleID] {
+								if closure[serviceIDFromStep(candidate)] {
+									implemented = append(implemented, candidate)
+								}
 							}
-						}
-						sort.Strings(implemented)
-						impl := ""
-						if len(implemented) > 0 {
-							impl = implemented[0]
+							sort.Strings(implemented)
+							impl = ""
+							if len(implemented) > 0 {
+								impl = implemented[0]
+							}
 						}
 						a.OperationRuleFiles[relFile] = append(a.OperationRuleFiles[relFile], operationRuleAnchor{
 							Operation:     operationID,
@@ -486,7 +505,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			}
 			flowID, _ := doc["id"].(string)
 			full := flowID + ".operations." + id
-			ok, err := syncItemField(filepath.Join(root, file), "operations", "id", id, "implemented_by", a.FlowOperationUsedBy[full])
+			ok, err := syncItemFieldBlock(filepath.Join(root, file), "operations", "id", id, "implemented_by", a.FlowOperationUsedBy[full])
 			if err != nil {
 				return changed, err
 			}

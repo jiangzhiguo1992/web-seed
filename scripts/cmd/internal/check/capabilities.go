@@ -582,6 +582,8 @@ func (c *Checker) checkCapabilities() {
 	c.checkLifecycleEnumCoverage(enumStates, enumOwners)
 	c.checkLifecycleRequiresCycles(requiresGraph)
 	c.serviceRules = model.ServiceRules()
+	c.serviceStepRules = model.StepRules()
+	c.serviceStepErrors = model.StepErrors()
 	c.serviceErrorClosure = model.ServiceErrors()
 	for id, errs := range c.serviceErrorClosure {
 		meta := serviceMetaByID[id]

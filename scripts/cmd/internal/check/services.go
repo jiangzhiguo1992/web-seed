@@ -11,6 +11,60 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
+// serviceIDFromStepID 从 cap.services.<file>.services.<id>.steps.<step> 取回 service ID。
+func serviceIDFromStepID(stepID string) string {
+	if idx := strings.Index(stepID, ".steps."); idx >= 0 {
+		return stepID[:idx]
+	}
+	return ""
+}
+
+// isServiceStepID 判断值是否是全限定 service step ID。
+func isServiceStepID(stepID string) bool {
+	return strings.HasPrefix(stepID, "cap.services.") && serviceIDFromStepID(stepID) != "" && !strings.HasSuffix(stepID, ".steps.")
+}
+
+// addServiceErrorSources 把一个子 service 的错误来源展开为具体 step ID；
+// 没有 step 级信息时回退到 service ID，供局部夹具使用。
+func (c *Checker) addServiceErrorSources(add func(string, string), serviceID, code string) {
+	if c.serviceStepErrors != nil {
+		var sources []string
+		for stepID, errs := range c.serviceStepErrors {
+			if serviceIDFromStepID(stepID) == serviceID && errs[code] {
+				sources = append(sources, stepID)
+			}
+		}
+		if len(sources) > 0 {
+			sort.Strings(sources)
+			for _, source := range sources {
+				add(code, source)
+			}
+			return
+		}
+	}
+	add(code, serviceID)
+}
+
+// addServiceRuleSources 把一个子 service 的规则来源展开为具体 step ID。
+func (c *Checker) addServiceRuleSources(add func(string, string), serviceID, ruleID string) {
+	if c.serviceStepRules != nil {
+		var sources []string
+		for stepID, rules := range c.serviceStepRules {
+			if serviceIDFromStepID(stepID) == serviceID && rules[ruleID] {
+				sources = append(sources, stepID)
+			}
+		}
+		if len(sources) > 0 {
+			sort.Strings(sources)
+			for _, source := range sources {
+				add(ruleID, source)
+			}
+			return
+		}
+	}
+	add(ruleID, serviceID)
+}
+
 // stepKindFields 是每种 step kind 的专属字段；公共字段由 checkServiceItem 统一放行。
 var stepKindFields = map[string][]string{
 	"query":   {"input", "output", "query"},
@@ -336,7 +390,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				c.checkServiceInput(input, target, ref, rel, stepID, tc)
 				c.checkStepOutputTarget(step, target.returns, "service "+ref, rel, stepID)
 				for code := range target.errors {
-					addExpected(code, ref)
+					c.addServiceErrorSources(addExpected, ref, code)
 				}
 			}
 		case "logic":
@@ -411,6 +465,11 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		}
 
 		declaredErrors := stepErrors(step["errors"])
+		for _, item := range declaredErrors {
+			if item.Source == "" || item.Source == "self" {
+				addExpected(item.Code, "self")
+			}
+		}
 		seenErrors := map[string]bool{}
 		for _, item := range declaredErrors {
 			if seenErrors[item.Code] {
@@ -421,8 +480,12 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				c.rulef("service-ref", "%s: step %s unknown error %s", rel, stepID, item.Code)
 			}
 			if item.Source == "" {
-				if kind == "service" && len(expectedErrors[item.Code]) == 0 {
-					c.rulef("service-errors", "%s: step %s error %s is not declared by target service", rel, stepID, item.Code)
+				c.rulef("service-errors", "%s: step %s error %s requires source; use self for errors produced by this step", rel, stepID, item.Code)
+				continue
+			}
+			if item.Source == "self" {
+				if kind == "service" && !c.serviceErrorClosure[targetServiceRef][item.Code] {
+					c.rulef("service-errors", "%s: step %s error %s source self is not in target service closure", rel, stepID, item.Code)
 				}
 				continue
 			}
@@ -456,11 +519,17 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		}
 		if targetServiceRef != "" {
 			for rule := range c.serviceRules[targetServiceRef] {
-				addRuleSource(rule, targetServiceRef)
+				c.addServiceRuleSources(addRuleSource, targetServiceRef, rule)
+			}
+		}
+		declaredRules := stepRules(step["rules"])
+		for _, item := range declaredRules {
+			if item.Source == "" || item.Source == "self" {
+				addRuleSource(item.Rule, "self")
 			}
 		}
 		seenRules := map[string]bool{}
-		for _, item := range stepRules(step["rules"]) {
+		for _, item := range declaredRules {
 			if seenRules[item.Rule] {
 				c.rulef("service-unique", "%s: step %s duplicate rule %s", rel, stepID, item.Rule)
 			}
@@ -470,8 +539,12 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			}
 			sources := expectedRules[item.Rule]
 			if item.Source == "" {
-				if len(sources) > 0 {
-					c.rulef("service-rule-closure", "%s: step %s rule %s must declare source %v", rel, stepID, item.Rule, sortedKeys(sources))
+				c.rulef("service-rule-closure", "%s: step %s rule %s requires source; use self for rules implemented by this step", rel, stepID, item.Rule)
+				continue
+			}
+			if item.Source == "self" {
+				if kind == "service" && c.serviceRules[targetServiceRef][item.Rule] {
+					c.rulef("service-rule-closure", "%s: step %s rule %s is derivable from target service; use its step as source", rel, stepID, item.Rule)
 				}
 				continue
 			}

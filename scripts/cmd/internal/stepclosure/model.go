@@ -28,8 +28,12 @@ type Model struct {
 	Lifecycles   map[string]map[string]bool
 	ActionStates map[string]map[string]bool
 
-	serviceErrors map[string]map[string]bool
-	serviceRules  map[string]map[string]bool
+	serviceErrors      map[string]map[string]bool
+	serviceRules       map[string]map[string]bool
+	stepErrors         map[string]map[string]bool
+	stepRules          map[string]map[string]bool
+	stepErrorProducers map[string]map[string]map[string]bool
+	stepRuleProducers  map[string]map[string]map[string]bool
 }
 
 type Service struct {
@@ -73,15 +77,19 @@ type Gate struct {
 // Load 解析文件并计算所有 service 的规则/错误闭包。
 func Load(s Sources) (*Model, error) {
 	m := &Model{
-		Services:      map[string]*Service{},
-		QueryErrors:   map[string]map[string]bool{},
-		Validations:   map[string]string{},
-		Actions:       map[string]*Action{},
-		Gates:         map[string]*Gate{},
-		Lifecycles:    map[string]map[string]bool{},
-		ActionStates:  map[string]map[string]bool{},
-		serviceErrors: map[string]map[string]bool{},
-		serviceRules:  map[string]map[string]bool{},
+		Services:           map[string]*Service{},
+		QueryErrors:        map[string]map[string]bool{},
+		Validations:        map[string]string{},
+		Actions:            map[string]*Action{},
+		Gates:              map[string]*Gate{},
+		Lifecycles:         map[string]map[string]bool{},
+		ActionStates:       map[string]map[string]bool{},
+		serviceErrors:      map[string]map[string]bool{},
+		serviceRules:       map[string]map[string]bool{},
+		stepErrors:         map[string]map[string]bool{},
+		stepRules:          map[string]map[string]bool{},
+		stepErrorProducers: map[string]map[string]map[string]bool{},
+		stepRuleProducers:  map[string]map[string]map[string]bool{},
 	}
 	for _, file := range s.Queries {
 		doc, err := loadYAML(file)
@@ -236,7 +244,7 @@ func (m *Model) computeClosures() {
 		if svc != nil {
 			for _, step := range svc.Steps {
 				for _, item := range step.DeclaredErrors {
-					if item.Source == "" {
+					if item.Source == "" || item.Source == "self" {
 						out[item.Error] = true
 					}
 				}
@@ -280,7 +288,7 @@ func (m *Model) computeClosures() {
 		if svc != nil {
 			for _, step := range svc.Steps {
 				for _, item := range step.DeclaredRules {
-					if item.Source == "" {
+					if item.Source == "" || item.Source == "self" {
 						out[item.Rule] = true
 					}
 				}
@@ -305,6 +313,83 @@ func (m *Model) computeClosures() {
 	for id := range m.Services {
 		errWalk(id, map[string]bool{})
 		ruleWalk(id, map[string]bool{})
+	}
+	m.computeStepClosures()
+}
+
+// computeStepClosures 在 service 闭包之上计算每个 step 的直接错误/规则集，
+// 并把错误/规则归属到具体 step，供 source 精确到 step 的写回与校验使用。
+func (m *Model) computeStepClosures() {
+	for serviceID, svc := range m.Services {
+		for _, step := range svc.Steps {
+			stepID := serviceID + ".steps." + step.ID
+			errs := map[string]bool{}
+			for _, item := range step.DeclaredErrors {
+				if item.Source == "" || item.Source == "self" {
+					errs[item.Error] = true
+				}
+			}
+			for code := range m.QueryErrors[step.Query] {
+				errs[code] = true
+			}
+			if step.Kind == "service" {
+				for code := range m.serviceErrors[step.Service] {
+					errs[code] = true
+				}
+			}
+			for _, lc := range step.Lifecycles {
+				if a := m.Actions[lc]; a != nil {
+					for code := range a.Errors {
+						errs[code] = true
+					}
+				}
+			}
+			for _, vid := range step.Validations {
+				if code := m.Validations[vid]; code != "" {
+					errs[code] = true
+				}
+			}
+			m.stepErrors[stepID] = errs
+
+			rules := map[string]bool{}
+			for _, item := range step.DeclaredRules {
+				if item.Source == "" || item.Source == "self" {
+					rules[item.Rule] = true
+				}
+			}
+			for _, lc := range step.Lifecycles {
+				if a := m.Actions[lc]; a != nil {
+					for rule := range a.Rules {
+						rules[rule] = true
+					}
+				}
+			}
+			if step.Kind == "service" {
+				for rule := range m.serviceRules[step.Service] {
+					rules[rule] = true
+				}
+			}
+			m.stepRules[stepID] = rules
+
+			for code := range errs {
+				if m.stepErrorProducers[serviceID] == nil {
+					m.stepErrorProducers[serviceID] = map[string]map[string]bool{}
+				}
+				if m.stepErrorProducers[serviceID][code] == nil {
+					m.stepErrorProducers[serviceID][code] = map[string]bool{}
+				}
+				m.stepErrorProducers[serviceID][code][stepID] = true
+			}
+			for rule := range rules {
+				if m.stepRuleProducers[serviceID] == nil {
+					m.stepRuleProducers[serviceID] = map[string]map[string]bool{}
+				}
+				if m.stepRuleProducers[serviceID][rule] == nil {
+					m.stepRuleProducers[serviceID][rule] = map[string]bool{}
+				}
+				m.stepRuleProducers[serviceID][rule][stepID] = true
+			}
+		}
 	}
 }
 
@@ -362,6 +447,12 @@ func (m *Model) ServiceErrors() map[string]map[string]bool { return m.serviceErr
 // ServiceRules 返回 service 的完整规则集。
 func (m *Model) ServiceRules() map[string]map[string]bool { return m.serviceRules }
 
+// StepErrors 返回 step 的直接错误集，key 是全限定 step ID。
+func (m *Model) StepErrors() map[string]map[string]bool { return m.stepErrors }
+
+// StepRules 返回 step 的直接规则集，key 是全限定 step ID。
+func (m *Model) StepRules() map[string]map[string]bool { return m.stepRules }
+
 // ExpectedRules 返回 step 必须携带的规则及可能来源。
 func (m *Model) ExpectedRules(serviceID, stepID string) map[string]map[string]bool {
 	step := m.step(serviceID, stepID)
@@ -378,6 +469,11 @@ func (m *Model) ExpectedRules(serviceID, stepID string) map[string]map[string]bo
 	if step == nil {
 		return out
 	}
+	for _, item := range step.DeclaredRules {
+		if item.Source == "" || item.Source == "self" {
+			add(item.Rule, "self")
+		}
+	}
 	for _, lc := range step.Lifecycles {
 		if a := m.Actions[lc]; a != nil {
 			for rule := range a.Rules {
@@ -387,7 +483,9 @@ func (m *Model) ExpectedRules(serviceID, stepID string) map[string]map[string]bo
 	}
 	if step.Kind == "service" {
 		for rule := range m.serviceRules[step.Service] {
-			add(rule, step.Service)
+			for producer := range m.stepRuleProducers[step.Service][rule] {
+				add(rule, producer)
+			}
 		}
 	}
 	return out
@@ -409,12 +507,19 @@ func (m *Model) ExpectedErrors(serviceID, stepID string) map[string]map[string]b
 	if step == nil {
 		return out
 	}
+	for _, item := range step.DeclaredErrors {
+		if item.Source == "" || item.Source == "self" {
+			add(item.Error, "self")
+		}
+	}
 	for code := range m.QueryErrors[step.Query] {
 		add(code, step.Query)
 	}
 	if step.Kind == "service" {
 		for code := range m.serviceErrors[step.Service] {
-			add(code, step.Service)
+			for producer := range m.stepErrorProducers[step.Service][code] {
+				add(code, producer)
+			}
 		}
 	}
 	for _, lc := range step.Lifecycles {
@@ -450,7 +555,9 @@ func (m *Model) MergedRules(serviceID, stepID string) []RuleRef {
 			continue
 		}
 		source := item.Source
-		if len(sources) > 0 && !sources[source] {
+		if source == "" {
+			source = "self"
+		} else if len(sources) > 0 && !sources[source] {
 			source = firstKey(sources)
 		}
 		out = append(out, RuleRef{Rule: item.Rule, Source: source})
@@ -483,7 +590,9 @@ func (m *Model) MergedErrors(serviceID, stepID string) []ErrorRef {
 			continue
 		}
 		source := item.Source
-		if len(sources) > 0 && !sources[source] {
+		if source == "" {
+			source = "self"
+		} else if len(sources) > 0 && !sources[source] {
 			source = firstKey(sources)
 		}
 		out = append(out, ErrorRef{Error: item.Error, Source: source})
