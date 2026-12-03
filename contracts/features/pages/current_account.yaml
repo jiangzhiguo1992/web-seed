@@ -78,8 +78,8 @@ actions:
           refresh_token: { from: auth.refresh_token, type: _types.basics.string, required: true }
     label: "刷新 JWT"
     on_error:
-      - { error: "platform.errors.token.errors.AUTH_TOKEN_EXPIRED", ui: "toast" }
-      - { error: "platform.errors.token.errors.AUTH_TOKEN_INVALID", ui: "toast" }
+      - { error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, ui: "toast" }
+      - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, ui: "toast" }
   logout:
     operation: feature.flows.auth.operations.logout
     calls:
@@ -92,7 +92,7 @@ actions:
     effects:
       - { effect: navigate, route: feature.routes.routes.login }
     on_error:
-      - { error: "platform.errors.token.errors.AUTH_TOKEN_INVALID", ui: "toast" }
+      - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, ui: "toast" }
   back_to_login:
     label: "返回登录"
     effects:

@@ -1,0 +1,92 @@
+# 附件列表页。按所有者读取附件，提供上传入口与行级删除。
+
+id: feature.pages.attachment_list
+summary: "附件列表页"
+schema_version: 3
+stability: draft
+do_not:
+  - "附件列表必须带 owner_table_name 与 owner_id，不提供全局扫描"
+
+page: attachment_list
+presentation: route
+route: feature.routes.routes.attachment_list
+layout: list
+
+sources:
+  list:
+    capability: cap.services.attachment.services.list
+    operation: cap.protocols.http.attachment.paths./admin.get
+    params:
+      owner_table_name: { from: query.owner_table_name, type: _types.basics.string, required: true }
+      owner_id: { from: query.owner_id, type: _types.customs.id, required: true }
+      purpose: { from: query.purpose, type: _types.basics.string, optional: true }
+      offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
+      limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
+
+ui:
+  widgets:
+    - { id: upload_btn, widget: button, variant: primary, triggers: [ { on: click, action: open_upload } ] }
+    - id: attachment_table
+      widget: table
+      props:
+        source: list
+        fields: [ original_name, content_type, size_bytes, status, visibility, created_at ]
+      triggers:
+        - { on: row, action: delete }
+    - { id: pager, widget: pagination, props: { source: list } }
+    - { id: loading_skeleton, widget: skeleton, variant: table, states: [ loading ] }
+    - { id: empty_state, widget: empty_state, states: [ empty ] }
+    - { id: error_panel, widget: alert, variant: error, states: [ error ] }
+    - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - id: original_name
+      render: text
+    - id: content_type
+      render: code
+    - id: size_bytes
+      render: text
+    - id: status
+      render: badge
+    - id: visibility
+      render: badge
+    - id: created_at
+      render: relative_time
+  pagination:
+    style: offset
+    param: offset
+    limit_default: 20
+    limit_max: 100
+  view_states:
+    loading: {}
+    empty: {}
+    error: {}
+    forbidden: {}
+
+actions:
+  open_upload:
+    label: "上传附件"
+    effects:
+      - { effect: open_page, page: feature.pages.attachment_upload }
+  delete:
+    operation: feature.flows.attachment.operations.delete
+    calls:
+      - capability: cap.services.attachment.services.delete
+        operation: cap.protocols.http.attachment.paths./admin/{id}.delete
+        params:
+          id: { from: row.id, type: _types.customs.id, required: true }
+    permission: platform.security.permissions.permissions.attachment_delete
+    label: "删除"
+    confirm: true
+    danger: true
+
+regions:
+  toolbar:
+    - { widget: upload_btn }
+  body:
+    - { widget: attachment_table }
+    - { widget: loading_skeleton }
+    - { widget: empty_state }
+    - { widget: error_panel }
+    - { widget: forbidden_panel }
+  footer:
+    - { widget: pager }

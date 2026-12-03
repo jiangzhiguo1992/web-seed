@@ -1,0 +1,100 @@
+# 附件上传弹窗。收集上传元数据并创建附件。
+
+id: feature.pages.attachment_upload
+summary: "附件上传弹窗"
+schema_version: 3
+stability: draft
+do_not:
+  - "上传弹窗只提交元数据；对象字节由预签名 URL 直传"
+
+page: attachment_upload
+presentation: dialog
+layout: form
+
+ui:
+  widgets:
+    - id: upload_form
+      widget: form
+      props:
+        fields: [ owner_table_name, owner_id, purpose, sort, original_name, content_type, size_bytes, sha256, visibility, replaces_id ]
+      triggers:
+        - { on: submit, action: submit }
+      states: [ idle, loading ]
+    - { id: upload_error, widget: alert, variant: error, states: [ error ] }
+    - { id: upload_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - id: owner_table_name
+      widget: string
+      required: true
+      label: "所有者表名"
+    - id: owner_id
+      widget: integer
+      required: true
+      label: "所有者 ID"
+    - id: purpose
+      widget: string
+      required: true
+      label: "用途"
+    - id: sort
+      widget: integer
+      required: true
+      label: "排序"
+    - id: original_name
+      widget: string
+      required: true
+      label: "原始文件名"
+    - id: content_type
+      widget: string
+      required: true
+      label: "MIME 类型"
+    - id: size_bytes
+      widget: integer
+      required: true
+      label: "大小（字节）"
+    - id: sha256
+      widget: string
+      optional: true
+      label: "SHA-256"
+    - id: visibility
+      widget: select
+      required: true
+      label: "访问级别"
+      enum: data.enums.system.enums.attachment_visibility
+    - id: replaces_id
+      widget: integer
+      optional: true
+      label: "替换附件 ID"
+  view_states:
+    idle: {}
+    loading: {}
+    error: {}
+    forbidden: { enabled: false }
+
+actions:
+  submit:
+    operation: feature.flows.attachment.operations.create_upload
+    calls:
+      - capability: cap.services.attachment.services.create_upload
+        operation: cap.protocols.http.attachment.paths./admin.post
+        params:
+          owner_table_name: { from: form.owner_table_name, type: _types.basics.string, required: true }
+          owner_id: { from: form.owner_id, type: _types.customs.id, required: true }
+          purpose: { from: form.purpose, type: _types.basics.string, required: true }
+          sort: { from: form.sort, type: _types.basics.integer.32, required: true }
+          original_name: { from: form.original_name, type: _types.basics.string, required: true }
+          content_type: { from: form.content_type, type: _types.basics.string, required: true }
+          size_bytes: { from: form.size_bytes, type: _types.customs.byte_size, required: true }
+          sha256: { from: form.sha256, type: _types.basics.string, optional: true }
+          visibility: { from: form.visibility, type: data.enums.system.enums.attachment_visibility, required: true }
+          replaces_id: { from: form.replaces_id, type: _types.customs.id, optional: true }
+    permission: platform.security.permissions.permissions.attachment_write
+    label: "上传"
+    effects:
+      - { effect: close_page }
+    pending: disable
+
+regions:
+  body:
+    - { widget: upload_form }
+    - { widget: upload_error }
+    - { widget: upload_forbidden }

@@ -1,0 +1,96 @@
+# 字典列表页。根节点表格、创建与批量导入入口。
+
+id: feature.pages.dictionary_list
+summary: "字典列表页"
+schema_version: 3
+stability: draft
+do_not:
+  - "字典列表只展示根节点；子节点在详情页读取"
+
+page: dictionary_list
+presentation: route
+route: feature.routes.routes.dictionary_list
+layout: list
+
+sources:
+  list:
+    capability: cap.services.dictionary.services.list_roots
+    operation: cap.protocols.http.dictionary.paths./admin.get
+    params:
+      offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
+      limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
+
+ui:
+  widgets:
+    - { id: create_btn, widget: button, variant: primary, triggers: [ { on: click, action: create } ] }
+    - { id: import_btn, widget: button, variant: secondary, triggers: [ { on: click, action: import } ] }
+    - id: dictionary_table
+      widget: table
+      props:
+        source: list
+        fields: [ code, name, status, sort, created_at ]
+    - { id: pager, widget: pagination, props: { source: list } }
+    - { id: loading_skeleton, widget: skeleton, variant: table, states: [ loading ] }
+    - { id: empty_state, widget: empty_state, states: [ empty ] }
+    - { id: error_panel, widget: alert, variant: error, states: [ error ] }
+    - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - id: code
+      render: code
+    - id: name
+      render: text
+    - id: status
+      render: badge
+    - id: sort
+      render: text
+    - id: created_at
+      render: relative_time
+  pagination:
+    style: offset
+    param: offset
+    limit_default: 20
+    limit_max: 100
+  view_states:
+    loading: {}
+    empty: {}
+    error: {}
+    forbidden: {}
+
+actions:
+  create:
+    operation: feature.flows.dictionary.operations.create
+    calls:
+      - capability: cap.services.dictionary.services.create
+        operation: cap.protocols.http.dictionary.paths./admin.post
+        params:
+          parent_id: { from: query.parent_id, type: _types.customs.id, optional: true }
+          code: { from: query.code, type: _types.basics.string, required: true }
+          name: { from: query.name, type: _types.basics.string, required: true }
+          color: { from: query.color, type: _types.basics.string, optional: true }
+          sort: { from: query.sort, type: _types.basics.integer.32, required: true }
+          remark: { from: query.remark, type: _types.basics.string, optional: true }
+          extra: { from: query.extra, type: _types.basics.json, optional: true }
+    permission: platform.security.permissions.permissions.dictionary_write
+    label: "新建字典"
+  import:
+    operation: feature.flows.dictionary.operations.import
+    calls:
+      - capability: cap.services.dictionary.services.import
+        operation: cap.protocols.http.dictionary.paths./admin/import.post
+        params:
+          input: { from: query.input, type: cap.services.dictionary.schemas.DictionaryImportInput, required: true }
+    permission: platform.security.permissions.permissions.dictionary_write
+    label: "批量导入"
+
+regions:
+  toolbar:
+    - { widget: create_btn }
+    - { widget: import_btn }
+  body:
+    - { widget: dictionary_table }
+    - { widget: loading_skeleton }
+    - { widget: empty_state }
+    - { widget: error_panel }
+    - { widget: forbidden_panel }
+  footer:
+    - { widget: pager }

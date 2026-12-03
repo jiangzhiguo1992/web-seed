@@ -316,7 +316,16 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 							ImplementedBy: uniqueSorted(implemented),
 						})
 					}
-					for _, code := range stringList(step["errors"]) {
+					for _, rawErr := range asList(step["errors"]) {
+						code := ""
+						if m, ok := asMap(rawErr); ok {
+							code, _ = m["error"].(string)
+						} else if v, ok := rawErr.(string); ok {
+							code = v
+						}
+						if code == "" {
+							continue
+						}
 						stepFullID := fullOperationID + ".steps." + stepID
 						a.ErrorUsedBy[code] = append(a.ErrorUsedBy[code], stepFullID)
 					}

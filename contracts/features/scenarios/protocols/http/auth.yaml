@@ -114,7 +114,7 @@ scenarios:
             purpose: login
             code: "000000"
         then:
-          error: "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED"
+          error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
           response:
             status: 422
             body:
@@ -1292,7 +1292,7 @@ scenarios:
             username: "weak"
             password: "short"
         then:
-          error: "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
           response:
             status: 422
             body:
@@ -1379,7 +1379,7 @@ scenarios:
             code: "+86"
             number: "13900139000"
         then:
-          error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
+          error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
           response:
             status: 409
             body:
@@ -1467,7 +1467,7 @@ scenarios:
             username: "acceptance"
             domain: "example.com"
         then:
-          error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
+          error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
           response:
             status: 409
             body:
@@ -1544,7 +1544,7 @@ scenarios:
             code: "+86"
             number: "13900139002"
         then:
-          error: "platform.errors.account.errors.ACCOUNT_SUSPENDED"
+          error: platform.errors.account.errors.ACCOUNT_SUSPENDED
           response:
             status: 403
             body:
@@ -1713,7 +1713,7 @@ scenarios:
             purpose: login
             code: "123456"
         then:
-          error: "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED"
+          error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
           response:
             status: 422
             body:
@@ -1804,7 +1804,7 @@ scenarios:
             purpose: login
             code: "654321"
         then:
-          error: "platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED"
+          error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
           response:
             status: 423
             body:
@@ -1863,7 +1863,7 @@ scenarios:
             code: null
             device_id: null
         then:
-          error: "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS"
+          error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
           response:
             status: 401
             body:
@@ -1909,7 +1909,7 @@ scenarios:
             code: "+86"
             device_id: null
         then:
-          error: "platform.errors.token.errors.AUTH_TOKEN_INVALID"
+          error: platform.errors.token.errors.AUTH_TOKEN_INVALID
           response:
             status: 401
             body:
@@ -1954,7 +1954,7 @@ scenarios:
             code: "+86"
             device_id: null
         then:
-          error: "platform.errors.account.errors.ACCOUNT_SUSPENDED"
+          error: platform.errors.account.errors.ACCOUNT_SUSPENDED
           response:
             status: 403
             body:
@@ -1999,7 +1999,7 @@ scenarios:
             code: "+86"
             device_id: null
         then:
-          error: "platform.errors.auth.errors.AUTH_LOCKED"
+          error: platform.errors.auth.errors.AUTH_LOCKED
           response:
             status: 423
             body:
@@ -2041,7 +2041,7 @@ scenarios:
             target: "bad"
             purpose: "login"
         then:
-          error: "platform.errors.auth.errors.AUTH_EMAIL_INVALID"
+          error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
           response:
             status: 422
             body:
@@ -2083,7 +2083,7 @@ scenarios:
             target: "abc"
             purpose: "login"
         then:
-          error: "platform.errors.auth.errors.AUTH_PHONE_INVALID"
+          error: platform.errors.auth.errors.AUTH_PHONE_INVALID
           response:
             status: 422
             body:
@@ -2125,7 +2125,7 @@ scenarios:
             target: "13900139000"
             purpose: "login"
         then:
-          error: "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID"
+          error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
           response:
             status: 422
             body:
@@ -2167,7 +2167,7 @@ scenarios:
             target: "bad"
             purpose: "login"
         then:
-          error: "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
           response:
             status: 422
             body:
@@ -2212,7 +2212,7 @@ scenarios:
             purpose: "login"
             code: "123456"
         then:
-          error: "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID"
+          error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
           response:
             status: 422
             body:
@@ -2257,7 +2257,7 @@ scenarios:
             purpose: "login"
             code: "123456"
         then:
-          error: "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
           response:
             status: 422
             body:
@@ -2302,7 +2302,7 @@ scenarios:
             purpose: "login"
             code: "123456"
         then:
-          error: "platform.errors.auth.errors.AUTH_PHONE_INVALID"
+          error: platform.errors.auth.errors.AUTH_PHONE_INVALID
           response:
             status: 422
             body:
@@ -2347,7 +2347,7 @@ scenarios:
             purpose: "login"
             code: "123456"
         then:
-          error: "platform.errors.auth.errors.AUTH_EMAIL_INVALID"
+          error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
           response:
             status: 422
             body:
@@ -2425,7 +2425,7 @@ scenarios:
           body:
             refresh_token: "sample"
         then:
-          error: "platform.errors.token.errors.AUTH_TOKEN_EXPIRED"
+          error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
           response:
             status: 401
             body:
@@ -2462,7 +2462,7 @@ scenarios:
           body:
             refresh_token: "sample"
         then:
-          error: "platform.errors.token.errors.AUTH_TOKEN_INVALID"
+          error: platform.errors.token.errors.AUTH_TOKEN_INVALID
           response:
             status: 401
             body:
@@ -2531,7 +2531,7 @@ scenarios:
           body:
             refresh_token: "sample"
         then:
-          error: "platform.errors.token.errors.AUTH_TOKEN_INVALID"
+          error: platform.errors.token.errors.AUTH_TOKEN_INVALID
           response:
             status: 401
             body:
@@ -2575,7 +2575,7 @@ scenarios:
             username: null
             password: "sample"
         then:
-          error: "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS"
+          error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
           response:
             status: 401
             body:
@@ -2619,7 +2619,7 @@ scenarios:
             username: "alice"
             password: "sample"
         then:
-          error: "platform.errors.account.errors.ACCOUNT_SUSPENDED"
+          error: platform.errors.account.errors.ACCOUNT_SUSPENDED
           response:
             status: 403
             body:
@@ -2663,7 +2663,7 @@ scenarios:
             username: "alice"
             password: "sample"
         then:
-          error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED"
+          error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
           response:
             status: 409
             body:
@@ -2707,7 +2707,7 @@ scenarios:
             username: "alice"
             password: "sample"
         then:
-          error: "platform.errors.auth.errors.AUTH_USERNAME_TAKEN"
+          error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN
           response:
             status: 409
             body:
@@ -2751,7 +2751,7 @@ scenarios:
             username: "alice"
             password: "short"
         then:
-          error: "platform.errors.auth.errors.AUTH_WEAK_PASSWORD"
+          error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
           response:
             status: 422
             body:
@@ -2795,7 +2795,7 @@ scenarios:
             code: "+86"
             number: "13900139000"
         then:
-          error: "platform.errors.auth.errors.AUTH_PHONE_TAKEN"
+          error: platform.errors.auth.errors.AUTH_PHONE_TAKEN
           response:
             status: 409
             body:
@@ -2839,7 +2839,7 @@ scenarios:
             code: "+86"
             number: "abc"
         then:
-          error: "platform.errors.auth.errors.AUTH_PHONE_INVALID"
+          error: platform.errors.auth.errors.AUTH_PHONE_INVALID
           response:
             status: 422
             body:
@@ -2883,7 +2883,7 @@ scenarios:
             code: "bad"
             number: "13900139000"
         then:
-          error: "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
           response:
             status: 422
             body:
@@ -2927,7 +2927,7 @@ scenarios:
             username: "alice"
             domain: "example.com"
         then:
-          error: "platform.errors.account.errors.ACCOUNT_SUSPENDED"
+          error: platform.errors.account.errors.ACCOUNT_SUSPENDED
           response:
             status: 403
             body:
@@ -2971,7 +2971,7 @@ scenarios:
             username: "alice"
             domain: "example.com"
         then:
-          error: "platform.errors.auth.errors.AUTH_EMAIL_TAKEN"
+          error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN
           response:
             status: 409
             body:
@@ -3015,7 +3015,7 @@ scenarios:
             username: "alice"
             domain: "bad"
         then:
-          error: "platform.errors.auth.errors.AUTH_EMAIL_INVALID"
+          error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
           response:
             status: 422
             body:
@@ -3059,7 +3059,7 @@ scenarios:
             username: "alice"
             domain: "bad"
         then:
-          error: "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
           response:
             status: 422
             body:
@@ -3126,7 +3126,7 @@ scenarios:
         tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.token.scenarios.get_token_by_access ]
         when: { }
         then:
-          error: "platform.errors.token.errors.AUTH_TOKEN_EXPIRED"
+          error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
           response:
             status: 401
             body:
@@ -3161,7 +3161,7 @@ scenarios:
         tables: [ scenario.tables.account.scenarios.get_account, scenario.tables.token.scenarios.get_token_by_access ]
         when: { }
         then:
-          error: "platform.errors.token.errors.AUTH_TOKEN_INVALID"
+          error: platform.errors.token.errors.AUTH_TOKEN_INVALID
           response:
             status: 401
             body:

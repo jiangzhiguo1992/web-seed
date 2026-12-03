@@ -41,7 +41,6 @@ operations:
 rules:
   - id: r1
     summary: "r1"
-    text: "soft"
     used_by: [ feature.flows.x.operations.create ]
 `)
 	write("contracts/features/pages/x.yaml", `id: feature.pages.x
@@ -126,7 +125,7 @@ queries:
 		t.Fatalf("pipelines = %+v", doc.Flows[0].Pipelines)
 	}
 	kind := doc.Flows[0].Operations[0]
-	if len(kind.Rules) != 1 || kind.Rules[0].Text != "soft" || len(kind.Rules[0].UsedBy) != 1 {
+	if len(kind.Rules) != 1 || kind.Rules[0].Summary != "r1" || len(kind.Rules[0].UsedBy) != 1 {
 		t.Fatalf("rules = %+v", kind.Rules)
 	}
 	if len(kind.Triggers) != 1 || len(kind.Triggers[0].Calls) != 1 {

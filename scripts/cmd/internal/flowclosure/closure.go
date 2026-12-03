@@ -102,7 +102,6 @@ type Query struct {
 type Rule struct {
 	ID      string   `yaml:"id"`
 	Summary string   `yaml:"summary"`
-	Text    string   `yaml:"text"`
 	UsedBy  []string `yaml:"used_by"`
 }
 
@@ -193,7 +192,6 @@ func Build(root string) (*Doc, error) {
 					kind.Rules = append(kind.Rules, Rule{
 						ID:      ruleID,
 						Summary: stringValue(ruleDoc["summary"]),
-						Text:    stringValue(ruleDoc["text"]),
 						UsedBy:  stringList(ruleDoc["used_by"]),
 					})
 				}

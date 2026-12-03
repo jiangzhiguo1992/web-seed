@@ -48,9 +48,12 @@ flows:
                 tables:
                   - data.storage.tables.postgres.account
         rules:
+          - id: feature.flows.account.rules.filter_format
+            summary: 状态筛选与分页参数必须合法
+            used_by:
+              - feature.flows.account.operations.browse
           - id: feature.flows.account.rules.visible_only
             summary: 账号列表只返回未删除账号
-            text: 断言：deleted_at == nil。
             used_by:
               - feature.flows.account.operations.browse
       - id: create
@@ -115,18 +118,15 @@ flows:
         rules:
           - id: feature.flows.account.rules.number_format
             summary: 账号编号只允许字母、数字、下划线和短横线，长度 4–64
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_NUMBER_INVALID。字段 data.entities.account.number 必须满足 pattern "^[A-Za-z0-9_-]{4,64}$"。
             used_by:
               - feature.flows.account.operations.create
           - id: feature.flows.account.rules.nickname_length
             summary: 昵称长度 1–100
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID。断言：len(nickname) >= 1 && len(nickname) <= 100。
             used_by:
               - feature.flows.account.operations.create
               - feature.flows.account.operations.update
           - id: feature.flows.account.rules.number_unique
             summary: 未删除账号内编号唯一
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN。当 request.number in existing_active_numbers 时，拒绝并返回 platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN。
             used_by:
               - feature.flows.account.operations.create
       - id: view
@@ -148,9 +148,12 @@ flows:
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
               - platform.errors.common.errors.COMMON_FORBIDDEN
         rules:
+          - id: feature.flows.account.rules.account_id_format
+            summary: 账号 ID 必须为正整数
+            used_by:
+              - feature.flows.account.operations.view
           - id: feature.flows.account.rules.self_only
             summary: 非管理员只能查看和修改自己的账号
-            text: 返回错误：platform.errors.common.errors.COMMON_FORBIDDEN。当 !current_user.is_admin && current_user.id != target_account.user_id 时，拒绝并返回 platform.errors.common.errors.COMMON_FORBIDDEN。
             used_by:
               - feature.flows.account.operations.update
               - feature.flows.account.operations.view
@@ -206,19 +209,16 @@ flows:
         rules:
           - id: feature.flows.account.rules.nickname_length
             summary: 昵称长度 1–100
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID。断言：len(nickname) >= 1 && len(nickname) <= 100。
             used_by:
               - feature.flows.account.operations.create
               - feature.flows.account.operations.update
           - id: feature.flows.account.rules.self_only
             summary: 非管理员只能查看和修改自己的账号
-            text: 返回错误：platform.errors.common.errors.COMMON_FORBIDDEN。当 !current_user.is_admin && current_user.id != target_account.user_id 时，拒绝并返回 platform.errors.common.errors.COMMON_FORBIDDEN。
             used_by:
               - feature.flows.account.operations.update
               - feature.flows.account.operations.view
           - id: feature.flows.account.rules.deleted_cannot_modify
             summary: 已软删账号不可修改、不可再次删除
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_ALREADY_DELETED。当 target_account.deleted_at != nil 时，拒绝并返回 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED。
             used_by:
               - feature.flows.account.operations.delete
               - feature.flows.account.operations.update
@@ -288,9 +288,12 @@ flows:
               - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
         rules:
+          - id: feature.flows.account.rules.activate_local_state
+            summary: 仅 pending 或 suspended 账号显示激活入口
+            used_by:
+              - feature.flows.account.operations.activate
           - id: feature.flows.account.rules.activate_requires_pending_or_suspended
             summary: 只有 pending 或 suspended 账号可以激活
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION。当 target_account.status != "pending" && target_account.status != "suspended" 时，拒绝并返回 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION。
             used_by:
               - feature.flows.account.operations.activate
       - id: suspend
@@ -344,9 +347,12 @@ flows:
               - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
         rules:
+          - id: feature.flows.account.rules.suspend_local_state
+            summary: 仅 active 账号显示封禁入口
+            used_by:
+              - feature.flows.account.operations.suspend
           - id: feature.flows.account.rules.suspend_requires_active
             summary: 只有 active 账号可以封禁
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION。当 target_account.status != "active" 时，拒绝并返回 platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION。
             used_by:
               - feature.flows.account.operations.suspend
       - id: delete
@@ -489,20 +495,21 @@ flows:
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
         rules:
+          - id: feature.flows.account.rules.delete_local_state
+            summary: 已删除账号不显示删除入口
+            used_by:
+              - feature.flows.account.operations.delete
           - id: feature.flows.account.rules.deleted_cannot_modify
             summary: 已软删账号不可修改、不可再次删除
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_ALREADY_DELETED。当 target_account.deleted_at != nil 时，拒绝并返回 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED。
             used_by:
               - feature.flows.account.operations.delete
               - feature.flows.account.operations.update
           - id: feature.flows.account.rules.delete_revokes_auth
             summary: 软删账号必须同时软删认证绑定并作废未消费验证体；已签发 JWT 由账号状态校验失效
-            text: 返回错误：platform.errors.common.errors.COMMON_INTERNAL。当 true 时，调用 cap.services.auth.services.revoke_all_for_account（失败时 rollback）。
             used_by:
               - feature.flows.account.operations.delete
           - id: feature.flows.account.rules.deleted_status_consistent
             summary: status=deleted 当且仅当 deleted_at 非空
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION。断言：(status == "deleted") == (deleted_at != nil)。
             used_by:
               - feature.flows.account.operations.delete
   - id: feature.flows.attachment
@@ -541,9 +548,12 @@ flows:
                 tables:
                   - data.storage.tables.postgres.attachment
         rules:
+          - id: feature.flows.attachment.rules.attachment_filter_format
+            summary: 所有者与分页参数必须合法
+            used_by:
+              - feature.flows.attachment.operations.list
           - id: feature.flows.attachment.rules.visible_only
             summary: 附件读取只返回未删除记录
-            text: 断言：deleted_at == nil。
             used_by:
               - feature.flows.attachment.operations.delete
               - feature.flows.attachment.operations.get
@@ -566,15 +576,67 @@ flows:
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
         rules:
+          - id: feature.flows.attachment.rules.attachment_id_format
+            summary: 附件 ID 必须为正整数
+            used_by:
+              - feature.flows.attachment.operations.get
           - id: feature.flows.attachment.rules.visible_only
             summary: 附件读取只返回未删除记录
-            text: 断言：deleted_at == nil。
             used_by:
               - feature.flows.attachment.operations.delete
               - feature.flows.attachment.operations.get
               - feature.flows.attachment.operations.list
       - id: create_upload
         summary: 创建上传票据
+        triggers:
+          - page: feature.pages.attachment_upload
+            action: submit
+            calls:
+              - capability: cap.services.attachment.services.create_upload
+                operation: cap.protocols.http.attachment.paths./admin.post
+                params:
+                  - name: content_type
+                    from: form.content_type
+                    required: true
+                    type: _types.basics.string
+                  - name: original_name
+                    from: form.original_name
+                    required: true
+                    type: _types.basics.string
+                  - name: owner_id
+                    from: form.owner_id
+                    required: true
+                    type: _types.customs.id
+                  - name: owner_table_name
+                    from: form.owner_table_name
+                    required: true
+                    type: _types.basics.string
+                  - name: purpose
+                    from: form.purpose
+                    required: true
+                    type: _types.basics.string
+                  - name: replaces_id
+                    from: form.replaces_id
+                    optional: true
+                    type: _types.customs.id
+                  - name: sha256
+                    from: form.sha256
+                    optional: true
+                    type: _types.basics.string
+                  - name: size_bytes
+                    from: form.size_bytes
+                    required: true
+                    type: _types.customs.byte_size
+                  - name: sort
+                    from: form.sort
+                    required: true
+                    type: _types.basics.integer.32
+                  - name: visibility
+                    from: form.visibility
+                    required: true
+                    type: data.enums.system.enums.attachment_visibility
+            effects:
+              - effect: close_page
         apis:
           - id: cap.protocols.http.attachment.paths./admin.post
             method: POST
@@ -600,28 +662,39 @@ flows:
               - platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
               - platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
         rules:
+          - id: feature.flows.attachment.rules.upload_metadata_format
+            summary: 文件名、MIME、大小与摘要必须合法
+            used_by:
+              - feature.flows.attachment.operations.create_upload
           - id: feature.flows.attachment.rules.owner_table_format
             summary: owner_table_name 只允许物理表名格式
-            text: 返回错误：platform.errors.attachment.errors.ATTACHMENT_INVALID。字段 data.entities.attachment.owner_table_name 必须满足 pattern "^[a-z][a-z0-9_]*$"。
             used_by:
               - feature.flows.attachment.operations.create_upload
           - id: feature.flows.attachment.rules.purpose_format
             summary: purpose 只允许小写字母、数字和下划线
-            text: 返回错误：platform.errors.attachment.errors.ATTACHMENT_INVALID。字段 data.entities.attachment.purpose 必须满足 pattern "^[a-z][a-z0-9_]*$"。
             used_by:
               - feature.flows.attachment.operations.create_upload
           - id: feature.flows.attachment.rules.size_non_negative
             summary: size_bytes 必须大于等于 0
-            text: 返回错误：platform.errors.attachment.errors.ATTACHMENT_INVALID。字段 data.entities.attachment.size_bytes 必须满足 ge 0。
             used_by:
               - feature.flows.attachment.operations.create_upload
           - id: feature.flows.attachment.rules.sha256_format
             summary: sha256 为 64 位小写十六进制
-            text: 返回错误：platform.errors.attachment.errors.ATTACHMENT_INVALID。字段 data.entities.attachment.sha256 必须满足 pattern "^[a-f0-9]{64}$"。
             used_by:
               - feature.flows.attachment.operations.create_upload
       - id: complete
         summary: 完成上传
+        triggers:
+          - page: feature.pages.attachment_detail
+            action: complete
+            calls:
+              - capability: cap.services.attachment.services.complete_upload
+                operation: cap.protocols.http.attachment.paths./admin/{id}/complete.post
+                params:
+                  - name: id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}/complete.post
             method: POST
@@ -653,9 +726,12 @@ flows:
               - platform.errors.attachment.errors.ATTACHMENT_INVALID
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
         rules:
+          - id: feature.flows.attachment.rules.complete_local_state
+            summary: 仅 uploading 附件显示完成入口
+            used_by:
+              - feature.flows.attachment.operations.complete
           - id: feature.flows.attachment.rules.complete_requires_uploading
             summary: 只有 uploading 状态的附件可以完成上传
-            text: 断言：status == "uploading"。
             used_by:
               - feature.flows.attachment.operations.complete
       - id: download
@@ -677,13 +753,37 @@ flows:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
         rules:
+          - id: feature.flows.attachment.rules.download_local_state
+            summary: 仅 available 附件显示下载入口
+            used_by:
+              - feature.flows.attachment.operations.download
           - id: feature.flows.attachment.rules.download_requires_available
             summary: 只有 available 状态的附件可以签发下载 URL
-            text: 断言：status == "available"。
             used_by:
               - feature.flows.attachment.operations.download
       - id: delete
         summary: 软删附件
+        triggers:
+          - page: feature.pages.attachment_detail
+            action: delete
+            calls:
+              - capability: cap.services.attachment.services.delete
+                operation: cap.protocols.http.attachment.paths./admin/{id}.delete
+                params:
+                  - name: id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
+          - page: feature.pages.attachment_list
+            action: delete
+            calls:
+              - capability: cap.services.attachment.services.delete
+                operation: cap.protocols.http.attachment.paths./admin/{id}.delete
+                params:
+                  - name: id
+                    from: row.id
+                    required: true
+                    type: _types.customs.id
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}.delete
             method: DELETE
@@ -708,15 +808,29 @@ flows:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
         rules:
+          - id: feature.flows.attachment.rules.attachment_delete_local_state
+            summary: 已删除附件不显示删除入口
+            used_by:
+              - feature.flows.attachment.operations.delete
           - id: feature.flows.attachment.rules.visible_only
             summary: 附件读取只返回未删除记录
-            text: 断言：deleted_at == nil。
             used_by:
               - feature.flows.attachment.operations.delete
               - feature.flows.attachment.operations.get
               - feature.flows.attachment.operations.list
       - id: fail
         summary: 标记上传失败
+        triggers:
+          - page: feature.pages.attachment_detail
+            action: fail
+            calls:
+              - capability: cap.services.attachment.services.fail_upload
+                operation: cap.protocols.http.attachment.paths./admin/{id}/fail.post
+                params:
+                  - name: id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}/fail.post
             method: POST
@@ -741,9 +855,12 @@ flows:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
         rules:
+          - id: feature.flows.attachment.rules.fail_local_state
+            summary: 仅 uploading 附件显示失败入口
+            used_by:
+              - feature.flows.attachment.operations.fail
           - id: feature.flows.attachment.rules.fail_requires_uploading
             summary: 只有 uploading 状态的附件可以标记上传失败
-            text: 断言：status == "uploading"。
             used_by:
               - feature.flows.attachment.operations.fail
   - id: feature.flows.auth
@@ -862,44 +979,41 @@ flows:
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
         rules:
+          - id: feature.flows.auth.rules.verification_target_format
+            summary: 验证目标必须符合 auth_type 对应的手机号或邮箱格式
+            used_by:
+              - feature.flows.auth.operations.send_code
           - id: feature.flows.auth.rules.verification_target_normalization
             summary: target 用于解析 auth_id，写入前按 auth_type 归一化
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID。当 phone.is_e164 == false || email.is_lowercase == false 时，归一化 data.entities.verification_body.fields.auth_id。
             used_by:
               - feature.flows.auth.operations.send_code
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_no_enumeration
             summary: 发送/校验失败不枚举账号或认证绑定是否存在
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。当 target.missing || auth.missing || auth.disabled 时，拒绝并返回 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。
             used_by:
               - feature.flows.auth.operations.send_code
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_register_account
             summary: 注册验证必须携带 pending account ID
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。当 verification.purpose == "register" && verification.account_id == nil 时，拒绝并返回 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。
             used_by:
               - feature.flows.auth.operations.send_code
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_auth_binding
             summary: 验证体的 account_id 必须与 auth_id 所属账号一致
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。当 auth.account_id != verification.account_id || auth.status == "disabled" 时，拒绝并返回 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。
             used_by:
               - feature.flows.auth.operations.send_code
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_purpose_status
             summary: 登录/重置/解绑/注销要求认证记录已验证；注册/绑定/换绑允许未认证
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。当 (verification.purpose in ["login", "reset_password", "unbind_phone", "unbind_email", "delete_account"] && auth.status != "verified") || auth.status == "disabled" 时，拒绝并返回 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。
             used_by:
               - feature.flows.auth.operations.send_code
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_resend
             summary: 重发前作废同一 auth_id+purpose 的旧验证码
-            text: 返回错误：platform.errors.common.errors.COMMON_INTERNAL。当 verification.pending_exists 时，作废 data.entities.verification_body；当 verification.pending_exists 时，创建 data.entities.verification_body。
             used_by:
               - feature.flows.auth.operations.send_code
           - id: feature.flows.auth.rules.verification_account_active
             summary: 验证体必须绑定未删除且未封禁账号
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。当 target_account.missing || target_account.deleted || target_account.status == "deleted" || target_account.status == "suspended" 时，拒绝并返回 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。
             used_by:
               - feature.flows.auth.operations.send_code
               - feature.flows.auth.operations.verify_code
@@ -1018,75 +1132,66 @@ flows:
               - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
         rules:
+          - id: feature.flows.auth.rules.verification_code_format
+            summary: 验证码必须是定长数字
+            used_by:
+              - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_target_normalization
             summary: target 用于解析 auth_id，写入前按 auth_type 归一化
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID。当 phone.is_e164 == false || email.is_lowercase == false 时，归一化 data.entities.verification_body.fields.auth_id。
             used_by:
               - feature.flows.auth.operations.send_code
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_one_time
             summary: 验证码只能消费一次
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。当 verification.consumed_at != nil || (verification.status != "pending" && verification.status != "sent") 时，拒绝并返回 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。
             used_by:
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_expiry
             summary: 过期验证码不可消费
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED。当 verification.expire_at <= now 时，拒绝并返回 platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED。
             used_by:
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_attempts
             summary: 失败次数达到上限后作废验证码
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED。当 verification.attempt_count >= auth_policy.verification.max_attempts 时，拒绝并返回 platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED。
             used_by:
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_auth_binding
             summary: 验证体的 account_id 必须与 auth_id 所属账号一致
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。当 auth.account_id != verification.account_id || auth.status == "disabled" 时，拒绝并返回 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。
             used_by:
               - feature.flows.auth.operations.send_code
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_purpose_status
             summary: 登录/重置/解绑/注销要求认证记录已验证；注册/绑定/换绑允许未认证
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。当 (verification.purpose in ["login", "reset_password", "unbind_phone", "unbind_email", "delete_account"] && auth.status != "verified") || auth.status == "disabled" 时，拒绝并返回 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。
             used_by:
               - feature.flows.auth.operations.send_code
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_no_enumeration
             summary: 发送/校验失败不枚举账号或认证绑定是否存在
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。当 target.missing || auth.missing || auth.disabled 时，拒绝并返回 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。
             used_by:
               - feature.flows.auth.operations.send_code
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_register_account
             summary: 注册验证必须携带 pending account ID
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。当 verification.purpose == "register" && verification.account_id == nil 时，拒绝并返回 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。
             used_by:
               - feature.flows.auth.operations.send_code
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_account_active
             summary: 验证体必须绑定未删除且未封禁账号
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。当 target_account.missing || target_account.deleted || target_account.status == "deleted" || target_account.status == "suspended" 时，拒绝并返回 platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。
             used_by:
               - feature.flows.auth.operations.send_code
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_success_sets_verified
             summary: 验证成功后认证记录置为已认证
-            text: 返回错误：platform.errors.common.errors.COMMON_INTERNAL。当 verification.purpose in ["register", "bind_phone", "bind_email", "change_phone", "change_email"] && verification.verified 时，将 data.entities.auth_email.fields.status 置为 "verified"，同时更新 data.entities.auth_phone.fields.status。
             used_by:
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_action_recorded
             summary: 校验必须追加动作日志
-            text: 返回错误：platform.errors.common.errors.COMMON_INTERNAL。当 verification.result != nil 时，记录 data.entities.verification_action。
             used_by:
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_action_append_only
             summary: 验证动作只追加，不更新
-            text: 返回错误：platform.errors.common.errors.COMMON_INTERNAL。当 verification_action.exists 时，禁止对 data.entities.verification_action 执行 update；当 verification_action.exists 时，禁止对 data.entities.verification_action 执行 delete。
             used_by:
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_consumed_consistent
             summary: consumed 状态当且仅当 consumed_at 非空
-            text: 返回错误：platform.errors.verification.errors.AUTH_VERIFICATION_INVALID。断言：(status == "consumed") == (consumed_at != nil)。
             used_by:
               - feature.flows.auth.operations.verify_code
       - id: login
@@ -1206,34 +1311,32 @@ flows:
             errors:
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
         rules:
+          - id: feature.flows.auth.rules.login_form_required
+            summary: 登录标识与凭据必须非空
+            used_by:
+              - feature.flows.auth.operations.login
           - id: feature.flows.auth.rules.auth_login_requires_verified
             summary: 只有已验证且未停用的认证记录可以登录
-            text: 返回错误：platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS。当 auth_pwd.status != "verified" || auth_contact.status != "verified" || auth_contact.status == "disabled" 时，拒绝并返回 platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS。
             used_by:
               - feature.flows.auth.operations.login
           - id: feature.flows.auth.rules.auth_login_rejects_pending_account
             summary: 待激活账号不可登录
-            text: 返回错误：platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS。当 target_account.status == "pending" 时，拒绝并返回 platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS。
             used_by:
               - feature.flows.auth.operations.login
           - id: feature.flows.auth.rules.auth_login_rejects_suspended_account
             summary: 封禁账号不可登录
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_SUSPENDED。当 target_account.status == "suspended" 时，拒绝并返回 platform.errors.account.errors.ACCOUNT_SUSPENDED。
             used_by:
               - feature.flows.auth.operations.login
           - id: feature.flows.auth.rules.auth_login_rejects_deleted_account
             summary: 已删除账号不可登录
-            text: 返回错误：platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS。当 target_account.status == "deleted" || target_account.missing 时，拒绝并返回 platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS。
             used_by:
               - feature.flows.auth.operations.login
           - id: feature.flows.auth.rules.login_lockout
             summary: 连续登录失败达到阈值后锁定一段时间
-            text: 返回错误：platform.errors.auth.errors.AUTH_LOCKED。当 auth_pwd.failed_login_count >= auth_policy.password.max_attempts 时，拒绝并返回 platform.errors.auth.errors.AUTH_LOCKED；当 auth_pwd.failed_login_count >= auth_policy.password.max_attempts 时，调用 cap.services.auth.services.record_login_failure（失败时 rollback）。
             used_by:
               - feature.flows.auth.operations.login
           - id: feature.flows.auth.rules.auth_token_requires_active_account
             summary: 非 active 账号不可签发、刷新或使用 JWT
-            text: 返回错误：platform.errors.token.errors.AUTH_TOKEN_INVALID。当 target_account.status != "active" 时，拒绝并返回 platform.errors.token.errors.AUTH_TOKEN_INVALID。
             used_by:
               - feature.flows.auth.operations.login
               - feature.flows.auth.operations.profile
@@ -1262,7 +1365,6 @@ flows:
         rules:
           - id: feature.flows.auth.rules.auth_token_requires_active_account
             summary: 非 active 账号不可签发、刷新或使用 JWT
-            text: 返回错误：platform.errors.token.errors.AUTH_TOKEN_INVALID。当 target_account.status != "active" 时，拒绝并返回 platform.errors.token.errors.AUTH_TOKEN_INVALID。
             used_by:
               - feature.flows.auth.operations.login
               - feature.flows.auth.operations.profile
@@ -1335,14 +1437,12 @@ flows:
         rules:
           - id: feature.flows.auth.rules.auth_token_requires_active_account
             summary: 非 active 账号不可签发、刷新或使用 JWT
-            text: 返回错误：platform.errors.token.errors.AUTH_TOKEN_INVALID。当 target_account.status != "active" 时，拒绝并返回 platform.errors.token.errors.AUTH_TOKEN_INVALID。
             used_by:
               - feature.flows.auth.operations.login
               - feature.flows.auth.operations.profile
               - feature.flows.auth.operations.refresh
           - id: feature.flows.auth.rules.refresh_reuse_detection
             summary: 复用已吊销 refresh JWT 时吊销账号全部 token 记录
-            text: 返回错误：platform.errors.token.errors.AUTH_TOKEN_INVALID。当 old_token.revoked_at != nil 时，调用 cap.services.token.services.revoke_by_account（失败时 rollback）；当 old_token.revoked_at != nil 时，拒绝并返回 platform.errors.token.errors.AUTH_TOKEN_INVALID。
             used_by:
               - feature.flows.auth.operations.refresh
       - id: bind_password
@@ -1453,26 +1553,22 @@ flows:
         rules:
           - id: feature.flows.auth.rules.password_strength
             summary: 密码必须满足 auth_policy.password 的最小长度与复杂度
-            text: 返回错误：platform.errors.auth.errors.AUTH_WEAK_PASSWORD。当 len(password) < auth_policy.password.min_length 时，拒绝并返回 platform.errors.auth.errors.AUTH_WEAK_PASSWORD。
             used_by:
               - feature.flows.auth.operations.bind_password
           - id: feature.flows.auth.rules.auth_binding_rejects_suspended_account
             summary: 封禁账号不可变更认证绑定
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_SUSPENDED。当 target_account.status == "suspended" 时，拒绝并返回 platform.errors.account.errors.ACCOUNT_SUSPENDED。
             used_by:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_ALREADY_DELETED。当 target_account.status == "deleted" 时，拒绝并返回 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED。
             used_by:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
           - id: feature.flows.auth.rules.verification_auth_change
             summary: 换绑/解绑/停用认证绑定时作废对应未消费验证体
-            text: 返回错误：platform.errors.common.errors.COMMON_INTERNAL。当 auth.changed 时，调用 cap.services.verification.services.revoke_by_auth（失败时 rollback）。
             used_by:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
@@ -1582,23 +1678,24 @@ flows:
               - platform.errors.common.errors.COMMON_INTERNAL
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
         rules:
+          - id: feature.flows.auth.rules.phone_format
+            summary: 手机号必须为 E.164 格式
+            used_by:
+              - feature.flows.auth.operations.bind_phone
           - id: feature.flows.auth.rules.auth_binding_rejects_suspended_account
             summary: 封禁账号不可变更认证绑定
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_SUSPENDED。当 target_account.status == "suspended" 时，拒绝并返回 platform.errors.account.errors.ACCOUNT_SUSPENDED。
             used_by:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_ALREADY_DELETED。当 target_account.status == "deleted" 时，拒绝并返回 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED。
             used_by:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
           - id: feature.flows.auth.rules.verification_auth_change
             summary: 换绑/解绑/停用认证绑定时作废对应未消费验证体
-            text: 返回错误：platform.errors.common.errors.COMMON_INTERNAL。当 auth.changed 时，调用 cap.services.verification.services.revoke_by_auth（失败时 rollback）。
             used_by:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
@@ -1708,23 +1805,24 @@ flows:
               - platform.errors.common.errors.COMMON_INTERNAL
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
         rules:
+          - id: feature.flows.auth.rules.email_format
+            summary: 邮箱本地部分与域名必须合法
+            used_by:
+              - feature.flows.auth.operations.bind_email
           - id: feature.flows.auth.rules.auth_binding_rejects_suspended_account
             summary: 封禁账号不可变更认证绑定
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_SUSPENDED。当 target_account.status == "suspended" 时，拒绝并返回 platform.errors.account.errors.ACCOUNT_SUSPENDED。
             used_by:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
-            text: 返回错误：platform.errors.account.errors.ACCOUNT_ALREADY_DELETED。当 target_account.status == "deleted" 时，拒绝并返回 platform.errors.account.errors.ACCOUNT_ALREADY_DELETED。
             used_by:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
           - id: feature.flows.auth.rules.verification_auth_change
             summary: 换绑/解绑/停用认证绑定时作废对应未消费验证体
-            text: 返回错误：platform.errors.common.errors.COMMON_INTERNAL。当 auth.changed 时，调用 cap.services.verification.services.revoke_by_auth（失败时 rollback）。
             used_by:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
@@ -1773,7 +1871,6 @@ flows:
         rules:
           - id: feature.flows.auth.rules.logout_revokes_refresh
             summary: 登出必须吊销刷新令牌
-            text: 断言：token.revoked_at != nil。
             used_by:
               - feature.flows.auth.operations.logout
   - id: feature.flows.dictionary
@@ -1820,9 +1917,12 @@ flows:
                 tables:
                   - data.storage.tables.postgres.dictionary
         rules:
+          - id: feature.flows.dictionary.rules.paging_format
+            summary: 分页偏移与上限必须为非负整数
+            used_by:
+              - feature.flows.dictionary.operations.list
           - id: feature.flows.dictionary.rules.visible_only
             summary: 字典读取只返回未删除记录
-            text: 断言：deleted_at == nil。
             used_by:
               - feature.flows.dictionary.operations.children
               - feature.flows.dictionary.operations.get
@@ -1844,9 +1944,12 @@ flows:
                 tables:
                   - data.storage.tables.postgres.dictionary
         rules:
+          - id: feature.flows.dictionary.rules.children_input_format
+            summary: 父节点 ID 与分页参数必须合法
+            used_by:
+              - feature.flows.dictionary.operations.children
           - id: feature.flows.dictionary.rules.visible_only
             summary: 字典读取只返回未删除记录
-            text: 断言：deleted_at == nil。
             used_by:
               - feature.flows.dictionary.operations.children
               - feature.flows.dictionary.operations.get
@@ -1870,9 +1973,12 @@ flows:
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
         rules:
+          - id: feature.flows.dictionary.rules.dictionary_id_format
+            summary: 字典 ID 必须为正整数
+            used_by:
+              - feature.flows.dictionary.operations.get
           - id: feature.flows.dictionary.rules.visible_only
             summary: 字典读取只返回未删除记录
-            text: 断言：deleted_at == nil。
             used_by:
               - feature.flows.dictionary.operations.children
               - feature.flows.dictionary.operations.get
@@ -1896,9 +2002,12 @@ flows:
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
         rules:
+          - id: feature.flows.dictionary.rules.dictionary_code_format
+            summary: 字典编码只允许字母、数字、下划线和短横线
+            used_by:
+              - feature.flows.dictionary.operations.get_by_code
           - id: feature.flows.dictionary.rules.visible_only
             summary: 字典读取只返回未删除记录
-            text: 断言：deleted_at == nil。
             used_by:
               - feature.flows.dictionary.operations.children
               - feature.flows.dictionary.operations.get
@@ -1906,6 +2015,41 @@ flows:
               - feature.flows.dictionary.operations.list
       - id: create
         summary: 创建字典
+        triggers:
+          - page: feature.pages.dictionary_list
+            action: create
+            calls:
+              - capability: cap.services.dictionary.services.create
+                operation: cap.protocols.http.dictionary.paths./admin.post
+                params:
+                  - name: code
+                    from: query.code
+                    required: true
+                    type: _types.basics.string
+                  - name: color
+                    from: query.color
+                    optional: true
+                    type: _types.basics.string
+                  - name: extra
+                    from: query.extra
+                    optional: true
+                    type: _types.basics.json
+                  - name: name
+                    from: query.name
+                    required: true
+                    type: _types.basics.string
+                  - name: parent_id
+                    from: query.parent_id
+                    optional: true
+                    type: _types.customs.id
+                  - name: remark
+                    from: query.remark
+                    optional: true
+                    type: _types.basics.string
+                  - name: sort
+                    from: query.sort
+                    required: true
+                    type: _types.basics.integer.32
         apis:
           - id: cap.protocols.http.dictionary.paths./admin.post
             method: POST
@@ -1936,25 +2080,57 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_INVALID
               - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
         rules:
+          - id: feature.flows.dictionary.rules.dictionary_input_format
+            summary: 字典编码、名称、颜色与排序必须合法
+            used_by:
+              - feature.flows.dictionary.operations.create
           - id: feature.flows.dictionary.rules.code_format
             summary: code 只允许小写字母、数字和下划线，且以字母开头
-            text: 返回错误：platform.errors.dictionary.errors.DICTIONARY_INVALID。字段 data.entities.dictionary.code 必须满足 pattern "^[a-z][a-z0-9_]*$"。
             used_by:
               - feature.flows.dictionary.operations.create
           - id: feature.flows.dictionary.rules.name_length
             summary: name 长度 1–100
-            text: 返回错误：platform.errors.dictionary.errors.DICTIONARY_INVALID。断言：len(name) >= 1 && len(name) <= 100。
             used_by:
               - feature.flows.dictionary.operations.create
               - feature.flows.dictionary.operations.update
           - id: feature.flows.dictionary.rules.color_format
             summary: 'color 为 #RRGGBB；为空表示使用默认样式'
-            text: 返回错误：platform.errors.dictionary.errors.DICTIONARY_INVALID。字段 data.entities.dictionary.color 必须满足 pattern "^#[0-9A-Fa-f]{6}$"。
             used_by:
               - feature.flows.dictionary.operations.create
               - feature.flows.dictionary.operations.update
       - id: update
         summary: 更新字典
+        triggers:
+          - page: feature.pages.dictionary_detail
+            action: update
+            calls:
+              - capability: cap.services.dictionary.services.update
+                operation: cap.protocols.http.dictionary.paths./admin/{id}.patch
+                params:
+                  - name: color
+                    from: query.color
+                    optional: true
+                    type: _types.basics.string
+                  - name: extra
+                    from: query.extra
+                    optional: true
+                    type: _types.basics.json
+                  - name: id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
+                  - name: name
+                    from: query.name
+                    required: true
+                    type: _types.basics.string
+                  - name: remark
+                    from: query.remark
+                    optional: true
+                    type: _types.basics.string
+                  - name: sort
+                    from: query.sort
+                    required: true
+                    type: _types.basics.integer.32
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}.patch
             method: PATCH
@@ -1978,20 +2154,37 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_INVALID
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
         rules:
+          - id: feature.flows.dictionary.rules.dictionary_update_format
+            summary: 字典名称、颜色与排序必须合法
+            used_by:
+              - feature.flows.dictionary.operations.update
           - id: feature.flows.dictionary.rules.name_length
             summary: name 长度 1–100
-            text: 返回错误：platform.errors.dictionary.errors.DICTIONARY_INVALID。断言：len(name) >= 1 && len(name) <= 100。
             used_by:
               - feature.flows.dictionary.operations.create
               - feature.flows.dictionary.operations.update
           - id: feature.flows.dictionary.rules.color_format
             summary: 'color 为 #RRGGBB；为空表示使用默认样式'
-            text: 返回错误：platform.errors.dictionary.errors.DICTIONARY_INVALID。字段 data.entities.dictionary.color 必须满足 pattern "^#[0-9A-Fa-f]{6}$"。
             used_by:
               - feature.flows.dictionary.operations.create
               - feature.flows.dictionary.operations.update
       - id: move
         summary: 移动字典节点
+        triggers:
+          - page: feature.pages.dictionary_detail
+            action: move
+            calls:
+              - capability: cap.services.dictionary.services.move
+                operation: cap.protocols.http.dictionary.paths./admin/{id}/move.post
+                params:
+                  - name: id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
+                  - name: parent_id
+                    from: query.parent_id
+                    optional: true
+                    type: _types.customs.id
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}/move.post
             method: POST
@@ -2014,13 +2207,31 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
               - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
         rules:
+          - id: feature.flows.dictionary.rules.move_target_format
+            summary: 移动目标不能是自身或其后代
+            used_by:
+              - feature.flows.dictionary.operations.move
           - id: feature.flows.dictionary.rules.move_acyclic
             summary: 字典不能移动到自身或其后代节点
-            text: 断言：new_parent.id != id && !new_parent.is_descendant。
             used_by:
               - feature.flows.dictionary.operations.move
       - id: set_status
         summary: 启停字典
+        triggers:
+          - page: feature.pages.dictionary_detail
+            action: set_status
+            calls:
+              - capability: cap.services.dictionary.services.set_status
+                operation: cap.protocols.http.dictionary.paths./admin/{id}/status.post
+                params:
+                  - name: id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
+                  - name: status
+                    from: query.status
+                    required: true
+                    type: data.enums.system.enums.dictionary_status
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}/status.post
             method: POST
@@ -2046,13 +2257,27 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
         rules:
+          - id: feature.flows.dictionary.rules.status_local_state
+            summary: 禁用状态不显示启用入口，反之亦然
+            used_by:
+              - feature.flows.dictionary.operations.set_status
           - id: feature.flows.dictionary.rules.status_transition
             summary: 字典状态必须发生实际变化
-            text: 断言：target.status != input.status。
             used_by:
               - feature.flows.dictionary.operations.set_status
       - id: delete
         summary: 软删字典
+        triggers:
+          - page: feature.pages.dictionary_detail
+            action: delete
+            calls:
+              - capability: cap.services.dictionary.services.delete
+                operation: cap.protocols.http.dictionary.paths./admin/{id}.delete
+                params:
+                  - name: id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}.delete
             method: DELETE
@@ -2080,13 +2305,27 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
         rules:
+          - id: feature.flows.dictionary.rules.dictionary_delete_local_state
+            summary: 存在子节点时不显示删除入口
+            used_by:
+              - feature.flows.dictionary.operations.delete
           - id: feature.flows.dictionary.rules.delete_has_children
             summary: 存在子节点的字典不可删除
-            text: 断言：!has_children。
             used_by:
               - feature.flows.dictionary.operations.delete
       - id: import
         summary: 批量导入字典
+        triggers:
+          - page: feature.pages.dictionary_list
+            action: import
+            calls:
+              - capability: cap.services.dictionary.services.import
+                operation: cap.protocols.http.dictionary.paths./admin/import.post
+                params:
+                  - name: input
+                    from: query.input
+                    required: true
+                    type: cap.services.dictionary.schemas.DictionaryImportInput
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/import.post
             method: POST
@@ -2107,8 +2346,11 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_INVALID
               - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
         rules:
+          - id: feature.flows.dictionary.rules.import_input_format
+            summary: 导入条目必须包含合法编码与名称
+            used_by:
+              - feature.flows.dictionary.operations.import
           - id: feature.flows.dictionary.rules.import_codes_unique
             summary: 批量导入的字典编码不可重复
-            text: 断言：!has_duplicate_codes。
             used_by:
               - feature.flows.dictionary.operations.import

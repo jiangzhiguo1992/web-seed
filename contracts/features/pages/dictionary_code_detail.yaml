@@ -1,0 +1,58 @@
+# 字典编码详情页。按 code 读取单个节点。
+
+id: feature.pages.dictionary_code_detail
+summary: "字典编码详情页"
+schema_version: 3
+stability: draft
+do_not:
+  - "按 code 查询只返回单个节点，不展开子节点"
+
+page: dictionary_code_detail
+presentation: route
+route: feature.routes.routes.dictionary_code_detail
+layout: detail
+
+sources:
+  detail:
+    capability: cap.services.dictionary.services.get
+    operation: cap.protocols.http.dictionary.paths./admin/code/{code}.get
+    params:
+      code: { from: route.params.code, type: _types.basics.string, required: true }
+
+ui:
+  widgets:
+    - id: detail_widget
+      widget: detail
+      props:
+        source: detail
+        fields: [ code, name, status, color, sort, remark, created_at ]
+    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - id: code
+      render: code
+    - id: name
+      render: text
+    - id: status
+      render: badge
+    - id: color
+      render: text
+    - id: sort
+      render: text
+    - id: remark
+      render: text
+    - id: created_at
+      render: relative_time
+  view_states:
+    loading: {}
+    empty: { enabled: false }
+    error: {}
+    forbidden: {}
+
+regions:
+  body:
+    - { widget: detail_widget }
+    - { widget: loading_skeleton }
+    - { widget: detail_error }
+    - { widget: detail_forbidden }

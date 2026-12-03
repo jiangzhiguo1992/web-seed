@@ -20,7 +20,7 @@ operations:
     params:
       - { id: id, type: _types.customs.id, required: true, description: "x" }
     returns:
-      - { id: result, type: _types.basics.string, value: step.create.result, description: "x" }
+      - { id: result, type: _types.basics.string, value: step.create.output.result, description: "x" }
     steps:
       - id: create
         summary: "x"
@@ -38,7 +38,6 @@ operations:
 rules:
   - id: r1
     summary: "x"
-    text: "soft"
     used_by: [ feature.flows.x.operations.create ]
 `
 }
@@ -177,11 +176,9 @@ operations:
 rules:
   - id: r1
     summary: "x"
-    text: "soft frontend"
     used_by: [ feature.flows.x.operations.create ]
   - id: r2
     summary: "x"
-    text: "soft backend"
     used_by: [ feature.flows.x.operations.create ]
 `
 }
@@ -342,7 +339,7 @@ func TestFlowPathTypeLeadingIndex(t *testing.T) {
 	if got != "string" {
 		t.Fatalf("leading index type = %q", got)
 	}
-	ref, ok := parseFlowStepValue("step.list.items[0].name")
+	ref, ok := parseFlowStepValue("step.list.output.items[0].name")
 	if !ok || ref.out != "items" || ref.path != "[0].name" {
 		t.Fatalf("parsed ref = %+v, ok=%v", ref, ok)
 	}

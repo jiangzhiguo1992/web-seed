@@ -27,7 +27,12 @@ type flowStep struct {
 	Protocols []string
 	Input     []flowStepInput
 	Output    []flowStepOutput
-	Errors    []string
+	Errors    []flowStepError
+}
+
+type flowStepError struct {
+	Code   string
+	Source string
 }
 
 type flowStepInput struct {
@@ -434,7 +439,10 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 			Kind:      kind,
 			Rules:     c.parseFlowStepRules(where, id, kind, item),
 			Protocols: stringList(item["protocols"]),
-			Errors:    stringList(item["errors"]),
+		}
+		for _, rawErr := range asList(item["errors"]) {
+			e, _ := asMap(rawErr)
+			step.Errors = append(step.Errors, flowStepError{Code: stringValue(e["error"]), Source: stringValue(e["source"])})
 		}
 		if kind == "frontend" && len(step.Protocols) > 0 {
 			c.rulef("flow-operation-steps", "%s.steps.%s: frontend step must not declare protocols", where, id)
@@ -576,12 +584,14 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 			c.rulef("flow-step-io", "%s: return %s value %s is not a step/param reference", where, name, value)
 			continue
 		}
-		rootType, ok := stepOutputs[ref.step][ref.out]
+		rootType, ok := c.flowRefOutputType(ref, stepOutputs)
 		if !ok {
 			c.rulef("flow-step-io", "%s: return %s references unknown step output %s", where, name, value)
 			continue
 		}
-		consumedOutputs[ref.step+"."+ref.out] = true
+		if ref.service == "" {
+			consumedOutputs[ref.step+"."+ref.out] = true
+		}
 		sourceType := rootType
 		if ref.path != "" {
 			resolved, err := c.flowPathType(rootType, ref.path)
@@ -630,7 +640,7 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 					c.rulef("flow-step-io", "%s.steps.%s: input %s must reference an earlier step", where, step.ID, in.ID)
 					continue
 				}
-				rootType, ok := stepOutputs[ref.step][ref.out]
+				rootType, ok := c.flowRefOutputType(ref, stepOutputs)
 				if !ok {
 					c.rulef("flow-step-io", "%s.steps.%s: input %s references unknown step output %s", where, step.ID, in.ID, in.Value)
 					continue
@@ -645,8 +655,28 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 					}
 					sourceType = resolved
 				}
+			case strings.HasPrefix(in.Value, "cap.services."):
+				ref, ok := parseFlowStepValue(in.Value)
+				if !ok {
+					c.rulef("flow-step-io", "%s.steps.%s: input %s value %s is not a service step reference", where, step.ID, in.ID, in.Value)
+					continue
+				}
+				rootType, ok := c.flowRefOutputType(ref, stepOutputs)
+				if !ok {
+					c.rulef("flow-step-io", "%s.steps.%s: input %s references unknown service step output %s", where, step.ID, in.ID, in.Value)
+					continue
+				}
+				sourceType = rootType
+				if ref.path != "" {
+					resolved, err := c.flowPathType(rootType, ref.path)
+					if err != nil {
+						c.rulef("flow-step-io", "%s.steps.%s: input %s value %s: %v", where, step.ID, in.ID, in.Value, err)
+						continue
+					}
+					sourceType = resolved
+				}
 			default:
-				c.rulef("flow-step-io", "%s.steps.%s: input %s value must start with params. or step.", where, step.ID, in.ID)
+				c.rulef("flow-step-io", "%s.steps.%s: input %s value must start with params., step. or cap.services.", where, step.ID, in.ID)
 				continue
 			}
 
@@ -802,36 +832,99 @@ func (c *Checker) checkFlowOperationUsedBy(where string, operation map[string]an
 	}
 }
 
-// checkFlowOperationErrors 校验步骤错误集合与 operation 后端错误闭包一致。
+// checkFlowOperationErrors 校验每个 step 的错误来源与闭包，并建立错误反向索引。
 func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, steps []flowStep, closure map[string]bool, stepErrorUsers map[string]map[string]bool) {
+	operationErrors := map[string]bool{}
+	for svc := range closure {
+		for code := range c.serviceErrorClosure[svc] {
+			operationErrors[code] = true
+		}
+	}
 	got := map[string]bool{}
 	for _, step := range steps {
+		stepID := flowID + ".operations." + operationID + ".steps." + step.ID
+		declared := map[string]string{}
+		for _, err := range step.Errors {
+			if err.Code == "" || err.Source == "" {
+				c.rulef("flow-step-errors", "%s.steps.%s: error and source are required", where, step.ID)
+				continue
+			}
+			if !c.errorCodeDeclared(err.Code) {
+				c.rulef("flow-step-errors", "%s.steps.%s: unknown error %s", where, step.ID, err.Code)
+			}
+			if prev, ok := declared[err.Code]; ok && prev != err.Source {
+				c.rulef("flow-step-errors", "%s.steps.%s: error %s has conflicting sources %s and %s", where, step.ID, err.Code, prev, err.Source)
+			}
+			declared[err.Code] = err.Source
+			got[err.Code] = true
+			if stepErrorUsers[err.Code] == nil {
+				stepErrorUsers[err.Code] = map[string]bool{}
+			}
+			stepErrorUsers[err.Code][stepID] = true
+		}
 		if step.Kind == "frontend" {
-			if len(step.Errors) > 0 {
-				c.rulef("flow-step-errors", "%s.steps.%s: frontend step must not declare errors", where, step.ID)
+			rules := map[string]bool{}
+			for _, rule := range step.Rules {
+				if rule.Rule != "" {
+					rules[rule.Rule] = true
+				}
+			}
+			for code, source := range declared {
+				if !rules[source] {
+					c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s is not a frontend rule ref of this step", where, step.ID, code, source)
+				}
+				if !operationErrors[code] {
+					c.rulef("flow-step-errors", "%s.steps.%s: frontend error %s is not in operation service closure", where, step.ID, code)
+				}
 			}
 			continue
 		}
-		for _, code := range step.Errors {
-			if !c.errorCodeDeclared(code) {
-				c.rulef("flow-step-errors", "%s.steps.%s: unknown error %s", where, step.ID, code)
+
+		// 后端 step：来源只能是本步 protocol 或 implemented_by service，且必须覆盖来源闭包内全部错误。
+		carriers := map[string]string{} // source -> service
+		covered := map[string]bool{}
+		if len(step.Protocols) > 0 {
+			if op, ok := c.httpOps[step.Protocols[0]]; ok {
+				carriers[step.Protocols[0]] = op.Service
+				covered[op.Service] = true
 			}
-			got[code] = true
-			stepID := flowID + ".operations." + operationID + ".steps." + step.ID
-			if stepErrorUsers[code] == nil {
-				stepErrorUsers[code] = map[string]bool{}
+		}
+		for _, rule := range step.Rules {
+			for _, svc := range rule.ImplementedBy {
+				if covered[svc] {
+					continue
+				}
+				carriers[svc] = svc
+				covered[svc] = true
 			}
-			stepErrorUsers[code][stepID] = true
+		}
+		expected := map[string]map[string]bool{}
+		for source, svc := range carriers {
+			for code := range c.serviceErrorClosure[svc] {
+				if expected[code] == nil {
+					expected[code] = map[string]bool{}
+				}
+				expected[code][source] = true
+			}
+		}
+		for code, source := range declared {
+			svc, ok := carriers[source]
+			if !ok {
+				c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s is not a carrier of this step", where, step.ID, code, source)
+				continue
+			}
+			if !c.serviceErrorClosure[svc][code] {
+				c.rulef("flow-step-errors", "%s.steps.%s: error %s is not in closure of source %s", where, step.ID, code, source)
+			}
+		}
+		for code, sources := range expected {
+			if declared[code] == "" {
+				c.rulef("flow-step-errors", "%s.steps.%s: missing error %s from %v", where, step.ID, code, sortedSetKeys(sources))
+			}
 		}
 	}
-	want := map[string]bool{}
-	for svc := range closure {
-		for code := range c.serviceErrorClosure[svc] {
-			want[code] = true
-		}
-	}
-	if !sameSet(got, want) {
-		c.rulef("flow-step-errors", "%s: step errors %v must equal service error closure %v", where, sortedSetKeys(got), sortedSetKeys(want))
+	if !sameSet(got, operationErrors) {
+		c.rulef("flow-step-errors", "%s: step errors %v must equal service error closure %v", where, sortedSetKeys(got), sortedSetKeys(operationErrors))
 	}
 }
 
@@ -985,36 +1078,68 @@ func (c *Checker) flowPathType(rootType, path string) (string, error) {
 }
 
 type flowStepRef struct {
-	step string
-	out  string
-	path string
+	service string
+	step    string
+	out     string
+	path    string
 }
 
-// parseFlowStepValue 拆 step.<id>.<output>[.<path>]。
+// parseFlowStepValue 拆 step.<id>.output.<output>[.<path>]。
 func parseFlowStepValue(value string) (flowStepRef, bool) {
+	if rest, ok := strings.CutPrefix(value, "cap.services."); ok {
+		service, tail, ok := strings.Cut(rest, ".steps.")
+		if !ok {
+			return flowStepRef{}, false
+		}
+		parts := strings.Split(tail, ".output.")
+		if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+			return flowStepRef{}, false
+		}
+		out, path := parts[1], ""
+		if idx := strings.IndexByte(out, '.'); idx >= 0 {
+			out, path = out[:idx], out[idx+1:]
+		}
+		return flowStepRef{service: "cap.services." + service, step: parts[0], out: out, path: path}, true
+	}
 	rest, ok := strings.CutPrefix(value, "step.")
 	if !ok {
 		return flowStepRef{}, false
 	}
 	parts := strings.SplitN(rest, ".", 3)
-	if len(parts) < 2 || parts[0] == "" || parts[1] == "" {
+	if len(parts) < 3 || parts[0] == "" || parts[1] != "output" || parts[2] == "" {
 		return flowStepRef{}, false
 	}
-	out := parts[1]
+	out := parts[2]
 	ref := flowStepRef{step: parts[0]}
 	if idx := strings.IndexByte(out, '['); idx >= 0 {
 		ref.out = out[:idx]
 		ref.path = out[idx:]
-		if len(parts) == 3 {
-			ref.path += "." + parts[2]
-		}
+		return ref, true
+	}
+	if idx := strings.IndexByte(out, '.'); idx >= 0 {
+		ref.out = out[:idx]
+		ref.path = out[idx+1:]
 		return ref, true
 	}
 	ref.out = out
-	if len(parts) == 3 {
-		ref.path = parts[2]
-	}
 	return ref, true
+}
+
+// flowRefOutputType 解析本地 step 或完全限定 service step 的输出根类型。
+func (c *Checker) flowRefOutputType(ref flowStepRef, stepOutputs map[string]map[string]string) (string, bool) {
+	if ref.service != "" {
+		stepID := ref.service + ".steps." + ref.step
+		if c.serviceStepReturns == nil || c.serviceStepReturns[stepID] == nil {
+			return "", false
+		}
+		rt, ok := c.serviceStepReturns[stepID][ref.out]
+		if !ok {
+			return "", false
+		}
+		return rt.typ, true
+	}
+	typ, ok := stepOutputs[ref.step][ref.out]
+	return typ, ok
 }
 
 // splitFlowRoot 拆 input 路径的根名与剩余字段。

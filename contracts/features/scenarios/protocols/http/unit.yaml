@@ -98,7 +98,7 @@ scenarios:
           path:
             code: sample_code
         then:
-          error: "platform.errors.system.errors.UNIT_NOT_FOUND"
+          error: platform.errors.system.errors.UNIT_NOT_FOUND
           response:
             status: 404
             body:

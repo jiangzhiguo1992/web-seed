@@ -193,7 +193,7 @@ scenarios:
       extra: null
       status: 0
     expect:
-      error: "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN"
+      error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
       db:
         added: { }
         changed: { }
@@ -221,7 +221,7 @@ scenarios:
       extra: null
       status: 0
     expect:
-      error: "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
+      error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
       db:
         added: { }
         changed: { }
@@ -249,7 +249,7 @@ scenarios:
       extra: null
       status: 0
     expect:
-      error: "platform.errors.dictionary.errors.DICTIONARY_INVALID"
+      error: platform.errors.dictionary.errors.DICTIONARY_INVALID
       db:
         added: { }
         changed: { }
@@ -303,7 +303,7 @@ scenarios:
       remark: null
       extra: null
     expect:
-      error: "platform.errors.dictionary.errors.DICTIONARY_INVALID"
+      error: platform.errors.dictionary.errors.DICTIONARY_INVALID
       db:
         added: { }
         changed: { }
@@ -349,7 +349,7 @@ scenarios:
       id: 1001
       status: 0
     expect:
-      error: "platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION"
+      error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
       db:
         added: { }
         changed: { }
@@ -396,7 +396,7 @@ scenarios:
       id: 1001
       status: 2
     expect:
-      error: "platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN"
+      error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
       db:
         added: { }
         changed: { }
@@ -443,7 +443,7 @@ scenarios:
       id: 1001
       parent_id: 9999
     expect:
-      error: "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
+      error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
       db:
         added: { }
         changed: { }
@@ -487,7 +487,7 @@ scenarios:
       items:
         - { parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     expect:
-      error: "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN"
+      error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
       db:
         added: { }
         changed: { }
@@ -508,7 +508,7 @@ scenarios:
       items:
         - { parent_id: 9999, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     expect:
-      error: "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
+      error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
       db:
         added: { }
         changed: { }
@@ -529,7 +529,7 @@ scenarios:
       items:
         - { parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
     expect:
-      error: "platform.errors.dictionary.errors.DICTIONARY_INVALID"
+      error: platform.errors.dictionary.errors.DICTIONARY_INVALID
       db:
         added: { }
         changed: { }

@@ -116,7 +116,7 @@ scenarios:
       status: 0
       replaces_id: null
     expect:
-      error: "platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN"
+      error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
       db:
         added: { }
         changed: { }
@@ -148,7 +148,7 @@ scenarios:
       status: 0
       replaces_id: null
     expect:
-      error: "platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID"
+      error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
       db:
         added: { }
         changed: { }
@@ -180,7 +180,7 @@ scenarios:
       status: 0
       replaces_id: null
     expect:
-      error: "platform.errors.attachment.errors.ATTACHMENT_INVALID"
+      error: platform.errors.attachment.errors.ATTACHMENT_INVALID
       db:
         added: { }
         changed: { }
@@ -226,7 +226,7 @@ scenarios:
       id: 1001
       status: 0
     expect:
-      error: "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+      error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
       db:
         added: { }
         changed: { }
@@ -272,7 +272,7 @@ scenarios:
       id: 1001
       status: 2
     expect:
-      error: "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+      error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
       db:
         added: { }
         changed: { }

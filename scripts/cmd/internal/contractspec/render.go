@@ -892,7 +892,6 @@ type flowStepOutputScaffold struct {
 type ruleScaffold struct {
 	ID      string   `yaml:"id"`
 	Summary string   `yaml:"summary"`
-	Text    string   `yaml:"text"`
 	UsedBy  []string `yaml:"used_by"`
 }
 
@@ -1179,7 +1178,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		}
 	}
 	if f, ok := FindField(s.Fields, "rules"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "text": true, "used_by": true}, "feature.flows.rules"); err != nil {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "used_by": true}, "feature.flows.rules"); err != nil {
 			return nil, err
 		}
 	}
@@ -1196,7 +1195,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 			ID:      "example",
 			Summary: "TODO: 业务操作",
 			Params:  []flowInputScaffold{{Name: "input", Type: "cap.services." + name + ".schemas.GetInput", Required: true, Description: "TODO: 入参说明"}},
-			Returns: []flowOutputScaffold{{Name: "value", Type: "cap.services." + name + ".schemas.GetOutput", Value: "step.example.value", Description: "TODO: 出参说明"}},
+			Returns: []flowOutputScaffold{{Name: "value", Type: "cap.services." + name + ".schemas.GetOutput", Value: "step.example.output.value", Description: "TODO: 出参说明"}},
 			Steps: []flowStepScaffold{{
 				ID:      "example",
 				Summary: "TODO: 执行步骤",
@@ -1214,7 +1213,6 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		Rules: []ruleScaffold{{
 			ID:      "example",
 			Summary: "TODO: 规则说明",
-			Text:    "TODO: 软约束正文，不可执行",
 			UsedBy:  []string{contractid.FlowOperationID(name, "example")},
 		}},
 	}

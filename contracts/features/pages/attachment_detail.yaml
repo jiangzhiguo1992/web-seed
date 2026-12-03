@@ -1,0 +1,111 @@
+# 附件详情页。读取附件与下载地址，提供完成、失败与删除入口。
+
+id: feature.pages.attachment_detail
+summary: "附件详情页"
+schema_version: 3
+stability: draft
+do_not:
+  - "下载地址只是临时签名，不落库"
+
+page: attachment_detail
+presentation: route
+route: feature.routes.routes.attachment_detail
+layout: detail
+
+sources:
+  detail:
+    capability: cap.services.attachment.services.get
+    operation: cap.protocols.http.attachment.paths./admin/{id}.get
+    params:
+      id: { from: route.params.id, type: _types.customs.id, required: true }
+  download:
+    capability: cap.services.attachment.services.get_download_url
+    operation: cap.protocols.http.attachment.paths./admin/{id}/download.get
+    params:
+      id: { from: route.params.id, type: _types.customs.id, required: true }
+
+ui:
+  widgets:
+    - id: detail_widget
+      widget: detail
+      props:
+        source: detail
+        fields: [ original_name, content_type, size_bytes, status, visibility, sha256, created_at ]
+    - id: download_widget
+      widget: detail
+      props:
+        source: download
+        fields: [ url, expires_at ]
+    - { id: complete_btn, widget: button, variant: primary, triggers: [ { on: click, action: complete } ] }
+    - { id: fail_btn, widget: button, variant: secondary, triggers: [ { on: click, action: fail } ] }
+    - { id: delete_btn, widget: button, variant: danger, triggers: [ { on: click, action: delete } ] }
+    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - id: original_name
+      render: text
+    - id: content_type
+      render: code
+    - id: size_bytes
+      render: text
+    - id: status
+      render: badge
+    - id: visibility
+      render: badge
+    - id: sha256
+      render: code
+    - id: created_at
+      render: relative_time
+    - id: url
+      render: code
+    - id: expires_at
+      render: relative_time
+  view_states:
+    loading: {}
+    empty: { enabled: false }
+    error: {}
+    forbidden: {}
+
+actions:
+  complete:
+    operation: feature.flows.attachment.operations.complete
+    calls:
+      - capability: cap.services.attachment.services.complete_upload
+        operation: cap.protocols.http.attachment.paths./admin/{id}/complete.post
+        params:
+          id: { from: route.params.id, type: _types.customs.id, required: true }
+    permission: platform.security.permissions.permissions.attachment_write
+    label: "完成上传"
+  fail:
+    operation: feature.flows.attachment.operations.fail
+    calls:
+      - capability: cap.services.attachment.services.fail_upload
+        operation: cap.protocols.http.attachment.paths./admin/{id}/fail.post
+        params:
+          id: { from: route.params.id, type: _types.customs.id, required: true }
+    permission: platform.security.permissions.permissions.attachment_write
+    label: "标记失败"
+  delete:
+    operation: feature.flows.attachment.operations.delete
+    calls:
+      - capability: cap.services.attachment.services.delete
+        operation: cap.protocols.http.attachment.paths./admin/{id}.delete
+        params:
+          id: { from: route.params.id, type: _types.customs.id, required: true }
+    permission: platform.security.permissions.permissions.attachment_delete
+    label: "删除"
+    confirm: true
+    danger: true
+
+regions:
+  body:
+    - { widget: detail_widget }
+    - { widget: download_widget }
+    - { widget: loading_skeleton }
+    - { widget: detail_error }
+    - { widget: detail_forbidden }
+  footer:
+    - { widget: complete_btn }
+    - { widget: fail_btn }
+    - { widget: delete_btn }

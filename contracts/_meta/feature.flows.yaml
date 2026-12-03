@@ -80,7 +80,7 @@ fields:
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "结果 ID" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
-          - { name: value, type: _types.basics.string, required: false, pattern: '^(params\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|step\.[a-z][a-zA-Z0-9_]*\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|\*)$', description: "结果来源；err 固定写 *，其他项必须指向前序 step 输出或 operation.params" }
+          - { name: value, type: _types.basics.string, required: false, pattern: '^(\*|params\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|step\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*)$', description: "结果来源；err 固定写 *，其他项必须指向前序 step 输出或 operation.params" }
           - { name: description, type: _types.basics.string, required: true, description: "结果说明" }
       - name: steps
         type: _types.structures.list<_types.structures.object>
@@ -97,7 +97,7 @@ fields:
             description: "本步读取的输入；可为空"
             item_fields:
               - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输入名" }
-              - { name: value, type: _types.basics.string, required: true, pattern: '^(params\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|step\.[a-z][a-zA-Z0-9_]*\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*)$', description: "来源：params.<path> 或前序 step.<id>.<output>.<path>" }
+              - { name: value, type: _types.basics.string, required: true, pattern: '^(params\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|step\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*)$', description: "来源：params.<path> 或前序 step.<id>.output.<output>.<path>" }
               - { name: description, type: _types.basics.string, required: true, description: "这项输入的业务含义" }
           - name: output
             type: _types.structures.list<_types.structures.object>
@@ -107,7 +107,14 @@ fields:
               - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输出名" }
               - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
               - { name: description, type: _types.basics.string, required: false, description: "这项产出的业务含义" }
-          - { name: errors, type: _types.structures.set<_types.basics.string>, required: false, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "本步可返回的错误；operation 内所有 step.errors 的并集必须等于后端 service 错误闭包；frontend step 不得声明" }
+          - name: errors
+            type: _types.structures.list<_types.structures.object>
+            required: false
+            unique_key: error
+            description: "本步可返回的错误及来源；必须覆盖该步协议/服务闭包内的全部错误"
+            item_fields:
+              - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "错误 ID" }
+              - { name: source, type: _types.basics.string, required: true, pattern: '^(cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}-]+\.[a-z]+|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*)$', description: "来源 ref：protocol ID、service ID 或 frontend 规则的 feature.flows.*.rules.*" }
           - name: rules
             type: _types.structures.list<_types.structures.object>
             required: true
@@ -118,30 +125,29 @@ fields:
               - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: false, unique: true, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "backend step 内实现该规则的 service 项；由 gen-graph 写入；frontend step 禁止声明" }
               - { name: implemented_method, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9]*$', description: "frontend step 内实现该规则的本地函数名；backend step 禁止声明" }
           - { name: protocols, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, max_items: 1, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}-]+\.[a-z]+$', description: "本步骤触发的 HTTP operation；每步最多一个，多个调用拆成多个步骤" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "通过 protocols 使用该 operation 的页面 ID；API-only operation 允许空列表；由 gen-graph 写入" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "通过 protocols 使用该 operation 的页面 ID；每个 operation 必须至少有一个页面入口；由 gen-graph 写入" }
 
   - name: rules
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
-    description: "流程内嵌的业务规则索引；规则正文是软约束，硬约束由 service steps、scenario 与 step.errors 承载"
+    description: "流程内嵌的业务规则索引；summary 是软约束摘要，硬约束由 service steps、scenario 与 step.errors 承载"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "规则名" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: text, type: _types.basics.string, required: true, soft: true, description: "软约束正文；面向人和 AI 的业务语义，不可执行，不参与结构校验" }
       - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$', description: "引用该规则的 operation ID；由 gen-graph 写入" }
 
 rules:
   - { id: flow-structure, text: "id 必须由 targets 派生；operations 非空且 operation id 唯一；pipelines 非空且路径 id 唯一；每条路径的 operation 必须存在且不重复；每个 operation 必须至少出现在一条路径中", implemented_by: [ flow-structure ] }
   - { id: flow-operation-steps, text: "每个 operation 至少一个 step；step id 在本 operation 内唯一；kind 只能是 frontend/backend；frontend step id 必须是 camelCase；backend step id 必须是 snake_case；每步最多一个 protocol；operation 的协议集合由 step.protocols 并集派生；每个 step 必须有非空 rules；frontend step 的 rules 禁止 implemented_by 且必须有 implemented_method；backend step 的 rules 禁止 implemented_method 且必须有 implemented_by", implemented_by: [ flow-operation-steps ] }
-  - { id: flow-step-io, text: "每个 step 必须声明 input/output（可为空）；step.input.value 只能是 params.<path> 或前序 step.<id>.<output>.<path>，支持 [index]，引用必须存在且类型兼容；每个 step output 必须被后续 step input 或 returns.value 消费；每个 operation.params 必须被至少一个 step input 消费；带 protocol 的 step 必须覆盖目标 service 的必填参数；service 的 input 对象参数由同名 step input 组装，required 属性必须齐全，input required 必须与目标 service 字段一致，input/output type 必须同族兼容，output 必须是 returns 子集；operation.returns 除 err 外必须有 value，err 只能出现一次且 value 固定为 *", implemented_by: [ flow-step-io ] }
+  - { id: flow-step-io, text: "每个 step 必须声明 input/output（可为空）；step.input.value 只能是 params.<path>、前序 step.<id>.output.<output>.<path> 或完全限定的 cap.services.<svc>.services.<method>.steps.<id>.output.<path>，支持 [index]，引用必须存在且类型兼容；每个 step output 必须被后续 step input 或 returns.value 消费；每个 operation.params 必须被至少一个 step input 消费；带 protocol 的 step 必须覆盖目标 service 的必填参数；service 的 input 对象参数由同名 step input 组装，required 属性必须齐全，input required 必须与目标 service 字段一致，input/output type 必须同族兼容，output 必须是 returns 子集；operation.returns 除 err 外必须有 value，err 只能出现一次且 value 固定为 *", implemented_by: [ flow-step-io ] }
   - { id: flow-operation-io, text: "operation.params/returns 名称唯一且非空；params.type/returns.type 必填；params.required 必填；页面动作的每个 call param 与 read source param 都必须是 operation.params 中声明的名字", implemented_by: [ flow-operation-io ] }
   - { id: flow-operation-rules, text: "每个 step.rules 必须非空且只能引用本流程规则；frontend step 规则必须有 implemented_method，backend step 规则必须由 operation 闭包 service 声明；operation 闭包内每条 service rule 必须出现在该 operation 的某个 step.rules；页面动作 rules 必须属于该 operation 的 frontend step；available_when.rules 必须属于 operation 的 step.rules 并集；同一条规则允许出现在多个 step", implemented_by: [ flow-operation-rules ] }
   - { id: flow-operation-rule-anchor, text: "backend step.rules[].implemented_by 必须等于 operation 闭包内声明该规则的 service 集合；由 gen-graph 写回并精确比对；frontend step.rules[] 的 implemented_method 必须是 camelCase 本地函数名且禁止 implemented_by", implemented_by: [ flow-operation-rule-anchor ] }
   - { id: flow-operation, text: "有 calls 的页面动作必须声明 operation 且只能认领一个 operation；动作 calls.operation 集合必须等于 operation 的协议集合；没有 calls 的动作不得声明 operation；所有带页面消费者的 operation 必须至少出现在一个 operation 的 step.protocols 中", implemented_by: [ flow-operation ] }
   - { id: flow-rule-usage, text: "每条规则必须被至少一个 step.rules 引用", implemented_by: [ flow-rule-usage ] }
   - { id: flow-rule-anchor, text: "rules[].used_by 必须等于引用该规则的 operation 集合；由 gen-graph 写回并精确比对", implemented_by: [ flow-rule-anchor ] }
-  - { id: flow-operation-used-by, text: "operations[].used_by 必须等于通过 step.protocols 使用该 operation 的 feature.pages 集合；API-only operation 允许空列表；由 gen-graph 写回并精确比对", implemented_by: [ flow-operation-used-by ] }
-  - { id: flow-step-errors, text: "steps[].errors 必须是存在的 platform.errors.*；frontend step 不得声明 errors；所有 step.errors 的并集必须等于 operation 闭包内 service 错误闭包；platform.errors.errors[].used_by 由 error-used-by 校验", implemented_by: [ flow-step-errors ] }
+  - { id: flow-operation-used-by, text: "operations[].used_by 必须等于通过 step.protocols 使用该 operation 的 feature.pages 集合且非空；由 gen-graph 写回并精确比对", implemented_by: [ flow-operation-used-by ] }
+  - { id: flow-step-errors, text: "steps[].errors 必须是 [{error, source}]；source 只能是本步 protocol、本步 implemented_by service 或本步 frontend 规则的 feature.flows.*.rules.* ref；backend step 必须覆盖每个 carrier 的递归 service 错误闭包，frontend step 的错误必须属于 operation 闭包；platform.errors.errors[].used_by 由 error-used-by 校验", implemented_by: [ flow-step-errors ] }
   - { id: flow-refs, text: "规则 id 派生出的全限定 ID 必须是 feature.flows.<文件 stem>.rules.<name> 且全局唯一", implemented_by: [ flow-refs ] }
   - { id: flow-data-boundary, text: "features/pages 与 features/flows 不得引用 data.tables.* / data.queries.* / data.storage；features/scenarios/tables 允许引用 data.queries.*，features/scenarios/** 允许引用 data.tables.* 做持久化断言", implemented_by: [ flow-data-boundary ] }

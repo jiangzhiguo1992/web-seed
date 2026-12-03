@@ -1,0 +1,131 @@
+# 字典详情页。按 ID 读取节点、子节点，并提供更新、移动、启停与删除入口。
+
+id: feature.pages.dictionary_detail
+summary: "字典详情页"
+schema_version: 3
+stability: draft
+do_not:
+  - "字典编码创建后不可变；详情页不提供编码输入"
+  - "移动目标不能是自身或其后代"
+
+page: dictionary_detail
+presentation: route
+route: feature.routes.routes.dictionary_detail
+layout: detail
+
+sources:
+  detail:
+    capability: cap.services.dictionary.services.get_by_id
+    operation: cap.protocols.http.dictionary.paths./admin/{id}.get
+    params:
+      id: { from: route.params.id, type: _types.customs.id, required: true }
+  children:
+    capability: cap.services.dictionary.services.list_children
+    operation: cap.protocols.http.dictionary.paths./admin/{id}/children.get
+    params:
+      parent_id: { from: route.params.id, type: _types.customs.id, required: true }
+      offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
+      limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
+
+ui:
+  widgets:
+    - id: detail_widget
+      widget: detail
+      props:
+        source: detail
+        fields: [ code, name, status, color, sort, remark, parent_id, created_at ]
+    - id: children_widget
+      widget: detail
+      props:
+        source: children
+        fields: [ code, name, status, sort ]
+    - { id: update_btn, widget: button, variant: primary, triggers: [ { on: click, action: update } ] }
+    - { id: move_btn, widget: button, variant: secondary, triggers: [ { on: click, action: move } ] }
+    - { id: status_btn, widget: button, variant: secondary, triggers: [ { on: click, action: set_status } ] }
+    - { id: delete_btn, widget: button, variant: danger, triggers: [ { on: click, action: delete } ] }
+    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - id: code
+      render: code
+    - id: name
+      render: text
+    - id: status
+      render: badge
+    - id: color
+      render: text
+    - id: sort
+      render: text
+    - id: remark
+      render: text
+    - id: parent_id
+      render: code
+    - id: created_at
+      render: relative_time
+  view_states:
+    loading: {}
+    empty: { enabled: false }
+    error: {}
+    forbidden: {}
+
+actions:
+  update:
+    operation: feature.flows.dictionary.operations.update
+    calls:
+      - capability: cap.services.dictionary.services.update
+        operation: cap.protocols.http.dictionary.paths./admin/{id}.patch
+        params:
+          id: { from: route.params.id, type: _types.customs.id, required: true }
+          name: { from: query.name, type: _types.basics.string, required: true }
+          color: { from: query.color, type: _types.basics.string, optional: true }
+          sort: { from: query.sort, type: _types.basics.integer.32, required: true }
+          remark: { from: query.remark, type: _types.basics.string, optional: true }
+          extra: { from: query.extra, type: _types.basics.json, optional: true }
+    permission: platform.security.permissions.permissions.dictionary_write
+    label: "更新"
+  move:
+    operation: feature.flows.dictionary.operations.move
+    calls:
+      - capability: cap.services.dictionary.services.move
+        operation: cap.protocols.http.dictionary.paths./admin/{id}/move.post
+        params:
+          id: { from: route.params.id, type: _types.customs.id, required: true }
+          parent_id: { from: query.parent_id, type: _types.customs.id, optional: true }
+    permission: platform.security.permissions.permissions.dictionary_write
+    label: "移动"
+  set_status:
+    operation: feature.flows.dictionary.operations.set_status
+    calls:
+      - capability: cap.services.dictionary.services.set_status
+        operation: cap.protocols.http.dictionary.paths./admin/{id}/status.post
+        params:
+          id: { from: route.params.id, type: _types.customs.id, required: true }
+          status: { from: query.status, type: data.enums.system.enums.dictionary_status, required: true }
+    permission: platform.security.permissions.permissions.dictionary_write
+    label: "切换状态"
+  delete:
+    operation: feature.flows.dictionary.operations.delete
+    calls:
+      - capability: cap.services.dictionary.services.delete
+        operation: cap.protocols.http.dictionary.paths./admin/{id}.delete
+        params:
+          id: { from: route.params.id, type: _types.customs.id, required: true }
+    permission: platform.security.permissions.permissions.dictionary_delete
+    label: "删除"
+    confirm: true
+    danger: true
+
+regions:
+  header:
+    - { widget: status_btn }
+  body:
+    - { widget: detail_widget }
+    - { widget: children_widget }
+    - { widget: loading_skeleton }
+    - { widget: detail_error }
+    - { widget: detail_forbidden }
+  footer:
+    - { widget: update_btn }
+    - { widget: move_btn }
+    - { widget: delete_btn }

@@ -279,6 +279,11 @@
 | feature.flows | feature.flows.account.rules.activate_requires_pending_or_suspended | feature.flows.account.operations.activate | 0 | 0 | 3 |
 | feature.flows | feature.flows.account.rules.suspend_requires_active | feature.flows.account.operations.suspend | 0 | 0 | 3 |
 | feature.flows | feature.flows.account.rules.visible_only | feature.flows.account.operations.browse | 0 | 0 | 0 |
+| feature.flows | feature.flows.account.rules.filter_format | feature.flows.account.operations.browse | 0 | 0 | 0 |
+| feature.flows | feature.flows.account.rules.account_id_format | feature.flows.account.operations.view | 0 | 0 | 0 |
+| feature.flows | feature.flows.account.rules.activate_local_state | feature.flows.account.operations.activate | 0 | 0 | 0 |
+| feature.flows | feature.flows.account.rules.suspend_local_state | feature.flows.account.operations.suspend | 0 | 0 | 0 |
+| feature.flows | feature.flows.account.rules.delete_local_state | feature.flows.account.operations.delete | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.owner_table_format | feature.flows.attachment.operations.create_upload | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.purpose_format | feature.flows.attachment.operations.create_upload | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.size_non_negative | feature.flows.attachment.operations.create_upload | 0 | 0 | 0 |
@@ -287,6 +292,13 @@
 | feature.flows | feature.flows.attachment.rules.complete_requires_uploading | feature.flows.attachment.operations.complete | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.download_requires_available | feature.flows.attachment.operations.download | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.fail_requires_uploading | feature.flows.attachment.operations.fail | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.attachment_filter_format | feature.flows.attachment.operations.list | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.attachment_id_format | feature.flows.attachment.operations.get | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.upload_metadata_format | feature.flows.attachment.operations.create_upload | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.complete_local_state | feature.flows.attachment.operations.complete | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.download_local_state | feature.flows.attachment.operations.download | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.attachment_delete_local_state | feature.flows.attachment.operations.delete | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.fail_local_state | feature.flows.attachment.operations.fail | 0 | 0 | 0 |
 | feature.flows | feature.flows.auth.rules.verification_one_time | feature.flows.auth.operations.verify_code | 0 | 0 | 2 |
 | feature.flows | feature.flows.auth.rules.verification_expiry | feature.flows.auth.operations.verify_code | 0 | 0 | 2 |
 | feature.flows | feature.flows.auth.rules.verification_attempts | feature.flows.auth.operations.verify_code | 0 | 0 | 3 |
@@ -313,6 +325,11 @@
 | feature.flows | feature.flows.auth.rules.login_lockout | feature.flows.auth.operations.login | 0 | 0 | 1 |
 | feature.flows | feature.flows.auth.rules.password_strength | feature.flows.auth.operations.bind_password | 0 | 0 | 4 |
 | feature.flows | feature.flows.auth.rules.logout_revokes_refresh | feature.flows.auth.operations.logout | 0 | 0 | 0 |
+| feature.flows | feature.flows.auth.rules.verification_target_format | feature.flows.auth.operations.send_code | 0 | 0 | 0 |
+| feature.flows | feature.flows.auth.rules.verification_code_format | feature.flows.auth.operations.verify_code | 0 | 0 | 0 |
+| feature.flows | feature.flows.auth.rules.login_form_required | feature.flows.auth.operations.login | 0 | 0 | 0 |
+| feature.flows | feature.flows.auth.rules.phone_format | feature.flows.auth.operations.bind_phone | 0 | 0 | 0 |
+| feature.flows | feature.flows.auth.rules.email_format | feature.flows.auth.operations.bind_email | 0 | 0 | 0 |
 | feature.flows | feature.flows.dictionary.rules.code_format | feature.flows.dictionary.operations.create | 0 | 0 | 0 |
 | feature.flows | feature.flows.dictionary.rules.name_length | feature.flows.dictionary.operations.create, feature.flows.dictionary.operations.update | 0 | 0 | 0 |
 | feature.flows | feature.flows.dictionary.rules.color_format | feature.flows.dictionary.operations.create, feature.flows.dictionary.operations.update | 0 | 0 | 0 |
@@ -321,3 +338,13 @@
 | feature.flows | feature.flows.dictionary.rules.status_transition | feature.flows.dictionary.operations.set_status | 0 | 0 | 0 |
 | feature.flows | feature.flows.dictionary.rules.delete_has_children | feature.flows.dictionary.operations.delete | 0 | 0 | 0 |
 | feature.flows | feature.flows.dictionary.rules.import_codes_unique | feature.flows.dictionary.operations.import | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.paging_format | feature.flows.dictionary.operations.list | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.children_input_format | feature.flows.dictionary.operations.children | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.dictionary_id_format | feature.flows.dictionary.operations.get | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.dictionary_code_format | feature.flows.dictionary.operations.get_by_code | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.dictionary_input_format | feature.flows.dictionary.operations.create | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.dictionary_update_format | feature.flows.dictionary.operations.update | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.move_target_format | feature.flows.dictionary.operations.move | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.status_local_state | feature.flows.dictionary.operations.set_status | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.dictionary_delete_local_state | feature.flows.dictionary.operations.delete | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.import_input_format | feature.flows.dictionary.operations.import | 0 | 0 | 0 |

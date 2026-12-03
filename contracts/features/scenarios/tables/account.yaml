@@ -194,7 +194,7 @@ scenarios:
       nickname: "Alice"
       user_id: null
     expect:
-      error: "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN"
+      error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
       db:
         added: { }
         changed: { }
@@ -215,7 +215,7 @@ scenarios:
       id: 1001
       status: 0
     expect:
-      error: "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+      error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
       db:
         added: { }
         changed: { }
@@ -236,7 +236,7 @@ scenarios:
       id: 1001
       status: 3
     expect:
-      error: "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+      error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
       db:
         added: { }
         changed: { }

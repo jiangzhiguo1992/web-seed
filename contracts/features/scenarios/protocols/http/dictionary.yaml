@@ -111,7 +111,7 @@ scenarios:
             remark: null
             extra: null
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN"
+          error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
           response:
             status: 409
             body:
@@ -153,7 +153,7 @@ scenarios:
             remark: null
             extra: null
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_INVALID"
+          error: platform.errors.dictionary.errors.DICTIONARY_INVALID
           response:
             status: 422
             body:
@@ -195,7 +195,7 @@ scenarios:
             remark: null
             extra: null
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
+          error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
           response:
             status: 422
             body:
@@ -265,7 +265,7 @@ scenarios:
             items:
               - { parent_id: null, code: "sample_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN"
+          error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
           response:
             status: 409
             body:
@@ -302,7 +302,7 @@ scenarios:
             items:
               - { parent_id: null, code: "bad_code", name: "", color: null, sort: 0, remark: null, extra: null }
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_INVALID"
+          error: platform.errors.dictionary.errors.DICTIONARY_INVALID
           response:
             status: 422
             body:
@@ -339,7 +339,7 @@ scenarios:
             items:
               - { parent_id: 9999, code: "bad_code", name: "Sample", color: null, sort: 0, remark: null, extra: null }
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
+          error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
           response:
             status: 422
             body:
@@ -405,7 +405,7 @@ scenarios:
           path:
             code: sample_code
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
+          error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
           response:
             status: 404
             body:
@@ -471,7 +471,7 @@ scenarios:
           path:
             id: 1001
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
+          error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
           response:
             status: 404
             body:
@@ -552,7 +552,7 @@ scenarios:
             remark: null
             extra: null
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
+          error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
           response:
             status: 404
             body:
@@ -594,7 +594,7 @@ scenarios:
             remark: null
             extra: null
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_INVALID"
+          error: platform.errors.dictionary.errors.DICTIONARY_INVALID
           response:
             status: 422
             body:
@@ -663,7 +663,7 @@ scenarios:
           path:
             id: 1001
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
+          error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
           response:
             status: 404
             body:
@@ -700,7 +700,7 @@ scenarios:
           path:
             id: 1001
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN"
+          error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
           response:
             status: 409
             body:
@@ -807,7 +807,7 @@ scenarios:
           body:
             status: "enabled"
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
+          error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
           response:
             status: 404
             body:
@@ -845,7 +845,7 @@ scenarios:
           body:
             status: "enabled"
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION"
+          error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
           response:
             status: 409
             body:
@@ -919,7 +919,7 @@ scenarios:
           body:
             parent_id: null
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND"
+          error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
           response:
             status: 404
             body:
@@ -957,7 +957,7 @@ scenarios:
           body:
             parent_id: 9999
         then:
-          error: "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
+          error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
           response:
             status: 422
             body:

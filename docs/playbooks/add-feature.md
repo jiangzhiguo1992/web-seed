@@ -118,7 +118,9 @@ operations:
         kind: backend
         input: [ { id: ..., value: params.<...>, description: "..." } ]
         output: [ ]
-        errors: [ platform.errors.<domain>.errors.<CODE> ]
+        errors:
+          - error: platform.errors.<domain>.errors.<CODE>
+            source: cap.protocols.http.<domain>.paths.<path>.<method>
         rules:
           - { rule: feature.flows.<feature>.rules.<rule>, implemented_by: [ cap.services.<...> ] }
       - id: call
@@ -130,24 +132,23 @@ operations:
         rules:
           - { rule: feature.flows.<feature>.rules.<rule>, implemented_by: [ cap.services.<...> ] }
         protocols: [ cap.protocols.http.<...> ]
-    used_by: [ feature.pages.<page> ]   # gen-graph 写回；API-only 允许 [ ]
+    used_by: [ feature.pages.<page> ]   # gen-graph 写回；每个 operation 至少一个页面
 rules:
   - id: <rule>
     summary: "..."
-    text: "软约束正文；不可执行"
     used_by: [ feature.flows.<feature>.operations.<operation> ]   # gen-graph 写回
 ```
 
 - 每个 operation 至少出现在一条 pipelines path 中；路径内不得重复 operation。
 - operation 的协议集合由 `steps[].protocols` 并集派生；每个 step 必须有非空 rules。
 - `params` 必须命中 operation 服务闭包的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 `params` 中声明的名字。
-- `returns` 除 `err` 外必须有 `value` 指向 `params.<path>` 或前序 `step.<id>.<output>.<path>`；`err` 只能出现一次，type=error，`value: "*"`。
-- 每个 step 必须声明 `input/output`（可为空）；`step.input.value` 只能是 `params.<path>` 或前序 `step.<id>.<output>.<path>`，支持 `[index]`；step output 必须被后续 step input 或 `returns.value` 消费；每个 `params` 必须被至少一个 step input 消费。
+- `returns` 除 `err` 外必须有 `value` 指向 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`；`err` 只能出现一次，type=error，`value: "*"`。
+- 每个 step 必须声明 `input/output`（可为空）；`step.input.value` 只能是 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`，支持 `[index]`；step output 必须被后续 step input 或 `returns.value` 消费；每个 `params` 必须被至少一个 step input 消费。
 - `kind=frontend` 的 step id 用 camelCase 本地函数名，必须非空 rules，不得带 protocol；每条 rule 必须写 `implemented_method`，禁止 `implemented_by`。
 - `kind=backend` 用 snake_case，每步至多一个 protocol；每条 rule 必须有 `implemented_by`（`make gen-graph` 写回闭包 service），禁止 `implemented_method`。
-- 每个 backend step 显式列出 `errors`；frontend step 的 `errors` 必须为空；operation 内所有 step.errors 并集必须等于 operation 闭包内 service 错误闭包。
+- 每个 step 显式列出 `errors: [{ error, source }]`：backend source 是 protocol 或 implemented_by service，frontend source 是 `feature.flows.<flow>.rules.<rule>` ref 且错误必须属于 operation 闭包；operation 内所有 step.errors 并集必须等于 operation 闭包内 service 错误闭包。
 - 带 protocol 的 step：input 必须覆盖目标 service 必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 子集，type 同族兼容。
-- `rules` 只保留 `id/summary/text/used_by`；`text` 是 `soft: true` 的业务语义，不参与结构校验。硬约束由 step.errors、service steps 与 scenario 承载。
+- `rules` 只保留 `id/summary/used_by`；`summary` 是业务语义摘要，不参与结构校验。硬约束由 step.errors、service steps 与 scenario 承载。
 - `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.rules.<rule>`；页面动作 `rules` 必须属于该 operation 的 frontend step，`available_when.rules` 必须属于 operation 的 step.rules 并集。
 - `platform.errors.errors[].used_by` 由 `make gen-graph` 写回：列出返回该错误的 flow step，并与 step.errors 双向校验。
 

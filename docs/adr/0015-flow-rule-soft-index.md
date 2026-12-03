@@ -19,7 +19,7 @@ ADR 0014 把规则做成 `kind/constraint/invariant/policy` 的结构化 DSL，�
 
 - `operations[].input/output` 重命名为 `params/returns`，与 `cap.services` 对齐。
 - 两者允许空列表，不再要求 `min_items: 1`。
-- `step.input.value` / `returns.value` 采用 services 语法：`params.<path>` 或 `step.<id>.<output>.<path>`，支持 `[index]`。
+- `step.input.value` / `returns.value` 采用 services 语法：`params.<path>` 或 `step.<id>.output.<output>.<path>`，支持 `[index]`。
 - `returns.err` 固定 `value: "*"`，只能出现一次。
 
 ### 2. step 用 kind 区分执行侧
@@ -30,15 +30,15 @@ ADR 0014 把规则做成 `kind/constraint/invariant/policy` 的结构化 DSL，�
 
 ### 3. step.errors 与 error.used_by
 
-- 每个 backend step 显式声明 `errors`；frontend step 的 `errors` 必须为空。
-- operation 内所有 `step.errors` 的并集必须等于 operation 闭包内 service 错误闭包。
+- 每个 step 显式声明 `errors: [{ error, source }]`：source 是 protocol、implemented_by service 或 `feature.flows.*.rules.*` ref。
+- backend step 必须覆盖每个 carrier 的递归 service 错误闭包；frontend step 的错误必须属于 operation 闭包，source 必须是本步声明的本地函数。
+- operation 内所有 step.errors 的并集必须等于 operation 闭包内 service 错误闭包。
 - `platform.errors.errors[].used_by` 由 `gen-graph` 写回，列出返回该错误的 flow step，并与 step.errors 双向精确比对。
-- 不再把错误清单做成 operation 级扁平 `list<string>`；步骤位置表达来源，error.used_by 表达反向引用。
 
 ### 4. operation.used_by
 
 - `operations[].used_by` 由 `gen-graph` 写回，等于通过 `steps[].protocols` 使用该 operation 的 `feature.pages` 集合。
-- API-only operation 允许 `[]`，不强迫为无页面流程发明 UI。与 `cap.protocols.http.used_by` 的 API-only 约定一致。
+- 每个 operation 至少有一个页面入口；`used_by` 为空时补页面或扩展现有页面。
 
 ### 5. step.rules 的实现载体
 
@@ -48,9 +48,9 @@ ADR 0014 把规则做成 `kind/constraint/invariant/policy` 的结构化 DSL，�
 
 ### 6. 规则退化为软约束索引
 
-- `rules[]` 只保留 `id/summary/text/used_by`。
+- `rules[]` 只保留 `id/summary/used_by`。
 - 删除 `kind/layers/errors/entity/field/op/value/assert/decision/verified_by`。
-- `text` 标记 `soft: true`，是面向人和 AI 的业务语义，不参与结构校验；不再使用 `rulesdsl`。
+- `summary` 是面向人和 AI 的业务语义摘要，不参与结构校验；不再使用 `rulesdsl`。
 - `used_by` 由 `gen-graph` 写回，等于引用该规则的 operation 集合。
 - 硬约束保留在：`cap.services` steps、`step.errors`、scenario 三层与 HTTP/query 契约。
 
@@ -58,7 +58,7 @@ ADR 0014 把规则做成 `kind/constraint/invariant/policy` 的结构化 DSL，�
 
 - 删除 `scripts/cmd/internal/rulesdsl`、`-tags rules` 行为测试与 `flow-rule-structure/value/dsl/verified/target`、`policy-decision` checker 规则。
 - `gen-graph` 新增三类反向索引：flow rule.used_by、operation.used_by、error.used_by。
-- `flow-closure` 的 Rule 输出改为 `id/summary/text/used_by`。
+- `flow-closure` 的 Rule 输出改为 `id/summary/used_by`。
 - `gen-rule-tests` 不再统计 flow rule 的 kind/verified；软规则不参与零覆盖门禁。
 - `feature.pages` / `scenario.protocols.http` 的规则校验从 `layers` 改为 step kind。
 

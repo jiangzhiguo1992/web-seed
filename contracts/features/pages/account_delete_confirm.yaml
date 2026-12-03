@@ -60,9 +60,9 @@ actions:
       - { effect: close_page }
       - { effect: toast }
     on_error:
-      - { error: "platform.errors.account.errors.ACCOUNT_NOT_FOUND", ui: "panel" }
-      - { error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
-      - { error: "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "panel" }
+      - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, ui: "panel" }
+      - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, ui: "panel" }
+      - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, ui: "panel" }
     pending: disable
 
 regions:

@@ -297,7 +297,7 @@ scenarios:
       content: null
       expire_at: 100
     expect:
-      error: "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
+      error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
       db:
         added: { }
         changed: { }
@@ -344,7 +344,7 @@ scenarios:
       updated_at: 0
       status: 2
     expect:
-      error: "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID"
+      error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
       db:
         added: { }
         changed: { }

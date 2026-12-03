@@ -139,6 +139,7 @@ func payloadPropertyType(raw any) string {
 func (c *Checker) checkCapabilities() {
 	c.validationRefs = map[string]map[string]bool{}
 	c.serviceStepIDs = map[string]bool{}
+	c.serviceStepReturns = map[string]map[string]returnType{}
 	c.stepService = map[string]string{}
 	c.serviceUsedBy = map[string]map[string]bool{}
 	c.serviceUsedByDeclared = map[string]map[string]bool{}
@@ -361,6 +362,16 @@ func (c *Checker) checkCapabilities() {
 				stepID := contractid.PathID(id, "steps", sid)
 				stepIDs[stepID] = true
 				c.serviceStepIDs[stepID] = true
+				c.serviceStepReturns[stepID] = map[string]returnType{}
+				for _, rawOut := range asList(step["output"]) {
+					out, _ := asMap(rawOut)
+					outID, _ := out["id"].(string)
+					outType, _ := out["type"].(string)
+					nullable, _ := out["nullable"].(bool)
+					if outID != "" && outType != "" {
+						c.serviceStepReturns[stepID][outID] = returnType{typ: outType, nullable: nullable}
+					}
+				}
 				c.stepService[stepID] = id
 				for _, rawV := range asList(step["validations"]) {
 					vid, _ := rawV.(string)

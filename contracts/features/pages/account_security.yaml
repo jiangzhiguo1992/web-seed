@@ -105,10 +105,10 @@ actions:
     permission: platform.security.permissions.permissions.account_write
     label: "设置密码"
     on_error:
-      - { error: "platform.errors.account.errors.ACCOUNT_SUSPENDED", ui: "panel" }
-      - { error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
-      - { error: "platform.errors.auth.errors.AUTH_WEAK_PASSWORD", ui: "field" }
-      - { error: "platform.errors.auth.errors.AUTH_USERNAME_TAKEN", ui: "field" }
+      - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, ui: "panel" }
+      - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, ui: "panel" }
+      - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, ui: "field" }
+      - { error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN, ui: "field" }
   bind_phone:
     operation: feature.flows.auth.operations.bind_phone
     calls:
@@ -122,10 +122,10 @@ actions:
     permission: platform.security.permissions.permissions.account_write
     label: "绑定手机号"
     on_error:
-      - { error: "platform.errors.account.errors.ACCOUNT_SUSPENDED", ui: "panel" }
-      - { error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
-      - { error: "platform.errors.auth.errors.AUTH_PHONE_TAKEN", ui: "field" }
-      - { error: "platform.errors.auth.errors.AUTH_PHONE_INVALID", ui: "field" }
+      - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, ui: "panel" }
+      - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, ui: "panel" }
+      - { error: platform.errors.auth.errors.AUTH_PHONE_TAKEN, ui: "field" }
+      - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, ui: "field" }
   bind_email:
     operation: feature.flows.auth.operations.bind_email
     calls:
@@ -139,10 +139,10 @@ actions:
     permission: platform.security.permissions.permissions.account_write
     label: "绑定邮箱"
     on_error:
-      - { error: "platform.errors.account.errors.ACCOUNT_SUSPENDED", ui: "panel" }
-      - { error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED", ui: "panel" }
-      - { error: "platform.errors.auth.errors.AUTH_EMAIL_TAKEN", ui: "field" }
-      - { error: "platform.errors.auth.errors.AUTH_EMAIL_INVALID", ui: "field" }
+      - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, ui: "panel" }
+      - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, ui: "panel" }
+      - { error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN, ui: "field" }
+      - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, ui: "field" }
 
 regions:
   header:

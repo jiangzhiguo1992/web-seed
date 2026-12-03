@@ -65,9 +65,9 @@ actions:
     effects:
       - { effect: navigate, route: feature.routes.routes.account_detail }
     on_error:
-      - { error: "platform.errors.account.errors.ACCOUNT_NUMBER_INVALID", ui: "field" }
-      - { error: "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN", ui: "field" }
-      - { error: "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID", ui: "field" }
+      - { error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID, ui: "field" }
+      - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, ui: "field" }
+      - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, ui: "field" }
     pending: disable
 
 regions:

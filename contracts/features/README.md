@@ -16,7 +16,7 @@
 | `scenarios/protocols/http/<file>.yaml` | 从 `cap.protocols.http.*` 出发：请求 → 响应 → 表数据变化，并引用 tables 场景 | `contracts/generated/scenarios/protocols/http/manifest.yaml` |
 | `scenarios/pages/<file>.yaml` | 页面动作 → 页面元素/数据变化 → 持久数据，并引用 protocols 场景 | `contracts/generated/scenarios/pages.yaml` |
 
-**规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，是 `id + summary + text + used_by` 的软约束索引；`text` 是面向人和 AI 的业务语义，不参与结构校验。硬约束由 `steps[].errors`、`cap.services` steps 与 scenario 承载。`cap.services` 通过 service step 的 `rules` 引用 `feature.flows.<flow>.rules.<rule>`；规则与 operation 的 `used_by` 由 `gen-graph` 写回。
+**规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，是 `id + summary + used_by` 的软约束索引；`summary` 是面向人和 AI 的业务语义，不参与结构校验。硬约束由 `steps[].errors`、`cap.services` steps 与 scenario 承载。`cap.services` 通过 service step 的 `rules` 引用 `feature.flows.<flow>.rules.<rule>`；规则与 operation 的 `used_by` 由 `gen-graph` 写回。
 
 ## 2. 唯一权威关系
 
@@ -44,7 +44,7 @@ scenario.pages[].steps[].protocols ──────────> scenario.prot
 - **operation 的协议集合由 steps 派生**：`steps[].protocols` 的并集就是 operation 的协议集合。
 - **规则随 step 显式组装**：每个 step 必须有非空 rules；所有 step 的 rules 并集必须等于 operation 后端闭包规则与页面 frontend 规则的并集，双向检查。
 - **step 是数据流节点**：每个 step 的 input/output 必须成链，operation.returns 只能引用 step output；不允许悬空参数或返回值。
-- **错误有唯一归属**：每个 backend step 显式列出 errors，operation 内并集必须等于 service 错误闭包；frontend step 不声明 errors。
+- **错误有唯一归属**：每个 step 显式列出 `errors: [{ error, source }]`：backend source 是 protocol 或 implemented_by service，frontend source 是 `feature.flows.<flow>.rules.<rule>` ref 且错误必须属于 operation 闭包；operation 内错误并集必须等于 service 错误闭包。
 - **只有 `features/scenarios/**` 允许引用 `data.*`**；pages/flows 不得引用表、查询或存储。
 
 ## 3. page：presentation / layout / ui / actions / regions
@@ -85,7 +85,7 @@ actions:
     effects:
       - { effect: navigate, route: feature.routes.account_list }
     on_error:
-      - { error: "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS", ui: "inline" }
+      - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, ui: "inline" }
 
 regions:
   body:
@@ -161,7 +161,9 @@ operations:
         input:
           - { id: number, value: params.number, description: "账号编号" }
         output: [ ]
-        errors: [ platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN ]
+        errors:
+          - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+            source: cap.protocols.http.account.paths./admin.post
         rules:
           - rule: feature.flows.account.rules.number_unique
             implemented_by: [ cap.services.account.services.create ]
@@ -182,21 +184,20 @@ operations:
 rules:
   - id: number_format
     summary: "账号编号格式"
-    text: "字段 account.number 只允许字母、数字、下划线和短横线，长度 4–64。"
     used_by: [ feature.flows.account.operations.create ]
 ```
 
 - `pipelines` 是多条独立流水线；每条 `path` 是 operation 的有序序列，不表达分支。每个 operation 至少出现在一条路径中，路径内不得重复 operation。
 - `operations[].params` 是业务入参，允许为空，必须命中 operation 服务闭包内的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 `params` 中声明的名字。
-- `operations[].returns` 是业务出参，允许为空；除 `err` 外必须有 `value` 指向 `params.<path>` 或前序 `step.<id>.<output>.<path>`；`err` 只能出现一次、type=error、`value: "*"`。
+- `operations[].returns` 是业务出参，允许为空；除 `err` 外必须有 `value` 指向 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`；`err` 只能出现一次、type=error、`value: "*"`。
 - `operations[].steps` 是业务执行步骤：`kind=frontend` 是页面本地函数（id 用 camelCase，必须非空 rules，不得带 protocol）；`kind=backend` 是 service（id 用 snake_case，每步至多一个 protocol）。
-- 每个 step 必须声明 `input/output`（可为空）。`step.input.value` 只能是 `params.<path>` 或前序 `step.<id>.<output>.<path>`，支持 `[index]`；每个 step output 必须被后续 step input 或 `returns.value` 消费；每个 `params` 必须被至少一个 step input 消费。
+- 每个 step 必须声明 `input/output`（可为空）。`step.input.value` 只能是 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`，支持 `[index]`；每个 step output 必须被后续 step input 或 `returns.value` 消费；每个 `params` 必须被至少一个 step input 消费。
 - 带 protocol 的 step：input 必须覆盖目标 service 的必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 的子集，type 同族兼容。
-- 每个 backend step 显式列出 `errors`，frontend step 的 `errors` 必须为空；operation 内所有 step.errors 的并集必须等于 operation 闭包内 service 错误闭包。
+- 每个 step 显式列出 `errors: [{ error, source }]`：backend source 是 protocol 或 implemented_by service，frontend source 是 `feature.flows.<flow>.rules.<rule>` ref 且错误必须属于 operation 闭包；operation 内所有 step.errors 的并集必须等于 operation 闭包内 service 错误闭包。
 - `steps[].rules` 必须有非空；只能引用本 flow 的 rules。backend step 的每条 rule 必须由 operation 闭包 service 声明，`implemented_by` 由 `gen-graph` 写回；frontend step 的每条 rule 必须写 `implemented_method`（camelCase 本地函数名），不得写 `implemented_by`。
 - 页面动作 `rules` 必须属于该 operation 的 frontend step；`available_when.rules` 必须属于 operation 的 step.rules 并集。
-- `rules[]` 只保留 `id/summary/text/used_by`：`text` 是软约束正文（`soft: true`，不可执行）；`used_by` 是引用该规则的 operation 集合，由 `gen-graph` 写回。
-- `operations[].used_by` 是通过 `steps[].protocols` 使用该 operation 的页面集合，由 `gen-graph` 写回；API-only operation 允许 `[ ]`。
+- `rules[]` 只保留 `id/summary/used_by`：`summary` 是软约束摘要（不可执行）；`used_by` 是引用该规则的 operation 集合，由 `gen-graph` 写回。
+- `operations[].used_by` 是通过 `steps[].protocols` 使用该 operation 的页面集合，由 `gen-graph` 写回；每个 operation 至少有一个页面入口。
 - `platform.errors.errors[].used_by` 是返回该错误的 flow step 集合，由 `gen-graph` 写回并双向校验。
 
 ## 5. scenario：三层验收，正向 + 反向

@@ -144,7 +144,46 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 	}
 	rb = []byte(strings.ReplaceAll(string(rb), "TODO", "说明"))
 	rb = []byte(strings.ReplaceAll(string(rb), "cap.protocols.http.scaffold.paths./scaffold.get", "cap.protocols.http.scaffold.paths./admin.get"))
+	rb = []byte(strings.ReplaceAll(string(rb), "used_by: []", "used_by: [ feature.pages.scaffold ]"))
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/flows/scaffold.yaml"), rb, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	page := `id: feature.pages.scaffold
+summary: "x"
+schema_version: 3
+stability: draft
+do_not: []
+page: scaffold
+presentation: route
+route: feature.routes.routes.scaffold
+layout: detail
+sources:
+  detail:
+    capability: cap.services.scaffold.services.get
+    operation: cap.protocols.http.scaffold.paths./admin.get
+    params:
+      input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
+ui:
+  widgets:
+    - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
+    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - { id: value, render: text }
+  view_states:
+    loading: {}
+    empty: { enabled: false }
+    error: {}
+    forbidden: {}
+regions:
+  body:
+    - { widget: detail_widget }
+    - { widget: loading_skeleton }
+    - { widget: detail_error }
+    - { widget: detail_forbidden }
+`
+	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -245,7 +284,46 @@ func TestScaffoldCheckRun(t *testing.T) {
 	}
 	rb = []byte(strings.ReplaceAll(string(rb), "TODO", "说明"))
 	rb = []byte(strings.ReplaceAll(string(rb), "cap.protocols.http.scaffold.paths./scaffold.get", "cap.protocols.http.scaffold.paths./admin.get"))
+	rb = []byte(strings.ReplaceAll(string(rb), "used_by: []", "used_by: [ feature.pages.scaffold ]"))
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/flows/scaffold.yaml"), rb, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	page := `id: feature.pages.scaffold
+summary: "x"
+schema_version: 3
+stability: draft
+do_not: []
+page: scaffold
+presentation: route
+route: feature.routes.routes.scaffold
+layout: detail
+sources:
+  detail:
+    capability: cap.services.scaffold.services.get
+    operation: cap.protocols.http.scaffold.paths./admin.get
+    params:
+      input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
+ui:
+  widgets:
+    - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
+    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - { id: value, render: text }
+  view_states:
+    loading: {}
+    empty: { enabled: false }
+    error: {}
+    forbidden: {}
+regions:
+  body:
+    - { widget: detail_widget }
+    - { widget: loading_skeleton }
+    - { widget: detail_error }
+    - { widget: detail_forbidden }
+`
+	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -338,6 +416,8 @@ paths:
           body:
             kind: json
             type: cap.services.scaffold.schemas.GetOutput
+      used_by:
+        - feature.pages.scaffold
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/capabilities/protocols/http/scaffold.yaml"), []byte(httpContract), 0o644); err != nil {
 		t.Fatal(err)
@@ -358,6 +438,7 @@ paths:
 	}
 	replaceFile("contracts/project.yaml", "      - cap.protocols.http.account", "      - cap.protocols.http.account\n      - cap.protocols.http.scaffold")
 	replaceFile("contracts/platform/security/access.yaml", "bindings:\n", "bindings:\n  - { target: cap.services.scaffold.services.get, audit: true }\n")
+	replaceFile("contracts/features/routes.yaml", "\nredirects:", "\n  - id: scaffold\n    path: /scaffold\n    name: scaffold\n    page: feature.pages.scaffold\n    layout: default\n    permission: null\n    menu: null\n    meta:\n      title: \"x\"\n\nredirects:")
 
 	indexPath := filepath.Join(tmp, "contracts/index.yaml")
 	indexBytes, err := os.ReadFile(indexPath)
@@ -365,7 +446,7 @@ paths:
 		t.Fatal(err)
 	}
 	indexText := string(indexBytes)
-	indexText = strings.Replace(indexText, "\nglobal_notes:", "\n  - { id: data.queries.scaffold, path: data/queries/scaffold.yaml, summary: \"x\", consumers: [tools], enforcement: tested, stability: draft }\n  - { id: feature.flows.scaffold, path: features/flows/scaffold.yaml, summary: \"x\", consumers: [tools], enforcement: tested, stability: draft }\n  - { id: cap.services.scaffold, path: capabilities/services/scaffold.yaml, summary: \"x\", consumers: [api], enforcement: tested, stability: draft }\n  - { id: cap.protocols.http.scaffold, path: capabilities/protocols/http/scaffold.yaml, summary: \"x\", consumers: [api], enforcement: tested, stability: draft }\nglobal_notes:", 1)
+	indexText = strings.Replace(indexText, "\nglobal_notes:", "\n  - { id: data.queries.scaffold, path: data/queries/scaffold.yaml, summary: \"x\", consumers: [tools], enforcement: tested, stability: draft }\n  - { id: feature.flows.scaffold, path: features/flows/scaffold.yaml, summary: \"x\", consumers: [tools], enforcement: tested, stability: draft }\n  - { id: feature.pages.scaffold, path: features/pages/scaffold.yaml, summary: \"x\", consumers: [web/admin], enforcement: tested, stability: draft }\n  - { id: cap.services.scaffold, path: capabilities/services/scaffold.yaml, summary: \"x\", consumers: [api], enforcement: tested, stability: draft }\n  - { id: cap.protocols.http.scaffold, path: capabilities/protocols/http/scaffold.yaml, summary: \"x\", consumers: [api], enforcement: tested, stability: draft }\nglobal_notes:", 1)
 	if err := os.WriteFile(indexPath, []byte(indexText), 0o644); err != nil {
 		t.Fatal(err)
 	}

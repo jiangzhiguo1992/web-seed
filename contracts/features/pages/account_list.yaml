@@ -88,9 +88,9 @@ actions:
     available_when: { transitions: [ cap.lifecycles.account.transitions.activate, cap.lifecycles.account.transitions.reactivate ] }
     label: "激活"
     on_error:
-      - { error: "platform.errors.account.errors.ACCOUNT_NOT_FOUND", ui: "toast" }
-      - { error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
-      - { error: "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
+      - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, ui: "toast" }
+      - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, ui: "toast" }
+      - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, ui: "toast" }
   delete:
     operation: feature.flows.account.operations.delete
     calls:
@@ -104,9 +104,9 @@ actions:
     confirm: true
     danger: true
     on_error:
-      - { error: "platform.errors.account.errors.ACCOUNT_NOT_FOUND", ui: "toast" }
-      - { error: "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED", ui: "toast" }
-      - { error: "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION", ui: "toast" }
+      - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, ui: "toast" }
+      - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, ui: "toast" }
+      - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, ui: "toast" }
 
 regions:
   toolbar:

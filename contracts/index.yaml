@@ -144,8 +144,8 @@ entries:
   - { id: feature.routes, path: features/routes.yaml, summary: "路由与菜单", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.flows.account, path: features/flows/account.yaml, summary: "账号功能流程：列表、创建、编辑、状态转换与删除", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
   - { id: feature.flows.auth, path: features/flows/auth.yaml, summary: "认证功能流程：登录、验证码、绑定与令牌刷新", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.flows.dictionary, path: features/flows/dictionary.yaml, summary: "字典业务规则流程（API-only）", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: feature.flows.attachment, path: features/flows/attachment.yaml, summary: "附件业务规则流程（API-only）", consumers: [ api ], enforcement: tested, stability: draft }
+  - { id: feature.flows.dictionary, path: features/flows/dictionary.yaml, summary: "字典业务规则流程：列表、创建、更新、移动、启停、删除与导入", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
+  - { id: feature.flows.attachment, path: features/flows/attachment.yaml, summary: "附件业务规则流程：上传、完成、下载、删除与失败收口", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
   - id: feature.pages.account_list
     path: features/pages/account_list.yaml
     summary: "账号列表页"
@@ -179,6 +179,12 @@ entries:
   - { id: feature.pages.login, path: features/pages/login.yaml, summary: "登录页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.not_found, path: features/pages/not_found.yaml, summary: "404 页", consumers: [ web/admin ], enforcement: tested, stability: draft }
 
+  - { id: feature.pages.dictionary_list, path: features/pages/dictionary_list.yaml, summary: "字典列表页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: feature.pages.dictionary_detail, path: features/pages/dictionary_detail.yaml, summary: "字典详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: feature.pages.dictionary_code_detail, path: features/pages/dictionary_code_detail.yaml, summary: "字典编码详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: feature.pages.attachment_list, path: features/pages/attachment_list.yaml, summary: "附件列表页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: feature.pages.attachment_detail, path: features/pages/attachment_detail.yaml, summary: "附件详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: feature.pages.attachment_upload, path: features/pages/attachment_upload.yaml, summary: "附件上传弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
   # ---------- platform ----------
   - { id: platform.environments, path: platform/environments.yaml, summary: "环境清单与差异", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
   - { id: platform.versioning, path: platform/versioning.yaml, summary: "版本与兼容策略", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }

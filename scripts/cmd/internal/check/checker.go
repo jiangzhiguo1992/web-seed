@@ -81,6 +81,7 @@ type Checker struct {
 	serviceRequiredParams    map[string]map[string]bool
 	serviceParamDecls        map[string]map[string]string
 	serviceStepIDs           map[string]bool
+	serviceStepReturns       map[string]map[string]returnType
 	stepService              map[string]string
 	serviceUsedBy            map[string]map[string]bool
 	serviceUsedByDeclared    map[string]map[string]bool
@@ -332,7 +333,7 @@ func yamlKeyID(n *yaml.Node) (string, bool) {
 var proseScalarFields = map[string]bool{
 	"caution": true, "comment": true,
 	"consistency": true, "description": true, "display_name": true,
-	"error": true, "error_copy_uniform": true, "explanation": true,
+	"error_copy_uniform": true, "explanation": true,
 	"generates": true, "handling": true, "id_policy": true, "instead": true,
 	"label": true, "message": true, "naming": true, "note": true,
 	"on_failure": true, "ordering": true, "rationale": true,

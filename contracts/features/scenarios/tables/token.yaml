@@ -202,7 +202,7 @@ scenarios:
       revoke_reason: 0
       replaced_by_id: 1001
     expect:
-      error: "platform.errors.token.errors.AUTH_TOKEN_INVALID"
+      error: platform.errors.token.errors.AUTH_TOKEN_INVALID
       db:
         added: { }
         changed: { }
