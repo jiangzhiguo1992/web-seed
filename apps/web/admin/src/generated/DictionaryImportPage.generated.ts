@@ -34,8 +34,6 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.dictionary_import",
   "presentation": "dialog",
-  "route": null,
-  "layout": "form",
   "actions": [
     {
       "name": "submit",
@@ -136,7 +134,7 @@ export default defineComponent({
     const render_import_error = () => isVisible("import_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_import_forbidden = () => isVisible("import_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_import_form = () => isVisible("import_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("input")]) : null
-    return () => h("div", { class: "ui-dialog", 'data-page': "dictionary_import", 'data-presentation': "dialog", 'data-layout': "form" }, [
+    return () => h("div", { class: "ui-dialog", 'data-page': "dictionary_import", 'data-presentation': "dialog" }, [
       h('section', { 'data-region': "body" }, [
         render_import_form(),
         render_import_error(),

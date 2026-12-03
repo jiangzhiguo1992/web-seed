@@ -9,19 +9,19 @@ do_not:
 
 page: attachment_upload
 presentation: dialog
-layout: form
 
 ui:
-  widgets:
-    - id: upload_form
-      widget: form
-      props:
-        fields: [ owner_table_name, owner_id, purpose, sort, original_name, content_type, size_bytes, sha256, visibility, replaces_id ]
-      triggers:
-        - { on: submit, action: submit }
-      states: [ idle, loading ]
-    - { id: upload_error, widget: alert, variant: error, states: [ error ] }
-    - { id: upload_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  slots:
+    body:
+      - id: upload_form
+        widget: form
+        props:
+          fields: [ owner_table_name, owner_id, purpose, sort, original_name, content_type, size_bytes, sha256, visibility, replaces_id ]
+        triggers:
+          - { on: submit, action: submit }
+        states: [ idle, loading ]
+      - { id: upload_error, widget: alert, variant: error, states: [ error ] }
+      - { id: upload_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - id: owner_table_name
       widget: string
@@ -96,9 +96,3 @@ actions:
       - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, ui: "inline" }
       - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, ui: "field" }
     pending: disable
-
-regions:
-  body:
-    - { widget: upload_form }
-    - { widget: upload_error }
-    - { widget: upload_forbidden }

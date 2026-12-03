@@ -43,8 +43,19 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.account_security",
   "presentation": "route",
-  "route": "feature.routes.routes.account_security",
-  "layout": "form",
+  "sources": {
+    "account": {
+      "capability": "cap.services.account.services.get",
+      "operation": "cap.protocols.http.account.paths./admin/{id}.get",
+      "params": {
+        "id": {
+          "from": "route.params.id",
+          "required": true,
+          "type": "_types.customs.id"
+        }
+      }
+    }
+  },
   "actions": [
     {
       "name": "bind_email",
@@ -275,7 +286,7 @@ export default defineComponent({
     const render_phone_form = () => isVisible("phone_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "bind_phone") } }, [fieldBlock("action"), fieldBlock("code"), fieldBlock("phone")]) : null
     const render_security_error = () => isVisible("security_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_security_forbidden = () => isVisible("security_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    return () => h("main", { class: "ui-page", 'data-page': "account_security", 'data-presentation': "route", 'data-layout': "form" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "account_security", 'data-presentation': "route" }, [
       h('section', { 'data-region': "header" }, [
         render_account_info(),
       ]),

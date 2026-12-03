@@ -38,8 +38,6 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.account_delete_confirm",
   "presentation": "dialog",
-  "route": null,
-  "layout": "dialog",
   "actions": [
     {
       "name": "cancel",
@@ -161,7 +159,7 @@ export default defineComponent({
     const render_dialog_error = () => isVisible("dialog_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_dialog_forbidden = () => isVisible("dialog_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyTexts["title"] ?? '') : null
-    return () => h("div", { class: "ui-dialog", 'data-page': "account_delete_confirm", 'data-presentation': "dialog", 'data-layout': "dialog" }, [
+    return () => h("div", { class: "ui-dialog", 'data-page': "account_delete_confirm", 'data-presentation': "dialog" }, [
       h('section', { 'data-region': "body" }, [
         render_title_copy(),
         render_description_copy(),

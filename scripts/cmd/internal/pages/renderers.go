@@ -39,7 +39,7 @@ var Renderable = map[string]bool{
 	"filters":         true,
 }
 
-// LayoutManaged 是页面结构/全局浮层，由 layout 区域或全局组件承载，gen_pages 不生成独立 renderer。
+// LayoutManaged 是页面结构/全局浮层，由槽位/全局组件承载，gen_pages 不生成独立 renderer。
 var LayoutManaged = map[string]bool{
 	"section":      true,
 	"grid":         true,

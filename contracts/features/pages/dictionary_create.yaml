@@ -9,19 +9,19 @@ do_not:
 
 page: dictionary_create
 presentation: dialog
-layout: form
 
 ui:
-  widgets:
-    - id: create_form
-      widget: form
-      props:
-        fields: [ parent_id, code, name, color, sort, remark, extra ]
-      triggers:
-        - { on: submit, action: submit }
-      states: [ idle, loading ]
-    - { id: create_error, widget: alert, variant: error, states: [ error ] }
-    - { id: create_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  slots:
+    body:
+      - id: create_form
+        widget: form
+        props:
+          fields: [ parent_id, code, name, color, sort, remark, extra ]
+        triggers:
+          - { on: submit, action: submit }
+        states: [ idle, loading ]
+      - { id: create_error, widget: alert, variant: error, states: [ error ] }
+      - { id: create_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - id: parent_id
       widget: integer
@@ -85,9 +85,3 @@ actions:
       - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, ui: "field" }
       - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, ui: "field" }
     pending: disable
-
-regions:
-  body:
-    - { widget: create_form }
-    - { widget: create_error }
-    - { widget: create_forbidden }

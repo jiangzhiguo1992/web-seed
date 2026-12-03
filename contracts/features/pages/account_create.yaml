@@ -10,20 +10,19 @@ do_not:
 
 page: account_create
 presentation: route
-route: feature.routes.routes.account_create
-layout: form
 
 ui:
-  widgets:
-    - id: create_form
-      widget: form
-      props:
-        fields: [ number, nickname, user_id ]
-      triggers:
-        - { on: submit, action: submit }
-      states: [ idle, loading ]
-    - { id: form_error, widget: alert, variant: error, states: [ error ] }
-    - { id: form_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  slots:
+    body:
+      - id: create_form
+        widget: form
+        props:
+          fields: [ number, nickname, user_id ]
+        triggers:
+          - { on: submit, action: submit }
+        states: [ idle, loading ]
+      - { id: form_error, widget: alert, variant: error, states: [ error ] }
+      - { id: form_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - id: number
       widget: string
@@ -69,9 +68,3 @@ actions:
       - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, ui: "field" }
       - { error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, ui: "field" }
     pending: disable
-
-regions:
-  body:
-    - { widget: create_form }
-    - { widget: form_error }
-    - { widget: form_forbidden }

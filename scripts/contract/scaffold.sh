@@ -15,8 +15,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 usage() {
-  echo "usage: type=<type> name=<name> [module=<module>] [summary=<text>] [column_type=<family>] [table=<stem>] [service=<cap.services.*.*>] [path=</x>] [http_method=<verb>] [layout=<layout>] $0" >&2
-  echo "       make contract-new type=<type> name=<name> [module=...] [summary=...] [service=...] [path=...] [layout=...]" >&2
+  echo "usage: type=<type> name=<name> [module=<module>] [summary=<text>] [column_type=<family>] [table=<stem>] [service=<cap.services.*.*>] [path=</x>] [http_method=<verb>] [preset=<preset>] $0" >&2
+  echo "       make contract-new type=<type> name=<name> [module=...] [summary=...] [service=...] [path=...] [preset=...]" >&2
   echo "  type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | feature.flows | feature.pages | cap.events | cap.protocols.http" >&2
   exit 2
 }
@@ -35,7 +35,7 @@ table="${table:-${name}}"
 service="${service:-}"
 path="${path:-/${name}}"
 http_method="${http_method:-get}"
-layout="${layout:-empty}"
+preset="${preset:-empty}"
 
 [[ -n "$type" && -n "$name" ]] || usage
 [[ "$name" =~ ^[a-z][a-z0-9_]*$ ]] || { echo "invalid name: $name (snake_case required)" >&2; exit 2; }
@@ -72,7 +72,7 @@ case "$type" in
     ;;
 
   feature.pages)
-    go run ./contract_new -root "$ROOT" -type feature.pages -name "$name" -summary "$summary" -layout "$layout" -out auto
+    go run ./contract_new -root "$ROOT" -type feature.pages -name "$name" -summary "$summary" -preset "$preset" -out auto
     ;;
 
   cap.lifecycles)

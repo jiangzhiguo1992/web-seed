@@ -9,39 +9,39 @@ do_not:
 
 page: attachment_detail
 presentation: route
-route: feature.routes.routes.attachment_detail
-layout: detail
-
-sources:
-  detail:
-    capability: cap.services.attachment.services.get
-    operation: cap.protocols.http.attachment.paths./admin/{id}.get
-    params:
-      id: { from: route.params.id, type: _types.customs.id, required: true }
-  download:
-    capability: cap.services.attachment.services.get_download_url
-    operation: cap.protocols.http.attachment.paths./admin/{id}/download.get
-    params:
-      id: { from: route.params.id, type: _types.customs.id, required: true }
 
 ui:
-  widgets:
-    - id: detail_widget
-      widget: detail
-      props:
-        source: detail
-        fields: [ original_name, content_type, size_bytes, status, visibility, sha256, created_at ]
-    - id: download_widget
-      widget: detail
-      props:
-        source: download
-        fields: [ url, expires_at ]
-    - { id: complete_btn, widget: button, variant: primary, triggers: [ { on: click, action: complete } ] }
-    - { id: fail_btn, widget: button, variant: secondary, triggers: [ { on: click, action: fail } ] }
-    - { id: delete_btn, widget: button, variant: danger, triggers: [ { on: click, action: delete } ] }
-    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
-    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  sources:
+    detail:
+      capability: cap.services.attachment.services.get
+      operation: cap.protocols.http.attachment.paths./admin/{id}.get
+      params:
+        id: { from: route.params.id, type: _types.customs.id, required: true }
+    download:
+      capability: cap.services.attachment.services.get_download_url
+      operation: cap.protocols.http.attachment.paths./admin/{id}/download.get
+      params:
+        id: { from: route.params.id, type: _types.customs.id, required: true }
+
+  slots:
+    body:
+      - id: detail_widget
+        widget: detail
+        props:
+          source: detail
+          fields: [ original_name, content_type, size_bytes, status, visibility, sha256, created_at ]
+      - id: download_widget
+        widget: detail
+        props:
+          source: download
+          fields: [ url, expires_at ]
+      - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+      - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+      - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+    footer:
+      - { id: complete_btn, widget: button, variant: primary, triggers: [ { on: click, action: complete } ] }
+      - { id: fail_btn, widget: button, variant: secondary, triggers: [ { on: click, action: fail } ] }
+      - { id: delete_btn, widget: button, variant: danger, triggers: [ { on: click, action: delete } ] }
   fields:
     - id: original_name
       label: "原始文件名"
@@ -128,15 +128,3 @@ actions:
     on_error:
       - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, ui: "panel" }
       - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, ui: "inline" }
-
-regions:
-  body:
-    - { widget: detail_widget }
-    - { widget: download_widget }
-    - { widget: loading_skeleton }
-    - { widget: detail_error }
-    - { widget: detail_forbidden }
-  footer:
-    - { widget: complete_btn }
-    - { widget: fail_btn }
-    - { widget: delete_btn }

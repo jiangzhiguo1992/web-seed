@@ -11,25 +11,25 @@ do_not:
 
 page: account_delete_confirm
 presentation: dialog
-route: null
-layout: dialog
 
 ui:
-  widgets:
-    - id: title_copy
-      widget: text
-      variant: body
-      props: { field: title }
-      states: [ idle, loading ]
-    - id: description_copy
-      widget: text
-      variant: body_muted
-      props: { field: description }
-      states: [ idle, loading ]
-    - { id: dialog_error, widget: alert, variant: error, states: [ error ] }
-    - { id: dialog_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
-    - { id: cancel_btn, widget: button, variant: secondary, triggers: [ { on: click, action: cancel } ] }
-    - { id: confirm_btn, widget: button, variant: danger, triggers: [ { on: click, action: confirm } ] }
+  slots:
+    body:
+      - id: title_copy
+        widget: text
+        variant: body
+        props: { field: title }
+        states: [ idle, loading ]
+      - id: description_copy
+        widget: text
+        variant: body_muted
+        props: { field: description }
+        states: [ idle, loading ]
+      - { id: dialog_error, widget: alert, variant: error, states: [ error ] }
+      - { id: dialog_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+    footer:
+      - { id: cancel_btn, widget: button, variant: secondary, triggers: [ { on: click, action: cancel } ] }
+      - { id: confirm_btn, widget: button, variant: danger, triggers: [ { on: click, action: confirm } ] }
   view_states:
     idle: { }
     loading: { }
@@ -64,13 +64,3 @@ actions:
       - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, ui: "panel" }
       - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, ui: "panel" }
     pending: disable
-
-regions:
-  body:
-    - { widget: title_copy }
-    - { widget: description_copy }
-    - { widget: dialog_error }
-    - { widget: dialog_forbidden }
-  footer:
-    - { widget: cancel_btn }
-    - { widget: confirm_btn }

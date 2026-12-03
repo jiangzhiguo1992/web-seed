@@ -39,8 +39,19 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.dictionary_code_detail",
   "presentation": "route",
-  "route": "feature.routes.routes.dictionary_code_detail",
-  "layout": "detail",
+  "sources": {
+    "detail": {
+      "capability": "cap.services.dictionary.services.get",
+      "operation": "cap.protocols.http.dictionary.paths./admin/code/{code}.get",
+      "params": {
+        "code": {
+          "from": "route.params.code",
+          "required": true,
+          "type": "_types.basics.string"
+        }
+      }
+    }
+  },
   "actions": []
 } as const
 
@@ -101,7 +112,7 @@ export default defineComponent({
     const render_detail_forbidden = () => isVisible("detail_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldRender("code") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("code", "detail"))) : h('div', { class: `ui-render-${fieldRender("code")}` }, String(fieldValue("code", "detail")))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldRender("name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("name", "detail"))) : h('div', { class: `ui-render-${fieldRender("name")}` }, String(fieldValue("name", "detail")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "detail"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldRender("color") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("color", "detail"))) : h('div', { class: `ui-render-${fieldRender("color")}` }, String(fieldValue("color", "detail")))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldRender("sort") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sort", "detail"))) : h('div', { class: `ui-render-${fieldRender("sort")}` }, String(fieldValue("sort", "detail")))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldRender("remark") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("remark", "detail"))) : h('div', { class: `ui-render-${fieldRender("remark")}` }, String(fieldValue("remark", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),]) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
-    return () => h("main", { class: "ui-page", 'data-page': "dictionary_code_detail", 'data-presentation': "route", 'data-layout': "detail" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "dictionary_code_detail", 'data-presentation': "route" }, [
       h('section', { 'data-region': "body" }, [
         render_detail_widget(),
         render_loading_skeleton(),

@@ -643,7 +643,8 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 				stepWrites[table] = true
 			}
 		}
-		routeParams := pathParams(page.Route, c.routePaths)
+		pageRoute := c.pageRouteByPage[pageID]
+		routeParams := pathParams(pageRoute, c.routePaths)
 		pathParamsDecl := asMapValue(step["path_params"])
 		for key := range routeParams {
 			if _, ok := pathParamsDecl[key]; !ok {
@@ -652,7 +653,7 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 		}
 		for key := range pathParamsDecl {
 			if !routeParams[key] {
-				c.rulef("page-scenario-refs", "%s: path_params.%s is not a route parameter of %s", whereStep, key, page.Route)
+				c.rulef("page-scenario-refs", "%s: path_params.%s is not a route parameter of %s", whereStep, key, pageRoute)
 			}
 		}
 		row, hasRow := asMap(step["row"])

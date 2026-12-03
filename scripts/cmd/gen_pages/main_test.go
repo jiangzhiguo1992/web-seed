@@ -4,12 +4,12 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
+	"sort"
 	"strings"
 	"testing"
 
-	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 	"gopkg.in/yaml.v3"
 )
 
@@ -44,7 +44,6 @@ func TestRenderCurrentAccountComponent(t *testing.T) {
 	for _, want := range []string{
 		"name: \"CurrentAccountPage\"",
 		"data-page': \"current_account\"",
-		"data-layout': \"detail\"",
 		"render_refresh_btn",
 		"render_logout_btn",
 		"render_login_btn",
@@ -172,7 +171,7 @@ func TestRenderWidgetFunctionConsumesButtonSecondaryVariants(t *testing.T) {
 		Variants: map[string]string{"shape": "icon", "width": "block"},
 		Props:    map[string]any{"size": "lg", "icon": "✓"},
 		Triggers: []pageTrigger{{On: "click", Action: "save"}},
-	}, nil)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +189,7 @@ func TestRenderWidgetFunctionRequiresIconForIconShape(t *testing.T) {
 		Variant:  "primary",
 		Variants: map[string]string{"shape": "icon"},
 		Triggers: []pageTrigger{{On: "click", Action: "save"}},
-	}, nil)
+	})
 	if err == nil || !strings.Contains(err.Error(), "requires props.icon") {
 		t.Fatalf("icon-shaped button without icon must fail generation, got %v", err)
 	}
@@ -202,7 +201,7 @@ func TestRenderWidgetFunctionConsumesFlexSecondaryVariants(t *testing.T) {
 		Widget:   "flex",
 		Variant:  "row",
 		Variants: map[string]string{"align": "between", "wrap": "wrap"},
-	}, nil)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +220,7 @@ func TestRenderWidgetFunctionConsumesTableSecondaryVariants(t *testing.T) {
 		Variants: map[string]string{"size": "sm"},
 		Props:    map[string]any{"source": "items", "fields": []any{"id", "name"}},
 		Triggers: []pageTrigger{{On: "row", Action: "delete"}},
-	}, nil)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +237,7 @@ func TestRenderWidgetFunctionConsumesDrawerSide(t *testing.T) {
 		Widget:  "drawer",
 		Variant: "right",
 		Props:   map[string]any{"title": "详情"},
-	}, nil)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,33 +251,26 @@ func TestRenderWidgetFunctionRejectsUnknownVariantAxis(t *testing.T) {
 		ID:       "save_btn",
 		Widget:   "button",
 		Variants: map[string]string{"nonsense": "x"},
-	}, nil)
+	})
 	if err == nil || !strings.Contains(err.Error(), "has no generated renderer yet") {
 		t.Fatalf("unknown variant axis must fail generation, got %v", err)
 	}
 }
 
 func TestPageComponentTextUsesPageCopy(t *testing.T) {
-	def := &pagedef.Doc{
-		Presentations: map[string]pagedef.Presentation{"route": {Container: "page", Route: "required"}},
-		Layouts: map[string]pagedef.Layout{"empty": {
-			Slots:      []pagedef.SlotRule{{Name: "body", Required: true, Max: 5, Accepts: []string{"text"}}},
-			MaxWidgets: 5,
-		}},
-	}
 	source, err := pageComponentSource(pageFile{
 		Page:         "not_found",
 		Presentation: "route",
-		Layout:       "empty",
 		UI: pageUI{
-			Widgets: []pageWidget{
-				{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}},
+			Slots: map[string][]pageWidget{
+				"body": {
+					{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}},
+				},
 			},
 			ViewStates: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
 			Copy:       map[string]string{"title": "页面不存在"},
 		},
-		Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}},
-	}, def, nil, nil)
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -297,153 +289,161 @@ func TestEveryLayoutManagedPageWidgetIsExcluded(t *testing.T) {
 	}
 }
 
-func TestPageComponentUsesLayoutSlotOrder(t *testing.T) {
-	def := &pagedef.Doc{
-		Presentations: map[string]pagedef.Presentation{"route": {Container: "page", Route: "required"}},
-		Layouts: map[string]pagedef.Layout{"empty": {
-			Slots: []pagedef.SlotRule{
-				{Name: "footer", Max: 2, Accepts: []string{"button"}},
-				{Name: "body", Required: true, Max: 5, Accepts: []string{"text"}},
-			},
-			MaxWidgets: 5,
-		}},
-	}
+func TestPageComponentUsesSlotOrder(t *testing.T) {
 	source, err := pageComponentSource(pageFile{
 		Page:         "x",
 		Presentation: "route",
-		Layout:       "empty",
 		UI: pageUI{
-			Widgets: []pageWidget{
-				{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}},
-				{ID: "back", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}},
+			Slots: map[string][]pageWidget{
+				"footer": {{ID: "back", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
+				"header": {{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}}},
+				"body":   {{ID: "copy", Widget: "text", Variant: "body", Props: map[string]any{"field": "description"}}},
 			},
 			ViewStates: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
 		},
-		Action:  map[string]pageAction{"go": {Label: "返回"}},
-		Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}, "footer": {{Widget: "back"}}},
-	}, def, nil, nil)
+		Action: map[string]pageAction{"go": {Label: "返回"}},
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
+	header := strings.Index(string(source), `'data-region': "header"`)
 	footer := strings.Index(string(source), `'data-region': "footer"`)
-	body := strings.Index(string(source), `'data-region': "body"`)
-	if footer < 0 || body < 0 || footer > body {
-		t.Fatalf("slot order not taken from _pages: footer=%d body=%d\n%s", footer, body, source)
+	if header < 0 || footer < 0 || header > footer {
+		t.Fatalf("slot order must be header before footer: header=%d footer=%d\n%s", header, footer, source)
 	}
 }
 
-func TestPageComponentRejectsUnknownLayout(t *testing.T) {
-	def := &pagedef.Doc{
-		Presentations: map[string]pagedef.Presentation{"route": {Container: "page", Route: "required"}},
-		Layouts:       map[string]pagedef.Layout{},
-	}
+func TestPageComponentRejectsDuplicateWidgetID(t *testing.T) {
 	_, err := pageComponentSource(pageFile{
 		Page:         "x",
 		Presentation: "route",
-		Layout:       "missing",
 		UI: pageUI{
-			Widgets: []pageWidget{{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}}},
-		},
-		Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}},
-	}, def, nil, nil)
-	if err == nil || !strings.Contains(err.Error(), "layout missing is not registered") {
-		t.Fatalf("unknown layout must fail generation, got %v", err)
-	}
-}
-
-func TestPageComponentRequiresEveryWidgetPlaced(t *testing.T) {
-	def := &pagedef.Doc{
-		Presentations: map[string]pagedef.Presentation{"route": {Container: "page", Route: "required"}},
-		Layouts: map[string]pagedef.Layout{"empty": {
-			Slots:      []pagedef.SlotRule{{Name: "body", Required: true, Max: 5, Accepts: []string{"text"}}},
-			MaxWidgets: 5,
-		}},
-	}
-	_, err := pageComponentSource(pageFile{
-		Page:         "x",
-		Presentation: "route",
-		Layout:       "empty",
-		UI: pageUI{
-			Widgets: []pageWidget{
-				{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}},
-				{ID: "description", Widget: "text", Variant: "body", Props: map[string]any{"field": "description"}},
+			Slots: map[string][]pageWidget{
+				"body":   {{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}}},
+				"footer": {{ID: "title", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
 			},
-		},
-		Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}},
-	}, def, nil, nil)
-	if err == nil || !strings.Contains(err.Error(), "widget description must be placed exactly once") {
-		t.Fatalf("missing widget placement must fail, got %v", err)
-	}
-}
-
-func TestPageComponentUsesStyleOverrides(t *testing.T) {
-	root := filepath.Join("..", "..", "..")
-	styleDoc, err := styles.LoadWithWidgets(filepath.Join(root, "contracts/_meta/_styles.yaml"), filepath.Join(root, "contracts/_meta/_widgets.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	model, issues := styles.Build(styleDoc)
-	if len(issues) > 0 {
-		t.Fatalf("style issues: %+v", issues)
-	}
-	def := &pagedef.Doc{
-		Presentations: map[string]pagedef.Presentation{"route": {Container: "page", Route: "required"}},
-		Layouts: map[string]pagedef.Layout{"empty": {
-			Slots:      []pagedef.SlotRule{{Name: "body", Required: true, Max: 5, Accepts: []string{"text"}}},
-			MaxWidgets: 5,
-		}},
-	}
-	source, err := pageComponentSource(pageFile{
-		Page:         "x",
-		Presentation: "route",
-		Layout:       "empty",
-		Style:        map[string]string{"padding-y": "{primitives.space.5}"},
-		UI: pageUI{
-			Widgets: []pageWidget{{
-				ID: "title", Widget: "text", Variant: "body",
-				Props: map[string]any{"field": "title"},
-				Style: map[string]string{"background": "{semantics.color.surface.raised}"},
-			}},
 			ViewStates: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
 		},
-		Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}},
-	}, def, model, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{
-		`withStyle(`,
-		`"padding-block": "var(--primitive-space-5)"`,
-		`"background-color": "var(--color-surface-raised)"`,
-	} {
-		if !strings.Contains(string(source), want) {
-			t.Errorf("generated page is missing style override %q:\n%s", want, source)
-		}
+	}, nil)
+	if err == nil || !strings.Contains(err.Error(), "duplicate widget id title") {
+		t.Fatalf("duplicate widget id must fail generation, got %v", err)
 	}
 }
 
-func TestPageComponentRejectsUnknownStyleProperty(t *testing.T) {
-	def := &pagedef.Doc{
-		Presentations: map[string]pagedef.Presentation{"route": {Container: "page", Route: "required"}},
-		Layouts: map[string]pagedef.Layout{"empty": {
-			Slots:      []pagedef.SlotRule{{Name: "body", Required: true, Max: 5, Accepts: []string{"text"}}},
-			MaxWidgets: 5,
-		}},
-	}
+func TestPageComponentRequiresBody(t *testing.T) {
 	_, err := pageComponentSource(pageFile{
 		Page:         "x",
 		Presentation: "route",
-		Layout:       "empty",
-		Style:        map[string]string{"nonsense": "x"},
 		UI: pageUI{
-			Widgets: []pageWidget{{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}}},
+			Slots: map[string][]pageWidget{
+				"footer": {{ID: "back", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
+			},
+			ViewStates: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
 		},
-		Regions: map[string][]pageRegionItem{"body": {{Widget: "title"}}},
-	}, def, nil, nil)
-	if err == nil || !strings.Contains(err.Error(), "style overrides require the styles model") {
-		t.Fatalf("style override without model must fail, got %v", err)
+	}, nil)
+	if err == nil || !strings.Contains(err.Error(), "ui.slots.body must be non-empty") {
+		t.Fatalf("empty body must fail generation, got %v", err)
 	}
 }
 
 var _ = yaml.Marshal
 var _ = os.ReadFile
+
+func TestPageMetaOmitsEmptyCallParams(t *testing.T) {
+	file := pageFile{
+		ID:           "feature.pages.probe",
+		Presentation: "route",
+		UI: pageUI{
+			Sources: map[string]pageSource{
+				"list": {Capability: "cap.services.x.services.list", Operation: "cap.protocols.http.x.paths./list.get"},
+			},
+		},
+		Action: map[string]pageAction{
+			"go": {
+				Label: "go",
+				Calls: []pageCall{{Capability: "cap.services.x.services.go", Operation: "cap.protocols.http.x.paths./go.post"}},
+			},
+		},
+	}
+	body, err := pageMetaSource(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(body)
+	if strings.Contains(got, `"params": null`) {
+		t.Fatalf("pageMeta must omit empty call params: %s", got)
+	}
+	for _, want := range []string{`"sources"`, `"list"`, `"actions"`, `"go"`} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("pageMeta missing %s: %s", want, got)
+		}
+	}
+}
+
+func TestPageTypesMatchGeneratorStructs(t *testing.T) {
+	body := string(renderPageTypes().Body)
+	expected := map[string]any{
+		"PageEffect": pageEffect{},
+		"PageCall":   pageCall{},
+		"PageError":  pageError{},
+		"PageAction": pageMetaAction{},
+		"PageSource": pageSource{},
+		"PageMeta":   pageMetaDoc{},
+	}
+	for name, sample := range expected {
+		want := jsonFieldNames(t, sample)
+		got := tsTypeFields(t, body, name)
+		if strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Fatalf("%s fields drifted: ts=%v go=%v", name, got, want)
+		}
+	}
+}
+
+func jsonFieldNames(t *testing.T, sample any) []string {
+	t.Helper()
+	typ := reflect.TypeOf(sample)
+	var fields []string
+	for i := 0; i < typ.NumField(); i++ {
+		tag := typ.Field(i).Tag.Get("json")
+		if tag == "" || tag == "-" {
+			continue
+		}
+		name := strings.Split(tag, ",")[0]
+		if name != "" {
+			fields = append(fields, name)
+		}
+	}
+	sort.Strings(fields)
+	return fields
+}
+
+func tsTypeFields(t *testing.T, body, name string) []string {
+	t.Helper()
+	start := strings.Index(body, "export type "+name+" = {")
+	if start < 0 {
+		t.Fatalf("type %s not found", name)
+	}
+	rest := body[start:]
+	end := strings.Index(rest, "}")
+	if end < 0 {
+		t.Fatalf("type %s has no closing brace", name)
+	}
+	var fields []string
+	for _, line := range strings.Split(rest[:end], "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "export type") {
+			continue
+		}
+		colon := strings.Index(line, ":")
+		if colon < 0 {
+			continue
+		}
+		field := strings.TrimSpace(line[:colon])
+		field = strings.TrimSuffix(field, "?")
+		if field != "" {
+			fields = append(fields, field)
+		}
+	}
+	sort.Strings(fields)
+	return fields
+}

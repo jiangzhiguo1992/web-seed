@@ -368,11 +368,6 @@ func copyMeta(t *testing.T, root, typ string) *Schema {
 		t.Fatal(err)
 	}
 	writeCapFile(t, root, "contracts/_meta/"+typ+".yaml", string(b))
-	if typ == "feature.pages" {
-		if pages, err := os.ReadFile(filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "contracts", "_meta", "_pages.yaml")); err == nil {
-			writeCapFile(t, root, "contracts/_meta/_pages.yaml", string(pages))
-		}
-	}
 	for _, name := range []string{"_types.yaml"} {
 		if shared, err := os.ReadFile(filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "contracts", "_meta", name)); err == nil {
 			writeCapFile(t, root, "contracts/_meta/"+name, string(shared))
@@ -2909,11 +2904,12 @@ components:
     includes: [cap.protocols.http.x]
 `)
 	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
-sources:
-  get:
-    capability: cap.services.x.services.get
-  page_only:
-    capability: cap.services.x.services.page_only
+ui:
+  sources:
+    get:
+      capability: cap.services.x.services.get
+    page_only:
+      capability: cap.services.x.services.page_only
 `)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 summary: "x"

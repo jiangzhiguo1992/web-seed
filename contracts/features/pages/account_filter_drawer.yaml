@@ -10,23 +10,23 @@ do_not:
 
 page: account_filter_drawer
 presentation: drawer
-route: null
-layout: dialog
 
 ui:
-  widgets:
-    - id: title_copy
-      widget: text
-      variant: body
-      props: { field: title }
-      states: [ idle ]
-    - id: description_copy
-      widget: text
-      variant: body_muted
-      props: { field: description }
-      states: [ idle ]
-    - { id: cancel_btn, widget: button, variant: secondary, triggers: [ { on: click, action: cancel } ] }
-    - { id: apply_btn, widget: button, variant: primary, triggers: [ { on: click, action: apply } ] }
+  slots:
+    body:
+      - id: title_copy
+        widget: text
+        variant: body
+        props: { field: title }
+        states: [ idle ]
+      - id: description_copy
+        widget: text
+        variant: body_muted
+        props: { field: description }
+        states: [ idle ]
+    footer:
+      - { id: cancel_btn, widget: button, variant: secondary, triggers: [ { on: click, action: cancel } ] }
+      - { id: apply_btn, widget: button, variant: primary, triggers: [ { on: click, action: apply } ] }
   view_states:
     idle: { }
     loading: { enabled: false }
@@ -47,11 +47,3 @@ actions:
     effects:
       - { effect: close_page }
       - { effect: toast }
-
-regions:
-  body:
-    - { widget: title_copy }
-    - { widget: description_copy }
-  footer:
-    - { widget: cancel_btn }
-    - { widget: apply_btn }

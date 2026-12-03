@@ -373,25 +373,31 @@ func TestPageActionAndFieldRules(t *testing.T) {
 		},
 	}
 	c.checkPageFieldRefs("x.yaml", map[string]any{
-		"sources": map[string]any{"detail": map[string]any{"capability": "cap.services.x.services.get"}},
-		"ui":      map[string]any{"fields": []any{map[string]any{"id": "ghost"}}},
+		"ui": map[string]any{
+			"sources": map[string]any{"detail": map[string]any{"capability": "cap.services.x.services.get"}},
+			"fields":  []any{map[string]any{"id": "ghost"}},
+		},
 	})
 	mustContainRule(t, c.errs, "page-field-refs")
 
 	c.errs = nil
 	c.checkPageFieldRefs("x.yaml", map[string]any{
-		"sources": map[string]any{"detail": map[string]any{"capability": "cap.services.x.services.get"}},
-		"ui":      map[string]any{"fields": []any{map[string]any{"id": "password"}}},
+		"ui": map[string]any{
+			"sources": map[string]any{"detail": map[string]any{"capability": "cap.services.x.services.get"}},
+			"fields":  []any{map[string]any{"id": "password"}},
+		},
 	})
 	mustContainRule(t, c.errs, "page-field-sensitivity")
 
 	c.errs = nil
 	c.checkPageFieldRefs("x.yaml", map[string]any{
-		"sources": map[string]any{"detail": map[string]any{
-			"capability": "cap.services.x.services.get",
-			"params":     map[string]any{"q": map[string]any{"from": "form.q"}},
-		}},
-		"ui": map[string]any{"filters": []any{map[string]any{"id": "q"}}},
+		"ui": map[string]any{
+			"sources": map[string]any{"detail": map[string]any{
+				"capability": "cap.services.x.services.get",
+				"params":     map[string]any{"q": map[string]any{"from": "form.q"}},
+			}},
+			"filters": []any{map[string]any{"id": "q"}},
+		},
 	})
 	mustContainRule(t, c.errs, "page-field-refs")
 

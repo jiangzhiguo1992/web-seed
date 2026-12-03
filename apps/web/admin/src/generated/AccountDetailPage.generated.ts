@@ -44,8 +44,19 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.account_detail",
   "presentation": "route",
-  "route": "feature.routes.routes.account_detail",
-  "layout": "detail",
+  "sources": {
+    "detail": {
+      "capability": "cap.services.account.services.get",
+      "operation": "cap.protocols.http.account.paths./admin/{id}.get",
+      "params": {
+        "id": {
+          "from": "route.params.id",
+          "required": true,
+          "type": "_types.customs.id"
+        }
+      }
+    }
+  },
   "actions": [
     {
       "name": "activate",
@@ -292,7 +303,7 @@ export default defineComponent({
     const render_number_title = () => isVisible("number_title") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number")))]) : null
     const render_status_badge = () => isVisible("status_badge") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status")))]) : null
     const render_suspend_form = () => isVisible("suspend_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "suspend") } }, [fieldBlock("reason")]) : null
-    return () => h("main", { class: "ui-page", 'data-page': "account_detail", 'data-presentation': "route", 'data-layout': "detail" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "account_detail", 'data-presentation': "route" }, [
       h('section', { 'data-region': "header" }, [
         render_number_title(),
         render_status_badge(),

@@ -44,8 +44,30 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.attachment_detail",
   "presentation": "route",
-  "route": "feature.routes.routes.attachment_detail",
-  "layout": "detail",
+  "sources": {
+    "detail": {
+      "capability": "cap.services.attachment.services.get",
+      "operation": "cap.protocols.http.attachment.paths./admin/{id}.get",
+      "params": {
+        "id": {
+          "from": "route.params.id",
+          "required": true,
+          "type": "_types.customs.id"
+        }
+      }
+    },
+    "download": {
+      "capability": "cap.services.attachment.services.get_download_url",
+      "operation": "cap.protocols.http.attachment.paths./admin/{id}/download.get",
+      "params": {
+        "id": {
+          "from": "route.params.id",
+          "required": true,
+          "type": "_types.customs.id"
+        }
+      }
+    }
+  },
   "actions": [
     {
       "name": "complete",
@@ -232,7 +254,7 @@ export default defineComponent({
     const render_download_widget = () => isVisible("download_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "url" }, [h('span', { class: 'ui-text-label' }, fieldLabel("url")), fieldRender("url") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("url", "download"))) : h('div', { class: `ui-render-${fieldRender("url")}` }, String(fieldValue("url", "download")))]),h('div', { key: "expires_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("expires_at")), fieldRender("expires_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("expires_at", "download"))) : h('div', { class: `ui-render-${fieldRender("expires_at")}` }, String(fieldValue("expires_at", "download")))]),]) : null
     const render_fail_btn = () => isVisible("fail_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", onClick: () => emit('action', "fail") }, () => actionLabel("fail")) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
-    return () => h("main", { class: "ui-page", 'data-page': "attachment_detail", 'data-presentation': "route", 'data-layout': "detail" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "attachment_detail", 'data-presentation': "route" }, [
       h('section', { 'data-region': "body" }, [
         render_detail_widget(),
         render_download_widget(),

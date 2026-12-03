@@ -49,8 +49,29 @@ const columns_account_table: TableColumn[] = [
 export const pageMeta = {
   "id": "feature.pages.account_list",
   "presentation": "route",
-  "route": "feature.routes.routes.account_list",
-  "layout": "list",
+  "sources": {
+    "list": {
+      "capability": "cap.services.account.services.list",
+      "operation": "cap.protocols.http.account.paths./admin.get",
+      "params": {
+        "limit": {
+          "default": 20,
+          "from": "query.limit",
+          "type": "_types.basics.integer.32"
+        },
+        "offset": {
+          "default": 0,
+          "from": "query.offset",
+          "type": "_types.basics.integer.32"
+        },
+        "status": {
+          "enum": "cap.lifecycles.account.states.values",
+          "from": "query.status",
+          "optional": true
+        }
+      }
+    }
+  },
   "actions": [
     {
       "name": "activate",
@@ -221,7 +242,7 @@ export default defineComponent({
     const render_forbidden_panel = () => isVisible("forbidden_panel") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--table" }) : null
     const render_pager = () => isVisible("pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
-    return () => h("main", { class: "ui-page", 'data-page': "account_list", 'data-presentation': "route", 'data-layout': "list" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "account_list", 'data-presentation': "route" }, [
       h('section', { 'data-region': "toolbar" }, [
         render_filters(),
         render_filter_drawer_btn(),

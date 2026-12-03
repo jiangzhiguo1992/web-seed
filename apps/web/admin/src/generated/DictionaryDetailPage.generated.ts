@@ -51,8 +51,40 @@ const columns_children_table: TableColumn[] = [
 export const pageMeta = {
   "id": "feature.pages.dictionary_detail",
   "presentation": "route",
-  "route": "feature.routes.routes.dictionary_detail",
-  "layout": "detail",
+  "sources": {
+    "children": {
+      "capability": "cap.services.dictionary.services.list_children",
+      "operation": "cap.protocols.http.dictionary.paths./admin/{id}/children.get",
+      "params": {
+        "limit": {
+          "default": 20,
+          "from": "query.limit",
+          "type": "_types.basics.integer.32"
+        },
+        "offset": {
+          "default": 0,
+          "from": "query.offset",
+          "type": "_types.basics.integer.32"
+        },
+        "parent_id": {
+          "from": "route.params.id",
+          "required": true,
+          "type": "_types.customs.id"
+        }
+      }
+    },
+    "detail": {
+      "capability": "cap.services.dictionary.services.get_by_id",
+      "operation": "cap.protocols.http.dictionary.paths./admin/{id}.get",
+      "params": {
+        "id": {
+          "from": "route.params.id",
+          "required": true,
+          "type": "_types.customs.id"
+        }
+      }
+    }
+  },
   "actions": [
     {
       "name": "delete",
@@ -312,7 +344,7 @@ export default defineComponent({
     const render_move_form = () => isVisible("move_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "move") } }, [fieldBlock("parent_id")]) : null
     const render_status_form = () => isVisible("status_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "set_status") } }, [fieldBlock("status")]) : null
     const render_update_form = () => isVisible("update_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "update") } }, [fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra")]) : null
-    return () => h("main", { class: "ui-page", 'data-page': "dictionary_detail", 'data-presentation': "route", 'data-layout': "detail" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "dictionary_detail", 'data-presentation': "route" }, [
       h('section', { 'data-region': "body" }, [
         render_detail_widget(),
         render_children_table(),

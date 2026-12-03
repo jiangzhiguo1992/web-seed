@@ -50,8 +50,40 @@ const columns_attachment_table: TableColumn[] = [
 export const pageMeta = {
   "id": "feature.pages.attachment_list",
   "presentation": "route",
-  "route": "feature.routes.routes.attachment_list",
-  "layout": "list",
+  "sources": {
+    "list": {
+      "capability": "cap.services.attachment.services.list",
+      "operation": "cap.protocols.http.attachment.paths./admin.get",
+      "params": {
+        "limit": {
+          "default": 20,
+          "from": "query.limit",
+          "type": "_types.basics.integer.32"
+        },
+        "offset": {
+          "default": 0,
+          "from": "query.offset",
+          "type": "_types.basics.integer.32"
+        },
+        "owner_id": {
+          "from": "route.params.id",
+          "required": true,
+          "type": "_types.customs.id"
+        },
+        "owner_table_name": {
+          "default": "account",
+          "from": "query.owner_table_name",
+          "required": true,
+          "type": "_types.basics.string"
+        },
+        "purpose": {
+          "from": "query.purpose",
+          "optional": true,
+          "type": "_types.basics.string"
+        }
+      }
+    }
+  },
   "actions": [
     {
       "name": "delete",
@@ -174,7 +206,7 @@ export default defineComponent({
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--table" }) : null
     const render_pager = () => isVisible("pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     const render_upload_btn = () => isVisible("upload_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", onClick: () => emit('action', "open_upload") }, () => actionLabel("open_upload")) : null
-    return () => h("main", { class: "ui-page", 'data-page': "attachment_list", 'data-presentation': "route", 'data-layout': "list" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "attachment_list", 'data-presentation': "route" }, [
       h('section', { 'data-region': "toolbar" }, [
         render_upload_btn(),
       ]),

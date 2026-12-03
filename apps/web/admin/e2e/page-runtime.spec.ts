@@ -19,6 +19,9 @@ test('confirm action runs calls and closes the dialog', async ({ page }) => {
 
   await page.getByRole('button', { name: '确认删除' }).click()
   await expect(page.locator('[data-page="account_delete_confirm"]')).toHaveCount(0)
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __refreshes: { page: string; sources: string[] }[] }).__refreshes))
+    .toContainEqual({ page: 'feature.pages.account_detail', sources: ['detail'] })
 })
 
 test('permission denial keeps the dialog open and shows forbidden', async ({ page }) => {
@@ -28,6 +31,7 @@ test('permission denial keeps the dialog open and shows forbidden', async ({ pag
   await page.getByRole('button', { name: '确认删除' }).click()
   await expect(page.locator('[data-page="account_delete_confirm"]')).toBeVisible()
   await expect(page.locator('[data-page="account_delete_confirm"]').getByText('无权限执行该操作')).toBeVisible()
+  await expect(page.locator('[data-page="account_detail"]').getByText('无权限执行该操作')).toHaveCount(0)
 })
 
 test('api failure maps to the action onError ui', async ({ page }) => {
@@ -71,4 +75,68 @@ test('form input feeds action params', async ({ page }) => {
     operation: 'cap.protocols.http.account.paths./admin.post',
     params: { number: 'A-101', nickname: 'Carol' },
   })
+})
+
+test('refresh effect requests the current page sources', async ({ page }) => {
+  await page.goto('/e2e/pages.html?page=feature.pages.attachment_detail')
+  await page.getByRole('button', { name: '完成上传' }).click()
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __refreshes: { page: string; sources: string[] }[] }).__refreshes))
+    .toEqual([{ page: 'feature.pages.attachment_detail', sources: ['detail', 'download'] }])
+  await expect(page.getByText('刷新后的附件')).toBeVisible()
+})
+
+test('dismissing a dialog does not refresh the host', async ({ page }) => {
+  await page.goto('/e2e/pages.html?page=feature.pages.attachment_list')
+  await page.getByRole('button', { name: '上传附件' }).click()
+  await expect(page.locator('[data-page="attachment_upload"]')).toBeVisible()
+
+  await page.locator('.ui-dialog-overlay').click({ position: { x: 5, y: 5 } })
+  await expect(page.locator('[data-page="attachment_upload"]')).toHaveCount(0)
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __refreshes: unknown[] }).__refreshes.length))
+    .toBe(0)
+})
+
+test('cancelling a dialog does not refresh the host', async ({ page }) => {
+  page.on('dialog', (dialog) => dialog.accept())
+  await page.goto('/e2e/pages.html?page=feature.pages.account_detail')
+  await page.getByRole('button', { name: '删除（弹窗确认）' }).click()
+  await expect(page.locator('[data-page="account_delete_confirm"]')).toBeVisible()
+
+  await page.getByRole('button', { name: '取消' }).click()
+  await expect(page.locator('[data-page="account_delete_confirm"]')).toHaveCount(0)
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __refreshes: unknown[] }).__refreshes.length))
+    .toBe(0)
+})
+
+test('refresh prop handles refresh without the event path', async ({ page }) => {
+  await page.goto('/e2e/pages.html?page=feature.pages.attachment_detail&refresh=prop')
+  await page.getByRole('button', { name: '完成上传' }).click()
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __refreshes: { page: string; sources: string[] }[] }).__refreshes))
+    .toEqual([{ page: 'feature.pages.attachment_detail', sources: ['detail', 'download'] }])
+})
+
+test('route params resolve into source and action params', async ({ page }) => {
+  await page.goto('/e2e/pages.html?page=feature.pages.attachment_detail&id=42')
+  await expect(page.getByText('刷新后的附件')).toBeVisible()
+  await page.evaluate(() => {
+    ;(window as unknown as { __calls: unknown[] }).__calls.length = 0
+  })
+  await page.getByRole('button', { name: '完成上传' }).click()
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __calls: { operation: string; params: Record<string, unknown> }[] }).__calls.filter((call) => call.operation.endsWith('.get')).map((call) => call.params)))
+    .toEqual([{ id: '42' }, { id: '42' }])
+})
+
+test('page prop switches page and clears old host data', async ({ page }) => {
+  await page.goto('/e2e/pages.html?page=feature.pages.account_list')
+  await expect(page.getByText('旧页面数据')).toBeVisible()
+
+  await page.evaluate(() => (window as unknown as { __setPage: (next: string) => void }).__setPage('feature.pages.attachment_list'))
+  await expect(page.locator('[data-page="attachment_list"]')).toBeVisible()
+  await expect(page.locator('[data-page="account_list"]')).toHaveCount(0)
+  await expect(page.getByText('旧页面数据')).toHaveCount(0)
 })

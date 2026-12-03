@@ -14,3 +14,6 @@ export function pageFromPath(pathname: string): string | null {
 export function pagePath(page: string): string {
   return `${PREFIX}${page.replace(/^feature\.pages\./, '')}`
 }
+
+/** PageShell 的 refresh 事件契约：宿主按 page 与 sources 重新加载对应 ui.sources。 */
+export type PageRefresh = { page: string; sources: string[] }

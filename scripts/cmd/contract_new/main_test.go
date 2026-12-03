@@ -10,7 +10,6 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/check"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/graph"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"gopkg.in/yaml.v3"
 )
 
@@ -155,20 +154,19 @@ stability: draft
 do_not: []
 page: scaffold
 presentation: route
-route: feature.routes.routes.scaffold
-layout: detail
-sources:
-  detail:
-    capability: cap.services.scaffold.services.get
-    operation: cap.protocols.http.scaffold.paths./admin.get
-    params:
-      input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
 ui:
-  widgets:
-    - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
-    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
-    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  sources:
+    detail:
+      capability: cap.services.scaffold.services.get
+      operation: cap.protocols.http.scaffold.paths./admin.get
+      params:
+        input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
+  slots:
+    body:
+      - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
+      - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+      - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+      - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - { id: value, render: text }
   view_states:
@@ -176,12 +174,6 @@ ui:
     empty: { enabled: false }
     error: {}
     forbidden: {}
-regions:
-  body:
-    - { widget: detail_widget }
-    - { widget: loading_skeleton }
-    - { widget: detail_error }
-    - { widget: detail_forbidden }
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
@@ -295,20 +287,19 @@ stability: draft
 do_not: []
 page: scaffold
 presentation: route
-route: feature.routes.routes.scaffold
-layout: detail
-sources:
-  detail:
-    capability: cap.services.scaffold.services.get
-    operation: cap.protocols.http.scaffold.paths./admin.get
-    params:
-      input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
 ui:
-  widgets:
-    - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
-    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
-    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  sources:
+    detail:
+      capability: cap.services.scaffold.services.get
+      operation: cap.protocols.http.scaffold.paths./admin.get
+      params:
+        input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
+  slots:
+    body:
+      - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
+      - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+      - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+      - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - { id: value, render: text }
   view_states:
@@ -316,12 +307,6 @@ ui:
     empty: { enabled: false }
     error: {}
     forbidden: {}
-regions:
-  body:
-    - { widget: detail_widget }
-    - { widget: loading_skeleton }
-    - { widget: detail_error }
-    - { widget: detail_forbidden }
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
@@ -503,14 +488,7 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pages, issues, err := pagedef.Load(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(issues) > 0 {
-		t.Fatalf("_pages.yaml issues: %+v", issues)
-	}
-	page, err := contractspec.RenderPageWithLayout(schema, pages, "empty", "smoke_page", "临时页面")
+	page, err := contractspec.RenderPagePreset(schema, "empty", "smoke_page", "临时页面")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -533,7 +511,7 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 
 	var unexpected []string
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
-		if strings.Contains(err, "presentation route requires a route") {
+		if strings.Contains(err, "route page must be mounted") {
 			continue
 		}
 		unexpected = append(unexpected, err)
@@ -557,22 +535,31 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pages, issues, err := pagedef.Load(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(issues) > 0 {
-		t.Fatalf("_pages.yaml issues: %+v", issues)
-	}
-	cases := []struct{ layoutName, name string }{
+	cases := []struct{ preset, name string }{
 		{"list", "probe_list"},
+		{"detail", "probe_detail"},
+		{"form", "probe_form"},
+		{"dashboard", "probe_dashboard"},
+		{"activity", "probe_activity"},
 		{"auth", "probe_auth"},
+		{"dialog", "probe_dialog"},
 	}
 	entries := ""
 	for _, tc := range cases {
-		b, err := contractspec.RenderPageWithLayout(schema, pages, tc.layoutName, tc.name, "临时页面")
+		b, err := contractspec.RenderPagePreset(schema, tc.preset, tc.name, "临时页面")
 		if err != nil {
-			t.Fatalf("%s: %v", tc.layoutName, err)
+			t.Fatalf("%s: %v", tc.preset, err)
+		}
+		var scaffold map[string]any
+		if err := yaml.Unmarshal(b, &scaffold); err != nil {
+			t.Fatalf("%s: %v", tc.preset, err)
+		}
+		wantPresentation := "route"
+		if tc.preset == "dialog" {
+			wantPresentation = "dialog"
+		}
+		if scaffold["presentation"] != wantPresentation {
+			t.Fatalf("%s: presentation = %v, want %s", tc.preset, scaffold["presentation"], wantPresentation)
 		}
 		b = []byte(strings.ReplaceAll(string(b), "TODO", "说明"))
 		path := filepath.Join(tmp, "contracts/features/pages", tc.name+".yaml")
@@ -595,12 +582,42 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	var unexpected []string
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
 		// 骨架故意保留 TODO capability/operation 占位；跨引用解析留给人工替换。
-		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "has no http operation") || strings.Contains(err, "presentation route requires a route") {
+		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") {
 			continue
 		}
 		unexpected = append(unexpected, err)
 	}
 	if len(unexpected) != 0 {
 		t.Fatalf("non-empty feature.pages scaffolds failed structural check:\n%s", strings.Join(unexpected, "\n"))
+	}
+}
+
+func TestScaffoldScriptUsesPresetFlag(t *testing.T) {
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := os.ReadFile(filepath.Join(root, "scripts/contract/scaffold.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(script), "-layout") {
+		t.Fatalf("scaffold.sh must not pass the removed -layout flag")
+	}
+	if !strings.Contains(string(script), `-preset "$preset"`) {
+		t.Fatalf("scaffold.sh must pass -preset to contract_new")
+	}
+	if !strings.Contains(string(script), `preset="${preset:-empty}"`) {
+		t.Fatalf("scaffold.sh must default preset to empty")
+	}
+	makefile, err := os.ReadFile(filepath.Join(root, "Makefile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(makefile), `layout="$(layout)"`) {
+		t.Fatalf("Makefile must not forward the removed layout variable")
+	}
+	if !strings.Contains(string(makefile), `preset="$(preset)"`) {
+		t.Fatalf("Makefile must forward preset to scaffold.sh")
 	}
 }

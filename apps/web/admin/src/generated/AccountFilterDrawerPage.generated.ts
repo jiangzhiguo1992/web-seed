@@ -36,8 +36,6 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.account_filter_drawer",
   "presentation": "drawer",
-  "route": null,
-  "layout": "dialog",
   "actions": [
     {
       "name": "apply",
@@ -132,7 +130,7 @@ export default defineComponent({
     const render_cancel_btn = () => isVisible("cancel_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", onClick: () => emit('action', "cancel") }, () => actionLabel("cancel")) : null
     const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body_muted" }, copyTexts["description"] ?? '') : null
     const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyTexts["title"] ?? '') : null
-    return () => h("div", { class: "ui-drawer", 'data-page': "account_filter_drawer", 'data-presentation': "drawer", 'data-layout': "dialog" }, [
+    return () => h("div", { class: "ui-drawer", 'data-page': "account_filter_drawer", 'data-presentation': "drawer" }, [
       h('section', { 'data-region': "body" }, [
         render_title_copy(),
         render_description_copy(),

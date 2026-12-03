@@ -692,7 +692,7 @@ description: 新增 API 端点的完整流程
 | 权限点 | 生成常量 + lint 禁止裸字符串 |
 | design styles | `_meta/_styles.yaml` 生成 CSS 变量与组件类；checker 校验 token/引用/主题/配方/覆盖率/对比度；`make lint-web-styles` 禁止实现层裸色值与任意 Tailwind 值 |
 | 埋点事件 | 生成 TS 类型，未登记事件编译失败 |
-| 页面契约 | widget 必须来自注册表；动作/字段/数据/状态绑定与 layout 穷尽放置；四态缺一即校验失败 |
+| 页面契约 | widget 必须来自注册表；动作/字段/数据/状态绑定与 ui.slots 放置；四态缺一即校验失败 |
 | 架构分层 | linter 本身 |
 | 数据库 | 迁移由 `data/tables` 生成；空库重放后 dump 必须等于契约目标态 |
 | 锚点关系 | 图校验：ID 唯一、引用可解析、分层合法、无孤儿 |

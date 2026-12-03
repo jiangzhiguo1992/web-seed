@@ -11,48 +11,48 @@ do_not:
 
 page: current_account
 presentation: route
-route: feature.routes.routes.current_account
-layout: detail
-
-sources:
-  current:
-    capability: cap.services.token.services.verify
-    operation: cap.protocols.http.auth.paths./me.get
 
 ui:
-  widgets:
-    - id: account_info
-      widget: detail
-      props:
-        source: current
-        fields: [ number, status ]
-    - { id: refresh_btn, widget: button, variant: secondary, triggers: [ { on: click, action: refresh } ] }
-    - { id: logout_btn, widget: button, variant: danger, triggers: [ { on: click, action: logout } ] }
-    - { id: login_btn, widget: button, variant: ghost, triggers: [ { on: click, action: back_to_login } ] }
-    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-    - id: account_tabs
-      widget: tabs
-      variant: default
-      props:
-        tabs:
-          - { value: overview, label: "概览" }
-          - { value: security, label: "安全" }
-    - id: account_commands
-      widget: command_palette
-      props:
-        commands:
-          - { value: refresh, label: "刷新 JWT", keywords: "token" }
-          - { value: logout, label: "退出登录", keywords: "auth" }
-    - id: account_since
-      widget: date_picker
-      props:
-        min: "2020-01-01"
-        max: "2030-12-31"
-    - { id: loading_spinner, widget: spinner, states: [ loading ] }
-    - { id: notify_switch, widget: switch }
-    - { id: profile_progress, widget: progress, variant: default }
-    - { id: account_error, widget: alert, variant: error, states: [ error ] }
-    - { id: account_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  sources:
+    current:
+      capability: cap.services.token.services.verify
+      operation: cap.protocols.http.auth.paths./me.get
+
+  slots:
+    body:
+      - id: account_info
+        widget: detail
+        props:
+          source: current
+          fields: [ number, status ]
+      - id: account_tabs
+        widget: tabs
+        variant: default
+        props:
+          tabs:
+            - { value: overview, label: "概览" }
+            - { value: security, label: "安全" }
+      - id: account_commands
+        widget: command_palette
+        props:
+          commands:
+            - { value: refresh, label: "刷新 JWT", keywords: "token" }
+            - { value: logout, label: "退出登录", keywords: "auth" }
+      - id: account_since
+        widget: date_picker
+        props:
+          min: "2020-01-01"
+          max: "2030-12-31"
+      - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+      - { id: loading_spinner, widget: spinner, states: [ loading ] }
+      - { id: notify_switch, widget: switch }
+      - { id: profile_progress, widget: progress, variant: default }
+      - { id: account_error, widget: alert, variant: error, states: [ error ] }
+      - { id: account_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+    footer:
+      - { id: refresh_btn, widget: button, variant: secondary, triggers: [ { on: click, action: refresh } ] }
+      - { id: logout_btn, widget: button, variant: danger, triggers: [ { on: click, action: logout } ] }
+      - { id: login_btn, widget: button, variant: ghost, triggers: [ { on: click, action: back_to_login } ] }
   fields:
     - id: number
       render: code
@@ -97,23 +97,6 @@ actions:
     label: "返回登录"
     effects:
       - { effect: navigate, route: feature.routes.routes.login }
-
-regions:
-  body:
-    - { widget: account_info }
-    - { widget: account_tabs }
-    - { widget: account_commands }
-    - { widget: account_since }
-    - { widget: loading_skeleton }
-    - { widget: loading_spinner }
-    - { widget: notify_switch }
-    - { widget: profile_progress }
-    - { widget: account_error }
-    - { widget: account_forbidden }
-  footer:
-    - { widget: refresh_btn }
-    - { widget: logout_btn }
-    - { widget: login_btn }
 
 analytics:
   page_view: platform.analytics.events.events.page.current_account_viewed

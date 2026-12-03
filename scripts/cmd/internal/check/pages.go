@@ -14,7 +14,6 @@ import (
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 )
@@ -102,7 +101,7 @@ type pageTrigger struct {
 	Action string
 }
 
-// pageWidgetInfo 是 ui.widgets 的一个实例；props 解包成常用字段，原 map 供通用校验。
+// pageWidgetInfo 是 ui.slots 的一个实例；props 解包成常用字段，原 map 供通用校验。
 type pageWidgetInfo struct {
 	ID          string
 	Widget      string
@@ -110,7 +109,6 @@ type pageWidgetInfo struct {
 	Variants    map[string]string
 	VariantsRaw map[string]any
 	Props       map[string]any
-	Style       map[string]string
 	Triggers    []pageTrigger
 	Fields      []string
 	Field       string
@@ -153,13 +151,10 @@ func (w pageWidgetInfo) triggerActions(on string) []string {
 type pageInfo struct {
 	ID           string
 	Presentation string
-	Layout       string
-	Route        string
 	Sources      map[string]pageSourceInfo
 	Actions      map[string]pageActionInfo
 	Widgets      map[string]pageWidgetInfo
 	WidgetOrder  []string
-	TopLevel     []string
 	Fields       map[string]bool
 	FieldWidget  map[string]string
 	Filters      map[string]bool
@@ -295,56 +290,6 @@ func containsWidgetVariant(items []widgetVariantSpec, name string) bool {
 	return false
 }
 
-// checkPagePresentations 校验展示形态的容器：必须是已注册的页面配方。
-func (c *Checker) checkPagePresentations() {
-	names := make([]string, 0, len(c.pageDoc.Presentations))
-	for name := range c.pageDoc.Presentations {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
-		presentation := c.pageDoc.Presentations[name]
-		spec, ok := c.widgetRegistry[presentation.Container]
-		if !ok {
-			c.rulef("page-presentation", "contracts/_meta/_pages.yaml: presentation %s container %s is not registered", name, presentation.Container)
-			continue
-		}
-		if !spec.Page {
-			c.rulef("page-presentation", "contracts/_meta/_pages.yaml: presentation %s container %s must be a page recipe", name, presentation.Container)
-		}
-	}
-}
-
-// checkLayoutWidgets 在 widget 注册表加载后校验版式里的 widget 引用：
-// accepts / required_widgets / forbidden_widgets 必须是已注册、可页面放置且可渲染的 widget。
-func (c *Checker) checkLayoutWidgets() {
-	names := make([]string, 0, len(c.pageDoc.Layouts))
-	for name := range c.pageDoc.Layouts {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
-		layout := c.pageDoc.Layouts[name]
-		for _, slot := range layout.Slots {
-			for _, widget := range slot.Accepts {
-				if !c.pageWidgetUsable(widget) {
-					c.rulef("page-layout", "contracts/_meta/_pages.yaml: layout %s slot %s accepts unknown, non-page or non-renderable widget %s", name, slot.Name, widget)
-				}
-			}
-		}
-		for _, widget := range layout.RequiredWidgets {
-			if !c.pageWidgetUsable(widget) {
-				c.rulef("page-layout", "contracts/_meta/_pages.yaml: layout %s required widget %s is unknown, non-page or non-renderable", name, widget)
-			}
-		}
-		for _, widget := range layout.ForbiddenWidgets {
-			if !c.pageWidgetUsable(widget) {
-				c.rulef("page-layout", "contracts/_meta/_pages.yaml: layout %s forbidden widget %s is unknown, non-page or non-renderable", name, widget)
-			}
-		}
-	}
-}
-
 // pageWidgetUsable 判断 widget 是否能作为页面实例：已注册、placements 含 page、非容器、可渲染。
 func (c *Checker) pageWidgetUsable(name string) bool {
 	if c.pageContainer(name) {
@@ -357,14 +302,33 @@ func (c *Checker) pageWidgetUsable(name string) bool {
 	return pages.IsRenderable(name) && !pages.IsLayoutManaged(name)
 }
 
+// pagePresentationContainers 是挂载形态到页面容器的固定映射。
+var pagePresentationContainers = map[string]string{
+	"route":  "page",
+	"dialog": "dialog",
+	"drawer": "drawer",
+}
+
+// pageContainerWidgets 是页面容器 widget；容器只能由 presentation 使用，不能作为页面实例。
+var pageContainerWidgets = map[string]bool{"page": true, "dialog": true, "drawer": true}
+
+// pageSlotOrder 是页面槽位的固定渲染顺序。
+var pageSlotOrder = []string{"header", "toolbar", "body", "aside", "footer"}
+
+// pageContainerForPresentation 返回挂载形态的容器；未注册形态返回 false。
+func pageContainerForPresentation(presentation string) (string, bool) {
+	container, ok := pagePresentationContainers[presentation]
+	return container, ok
+}
+
+// pageForbidsRoute 判断挂载形态是否禁止 route。
+func pageForbidsRoute(presentation string) bool {
+	return presentation == "dialog" || presentation == "drawer"
+}
+
 // pageContainer 判断 widget 是否被某个 presentation 用作页面容器。
 func (c *Checker) pageContainer(name string) bool {
-	for _, presentation := range c.pageDoc.Presentations {
-		if presentation.Container == name {
-			return true
-		}
-	}
-	return false
+	return pageContainerWidgets[name]
 }
 
 // widgetPropSpec 是 widget 属性或 trigger 的白名单条目。
@@ -463,23 +427,6 @@ func parseWidgetTriggers(c *Checker, widget string, raw any) map[string]bool {
 	return out
 }
 
-// widgetStyleProperties 汇总 widget 配方可被页面实例覆盖的属性。
-func widgetStyleProperties(node map[string]any) map[string]bool {
-	out := map[string]bool{}
-	collect := func(raw any) {
-		for key := range asMapValue(raw) {
-			if !strings.HasPrefix(key, "$") {
-				out[key] = true
-			}
-		}
-	}
-	collect(node["base"])
-	for _, rawVariant := range asMapValue(node["variants"]) {
-		collect(asMapValue(asMapValue(rawVariant)["properties"]))
-	}
-	return out
-}
-
 // widgetSpec 是 _widgets.yaml 的一个 widget 条目；结构、属性、触发与视觉同条目。
 type widgetSpec struct {
 	Description  string
@@ -489,7 +436,6 @@ type widgetSpec struct {
 	Variants     []widgetVariantSpec
 	Props        map[string]widgetPropSpec
 	Triggers     map[string]bool
-	StyleProps   map[string]bool
 }
 
 func (c *Checker) checkFeaturePages() {
@@ -504,12 +450,6 @@ func (c *Checker) checkFeaturePages() {
 	if c.widgetRegistryErr {
 		return
 	}
-	c.loadPageDoc()
-	if c.pageDocErr {
-		return
-	}
-	c.checkPagePresentations()
-	c.checkLayoutWidgets()
 	c.loadPageIndex()
 	openedPages := map[string]bool{}
 	lifecycleIDs, lifecycleActions, lifecycleStates := c.pageLifecycleIndex()
@@ -541,17 +481,14 @@ func (c *Checker) checkFeaturePages() {
 		if pi == nil {
 			continue
 		}
-		if route, _ := doc["route"].(string); route != "" && routeIDs != nil && !routeIDs[route] {
-			c.rulef("page-refs", "%s: unknown route %s", rel, route)
-		}
 		lifecycleID := pageLifecycleID(doc)
 		c.checkPageViewStates(rel, doc, pi)
 		c.checkPageLimits(rel, doc)
 		c.checkPageAnalytics(rel, doc, eventNames)
 		c.checkPageActionLifecycle(rel, doc)
 		c.checkPageFieldRefs(rel, doc)
+		c.checkPageSlots(rel, doc)
 		c.checkPagePresentation(rel, doc, pi)
-		c.checkPageStyle(rel, doc, pi)
 		c.checkPageWidgets(rel, doc, pi)
 		c.checkPageRendererCoverage(rel, pi)
 		c.checkPageCommands(rel, pi)
@@ -559,7 +496,6 @@ func (c *Checker) checkFeaturePages() {
 		c.checkPageSteps(rel, pi)
 		c.checkPageMenu(rel, pi)
 		c.checkPageActionEffects(rel, doc, pi, routeIDs, openedPages)
-		c.checkPageLayout(rel, doc, pi)
 		c.checkPageProtocol(rel, pi)
 		c.checkPageNode(rel, doc, lifecycleID, lifecycleIDs, lifecycleActions, lifecycleStates, serviceIDs, routeIDs)
 	}
@@ -641,7 +577,6 @@ func (c *Checker) loadWidgetRegistry() {
 				Description: desc,
 				Props:       parseWidgetProps(c, name, node["props"]),
 				Triggers:    parseWidgetTriggers(c, name, node["triggers"]),
-				StyleProps:  widgetStyleProperties(node),
 			}
 			seenPlacement := map[string]bool{}
 			for _, rawPlacement := range placements {
@@ -716,7 +651,7 @@ func (c *Checker) loadWidgetRegistry() {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s variants must contain default", name)
 			}
 			if name == "page" && len(spec.Variants) > 0 {
-				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: page widget must not declare variants; use _pages.yaml")
+				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: page widget must not declare variants; use presentation")
 			}
 			c.widgetRegistry[name] = spec
 		}
@@ -740,39 +675,6 @@ func (c *Checker) loadWidgetRegistry() {
 	c.checkWidgetKeyOrder(filepath.Join(c.root, "contracts/_meta/_widgets.yaml"))
 }
 
-// loadPageTypes 解析 _meta/_pages.yaml：页面类型、槽位顺序与槽位级 widget 白名单。
-func (c *Checker) loadPageDoc() {
-	if c.pageDocLoaded {
-		return
-	}
-	c.pageDocLoaded = true
-	doc, issues, err := pagedef.Load(c.root)
-	if err != nil {
-		c.pageDocErr = true
-		c.rulef("page-presentation", "contracts/_meta/_pages.yaml: %v", err)
-		return
-	}
-	for _, issue := range issues {
-		switch issue.Rule {
-		case "page-layout":
-			c.rulef("page-layout", "%s", issue.Message)
-		default:
-			c.rulef("page-presentation", "%s", issue.Message)
-		}
-	}
-	if len(issues) > 0 {
-		c.pageDocErr = true
-	}
-	if doc == nil {
-		c.pageDocErr = true
-		return
-	}
-	c.pageDoc = doc
-	if len(doc.Layouts) == 0 || len(doc.Presentations) == 0 {
-		c.pageDocErr = true
-	}
-}
-
 // checkPageRendererCoverage 约束所有页面：每个实例 widget 必须有 gen_pages renderer，容器不能当实例。
 func (c *Checker) checkPageRendererCoverage(rel string, pi *pageInfo) {
 	for _, id := range pi.WidgetOrder {
@@ -787,66 +689,30 @@ func (c *Checker) checkPageRendererCoverage(rel string, pi *pageInfo) {
 	}
 }
 
-// checkPagePresentation 校验展示形态与路由策略。
+// checkPageSlots 校验页面骨架：只允许固定槽位，body 必须非空。
+func (c *Checker) checkPageSlots(rel string, doc map[string]any) {
+	ui, _ := asMap(doc["ui"])
+	slots, ok := asMap(ui["slots"])
+	if !ok || len(slots) == 0 {
+		c.rulef("page-structure", "%s: ui.slots must be a non-empty mapping", rel)
+		return
+	}
+	if body, ok := slots["body"]; !ok || len(asList(body)) == 0 {
+		c.rulef("page-structure", "%s: ui.slots.body must be non-empty", rel)
+	}
+}
+
+// checkPagePresentation 校验展示形态与容器；挂载关系由 checkPageRouteBindings 统一校验。
 func (c *Checker) checkPagePresentation(rel string, doc map[string]any, pi *pageInfo) {
 	name, _ := doc["presentation"].(string)
-	presentation, ok := c.pageDoc.Presentations[name]
+	container, ok := pageContainerForPresentation(name)
 	if !ok {
-		c.rulef("page-presentation", "%s: presentation %q is not registered in _meta/_pages.yaml", rel, name)
+		c.rulef("page-presentation", "%s: presentation %q must be route, dialog or drawer", rel, name)
 		return
 	}
-	route, _ := doc["route"].(string)
-	if presentation.RequiresRoute() && route == "" && pi.ID != c.notFoundPageID() {
-		c.rulef("page-presentation", "%s: presentation %s requires a route", rel, name)
+	if _, ok := c.widgetRegistry[container]; !ok {
+		c.rulef("page-presentation", "%s: presentation %s container %s is not registered", rel, name, container)
 	}
-	if presentation.ForbidsRoute() && route != "" {
-		c.rulef("page-presentation", "%s: presentation %s must not declare a route", rel, name)
-	}
-}
-
-// checkPageStyle 校验页面容器样式覆盖：属性必须来自 presentation.container 配方。
-func (c *Checker) checkPageStyle(rel string, doc map[string]any, pi *pageInfo) {
-	style, _ := asMap(doc["style"])
-	if len(style) == 0 {
-		return
-	}
-	presentation, ok := c.pageDoc.Presentations[pi.Presentation]
-	if !ok {
-		return
-	}
-	spec, ok := c.widgetRegistry[presentation.Container]
-	if !ok {
-		return
-	}
-	for key := range style {
-		if !spec.StyleProps[key] {
-			c.rulef("page-widget-style", "%s.style.%s is not a property of container %s", rel, key, presentation.Container)
-		}
-	}
-	if model := c.loadPageStyleModel(); model != nil {
-		c.checkStyleProps(model, rel+".style", style)
-	}
-}
-
-// loadPageStyleModel 按需加载样式模型；样式本身的问题由 checkStyles 统一上报。
-func (c *Checker) loadPageStyleModel() *styles.Model {
-	if c.pageStyleModelLoaded {
-		return c.pageStyleModel
-	}
-	c.pageStyleModelLoaded = true
-	doc, err := styles.LoadWithWidgets(
-		filepath.Join(c.root, "contracts/_meta/_styles.yaml"),
-		filepath.Join(c.root, "contracts/_meta/_widgets.yaml"),
-	)
-	if err != nil {
-		return nil
-	}
-	model, issues := styles.Build(doc)
-	if len(issues) > 0 {
-		return nil
-	}
-	c.pageStyleModel = model
-	return model
 }
 
 // notFoundPageID 返回 feature.routes 的 not_found.page；该页面是唯一允许 route 为空的路由页。
@@ -862,8 +728,7 @@ func (c *Checker) notFoundPageID() string {
 // checkOpenPageClosure 要求每个非路由页面至少被一个 open_page 打开。
 func (c *Checker) checkOpenPageClosure(opened map[string]bool) {
 	for id, pi := range c.pages {
-		presentation, ok := c.pageDoc.Presentations[pi.Presentation]
-		if !ok || !presentation.ForbidsRoute() {
+		if !pageForbidsRoute(pi.Presentation) {
 			continue
 		}
 		if !opened[id] {
@@ -908,10 +773,9 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 		Filters:      map[string]bool{},
 		ViewStates:   map[string]bool{},
 		Presentation: stringValue(doc["presentation"]),
-		Layout:       stringValue(doc["layout"]),
 	}
-	pi.Route = stringValue(doc["route"])
-	for key, raw := range asMapValue(doc["sources"]) {
+	ui, _ := asMap(doc["ui"])
+	for key, raw := range asMapValue(ui["sources"]) {
 		item, _ := asMap(raw)
 		if item == nil {
 			continue
@@ -961,88 +825,87 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 		}
 		pi.Actions[name] = info
 	}
-	ui, _ := asMap(doc["ui"])
-	for _, raw := range asList(ui["widgets"]) {
-		item, _ := asMap(raw)
-		if item == nil {
-			continue
-		}
-		props := asMapValue(item["props"])
-		w := pageWidgetInfo{
-			ID:          stringValue(item["id"]),
-			Widget:      stringValue(item["widget"]),
-			Variant:     stringValue(item["variant"]),
-			Variants:    stringMap(item["variants"]),
-			VariantsRaw: asMapValue(item["variants"]),
-			Props:       props,
-			Style:       stringMap(item["style"]),
-			Field:       stringValue(props["field"]),
-			Data:        stringValue(props["data"]),
-			X:           stringValue(props["x"]),
-			Series:      stringList(props["series"]),
-			Source:      stringValue(props["source"]),
-			Fields:      stringList(props["fields"]),
-			Min:         stringValue(props["min"]),
-			Max:         stringValue(props["max"]),
-			States:      stringList(item["states"]),
-		}
-		for _, rawTab := range asList(props["tabs"]) {
-			tab, _ := asMap(rawTab)
-			if tab == nil {
+	for _, slot := range pageSlotOrder {
+		for _, raw := range asList(asMapValue(ui["slots"])[slot]) {
+			item, _ := asMap(raw)
+			if item == nil {
 				continue
 			}
-			w.Tabs = append(w.Tabs, pageTabInfo{Value: stringValue(tab["value"]), Label: stringValue(tab["label"])})
-		}
-		for _, rawStep := range asList(props["steps"]) {
-			step, _ := asMap(rawStep)
-			if step == nil {
-				continue
+			props := asMapValue(item["props"])
+			w := pageWidgetInfo{
+				ID:          stringValue(item["id"]),
+				Widget:      stringValue(item["widget"]),
+				Variant:     stringValue(item["variant"]),
+				Variants:    stringMap(item["variants"]),
+				VariantsRaw: asMapValue(item["variants"]),
+				Props:       props,
+				Field:       stringValue(props["field"]),
+				Data:        stringValue(props["data"]),
+				X:           stringValue(props["x"]),
+				Series:      stringList(props["series"]),
+				Source:      stringValue(props["source"]),
+				Fields:      stringList(props["fields"]),
+				Min:         stringValue(props["min"]),
+				Max:         stringValue(props["max"]),
+				States:      stringList(item["states"]),
 			}
-			w.Steps = append(w.Steps, pageTabInfo{Value: stringValue(step["value"]), Label: stringValue(step["label"])})
-		}
-		var parseItems func([]any) []pageTabInfo
-		parseItems = func(raws []any) []pageTabInfo {
-			var items []pageTabInfo
-			for _, rawItem := range raws {
-				item, _ := asMap(rawItem)
-				if item == nil {
+			for _, rawTab := range asList(props["tabs"]) {
+				tab, _ := asMap(rawTab)
+				if tab == nil {
 					continue
 				}
-				items = append(items, pageTabInfo{
-					Value:    stringValue(item["value"]),
-					Label:    stringValue(item["label"]),
-					Children: parseItems(asList(item["children"])),
+				w.Tabs = append(w.Tabs, pageTabInfo{Value: stringValue(tab["value"]), Label: stringValue(tab["label"])})
+			}
+			for _, rawStep := range asList(props["steps"]) {
+				step, _ := asMap(rawStep)
+				if step == nil {
+					continue
+				}
+				w.Steps = append(w.Steps, pageTabInfo{Value: stringValue(step["value"]), Label: stringValue(step["label"])})
+			}
+			var parseItems func([]any) []pageTabInfo
+			parseItems = func(raws []any) []pageTabInfo {
+				var items []pageTabInfo
+				for _, rawItem := range raws {
+					item, _ := asMap(rawItem)
+					if item == nil {
+						continue
+					}
+					items = append(items, pageTabInfo{
+						Value:    stringValue(item["value"]),
+						Label:    stringValue(item["label"]),
+						Children: parseItems(asList(item["children"])),
+					})
+				}
+				return items
+			}
+			w.Items = parseItems(asList(props["items"]))
+			w.Current = stringValue(props["current"])
+			for _, rawCommand := range asList(props["commands"]) {
+				command, _ := asMap(rawCommand)
+				if command == nil {
+					continue
+				}
+				w.Commands = append(w.Commands, pageCommandInfo{
+					Value:    stringValue(command["value"]),
+					Label:    stringValue(command["label"]),
+					Keywords: stringValue(command["keywords"]),
 				})
 			}
-			return items
-		}
-		w.Items = parseItems(asList(props["items"]))
-		w.Current = stringValue(props["current"])
-		for _, rawCommand := range asList(props["commands"]) {
-			command, _ := asMap(rawCommand)
-			if command == nil {
-				continue
+			for _, rawTrigger := range asList(item["triggers"]) {
+				trigger, _ := asMap(rawTrigger)
+				if trigger == nil {
+					continue
+				}
+				on := stringValue(trigger["on"])
+				action := stringValue(trigger["action"])
+				if on != "" && action != "" {
+					w.Triggers = append(w.Triggers, pageTrigger{On: on, Action: action})
+				}
 			}
-			w.Commands = append(w.Commands, pageCommandInfo{
-				Value:    stringValue(command["value"]),
-				Label:    stringValue(command["label"]),
-				Keywords: stringValue(command["keywords"]),
-			})
+			pi.Widgets[w.ID] = w
+			pi.WidgetOrder = append(pi.WidgetOrder, w.ID)
 		}
-		for _, rawTrigger := range asList(item["triggers"]) {
-			trigger, _ := asMap(rawTrigger)
-			if trigger == nil {
-				continue
-			}
-			on := stringValue(trigger["on"])
-			action := stringValue(trigger["action"])
-			if on != "" && action != "" {
-				w.Triggers = append(w.Triggers, pageTrigger{On: on, Action: action})
-			}
-		}
-		pi.Widgets[w.ID] = w
-		pi.WidgetOrder = append(pi.WidgetOrder, w.ID)
-		pi.TopLevel = append(pi.TopLevel, w.ID)
 	}
 	pi.Elements = pi.Widgets
 	for _, raw := range asList(ui["fields"]) {
@@ -1067,7 +930,7 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 // checkPageWidgets 校验 widget 注册、顶层放置、字段/数据/状态/动作绑定。
 func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo) {
 	if len(pi.WidgetOrder) == 0 {
-		c.rulef("page-structure", "%s: ui.widgets must not be empty", rel)
+		c.rulef("page-structure", "%s: ui.slots must not be empty", rel)
 		return
 	}
 	seenWidget := map[string]bool{}
@@ -1113,7 +976,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 
 	for _, id := range pi.WidgetOrder {
 		w := pi.Widgets[id]
-		where := fmt.Sprintf("%s.ui.widgets.%s", rel, id)
+		where := fmt.Sprintf("%s.ui.slots.%s", rel, id)
 		spec, registered := c.widgetRegistry[w.Widget]
 		if !registered {
 			c.rulef("page-widget-registry", "%s: widget %s is not registered in _meta/_widgets.yaml", where, w.Widget)
@@ -1123,7 +986,6 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 			}
 			c.checkWidgetVariantSelection(where, w, spec)
 			c.checkWidgetProps(where, w, spec, pi)
-			c.checkWidgetStyle(where, w, spec)
 		}
 		for _, trigger := range w.Triggers {
 			if registered && !spec.Triggers[trigger.On] {
@@ -1419,27 +1281,6 @@ func itemListOK(raw any, validate func(string) bool) bool {
 	return true
 }
 
-// checkWidgetStyle 校验实例样式覆盖：属性必须来自该 widget 配方，值必须来自 _styles。
-func (c *Checker) checkWidgetStyle(where string, w pageWidgetInfo, spec widgetSpec) {
-	for key := range w.Style {
-		if !spec.StyleProps[key] {
-			c.rulef("page-widget-style", "%s.style.%s is not a property of widget %s", where, key, w.Widget)
-		}
-	}
-	if model := c.loadPageStyleModel(); model != nil {
-		c.checkStyleProps(model, where+".style", stringAnyMap(w.Style))
-	}
-}
-
-// stringAnyMap 把 string->string 转为样式校验需要的 map[string]any。
-func stringAnyMap(values map[string]string) map[string]any {
-	out := map[string]any{}
-	for key, value := range values {
-		out[key] = value
-	}
-	return out
-}
-
 func (c *Checker) pageFieldSources(doc map[string]any) (map[string]string, map[string]bool) {
 	allowed := map[string]string{}
 	queries := map[string]bool{}
@@ -1463,12 +1304,13 @@ func (c *Checker) pageFieldSources(doc map[string]any) (map[string]string, map[s
 			case "query":
 				queries[leaf] = true
 				allowed[leaf] = ""
-			case "form", "row", "route", "device", "user", "page":
+			case "form", "row", "route", "device", "user", "page", "auth":
 				allowed[leaf] = ""
 			}
 		}
 	}
-	sources, _ := asMap(doc["sources"])
+	ui, _ := asMap(doc["ui"])
+	sources, _ := asMap(ui["sources"])
 	for _, raw := range sources {
 		item, _ := asMap(raw)
 		capability, _ := item["capability"].(string)
@@ -1563,80 +1405,6 @@ func (c *Checker) checkPageActionLifecycle(rel string, doc map[string]any) {
 	}
 }
 
-// checkPageLayout 校验排版变体：default、槽位白名单、必填槽位/组件与顶层 widget 穷尽放置。
-func (c *Checker) checkPageLayout(rel string, doc map[string]any, pi *pageInfo) {
-	layout, ok := c.pageDoc.Layouts[pi.Layout]
-	if !ok {
-		c.rulef("page-layout", "%s: layout %q is not registered in _meta/_pages.yaml", rel, pi.Layout)
-		return
-	}
-	slots := map[string]pagedef.SlotRule{}
-	for _, slot := range layout.Slots {
-		slots[slot.Name] = slot
-	}
-	top := setOf(pi.TopLevel)
-	forbidden := setOf(layout.ForbiddenWidgets)
-	if layout.MaxWidgets > 0 && len(pi.TopLevel) > layout.MaxWidgets {
-		c.rulef("page-layout", "%s: layout %s allows at most %d top-level widgets, got %d", rel, pi.Layout, layout.MaxWidgets, len(pi.TopLevel))
-	}
-	for _, widgetID := range pi.TopLevel {
-		widget := pi.Widgets[widgetID]
-		if forbidden[widget.Widget] {
-			c.rulef("page-layout", "%s: widget %s (%s) is forbidden on layout %s", rel, widgetID, widget.Widget, pi.Layout)
-		}
-	}
-	placed := map[string]int{}
-	regions := asMapValue(doc["regions"])
-	for region, rawList := range regions {
-		rule, slotOK := slots[region]
-		if !slotOK {
-			c.rulef("page-layout", "%s: region %s is not a slot of layout %s", rel, region, pi.Layout)
-		}
-		items := asList(rawList)
-		if slotOK && rule.Max > 0 && len(items) > rule.Max {
-			c.rulef("page-layout", "%s.regions.%s: at most %d widgets allowed, got %d", rel, region, rule.Max, len(items))
-		}
-		for _, rawItem := range items {
-			item, _ := asMap(rawItem)
-			widgetID := stringValue(item["widget"])
-			if widgetID == "" {
-				c.rulef("page-layout", "%s.regions.%s: widget is required", rel, region)
-				continue
-			}
-			if !top[widgetID] {
-				c.rulef("page-layout", "%s.regions.%s: widget %s is not a top-level widget", rel, region, widgetID)
-				continue
-			}
-			if slotOK {
-				widget := pi.Widgets[widgetID]
-				if !containsString(rule.Accepts, widget.Widget) {
-					c.rulef("page-layout", "%s.regions.%s: widget %s (%s) is not accepted by slot %s of layout %s", rel, region, widgetID, widget.Widget, region, pi.Layout)
-				}
-			}
-			placed[widgetID]++
-		}
-	}
-	for widgetID := range top {
-		if placed[widgetID] != 1 {
-			c.rulef("page-layout", "%s: top-level widget %s must be placed exactly once, got %d", rel, widgetID, placed[widgetID])
-		}
-	}
-	for _, slot := range layout.Slots {
-		if slot.Required && len(asList(regions[slot.Name])) == 0 {
-			c.rulef("page-layout", "%s: layout %s requires a non-empty %s slot", rel, pi.Layout, slot.Name)
-		}
-	}
-	typePlaced := map[string]int{}
-	for widgetID, count := range placed {
-		typePlaced[pi.Widgets[widgetID].Widget] += count
-	}
-	for _, widget := range layout.RequiredWidgets {
-		if typePlaced[widget] == 0 {
-			c.rulef("page-layout", "%s: layout %s requires widget %s", rel, pi.Layout, widget)
-		}
-	}
-}
-
 // checkPageActionEffects 校验动作 effect 的引用、必需字段与页面联动。
 func (c *Checker) checkPageActionEffects(rel string, doc map[string]any, pi *pageInfo, routeIDs map[string]bool, opened map[string]bool) {
 	sourceKeys := map[string]bool{}
@@ -1664,7 +1432,7 @@ func (c *Checker) checkPageActionEffects(rel string, doc map[string]any, pi *pag
 					c.rulef("page-action-effects", "%s: effect open_page requires page", where)
 				} else if target, ok := c.pages[effect.Page]; !ok {
 					c.rulef("page-action-effects", "%s: unknown page %s", where, effect.Page)
-				} else if presentation, ok := c.pageDoc.Presentations[target.Presentation]; !ok || !presentation.ForbidsRoute() {
+				} else if !pageForbidsRoute(target.Presentation) {
 					c.rulef("page-action-effects", "%s: open_page target %s must have presentation != route", where, effect.Page)
 				} else {
 					opened[effect.Page] = true
@@ -1675,8 +1443,7 @@ func (c *Checker) checkPageActionEffects(rel string, doc map[string]any, pi *pag
 					}
 				}
 			case "close_page":
-				presentation, ok := c.pageDoc.Presentations[pi.Presentation]
-				if !ok || !presentation.ForbidsRoute() {
+				if !pageForbidsRoute(pi.Presentation) {
 					c.rulef("page-action-effects", "%s: close_page is only allowed in non-route pages", where)
 				}
 				if effect.Page != "" {
@@ -1772,10 +1539,10 @@ func (c *Checker) checkPageProtocol(rel string, pi *pageInfo) {
 	actionCodes := map[string]map[string]bool{}
 	for key, source := range pi.Sources {
 		if source.Operation == "" {
-			c.rulef("page-protocol", "%s: sources.%s requires operation", rel, key)
+			c.rulef("page-protocol", "%s: ui.sources.%s requires operation", rel, key)
 			continue
 		}
-		c.checkPageOperation(rel, "sources."+key, source.Operation, source.Capability, pi.ID)
+		c.checkPageOperation(rel, "ui.sources."+key, source.Operation, source.Capability, pi.ID)
 		sourceOps[source.Operation] = key
 	}
 	for name, action := range pi.Actions {
@@ -1802,7 +1569,7 @@ func (c *Checker) checkPageProtocol(rel string, pi *pageInfo) {
 		}
 		if strings.EqualFold(op.Method, "GET") {
 			if sourceOps[opID] == "" {
-				c.rulef("page-protocol", "%s: GET operation %s must be bound by a sources.operation", rel, opID)
+				c.rulef("page-protocol", "%s: GET operation %s must be bound by a ui.sources.operation", rel, opID)
 			}
 			continue
 		}
@@ -2293,47 +2060,57 @@ func (c *Checker) checkPageAnalytics(rel string, doc map[string]any, eventNames 
 	}
 }
 
-// checkPageRouteBindings 校验 page.route 与 route.page 互指。
+// checkPageRouteBindings 校验 feature.routes 是唯一挂载源：
+// route 页必须被恰好一个 route 挂载；dialog/drawer 不得被挂载；route 只能指向 route 页。
 func (c *Checker) checkPageRouteBindings() {
-	routePages := map[string]string{}
-	routesDoc, err := loadYAML(filepath.Join(c.root, "contracts/features/routes.yaml"))
-	if err == nil {
-		for _, raw := range asList(routesDoc["routes"]) {
-			item, _ := asMap(raw)
-			id, _ := item["id"].(string)
-			page, _ := item["page"].(string)
-			if id != "" && page != "" {
-				routePages[contractid.RouteID(id)] = page
-			}
-		}
+	if c.pages == nil {
+		c.loadPageIndex()
 	}
-	schema, err := c.loadSchemaByType("feature.pages")
+	routesDoc, err := loadYAML(filepath.Join(c.root, "contracts/features/routes.yaml"))
 	if err != nil {
 		return
 	}
-	pages := map[string]string{}
-	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
-		if err != nil {
+	c.pageRouteByPage = map[string]string{}
+	notFound := c.notFoundPageID()
+	mounts := map[string][]string{}
+	for _, raw := range asList(routesDoc["routes"]) {
+		item, _ := asMap(raw)
+		id, _ := item["id"].(string)
+		page, _ := item["page"].(string)
+		if id == "" || page == "" {
 			continue
 		}
-		rel := relPath(c.root, file)
-		id, _ := doc["id"].(string)
-		route, _ := doc["route"].(string)
-		if id == "" {
+		route := contractid.RouteID(id)
+		mounts[page] = append(mounts[page], route)
+		if page == notFound {
+			c.rulef("route-structure", "contracts/features/routes.yaml: route %s must not mount not_found page %s", route, page)
 			continue
 		}
-		pages[id] = route
-		if route == "" {
+		target, ok := c.pages[page]
+		if !ok {
 			continue
 		}
-		if target, ok := routePages[route]; ok && target != id {
-			c.rulef("page-refs", "%s: route %s points to page %s, not %s", rel, route, target, id)
+		if target.Presentation != "route" {
+			c.rulef("route-structure", "contracts/features/routes.yaml: route %s points to page %s with presentation %s", route, page, target.Presentation)
+			continue
 		}
+		c.pageRouteByPage[page] = route
 	}
-	for route, page := range routePages {
-		if target, ok := pages[page]; ok && target != route {
-			c.rulef("route-structure", "contracts/features/routes.yaml: route %s points to page %s whose route is %q", route, page, target)
+	for id, pi := range c.pages {
+		bound := mounts[id]
+		switch {
+		case id == notFound:
+			if pi.Presentation != "route" {
+				c.rulef("page-presentation", "%s: not_found page must have presentation route", id)
+			}
+		case pi.Presentation == "route":
+			if len(bound) != 1 {
+				c.rulef("page-presentation", "%s: route page must be mounted by exactly one feature.routes route, got %d", id, len(bound))
+			}
+		case pageForbidsRoute(pi.Presentation):
+			if len(bound) > 0 {
+				c.rulef("page-presentation", "%s: presentation %s must not be mounted as a route", id, pi.Presentation)
+			}
 		}
 	}
 }

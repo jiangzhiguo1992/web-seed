@@ -181,7 +181,6 @@ func TestProtocolScenarioRules(t *testing.T) {
 func TestPageScenarioRules(t *testing.T) {
 	page := &pageInfo{
 		ID:         "feature.pages.x",
-		Route:      "feature.routes.routes.x",
 		Fields:     map[string]bool{"name": true},
 		ViewStates: map[string]bool{"idle": true},
 		Widgets: map[string]pageWidgetInfo{
@@ -219,10 +218,11 @@ func TestPageScenarioRules(t *testing.T) {
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.x": {"id": {}, "name": {}},
 		},
-		routeIDSet:    map[string]bool{"feature.routes.routes.x": true},
-		routePaths:    map[string]string{"feature.routes.routes.x": "/x/:id"},
-		permissionSet: map[string]bool{"platform.security.permissions.x": true},
-		eventPayloads: map[string]map[string]eventField{"cap.events.x.topics.created": {}},
+		routeIDSet:      map[string]bool{"feature.routes.routes.x": true},
+		routePaths:      map[string]string{"feature.routes.routes.x": "/x/:id"},
+		pageRouteByPage: map[string]string{"feature.pages.x": "feature.routes.routes.x"},
+		permissionSet:   map[string]bool{"platform.security.permissions.x": true},
+		eventPayloads:   map[string]map[string]eventField{"cap.events.x.topics.created": {}},
 	}
 	c.checkPageScenarioItem("where", map[string]any{
 		"flow":  "feature.flows.x",
@@ -270,7 +270,6 @@ func TestPageScenarioRules(t *testing.T) {
 func TestPageScenarioProtocolsOptionalWithoutCalls(t *testing.T) {
 	page := &pageInfo{
 		ID:         "feature.pages.x",
-		Route:      "feature.routes.routes.x",
 		Fields:     map[string]bool{},
 		ViewStates: map[string]bool{"idle": true},
 		Widgets: map[string]pageWidgetInfo{
@@ -288,10 +287,11 @@ func TestPageScenarioProtocolsOptionalWithoutCalls(t *testing.T) {
 		flowOperationRules: map[string]map[string]map[string]bool{
 			"feature.flows.x": {"go": {}},
 		},
-		pages:         map[string]*pageInfo{"feature.pages.x": page},
-		routeIDSet:    map[string]bool{"feature.routes.routes.x": true},
-		routePaths:    map[string]string{"feature.routes.routes.x": "/x"},
-		permissionSet: map[string]bool{},
+		pages:           map[string]*pageInfo{"feature.pages.x": page},
+		routeIDSet:      map[string]bool{"feature.routes.routes.x": true},
+		routePaths:      map[string]string{"feature.routes.routes.x": "/x"},
+		pageRouteByPage: map[string]string{"feature.pages.x": "feature.routes.routes.x"},
+		permissionSet:   map[string]bool{},
 	}
 	c.checkPageScenarioItem("where", map[string]any{
 		"flow":  "feature.flows.x",

@@ -34,8 +34,6 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.not_found",
   "presentation": "route",
-  "route": null,
-  "layout": "empty",
   "actions": [
     {
       "name": "back_home",
@@ -113,7 +111,7 @@ export default defineComponent({
     const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body_muted" }, copyTexts["description"] ?? '') : null
     const render_not_found_state = () => isVisible("not_found_state") ? h('div', { class: "ui-empty_state ui-empty_state--not_found" }, [h('p', { class: 'ui-text-heading-3' }, "not_found_state"), h('p', { class: 'ui-text-body-sm' }, "")]) : null
     const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyTexts["title"] ?? '') : null
-    return () => h("main", { class: "ui-page", 'data-page': "not_found", 'data-presentation': "route", 'data-layout': "empty" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "not_found", 'data-presentation': "route" }, [
       h('section', { 'data-region': "body" }, [
         render_title_copy(),
         render_description_copy(),

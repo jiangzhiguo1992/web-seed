@@ -47,8 +47,24 @@ const columns_dictionary_table: TableColumn[] = [
 export const pageMeta = {
   "id": "feature.pages.dictionary_list",
   "presentation": "route",
-  "route": "feature.routes.routes.dictionary_list",
-  "layout": "list",
+  "sources": {
+    "list": {
+      "capability": "cap.services.dictionary.services.list_roots",
+      "operation": "cap.protocols.http.dictionary.paths./admin.get",
+      "params": {
+        "limit": {
+          "default": 20,
+          "from": "query.limit",
+          "type": "_types.basics.integer.32"
+        },
+        "offset": {
+          "default": 0,
+          "from": "query.offset",
+          "type": "_types.basics.integer.32"
+        }
+      }
+    }
+  },
   "actions": [
     {
       "name": "open_create",
@@ -152,7 +168,7 @@ export default defineComponent({
     const render_import_btn = () => isVisible("import_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", onClick: () => emit('action', "open_import") }, () => actionLabel("open_import")) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--table" }) : null
     const render_pager = () => isVisible("pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
-    return () => h("main", { class: "ui-page", 'data-page': "dictionary_list", 'data-presentation': "route", 'data-layout': "list" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "dictionary_list", 'data-presentation': "route" }, [
       h('section', { 'data-region': "toolbar" }, [
         render_create_btn(),
         render_import_btn(),

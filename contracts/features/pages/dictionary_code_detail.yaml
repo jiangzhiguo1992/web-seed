@@ -9,26 +9,25 @@ do_not:
 
 page: dictionary_code_detail
 presentation: route
-route: feature.routes.routes.dictionary_code_detail
-layout: detail
-
-sources:
-  detail:
-    capability: cap.services.dictionary.services.get
-    operation: cap.protocols.http.dictionary.paths./admin/code/{code}.get
-    params:
-      code: { from: route.params.code, type: _types.basics.string, required: true }
 
 ui:
-  widgets:
-    - id: detail_widget
-      widget: detail
-      props:
-        source: detail
-        fields: [ code, name, status, color, sort, remark, created_at ]
-    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
-    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  sources:
+    detail:
+      capability: cap.services.dictionary.services.get
+      operation: cap.protocols.http.dictionary.paths./admin/code/{code}.get
+      params:
+        code: { from: route.params.code, type: _types.basics.string, required: true }
+
+  slots:
+    body:
+      - id: detail_widget
+        widget: detail
+        props:
+          source: detail
+          fields: [ code, name, status, color, sort, remark, created_at ]
+      - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+      - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+      - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - id: code
       label: "编码"
@@ -56,10 +55,3 @@ ui:
     empty: { enabled: false }
     error: { }
     forbidden: { }
-
-regions:
-  body:
-    - { widget: detail_widget }
-    - { widget: loading_skeleton }
-    - { widget: detail_error }
-    - { widget: detail_forbidden }

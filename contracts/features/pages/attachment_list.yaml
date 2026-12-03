@@ -9,35 +9,36 @@ do_not:
 
 page: attachment_list
 presentation: route
-route: feature.routes.routes.attachment_list
-layout: list
-
-sources:
-  list:
-    capability: cap.services.attachment.services.list
-    operation: cap.protocols.http.attachment.paths./admin.get
-    params:
-      owner_table_name: { from: query.owner_table_name, type: _types.basics.string, required: true, default: account }
-      owner_id: { from: route.params.id, type: _types.customs.id, required: true }
-      purpose: { from: query.purpose, type: _types.basics.string, optional: true }
-      offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
-      limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
 
 ui:
-  widgets:
-    - { id: upload_btn, widget: button, variant: primary, triggers: [ { on: click, action: open_upload } ] }
-    - id: attachment_table
-      widget: table
-      props:
-        source: list
-        fields: [ original_name, content_type, size_bytes, status, visibility, created_at ]
-      triggers:
-        - { on: row, action: delete }
-    - { id: pager, widget: pagination, props: { source: list } }
-    - { id: loading_skeleton, widget: skeleton, variant: table, states: [ loading ] }
-    - { id: empty_state, widget: empty_state, states: [ empty ] }
-    - { id: error_panel, widget: alert, variant: error, states: [ error ] }
-    - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
+  sources:
+    list:
+      capability: cap.services.attachment.services.list
+      operation: cap.protocols.http.attachment.paths./admin.get
+      params:
+        owner_table_name: { from: query.owner_table_name, type: _types.basics.string, required: true, default: account }
+        owner_id: { from: route.params.id, type: _types.customs.id, required: true }
+        purpose: { from: query.purpose, type: _types.basics.string, optional: true }
+        offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
+        limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
+
+  slots:
+    toolbar:
+      - { id: upload_btn, widget: button, variant: primary, triggers: [ { on: click, action: open_upload } ] }
+    body:
+      - id: attachment_table
+        widget: table
+        props:
+          source: list
+          fields: [ original_name, content_type, size_bytes, status, visibility, created_at ]
+        triggers:
+          - { on: row, action: delete }
+      - { id: loading_skeleton, widget: skeleton, variant: table, states: [ loading ] }
+      - { id: empty_state, widget: empty_state, states: [ empty ] }
+      - { id: error_panel, widget: alert, variant: error, states: [ error ] }
+      - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
+    footer:
+      - { id: pager, widget: pagination, props: { source: list } }
   fields:
     - id: original_name
       label: "原始文件名"
@@ -58,8 +59,6 @@ ui:
       label: "创建时间"
       render: relative_time
   pagination:
-    style: offset
-    param: offset
     limit_default: 20
     limit_max: 100
   view_states:
@@ -92,15 +91,3 @@ actions:
     on_error:
       - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, ui: "toast" }
       - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, ui: "toast" }
-
-regions:
-  toolbar:
-    - { widget: upload_btn }
-  body:
-    - { widget: attachment_table }
-    - { widget: loading_skeleton }
-    - { widget: empty_state }
-    - { widget: error_panel }
-    - { widget: forbidden_panel }
-  footer:
-    - { widget: pager }

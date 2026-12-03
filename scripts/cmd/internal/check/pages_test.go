@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 )
 
 func TestCheckFeaturePages(t *testing.T) {
@@ -26,11 +25,6 @@ func TestCheckFeaturePages(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeCapFile(t, root, "contracts/_meta/_styles.yaml", string(stylesDoc))
-	pagesDoc, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts/_meta/_pages.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	writeCapFile(t, root, "contracts/_meta/_pages.yaml", string(pagesDoc))
 	writeCapFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
 states:
   values: [active, deleted]
@@ -85,26 +79,26 @@ stability: draft
 do_not: []
 page: x
 presentation: route
-route: feature.routes.routes.x
-layout: detail
-sources:
-  detail:
-    capability: cap.services.x.services.create
-    operation: cap.protocols.http.x.paths./x.get
-    params:
-      status: { from: query.status, enum: cap.lifecycles.x.states.values }
-      count: { from: query.count, type: _types.basics.integer.32 }
-      bucket: { from: query.bucket, type: _types.basics.string }
 ui:
-  widgets:
-    - { id: detail_fields, widget: detail, props: { source: detail, fields: [ status ] } }
-    - { id: status_chart, widget: chart, variant: default, props: { source: detail, x: bucket, series: [ count ] } }
-    - { id: delete_btn, widget: button, variant: danger, triggers: [ { on: click, action: delete } ] }
-    - { id: pager, widget: pagination, props: { source: detail } }
-    - { id: loading_skeleton, widget: skeleton, states: [ loading ] }
-    - { id: empty_state, widget: empty_state, states: [ empty ] }
-    - { id: error_panel, widget: alert, variant: error, states: [ error ] }
-    - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
+  sources:
+    detail:
+      capability: cap.services.x.services.create
+      operation: cap.protocols.http.x.paths./x.get
+      params:
+        status: { from: query.status, enum: cap.lifecycles.x.states.values }
+        count: { from: query.count, type: _types.basics.integer.32 }
+        bucket: { from: query.bucket, type: _types.basics.string }
+  slots:
+    body:
+      - { id: detail_fields, widget: detail, props: { source: detail, fields: [ status ] } }
+      - { id: status_chart, widget: chart, variant: default, props: { source: detail, x: bucket, series: [ count ] } }
+      - { id: loading_skeleton, widget: skeleton, states: [ loading ] }
+      - { id: empty_state, widget: empty_state, states: [ empty ] }
+      - { id: error_panel, widget: alert, variant: error, states: [ error ] }
+      - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
+    footer:
+      - { id: delete_btn, widget: button, variant: danger, triggers: [ { on: click, action: delete } ] }
+      - { id: pager, widget: pagination, props: { source: detail } }
   fields:
     - id: status
       widget: string
@@ -115,8 +109,6 @@ ui:
     - id: bucket
       render: text
   pagination:
-    style: offset
-    param: offset
     limit_default: 20
     limit_max: 100
   view_states:
@@ -132,17 +124,6 @@ actions:
         operation: cap.protocols.http.x.paths./x.delete
     permission: platform.security.permissions.permissions.account_read
     available_when: { transition: cap.lifecycles.x.destroy, state_not: [deleted] }
-regions:
-  body:
-    - { widget: detail_fields }
-    - { widget: status_chart }
-    - { widget: loading_skeleton }
-    - { widget: empty_state }
-    - { widget: error_panel }
-    - { widget: forbidden_panel }
-  footer:
-    - { widget: delete_btn }
-    - { widget: pager }
 `
 	check := func(body string) string {
 		writeCapFile(t, root, "contracts/features/pages/x.yaml", body)
@@ -173,7 +154,6 @@ regions:
 		{"unknown capability", strings.Replace(valid, "capability: cap.services.x.services.create", "capability: cap.services.x.services.missing", 1), "unknown capability", "page-refs"},
 		{"unknown permission", strings.Replace(valid, "platform.security.permissions.permissions.account_read", "platform.security.permissions.permissions.missing", 1), "unknown permission", "page-refs"},
 		{"unknown enum reference", strings.Replace(valid, "enum: cap.lifecycles.x.states.values", "enum: garbage", 1), "must be a data.enums.* or cap.lifecycles.* reference", "page-refs"},
-		{"unknown route", strings.Replace(valid, "route: feature.routes.routes.x", "route: feature.routes.routes.missing", 1), "unknown route", "page-refs"},
 		{"missing forbidden state", strings.Replace(valid, "    forbidden: {}\n", "", 1), "view_states missing forbidden", "page-structure"},
 		{"page mismatch", strings.Replace(valid, "page: x", "page: y", 1), `page "y" must be "x"`, "page-structure"},
 		{"id mismatch", strings.Replace(valid, "id: feature.pages.x", "id: feature.pages.y", 1), `id "feature.pages.y" must be "feature.pages.x"`, "page-structure"},
@@ -184,8 +164,14 @@ regions:
 		{"chart missing series", strings.Replace(valid, ", series: [ count ]", "", 1), "requires at least one series", "page-widget-shape"},
 		{"chart x reused as series", strings.Replace(valid, "series: [ count ]", "series: [ bucket ]", 1), "must not also be a series", "page-widget-shape"},
 		{"unbound state", strings.Replace(valid, "states: [ loading ]", "states: [ ]", 1), "view_state loading is not bound", "page-widget-binding"},
-		{"layout missing widget", strings.Replace(valid, "    - { widget: empty_state }\n", "", 1), "top-level widget empty_state must be placed exactly once", "page-layout"},
-		{"span removed", strings.Replace(valid, "    - { widget: delete_btn }", "    - { widget: delete_btn, span: half }", 1), `unknown field "span"`, "schema.unknown-field"},
+		{"span removed", strings.Replace(valid, "{ id: delete_btn, widget: button", "{ id: delete_btn, widget: button, span: half", 1), `unknown field "span"`, "schema.unknown-field"},
+		{"duplicate widget id", strings.Replace(valid, "id: status_chart", "id: detail_fields", 1), "duplicate widget id", "page-structure"},
+		{"container as widget", strings.Replace(valid, "widget: skeleton", "widget: page", 1), "is a presentation container", "page-renderer"},
+		{"legacy layout field", strings.Replace(valid, "presentation: route\n", "presentation: route\nlayout: list\n", 1), `unknown field "layout"`, "schema.unknown-field"},
+		{"legacy top-level sources", strings.Replace(valid, "ui:\n", "sources:\n  old: { }\nui:\n", 1), `unknown field "sources"`, "schema.unknown-field"},
+		{"legacy ui.widgets", strings.Replace(valid, "  slots:\n", "  widgets:\n", 1), `unknown field "widgets"`, "schema.unknown-field"},
+		{"legacy regions", strings.Replace(valid, "actions:\n", "regions:\n  body: [ ]\nactions:\n", 1), `unknown field "regions"`, "schema.unknown-field"},
+		{"unknown slot", strings.Replace(valid, "  slots:\n    body:\n", "  slots:\n    sidebar:\n      - { id: extra, widget: button }\n    body:\n", 1), `map key "sidebar" does not match`, "schema.pattern"},
 		{"action operation missing", strings.Replace(valid, "    operation: feature.flows.x.operations.delete\n", "", 1), "does not declare operation", "page-action-flow"},
 		{"bad effect", strings.Replace(valid, "    available_when: { transition: cap.lifecycles.x.destroy, state_not: [deleted] }\n", "    available_when: { transition: cap.lifecycles.x.destroy, state_not: [deleted] }\n    effects: [ { effect: refresh, sources: [ missing ] } ]\n", 1), "unknown source missing", "page-action-effects"},
 	}
@@ -217,7 +203,7 @@ regions:
 
 	t.Run("unknown presentation is rejected", func(t *testing.T) {
 		got := check(strings.Replace(valid, "presentation: route", "presentation: missing", 1))
-		if !strings.Contains(got, "[page-presentation]") || !strings.Contains(got, "presentation \"missing\" is not registered") {
+		if !strings.Contains(got, "[schema.enum]") || !strings.Contains(got, "presentation") {
 			t.Fatalf("unknown presentation must be a contract error: %s", got)
 		}
 	})
@@ -242,10 +228,17 @@ regions:
 		}
 	})
 
-	t.Run("undeclared style property is rejected", func(t *testing.T) {
+	t.Run("widget style overrides are rejected", func(t *testing.T) {
 		got := check(strings.Replace(valid, "props: { source: detail, fields: [ status ] }", "props: { source: detail, fields: [ status ] }, style: { nonsense: \"x\" }", 1))
-		if !strings.Contains(got, "[page-widget-style]") || !strings.Contains(got, "nonsense") {
-			t.Fatalf("undeclared style property must be a contract error: %s", got)
+		if !strings.Contains(got, "[schema.unknown-field]") || !strings.Contains(got, `unknown field "style"`) {
+			t.Fatalf("widget style override must be a contract error: %s", got)
+		}
+	})
+
+	t.Run("page style overrides are rejected", func(t *testing.T) {
+		got := check(strings.Replace(valid, "presentation: route\n", "presentation: route\nstyle: { nonsense: \"x\" }\n", 1))
+		if !strings.Contains(got, "[schema.unknown-field]") || !strings.Contains(got, `unknown field "style"`) {
+			t.Fatalf("page style override must be a contract error: %s", got)
 		}
 	})
 }
@@ -490,7 +483,7 @@ func TestPageRendererCoverageRejectsUnsupportedGeneratedWidget(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(pageDir, "Foo.vue"), []byte("<template />"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	c := &Checker{root: root, pageDoc: &pagedef.Doc{Presentations: map[string]pagedef.Presentation{}}}
+	c := &Checker{root: root}
 	pi := &pageInfo{
 		Widgets:     map[string]pageWidgetInfo{"x": {ID: "x", Widget: "unknown_widget"}},
 		WidgetOrder: []string{"x"},
@@ -513,5 +506,25 @@ func TestPageOperationBidirectional(t *testing.T) {
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "not cap.services.x.services.other") || !strings.Contains(got, "does not declare used_by") {
 		t.Fatalf("page operation binding must reject both directions: %v", c.errs)
+	}
+}
+
+func TestPageFieldSourcesAllowsAuthPrefix(t *testing.T) {
+	c := &Checker{}
+	doc := map[string]any{
+		"ui": map[string]any{},
+		"actions": map[string]any{
+			"login": map[string]any{
+				"calls": []any{map[string]any{
+					"params": map[string]any{
+						"token": map[string]any{"from": "auth.refresh_token"},
+					},
+				}},
+			},
+		},
+	}
+	allowed, _ := c.pageFieldSources(doc)
+	if _, ok := allowed["refresh_token"]; !ok {
+		t.Fatalf("auth.refresh_token must be accepted as a field source: %#v", allowed)
 	}
 }

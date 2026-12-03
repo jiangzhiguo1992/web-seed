@@ -37,8 +37,6 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.account_create",
   "presentation": "route",
-  "route": "feature.routes.routes.account_create",
-  "layout": "form",
   "actions": [
     {
       "name": "submit",
@@ -150,7 +148,7 @@ export default defineComponent({
     const render_create_form = () => isVisible("create_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("user_id")]) : null
     const render_form_error = () => isVisible("form_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_form_forbidden = () => isVisible("form_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    return () => h("main", { class: "ui-page", 'data-page': "account_create", 'data-presentation': "route", 'data-layout': "form" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "account_create", 'data-presentation': "route" }, [
       h('section', { 'data-region': "body" }, [
         render_create_form(),
         render_form_error(),

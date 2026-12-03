@@ -10,58 +10,58 @@ do_not:
 
 page: dictionary_detail
 presentation: route
-route: feature.routes.routes.dictionary_detail
-layout: detail
-
-sources:
-  detail:
-    capability: cap.services.dictionary.services.get_by_id
-    operation: cap.protocols.http.dictionary.paths./admin/{id}.get
-    params:
-      id: { from: route.params.id, type: _types.customs.id, required: true }
-  children:
-    capability: cap.services.dictionary.services.list_children
-    operation: cap.protocols.http.dictionary.paths./admin/{id}/children.get
-    params:
-      parent_id: { from: route.params.id, type: _types.customs.id, required: true }
-      offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
-      limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
 
 ui:
-  widgets:
-    - id: detail_widget
-      widget: detail
-      props:
-        source: detail
-        fields: [ code, name, status, color, sort, remark, parent_id, created_at ]
-    - id: children_table
-      widget: table
-      props:
-        source: children
-        fields: [ code, name, status, sort ]
-    - id: update_form
-      widget: form
-      props:
-        fields: [ name, color, sort, remark, extra ]
-      triggers:
-        - { on: submit, action: update }
-    - id: move_form
-      widget: form
-      props:
-        fields: [ parent_id ]
-      triggers:
-        - { on: submit, action: move }
-    - id: status_form
-      widget: form
-      props:
-        fields: [ status ]
-      triggers:
-        - { on: submit, action: set_status }
-    - { id: delete_btn, widget: button, variant: danger, triggers: [ { on: click, action: delete } ] }
-    - { id: children_pager, widget: pagination, props: { source: children } }
-    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
-    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  sources:
+    detail:
+      capability: cap.services.dictionary.services.get_by_id
+      operation: cap.protocols.http.dictionary.paths./admin/{id}.get
+      params:
+        id: { from: route.params.id, type: _types.customs.id, required: true }
+    children:
+      capability: cap.services.dictionary.services.list_children
+      operation: cap.protocols.http.dictionary.paths./admin/{id}/children.get
+      params:
+        parent_id: { from: route.params.id, type: _types.customs.id, required: true }
+        offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
+        limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
+
+  slots:
+    body:
+      - id: detail_widget
+        widget: detail
+        props:
+          source: detail
+          fields: [ code, name, status, color, sort, remark, parent_id, created_at ]
+      - id: children_table
+        widget: table
+        props:
+          source: children
+          fields: [ code, name, status, sort ]
+      - id: update_form
+        widget: form
+        props:
+          fields: [ name, color, sort, remark, extra ]
+        triggers:
+          - { on: submit, action: update }
+      - id: move_form
+        widget: form
+        props:
+          fields: [ parent_id ]
+        triggers:
+          - { on: submit, action: move }
+      - id: status_form
+        widget: form
+        props:
+          fields: [ status ]
+        triggers:
+          - { on: submit, action: set_status }
+      - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+      - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+      - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+    footer:
+      - { id: children_pager, widget: pagination, props: { source: children } }
+      - { id: delete_btn, widget: button, variant: danger, triggers: [ { on: click, action: delete } ] }
   fields:
     - id: code
       label: "编码"
@@ -101,8 +101,6 @@ ui:
       label: "创建时间"
       render: relative_time
   pagination:
-    style: offset
-    param: offset
     limit_default: 20
     limit_max: 100
   view_states:
@@ -183,17 +181,3 @@ actions:
     on_error:
       - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, ui: "panel" }
       - { error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN, ui: "inline" }
-
-regions:
-  body:
-    - { widget: detail_widget }
-    - { widget: children_table }
-    - { widget: update_form }
-    - { widget: move_form }
-    - { widget: status_form }
-    - { widget: loading_skeleton }
-    - { widget: detail_error }
-    - { widget: detail_forbidden }
-  footer:
-    - { widget: children_pager }
-    - { widget: delete_btn }

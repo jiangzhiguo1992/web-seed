@@ -9,31 +9,32 @@ do_not:
 
 page: dictionary_list
 presentation: route
-route: feature.routes.routes.dictionary_list
-layout: list
-
-sources:
-  list:
-    capability: cap.services.dictionary.services.list_roots
-    operation: cap.protocols.http.dictionary.paths./admin.get
-    params:
-      offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
-      limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
 
 ui:
-  widgets:
-    - { id: create_btn, widget: button, variant: primary, triggers: [ { on: click, action: open_create } ] }
-    - { id: import_btn, widget: button, variant: secondary, triggers: [ { on: click, action: open_import } ] }
-    - id: dictionary_table
-      widget: table
-      props:
-        source: list
-        fields: [ code, name, status, sort, created_at ]
-    - { id: pager, widget: pagination, props: { source: list } }
-    - { id: loading_skeleton, widget: skeleton, variant: table, states: [ loading ] }
-    - { id: empty_state, widget: empty_state, states: [ empty ] }
-    - { id: error_panel, widget: alert, variant: error, states: [ error ] }
-    - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
+  sources:
+    list:
+      capability: cap.services.dictionary.services.list_roots
+      operation: cap.protocols.http.dictionary.paths./admin.get
+      params:
+        offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
+        limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
+
+  slots:
+    toolbar:
+      - { id: create_btn, widget: button, variant: primary, triggers: [ { on: click, action: open_create } ] }
+      - { id: import_btn, widget: button, variant: secondary, triggers: [ { on: click, action: open_import } ] }
+    body:
+      - id: dictionary_table
+        widget: table
+        props:
+          source: list
+          fields: [ code, name, status, sort, created_at ]
+      - { id: loading_skeleton, widget: skeleton, variant: table, states: [ loading ] }
+      - { id: empty_state, widget: empty_state, states: [ empty ] }
+      - { id: error_panel, widget: alert, variant: error, states: [ error ] }
+      - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
+    footer:
+      - { id: pager, widget: pagination, props: { source: list } }
   fields:
     - id: code
       label: "编码"
@@ -51,8 +52,6 @@ ui:
       label: "创建时间"
       render: relative_time
   pagination:
-    style: offset
-    param: offset
     limit_default: 20
     limit_max: 100
   view_states:
@@ -71,16 +70,3 @@ actions:
     label: "批量导入"
     effects:
       - { effect: open_page, page: feature.pages.dictionary_import, refresh_on_close: [ list ] }
-
-regions:
-  toolbar:
-    - { widget: create_btn }
-    - { widget: import_btn }
-  body:
-    - { widget: dictionary_table }
-    - { widget: loading_skeleton }
-    - { widget: empty_state }
-    - { widget: error_panel }
-    - { widget: forbidden_panel }
-  footer:
-    - { widget: pager }

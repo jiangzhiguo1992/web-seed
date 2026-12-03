@@ -41,8 +41,6 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.login",
   "presentation": "route",
-  "route": "feature.routes.routes.login",
-  "layout": "auth",
   "actions": [
     {
       "name": "send_code",
@@ -276,7 +274,7 @@ export default defineComponent({
     const render_login_error = () => isVisible("login_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_login_forbidden = () => isVisible("login_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_password_form = () => isVisible("password_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("auth_type"), fieldBlock("identifier"), fieldBlock("password")]) : null
-    return () => h("main", { class: "ui-page", 'data-page': "login", 'data-presentation': "route", 'data-layout': "auth" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "login", 'data-presentation': "route" }, [
       h('section', { 'data-region': "body" }, [
         render_password_form(),
         render_code_form(),

@@ -9,15 +9,15 @@ do_not:
 
 page: not_found
 presentation: route
-route: null
-layout: empty
 
 ui:
-  widgets:
-    - { id: title_copy, widget: text, variant: body, props: { field: title } }
-    - { id: description_copy, widget: text, variant: body_muted, props: { field: description } }
-    - { id: not_found_state, widget: empty_state, variant: not_found, states: [ idle, empty ] }
-    - { id: back_home_btn, widget: button, variant: secondary, triggers: [ { on: click, action: back_home } ] }
+  slots:
+    body:
+      - { id: title_copy, widget: text, variant: body, props: { field: title } }
+      - { id: description_copy, widget: text, variant: body_muted, props: { field: description } }
+      - { id: not_found_state, widget: empty_state, variant: not_found, states: [ idle, empty ] }
+    footer:
+      - { id: back_home_btn, widget: button, variant: secondary, triggers: [ { on: click, action: back_home } ] }
   view_states:
     idle: { }
     empty: { }
@@ -33,11 +33,3 @@ actions:
     label: "返回首页"
     effects:
       - { effect: navigate, route: feature.routes.routes.account_list }
-
-regions:
-  body:
-    - { widget: title_copy }
-    - { widget: description_copy }
-    - { widget: not_found_state }
-  footer:
-    - { widget: back_home_btn }

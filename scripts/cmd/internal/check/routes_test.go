@@ -3,8 +3,6 @@ package check
 import (
 	"strings"
 	"testing"
-
-	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 )
 
 func TestFeatureRoutes(t *testing.T) {
@@ -15,7 +13,7 @@ schema_version: 1
 stability: draft
 do_not: []
 page: account_list
-route: null
+presentation: route
 `)
 	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
 summary: "x"
@@ -33,6 +31,11 @@ routes:
     permission: platform.security.permissions.missing
     menu: null
     meta: { public: true }
+  - id: feature.routes.routes.missing
+    path: /missing
+    name: missing
+    page: feature.pages.missing
+    layout: default
 redirects:
   - { from: /, to: /account }
 not_found: { page: feature.pages.missing, layout: default }
@@ -52,7 +55,7 @@ permissions: []
 	c := &Checker{root: root}
 	c.checkFeatureRoutes()
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"unknown permission", "public route must not declare permission", "app web/admin is not in contracts/index.yaml", "unknown not_found page", "[route-structure]", "[route-redirect]"} {
+	for _, want := range []string{"unknown permission", "public route must not declare permission", "app web/admin is not in contracts/index.yaml", "unknown page feature.pages.missing", "unknown not_found page", "[route-structure]", "[route-redirect]"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
@@ -60,13 +63,7 @@ permissions: []
 }
 
 func TestPageActionEffects(t *testing.T) {
-	c := &Checker{
-		pages: map[string]*pageInfo{},
-		pageDoc: &pagedef.Doc{Presentations: map[string]pagedef.Presentation{
-			"route":  {Container: "page", Route: "required"},
-			"dialog": {Container: "page", Route: "forbidden"},
-		}},
-	}
+	c := &Checker{pages: map[string]*pageInfo{}}
 	doc := map[string]any{
 		"presentation": "route",
 		"actions": map[string]any{
@@ -784,10 +781,6 @@ func TestOpenPageClosure(t *testing.T) {
 		pages: map[string]*pageInfo{
 			"feature.pages.dialog": {ID: "feature.pages.dialog", Presentation: "dialog"},
 		},
-		pageDoc: &pagedef.Doc{Presentations: map[string]pagedef.Presentation{
-			"route":  {Container: "page", Route: "required"},
-			"dialog": {Container: "page", Route: "forbidden"},
-		}},
 	}
 	c.checkOpenPageClosure(map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "non-route page must be opened by an open_page effect") {
@@ -805,15 +798,13 @@ func TestOpenPageDialogEffects(t *testing.T) {
 		pages: map[string]*pageInfo{
 			"feature.pages.dialog": {ID: "feature.pages.dialog", Presentation: "dialog"},
 		},
-		pageDoc: &pagedef.Doc{Presentations: map[string]pagedef.Presentation{
-			"route":  {Container: "page", Route: "required"},
-			"dialog": {Container: "dialog", Route: "forbidden"},
-		}},
 	}
 	host := map[string]any{
 		"presentation": "route",
-		"sources": map[string]any{
-			"detail": map[string]any{"capability": "cap.services.x.services.get"},
+		"ui": map[string]any{
+			"sources": map[string]any{
+				"detail": map[string]any{"capability": "cap.services.x.services.get"},
+			},
 		},
 		"actions": map[string]any{
 			"open": map[string]any{"effects": []any{

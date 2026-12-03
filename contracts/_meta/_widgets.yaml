@@ -1,9 +1,9 @@
 # 前端 Widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组。
 # 页面只选择 widget / props / triggers / variant / variants，不写样式值，也不声明嵌套关系。
-# 页面的 presentation 与 layout 在 _meta/_pages.yaml；全局样式词汇在 _meta/_styles.yaml。
+# 页面的 presentation 在 _meta/feature.pages.yaml；全局样式词汇在 _meta/_styles.yaml。
 # 字段控件与字段展示也是本文件的一等条目：用 placements 声明使用面
 # （page / field_control / field_render）；字段条目不参与页面放置。
-# 本文件不声明组件 composition；页面 widget 只通过 _pages.yaml 的布局槽位放置，不支持嵌套 widget。
+# 本文件不声明组件 composition；页面 widget 只通过 feature.pages.ui.slots 的槽位放置，不支持嵌套 widget。
 #
 # variant 条目字段顺序：$description -> effect -> axis -> properties -> states。
 # widget 条目字段顺序：$description -> placements -> interactive -> props -> triggers -> required_states -> base -> focus -> disabled -> loading -> sizes -> responsive -> parts -> variants。
@@ -16,7 +16,7 @@ styles: contracts/_meta/_styles.yaml
 summary: "前端 widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组，页面条目承载 props/triggers/variant 结构与视觉配方（base/parts/sizes 等）。"
 
 page:
-  $description: "页面容器组；presentation 与 layout 在 _meta/_pages.yaml"
+  $description: "页面容器组；presentation 在 _meta/feature.pages.yaml，页面骨架见 ui.slots"
   page:
     $description: "页面容器：默认背景、正文颜色与字体。"
     placements: [ page ]

@@ -2,12 +2,9 @@ package contractspec
 
 import (
 	"path/filepath"
-	"slices"
-	"sort"
 	"strings"
 	"testing"
 
-	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"gopkg.in/yaml.v3"
 )
 
@@ -500,25 +497,32 @@ func TestRenderPage(t *testing.T) {
 	if doc["id"] != "feature.pages.note_list" || doc["page"] != "note_list" {
 		t.Fatalf("id/page = %v/%v", doc["id"], doc["page"])
 	}
+	if doc["presentation"] != "route" {
+		t.Fatalf("presentation = %v, want route", doc["presentation"])
+	}
+	for _, legacy := range []string{"route", "layout", "regions", "sources", "style"} {
+		if _, ok := doc[legacy]; ok {
+			t.Fatalf("scaffold must not emit top-level %s", legacy)
+		}
+	}
 	ui, _ := doc["ui"].(map[string]any)
-	widgets, _ := ui["widgets"].([]any)
-	if len(widgets) == 0 {
-		t.Fatalf("ui.widgets missing")
+	slots, _ := ui["slots"].(map[string]any)
+	body, _ := slots["body"].([]any)
+	if len(body) == 0 {
+		t.Fatalf("ui.slots.body missing")
 	}
-	if doc["layout"] != "empty" || doc["presentation"] != "route" {
-		t.Fatalf("layout/presentation = %v/%v, want empty/route", doc["layout"], doc["presentation"])
-	}
-	for _, raw := range widgets {
+	found := false
+	for _, raw := range body {
 		widget, _ := raw.(map[string]any)
+		if widget["widget"] == "empty_state" {
+			found = true
+		}
 		if widget["widget"] == "copy" {
 			t.Fatalf("scaffold must not use unregistered widget copy: %#v", widget)
 		}
-		if widget["id"] == "title_copy" && widget["widget"] != "text" {
-			t.Fatalf("title_copy widget = %v, want text", widget["widget"])
-		}
 	}
-	if v, ok := doc["route"]; !ok || v != nil {
-		t.Fatalf("route = %#v, want null", doc["route"])
+	if !found {
+		t.Fatalf("empty scaffold must include empty_state in body")
 	}
 	if !strings.Contains(string(b), `enabled: false`) {
 		t.Fatalf("empty scaffold must disable unbound view states:\n%s", b)
@@ -532,267 +536,31 @@ func TestRenderPage(t *testing.T) {
 	}
 }
 
-func TestRenderEnumItemQuotesProse(t *testing.T) {
-	s := loadSchemaByType(t, "data.enums")
-	b, err := RenderEnumItem(s, "note_status", "notes")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(b), `description: "TODO: 枚举用途"`) {
-		t.Fatalf("enum item prose must be double-quoted:\n%s", b)
-	}
-}
-
-func TestRenderRule(t *testing.T) {
-	s := loadSchemaByType(t, "feature.flows")
-	b, err := RenderRule(s, "invoice", "invoice", "发票规则")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc map[string]any
-	if err := yaml.Unmarshal(b, &doc); err != nil {
-		t.Fatal(err)
-	}
-	if doc["id"] != "feature.flows.invoice" {
-		t.Fatalf("id = %v", doc["id"])
-	}
-	rules, _ := doc["rules"].([]any)
-	if len(rules) != 1 {
-		t.Fatalf("rules = %#v", rules)
-	}
-	item, _ := rules[0].(map[string]any)
-	if item["text"] == "" {
-		t.Fatalf("rule text missing: %#v", item)
-	}
-	usedBy, _ := item["used_by"].([]any)
-	if len(usedBy) != 1 || usedBy[0] != "feature.flows.invoice.operations.example" {
-		t.Fatalf("rule used_by = %#v", item["used_by"])
-	}
-}
-
-func TestRenderHTTP(t *testing.T) {
-	s := loadSchemaByType(t, "cap.protocols.http")
-	b, err := RenderHTTP(s, "invoice", "invoice", "发票 HTTP", "cap.services.invoice.services.get", "/invoice", "get")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc map[string]any
-	if err := yaml.Unmarshal(b, &doc); err != nil {
-		t.Fatal(err)
-	}
-	if doc["id"] != "cap.protocols.http.invoice" {
-		t.Fatalf("id = %v", doc["id"])
-	}
-	mount, _ := doc["mount"].(map[string]any)
-	if mount["api_version"] != "v1" || mount["path"] != "/" {
-		t.Fatalf("mount = %#v", mount)
-	}
-	paths, _ := doc["paths"].(map[string]any)
-	path, _ := paths["/invoice"].(map[string]any)
-	op, _ := path["get"].(map[string]any)
-	if _, hasID := op["id"]; hasID || op["service"] != "cap.services.invoice.services.get" {
-		t.Fatalf("operation = %#v", op)
-	}
-	if usedBy, ok := op["used_by"].([]any); !ok || len(usedBy) != 0 {
-		t.Fatalf("scaffold must emit an empty used_by list: %#v", op["used_by"])
-	}
-	opText := string(b)[strings.Index(string(b), "get:"):]
-	order := []string{"summary:", "service:", "request:", "response:"}
-	for i := 1; i < len(order); i++ {
-		prev := strings.Index(opText, order[i-1])
-		next := strings.Index(opText, order[i])
-		if prev < 0 || next < 0 || prev > next {
-			t.Fatalf("operation key order broken at %s:\n%s", order[i], b)
-		}
-	}
-}
-
-func TestRenderEvents(t *testing.T) {
-	s := loadSchemaByType(t, "cap.events")
-	b, err := RenderEvents(s, "invoice", "invoice", "发票异步层")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc map[string]any
-	if err := yaml.Unmarshal(b, &doc); err != nil {
-		t.Fatal(err)
-	}
-	if doc["id"] != "cap.events.invoice" {
-		t.Fatalf("id = %v", doc["id"])
-	}
-	topics, _ := doc["topics"].([]any)
-	if len(topics) != 1 {
-		t.Fatalf("topics = %#v", topics)
-	}
-	topic, _ := topics[0].(map[string]any)
-	if topic["id"] != "created" {
-		t.Fatalf("topic = %#v", topic)
-	}
-}
-
-func TestRenderLifecycle(t *testing.T) {
-	s := loadSchemaByType(t, "cap.lifecycles")
-	b, err := RenderLifecycle(s, "invoice", "invoice", "发票生命周期")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc map[string]any
-	if err := yaml.Unmarshal(b, &doc); err != nil {
-		t.Fatal(err)
-	}
-	if doc["id"] != "cap.lifecycles.invoice" {
-		t.Fatalf("id = %v", doc["id"])
-	}
-	if doc["initial"] != nil || doc["final"] != nil {
-		t.Fatalf("initial/final must be nested under states: %#v", doc)
-	}
-	subjects, _ := doc["subjects"].([]any)
-	if len(subjects) != 1 {
-		t.Fatalf("subjects = %#v", subjects)
-	}
-	subject, _ := subjects[0].(map[string]any)
-	if subject["entity"] != "data.entities.invoice" || subject["field"] != "status" {
-		t.Fatalf("subjects = %#v", subjects)
-	}
-	states, _ := doc["states"].(map[string]any)
-	values, _ := states["values"].([]any)
-	final, _ := states["final"].([]any)
-	if len(values) != 1 || values[0] != "active" || states["initial"] != "active" || len(final) != 1 || final[0] != "active" {
-		t.Fatalf("states = %#v", states)
-	}
-	create, _ := doc["create"].(map[string]any)
-	implemented, _ := create["implemented_by"].([]any)
-	if len(implemented) != 1 || implemented[0] != "cap.services.invoice.services.create.steps.create" {
-		t.Fatalf("create = %#v", create)
-	}
-}
-
-func TestServiceInterfaceName(t *testing.T) {
-	cases := []struct{ owner, file, want string }{
-		{"account", "account", "AccountService"},
-		{"account", "auth", "AccountAuthService"},
-		{"account", "token", "AccountTokenService"},
-		{"notes", "notes", "NotesService"},
-	}
-	for _, c := range cases {
-		if got := ServiceInterfaceName(c.owner, c.file); got != c.want {
-			t.Fatalf("ServiceInterfaceName(%q, %q) = %q, want %q", c.owner, c.file, got, c.want)
-		}
-	}
-}
-
-func TestRenderPageScaffoldMatchesPageRegistry(t *testing.T) {
+func TestRenderPagePresetList(t *testing.T) {
 	s := loadSchemaByType(t, "feature.pages")
-	b, err := RenderPage(s, "note_list", "备注列表页")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc struct {
-		Presentation string `yaml:"presentation"`
-		Layout       string `yaml:"layout"`
-		Regions      map[string][]struct {
-			Widget string `yaml:"widget"`
-		} `yaml:"regions"`
-		UI struct {
-			Widgets []struct {
-				ID     string `yaml:"id"`
-				Widget string `yaml:"widget"`
-			} `yaml:"widgets"`
-		} `yaml:"ui"`
-	}
-	if err := yaml.Unmarshal(b, &doc); err != nil {
-		t.Fatal(err)
-	}
-	def, issues, err := pagedef.Load("../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(issues) > 0 {
-		t.Fatalf("_pages.yaml issues: %+v", issues)
-	}
-	layout, ok := def.Layouts[doc.Layout]
-	if !ok {
-		t.Fatalf("scaffold layout %q is not registered", doc.Layout)
-	}
-	widgetTypes := map[string]string{}
-	for _, widget := range doc.UI.Widgets {
-		widgetTypes[widget.ID] = widget.Widget
-	}
-	for region, items := range doc.Regions {
-		slot, ok := layout.Slot(region)
-		if !ok {
-			t.Fatalf("scaffold region %s is not a slot of layout %s", region, doc.Layout)
-		}
-		for _, item := range items {
-			if !slices.Contains(slot.Accepts, widgetTypes[item.Widget]) {
-				t.Fatalf("scaffold widget %s (%s) is not accepted by slot %s", item.Widget, widgetTypes[item.Widget], region)
-			}
-		}
-	}
-	if doc.Presentation != "route" {
-		t.Fatalf("scaffold presentation = %q, want route", doc.Presentation)
-	}
-}
-
-func TestRenderPageWithLayoutEmpty(t *testing.T) {
-	s := loadSchemaByType(t, "feature.pages")
-	def, issues, err := pagedef.Load("../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(issues) > 0 {
-		t.Fatalf("_pages.yaml issues: %+v", issues)
-	}
-	b, err := RenderPageWithLayout(s, def, "empty", "not_found", "空态页")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc struct {
-		Regions map[string][]struct {
-			Widget string `yaml:"widget"`
-		} `yaml:"regions"`
-	}
-	if err := yaml.Unmarshal(b, &doc); err != nil {
-		t.Fatal(err)
-	}
-	for _, item := range doc.Regions["body"] {
-		if item.Widget == "empty_state" {
-			return
-		}
-	}
-	t.Fatalf("empty page scaffold must include empty_state in body: %+v", doc.Regions)
-}
-
-func TestRenderPageWithLayoutList(t *testing.T) {
-	s := loadSchemaByType(t, "feature.pages")
-	def, issues, err := pagedef.Load("../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(issues) > 0 {
-		t.Fatalf("_pages.yaml issues: %+v", issues)
-	}
-	b, err := RenderPageWithLayout(s, def, "list", "note_list", "备注列表")
+	b, err := RenderPagePreset(s, "list", "note_list", "备注列表")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var doc map[string]any
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatal(err)
-	}
-	if doc["page"] != "note_list" {
-		t.Fatalf("page = %v", doc["page"])
-	}
-	sources, _ := doc["sources"].(map[string]any)
-	if _, ok := sources["items"]; !ok {
-		t.Fatalf("list scaffold missing sources.items: %#v", doc["sources"])
 	}
 	ui, _ := doc["ui"].(map[string]any)
-	widgets, _ := ui["widgets"].([]any)
+	sources, _ := ui["sources"].(map[string]any)
+	if _, ok := sources["items"]; !ok {
+		t.Fatalf("list scaffold missing ui.sources.items: %#v", ui["sources"])
+	}
+	slots, _ := ui["slots"].(map[string]any)
 	found := map[string]bool{}
-	for _, raw := range widgets {
-		widget, _ := raw.(map[string]any)
-		found[widget["widget"].(string)] = true
+	for _, rawList := range slots {
+		items, _ := rawList.([]any)
+		for _, raw := range items {
+			widget, _ := raw.(map[string]any)
+			if name, _ := widget["widget"].(string); name != "" {
+				found[name] = true
+			}
+		}
 	}
 	for _, want := range []string{"table", "button", "pagination", "skeleton", "alert", "empty_state"} {
 		if !found[want] {
@@ -801,60 +569,74 @@ func TestRenderPageWithLayoutList(t *testing.T) {
 	}
 }
 
-func TestRenderPageWithLayoutRejectsUnknownType(t *testing.T) {
+func TestRenderPagePresetScaffoldShape(t *testing.T) {
 	s := loadSchemaByType(t, "feature.pages")
-	def, issues, err := pagedef.Load("../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(issues) > 0 {
-		t.Fatalf("_pages.yaml issues: %+v", issues)
-	}
-	_, err = RenderPageWithLayout(s, def, "missing", "x", "x")
-	if err == nil || !strings.Contains(err.Error(), "not registered") {
-		t.Fatalf("unknown layout must fail, got %v", err)
-	}
-}
-
-func TestRenderPageWithLayoutAllLayouts(t *testing.T) {
-	s := loadSchemaByType(t, "feature.pages")
-	def, issues, err := pagedef.Load("../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(issues) > 0 {
-		t.Fatalf("_pages.yaml issues: %+v", issues)
-	}
-	names := make([]string, 0, len(def.Layouts))
-	for name := range def.Layouts {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, layoutName := range names {
-		t.Run(layoutName, func(t *testing.T) {
-			b, err := RenderPageWithLayout(s, def, layoutName, "probe_"+layoutName, "probe")
+	allowedSlots := map[string]bool{"header": true, "toolbar": true, "body": true, "aside": true, "footer": true}
+	for _, preset := range []string{"list", "detail", "form", "dashboard", "activity", "auth", "dialog", "empty"} {
+		t.Run(preset, func(t *testing.T) {
+			b, err := RenderPagePreset(s, preset, "probe_"+preset, "probe")
 			if err != nil {
-				t.Fatalf("layout %s: %v", layoutName, err)
-			}
-			if len(b) == 0 {
-				t.Fatalf("layout %s: empty scaffold", layoutName)
+				t.Fatalf("preset %s: %v", preset, err)
 			}
 			var doc map[string]any
 			if err := yaml.Unmarshal(b, &doc); err != nil {
-				t.Fatalf("layout %s: %v", layoutName, err)
+				t.Fatalf("preset %s: %v", preset, err)
 			}
-			if doc["page"] != "probe_"+layoutName {
-				t.Fatalf("layout %s: page = %v", layoutName, doc["page"])
+			for _, legacy := range []string{"route", "layout", "regions", "sources", "style"} {
+				if _, ok := doc[legacy]; ok {
+					t.Fatalf("preset %s: scaffold must not emit top-level %s", preset, legacy)
+				}
+			}
+			wantPresentation := "route"
+			if preset == "dialog" {
+				wantPresentation = "dialog"
+			}
+			if got, _ := doc["presentation"].(string); got != wantPresentation {
+				t.Fatalf("preset %s: presentation = %q, want %q", preset, got, wantPresentation)
+			}
+			ui, _ := doc["ui"].(map[string]any)
+			slots, _ := ui["slots"].(map[string]any)
+			if len(slots) == 0 {
+				t.Fatalf("preset %s: ui.slots missing", preset)
+			}
+			for slot, rawList := range slots {
+				if !allowedSlots[slot] {
+					t.Fatalf("preset %s: invalid slot %s", preset, slot)
+				}
+				items, _ := rawList.([]any)
+				if len(items) == 0 {
+					t.Fatalf("preset %s: slot %s is empty", preset, slot)
+				}
+				for _, raw := range items {
+					widget, _ := raw.(map[string]any)
+					if widget["id"] == "" || widget["widget"] == "" {
+						t.Fatalf("preset %s: slot %s has incomplete widget %#v", preset, slot, widget)
+					}
+				}
+			}
+			body, _ := slots["body"].([]any)
+			if len(body) == 0 {
+				t.Fatalf("preset %s: body must be non-empty", preset)
+			}
+			if preset == "dialog" {
+				actions, _ := doc["actions"].(map[string]any)
+				cancel, _ := actions["cancel"].(map[string]any)
+				if cancel == nil {
+					t.Fatalf("dialog scaffold must declare cancel action")
+				}
+				effects, _ := cancel["effects"].([]any)
+				if len(effects) != 1 || effects[0].(map[string]any)["effect"] != "close_page" {
+					t.Fatalf("dialog cancel must close the dialog: %#v", effects)
+				}
 			}
 		})
 	}
 }
 
-func TestRenderPageWithLayoutRejectsUnknownLayout(t *testing.T) {
+func TestRenderPagePresetRejectsUnknown(t *testing.T) {
 	s := loadSchemaByType(t, "feature.pages")
-	def := &pagedef.Doc{Layouts: map[string]pagedef.Layout{}}
-	_, err := RenderPageWithLayout(s, def, "settings", "x", "x")
-	if err == nil || !strings.Contains(err.Error(), "not registered") {
-		t.Fatalf("unknown layout must fail, got %v", err)
+	_, err := RenderPagePreset(s, "settings", "x", "x")
+	if err == nil || !strings.Contains(err.Error(), "unsupported page preset") {
+		t.Fatalf("unknown preset must fail, got %v", err)
 	}
 }

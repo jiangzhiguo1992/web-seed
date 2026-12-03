@@ -43,8 +43,6 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.attachment_upload",
   "presentation": "dialog",
-  "route": null,
-  "layout": "form",
   "actions": [
     {
       "name": "submit",
@@ -190,7 +188,7 @@ export default defineComponent({
     const render_upload_error = () => isVisible("upload_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_upload_forbidden = () => isVisible("upload_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_upload_form = () => isVisible("upload_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("owner_table_name"), fieldBlock("owner_id"), fieldBlock("purpose"), fieldBlock("sort"), fieldBlock("original_name"), fieldBlock("content_type"), fieldBlock("size_bytes"), fieldBlock("sha256"), fieldBlock("visibility"), fieldBlock("replaces_id")]) : null
-    return () => h("div", { class: "ui-dialog", 'data-page': "attachment_upload", 'data-presentation': "dialog", 'data-layout': "form" }, [
+    return () => h("div", { class: "ui-dialog", 'data-page': "attachment_upload", 'data-presentation': "dialog" }, [
       h('section', { 'data-region': "body" }, [
         render_upload_form(),
         render_upload_error(),

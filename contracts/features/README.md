@@ -10,7 +10,7 @@
 | 文件 | 内容 | 产物 |
 |---|---|---|
 | `routes.yaml` | 路由、菜单、布局、页面级权限 | Vue Router 配置、菜单数据 |
-| `pages/<page>.yaml` | `presentation`（挂载形态）、`layout`（版式）、`sources`（读侧来源）、`ui`（顶层 widget/字段/状态）、`actions`（交互与协议）、`regions`（区域放置） | 页面骨架、query 类型、表单校验、testid |
+| `pages/<page>.yaml` | `presentation`（挂载形态）、`ui.sources`（读侧来源）、`ui.slots`（槽位骨架与 widget 实例）、`ui.fields`/`ui.view_states`、`actions`（交互与协议） | 页面骨架、query 类型、表单校验、testid |
 | `flows/<flow>.yaml` | 多条 `pipelines` 路径、业务 `operations`、operation 的 `params/returns/steps`、内嵌软规则 | 动作编排、错误清单、调用闭包 |
 
 **规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，是 `id + summary + used_by` 的软约束索引；`summary` 是面向人和 AI 的业务语义，不参与结构校验。硬约束由 `steps[].errors`、`cap.services` steps 与 scenario 承载。`cap.services` 通过 service step 的 `rules` 引用 `feature.flows.<flow>.rules.<rule>`；规则与 operation 的 `used_by` 由 `gen-graph` 写回。
@@ -21,8 +21,9 @@
 pages.actions[].operation ─────────> flows.operations
 pages.actions[].calls[].operation ─> cap.protocols.http
 pages.actions[].calls[].capability ─> cap.services
-pages.ui.widgets[].triggers ───────> pages.actions
-pages.regions ─────────────────────> pages.ui 顶层 widget
+pages.ui.slots[].triggers ────────> pages.actions
+pages.ui.slots[].props.source ────> pages.ui.sources
+pages.ui.sources ─────────────────> cap.services + cap.protocols.http（读侧）
 flows.operations[].steps[].rules[].rule ───> flows.rules
 flows.operations[].steps[].rules[].implemented_by ─> [cap.services.<file>.services.<service>.steps.<step>, ...]（backend step，全部直接实现步，gen-graph 写回）
 flows.operations[].steps[].rules[].implemented_by ─> [self]（frontend step，本地函数名由 operation + step 派生）
@@ -44,27 +45,26 @@ scenario.pages[].steps[].protocols ──────────> scenario.prot
 - **错误有唯一归属**：每个 step 显式列出 `errors: [{ error, source: [ ... ] }]`，source 必填且非空：backend source 是闭包内的 service step ID 列表，必须列出全部 producer step；只有没有 step producer 时才写 protocol。frontend source 是 `feature.flows.<flow>.rules.<rule>` ref 或 `self`，且错误必须属于 operation 闭包；operation 内错误并集必须等于 service 错误闭包。
 - **只有 `scenarios/**` 允许引用 `data.*`**；pages/flows 不得引用表、查询或存储。
 
-## 3. page：presentation / layout / ui / actions / regions
+## 3. page：presentation / ui / actions
 
 ```yaml
 id: feature.pages.login
 page: login
 presentation: route
-route: feature.routes.routes.login
-layout: auth
 
 ui:
-  widgets:
-    - id: password_form
-      widget: form
-      props: { fields: [ auth_type, identifier, password ] }
-      triggers:
-        - { on: submit, action: submit }
-      states: [ idle, loading ]
-    - { id: login_error, widget: alert, variant: error, states: [ error ] }
-    - { id: login_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  slots:
+    body:
+      - id: password_form
+        widget: form
+        props: { fields: [ auth_type, identifier, password ] }
+        triggers:
+          - { on: submit, action: submit }
+        states: [ idle, loading ]
+      - { id: login_error, widget: alert, variant: error, states: [ error ] }
+      - { id: login_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
-    - { name: identifier, widget: string, required: true, maxLength: 254, label: "账号标识" }
+    - { id: identifier, widget: string, required: true, maxLength: 254, label: "账号标识" }
   view_states:
     idle: {}
     loading: {}
@@ -75,7 +75,7 @@ actions:
   submit:
     operation: feature.flows.auth.operations.login
     calls:
-      - capability: cap.services.auth.login
+      - capability: cap.services.auth.services.login
         operation: cap.protocols.http.auth.paths./login.post
         params:
           identifier: { from: form.identifier, type: _types.basics.string, required: true }
@@ -83,48 +83,38 @@ actions:
       - { effect: navigate, route: feature.routes.routes.account_list }
     on_error:
       - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, ui: "inline" }
-
-regions:
-  body:
-    - { widget: password_form }
-    - { widget: login_error }
-    - { widget: login_forbidden }
 ```
 
-### 3.1 presentation 与 layout
+### 3.1 presentation 与容器
 
-- `_pages.yaml` 是两个正交注册表：`presentations` 决定**怎么挂载**（`route`/`dialog`/`drawer`），`layouts` 决定**怎么排版**（槽位、槽位级 widget 白名单、必填/禁用/数量上限）。
-- `presentation` 必填，必须是 `presentations` 的 key；`route=required` 时 `route` 必填且路由回指本页；`route=forbidden` 时不得声明 `route`。`feature.routes.not_found.page` 是唯一允许 route 为空的路由页。
-- 非路由页（dialog/drawer）必须被至少一个动作的 `open_page` 打开；`close_page` 只能出现在非路由页。
-- `layout` 必填，必须是 `layouts` 的 key。版式注册表是开放的：新增版式只改 `_pages.yaml`，不在 checker 里硬编码。
-- 页面容器由 `presentation.container` 决定（page/dialog/drawer）；容器不是页面实例，不得出现在 `ui.widgets`。
+- `presentation` 只有三个值：`route`、`dialog`、`drawer`；容器映射固定为 `route→page`、`dialog→dialog`、`drawer→drawer`。
+- `feature.routes` 是唯一挂载源：`route` 页必须被恰好一个 route 挂载；`feature.routes.not_found.page` 是唯一不挂载的 route 页。
+- 页面不声明 `route`；dialog/drawer 必须被至少一个动作的 `open_page` 打开，`close_page` 只能出现在非路由页。
+- 容器（page/dialog/drawer）是页面外壳，不是页面实例，不得出现在 `ui.slots`。
 
-### 3.2 ui、sources 与 triggers
+### 3.2 ui.slots 与 widget 实例
 
-- `ui.widgets` 是唯一的界面结构源；没有 `page` 哨兵根节点，所有 widget 都是顶层实例，由 `regions` 放置；widget 不支持嵌套。
-- `widget` 必须来自 `_widgets.yaml` 且 `placements` 含 `page`；未注册、不可页面放置或没有 gen_pages renderer 的 widget 直接报错。
+- `ui.slots` 是唯一的界面结构源；槽位固定为 `header`/`toolbar`/`body`/`aside`/`footer`，`body` 必须非空。
+- 每个槽位是有序的 widget 实例列表；widget 直接内联在槽位中，不再有 `ui.widgets` + `regions` 的双层引用，也不支持嵌套 widget。
+- widget 实例 ID 全页唯一；`widget` 必须来自 `_widgets.yaml` 且 `placements` 含 `page`；未注册、不可页面放置或没有 gen_pages renderer 的 widget 直接报错。
 - 多轴 widget 用 `variant` 选主轴、`variants: { axis: value }` 选其余轴；轴由 `_widgets.variants[].axis` 声明，同一轴只能选一个值。
 - `props` 与 `triggers` 的 key 必须是该 widget 在 `_widgets.yaml` 声明的白名单；`props` 的值必须匹配声明的 kind，未声明的属性直接报错。
 - `triggers` 是动作绑定的唯一通道：`{ on, action }`；`on` 必须由该 widget 的 `triggers` 声明。一个 action 必须被恰好一个 trigger 绑定。
-- `sources` 是读侧绑定：每个 key 必须绑定 service + HTTP operation + params，并被至少一个 table/detail/timeline/chart/pagination 消费；本页 `used_by` 中的每个 GET operation 必须被一个 source 认领。
-- `style` 是实例级样式覆盖：key 必须是该 widget 配方已声明的属性（`base` 或 `variants[].properties`），value 必须引用 `_styles` 或该属性声明的 keyword；`gen_pages` 生成 per-instance 样式。
-- `fields` 写在 `ui.fields`；每个字段必须被至少一个 widget 放置。table/detail/timeline/chart/pagination 通过 `props.source` 绑定来源，form 通过 `props.fields` 放置字段；`required` 与 `optional` 不得同时为 true。
+
+### 3.3 ui.sources 与字段
+
+- `ui.sources` 是读侧绑定：每个 key 必须绑定 service + HTTP operation + params，并被至少一个 table/detail/timeline/chart/pagination 消费；本页 `used_by` 中的每个 GET operation 必须被一个 source 认领。
+- `ui.fields` 是字段清单；每个字段必须被至少一个 widget 放置。table/detail/timeline/chart/pagination 通过 `props.source` 绑定来源，form 通过 `props.fields` 放置字段；`required` 与 `optional` 不得同时为 true。
 - `enum` 的 label 解析顺序固定：`data.enums.*.values[].description` → `value`；生命周期状态优先复用同域 `data.enums.<domain>_status` 的 description，否则回退 `value`。
 - `ui.view_states` 必须包含 loading/error/forbidden + empty 或 idle；`enabled: false` 表示该状态当前没有对应 UI，`enabled: true`（默认）必须被至少一个 widget 的 `states` 承载。
 
-### 3.3 actions
+### 3.4 actions
 
 - 有 `calls` 的动作必须声明 `operation`；无 `calls` 的纯导航/纯 UI 动作不得声明 `operation`。
 - `operation` 指向 `feature.flows.<flow>.operations.<operation>`；动作的 `calls[].operation` 集合必须等于该 operation 的 `steps[].protocols` 集合。
 - `rules` 是该动作在前端执行或提示的业务规则；必须属于该 operation 的 frontend step；命名空间是 `feature.flows.<flow>.rules.<id>`。
-- `effects` 是动作成功后的页面效果：`navigate`（route）、`open_page`（非路由页，可带 `refresh_on_close`）、`close_page`（非路由页）、`refresh`（本页 source key）、`toast`。
+- `effects` 是动作成功后的页面效果：`navigate`（route）、`open_page`（非路由页，可带 `refresh_on_close`）、`close_page`（非路由页）、`refresh`（本页 `ui.sources` key）、`toast`。
 - `on_error` 的错误码必须是该动作某次 call 的 operation 业务错误码；`available_when` 的 lifecycle 与规则引用必须存在。
-
-### 3.4 regions
-
-- `regions` 的 key 必须是 `layout` 在 `_pages.yaml` 声明的槽位。
-- 每个顶层 widget 必须恰好放置一次；每个槽位的 widget 必须在白名单内且不超过上限。
-- 必填槽位、必填 widget、禁用 widget 与页面级总数上限由 `layout` 决定。
 
 ## 4. flow：pipelines + operations + rules + steps
 

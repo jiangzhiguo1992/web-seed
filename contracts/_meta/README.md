@@ -1,6 +1,6 @@
 # 契约字段规范（_meta）
 
-> **字段命名铁律**：`type` 只承载数据类型（`_types.basics.*` / `_types.structures.*` / `data.*` / `context.Context` / `error` / `time.*`）；schema 结构节点用 `kind: _types.schemas.object|array|map` 判别，引用节点用 `type` 指向 entity/enum/本地 schema；`_meta/<type>.yaml` 的契约类型由 `id: meta.<type>` 派生，不再写 `contract`；`_widgets.yaml` / `_pages.yaml` / `_styles.yaml` 是元层词汇表，不写 `schema_version`；`platform/http_conventions` 的 OpenAPI 原生类型用 `json_type`，由生成器还原为 `type`。任何非数据类型的值都不得占用 `type`。
+> **字段命名铁律**：`type` 只承载数据类型（`_types.basics.*` / `_types.structures.*` / `data.*` / `context.Context` / `error` / `time.*`）；schema 结构节点用 `kind: _types.schemas.object|array|map` 判别，引用节点用 `type` 指向 entity/enum/本地 schema；`_meta/<type>.yaml` 的契约类型由 `id: meta.<type>` 派生，不再写 `contract`；`_widgets.yaml` / `_styles.yaml` 是元层词汇表，不写 `schema_version`；`platform/http_conventions` 的 OpenAPI 原生类型用 `json_type`，由生成器还原为 `type`。任何非数据类型的值都不得占用 `type`。
 > 本目录是**契约的单一源**：字段树、值域、类型级规则与校验入口。
 > 不是业务契约：不登记 `contracts/index.yaml`，不进入 `generated/`。
 > `contracts/generated/` 只放机器生成物；人读生成视图在 `docs/contracts/generated/`。
@@ -23,12 +23,11 @@
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
 | `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（仅 `page`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `applies_to` 保持原样；widget 嵌套/slot composition 已移除。页面只能从这里声明的 props/triggers/variants 中选择；越界直接报错。 |
-| `_pages.yaml` | 页面注册表：`slots` 定义全局槽位词汇；`presentations` 定义挂载形态（route/dialog/drawer）与容器（page/dialog/drawer）及 route 策略；`layouts` 定义开放版式集合，每个声明有序的槽位规则（`required`/`max`/`accepts` widget 白名单）与版式级 `required_widgets`/`forbidden_widgets`/`max_widgets`。`feature.pages` 的 `presentation` 与 `layout` 必须从这里选择；`gen_pages` 按版式槽位顺序渲染 `regions`。 |
 | `_styles.yaml` | 前端全局样式契约：内部原始值（`primitives`）、语义角色（`semantics`）、品牌配色（`brands`）、主题（`themes`）、配方属性词汇（`vocabularies`）与无障碍；`primitives`/`semantics` 可被 `_widgets` 的组件/字段配方引用；`themes` 只做解析上下文；外部实现只能引用 `semantics` 与 `ui-*`。组件与字段配方全部在 `_widgets.yaml` |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/sources → 表数据，并引用 protocols 场景 |
-| `feature.pages.yaml` | 页面契约：presentation（挂载形态）、layout（版式）、sources（读侧来源）、ui（顶层 widget/字段/状态）、actions（交互/协议/效果）、regions（区域放置） |
+| `feature.pages.yaml` | 页面契约：presentation（挂载形态与容器策略）、ui.sources（读侧来源）、ui.slots（槽位骨架与内联 widget 实例）、ui.fields/view_states、actions（交互/协议/效果） |
 | `feature.routes.yaml` | 路由与菜单；route/page/permission/layout 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径、operation 的 input/output/steps（每步 rules）、分层规则；页面动作通过 operation 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |
@@ -147,7 +146,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make gen-scenarios-strict-tables` | 只检查 table 层：每个 query 有正向、每个返回被断言、每个错误有反向 |
 | `make gen-scenarios-strict-protocols` | 只检查协议层：每个 operation/状态/错误码覆盖 |
 | `make gen-scenarios-strict-pages` | 只检查页面层：每个带 flow 的动作覆盖 |
-| `make gen-pages` / `make gen-pages-check` | `feature.pages` → 本地页面入口的 `apps/web/admin/src/generated/<Page>Page.generated.ts` render function |
+| `make gen-pages` / `make gen-pages-check` | `feature.pages` 的 `ui.slots` → `apps/web/admin/src/generated/<Page>Page.generated.ts` render function；槽位按 header/toolbar/body/aside/footer 固定顺序渲染 |
 | `make gen-widgets` / `make gen-widgets-check` | `_widgets` 结构性轴 → 固定组件（Flex/Button/Table/Drawer）+ 生成式 class/computed-style 测试 |
 | `make lint-web-boundaries` | 页面只能消费生成页面，禁止直接 ui-kit/class/style/原生结构/`h()` |
 

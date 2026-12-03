@@ -15,25 +15,31 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 )
 
+// pageSlotOrder 是页面槽位的固定渲染顺序。
+var pageSlotOrder = []string{"header", "toolbar", "body", "aside", "footer"}
+
 type pageFile struct {
-	ID           string                      `yaml:"id"`
-	Page         string                      `yaml:"page"`
-	Presentation string                      `yaml:"presentation"`
-	Route        *string                     `yaml:"route"`
-	Layout       string                      `yaml:"layout"`
-	Style        map[string]string           `yaml:"style"`
-	UI           pageUI                      `yaml:"ui"`
-	Action       map[string]pageAction       `yaml:"actions"`
-	Regions      map[string][]pageRegionItem `yaml:"regions"`
+	ID           string                `yaml:"id"`
+	Page         string                `yaml:"page"`
+	Presentation string                `yaml:"presentation"`
+	UI           pageUI                `yaml:"ui"`
+	Action       map[string]pageAction `yaml:"actions"`
 }
 
 type pageUI struct {
-	Widgets    []pageWidget         `yaml:"widgets"`
-	Fields     []pageField          `yaml:"fields"`
-	ViewStates map[string]pageState `yaml:"view_states"`
-	Filters    []pageFilter         `yaml:"filters"`
-	Copy       map[string]string    `yaml:"copy"`
-	EmptyCopy  *pageEmptyCopy       `yaml:"empty_copy"`
+	Sources    map[string]pageSource   `yaml:"sources"`
+	Slots      map[string][]pageWidget `yaml:"slots"`
+	Fields     []pageField             `yaml:"fields"`
+	ViewStates map[string]pageState    `yaml:"view_states"`
+	Filters    []pageFilter            `yaml:"filters"`
+	Copy       map[string]string       `yaml:"copy"`
+	EmptyCopy  *pageEmptyCopy          `yaml:"empty_copy"`
+}
+
+type pageSource struct {
+	Capability string         `yaml:"capability" json:"capability"`
+	Operation  string         `yaml:"operation" json:"operation"`
+	Params     map[string]any `yaml:"params" json:"params,omitempty"`
 }
 
 type pageWidget struct {
@@ -42,7 +48,6 @@ type pageWidget struct {
 	Variant  string            `yaml:"variant"`
 	Variants map[string]string `yaml:"variants"`
 	Props    map[string]any    `yaml:"props"`
-	Style    map[string]string `yaml:"style"`
 	Triggers []pageTrigger     `yaml:"triggers"`
 	States   []string          `yaml:"states"`
 }
@@ -84,7 +89,7 @@ type pageAction struct {
 type pageCall struct {
 	Capability string         `yaml:"capability" json:"capability"`
 	Operation  string         `yaml:"operation" json:"operation"`
-	Params     map[string]any `yaml:"params" json:"params"`
+	Params     map[string]any `yaml:"params" json:"params,omitempty"`
 }
 
 type pageError struct {
@@ -112,8 +117,29 @@ type pageEmptyCopy struct {
 	Description string `yaml:"description"`
 }
 
-type pageRegionItem struct {
-	Widget string `yaml:"widget"`
+// loadPageRoutes 返回 page ID -> route ID；feature.routes 是唯一挂载源。
+func loadPageRoutes(root string) (map[string]string, error) {
+	raw, err := os.ReadFile(filepath.Join(root, "contracts/features/routes.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	var doc struct {
+		Routes []struct {
+			ID   string `yaml:"id"`
+			Page string `yaml:"page"`
+		} `yaml:"routes"`
+	}
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, route := range doc.Routes {
+		if route.ID == "" || route.Page == "" {
+			continue
+		}
+		out[route.Page] = "feature.routes.routes." + route.ID
+	}
+	return out, nil
 }
 
 func main() {
@@ -135,7 +161,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "gen_pages:", err)
 		os.Exit(1)
 	}
-	files = append(files, renderPageRegistry(files))
+	files = append(files, renderPageRegistry(files), renderPageTypes())
 	for _, file := range files {
 		path := filepath.Join(*root, file.Path)
 		if *check {

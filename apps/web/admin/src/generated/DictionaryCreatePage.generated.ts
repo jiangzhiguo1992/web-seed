@@ -40,8 +40,6 @@ const widgetStates: Record<string, string[]> = {
 export const pageMeta = {
   "id": "feature.pages.dictionary_create",
   "presentation": "dialog",
-  "route": null,
-  "layout": "form",
   "actions": [
     {
       "name": "submit",
@@ -172,7 +170,7 @@ export default defineComponent({
     const render_create_error = () => isVisible("create_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_create_forbidden = () => isVisible("create_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_create_form = () => isVisible("create_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("parent_id"), fieldBlock("code"), fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra")]) : null
-    return () => h("div", { class: "ui-dialog", 'data-page': "dictionary_create", 'data-presentation': "dialog", 'data-layout': "form" }, [
+    return () => h("div", { class: "ui-dialog", 'data-page': "dictionary_create", 'data-presentation': "dialog" }, [
       h('section', { 'data-region': "body" }, [
         render_create_form(),
         render_create_error(),

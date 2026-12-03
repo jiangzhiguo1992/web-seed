@@ -10,44 +10,44 @@ do_not:
 
 page: account_security
 presentation: route
-route: feature.routes.routes.account_security
-layout: form
-
-sources:
-  account:
-    capability: cap.services.account.services.get
-    operation: cap.protocols.http.account.paths./admin/{id}.get
-    params:
-      id: { from: route.params.id, type: _types.customs.id, required: true }
 
 ui:
-  widgets:
-    - id: account_info
-      widget: detail
-      props:
-        source: account
-        fields: [ number, status ]
-    - id: password_form
-      widget: form
-      props:
-        fields: [ action, username, password ]
-      triggers:
-        - { on: submit, action: bind_password }
-    - id: phone_form
-      widget: form
-      props:
-        fields: [ action, code, phone ]
-      triggers:
-        - { on: submit, action: bind_phone }
-    - id: email_form
-      widget: form
-      props:
-        fields: [ action, username, email ]
-      triggers:
-        - { on: submit, action: bind_email }
-    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-    - { id: security_error, widget: alert, variant: error, states: [ error ] }
-    - { id: security_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  sources:
+    account:
+      capability: cap.services.account.services.get
+      operation: cap.protocols.http.account.paths./admin/{id}.get
+      params:
+        id: { from: route.params.id, type: _types.customs.id, required: true }
+
+  slots:
+    header:
+      - id: account_info
+        widget: detail
+        props:
+          source: account
+          fields: [ number, status ]
+    body:
+      - id: password_form
+        widget: form
+        props:
+          fields: [ action, username, password ]
+        triggers:
+          - { on: submit, action: bind_password }
+      - id: phone_form
+        widget: form
+        props:
+          fields: [ action, code, phone ]
+        triggers:
+          - { on: submit, action: bind_phone }
+      - id: email_form
+        widget: form
+        props:
+          fields: [ action, username, email ]
+        triggers:
+          - { on: submit, action: bind_email }
+      - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+      - { id: security_error, widget: alert, variant: error, states: [ error ] }
+      - { id: security_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - id: number
       render: code
@@ -143,17 +143,6 @@ actions:
       - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, ui: "panel" }
       - { error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN, ui: "field" }
       - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, ui: "field" }
-
-regions:
-  header:
-    - { widget: account_info }
-  body:
-    - { widget: password_form }
-    - { widget: phone_form }
-    - { widget: email_form }
-    - { widget: loading_skeleton }
-    - { widget: security_error }
-    - { widget: security_forbidden }
 
 analytics:
   page_view: platform.analytics.events.events.page.account_security_viewed

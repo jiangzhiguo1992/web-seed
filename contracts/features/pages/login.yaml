@@ -1,5 +1,5 @@
 # 登录页。认证用例已在 cap.services.auth 落地。
-# ui.widgets 只引用 _widgets.yaml 注册的 widget；布局由 layout 与 regions 绑定。
+# ui.slots 只引用 _widgets.yaml 注册的 widget；读侧数据来自 ui.sources，写侧调用来自 actions。
 
 id: feature.pages.login
 summary: "登录页"
@@ -12,27 +12,26 @@ do_not:
 
 page: login
 presentation: route
-route: feature.routes.routes.login
-layout: auth
 
 ui:
-  widgets:
-    - id: password_form
-      widget: form
-      props:
-        fields: [ auth_type, identifier, password ]
-      triggers:
-        - { on: submit, action: submit }
-      states: [ idle, loading ]
-    - id: code_form
-      widget: form
-      props:
-        fields: [ auth_type, identifier, purpose, account_id, code ]
-      triggers:
-        - { on: submit, action: verify_code }
-        - { on: aux, action: send_code }
-    - { id: login_error, widget: alert, variant: error, states: [ error ] }
-    - { id: login_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  slots:
+    body:
+      - id: password_form
+        widget: form
+        props:
+          fields: [ auth_type, identifier, password ]
+        triggers:
+          - { on: submit, action: submit }
+        states: [ idle, loading ]
+      - id: code_form
+        widget: form
+        props:
+          fields: [ auth_type, identifier, purpose, account_id, code ]
+        triggers:
+          - { on: submit, action: verify_code }
+          - { on: aux, action: send_code }
+      - { id: login_error, widget: alert, variant: error, states: [ error ] }
+      - { id: login_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - id: auth_type
       widget: select
@@ -126,13 +125,6 @@ actions:
       - { error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED, ui: "inline" }
       - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, ui: "inline" }
       - { error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, ui: "inline" }
-
-regions:
-  body:
-    - { widget: password_form }
-    - { widget: code_form }
-    - { widget: login_error }
-    - { widget: login_forbidden }
 
 analytics:
   page_view: platform.analytics.events.events.page.login_viewed

@@ -7,7 +7,7 @@
 //	go run ./contract_new -root ../.. -type data.enums  -name note_status -module notes
 //	go run ./contract_new -root ../.. -type data.entities -name note -table note -summary "备注实体"
 //	go run ./contract_new -root ../.. -type data.queries -name note -module notes -table note -summary "备注查询"
-//	go run ./contract_new -root ../.. -type feature.pages -name note_list -layout empty -summary "备注列表页"
+//	go run ./contract_new -root ../.. -type feature.pages -name note_list -preset empty -summary "备注列表页"
 package main
 
 import (
@@ -19,7 +19,6 @@ import (
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/check"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"gopkg.in/yaml.v3"
 )
 
@@ -35,11 +34,11 @@ func main() {
 	service := flag.String("service", "", "cap.protocols.http: service item ID (cap.services.*.*)")
 	path := flag.String("path", "", "cap.protocols.http: URL path (default: /<name>)")
 	httpMethod := flag.String("http-method", "get", "cap.protocols.http: HTTP method")
-	layout := flag.String("layout", "empty", "feature.pages: layout from _pages.yaml; non-empty scaffolds contain TODO capability/field placeholders")
+	preset := flag.String("preset", "empty", "feature.pages: scaffold preset (list/detail/form/dashboard/activity/auth/dialog/empty); non-empty scaffolds contain TODO capability/field placeholders")
 	flag.Parse()
 
 	if *typ == "" || *name == "" {
-		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.events|cap.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <cap.services.*.*>] [-path </x>] [-http-method get] [-layout empty]")
+		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|feature.flows|feature.pages|cap.events|cap.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <cap.services.*.*>] [-path </x>] [-http-method get] [-preset empty]")
 		os.Exit(2)
 	}
 	if *module == "" {
@@ -130,18 +129,11 @@ func main() {
 		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; choose constraint/invariant/policy; policy must replace the default decision; reference the rule from a service step then run make gen-graph; implemented_by must be non-empty; register in contracts/index.yaml; make contract-check")
 
 	case "feature.pages":
-		pages, issues, err := pagedef.Load(abs)
+		b, err := contractspec.RenderPagePreset(schema, *preset, *name, *summary)
 		if err != nil {
 			fail(err)
 		}
-		if len(issues) > 0 {
-			fail(fmt.Errorf("contracts/_meta/_pages.yaml: %s", issues[0].Message))
-		}
-		b, err := contractspec.RenderPageWithLayout(schema, pages, *layout, *name, *summary)
-		if err != nil {
-			fail(err)
-		}
-		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; choose presentation route/dialog/drawer; route presentation requires feature.routes.<name>; bind sources/actions/triggers/regions; register in contracts/index.yaml; make contract-check")
+		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; choose presentation route/dialog/drawer; route presentation requires feature.routes.routes.<name>; bind ui.sources/actions/triggers/ui.slots; register in contracts/index.yaml; make contract-check")
 
 	case "cap.lifecycles":
 		b, err := contractspec.RenderLifecycle(schema, *name, *module, *summary)

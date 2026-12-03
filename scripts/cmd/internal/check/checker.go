@@ -12,9 +12,7 @@ import (
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/stepclosure"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 	"gopkg.in/yaml.v3"
 )
 
@@ -108,6 +106,7 @@ type Checker struct {
 	flowIDs                  map[string]bool
 	routeIDSet               map[string]bool
 	routePaths               map[string]string
+	pageRouteByPage          map[string]string
 	flowOperations           map[string]map[string]bool
 	tableCases               map[string]tableCaseInfo
 	protocolCases            map[string]map[string]bool
@@ -123,11 +122,6 @@ type Checker struct {
 	widgetMembers            map[string][]string
 	widgetRegistryLoaded     bool
 	widgetRegistryErr        bool
-	pageDoc                  *pagedef.Doc
-	pageDocLoaded            bool
-	pageDocErr               bool
-	pageStyleModel           *styles.Model
-	pageStyleModelLoaded     bool
 	lifecycleStates          map[string]map[string]bool
 	lifecycleActionStates    map[string]map[string]map[string]bool
 	lifecycleSubjectTables   map[string]map[string]bool

@@ -9,19 +9,19 @@ do_not:
 
 page: dictionary_import
 presentation: dialog
-layout: form
 
 ui:
-  widgets:
-    - id: import_form
-      widget: form
-      props:
-        fields: [ input ]
-      triggers:
-        - { on: submit, action: submit }
-      states: [ idle, loading ]
-    - { id: import_error, widget: alert, variant: error, states: [ error ] }
-    - { id: import_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  slots:
+    body:
+      - id: import_form
+        widget: form
+        props:
+          fields: [ input ]
+        triggers:
+          - { on: submit, action: submit }
+        states: [ idle, loading ]
+      - { id: import_error, widget: alert, variant: error, states: [ error ] }
+      - { id: import_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - id: input
       widget: textarea
@@ -50,9 +50,3 @@ actions:
       - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, ui: "inline" }
       - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, ui: "inline" }
     pending: disable
-
-regions:
-  body:
-    - { widget: import_form }
-    - { widget: import_error }
-    - { widget: import_forbidden }

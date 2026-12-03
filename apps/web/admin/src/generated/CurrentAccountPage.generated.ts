@@ -40,8 +40,12 @@ const tabs_account_tabs: TabItem[] = [{"value":"overview","label":"概览"},{"va
 export const pageMeta = {
   "id": "feature.pages.current_account",
   "presentation": "route",
-  "route": "feature.routes.routes.current_account",
-  "layout": "detail",
+  "sources": {
+    "current": {
+      "capability": "cap.services.token.services.verify",
+      "operation": "cap.protocols.http.auth.paths./me.get"
+    }
+  },
   "actions": [
     {
       "name": "back_to_login",
@@ -198,7 +202,7 @@ export default defineComponent({
     const render_notify_switch = () => isVisible("notify_switch") ? h(Switch, { modelValue: enabled_notify_switch.value, 'onUpdate:modelValue': (value: boolean) => { enabled_notify_switch.value = value }, label: "通知" }) : null
     const render_profile_progress = () => isVisible("profile_progress") ? h(Progress, { value: 0, variant: "default" }) : null
     const render_refresh_btn = () => isVisible("refresh_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", onClick: () => emit('action', "refresh") }, () => actionLabel("refresh")) : null
-    return () => h("main", { class: "ui-page", 'data-page': "current_account", 'data-presentation': "route", 'data-layout': "detail" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "current_account", 'data-presentation': "route" }, [
       h('section', { 'data-region': "body" }, [
         render_account_info(),
         render_account_tabs(),

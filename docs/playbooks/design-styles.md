@@ -7,7 +7,7 @@ targets: [opencode, claude, cursor]
 # 修改设计样式
 
 > 适用：颜色、字体、间距、尺寸、圆角、边框、阴影、动效、断点、宽高比、层级、品牌配色、主题、组件配方、对比度。
-> 不适用：页面结构（改 `feature.pages`）与页面类型约束（改 `_pages`）、业务文案（改 `pages.copy`）、像素级布局（不属于契约）。
+> 不适用：页面结构（改 `feature.pages` 的 `ui.slots`）、业务文案（改 `pages.copy`）、像素级布局（不属于契约）。
 
 ## 术语
 
@@ -36,7 +36,6 @@ targets: [opencode, claude, cursor]
 - `contracts/_meta/README.md`
 - `contracts/_meta/_styles.yaml`（基础值、语义、品牌、主题、属性词汇、字段控件/展示配方、规则）
 - `contracts/_meta/_widgets.yaml`（widget、slot、variant 与组件配方的唯一注册表；一级分组 page/layout/...）
-- `contracts/_meta/_pages.yaml`（页面类型、有序槽位、槽位级 widget 白名单与必填/禁用规则）
 - `contracts/_meta/feature.pages.yaml`（`ui.fields[].widget` / `render` 枚举）
 - `docs/adr/0006-style-contract.md`（决策与否决方案）
 
@@ -73,7 +72,7 @@ targets: [opencode, claude, cursor]
 
 新增品牌的顺序：在 `brands` 下补 primary/secondary/accent 三组 50-950 档位；`on` 自动计算；主题的 `brand_stops` 决定每个明暗模式使用哪一档；`make contract-check` 会按全部主题×品牌重算对比度。
 
-> 页面不是独立 widget：`_meta/_pages.yaml` 用 `presentations` 声明挂载形态（route/dialog/drawer）与容器，用 `layouts` 声明开放版式集合；每个版式提供有序槽位、槽位级 widget 白名单、槽位必填/数量上限、版式级必填/禁用 widget 与总数上限。页面实例声明 `presentation` 与 `layout`，顶层 widget 由 `regions` 放置；`gen_pages` 按版式槽位顺序渲染。页面 widget 条目用 `props`/`triggers` 声明实例白名单，页面 `style`/widget `style` 只能覆盖配方已声明的属性。
+> 页面不是独立 widget：`feature.pages` 的 `presentation` 只声明挂载形态与容器；`ui.slots` 是页面骨架，槽位固定为 header/toolbar/body/aside/footer，widget 直接内联在槽位中；`gen_pages` 按固定槽位顺序渲染。页面 widget 条目用 `props`/`triggers` 声明实例白名单；页面不声明样式，只选择 widget 与 variant。
 
 多轴变体：`_widgets.variants[].axis` 声明变体所属轴，省略按 `style`；`default` 所在轴是该 widget 的主轴。页面实例用 `variant` 选主轴，用 `variants` 选其余轴，同一轴只能选一个值：
 
@@ -99,12 +98,12 @@ targets: [opencode, claude, cursor]
 - `_widgets` 的一级分组顺序必须固定为 page/layout/navigation/input/display/feedback/action；`semantics.typography` 与 `_widgets.input`/`_widgets.display` 的字段条目顺序由顺序稳定性测试锁定。
 - `_styles` 的 `parts.selector` 对已实现组件必须使用 `[data-part=...]`，ui-kit 组件输出对应 `data-part`，由 `TestStylePartsBindDOM` 校验。
 - `_widgets` 条目字段按使用面分节：page 条目支持 `base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`/`variants`；`field_control` 条目支持 `base`/`focus`/`disabled`/`states`/`parts`/`applies_to`；`field_render` 条目只支持 `base`；`checker` 会拒绝生成器不消费的字段，`focus`/`disabled`/`loading` 在没有 variant 时也会被拒绝。
-- `_pages.yaml` 的页面类型拥有有序槽位和槽位级 widget 白名单；`feature.pages.layout` 的每个 region、每个顶层 widget 都会按白名单、数量上限和必填/禁用规则校验。
-- `_widgets` 不声明 `slots`，widget 不支持嵌套；页面 widget 都是 layout region 的顶层实例。ui-kit 组件的 variant/size 联合类型与 `_widgets` 的变体/recipe sizes 由 `TestUIKitVariantUnionsMatchContract` 对账。
+- 页面骨架由 `feature.pages.ui.slots` 表达；槽位固定、body 非空、widget ID 全页唯一，不参与样式生成。
+- `_widgets` 不声明 `slots`，widget 不支持嵌套；页面 widget 都是 `ui.slots` 的顶层实例。ui-kit 组件的 variant/size 联合类型与 `_widgets` 的变体/recipe sizes 由 `TestUIKitVariantUnionsMatchContract` 对账。
 - 多轴 widget 的 `variant` 只选主轴，其余轴写在 `variants`；主轴由 `default` 变体所在 `axis` 决定。`checkWidgetVariantSelection` 拒绝轴错位。
 - `field_styles`/`commons` 已移除；字段控件在 `_widgets.input.*`，用 `placements: [field_control]` + `applies_to` 表达映射，`hidden` 不进入映射；字段展示在 `_widgets.display.*`，用 `placements: [field_render]`。
-- 不含 `page` placement 的条目不是页面 widget：`page-widget-shape` 拒绝把它们放进 `ui.widgets`。
-- `design-system.json` 的公共面是 `semantics` / `typography` / `widgets` / `fields` / `themes`；`widgets` 只导出样式数据，`_pages` 的布局 slots、variant 的 `axis`/`effect` 与 behavior 变体属于结构，不进入导出；`primitives` / `brands` 在 `$internal`，外部不得消费。`themes` 只输出 `color_scheme` 与 `brand_stops`，消费端按 `$meta.resolution` 用 `$internal` + `semantics_overrides` + `brand_stops` 解析，不在生成物里预展开每个主题×品牌的完整取值。
+- 不含 `page` placement 的条目不是页面 widget：`page-widget-shape` 拒绝把它们放进 `ui.slots`。
+- `design-system.json` 的公共面是 `semantics` / `typography` / `widgets` / `fields` / `themes`；`widgets` 只导出样式数据，`feature.pages.ui.slots`、variant 的 `axis`/`effect` 与 behavior 变体属于结构，不进入导出；`primitives` / `brands` 在 `$internal`，外部不得消费。`themes` 只输出 `color_scheme` 与 `brand_stops`，消费端按 `$meta.resolution` 用 `$internal` + `semantics_overrides` + `brand_stops` 解析，不在生成物里预展开每个主题×品牌的完整取值。
 
 ## 4. 校验
 
@@ -137,7 +136,7 @@ make check-docs           # 文档链接
 - [ ] `apps/web` 中没有未登记的 `ui-*` 变体/尺寸类，也没有裸 `flex-col`/`grid-cols-2/3/4` 绕过 `flex`/`grid` 变体
 - [ ] 每个 part 有 `selector`，且 selector 不逃逸成全局选择器
 - [ ] 每个 `ui.fields[].widget` 都由某个 `control.*.applies_to` 映射一次（`hidden` 例外）
-- [ ] 每个 `ui.fields[].render` 命中 `placements: [field_render]` 的条目，且非 page 条目不出现在 `ui.widgets`
+- [ ] 每个 `ui.fields[].render` 命中 `placements: [field_render]` 的条目，且非 page 条目不出现在 `ui.slots`
 - [ ] 每个生成页只使用 `gen_pages` 支持的页面 widget（`page-renderer`）；`make gen-pages-coverage` 对未归类条目直接失败（当前 46/46，已接入 `gen-check-core`/`doctor`）
 - [ ] `switch` 作为字段控件出现在 `ui.fields[].widget`；`toggle`/`date_picker` 明确只做页面控件，不进入字段枚举
 - [ ] 所有正文对比度 ≥ 4.5，UI 边界与焦点 ≥ 3.0（WCAG AA），按每个主题×品牌组合
