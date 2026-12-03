@@ -34,6 +34,8 @@ paths:
           body:
             kind: json
             type: cap.services.dictionary.schemas.DictionaryPage
+      used_by:
+        - feature.pages.dictionary_list
 
     post:
       summary: "创建字典"
@@ -65,6 +67,8 @@ paths:
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_INVALID
             - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+      used_by:
+        - feature.pages.dictionary_list
 
   /admin/import:
     post:
@@ -96,8 +100,8 @@ paths:
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_INVALID
             - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
-
-
+      used_by:
+        - feature.pages.dictionary_list
   /admin/code/{code}:
     get:
       summary: "按编码获取字典"
@@ -120,7 +124,8 @@ paths:
           msg: "资源不存在"
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-
+      used_by:
+        - feature.pages.dictionary_code_detail
   /admin/{id}:
     get:
       summary: "获取字典"
@@ -143,7 +148,8 @@ paths:
           msg: "资源不存在"
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-
+      used_by:
+        - feature.pages.dictionary_detail
     patch:
       summary: "更新字典"
       service: cap.services.dictionary.services.update
@@ -174,7 +180,8 @@ paths:
           msg: "语义校验失败"
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_INVALID
-
+      used_by:
+        - feature.pages.dictionary_detail
     delete:
       summary: "删除字典（软删）"
       service: cap.services.dictionary.services.delete
@@ -195,6 +202,8 @@ paths:
           msg: "状态冲突"
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
+      used_by:
+        - feature.pages.dictionary_detail
 
   /admin/{id}/children:
     get:
@@ -217,6 +226,8 @@ paths:
           body:
             kind: json
             type: cap.services.dictionary.schemas.DictionaryPage
+      used_by:
+        - feature.pages.dictionary_detail
 
   /admin/{id}/status:
     post:
@@ -249,6 +260,8 @@ paths:
           msg: "状态冲突"
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
+      used_by:
+        - feature.pages.dictionary_detail
 
   /admin/{id}/move:
     post:
@@ -281,3 +294,5 @@ paths:
           msg: "语义校验失败"
           errors:
             - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+      used_by:
+        - feature.pages.dictionary_detail

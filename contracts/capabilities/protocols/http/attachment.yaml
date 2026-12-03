@@ -37,6 +37,8 @@ paths:
           body:
             kind: json
             type: cap.services.attachment.schemas.AttachmentPage
+      used_by:
+        - feature.pages.attachment_list
 
     post:
       summary: "创建附件并返回预签名上传票据"
@@ -67,7 +69,8 @@ paths:
           errors:
             - platform.errors.attachment.errors.ATTACHMENT_INVALID
             - platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
-
+      used_by:
+        - feature.pages.attachment_upload
   /admin/{id}:
     get:
       summary: "获取附件"
@@ -90,7 +93,8 @@ paths:
           msg: "资源不存在"
           errors:
             - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-
+      used_by:
+        - feature.pages.attachment_detail
     delete:
       summary: "删除附件（软删）"
       service: cap.services.attachment.services.delete
@@ -111,7 +115,9 @@ paths:
           msg: "状态冲突"
           errors:
             - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-
+      used_by:
+        - feature.pages.attachment_detail
+        - feature.pages.attachment_list
   /admin/{id}/complete:
     post:
       summary: "完成附件上传"
@@ -142,6 +148,8 @@ paths:
           msg: "语义校验失败"
           errors:
             - platform.errors.attachment.errors.ATTACHMENT_INVALID
+      used_by:
+        - feature.pages.attachment_detail
 
   /admin/{id}/download:
     get:
@@ -169,6 +177,8 @@ paths:
           msg: "状态冲突"
           errors:
             - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+      used_by:
+        - feature.pages.attachment_detail
 
   /admin/{id}/fail:
     post:
@@ -196,3 +206,5 @@ paths:
           msg: "当前状态不允许标记失败"
           errors:
             - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+      used_by:
+        - feature.pages.attachment_detail
