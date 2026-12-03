@@ -254,6 +254,9 @@ coverage:
       - code: account.errors.ACCOUNT_ALREADY_DELETED
         status: 409
         covered: false
+      - code: account.errors.ACCOUNT_ILLEGAL_TRANSITION
+        status: 409
+        covered: false
       - code: account.errors.ACCOUNT_SUSPENDED
         status: 403
         covered: false
@@ -278,6 +281,9 @@ coverage:
     missing_statuses: []
     codes:
       - code: account.errors.ACCOUNT_ALREADY_DELETED
+        status: 409
+        covered: false
+      - code: account.errors.ACCOUNT_ILLEGAL_TRANSITION
         status: 409
         covered: false
       - code: account.errors.ACCOUNT_SUSPENDED
@@ -309,6 +315,9 @@ coverage:
       - code: account.errors.ACCOUNT_ALREADY_DELETED
         status: 409
         covered: false
+      - code: account.errors.ACCOUNT_ILLEGAL_TRANSITION
+        status: 409
+        covered: false
       - code: account.errors.ACCOUNT_SUSPENDED
         status: 403
         covered: false
@@ -335,6 +344,9 @@ coverage:
       - code: account.errors.ACCOUNT_SUSPENDED
         status: 403
         covered: true
+      - code: auth.errors.AUTH_EMAIL_INVALID
+        status: 422
+        covered: false
       - code: auth.errors.AUTH_INVALID_CREDENTIALS
         status: 401
         covered: true
@@ -426,6 +438,9 @@ coverage:
       - 200
     missing_statuses: []
     codes:
+      - code: account.errors.ACCOUNT_ILLEGAL_TRANSITION
+        status: 409
+        covered: false
       - code: auth.errors.AUTH_EMAIL_INVALID
         status: 422
         covered: true
@@ -4134,6 +4149,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_EMAIL_TAKEN
@@ -4263,6 +4279,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_EMAIL_TAKEN
@@ -4392,6 +4409,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_EMAIL_TAKEN
@@ -4521,6 +4539,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_EMAIL_TAKEN
@@ -4648,6 +4667,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_EMAIL_TAKEN
@@ -4758,6 +4778,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_EMAIL_TAKEN
@@ -4885,6 +4906,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_EMAIL_TAKEN
@@ -4997,6 +5019,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_EMAIL_TAKEN
@@ -5132,6 +5155,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_EMAIL_TAKEN
@@ -5262,6 +5286,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_USERNAME_TAKEN
@@ -5392,6 +5417,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_USERNAME_TAKEN
@@ -5522,6 +5548,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_USERNAME_TAKEN
@@ -5652,6 +5679,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_USERNAME_TAKEN
@@ -5782,6 +5810,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_USERNAME_TAKEN
@@ -5895,6 +5924,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_USERNAME_TAKEN
@@ -5999,6 +6029,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_USERNAME_TAKEN
@@ -6087,6 +6118,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_USERNAME_TAKEN
@@ -6209,6 +6241,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_USERNAME_TAKEN
@@ -6322,6 +6355,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_USERNAME_TAKEN
@@ -6451,6 +6485,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_PHONE_INVALID
             - auth.errors.AUTH_PHONE_TAKEN
@@ -6579,6 +6614,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_PHONE_INVALID
             - auth.errors.AUTH_PHONE_TAKEN
@@ -6707,6 +6743,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_PHONE_INVALID
             - auth.errors.AUTH_PHONE_TAKEN
@@ -6833,6 +6870,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_PHONE_INVALID
             - auth.errors.AUTH_PHONE_TAKEN
@@ -6942,6 +6980,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_PHONE_INVALID
             - auth.errors.AUTH_PHONE_TAKEN
@@ -7070,6 +7109,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_PHONE_INVALID
             - auth.errors.AUTH_PHONE_TAKEN
@@ -7183,6 +7223,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_PHONE_INVALID
             - auth.errors.AUTH_PHONE_TAKEN
@@ -7306,6 +7347,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_PHONE_INVALID
             - auth.errors.AUTH_PHONE_TAKEN
@@ -7432,6 +7474,7 @@ scenarios:
             - 503
           codes:
             - account.errors.ACCOUNT_ALREADY_DELETED
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - account.errors.ACCOUNT_SUSPENDED
             - auth.errors.AUTH_PHONE_INVALID
             - auth.errors.AUTH_PHONE_TAKEN
@@ -7557,12 +7600,14 @@ scenarios:
             - 405
             - 413
             - 415
+            - 422
             - 423
             - 429
             - 500
             - 503
           codes:
             - account.errors.ACCOUNT_SUSPENDED
+            - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_LOCKED
             - token.errors.AUTH_TOKEN_INVALID
@@ -7688,12 +7733,14 @@ scenarios:
             - 405
             - 413
             - 415
+            - 422
             - 423
             - 429
             - 500
             - 503
           codes:
             - account.errors.ACCOUNT_SUSPENDED
+            - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_LOCKED
             - token.errors.AUTH_TOKEN_INVALID
@@ -7819,12 +7866,14 @@ scenarios:
             - 405
             - 413
             - 415
+            - 422
             - 423
             - 429
             - 500
             - 503
           codes:
             - account.errors.ACCOUNT_SUSPENDED
+            - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_LOCKED
             - token.errors.AUTH_TOKEN_INVALID
@@ -7952,12 +8001,14 @@ scenarios:
             - 405
             - 413
             - 415
+            - 422
             - 423
             - 429
             - 500
             - 503
           codes:
             - account.errors.ACCOUNT_SUSPENDED
+            - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_LOCKED
             - token.errors.AUTH_TOKEN_INVALID
@@ -8052,12 +8103,14 @@ scenarios:
             - 405
             - 413
             - 415
+            - 422
             - 423
             - 429
             - 500
             - 503
           codes:
             - account.errors.ACCOUNT_SUSPENDED
+            - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_INVALID_CREDENTIALS
             - auth.errors.AUTH_LOCKED
             - token.errors.AUTH_TOKEN_INVALID
@@ -9427,6 +9480,7 @@ scenarios:
             - 200
             - 400
             - 405
+            - 409
             - 413
             - 415
             - 422
@@ -9435,6 +9489,7 @@ scenarios:
             - 500
             - 503
           codes:
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_PHONE_INVALID
             - verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
@@ -9563,6 +9618,7 @@ scenarios:
             - 200
             - 400
             - 405
+            - 409
             - 413
             - 415
             - 422
@@ -9571,6 +9627,7 @@ scenarios:
             - 500
             - 503
           codes:
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_PHONE_INVALID
             - verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
@@ -9699,6 +9756,7 @@ scenarios:
             - 200
             - 400
             - 405
+            - 409
             - 413
             - 415
             - 422
@@ -9707,6 +9765,7 @@ scenarios:
             - 500
             - 503
           codes:
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_PHONE_INVALID
             - verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
@@ -9835,6 +9894,7 @@ scenarios:
             - 200
             - 400
             - 405
+            - 409
             - 413
             - 415
             - 422
@@ -9843,6 +9903,7 @@ scenarios:
             - 500
             - 503
           codes:
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_PHONE_INVALID
             - verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
@@ -9952,6 +10013,7 @@ scenarios:
             - 200
             - 400
             - 405
+            - 409
             - 413
             - 415
             - 422
@@ -9960,6 +10022,7 @@ scenarios:
             - 500
             - 503
           codes:
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_PHONE_INVALID
             - verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
@@ -10083,6 +10146,7 @@ scenarios:
             - 200
             - 400
             - 405
+            - 409
             - 413
             - 415
             - 422
@@ -10091,6 +10155,7 @@ scenarios:
             - 500
             - 503
           codes:
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_PHONE_INVALID
             - verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
@@ -10216,6 +10281,7 @@ scenarios:
             - 200
             - 400
             - 405
+            - 409
             - 413
             - 415
             - 422
@@ -10224,6 +10290,7 @@ scenarios:
             - 500
             - 503
           codes:
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_PHONE_INVALID
             - verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
@@ -10359,6 +10426,7 @@ scenarios:
             - 200
             - 400
             - 405
+            - 409
             - 413
             - 415
             - 422
@@ -10367,6 +10435,7 @@ scenarios:
             - 500
             - 503
           codes:
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_PHONE_INVALID
             - verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
@@ -10483,6 +10552,7 @@ scenarios:
             - 200
             - 400
             - 405
+            - 409
             - 413
             - 415
             - 422
@@ -10491,6 +10561,7 @@ scenarios:
             - 500
             - 503
           codes:
+            - account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - auth.errors.AUTH_EMAIL_INVALID
             - auth.errors.AUTH_PHONE_INVALID
             - verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED

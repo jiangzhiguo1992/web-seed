@@ -38,7 +38,7 @@ func main() {
 		}
 		if len(drift) > 0 {
 			for _, d := range drift {
-				fmt.Fprintln(os.Stderr, "used_by drift:", d)
+				fmt.Fprintln(os.Stderr, "graph drift:", d)
 			}
 			os.Exit(1)
 		}

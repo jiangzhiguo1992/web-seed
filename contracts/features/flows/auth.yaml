@@ -166,6 +166,8 @@ operations:
           - { id: code, value: params.code, description: "验证码" }
         output: [ ]
         errors:
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            source: cap.services.verification.services.verify
           - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
             source: cap.services.verification.services.verify
           - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
@@ -181,6 +183,10 @@ operations:
           - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
             source: cap.services.verification.services.verify
         rules:
+          - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+            implemented_by: [ cap.services.verification.services.verify ]
+          - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+            implemented_by: [ cap.services.verification.services.verify ]
           - rule: feature.flows.auth.rules.verification_target_normalization
             implemented_by: [ cap.services.verification.services.verify ]
           - rule: feature.flows.auth.rules.verification_one_time
@@ -211,6 +217,8 @@ operations:
         output:
           - { id: result, type: cap.services.verification.schemas.VerificationResult, description: "校验结果" }
         errors:
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            source: cap.protocols.http.auth.paths./verification/verify.post
           - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
             source: cap.protocols.http.auth.paths./verification/verify.post
           - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
@@ -275,6 +283,8 @@ operations:
         errors:
           - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
             source: cap.services.auth.services.login
+          - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+            source: cap.services.auth.services.login
           - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
             source: cap.services.auth.services.login
           - error: platform.errors.auth.errors.AUTH_LOCKED
@@ -308,6 +318,8 @@ operations:
         errors:
           - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
             source: cap.protocols.http.auth.paths./login.post
+          - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+            source: cap.protocols.http.auth.paths./login.post
           - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
             source: cap.protocols.http.auth.paths./login.post
           - error: platform.errors.auth.errors.AUTH_LOCKED
@@ -318,7 +330,7 @@ operations:
             source: cap.protocols.http.auth.paths./login.post
         rules:
           - rule: feature.flows.auth.rules.auth_token_requires_active_account
-            implemented_by: [ cap.services.token.services.issue ]
+            implemented_by: [ cap.services.auth.services.login, cap.services.token.services.issue ]
         protocols: [ "cap.protocols.http.auth.paths./login.post" ]
     implemented_by: [ feature.pages.login ]
   - id: profile
@@ -424,6 +436,8 @@ operations:
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             source: cap.services.auth.services.bind_password
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            source: cap.services.auth.services.bind_password
           - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
             source: cap.services.auth.services.bind_password
           - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
@@ -456,6 +470,8 @@ operations:
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             source: cap.protocols.http.auth.paths./bind/password.post
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            source: cap.protocols.http.auth.paths./bind/password.post
           - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
             source: cap.protocols.http.auth.paths./bind/password.post
           - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
@@ -470,7 +486,7 @@ operations:
             source: cap.protocols.http.auth.paths./bind/password.post
         rules:
           - rule: feature.flows.auth.rules.verification_auth_change
-            implemented_by: [ cap.services.verification.services.revoke_by_auth ]
+            implemented_by: [ cap.services.auth.services.bind_password, cap.services.verification.services.revoke_by_auth ]
         protocols: [ "cap.protocols.http.auth.paths./bind/password.post" ]
     implemented_by: [ feature.pages.account_security ]
   - id: bind_phone
@@ -508,6 +524,8 @@ operations:
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             source: cap.services.auth.services.bind_phone
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            source: cap.services.auth.services.bind_phone
           - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
             source: cap.services.auth.services.bind_phone
           - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
@@ -524,7 +542,7 @@ operations:
           - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             implemented_by: [ cap.services.auth.services.bind_phone ]
           - rule: feature.flows.auth.rules.verification_auth_change
-            implemented_by: [ cap.services.verification.services.revoke_by_auth ]
+            implemented_by: [ cap.services.auth.services.bind_phone, cap.services.verification.services.revoke_by_auth ]
       - id: bind
         summary: "写入手机号绑定"
         kind: backend
@@ -537,6 +555,8 @@ operations:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "手机号绑定结果" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            source: cap.protocols.http.auth.paths./bind/phone.post
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             source: cap.protocols.http.auth.paths./bind/phone.post
           - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
             source: cap.protocols.http.auth.paths./bind/phone.post
@@ -589,6 +609,8 @@ operations:
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             source: cap.services.auth.services.bind_email
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            source: cap.services.auth.services.bind_email
           - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
             source: cap.services.auth.services.bind_email
           - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
@@ -605,7 +627,7 @@ operations:
           - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             implemented_by: [ cap.services.auth.services.bind_email ]
           - rule: feature.flows.auth.rules.verification_auth_change
-            implemented_by: [ cap.services.verification.services.revoke_by_auth ]
+            implemented_by: [ cap.services.auth.services.bind_email, cap.services.verification.services.revoke_by_auth ]
       - id: bind
         summary: "写入邮箱绑定"
         kind: backend
@@ -618,6 +640,8 @@ operations:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "邮箱绑定结果" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            source: cap.protocols.http.auth.paths./bind/email.post
+          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             source: cap.protocols.http.auth.paths./bind/email.post
           - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
             source: cap.protocols.http.auth.paths./bind/email.post
@@ -682,10 +706,10 @@ rules:
     used_by: [ feature.flows.auth.operations.login ]
   - id: auth_binding_rejects_suspended_account
     summary: "封禁账号不可变更认证绑定"
-    used_by: [ feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone ]
+    used_by: [ feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone, feature.flows.auth.operations.verify_code ]
   - id: auth_binding_rejects_deleted_account
     summary: "已删除账号不可变更认证绑定"
-    used_by: [ feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone ]
+    used_by: [ feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone, feature.flows.auth.operations.verify_code ]
   - id: auth_token_requires_active_account
     summary: "非 active 账号不可签发、刷新或使用 JWT"
     used_by: [ feature.flows.auth.operations.login, feature.flows.auth.operations.profile, feature.flows.auth.operations.refresh ]

@@ -409,7 +409,7 @@ func TestCheckStylesPartSelector(t *testing.T) {
 
 func TestCheckStylesRequiredStateCoverage(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, "    triggers: [row]\n    required_states:\n    - hover\n    - focus-visible\n", "    triggers: [row]\n")
+	mutateWidgets(t, root, "    triggers: [ row ]\n    required_states:\n      - hover\n      - focus-visible\n", "    triggers: [ row ]\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "required state") {
 		t.Fatalf("required state not reported:\n%s", errs)
@@ -652,7 +652,7 @@ func TestPageWidgetSharedBlockRequiresVariant(t *testing.T) {
 	root, _ := styleTestRoot(t)
 	mutateWidgets(t, root, `  page:
     $description: "页面容器：默认背景、正文颜色与字体。"
-    placements: [page]
+    placements: [ page ]
     interactive: false
     base:`, `  page:
     $description: "页面容器：默认背景、正文颜色与字体。"
@@ -671,7 +671,7 @@ func TestRenderOnlyWidgetRejectsPageField(t *testing.T) {
 	root, _ := styleTestRoot(t)
 	mutateWidgets(t, root, `  code:
     $description: "行内代码。"
-    placements: [field_render]
+    placements: [ field_render ]
     base:`, `  code:
     $description: "行内代码。"
     placements: [field_render]

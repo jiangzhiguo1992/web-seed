@@ -41,7 +41,7 @@ services:
       - id: create
         kind: logic
         rules: [ { rule: feature.flows.x.rules.r1 } ]
-        lifecycles: [cap.lifecycles.x.create]
+        lifecycles: [ { ref: cap.lifecycles.x.create, kind: create } ]
       - id: emit_created
         kind: events
         events: [{ref: cap.events.x.topics.created}]
@@ -50,9 +50,9 @@ services:
       - id: transition
         kind: logic
         rules: [ { rule: feature.flows.x.rules.r1 } ]
-        lifecycles: [cap.lifecycles.x.transitions.activate]
-        state_gate:
-          - { lifecycle: cap.lifecycles.x, values: [pending] }
+        lifecycles:
+          - { ref: cap.lifecycles.x.transitions.activate, kind: transitions }
+          - { ref: cap.lifecycles.x.gates.from_pending, kind: gates }
       - id: emit_activated
         kind: events
         events: [{ref: cap.events.x.topics.activated}]
@@ -60,9 +60,9 @@ services:
     steps:
       - id: soft_delete
         kind: logic
-        lifecycles: [cap.lifecycles.x.destroy]
-        state_gate:
-          - { lifecycle: cap.lifecycles.x, values: [pending, active] }
+        lifecycles:
+          - { ref: cap.lifecycles.x.destroy, kind: destroy }
+          - { ref: cap.lifecycles.x.gates.from_pending_active, kind: gates }
   - id: consume
     steps:
       - id: handle
@@ -97,6 +97,11 @@ transitions:
     description: "a"
     from: [pending]
     to: active
+    implemented_by: []
+gates:
+  - id: from_pending
+    implemented_by: []
+  - id: from_pending_active
     implemented_by: []
 `)
 	writeFixture(t, root, "contracts/capabilities/events/x.yaml", `id: cap.events.x
@@ -162,9 +167,8 @@ topics:
 		"implemented_by:\n    - cap.services.x.services.create.steps.create",
 		"implemented_by:\n    - cap.services.x.services.delete.steps.soft_delete",
 		"implemented_by:\n      - cap.services.x.services.activate.steps.transition",
-		"{ value: pending, steps: [ cap.services.x.services.activate.steps.transition, cap.services.x.services.delete.steps.soft_delete ] }",
-		"{ value: active, steps: [ cap.services.x.services.delete.steps.soft_delete ] }",
-		"{ value: deleted, steps: [] }",
+		"  - id: from_pending\n    implemented_by:\n      - cap.services.x.services.activate.steps.transition",
+		"  - id: from_pending_active\n    implemented_by:\n      - cap.services.x.services.delete.steps.soft_delete",
 	} {
 		if !strings.Contains(string(lifecycle), want) {
 			t.Fatalf("lifecycle missing %q:\n%s", want, lifecycle)
@@ -206,17 +210,21 @@ services:
     steps:
       - id: create
         kind: logic
-        lifecycles: [cap.lifecycles.x.create]
+        lifecycles: [ { ref: cap.lifecycles.x.create, kind: create } ]
   - id: activate
     steps:
       - id: transition
         kind: logic
-        lifecycles: [cap.lifecycles.x.transitions.activate]
+        lifecycles:
+          - { ref: cap.lifecycles.x.transitions.activate, kind: transitions }
+          - { ref: cap.lifecycles.x.gates.from_pending, kind: gates }
   - id: delete
     steps:
       - id: soft_delete
         kind: logic
-        lifecycles: [cap.lifecycles.x.destroy]
+        lifecycles:
+          - { ref: cap.lifecycles.x.destroy, kind: destroy }
+          - { ref: cap.lifecycles.x.gates.from_pending_active, kind: gates }
 `)
 	writeFixture(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
 subjects:
@@ -238,6 +246,11 @@ transitions:
     to: active
     implemented_by:
       - cap.services.x.services.activate.steps.old
+gates:
+  - id: from_pending
+    implemented_by: []
+  - id: from_pending_active
+    implemented_by: []
 `)
 
 	target, err := resolveTarget(root, "cap.services")
@@ -270,6 +283,7 @@ transitions:
 		"implemented_by:\n    - cap.services.x.services.create.steps.create",
 		"implemented_by:\n    - cap.services.x.services.delete.steps.soft_delete",
 		"implemented_by:\n      - cap.services.x.services.activate.steps.transition",
+		"  - id: from_pending\n    implemented_by:\n      - cap.services.x.services.activate.steps.transition",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("lifecycle missing %q:\n%s", want, text)

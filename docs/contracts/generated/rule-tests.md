@@ -20,6 +20,7 @@
 | meta.styles | style-a11y | style-a11y | 1 | 0 | 0 |
 | cap.events | event-structure | event-structure | 1 | 1 | 0 |
 | cap.events | event-file-shape | event-file-shape | 2 | 1 | 0 |
+| cap.events | event-errors | event-errors | 1 | 1 | 0 |
 | cap.events | async-service | async-service | 3 | 1 | 0 |
 | cap.events | async-structure | async-structure | 1 | 1 | 0 |
 | cap.events | event-cron-schedule | event-cron-schedule | 1 | 1 | 0 |
@@ -29,7 +30,8 @@
 | cap.lifecycles | lifecycle-dimension | lifecycle-dimension | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-enum-coverage | lifecycle-enum-coverage | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-requires | lifecycle-requires | 4 | 1 | 0 |
-| cap.lifecycles | lifecycle-anchors | lifecycle-anchors | 4 | 1 | 0 |
+| cap.lifecycles | lifecycle-gates | lifecycle-gates | 1 | 1 | 0 |
+| cap.lifecycles | lifecycle-anchors | lifecycle-anchors | 3 | 1 | 0 |
 | cap.protocols.http | http-file | http-file | 1 | 1 | 0 |
 | cap.protocols.http | http-status | http-status | 1 | 1 | 0 |
 | cap.protocols.http | http-shape | http-shape | 3 | 1 | 0 |
@@ -59,11 +61,12 @@
 | cap.services | service-ref | service-ref | 3 | 1 | 0 |
 | cap.services | service-owner-write | service-owner-write | 1 | 1 | 0 |
 | cap.services | service-errors | service-errors | 1 | 0 | 0 |
+| cap.services | service-rule-closure | service-rule-closure | 1 | 1 | 0 |
 | cap.services | service-visibility | service-visibility | 1 | 1 | 0 |
 | cap.services | service-page-schema | service-page-schema | 1 | 0 | 0 |
 | cap.services | service-step-fields | service-step-fields | 0 | 1 | 0 |
 | cap.services | service-step-target | service-step-target | 0 | 1 | 0 |
-| cap.services | service-state-gate | service-state-gate | 1 | 0 | 0 |
+| cap.services | service-lifecycle-gate | service-lifecycle-gate | 1 | 1 | 0 |
 | cap.services | service-step-shape | service-step-shape | 0 | 1 | 0 |
 | cap.services | service-when-shape | service-when-shape | 3 | 0 | 0 |
 | cap.services | service-when-refs | service-when-refs | 3 | 0 | 0 |
@@ -280,7 +283,7 @@
 | feature.flows | feature.flows.account.rules.suspend_requires_active | feature.flows.account.operations.suspend | 0 | 0 | 3 |
 | feature.flows | feature.flows.account.rules.visible_only | feature.flows.account.operations.browse | 0 | 0 | 0 |
 | feature.flows | feature.flows.account.rules.filter_format | feature.flows.account.operations.browse | 0 | 0 | 0 |
-| feature.flows | feature.flows.account.rules.account_id_format | feature.flows.account.operations.view, feature.flows.account.operations.update, feature.flows.account.operations.activate, feature.flows.account.operations.suspend, feature.flows.account.operations.delete | 0 | 0 | 0 |
+| feature.flows | feature.flows.account.rules.account_id_format | feature.flows.account.operations.activate, feature.flows.account.operations.delete, feature.flows.account.operations.suspend, feature.flows.account.operations.update, feature.flows.account.operations.view | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.owner_table_format | feature.flows.attachment.operations.create_upload | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.purpose_format | feature.flows.attachment.operations.create_upload | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.size_non_negative | feature.flows.attachment.operations.create_upload | 0 | 0 | 0 |
@@ -290,7 +293,7 @@
 | feature.flows | feature.flows.attachment.rules.download_requires_available | feature.flows.attachment.operations.download | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.fail_requires_uploading | feature.flows.attachment.operations.fail | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.attachment_filter_format | feature.flows.attachment.operations.list | 0 | 0 | 0 |
-| feature.flows | feature.flows.attachment.rules.attachment_id_format | feature.flows.attachment.operations.get, feature.flows.attachment.operations.complete, feature.flows.attachment.operations.download, feature.flows.attachment.operations.delete, feature.flows.attachment.operations.fail | 0 | 0 | 0 |
+| feature.flows | feature.flows.attachment.rules.attachment_id_format | feature.flows.attachment.operations.complete, feature.flows.attachment.operations.delete, feature.flows.attachment.operations.download, feature.flows.attachment.operations.fail, feature.flows.attachment.operations.get | 0 | 0 | 0 |
 | feature.flows | feature.flows.attachment.rules.upload_metadata_format | feature.flows.attachment.operations.create_upload | 0 | 0 | 0 |
 | feature.flows | feature.flows.auth.rules.verification_one_time | feature.flows.auth.operations.verify_code | 0 | 0 | 2 |
 | feature.flows | feature.flows.auth.rules.verification_expiry | feature.flows.auth.operations.verify_code | 0 | 0 | 2 |
@@ -300,8 +303,8 @@
 | feature.flows | feature.flows.auth.rules.auth_login_rejects_pending_account | feature.flows.auth.operations.login | 0 | 0 | 1 |
 | feature.flows | feature.flows.auth.rules.auth_login_rejects_suspended_account | feature.flows.auth.operations.login | 0 | 0 | 1 |
 | feature.flows | feature.flows.auth.rules.auth_login_rejects_deleted_account | feature.flows.auth.operations.login | 0 | 0 | 1 |
-| feature.flows | feature.flows.auth.rules.auth_binding_rejects_suspended_account | feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone | 0 | 0 | 12 |
-| feature.flows | feature.flows.auth.rules.auth_binding_rejects_deleted_account | feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone | 0 | 0 | 11 |
+| feature.flows | feature.flows.auth.rules.auth_binding_rejects_suspended_account | feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone, feature.flows.auth.operations.verify_code | 0 | 0 | 12 |
+| feature.flows | feature.flows.auth.rules.auth_binding_rejects_deleted_account | feature.flows.auth.operations.bind_email, feature.flows.auth.operations.bind_password, feature.flows.auth.operations.bind_phone, feature.flows.auth.operations.verify_code | 0 | 0 | 11 |
 | feature.flows | feature.flows.auth.rules.auth_token_requires_active_account | feature.flows.auth.operations.login, feature.flows.auth.operations.profile, feature.flows.auth.operations.refresh | 0 | 0 | 1 |
 | feature.flows | feature.flows.auth.rules.refresh_reuse_detection | feature.flows.auth.operations.refresh | 0 | 0 | 0 |
 | feature.flows | feature.flows.auth.rules.verification_purpose_status | feature.flows.auth.operations.send_code, feature.flows.auth.operations.verify_code | 0 | 0 | 1 |
@@ -333,7 +336,7 @@
 | feature.flows | feature.flows.dictionary.rules.import_codes_unique | feature.flows.dictionary.operations.import | 0 | 0 | 0 |
 | feature.flows | feature.flows.dictionary.rules.paging_format | feature.flows.dictionary.operations.list | 0 | 0 | 0 |
 | feature.flows | feature.flows.dictionary.rules.children_input_format | feature.flows.dictionary.operations.children | 0 | 0 | 0 |
-| feature.flows | feature.flows.dictionary.rules.dictionary_id_format | feature.flows.dictionary.operations.get, feature.flows.dictionary.operations.update, feature.flows.dictionary.operations.delete | 0 | 0 | 0 |
+| feature.flows | feature.flows.dictionary.rules.dictionary_id_format | feature.flows.dictionary.operations.delete, feature.flows.dictionary.operations.get, feature.flows.dictionary.operations.update | 0 | 0 | 0 |
 | feature.flows | feature.flows.dictionary.rules.dictionary_code_format | feature.flows.dictionary.operations.get_by_code | 0 | 0 | 0 |
 | feature.flows | feature.flows.dictionary.rules.dictionary_input_format | feature.flows.dictionary.operations.create | 0 | 0 | 0 |
 | feature.flows | feature.flows.dictionary.rules.dictionary_update_format | feature.flows.dictionary.operations.update | 0 | 0 | 0 |

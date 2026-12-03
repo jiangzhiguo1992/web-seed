@@ -39,6 +39,7 @@ var sharedFiles = map[string]bool{
 	"styles.go":      true,
 	"sensitivity.go": true, "storage.go": true, "tables.go": true,
 	"targets.go": true, "typevocab.go": true, "util.go": true, "validate.go": true, "when.go": true,
+	"step_fields.go":  true,
 	"widget_order.go": true,
 }
 

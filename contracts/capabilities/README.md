@@ -54,8 +54,8 @@ features.pages ──available_when──> lifecycles
 protocols ──service──> services
 services ──kind: query──> data.queries
 services ──kind: service──> services（跨模块必须 public）
-services ──kind: logic|when──> features.rules
-services ──lifecycles / state_gate──> lifecycles
+services ──step.rules / step.errors──> features.rules / platform.errors
+services ──lifecycles（action / gate）──> lifecycles
 services ──kind: events──> events（topic / dispatch）
 lifecycles ──implemented_by（生成）──> services
 events ──service──> services（subscribe / cron / dispatch）
@@ -66,10 +66,11 @@ events ──service──> services（subscribe / cron / dispatch）
 | protocol → service | `protocols/**` 的 operation | `service` |
 | service → query | `services/**` 的 step | `kind: query` + `query` |
 | service → service | `services/**` 的 step | `kind: service` + `service` |
-| service → rule | `services/**` 的 step | `kind: logic/when` + `rules[].rule` |
-| service → lifecycle | `services/**` 的 step | `lifecycles[]`（任意 kind）+ `state_gate[]` |
+| service → rule | `services/**` 的 step | `rules[].rule` + `rules[].source`（任意 kind） |
+| service → error | `services/**` 的 step | `errors[].error` + `errors[].source`（任意 kind） |
+| service → lifecycle | `services/**` 的 step | `lifecycles[].ref` + `kind`（create/destroy/transitions/gates） |
 | service → event | `services/**` 的 step | `kind: events` + `events[].ref` |
-| lifecycle → service | `lifecycles/**` 的 create/destroy/transitions | `implemented_by`（生成） |
+| lifecycle → service | `lifecycles/**` 的 create/destroy/transitions/gates | `implemented_by`（生成） |
 | 异步任务 → service | `events/**` 的 subscribe/crons/dispatches | `service` |
 | 异步任务 → topic | `events/**` 的 topic 嵌套 | `subscribe` 所在 topic |
 | feature → service | `features/**` | `capability` |
@@ -124,7 +125,8 @@ events ──service──> services（subscribe / cron / dispatch）
 - 幂等转换用 `from` 自环表达，不单独维护幂等列表。
 - 跨维度前置写 `requires`（状态集合 + 解释规则 + `on_violation`），列表内 AND，requires 图不得有环；实现该动作的 service 必须自行校验。`[强制: lifecycle-requires]`
 - 声明了动作就必须有实现：`create/destroy/transitions[].implemented_by` 不得为空，由 `step.lifecycles` 反推写入。`[强制: lifecycle-anchors]`
-- 状态可用性由 `state_gate[]` 声明：省略表示全部状态允许；`states.values[].steps` 由它反推，禁止手改。`[强制: service-state-gate]` `[强制: lifecycle-anchors]`
+- 状态可用性由 `gates[]` 声明：gate 只记录 id 与被哪些 step 引用，允许状态由引用它的 step 动作源状态推导；`implemented_by` 由 `step.lifecycles` 的 `kind: gates` 反推；未被引用的 gate 不创建。`[强制: lifecycle-gates]` `[强制: lifecycle-anchors]`
+- 每个 step 的 `errors` 必须覆盖 query、子 service、lifecycle requires 与 validation 带来的全部错误，`source` 指向直接来源；`rules` 同理覆盖 lifecycle requires 与子 service 规则。`[强制: service-errors]` `[强制: service-rule-closure]`
 
 ### 4.3 events：三种触发源，不要混用
 
@@ -134,7 +136,7 @@ events ──service──> services（subscribe / cron / dispatch）
 | `dispatches` | 内部命令 | 恰好一个同步 service | 需要延迟 / 重试 / 削峰，且只有一个消费者 |
 | `crons` | 周期任务 | 一个同步 service | 无外部触发，按时间运行 |
 
-- 发布由 service step 的 `kind: events` 声明；`publish.emitted_by` / `dispatch.emitted_by` 由 `gen-graph` 反推，至少一个。`[强制: event-structure]`
+- 发布由 service step 的 `kind: events` 声明；`publish.emitted_by` / `dispatch.emitted_by` 由 `gen-graph` 反推，至少一个。`publish.errors` / `dispatch.errors` 声明可返回给发射 step 的同步失败；`subscribe.errors` / `crons[].errors` 必须等于 handler service 的递归错误闭包。`[强制: event-structure]` `[强制: event-errors]`
 - `dispatch.payload` 必须与消费者 service 的非 ctx 参数同名、required/nullable/类型一致，不多不少。`[强制: event-structure]`
 - 异步 handler 必须与 events 文件同模块，且不得再被 HTTP 绑定。`[强制: async-service]`
 - 本层是项目自持的异步机制，不直接对接 protocols。

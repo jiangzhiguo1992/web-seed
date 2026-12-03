@@ -23,12 +23,14 @@ topics:
           - { id: account_id, schema: { type: _types.customs.id }, required: true, description: "账号 ID" }
           - { id: account, schema: { type: data.entities.account }, required: true, description: "账号实体" }
           - { id: issued_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "签发时间" }
+      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.token.services.issue
     subscribe:
       - id: record_issued
         summary: "消费 token.issued，记录签发审计"
         service: cap.services.token.services.record_issued
+        errors: [ ]
         retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
         concurrency: { key: token_record_issued, ttl: 1m }
 
@@ -38,6 +40,7 @@ crons:
     service: cap.services.token.services.expire
     schedule: "0 * * * *"
     overlap: forbid
+    errors: [ ]
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
     concurrency: { key: token_expire, ttl: 1h }
   - id: purge_expired
@@ -45,5 +48,6 @@ crons:
     service: cap.services.token.services.purge_expired
     schedule: "30 3 * * *"
     overlap: forbid
+    errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
     concurrency: { key: token_purge, ttl: 1h }

@@ -11,10 +11,7 @@ do_not:
 subjects:
   - { entity: data.entities.dictionary, field: status }
 states:
-  values:
-    - { value: enabled, steps: [ cap.services.dictionary.services.delete.steps.soft_delete_dictionary, cap.services.dictionary.services.set_status.steps.set_dictionary_status ] }
-    - { value: disabled, steps: [ cap.services.dictionary.services.delete.steps.soft_delete_dictionary, cap.services.dictionary.services.set_status.steps.set_dictionary_status ] }
-    - { value: deleted, steps: [ ] }
+  values: [ enabled, disabled, deleted ]
   initial: enabled
   final: [ deleted ]
 
@@ -41,3 +38,8 @@ transitions:
     requires: [ ]
     implemented_by:
       - cap.services.dictionary.services.set_status.steps.set_dictionary_status
+gates:
+  - id: from_disabled_enabled
+    implemented_by:
+      - cap.services.dictionary.services.set_status.steps.set_dictionary_status
+      - cap.services.dictionary.services.delete.steps.soft_delete_dictionary

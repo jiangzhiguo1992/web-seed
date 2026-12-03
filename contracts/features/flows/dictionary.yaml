@@ -479,7 +479,7 @@ rules:
     used_by: [ feature.flows.dictionary.operations.children ]
   - id: dictionary_id_format
     summary: "字典 ID 必须为正整数"
-    used_by: [ feature.flows.dictionary.operations.get, feature.flows.dictionary.operations.update, feature.flows.dictionary.operations.delete ]
+    used_by: [ feature.flows.dictionary.operations.delete, feature.flows.dictionary.operations.get, feature.flows.dictionary.operations.update ]
   - id: dictionary_code_format
     summary: "字典编码只允许字母、数字、下划线和短横线"
     used_by: [ feature.flows.dictionary.operations.get_by_code ]

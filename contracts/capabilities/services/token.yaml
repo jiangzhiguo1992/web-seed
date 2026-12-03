@@ -60,7 +60,9 @@ services:
           - { id: id, value: params.account_id, description: "待签发令牌的账号 ID" }
         output:
           - { id: account, type: data.entities.account }
+        errors: [ ]
         query: data.queries.account.queries.get_account
+        rules: [ ]
         goto: check_account
       - id: check_account
         kind: logic
@@ -69,9 +71,9 @@ services:
           - { id: account, value: cap.services.token.services.issue.steps.load_account.output.account, description: "令牌归属账号" }
         output: [ ]
         errors:
-          - platform.errors.token.errors.AUTH_TOKEN_INVALID
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: "" }
         rules:
-          - { rule: feature.flows.auth.rules.auth_token_requires_active_account }
+          - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: "" }
         goto: issue_tokens
       - id: issue_tokens
         kind: logic
@@ -106,7 +108,6 @@ services:
       - id: create_token
         kind: query
         summary: "调用 data.queries.token.queries.create_token"
-        lifecycles: [ cap.lifecycles.token.create ]
         input:
           - { id: id, value: cap.services.token.services.issue.steps.new_id.output.id, description: "新令牌 ID" }
           - { id: account_id, value: params.account_id, description: "令牌归属账号 ID" }
@@ -117,7 +118,13 @@ services:
           - { id: access_expire_at, value: cap.services.token.services.issue.steps.issue_tokens.output.tokens.access_expire_at, description: "访问令牌过期时间" }
           - { id: refresh_expire_at, value: cap.services.token.services.issue.steps.issue_tokens.output.tokens.refresh_expire_at, description: "刷新令牌过期时间" }
         output: [ ]
+        errors:
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: cap.lifecycles.token.create }
+        lifecycles:
+          - { ref: cap.lifecycles.token.create, kind: create }
         query: data.queries.token.queries.create_token
+        rules:
+          - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: cap.lifecycles.token.create }
         goto: now
       - id: now
         kind: logic
@@ -137,8 +144,11 @@ services:
           - { id: account, value: cap.services.token.services.issue.steps.load_account.output.account, description: "账号实体" }
           - { id: issued_at, value: cap.services.token.services.issue.steps.now.output.issued_at, description: "签发时间" }
         output: [ ]
+        errors:
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.events.token.topics.issued }
         events:
           - ref: cap.events.token.topics.issued
+        rules: [ ]
         goto: $end
     used_by:
       - cap.services.auth.services.login
@@ -171,7 +181,9 @@ services:
           - { id: refresh_token_hash, value: cap.services.token.services.refresh.steps.hash_old.output.refresh_token_hash, description: "待换新的刷新令牌哈希" }
         output:
           - { id: row, type: data.entities.token }
+        errors: [ ]
         query: data.queries.token.queries.get_token_by_refresh
+        rules: [ ]
         goto: check_reuse
       - id: check_reuse
         kind: when
@@ -179,10 +191,12 @@ services:
         input:
           - { id: revoked_at, value: cap.services.token.services.refresh.steps.load_old.output.row.revoked_at, description: "旧 token 行吊销时间" }
         output: [ ]
+        errors: [ ]
         when:
           - input: revoked_at
             expr: "input.revoked_at != null"
             goto: revoke_reuse
+        rules: [ ]
         goto: load_account
       - id: revoke_reuse
         kind: service
@@ -191,8 +205,9 @@ services:
           - { id: account_id, value: cap.services.token.services.refresh.steps.load_old.output.row.account_id, description: "旧 token 归属账号 ID" }
         output: [ ]
         errors:
-          - platform.errors.common.errors.COMMON_INTERNAL
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.token.services.revoke_by_account }
         service: cap.services.token.services.revoke_by_account
+        rules: [ ]
         goto: reject_reuse
       - id: reject_reuse
         kind: logic
@@ -200,9 +215,9 @@ services:
         input: [ ]
         output: [ ]
         errors:
-          - platform.errors.token.errors.AUTH_TOKEN_INVALID
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: "" }
         rules:
-          - { rule: feature.flows.auth.rules.refresh_reuse_detection }
+          - { rule: feature.flows.auth.rules.refresh_reuse_detection, source: "" }
         goto: $end
       - id: load_account
         kind: query
@@ -211,7 +226,9 @@ services:
           - { id: id, value: cap.services.token.services.refresh.steps.load_old.output.row.account_id, description: "旧令牌归属账号 ID" }
         output:
           - { id: account, type: data.entities.account }
+        errors: [ ]
         query: data.queries.account.queries.get_account
+        rules: [ ]
         goto: check_account
       - id: check_account
         kind: logic
@@ -220,9 +237,9 @@ services:
           - { id: account, value: cap.services.token.services.refresh.steps.load_account.output.account, description: "旧令牌归属账号" }
         output: [ ]
         errors:
-          - platform.errors.token.errors.AUTH_TOKEN_INVALID
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: "" }
         rules:
-          - { rule: feature.flows.auth.rules.auth_token_requires_active_account }
+          - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: "" }
         goto: validate
       - id: validate
         kind: logic
@@ -232,8 +249,8 @@ services:
           - { id: old_token, value: cap.services.token.services.refresh.steps.load_old.output.row, description: "旧令牌行" }
         output: [ ]
         errors:
-          - platform.errors.token.errors.AUTH_TOKEN_INVALID
-          - platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+          - { error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, source: "" }
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: "" }
         rules: [ ]
         goto: issue_tokens
       - id: issue_tokens
@@ -298,7 +315,6 @@ services:
       - id: create_token
         kind: query
         summary: "调用 data.queries.token.queries.create_token"
-        lifecycles: [ cap.lifecycles.token.create ]
         input:
           - { id: id, value: cap.services.token.services.refresh.steps.new_id.output.id, description: "新令牌 ID" }
           - { id: account_id, value: cap.services.token.services.refresh.steps.load_old.output.row.account_id, description: "继承的账号 ID" }
@@ -309,21 +325,30 @@ services:
           - { id: access_expire_at, value: cap.services.token.services.refresh.steps.split_tokens.output.access.access_expire_at, description: "访问令牌过期时间" }
           - { id: refresh_expire_at, value: cap.services.token.services.refresh.steps.split_tokens.output.refresh.refresh_expire_at, description: "刷新令牌过期时间" }
         output: [ ]
+        errors:
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: cap.lifecycles.token.create }
+        lifecycles:
+          - { ref: cap.lifecycles.token.create, kind: create }
         query: data.queries.token.queries.create_token
+        rules:
+          - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: cap.lifecycles.token.create }
         goto: revoke_token
       - id: revoke_token
         kind: query
         summary: "调用 data.queries.token.queries.revoke_token"
-        lifecycles: [ cap.lifecycles.token.transitions.revoke ]
-        state_gate:
-          - { lifecycle: cap.lifecycles.token, values: [ active ] }
         input:
           - { id: refresh_token_hash, value: cap.services.token.services.refresh.steps.hash_old.output.refresh_token_hash, description: "待作废的旧刷新令牌哈希" }
           - { id: revoked_at, value: cap.services.token.services.refresh.steps.now.output.revoked_at, description: "旧令牌作废时间" }
           - { id: revoke_reason, value: cap.services.token.services.refresh.steps.reason.output.revoke_reason, description: "旧令牌作废原因：rotated" }
           - { id: replaced_by_id, value: cap.services.token.services.refresh.steps.new_id.output.id, description: "替换旧令牌的新令牌 ID" }
         output: [ ]
+        errors:
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: data.queries.token.queries.revoke_token }
+        lifecycles:
+          - { ref: cap.lifecycles.token.transitions.revoke, kind: transitions }
+          - { ref: cap.lifecycles.token.gates.from_active, kind: gates }
         query: data.queries.token.queries.revoke_token
+        rules: [ ]
         goto: build_result
       - id: build_result
         kind: logic
@@ -384,7 +409,9 @@ services:
           - { id: refresh_token_hash, value: cap.services.token.services.logout.steps.hash.output.refresh_token_hash, description: "待吊销的刷新令牌哈希" }
         output:
           - { id: row, type: data.entities.token }
+        errors: [ ]
         query: data.queries.token.queries.get_token_by_refresh
+        rules: [ ]
         goto: validate
       - id: validate
         kind: logic
@@ -393,22 +420,25 @@ services:
           - { id: token, value: cap.services.token.services.logout.steps.get_token_by_refresh.output.row, description: "待吊销的令牌行" }
         output: [ ]
         errors:
-          - platform.errors.token.errors.AUTH_TOKEN_INVALID
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: "" }
         rules:
-          - { rule: feature.flows.auth.rules.logout_revokes_refresh }
+          - { rule: feature.flows.auth.rules.logout_revokes_refresh, source: "" }
         goto: revoke_token
       - id: revoke_token
         kind: query
         summary: "调用 data.queries.token.queries.revoke_token"
-        lifecycles: [ cap.lifecycles.token.transitions.revoke ]
-        state_gate:
-          - { lifecycle: cap.lifecycles.token, values: [ active ] }
         input:
           - { id: refresh_token_hash, value: cap.services.token.services.logout.steps.hash.output.refresh_token_hash, description: "待吊销的刷新令牌哈希" }
           - { id: revoked_at, value: cap.services.token.services.logout.steps.now.output.revoked_at, description: "吊销时间" }
           - { id: revoke_reason, value: cap.services.token.services.logout.steps.reason.output.revoke_reason, description: "吊销原因：logout" }
         output: [ ]
+        errors:
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: data.queries.token.queries.revoke_token }
+        lifecycles:
+          - { ref: cap.lifecycles.token.transitions.revoke, kind: transitions }
+          - { ref: cap.lifecycles.token.gates.from_active, kind: gates }
         query: data.queries.token.queries.revoke_token
+        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.auth.paths./logout.post
@@ -453,9 +483,6 @@ services:
       - id: revoke_tokens_by_account
         kind: query
         summary: "调用 data.queries.token.queries.revoke_tokens_by_account"
-        lifecycles: [ cap.lifecycles.token.transitions.revoke ]
-        state_gate:
-          - { lifecycle: cap.lifecycles.token, values: [ active ] }
         input:
           - { id: account_id, value: params.account_id, description: "被吊销令牌的账号 ID" }
           - { id: revoked_at, value: cap.services.token.services.revoke_by_account.steps.now.output.revoked_at, description: "吊销时间" }
@@ -463,8 +490,12 @@ services:
           - { id: status, value: cap.services.token.services.revoke_by_account.steps.status_revoked.output.status, description: "目标状态：已吊销" }
         output: [ ]
         errors:
-          - platform.errors.common.errors.COMMON_INTERNAL
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: "" }
+        lifecycles:
+          - { ref: cap.lifecycles.token.transitions.revoke, kind: transitions }
+          - { ref: cap.lifecycles.token.gates.from_active, kind: gates }
         query: data.queries.token.queries.revoke_tokens_by_account
+        rules: [ ]
         goto: $end
     used_by:
       - cap.services.auth.services.bind_email
@@ -513,9 +544,6 @@ services:
       - id: expire_tokens
         kind: query
         summary: "调用 data.queries.token.queries.expire_tokens"
-        lifecycles: [ cap.lifecycles.token.transitions.expire ]
-        state_gate:
-          - { lifecycle: cap.lifecycles.token, values: [ active ] }
         input:
           - { id: now, value: cap.services.token.services.expire.steps.now.output.now, description: "当前时间" }
           - { id: status, value: cap.services.token.services.expire.steps.status_expired.output.status, description: "目标状态：已过期" }
@@ -523,7 +551,11 @@ services:
         output:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors: [ ]
+        lifecycles:
+          - { ref: cap.lifecycles.token.transitions.expire, kind: transitions }
+          - { ref: cap.lifecycles.token.gates.from_active, kind: gates }
         query: data.queries.token.queries.expire_tokens
+        rules: [ ]
         goto: $end
     used_by:
       - cap.events.token.crons.expire_tokens
@@ -556,7 +588,9 @@ services:
           - { id: access_token_hash, value: cap.services.token.services.verify.steps.hash.output.access_token_hash, description: "待校验的访问令牌哈希" }
         output:
           - { id: row, type: data.entities.token }
+        errors: [ ]
         query: data.queries.token.queries.get_token_by_access
+        rules: [ ]
         goto: get_account
       - id: get_account
         kind: query
@@ -565,7 +599,9 @@ services:
           - { id: id, value: cap.services.token.services.verify.steps.load_token.output.row.account_id, description: "令牌归属账号 ID" }
         output:
           - { id: account, type: data.entities.account }
+        errors: [ ]
         query: data.queries.account.queries.get_account
+        rules: [ ]
         goto: verify
       - id: verify
         kind: logic
@@ -577,10 +613,10 @@ services:
         output:
           - { id: account, type: data.entities.account, description: "令牌归属账号" }
         errors:
-          - platform.errors.token.errors.AUTH_TOKEN_INVALID
-          - platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+          - { error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, source: "" }
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: "" }
         rules:
-          - { rule: feature.flows.auth.rules.auth_token_requires_active_account }
+          - { rule: feature.flows.auth.rules.auth_token_requires_active_account, source: "" }
         goto: $end
     used_by:
       - cap.protocols.http.auth.paths./me.get
@@ -612,8 +648,9 @@ services:
         output:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors:
-          - platform.errors.common.errors.COMMON_INTERNAL
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: "" }
         query: data.queries.token.queries.delete_expired_tokens
+        rules: [ ]
         goto: $end
     used_by:
       - cap.events.token.crons.purge_expired

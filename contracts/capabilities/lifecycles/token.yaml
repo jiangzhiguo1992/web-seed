@@ -13,10 +13,7 @@ do_not:
 subjects:
   - { entity: data.entities.token, field: status }
 states:
-  values:
-    - { value: active, steps: [ cap.services.token.services.expire.steps.expire_tokens, cap.services.token.services.logout.steps.revoke_token, cap.services.token.services.refresh.steps.revoke_token, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
-    - { value: revoked, steps: [ ] }
-    - { value: expired, steps: [ ] }
+  values: [ active, revoked, expired ]
   initial: active
   final: [ revoked, expired ]
 
@@ -45,4 +42,11 @@ transitions:
     to: expired
     requires: [ ]
     implemented_by:
+      - cap.services.token.services.expire.steps.expire_tokens
+gates:
+  - id: from_active
+    implemented_by:
+      - cap.services.token.services.refresh.steps.revoke_token
+      - cap.services.token.services.logout.steps.revoke_token
+      - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
       - cap.services.token.services.expire.steps.expire_tokens

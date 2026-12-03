@@ -115,6 +115,7 @@ flows:
               - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
               - platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
               - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+              - platform.errors.common.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.account.rules.number_format
             summary: 账号编号只允许字母、数字、下划线和短横线，长度 4–64
@@ -151,11 +152,11 @@ flows:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
             used_by:
-              - feature.flows.account.operations.view
-              - feature.flows.account.operations.update
               - feature.flows.account.operations.activate
-              - feature.flows.account.operations.suspend
               - feature.flows.account.operations.delete
+              - feature.flows.account.operations.suspend
+              - feature.flows.account.operations.update
+              - feature.flows.account.operations.view
           - id: feature.flows.account.rules.self_only
             summary: 非管理员只能查看和修改自己的账号
             used_by:
@@ -214,11 +215,11 @@ flows:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
             used_by:
-              - feature.flows.account.operations.view
-              - feature.flows.account.operations.update
               - feature.flows.account.operations.activate
-              - feature.flows.account.operations.suspend
               - feature.flows.account.operations.delete
+              - feature.flows.account.operations.suspend
+              - feature.flows.account.operations.update
+              - feature.flows.account.operations.view
           - id: feature.flows.account.rules.nickname_length
             summary: 昵称长度 1–100
             used_by:
@@ -293,21 +294,23 @@ flows:
               - cap.events.account.topics.activated
               - cap.events.account.topics.reactivated
             lifecycles:
+              - cap.lifecycles.account.gates.from_pending_suspended
               - cap.lifecycles.account.transitions.activate
               - cap.lifecycles.account.transitions.reactivate
             errors:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
               - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
+              - platform.errors.common.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
             used_by:
-              - feature.flows.account.operations.view
-              - feature.flows.account.operations.update
               - feature.flows.account.operations.activate
-              - feature.flows.account.operations.suspend
               - feature.flows.account.operations.delete
+              - feature.flows.account.operations.suspend
+              - feature.flows.account.operations.update
+              - feature.flows.account.operations.view
           - id: feature.flows.account.rules.activate_requires_pending_or_suspended
             summary: 只有 pending 或 suspended 账号可以激活
             used_by:
@@ -357,20 +360,22 @@ flows:
             events:
               - cap.events.account.topics.suspended
             lifecycles:
+              - cap.lifecycles.account.gates.from_active
               - cap.lifecycles.account.transitions.suspend
             errors:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
               - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
+              - platform.errors.common.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
             used_by:
-              - feature.flows.account.operations.view
-              - feature.flows.account.operations.update
               - feature.flows.account.operations.activate
-              - feature.flows.account.operations.suspend
               - feature.flows.account.operations.delete
+              - feature.flows.account.operations.suspend
+              - feature.flows.account.operations.update
+              - feature.flows.account.operations.view
           - id: feature.flows.account.rules.suspend_requires_active
             summary: 只有 active 账号可以封禁
             used_by:
@@ -462,6 +467,7 @@ flows:
               - cap.events.account.topics.deleted
             lifecycles:
               - cap.lifecycles.account.destroy
+              - cap.lifecycles.account.gates.from_active_pending_suspended
             errors:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
               - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
@@ -491,6 +497,7 @@ flows:
               - cap.lifecycles.auth_contact.destroy
               - cap.lifecycles.auth_pwd.destroy
             errors:
+              - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
               - platform.errors.common.errors.COMMON_INTERNAL
           - id: cap.services.token.services.revoke_by_account
             queries:
@@ -500,6 +507,7 @@ flows:
                 writes:
                   - data.storage.tables.postgres.token
             lifecycles:
+              - cap.lifecycles.token.gates.from_active
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
@@ -511,6 +519,7 @@ flows:
                 writes:
                   - data.storage.tables.postgres.verification_body
             lifecycles:
+              - cap.lifecycles.verification.gates.from_pending_sent
               - cap.lifecycles.verification.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
@@ -518,11 +527,11 @@ flows:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
             used_by:
-              - feature.flows.account.operations.view
-              - feature.flows.account.operations.update
               - feature.flows.account.operations.activate
-              - feature.flows.account.operations.suspend
               - feature.flows.account.operations.delete
+              - feature.flows.account.operations.suspend
+              - feature.flows.account.operations.update
+              - feature.flows.account.operations.view
           - id: feature.flows.account.rules.deleted_cannot_modify
             summary: 已软删账号不可修改、不可再次删除
             used_by:
@@ -603,11 +612,11 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
-              - feature.flows.attachment.operations.get
               - feature.flows.attachment.operations.complete
-              - feature.flows.attachment.operations.download
               - feature.flows.attachment.operations.delete
+              - feature.flows.attachment.operations.download
               - feature.flows.attachment.operations.fail
+              - feature.flows.attachment.operations.get
           - id: feature.flows.attachment.rules.visible_only
             summary: 附件读取只返回未删除记录
             used_by:
@@ -767,6 +776,8 @@ flows:
                   - data.storage.tables.postgres.attachment
             lifecycles:
               - cap.lifecycles.attachment.destroy
+              - cap.lifecycles.attachment.gates.from_available_failure_uploading
+              - cap.lifecycles.attachment.gates.from_uploading
               - cap.lifecycles.attachment.transitions.complete
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
@@ -776,11 +787,11 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
-              - feature.flows.attachment.operations.get
               - feature.flows.attachment.operations.complete
-              - feature.flows.attachment.operations.download
               - feature.flows.attachment.operations.delete
+              - feature.flows.attachment.operations.download
               - feature.flows.attachment.operations.fail
+              - feature.flows.attachment.operations.get
           - id: feature.flows.attachment.rules.complete_requires_uploading
             summary: 只有 uploading 状态的附件可以完成上传
             used_by:
@@ -807,11 +818,11 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
-              - feature.flows.attachment.operations.get
               - feature.flows.attachment.operations.complete
-              - feature.flows.attachment.operations.download
               - feature.flows.attachment.operations.delete
+              - feature.flows.attachment.operations.download
               - feature.flows.attachment.operations.fail
+              - feature.flows.attachment.operations.get
           - id: feature.flows.attachment.rules.download_requires_available
             summary: 只有 available 状态的附件可以签发下载 URL
             used_by:
@@ -876,6 +887,7 @@ flows:
                   - data.storage.tables.postgres.attachment
             lifecycles:
               - cap.lifecycles.attachment.destroy
+              - cap.lifecycles.attachment.gates.from_available_failure_uploading
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
@@ -883,11 +895,11 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
-              - feature.flows.attachment.operations.get
               - feature.flows.attachment.operations.complete
-              - feature.flows.attachment.operations.download
               - feature.flows.attachment.operations.delete
+              - feature.flows.attachment.operations.download
               - feature.flows.attachment.operations.fail
+              - feature.flows.attachment.operations.get
           - id: feature.flows.attachment.rules.visible_only
             summary: 附件读取只返回未删除记录
             used_by:
@@ -936,6 +948,7 @@ flows:
                 writes:
                   - data.storage.tables.postgres.attachment
             lifecycles:
+              - cap.lifecycles.attachment.gates.from_uploading
               - cap.lifecycles.attachment.transitions.fail
             errors:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
@@ -944,11 +957,11 @@ flows:
           - id: feature.flows.attachment.rules.attachment_id_format
             summary: 附件 ID 必须为正整数
             used_by:
-              - feature.flows.attachment.operations.get
               - feature.flows.attachment.operations.complete
-              - feature.flows.attachment.operations.download
               - feature.flows.attachment.operations.delete
+              - feature.flows.attachment.operations.download
               - feature.flows.attachment.operations.fail
+              - feature.flows.attachment.operations.get
           - id: feature.flows.attachment.rules.fail_requires_uploading
             summary: 只有 uploading 状态的附件可以标记上传失败
             used_by:
@@ -1059,6 +1072,9 @@ flows:
                   - data.storage.tables.postgres.verification_body
             lifecycles:
               - cap.lifecycles.verification.create
+              - cap.lifecycles.verification.gates.from_pending
+              - cap.lifecycles.verification.gates.from_pending_sent
+              - cap.lifecycles.verification.gates.from_sent
               - cap.lifecycles.verification.transitions.fail
               - cap.lifecycles.verification.transitions.revoke
               - cap.lifecycles.verification.transitions.send
@@ -1211,9 +1227,12 @@ flows:
                 writes:
                   - data.storage.tables.postgres.verification_body
             lifecycles:
+              - cap.lifecycles.auth_contact.gates.from_unverified
               - cap.lifecycles.auth_contact.transitions.verify
+              - cap.lifecycles.verification.gates.from_sent
               - cap.lifecycles.verification.transitions.consume
             errors:
+              - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.auth.errors.AUTH_EMAIL_INVALID
               - platform.errors.auth.errors.AUTH_PHONE_INVALID
               - platform.errors.common.errors.COMMON_INTERNAL
@@ -1225,6 +1244,20 @@ flows:
           - id: feature.flows.auth.rules.verification_code_format
             summary: 验证码必须是定长数字
             used_by:
+              - feature.flows.auth.operations.verify_code
+          - id: feature.flows.auth.rules.auth_binding_rejects_suspended_account
+            summary: 封禁账号不可变更认证绑定
+            used_by:
+              - feature.flows.auth.operations.bind_email
+              - feature.flows.auth.operations.bind_password
+              - feature.flows.auth.operations.bind_phone
+              - feature.flows.auth.operations.verify_code
+          - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
+            summary: 已删除账号不可变更认证绑定
+            used_by:
+              - feature.flows.auth.operations.bind_email
+              - feature.flows.auth.operations.bind_password
+              - feature.flows.auth.operations.bind_phone
               - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_target_normalization
             summary: target 用于解析 auth_id，写入前按 auth_type 归一化
@@ -1354,9 +1387,11 @@ flows:
               - cap.events.account.topics.login_failed
             errors:
               - platform.errors.account.errors.ACCOUNT_SUSPENDED
+              - platform.errors.auth.errors.AUTH_EMAIL_INVALID
               - platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
               - platform.errors.auth.errors.AUTH_LOCKED
               - platform.errors.common.errors.COMMON_INTERNAL
+              - platform.errors.token.errors.AUTH_TOKEN_INVALID
           - id: cap.services.auth.services.record_login_failure
             rules:
               - feature.flows.auth.rules.login_lockout
@@ -1399,6 +1434,7 @@ flows:
             lifecycles:
               - cap.lifecycles.token.create
             errors:
+              - platform.errors.common.errors.COMMON_INTERNAL
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
         rules:
           - id: feature.flows.auth.rules.login_form_required
@@ -1508,6 +1544,7 @@ flows:
                   - data.storage.tables.postgres.token
             lifecycles:
               - cap.lifecycles.token.create
+              - cap.lifecycles.token.gates.from_active
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
@@ -1521,6 +1558,7 @@ flows:
                 writes:
                   - data.storage.tables.postgres.token
             lifecycles:
+              - cap.lifecycles.token.gates.from_active
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
@@ -1607,14 +1645,19 @@ flows:
                   - data.storage.tables.postgres.auth_pwd
             lifecycles:
               - cap.lifecycles.auth_pwd.create
+              - cap.lifecycles.auth_pwd.gates.from_disabled
+              - cap.lifecycles.auth_pwd.gates.from_verified
               - cap.lifecycles.auth_pwd.transitions.disable
               - cap.lifecycles.auth_pwd.transitions.enable
             errors:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+              - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_SUSPENDED
               - platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+              - platform.errors.auth.errors.AUTH_USERNAME_TAKEN
               - platform.errors.auth.errors.AUTH_WEAK_PASSWORD
               - platform.errors.common.errors.COMMON_INTERNAL
+              - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
           - id: cap.services.token.services.revoke_by_account
             queries:
               - id: data.queries.token.queries.revoke_tokens_by_account
@@ -1623,6 +1666,7 @@ flows:
                 writes:
                   - data.storage.tables.postgres.token
             lifecycles:
+              - cap.lifecycles.token.gates.from_active
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
@@ -1636,6 +1680,7 @@ flows:
                 writes:
                   - data.storage.tables.postgres.verification_body
             lifecycles:
+              - cap.lifecycles.verification.gates.from_pending_sent
               - cap.lifecycles.verification.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
@@ -1651,12 +1696,14 @@ flows:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
+              - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
             used_by:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
+              - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_auth_change
             summary: 换绑/解绑/停用认证绑定时作废对应未消费验证体
             used_by:
@@ -1735,13 +1782,18 @@ flows:
             lifecycles:
               - cap.lifecycles.auth_contact.create
               - cap.lifecycles.auth_contact.destroy
+              - cap.lifecycles.auth_contact.gates.from_disabled
+              - cap.lifecycles.auth_contact.gates.from_verified
               - cap.lifecycles.auth_contact.transitions.disable
               - cap.lifecycles.auth_contact.transitions.enable
             errors:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+              - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_SUSPENDED
               - platform.errors.auth.errors.AUTH_PHONE_INVALID
+              - platform.errors.auth.errors.AUTH_PHONE_TAKEN
               - platform.errors.common.errors.COMMON_INTERNAL
+              - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
           - id: cap.services.token.services.revoke_by_account
             queries:
               - id: data.queries.token.queries.revoke_tokens_by_account
@@ -1750,6 +1802,7 @@ flows:
                 writes:
                   - data.storage.tables.postgres.token
             lifecycles:
+              - cap.lifecycles.token.gates.from_active
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
@@ -1763,6 +1816,7 @@ flows:
                 writes:
                   - data.storage.tables.postgres.verification_body
             lifecycles:
+              - cap.lifecycles.verification.gates.from_pending_sent
               - cap.lifecycles.verification.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
@@ -1778,12 +1832,14 @@ flows:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
+              - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
             used_by:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
+              - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_auth_change
             summary: 换绑/解绑/停用认证绑定时作废对应未消费验证体
             used_by:
@@ -1862,13 +1918,18 @@ flows:
             lifecycles:
               - cap.lifecycles.auth_contact.create
               - cap.lifecycles.auth_contact.destroy
+              - cap.lifecycles.auth_contact.gates.from_disabled
+              - cap.lifecycles.auth_contact.gates.from_verified
               - cap.lifecycles.auth_contact.transitions.disable
               - cap.lifecycles.auth_contact.transitions.enable
             errors:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+              - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_SUSPENDED
               - platform.errors.auth.errors.AUTH_EMAIL_INVALID
+              - platform.errors.auth.errors.AUTH_EMAIL_TAKEN
               - platform.errors.common.errors.COMMON_INTERNAL
+              - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
           - id: cap.services.token.services.revoke_by_account
             queries:
               - id: data.queries.token.queries.revoke_tokens_by_account
@@ -1877,6 +1938,7 @@ flows:
                 writes:
                   - data.storage.tables.postgres.token
             lifecycles:
+              - cap.lifecycles.token.gates.from_active
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
@@ -1890,6 +1952,7 @@ flows:
                 writes:
                   - data.storage.tables.postgres.verification_body
             lifecycles:
+              - cap.lifecycles.verification.gates.from_pending_sent
               - cap.lifecycles.verification.transitions.revoke
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
@@ -1905,12 +1968,14 @@ flows:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
+              - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.auth_binding_rejects_deleted_account
             summary: 已删除账号不可变更认证绑定
             used_by:
               - feature.flows.auth.operations.bind_email
               - feature.flows.auth.operations.bind_password
               - feature.flows.auth.operations.bind_phone
+              - feature.flows.auth.operations.verify_code
           - id: feature.flows.auth.rules.verification_auth_change
             summary: 换绑/解绑/停用认证绑定时作废对应未消费验证体
             used_by:
@@ -1955,6 +2020,7 @@ flows:
                 writes:
                   - data.storage.tables.postgres.token
             lifecycles:
+              - cap.lifecycles.token.gates.from_active
               - cap.lifecycles.token.transitions.revoke
             errors:
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
@@ -2066,9 +2132,9 @@ flows:
           - id: feature.flows.dictionary.rules.dictionary_id_format
             summary: 字典 ID 必须为正整数
             used_by:
+              - feature.flows.dictionary.operations.delete
               - feature.flows.dictionary.operations.get
               - feature.flows.dictionary.operations.update
-              - feature.flows.dictionary.operations.delete
           - id: feature.flows.dictionary.rules.visible_only
             summary: 字典读取只返回未删除记录
             used_by:
@@ -2268,9 +2334,9 @@ flows:
           - id: feature.flows.dictionary.rules.dictionary_id_format
             summary: 字典 ID 必须为正整数
             used_by:
+              - feature.flows.dictionary.operations.delete
               - feature.flows.dictionary.operations.get
               - feature.flows.dictionary.operations.update
-              - feature.flows.dictionary.operations.delete
           - id: feature.flows.dictionary.rules.dictionary_update_format
             summary: 字典名称、颜色与排序必须合法
             used_by:
@@ -2388,6 +2454,7 @@ flows:
                 writes:
                   - data.storage.tables.postgres.dictionary
             lifecycles:
+              - cap.lifecycles.dictionary.gates.from_disabled_enabled
               - cap.lifecycles.dictionary.transitions.disable
               - cap.lifecycles.dictionary.transitions.enable
             errors:
@@ -2446,6 +2513,7 @@ flows:
                   - data.storage.tables.postgres.dictionary
             lifecycles:
               - cap.lifecycles.dictionary.destroy
+              - cap.lifecycles.dictionary.gates.from_disabled_enabled
             errors:
               - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
@@ -2453,9 +2521,9 @@ flows:
           - id: feature.flows.dictionary.rules.dictionary_id_format
             summary: 字典 ID 必须为正整数
             used_by:
+              - feature.flows.dictionary.operations.delete
               - feature.flows.dictionary.operations.get
               - feature.flows.dictionary.operations.update
-              - feature.flows.dictionary.operations.delete
           - id: feature.flows.dictionary.rules.delete_has_children
             summary: 存在子节点的字典不可删除
             used_by:

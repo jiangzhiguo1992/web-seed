@@ -11,10 +11,7 @@ subjects:
   - { entity: data.entities.auth_phone, field: status }
   - { entity: data.entities.auth_email, field: status }
 states:
-  values:
-    - { value: unverified, steps: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified ] }
-    - { value: verified, steps: [ cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_phone.steps.disable_phone_status ] }
-    - { value: disabled, steps: [ cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_phone.steps.enable_phone_status ] }
+  values: [ unverified, verified, disabled ]
   initial: unverified
   final: [ ]
 
@@ -77,3 +74,16 @@ transitions:
     implemented_by:
       - cap.services.auth.services.bind_email.steps.enable_email_status
       - cap.services.auth.services.bind_phone.steps.enable_phone_status
+gates:
+  - id: from_disabled
+    implemented_by:
+      - cap.services.auth.services.bind_phone.steps.enable_phone_status
+      - cap.services.auth.services.bind_email.steps.enable_email_status
+  - id: from_unverified
+    implemented_by:
+      - cap.services.verification.services.verify.steps.apply_phone_verified
+      - cap.services.verification.services.verify.steps.apply_email_verified
+  - id: from_verified
+    implemented_by:
+      - cap.services.auth.services.bind_phone.steps.disable_phone_status
+      - cap.services.auth.services.bind_email.steps.disable_email_status

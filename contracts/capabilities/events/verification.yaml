@@ -15,5 +15,6 @@ crons:
     service: cap.services.verification.services.cleanup
     schedule: "*/15 * * * *"
     overlap: forbid
+    errors: [ ]
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
     concurrency: { key: verification_cleanup, ttl: 15m }

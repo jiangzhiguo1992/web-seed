@@ -13,6 +13,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pagedef"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/stepclosure"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 	"gopkg.in/yaml.v3"
 )
@@ -85,8 +86,13 @@ type Checker struct {
 	stepService              map[string]string
 	serviceUsedBy            map[string]map[string]bool
 	serviceUsedByDeclared    map[string]map[string]bool
-	lifecycleStateSteps      map[string]map[string]map[string]bool
+	lifecycleActionRules     map[string]map[string]bool
+	lifecycleActionErrors    map[string]map[string]bool
+	lifecycleRefs            map[string]bool
+	lifecycleGateLifecycle   map[string]string
 	validationRefs           map[string]map[string]bool
+	validationErrors         map[string]string
+	closure                  *stepclosure.Model
 	constraintRefs           map[string]map[string]bool
 	constraintIDs            map[string]bool
 	serviceQueryClosure      map[string]map[string]bool

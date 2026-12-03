@@ -788,8 +788,13 @@ func (c *Checker) checkFlowOperationRules(where, fileID, operationID string, ste
 	}
 
 	if c.serviceRules != nil {
+		prefix := fileID + ".rules."
 		for svc := range closure {
 			for ruleID := range c.serviceRules[svc] {
+				// 跨 flow 的规则由规则所属 flow 负责验收；本 flow 只要求覆盖自己的规则。
+				if !strings.HasPrefix(ruleID, prefix) {
+					continue
+				}
 				if !declared[ruleID] {
 					c.rulef("flow-operation-rules", "%s: service %s implements rule %s outside step.rules", where, svc, ruleID)
 				}

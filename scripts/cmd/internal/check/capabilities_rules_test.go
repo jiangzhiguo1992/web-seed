@@ -422,10 +422,7 @@ do_not: []
 subjects:
   - { entity: data.entities.x, field: status }
 states:
-  values:
-    - { value: pending, steps: [] }
-    - { value: active, steps: [] }
-    - { value: deleted, steps: [] }
+  values: [pending, active, deleted]
   initial: pending
   final: [deleted]
 create:
@@ -453,7 +450,7 @@ transitions:
 		enumValues: map[string]map[string]bool{"data.enums.x.enums.x_status": {"pending": true, "active": true, "deleted": true}},
 		entities:   map[string]*entityInfo{"data.entities.x": {OwnerModule: "x", Primary: "data.tables.x", Fields: []entityFieldInfo{{Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status"}}}},
 	}
-	c.checkLifecycleDoc(doc, rel, schema, stepIDs, actionSteps, map[string]map[string]bool{})
+	c.checkLifecycleDoc(doc, rel, schema, stepIDs, refsFromActionSteps(actionSteps), map[string]map[string]bool{})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid lifecycle reported: %v", c.errs)
 	}
@@ -464,10 +461,100 @@ transitions:
 		t.Fatal(err)
 	}
 	c.errs = nil
-	c.checkLifecycleDoc(doc, rel, schema, stepIDs, actionSteps, map[string]map[string]bool{})
+	c.checkLifecycleDoc(doc, rel, schema, stepIDs, refsFromActionSteps(actionSteps), map[string]map[string]bool{})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[lifecycle-structure]") {
 		t.Fatalf("unknown initial state not reported: %v", c.errs)
 	}
+}
+
+func refsFromActionSteps(actionSteps map[string][]string) map[string][]stepLifecycleRef {
+	out := map[string][]stepLifecycleRef{}
+	for action, steps := range actionSteps {
+		kind := lifecycleRefKind(action)
+		for _, step := range steps {
+			out[step] = append(out[step], stepLifecycleRef{Ref: action, Kind: kind})
+		}
+	}
+	return out
+}
+
+func TestLifecycleGates(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.lifecycles")
+	rel := "contracts/capabilities/lifecycles/x.yaml"
+	writeCapFile(t, root, rel, `id: cap.lifecycles.x
+summary: "x"
+owner_module: x
+schema_version: 1
+stability: draft
+do_not: []
+subjects:
+  - { entity: data.entities.x, field: status }
+states:
+  values: [active]
+  initial: active
+  final: [active]
+create:
+  requires: []
+  implemented_by: []
+gates:
+  - id: from_missing
+    implemented_by: []
+`)
+	doc, err := loadYAML(filepath.Join(root, rel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{root: root, errCodeSet: map[string]bool{}}
+	c.checkLifecycleDoc(doc, rel, schema, map[string]bool{}, map[string][]stepLifecycleRef{}, map[string]map[string]bool{"cap.lifecycles.x": {"active": true}})
+	mustContainRule(t, c.errs, "lifecycle-gates")
+}
+
+func serviceGateDoc(lifecycles []any, rules []any) map[string]any {
+	return map[string]any{
+		"summary": "x", "tx_mode": "read_only",
+		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
+		"returns": []any{},
+		"steps": []any{map[string]any{
+			"id": "run", "kind": "logic", "summary": "x",
+			"input": []any{}, "output": []any{}, "errors": []any{},
+			"rules": rules, "lifecycles": lifecycles, "goto": "$end",
+		}},
+	}
+}
+
+func TestServiceLifecycleGate(t *testing.T) {
+	c := &Checker{
+		lifecycleStates: map[string]map[string]bool{"cap.lifecycles.x": {"pending": true, "active": true}},
+		lifecycleActionStates: map[string]map[string]map[string]bool{
+			"cap.lifecycles.x.transitions.activate": {"cap.lifecycles.x": {"pending": true}},
+		},
+		lifecycleRefs: map[string]bool{"cap.lifecycles.x.transitions.activate": true},
+	}
+	doc := serviceGateDoc([]any{map[string]any{
+		"ref": "cap.lifecycles.x.transitions.activate", "kind": "transitions",
+	}}, []any{})
+	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
+		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, c.lifecycleRefs, map[string]bool{})
+	mustContainRule(t, c.errs, "service-lifecycle-gate")
+}
+
+func TestServiceRuleClosure(t *testing.T) {
+	rule := "feature.flows.x.rules.r1"
+	action := "cap.lifecycles.x.transitions.activate"
+	c := &Checker{
+		lifecycleStates:        map[string]map[string]bool{"cap.lifecycles.x": {"pending": true}},
+		lifecycleActionStates:  map[string]map[string]map[string]bool{action: {"cap.lifecycles.x": {"pending": true}}},
+		lifecycleActionRules:   map[string]map[string]bool{action: {rule: true}},
+		lifecycleRefs:          map[string]bool{action: true},
+		lifecycleGateLifecycle: map[string]string{},
+	}
+	doc := serviceGateDoc([]any{map[string]any{"ref": action, "kind": "transitions"}}, []any{
+		map[string]any{"rule": rule, "source": ""},
+	})
+	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
+		map[string]serviceMeta{}, map[string]bool{rule: true}, map[string]bool{}, c.lifecycleRefs, map[string]bool{})
+	mustContainRule(t, c.errs, "service-rule-closure")
 }
 
 func TestServiceCycleMultiple(t *testing.T) {
@@ -992,10 +1079,7 @@ do_not: []
 subjects:
   - { entity: data.entities.x, field: status }
 states:
-  values:
-    - { value: pending, steps: [] }
-    - { value: active, steps: [] }
-    - { value: deleted, steps: [] }
+  values: [pending, active, deleted]
   initial: pending
   final: [deleted]
 create:
@@ -1039,7 +1123,7 @@ transitions:
 		},
 		{
 			name: "state not in status enum",
-			body: strings.Replace(valid, "value: active", "value: broken", 1),
+			body: strings.Replace(valid, "values: [pending, active, deleted]", "values: [pending, broken, deleted]", 1),
 			want: "[lifecycle-subject]",
 		},
 		{
@@ -1061,7 +1145,7 @@ transitions:
 				enumValues: map[string]map[string]bool{"data.enums.x.enums.x_status": {"pending": true, "active": true, "deleted": true}},
 				entities:   map[string]*entityInfo{"data.entities.x": {OwnerModule: "x", Primary: "data.tables.x", Fields: []entityFieldInfo{{Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status"}}}},
 			}
-			c.checkLifecycleDoc(doc, rel, schema, stepIDs, actionSteps, map[string]map[string]bool{})
+			c.checkLifecycleDoc(doc, rel, schema, stepIDs, refsFromActionSteps(actionSteps), map[string]map[string]bool{})
 			if !strings.Contains(strings.Join(c.errs, "\n"), tc.want) {
 				t.Fatalf("want %s, got %v", tc.want, c.errs)
 			}
@@ -1088,9 +1172,7 @@ do_not: []
 subjects:
   - { entity: data.entities.x, field: status }
 states:
-  values:
-    - { value: pending, steps: [] }
-    - { value: active, steps: [] }
+  values: [pending, active]
   initial: pending
   final: [ ]
 create:
@@ -1118,7 +1200,7 @@ transitions:
 				Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status",
 			}}}},
 		}
-		c.checkLifecycleDoc(doc, rel, schema, stepIDs, actionSteps, lifecycleStates)
+		c.checkLifecycleDoc(doc, rel, schema, stepIDs, refsFromActionSteps(actionSteps), lifecycleStates)
 		return strings.Join(c.errs, "\n")
 	}
 
@@ -1159,8 +1241,7 @@ do_not: []
 subjects:
   - { entity: data.entities.x, field: status }
 states:
-  values:
-    - { value: active, steps: [] }
+  values: [active]
   initial: active
   final: [active]
 create:
@@ -1181,7 +1262,7 @@ create:
 				Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status",
 			}}}},
 		}
-		c.checkLifecycleDoc(doc, rel, schema, stepIDs, actionSteps, map[string]map[string]bool{})
+		c.checkLifecycleDoc(doc, rel, schema, stepIDs, refsFromActionSteps(actionSteps), map[string]map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
 	if got := check(body); got != "" {
@@ -1288,8 +1369,7 @@ do_not: []
 subjects:
   - { entity: data.entities.account, field: status }
 states:
-  values:
-    - { value: active, steps: [] }
+  values: [active]
   initial: active
 `
 	}
@@ -1389,11 +1469,13 @@ topics:
         kind: _types.schemas.object
         properties:
           - { id: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
+      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by: [cap.services.x.services.emit]
     subscribe:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
+        errors: [ ]
         concurrency: {key: x_consume, ttl: 1h}
 `
 	writeCapFile(t, root, rel, valid)
@@ -1434,6 +1516,13 @@ topics:
 	c.checkEventsDoc(schema, services, serviceIDs)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[async-service]") {
 		t.Fatalf("unknown subscribe service not reported: %v", c.errs)
+	}
+
+	writeCapFile(t, root, rel, strings.Replace(valid, "        errors: [ ]", "        errors: [ platform.errors.common.errors.COMMON_INTERNAL ]", 1))
+	c.errs = nil
+	c.checkEventsDoc(schema, services, serviceIDs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[event-errors]") {
+		t.Fatalf("subscribe error closure not reported: %v", c.errs)
 	}
 }
 
@@ -2057,23 +2146,39 @@ func TestQueryErrorPropagation(t *testing.T) {
 		}
 	}
 
-	t.Run("query step inherits query errors", func(t *testing.T) {
+	t.Run("query step carries query errors", func(t *testing.T) {
 		doc := base(map[string]any{
 			"id": "run", "kind": "query", "summary": "x",
 			"query": "data.queries.x.queries.q",
+			"errors": []any{map[string]any{
+				"error": "platform.errors.common.errors.A", "source": "data.queries.x.queries.q",
+			}},
 		})
 		if errs := check(t, doc); len(errs) != 0 {
 			t.Fatalf("valid query error reported: %v", errs)
 		}
 	})
 
+	t.Run("query step must declare query errors", func(t *testing.T) {
+		doc := base(map[string]any{
+			"id": "run", "kind": "query", "summary": "x",
+			"query": "data.queries.x.queries.q",
+		})
+		want(t, check(t, doc), "missing error platform.errors.common.errors.A")
+	})
+
 	t.Run("query step may add local errors", func(t *testing.T) {
 		doc := base(map[string]any{
 			"id": "run", "kind": "query", "summary": "x",
-			"query":  "data.queries.x.queries.q",
-			"errors": []any{"platform.errors.common.errors.B"},
+			"query": "data.queries.x.queries.q",
+			"errors": []any{
+				map[string]any{"error": "platform.errors.common.errors.A", "source": "data.queries.x.queries.q"},
+				map[string]any{"error": "platform.errors.common.errors.B", "source": ""},
+			},
 		})
-		want(t, check(t, doc), "does not declare query error platform.errors.common.errors.A")
+		if errs := check(t, doc); len(errs) != 0 {
+			t.Fatalf("local query error rejected: %v", errs)
+		}
 	})
 }
 
@@ -2917,50 +3022,6 @@ func TestHTTPAudienceValue(t *testing.T) {
 	}
 }
 
-func TestServiceErrorClosure(t *testing.T) {
-	root := t.TempDir()
-	rel := "contracts/capabilities/services/x.yaml"
-	writeCapFile(t, root, rel, `id: cap.services.x
-services:
-  - id: child
-    steps:
-      - { id: a, kind: logic, errors: [platform.errors.common.errors.CHILD], rules: [] }
-      - { id: b, kind: logic, errors: [], rules: [{ rule: feature.flows.x.rules.rule }] }
-  - id: parent_inherit
-    steps:
-      - { id: c, kind: service, service: cap.services.x.services.child }
-  - id: parent_subset
-    steps:
-      - { id: d, kind: service, service: cap.services.x.services.child, errors: [platform.errors.common.errors.OWN] }
-  - id: parent_query
-    steps:
-      - { id: e, kind: query, query: data.queries.x.queries.get, errors: [platform.errors.common.errors.OWN] }
-`)
-	queries := map[string]*queryInfo{
-		"data.queries.x.queries.get": {Errors: []string{"platform.errors.common.errors.QUERY"}},
-	}
-	got := computeServiceErrorClosure(
-		[]string{filepath.Join(root, rel)},
-		queries,
-	)
-	check := func(service string, want ...string) {
-		t.Helper()
-		gotSet := got["cap.services.x.services."+service]
-		if len(gotSet) != len(want) {
-			t.Fatalf("%s errors = %v, want %v", service, gotSet, want)
-		}
-		for _, code := range want {
-			if !gotSet[code] {
-				t.Fatalf("%s missing %s: %v", service, code, gotSet)
-			}
-		}
-	}
-	check("child", "platform.errors.common.errors.CHILD")
-	check("parent_inherit", "platform.errors.common.errors.CHILD")
-	check("parent_subset", "platform.errors.common.errors.OWN")
-	check("parent_query", "platform.errors.common.errors.QUERY", "platform.errors.common.errors.OWN")
-}
-
 func TestHTTPFormBody(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
@@ -3534,19 +3595,6 @@ func TestServiceUsedByMismatch(t *testing.T) {
 	}
 }
 
-func TestLifecycleStateStepsMismatch(t *testing.T) {
-	c := &Checker{
-		lifecycleStateSteps: map[string]map[string]map[string]bool{
-			"cap.lifecycles.x": {"active": {"cap.services.x.services.s.steps.create": true}},
-		},
-	}
-	values := []any{map[string]any{"value": "active", "steps": []any{"cap.services.x.services.s.steps.other"}}}
-	c.checkLifecycleStateSteps("x.yaml", "cap.lifecycles.x", values)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[lifecycle-anchors]") {
-		t.Fatalf("state steps mismatch not reported: %v", c.errs)
-	}
-}
-
 func TestServiceUsedByUnion(t *testing.T) {
 	c := &Checker{
 		serviceUsedBy: map[string]map[string]bool{
@@ -3567,31 +3615,5 @@ func TestServiceUsedByUnion(t *testing.T) {
 	c.checkServiceUsedBy()
 	if len(c.errs) != 0 {
 		t.Fatalf("matching union rejected: %v", c.errs)
-	}
-}
-
-func TestLifecycleStateStepsOmittedWhenAllStatesAllowed(t *testing.T) {
-	c := &Checker{
-		lifecycleStates: map[string]map[string]bool{
-			"cap.lifecycles.x": {"a": true, "b": true},
-		},
-		lifecycleActionStates: map[string]map[string]map[string]bool{
-			"cap.lifecycles.x.create": {"cap.lifecycles.x": {"a": true, "b": true}},
-		},
-	}
-	step := map[string]any{"lifecycles": []any{"cap.lifecycles.x.create"}}
-	c.checkServiceStateGate(step, "x.yaml", "s")
-	if len(c.errs) != 0 {
-		t.Fatalf("omitted all-state gate rejected: %v", c.errs)
-	}
-	if len(c.lifecycleStateSteps) != 0 {
-		t.Fatalf("all-state gate must not produce state steps: %#v", c.lifecycleStateSteps)
-	}
-	c.checkLifecycleStateSteps("x.yaml", "cap.lifecycles.x", []any{
-		map[string]any{"value": "a", "steps": []any{}},
-		map[string]any{"value": "b", "steps": []any{}},
-	})
-	if len(c.errs) != 0 {
-		t.Fatalf("empty steps rejected: %v", c.errs)
 	}
 }

@@ -349,7 +349,7 @@ rules:
     used_by: [ feature.flows.attachment.operations.list ]
   - id: attachment_id_format
     summary: "附件 ID 必须为正整数"
-    used_by: [ feature.flows.attachment.operations.get, feature.flows.attachment.operations.complete, feature.flows.attachment.operations.download, feature.flows.attachment.operations.delete, feature.flows.attachment.operations.fail ]
+    used_by: [ feature.flows.attachment.operations.complete, feature.flows.attachment.operations.delete, feature.flows.attachment.operations.download, feature.flows.attachment.operations.fail, feature.flows.attachment.operations.get ]
   - id: upload_metadata_format
     summary: "所有者表名、用途、文件名、MIME、大小与摘要必须合法"
     used_by: [ feature.flows.attachment.operations.create_upload ]

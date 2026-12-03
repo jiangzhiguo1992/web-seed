@@ -556,6 +556,10 @@ func isGeneratedDriftError(e string) bool {
 	if strings.Contains(e, "does not list the query in used_by") || strings.Contains(e, "lists the query but index_ref does not") {
 		return true
 	}
+	// service step 的 errors/rules 由 gen-graph 重排，生成前允许顺序漂移。
+	if strings.Contains(e, "[schema.field-order]") && strings.Contains(e, "contracts/capabilities/services/") {
+		return true
+	}
 	for _, rule := range []string{
 		"[enum-used-by]",
 		"[entity-included-by]",
@@ -564,6 +568,9 @@ func isGeneratedDriftError(e string) bool {
 		"[constraint-used-by]",
 		"[flow-rule-anchor]",
 		"[flow-operation-rule-anchor]",
+		"[service-errors]",
+		"[service-rule-closure]",
+		"[error-used-by]",
 		"[table-entities]",
 		"[table-queries-generated]",
 		"[table-referenced-by]",

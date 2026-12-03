@@ -785,18 +785,24 @@ type serviceItemScaffold struct {
 }
 
 type stepScaffold struct {
-	ID      string            `yaml:"id"`
-	Kind    string            `yaml:"kind"`
-	Summary string            `yaml:"summary"`
-	Input   []inputScaffold   `yaml:"input,omitempty"`
-	Output  []outputScaffold  `yaml:"output,omitempty"`
-	Errors  []string          `yaml:"errors,omitempty"`
-	Rules   []ruleRefScaffold `yaml:"rules"`
-	Goto    string            `yaml:"goto"`
+	ID      string              `yaml:"id"`
+	Kind    string              `yaml:"kind"`
+	Summary string              `yaml:"summary"`
+	Input   []inputScaffold     `yaml:"input,omitempty"`
+	Output  []outputScaffold    `yaml:"output,omitempty"`
+	Errors  []stepErrorScaffold `yaml:"errors,omitempty"`
+	Rules   []ruleRefScaffold   `yaml:"rules"`
+	Goto    string              `yaml:"goto"`
+}
+
+type stepErrorScaffold struct {
+	Error  string `yaml:"error"`
+	Source string `yaml:"source"`
 }
 
 type ruleRefScaffold struct {
-	Rule string `yaml:"rule"`
+	Rule   string `yaml:"rule"`
+	Source string `yaml:"source"`
 }
 
 type inputScaffold struct {
@@ -905,6 +911,13 @@ type lifecycleFileScaffold struct {
 	Subjects      []lifecycleSubjectScaffold `yaml:"subjects"`
 	States        lifecycleStatesScaffold    `yaml:"states"`
 	Create        lifecycleActionScaffold    `yaml:"create"`
+	Gates         []lifecycleGateScaffold    `yaml:"gates,omitempty"`
+}
+
+type lifecycleGateScaffold struct {
+	ID            string   `yaml:"id"`
+	States        []string `yaml:"states"`
+	ImplementedBy []string `yaml:"implemented_by"`
 }
 
 type lifecycleActionScaffold struct {
@@ -919,15 +932,10 @@ type lifecycleRequireScaffold struct {
 	OnViolation string   `yaml:"on_violation"`
 }
 
-type lifecycleStateScaffold struct {
-	Value string   `yaml:"value"`
-	Steps []string `yaml:"steps"`
-}
-
 type lifecycleStatesScaffold struct {
-	Values  []lifecycleStateScaffold `yaml:"values"`
-	Initial string                   `yaml:"initial"`
-	Final   []string                 `yaml:"final"`
+	Values  []string `yaml:"values"`
+	Initial string   `yaml:"initial"`
+	Final   []string `yaml:"final"`
 }
 
 type lifecycleSubjectScaffold struct {
@@ -1109,7 +1117,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 					Summary: "TODO: 实现步骤",
 					Input:   []inputScaffold{{Name: "input", Value: "params.input", Description: "TODO: 入参用途"}},
 					Output:  []outputScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
-					Errors:  []string{"platform.errors.common.errors.COMMON_INTERNAL"},
+					Errors:  []stepErrorScaffold{{Error: "platform.errors.common.errors.COMMON_INTERNAL"}},
 					Rules:   []ruleRefScaffold{},
 					Goto:    "$end",
 				},
@@ -1234,7 +1242,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "owner_module": true, "schema_version": true,
 		"stability": true, "do_not": true, "subjects": true, "states": true,
-		"create": true, "destroy": true, "transitions": true,
+		"create": true, "destroy": true, "transitions": true, "gates": true,
 	}, "cap.lifecycles"); err != nil {
 		return nil, err
 	}
@@ -1247,10 +1255,10 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		if err := requireSupported(f.Fields, map[string]bool{"values": true, "initial": true, "final": true}, "cap.lifecycles.states"); err != nil {
 			return nil, err
 		}
-		if values, ok := FindField(f.Fields, "values"); ok {
-			if err := requireSupported(values.ItemFields, map[string]bool{"value": true, "steps": true}, "cap.lifecycles.states.values"); err != nil {
-				return nil, err
-			}
+	}
+	if f, ok := FindField(s.Fields, "gates"); ok {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "states": true, "implemented_by": true}, "cap.lifecycles.gates"); err != nil {
+			return nil, err
 		}
 	}
 	fileID := s.Targets.FileID(name + ".yaml")
@@ -1266,7 +1274,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		OwnerModule:   module,
 		Subjects:      []lifecycleSubjectScaffold{{Entity: contractid.PathID("data.entities", name), Field: "status"}},
 		States: lifecycleStatesScaffold{
-			Values:  []lifecycleStateScaffold{{Value: "active", Steps: []string{}}},
+			Values:  []string{"active"},
 			Initial: "active",
 			Final:   []string{"active"},
 		},

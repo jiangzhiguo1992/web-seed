@@ -22,6 +22,7 @@ topics:
           - { id: number, schema: { type: _types.customs.account_number }, required: true, description: "账号编号" }
           - { id: status, schema: { type: data.enums.account.enums.account_status }, required: true, description: "账号创建后的状态" }
           - { id: created_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "创建时间" }
+      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.account.services.create
   - id: activated
@@ -34,6 +35,7 @@ topics:
         properties:
           - { id: id, schema: { type: _types.customs.id }, required: true, description: "唯一标识" }
           - { id: activated_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "账号激活时间" }
+      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.account.services.activate
   - id: suspended
@@ -47,6 +49,7 @@ topics:
           - { id: id, schema: { type: _types.customs.id }, required: true, description: "唯一标识" }
           - { id: reason, schema: { type: _types.basics.string }, required: true, description: "失败或停用原因" }
           - { id: suspended_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "账号停用时间" }
+      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.account.services.suspend
   - id: reactivated
@@ -59,6 +62,7 @@ topics:
         properties:
           - { id: id, schema: { type: _types.customs.id }, required: true, description: "唯一标识" }
           - { id: reactivated_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "账号重新激活时间" }
+      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.account.services.activate
   - id: deleted
@@ -71,6 +75,7 @@ topics:
         properties:
           - { id: id, schema: { type: _types.customs.id }, required: true, description: "唯一标识" }
           - { id: deleted_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "软删时间" }
+      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.account.services.delete
   - id: login_succeeded
@@ -93,6 +98,7 @@ topics:
               key_patterns: [ '^[a-z][a-z0-9_]*$' ]
             description: "登录上下文扩展属性；键值均为字符串"
           - { id: login_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "登录时间" }
+      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.auth.services.record_login_success
   - id: login_failed
@@ -106,6 +112,7 @@ topics:
           - { id: account_id, schema: { type: _types.customs.id }, nullable: true, description: "账号 ID；未知账号为 null" }
           - { id: reason, schema: { type: data.enums.account.enums.login_failed_reason }, required: true, description: "失败或停用原因" }
           - { id: failed_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "登录失败时间" }
+      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by:
         - cap.services.auth.services.login
         - cap.services.auth.services.record_login_failure
@@ -119,6 +126,7 @@ dispatches:
         - { id: account_id, schema: { type: _types.customs.id }, required: true, description: "账号 ID" }
         - { id: deleted_at, schema: { type: _types.basics.timestamp.long }, required: true, description: "软删时间" }
     service: cap.services.account.services.notify_deleted
+    errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
     emitted_by: [ cap.services.account.services.delete ]
     timeout: 1h
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }

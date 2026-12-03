@@ -44,6 +44,10 @@ paths:
           msg: "无权限"
           errors:
             - platform.errors.account.errors.ACCOUNT_SUSPENDED
+        422:
+          msg: "语义校验失败"
+          errors:
+            - platform.errors.auth.errors.AUTH_EMAIL_INVALID
         423:
           msg: "认证锁定中，可稍后重试"
           errors:
@@ -101,6 +105,10 @@ paths:
           body:
             kind: json
             type: cap.services.verification.schemas.VerificationResult
+        409:
+          msg: "状态冲突"
+          errors:
+            - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
         422:
           msg: "语义校验失败"
           errors:
@@ -198,6 +206,7 @@ paths:
         409:
           msg: "状态冲突"
           errors:
+            - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             - platform.errors.auth.errors.AUTH_USERNAME_TAKEN
         422:
@@ -236,6 +245,7 @@ paths:
         409:
           msg: "状态冲突"
           errors:
+            - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             - platform.errors.auth.errors.AUTH_PHONE_TAKEN
         422:
@@ -274,6 +284,7 @@ paths:
         409:
           msg: "状态冲突"
           errors:
+            - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             - platform.errors.auth.errors.AUTH_EMAIL_TAKEN
         422:

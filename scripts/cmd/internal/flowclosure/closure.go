@@ -412,12 +412,20 @@ func serviceClosure(idx *index, apis []API) []Service {
 				}
 			}
 			for _, rawLifecycle := range asList(step["lifecycles"]) {
-				if id := stringValue(rawLifecycle); id != "" {
+				id := stringValue(rawLifecycle)
+				if m := asMap(rawLifecycle); m != nil {
+					id = stringValue(m["ref"])
+				}
+				if id != "" {
 					lifecycleSeen[id] = true
 				}
 			}
 			for _, rawErr := range asList(step["errors"]) {
-				if code := stringValue(rawErr); code != "" {
+				code := stringValue(rawErr)
+				if m := asMap(rawErr); m != nil {
+					code = stringValue(m["error"])
+				}
+				if code != "" {
 					errorSeen[code] = true
 				}
 			}

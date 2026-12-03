@@ -14,13 +14,7 @@ do_not:
 subjects:
   - { entity: data.entities.verification_body, field: status }
 states:
-  values:
-    - { value: pending, steps: [ cap.services.verification.services.cleanup.steps.expire_stale, cap.services.verification.services.cleanup.steps.revoke_exhausted, cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account, cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth, cap.services.verification.services.send.steps.mark_sent, cap.services.verification.services.send.steps.revoke_old ] }
-    - { value: sent, steps: [ cap.services.verification.services.cleanup.steps.expire_stale, cap.services.verification.services.cleanup.steps.revoke_exhausted, cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account, cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth, cap.services.verification.services.send.steps.mark_failed, cap.services.verification.services.send.steps.revoke_old, cap.services.verification.services.verify.steps.consume ] }
-    - { value: consumed, steps: [ ] }
-    - { value: expired, steps: [ ] }
-    - { value: revoked, steps: [ ] }
-    - { value: failed, steps: [ ] }
+  values: [ pending, sent, consumed, expired, revoked, failed ]
   initial: pending
   final: [ consumed, expired, revoked, failed ]
 
@@ -83,3 +77,18 @@ transitions:
         on_violation: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
     implemented_by:
       - cap.services.verification.services.send.steps.mark_failed
+gates:
+  - id: from_pending
+    implemented_by:
+      - cap.services.verification.services.send.steps.mark_sent
+  - id: from_pending_sent
+    implemented_by:
+      - cap.services.verification.services.send.steps.revoke_old
+      - cap.services.verification.services.cleanup.steps.expire_stale
+      - cap.services.verification.services.cleanup.steps.revoke_exhausted
+      - cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth
+      - cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
+  - id: from_sent
+    implemented_by:
+      - cap.services.verification.services.send.steps.mark_failed
+      - cap.services.verification.services.verify.steps.consume

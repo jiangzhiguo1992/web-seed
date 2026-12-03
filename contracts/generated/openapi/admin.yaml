@@ -2287,6 +2287,9 @@ paths:
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
+            - biz_code: 2006
+              code: ACCOUNT_ILLEGAL_TRANSITION
+              msg: 当前状态不允许该操作
             - biz_code: 2007
               code: ACCOUNT_ALREADY_DELETED
               msg: 账号已删除
@@ -2363,6 +2366,9 @@ paths:
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
+            - biz_code: 2006
+              code: ACCOUNT_ILLEGAL_TRANSITION
+              msg: 当前状态不允许该操作
             - biz_code: 2007
               code: ACCOUNT_ALREADY_DELETED
               msg: 账号已删除
@@ -2434,6 +2440,9 @@ paths:
         409:
           $ref: '#/components/responses/Conflict'
           x-error-codes:
+            - biz_code: 2006
+              code: ACCOUNT_ILLEGAL_TRANSITION
+              msg: 当前状态不允许该操作
             - biz_code: 2007
               code: ACCOUNT_ALREADY_DELETED
               msg: 账号已删除
@@ -2514,6 +2523,13 @@ paths:
           $ref: '#/components/responses/PayloadTooLarge'
         415:
           $ref: '#/components/responses/UnsupportedMediaType'
+        422:
+          $ref: '#/components/responses/UnprocessableEntity'
+          x-error-codes:
+            - biz_code: 3007
+              code: AUTH_EMAIL_INVALID
+              msg: 邮箱格式不合法
+          x-response-msg: 语义校验失败
         423:
           $ref: '#/components/responses/Locked'
           x-error-codes:
@@ -2754,6 +2770,13 @@ paths:
           $ref: '#/components/responses/BadRequest'
         405:
           $ref: '#/components/responses/MethodNotAllowed'
+        409:
+          $ref: '#/components/responses/Conflict'
+          x-error-codes:
+            - biz_code: 2006
+              code: ACCOUNT_ILLEGAL_TRANSITION
+              msg: 当前状态不允许该操作
+          x-response-msg: 状态冲突
         413:
           $ref: '#/components/responses/PayloadTooLarge'
         415:

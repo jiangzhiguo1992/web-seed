@@ -7,13 +7,13 @@ package graph
 
 import (
 	"fmt"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/stepclosure"
 )
 
 // operationRuleAnchor 是 flow operation 规则的一个 generated 锚点。
@@ -42,15 +42,15 @@ type Anchors struct {
 	FlowOperationUsedBy map[string][]string
 	ErrorUsedBy         map[string][]string
 
-	RuleFiles           map[string][]string
-	OperationFiles      map[string][]string
-	OperationRuleFiles  map[string][]operationRuleAnchor
-	LifecycleFiles      map[string][]lifecycleFileAction
-	LifecycleStates     map[string][]string
-	LifecycleStateSteps map[string]map[string][]string
-	EventFiles          map[string][]string
-	DispatchFiles       map[string][]string
-	ErrorFiles          map[string][]string
+	RuleFiles          map[string][]string
+	OperationFiles     map[string][]string
+	OperationRuleFiles map[string][]operationRuleAnchor
+	LifecycleFiles     map[string][]lifecycleFileAction
+	LifecycleGates     map[string][]string
+	EventFiles         map[string][]string
+	DispatchFiles      map[string][]string
+	ErrorFiles         map[string][]string
+	StepClosure        *stepclosure.Model
 }
 
 func newAnchors() *Anchors {
@@ -66,8 +66,7 @@ func newAnchors() *Anchors {
 		OperationFiles:      map[string][]string{},
 		OperationRuleFiles:  map[string][]operationRuleAnchor{},
 		LifecycleFiles:      map[string][]lifecycleFileAction{},
-		LifecycleStates:     map[string][]string{},
-		LifecycleStateSteps: map[string]map[string][]string{},
+		LifecycleGates:      map[string][]string{},
 		EventFiles:          map[string][]string{},
 		DispatchFiles:       map[string][]string{},
 		ErrorFiles:          map[string][]string{},
@@ -90,6 +89,15 @@ func (a *Anchors) addLifecycleStep(actionID, stepID string) {
 	}
 }
 
+func (a *Anchors) addLifecycleGate(gateID, stepID string) {
+	if gateID == "" || stepID == "" {
+		return
+	}
+	if !contains(a.LifecycleGates[gateID], stepID) {
+		a.LifecycleGates[gateID] = append(a.LifecycleGates[gateID], stepID)
+	}
+}
+
 func (a *Anchors) addEvent(eventID, serviceID string) {
 	if eventID == "" || contains(a.Events[eventID], serviceID) {
 		return
@@ -109,7 +117,11 @@ func contains(values []string, value string) bool {
 // computeAnchors 扫描 services 的 steps，并登记 rules/states/events 的文件归属。
 func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	a := newAnchors()
-	stepStates := map[string]map[string][]string{}
+	model, err := loadStepClosure(root, serviceTarget)
+	if err != nil {
+		return nil, err
+	}
+	a.StepClosure = model
 	serviceCalls := map[string][]string{}
 	httpService := map[string]string{}
 	httpPageUsedBy := map[string][]string{}
@@ -136,24 +148,20 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				if ref, _ := step["service"].(string); ref != "" {
 					serviceCalls[serviceID] = append(serviceCalls[serviceID], ref)
 				}
-				if stepID != "" {
-					if parsed := parseStateGate(step["state_gate"]); len(parsed) > 0 {
-						stepStates[fullStepID] = parsed
+				for _, lc := range parseStepLifecycleRefs(step["lifecycles"]) {
+					if strings.Contains(lc.Ref, ".gates.") {
+						a.addLifecycleGate(lc.Ref, fullStepID)
+						continue
 					}
+					a.addLifecycleStep(lc.Ref, fullStepID)
 				}
-				for _, rawL := range asList(step["lifecycles"]) {
-					actionID, _ := rawL.(string)
-					a.addLifecycleStep(actionID, fullStepID)
+				for _, rawRule := range asList(step["rules"]) {
+					rm, _ := asMap(rawRule)
+					if ruleID, _ := rm["rule"].(string); ruleID != "" {
+						a.addRule(ruleID, serviceID)
+					}
 				}
 				switch kind, _ := step["kind"].(string); kind {
-				case "logic", "when":
-					for _, rawRule := range asList(step["rules"]) {
-						rm, _ := rawRule.(map[string]any)
-						ruleID, _ := rm["rule"].(string)
-						if ruleID != "" {
-							a.addRule(ruleID, serviceID)
-						}
-					}
 				case "events":
 					for _, rawEvent := range asList(step["events"]) {
 						ev, _ := asMap(rawEvent)
@@ -400,23 +408,15 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				actionID := fileID + ".transitions." + name
 				a.LifecycleFiles[relFile] = append(a.LifecycleFiles[relFile], lifecycleFileAction{id: actionID, name: name, kind: "transition"})
 			}
-			statesObj, _ := asMap(doc["states"])
-			order := lifecycleStateNames(statesObj["values"])
-			a.LifecycleStates[fileID] = order
-			stepsByState := map[string][]string{}
-			for stepID, byLifecycle := range stepStates {
-				values, ok := byLifecycle[fileID]
-				if !ok {
+			for _, raw := range asList(doc["gates"]) {
+				item, _ := asMap(raw)
+				name, _ := item["id"].(string)
+				if name == "" {
 					continue
 				}
-				for _, state := range values {
-					stepsByState[state] = append(stepsByState[state], stepID)
-				}
+				actionID := fileID + ".gates." + name
+				a.LifecycleFiles[relFile] = append(a.LifecycleFiles[relFile], lifecycleFileAction{id: actionID, name: name, kind: "gate"})
 			}
-			for state := range stepsByState {
-				stepsByState[state] = uniqueSorted(stepsByState[state])
-			}
-			a.LifecycleStateSteps[fileID] = stepsByState
 		}
 	}
 	for id := range a.FlowRuleUsedBy {
@@ -431,32 +431,24 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	return a, nil
 }
 
-func lifecycleStateNames(raw any) []string {
-	var out []string
-	for _, item := range asList(raw) {
-		if s, ok := item.(string); ok && s != "" {
-			out = append(out, s)
-			continue
-		}
-		if m, ok := asMap(item); ok {
-			if v, _ := m["value"].(string); v != "" {
-				out = append(out, v)
-			}
-		}
-	}
-	return out
+type lifecycleStepRef struct {
+	Ref  string
+	Kind string
 }
 
-// parseStateGate 读取 step.state_gate 的 lifecycle -> values；省略表示全部允许。
-func parseStateGate(raw any) map[string][]string {
-	out := map[string][]string{}
+// parseStepLifecycleRefs 读取 step.lifecycles 的 [{ref, kind}]。
+func parseStepLifecycleRefs(raw any) []lifecycleStepRef {
+	var out []lifecycleStepRef
 	for _, item := range asList(raw) {
-		m, _ := asMap(item)
-		lifecycleID, _ := m["lifecycle"].(string)
-		if lifecycleID == "" {
+		m, ok := asMap(item)
+		if !ok {
 			continue
 		}
-		out[lifecycleID] = stringList(m["values"])
+		ref, _ := m["ref"].(string)
+		kind, _ := m["kind"].(string)
+		if ref != "" {
+			out = append(out, lifecycleStepRef{Ref: ref, Kind: kind})
+		}
 	}
 	return out
 }
@@ -539,6 +531,16 @@ func (a *Anchors) Write(root string) ([]string, error) {
 	}
 	for _, file := range sortedLifecycleFileKeys(a.LifecycleFiles) {
 		for _, item := range a.LifecycleFiles[file] {
+			if item.kind == "gate" {
+				ok, err := syncItemFieldBlock(filepath.Join(root, file), "gates", "id", item.name, "implemented_by", a.LifecycleGates[item.id])
+				if err != nil {
+					return changed, err
+				}
+				if ok {
+					changed = append(changed, file)
+				}
+				continue
+			}
 			if item.kind == "transition" {
 				ok, err := syncItemFieldBlock(filepath.Join(root, file), "transitions", "id", item.name, "implemented_by", a.LifecycleSteps[item.id])
 				if err != nil {
@@ -556,20 +558,6 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			if ok {
 				changed = append(changed, file)
 			}
-		}
-	}
-	for _, file := range sortedLifecycleFileKeys(a.LifecycleFiles) {
-		doc, err := loadYAML(filepath.Join(root, file))
-		if err != nil {
-			return changed, err
-		}
-		fileID, _ := doc["id"].(string)
-		ok, err := syncLifecycleStateFile(filepath.Join(root, file), a.LifecycleStates[fileID], a.LifecycleStateSteps[fileID])
-		if err != nil {
-			return changed, err
-		}
-		if ok {
-			changed = append(changed, file)
 		}
 	}
 	for _, file := range sortedStringKeys(a.EventFiles) {
@@ -618,6 +606,31 @@ func (a *Anchors) Write(root string) ([]string, error) {
 				}
 				if ok {
 					changed = append(changed, relFile)
+				}
+				if a.StepClosure == nil {
+					continue
+				}
+				serviceID := contractid.ServiceID(fileID, name)
+				for _, rawStep := range asList(item["steps"]) {
+					step, _ := asMap(rawStep)
+					stepID, _ := step["id"].(string)
+					if stepID == "" {
+						continue
+					}
+					ok, err = syncStepObjectList(filepath.Join(root, relFile), name, stepID, "rules", renderRules(a.StepClosure.MergedRules(serviceID, stepID)))
+					if err != nil {
+						return changed, err
+					}
+					if ok {
+						changed = append(changed, relFile)
+					}
+					ok, err = syncStepObjectList(filepath.Join(root, relFile), name, stepID, "errors", renderErrors(a.StepClosure.MergedErrors(serviceID, stepID)))
+					if err != nil {
+						return changed, err
+					}
+					if ok {
+						changed = append(changed, relFile)
+					}
 				}
 			}
 		}
@@ -734,6 +747,20 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		}
 		fileID, _ := doc["id"].(string)
 		for _, item := range a.LifecycleFiles[file] {
+			if item.kind == "gate" {
+				for _, raw := range asList(doc["gates"]) {
+					gate, _ := asMap(raw)
+					name, _ := gate["id"].(string)
+					if fileID+".gates."+name != item.id {
+						continue
+					}
+					got := stringList(gate["implemented_by"])
+					if !sameSet(got, a.LifecycleGates[item.id]) {
+						drift = append(drift, fmt.Sprintf("%s: %s.implemented_by must be %v, got %v", file, item.id, a.LifecycleGates[item.id], got))
+					}
+				}
+				continue
+			}
 			if item.kind == "transition" {
 				for _, raw := range asList(doc["transitions"]) {
 					tr, _ := asMap(raw)
@@ -757,13 +784,6 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			if !sameSet(got, want) {
 				drift = append(drift, fmt.Sprintf("%s: %s.implemented_by must be %v, got %v", file, item.id, want, got))
 			}
-		}
-		states, _ := asMap(doc["states"])
-		if gotOrder := lifecycleStateNames(states["values"]); !sameStringOrder(gotOrder, a.LifecycleStates[fileID]) {
-			drift = append(drift, fmt.Sprintf("%s: states.values order must be %v, got %v", file, a.LifecycleStates[fileID], gotOrder))
-		}
-		if !sameLifecycleSteps(states["values"], a.LifecycleStateSteps[fileID]) {
-			drift = append(drift, fmt.Sprintf("%s: states.values[].steps is out of date", file))
 		}
 	}
 	for _, file := range sortedStringKeys(a.EventFiles) {
@@ -823,9 +843,26 @@ func (a *Anchors) Check(root string) ([]string, error) {
 					continue
 				}
 				got := stringList(item["used_by"])
-				want := a.ServiceUsedBy[contractid.ServiceID(fileID, name)]
+				serviceID := contractid.ServiceID(fileID, name)
+				want := a.ServiceUsedBy[serviceID]
 				if !sameSet(got, want) {
 					drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", relFile, fileID+"."+name, want, got))
+				}
+				if a.StepClosure == nil {
+					continue
+				}
+				for _, rawStep := range asList(item["steps"]) {
+					step, _ := asMap(rawStep)
+					stepID, _ := step["id"].(string)
+					if stepID == "" {
+						continue
+					}
+					if got, want := ruleLines(step["rules"]), renderRules(a.StepClosure.MergedRules(serviceID, stepID)); !sameLines(got, want) {
+						drift = append(drift, fmt.Sprintf("%s: %s.steps.%s.rules must be %v, got %v", relFile, serviceID, stepID, want, got))
+					}
+					if got, want := errorLines(step["errors"]), renderErrors(a.StepClosure.MergedErrors(serviceID, stepID)); !sameLines(got, want) {
+						drift = append(drift, fmt.Sprintf("%s: %s.steps.%s.errors must be %v, got %v", relFile, serviceID, stepID, want, got))
+					}
 				}
 			}
 		}
@@ -859,61 +896,6 @@ func sortedLifecycleFileKeys(m map[string][]lifecycleFileAction) []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-// syncLifecycleStateFile 重写 states.values 为 [{value, steps}]，保持状态顺序。
-func syncLifecycleStateFile(path string, order []string, steps map[string][]string) (bool, error) {
-	src, err := os.ReadFile(path)
-	if err != nil {
-		return false, err
-	}
-	doc := map[string]any{}
-	if err := yaml.Unmarshal(src, &doc); err != nil {
-		return false, fmt.Errorf("%s: %w", path, err)
-	}
-	states, _ := asMap(doc["states"])
-	gotOrder := lifecycleStateNames(states["values"])
-	if sameStringOrder(gotOrder, order) && sameLifecycleSteps(states["values"], steps) {
-		return false, nil
-	}
-	items := make([]string, 0, len(order))
-	for _, state := range order {
-		items = append(items, fmt.Sprintf("{ value: %s, steps: %s }", state, renderFlowList(steps[state])))
-	}
-	out, err := applyNestedList(src, "states", "initial", "values", items)
-	if err != nil {
-		return false, fmt.Errorf("%s: %w", path, err)
-	}
-	return true, writeAtomic(path, out)
-}
-
-func sameStringOrder(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
-
-func sameLifecycleSteps(raw any, want map[string][]string) bool {
-	for _, item := range asList(raw) {
-		m, ok := asMap(item)
-		if !ok {
-			return false // 旧字符串列表需要迁移为 {value, steps}
-		}
-		state, _ := m["value"].(string)
-		if state == "" {
-			continue
-		}
-		if !sameSet(stringList(m["steps"]), want[state]) {
-			return false
-		}
-	}
-	return true
 }
 
 // syncNestedField 在 top-level objectKey 块内设置字段（块风格列表）。

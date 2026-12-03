@@ -13,11 +13,7 @@ do_not:
 subjects:
   - { entity: data.entities.attachment, field: status }
 states:
-  values:
-    - { value: uploading, steps: [ cap.services.attachment.services.complete_upload.steps.set_attachment_status, cap.services.attachment.services.complete_upload.steps.soft_delete_old, cap.services.attachment.services.delete.steps.soft_delete_attachment, cap.services.attachment.services.fail_upload.steps.set_attachment_status ] }
-    - { value: available, steps: [ cap.services.attachment.services.complete_upload.steps.soft_delete_old, cap.services.attachment.services.delete.steps.soft_delete_attachment ] }
-    - { value: failure, steps: [ cap.services.attachment.services.complete_upload.steps.soft_delete_old, cap.services.attachment.services.delete.steps.soft_delete_attachment ] }
-    - { value: deleted, steps: [ ] }
+  values: [ uploading, available, failure, deleted ]
   initial: uploading
   final: [ deleted ]
 
@@ -44,4 +40,13 @@ transitions:
     to: failure
     requires: [ ]
     implemented_by:
+      - cap.services.attachment.services.fail_upload.steps.set_attachment_status
+gates:
+  - id: from_available_failure_uploading
+    implemented_by:
+      - cap.services.attachment.services.complete_upload.steps.soft_delete_old
+      - cap.services.attachment.services.delete.steps.soft_delete_attachment
+  - id: from_uploading
+    implemented_by:
+      - cap.services.attachment.services.complete_upload.steps.set_attachment_status
       - cap.services.attachment.services.fail_upload.steps.set_attachment_status

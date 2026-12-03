@@ -2,9 +2,11 @@
 package check
 
 import (
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"path/filepath"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/stepclosure"
 )
 
 type returnType struct {
@@ -143,7 +145,6 @@ func (c *Checker) checkCapabilities() {
 	c.stepService = map[string]string{}
 	c.serviceUsedBy = map[string]map[string]bool{}
 	c.serviceUsedByDeclared = map[string]map[string]bool{}
-	c.lifecycleStateSteps = map[string]map[string]map[string]bool{}
 	serviceSchema, err := c.loadSchemaByType("cap.services")
 	if err != nil {
 		c.rulef("schema.load", "load cap.services schema: %v", err)
@@ -176,6 +177,27 @@ func (c *Checker) checkCapabilities() {
 	c.checkServiceStepFields(serviceSchema)
 
 	serviceFiles := glob(c.root, filepath.Join(serviceSchema.Targets.Dir, serviceSchema.Targets.Glob))
+	lifecycleFiles := glob(c.root, filepath.Join(lifecycleSchema.Targets.Dir, lifecycleSchema.Targets.Glob))
+	eventFiles := glob(c.root, filepath.Join(eventSchema.Targets.Dir, eventSchema.Targets.Glob))
+	model, err := stepclosure.Load(stepclosure.Sources{
+		Services:   serviceFiles,
+		Queries:    c.queryFiles(),
+		Entities:   c.entityFiles(),
+		Lifecycles: lifecycleFiles,
+		Events:     eventFiles,
+	})
+	if err != nil {
+		c.rulef("schema.load", "load step closure: %v", err)
+		return
+	}
+	c.closure = model
+	c.lifecycleStates = model.Lifecycles
+	c.lifecycleActionStates = model.ActionStatesByLifecycle()
+	c.lifecycleRefs = model.LifecycleRefs()
+	c.lifecycleActionRules = model.ActionRules()
+	c.lifecycleActionErrors = model.ActionErrors()
+	c.lifecycleGateLifecycle = model.GateLifecycles()
+	c.validationErrors = model.Validations
 	typeNames := map[string]bool{}
 	typeOwners := map[string]string{}
 	bareTypeOwners := map[string]string{}
@@ -217,7 +239,7 @@ func (c *Checker) checkCapabilities() {
 	serviceMetaByID := map[string]serviceMeta{}
 	serviceItemIDs := map[string]bool{}
 	stepIDs := map[string]bool{}
-	stepLifecycle := map[string][]string{}
+	stepLifecycle := map[string][]stepLifecycleRef{}
 	for _, file := range serviceFiles {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -295,10 +317,9 @@ func (c *Checker) checkCapabilities() {
 					}
 					continue
 				}
-				for _, rawErr := range asList(step["errors"]) {
-					code, _ := rawErr.(string)
-					if code != "" {
-						errs[code] = true
+				for _, item := range stepErrors(step["errors"]) {
+					if item.Code != "" {
+						errs[item.Code] = true
 					}
 				}
 			}
@@ -323,15 +344,9 @@ func (c *Checker) checkCapabilities() {
 				if c.serviceRules[id] == nil {
 					c.serviceRules[id] = map[string]bool{}
 				}
-				for _, rawR := range asList(step["rules"]) {
-					ruleID := ""
-					if rm, ok := asMap(rawR); ok {
-						ruleID, _ = rm["rule"].(string)
-					} else if s, ok := rawR.(string); ok {
-						ruleID = s
-					}
-					if ruleID != "" {
-						c.serviceRules[id][ruleID] = true
+				for _, item := range stepRules(step["rules"]) {
+					if item.Rule != "" {
+						c.serviceRules[id][item.Rule] = true
 					}
 				}
 				for _, rawS := range stepServiceItems(step) {
@@ -383,11 +398,8 @@ func (c *Checker) checkCapabilities() {
 					}
 					c.validationRefs[vid][stepID] = true
 				}
-				for _, rawL := range asList(step["lifecycles"]) {
-					action, _ := rawL.(string)
-					if action != "" {
-						stepLifecycle[stepID] = append(stepLifecycle[stepID], action)
-					}
+				for _, lc := range stepLifecycleRefs(step["lifecycles"]) {
+					stepLifecycle[stepID] = append(stepLifecycle[stepID], lc)
 				}
 			}
 		}
@@ -465,12 +477,6 @@ func (c *Checker) checkCapabilities() {
 		}
 	}
 	c.ruleIDSet = ruleIDs
-	c.serviceErrorClosure = computeServiceErrorClosure(serviceFiles, c.queries)
-	for id, errs := range c.serviceErrorClosure {
-		meta := serviceMetaByID[id]
-		meta.errors = errs
-		serviceMetaByID[id] = meta
-	}
 	eventIDs := map[string]bool{}
 	c.eventPayloads = map[string]map[string]eventField{}
 	for _, file := range glob(c.root, filepath.Join(eventSchema.Targets.Dir, eventSchema.Targets.Glob)) {
@@ -501,10 +507,6 @@ func (c *Checker) checkCapabilities() {
 			c.eventPayloads[id] = eventPayloadFields(item["payload"])
 		}
 	}
-	lifecycleActions := map[string]bool{}
-	lifecycleStates := map[string]map[string]bool{}
-	c.lifecycleStates = lifecycleStates
-	c.lifecycleActionStates = map[string]map[string]map[string]bool{}
 	c.lifecycleSubjectTables = map[string]map[string]bool{}
 	c.lifecycleSubjectEntities = map[string]map[string]bool{}
 	requiresGraph := map[string][]string{}
@@ -523,11 +525,6 @@ func (c *Checker) checkCapabilities() {
 		statesObj, _ := asMap(doc["states"])
 		for _, name := range lifecycleStateValues(statesObj["values"]) {
 			states[name] = true
-		}
-		lifecycleStates[fileID] = states
-		finalSet := map[string]bool{}
-		for _, name := range stringList(statesObj["final"]) {
-			finalSet[name] = true
 		}
 		for _, subj := range subjects {
 			if subj.Entity == "" || subj.Field == "" {
@@ -563,22 +560,6 @@ func (c *Checker) checkCapabilities() {
 				enumOwners[subj.Enum][fileID] = true
 			}
 		}
-		if _, ok := asMap(doc["create"]); ok {
-			actionID := fileID + ".create"
-			lifecycleActions[actionID] = true
-			c.lifecycleActionStates[actionID] = map[string]map[string]bool{fileID: cloneStringSet(states)}
-		}
-		if _, ok := asMap(doc["destroy"]); ok {
-			actionID := fileID + ".destroy"
-			lifecycleActions[actionID] = true
-			nonFinal := map[string]bool{}
-			for name := range states {
-				if !finalSet[name] {
-					nonFinal[name] = true
-				}
-			}
-			c.lifecycleActionStates[actionID] = map[string]map[string]bool{fileID: nonFinal}
-		}
 		collectRequires := func(item map[string]any) {
 			for _, rawReq := range asList(item["requires"]) {
 				rm, _ := asMap(rawReq)
@@ -596,24 +577,19 @@ func (c *Checker) checkCapabilities() {
 		}
 		for _, raw := range asList(doc["transitions"]) {
 			item, _ := asMap(raw)
-			name, _ := item["id"].(string)
-			if name != "" {
-				actionID := fileID + ".transitions." + name
-				lifecycleActions[actionID] = true
-				from := map[string]bool{}
-				for _, rawFrom := range asList(item["from"]) {
-					if state, _ := rawFrom.(string); state != "" {
-						from[state] = true
-					}
-				}
-				c.lifecycleActionStates[actionID] = map[string]map[string]bool{fileID: from}
-			}
 			collectRequires(item)
 		}
 	}
 
 	c.checkLifecycleEnumCoverage(enumStates, enumOwners)
 	c.checkLifecycleRequiresCycles(requiresGraph)
+	c.serviceRules = model.ServiceRules()
+	c.serviceErrorClosure = model.ServiceErrors()
+	for id, errs := range c.serviceErrorClosure {
+		meta := serviceMetaByID[id]
+		meta.errors = errs
+		serviceMetaByID[id] = meta
+	}
 
 	// pass 3：按 kind 回查 step 引用。
 	for _, file := range serviceFiles {
@@ -629,25 +605,19 @@ func (c *Checker) checkCapabilities() {
 			if name == "" {
 				continue
 			}
-			c.checkServiceItem(item, relPath(c.root, file), contractid.ServiceID(fileID, name), module, serviceMetaByID, ruleIDs, eventIDs, lifecycleActions, typeNames)
+			c.checkServiceItem(item, relPath(c.root, file), contractid.ServiceID(fileID, name), module, serviceMetaByID, ruleIDs, eventIDs, c.lifecycleRefs, typeNames)
 		}
 	}
 
 	c.checkServiceCycles(serviceEdges)
 
 	// pass 4：states / events；feature.flows 文档由 checkFeatureFlows 统一校验。
-	actionSteps := map[string][]string{}
-	for stepID, actions := range stepLifecycle {
-		for _, action := range actions {
-			actionSteps[action] = append(actionSteps[action], stepID)
-		}
-	}
 	for _, file := range glob(c.root, filepath.Join(lifecycleSchema.Targets.Dir, lifecycleSchema.Targets.Glob)) {
 		doc, err := loadYAML(file)
 		if err != nil {
 			continue
 		}
-		c.checkLifecycleDoc(doc, relPath(c.root, file), lifecycleSchema, stepIDs, actionSteps, lifecycleStates)
+		c.checkLifecycleDoc(doc, relPath(c.root, file), lifecycleSchema, stepIDs, stepLifecycle, c.lifecycleStates)
 	}
 	jobServices := c.checkEventsDoc(eventSchema, serviceMetaByID, serviceItemIDs)
 	c.checkHTTPBindings(httpSchema, serviceMetaByID, typeNames, jobServices)
@@ -655,9 +625,6 @@ func (c *Checker) checkCapabilities() {
 	c.checkServiceUsedBy()
 }
 
-// computeServiceErrorClosure 递归计算每个 service 可能返回的完整错误集。
-// 规则：query 取 query.errors；service 未声明 step.errors 时取目标闭包，
-// 声明时只取声明集合；其他 step 取 step.errors。事件不贡献同步错误。
 func computeServiceErrorClosure(serviceFiles []string, queries map[string]*queryInfo) map[string]map[string]bool {
 	type sources struct {
 		direct   map[string]bool
@@ -692,19 +659,12 @@ func computeServiceErrorClosure(serviceFiles []string, queries map[string]*query
 							}
 						}
 					}
-					for _, rawErr := range asList(step["errors"]) {
-						if code, _ := rawErr.(string); code != "" {
-							src.direct[code] = true
-						}
+					for _, item := range stepErrors(step["errors"]) {
+						src.direct[item.Code] = true
 					}
 				case "service":
-					if step["errors"] != nil {
-						for _, rawErr := range asList(step["errors"]) {
-							if code, _ := rawErr.(string); code != "" {
-								src.direct[code] = true
-							}
-						}
-						continue
+					for _, item := range stepErrors(step["errors"]) {
+						src.direct[item.Code] = true
 					}
 					for _, rawS := range stepServiceItems(step) {
 						so, _ := asMap(rawS)
@@ -713,10 +673,8 @@ func computeServiceErrorClosure(serviceFiles []string, queries map[string]*query
 						}
 					}
 				default:
-					for _, rawErr := range asList(step["errors"]) {
-						if code, _ := rawErr.(string); code != "" {
-							src.direct[code] = true
-						}
+					for _, item := range stepErrors(step["errors"]) {
+						src.direct[item.Code] = true
 					}
 				}
 			}

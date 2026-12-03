@@ -15,9 +15,9 @@ import (
 var stepKindFields = map[string][]string{
 	"query":   {"input", "output", "query"},
 	"service": {"input", "output", "service"},
-	"logic":   {"input", "output", "rules"},
+	"logic":   {"input", "output"},
 	"events":  {"input", "output", "events"},
-	"when":    {"input", "output", "rules", "when"},
+	"when":    {"input", "output", "when"},
 }
 
 // checkServiceStepFields 保证 Go 侧 step 字段白名单与 _meta 的 steps.item_fields 同步：
@@ -55,22 +55,6 @@ func (c *Checker) checkServiceUsedBy() {
 	}
 }
 
-func (c *Checker) addLifecycleStateStep(lifecycleID, state, stepID string) {
-	if lifecycleID == "" || state == "" || stepID == "" {
-		return
-	}
-	if c.lifecycleStateSteps == nil {
-		c.lifecycleStateSteps = map[string]map[string]map[string]bool{}
-	}
-	if c.lifecycleStateSteps[lifecycleID] == nil {
-		c.lifecycleStateSteps[lifecycleID] = map[string]map[string]bool{}
-	}
-	if c.lifecycleStateSteps[lifecycleID][state] == nil {
-		c.lifecycleStateSteps[lifecycleID][state] = map[string]bool{}
-	}
-	c.lifecycleStateSteps[lifecycleID][state][stepID] = true
-}
-
 func (c *Checker) checkServiceStepFields(schema *Schema) {
 	services, ok := contractspec.FindField(schema.Fields, "services")
 	if !ok {
@@ -83,8 +67,8 @@ func (c *Checker) checkServiceStepFields(schema *Schema) {
 		return
 	}
 	want := map[string]bool{
-		"id": true, "kind": true, "summary": true, "state_gate": true,
-		"errors": true, "lifecycles": true, "validations": true, "goto": true,
+		"id": true, "kind": true, "summary": true,
+		"errors": true, "lifecycles": true, "validations": true, "rules": true, "goto": true,
 	}
 	for _, fields := range stepKindFields {
 		for _, name := range fields {
@@ -237,7 +221,7 @@ func (c *Checker) checkPageSchemas(types map[string]any, rel string) {
 	}
 }
 
-func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, serviceMeta map[string]serviceMeta, ruleIDs, eventIDs map[string]bool, lifecycleActions map[string]bool, typeNames map[string]bool) {
+func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, serviceMeta map[string]serviceMeta, ruleIDs, eventIDs map[string]bool, lifecycleRefs map[string]bool, typeNames map[string]bool) {
 	steps := asList(doc["steps"])
 	if len(steps) == 0 {
 		return // 空列表由 schema.min_items 报出
@@ -287,9 +271,8 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		if target, _ := step["goto"].(string); target != "" {
 			c.checkGoto(rel, stepID, target, allIndex, i)
 		}
-		c.checkServiceStateGateWithID(step, rel, stepID, contractid.PathID(id, "steps", stepID))
 		allowed := map[string]bool{
-			"id": true, "kind": true, "summary": true, "state_gate": true, "errors": true, "lifecycles": true, "validations": true, "goto": true,
+			"id": true, "kind": true, "summary": true, "errors": true, "lifecycles": true, "validations": true, "rules": true, "goto": true,
 		}
 		for _, field := range stepKindFields[kind] {
 			allowed[field] = true
@@ -300,10 +283,19 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			}
 		}
 
-		var targetErrors, queryErrors map[string]bool
+		targetServiceRef := ""
+		expectedErrors := map[string]map[string]bool{}
+		addExpected := func(code, source string) {
+			if code == "" || source == "" {
+				return
+			}
+			if expectedErrors[code] == nil {
+				expectedErrors[code] = map[string]bool{}
+			}
+			expectedErrors[code][source] = true
+		}
 		switch kind {
 		case "query":
-			queryErrors = map[string]bool{}
 			qid, _ := step["query"].(string)
 			if qid == "" {
 				c.rulef("service-step-target", "%s: step %s kind=query requires query ref", rel, stepID)
@@ -315,15 +307,15 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				c.checkQueryInput(input, q, qid, rel, stepID, tc)
 				c.checkStepOutputTarget(step, c.queryReturnTypes[qid], "query "+qid, rel, stepID)
 				for code := range q.errorSet() {
-					queryErrors[code] = true
+					addExpected(code, qid)
 				}
 				if txMode == "read_only" && (len(q.Writes) > 0 || queryReturnsAffectedRows(q)) {
 					c.rulef("service-transaction", "%s: step %s calls write query %s under tx_mode=read_only", rel, stepID, qid)
 				}
 			}
 		case "service":
-			targetErrors = map[string]bool{}
 			ref, _ := step["service"].(string)
+			targetServiceRef = ref
 			if ref == "" {
 				c.rulef("service-step-target", "%s: step %s kind=service requires service ref", rel, stepID)
 			} else if !match(serviceRefPattern, ref) {
@@ -344,7 +336,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				c.checkServiceInput(input, target, ref, rel, stepID, tc)
 				c.checkStepOutputTarget(step, target.returns, "service "+ref, rel, stepID)
 				for code := range target.errors {
-					targetErrors[code] = true
+					addExpected(code, ref)
 				}
 			}
 		case "logic":
@@ -357,12 +349,21 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if step["rules"] == nil {
 				c.rulef("service-step-shape", "%s: step %s kind=logic requires rules (may be empty)", rel, stepID)
 			}
-			c.checkLogicRefs(step, rel, stepID, ruleIDs, eventIDs)
 		case "events":
 			if len(asList(step["output"])) > 0 {
 				c.rulef("service-step-shape", "%s: step %s kind=events output must be empty", rel, stepID)
 			}
 			c.checkStepEvents(step, input, rel, stepID, eventIDs, tc)
+			if c.closure != nil {
+				for _, raw := range asList(step["events"]) {
+					ev, _ := asMap(raw)
+					if ref, _ := ev["ref"].(string); ref != "" {
+						for code := range c.closure.EventErrors[ref] {
+							addExpected(code, ref)
+						}
+					}
+				}
+			}
 		case "when":
 			if len(asList(step["output"])) > 0 {
 				c.rulef("service-step-shape", "%s: step %s kind=when output must be empty", rel, stepID)
@@ -370,19 +371,61 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if step["when"] == nil {
 				c.rulef("service-step-shape", "%s: step %s kind=when requires when", rel, stepID)
 			}
-			c.checkLogicRefs(step, rel, stepID, ruleIDs, eventIDs)
 		}
 
-		lifecycles := asList(step["lifecycles"])
+		refs := stepLifecycleRefs(step["lifecycles"])
 		seenLc := map[string]bool{}
-		for _, rawL := range lifecycles {
-			actionID, _ := rawL.(string)
-			if seenLc[actionID] {
-				c.rulef("service-unique", "%s: step %s duplicate lifecycle action %s", rel, stepID, actionID)
+		lcActions := map[string][]string{}
+		lcGate := map[string]string{}
+		for _, lc := range refs {
+			if seenLc[lc.Ref] {
+				c.rulef("service-unique", "%s: step %s duplicate lifecycle ref %s", rel, stepID, lc.Ref)
 			}
-			seenLc[actionID] = true
-			if _, ok := lifecycleActions[actionID]; !ok {
-				c.rulef("service-ref", "%s: step %s unknown lifecycle action %s", rel, stepID, actionID)
+			seenLc[lc.Ref] = true
+			if !lifecycleRefs[lc.Ref] {
+				c.rulef("service-ref", "%s: step %s unknown lifecycle ref %s", rel, stepID, lc.Ref)
+				continue
+			}
+			if lc.Kind != lifecycleRefKind(lc.Ref) {
+				c.rulef("service-lifecycle-gate", "%s: step %s lifecycle %s kind %q does not match ref", rel, stepID, lc.Ref, lc.Kind)
+			}
+			lcID, _, _ := contractid.SplitLifecycle(lc.Ref)
+			if lifecycleRefKind(lc.Ref) == "gates" {
+				if prev := lcGate[lcID]; prev != "" {
+					c.rulef("service-lifecycle-gate", "%s: step %s has multiple gates for %s", rel, stepID, lcID)
+				}
+				lcGate[lcID] = lc.Ref
+				continue
+			}
+			lcActions[lcID] = append(lcActions[lcID], lc.Ref)
+		}
+		for _, lcID := range sortedKeysOf(lcActions) {
+			actions := lcActions[lcID]
+			union := map[string]bool{}
+			for _, action := range actions {
+				for state := range c.lifecycleActionStates[action][lcID] {
+					union[state] = true
+				}
+			}
+			all := c.lifecycleStates[lcID]
+			gate := lcGate[lcID]
+			if sameSet(union, all) {
+				if gate != "" {
+					c.rulef("service-lifecycle-gate", "%s: step %s must omit gate for %s when all states are allowed", rel, stepID, lcID)
+				}
+				continue
+			}
+			if gate == "" {
+				c.rulef("service-lifecycle-gate", "%s: step %s requires gate for %s", rel, stepID, lcID)
+			}
+		}
+		for _, lcID := range sortedKeysOf(lcGate) {
+			gate := lcGate[lcID]
+			if len(lcActions[lcID]) > 0 {
+				continue
+			}
+			if !c.stepTouchedLifecycles(step)[lcID] {
+				c.rulef("service-lifecycle-gate", "%s: step %s gate %s is not related to the step", rel, stepID, gate)
 			}
 		}
 
@@ -406,49 +449,92 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		}
 		stepOutputs[i] = stepOutput
 
-		stepErrors := map[string]bool{}
-		switch {
-		case targetErrors != nil:
-			if step["errors"] != nil {
-				for _, rawErr := range asList(step["errors"]) {
-					code, _ := rawErr.(string)
-					if !targetErrors[code] {
-						c.rulef("service-errors", "%s: step %s error %s is not declared by target service", rel, stepID, code)
-					}
-					stepErrors[code] = true
-				}
-			} else {
-				for code := range targetErrors {
-					stepErrors[code] = true
-				}
+		for _, lc := range refs {
+			if lc.Kind == "gates" {
+				continue
 			}
-		case queryErrors != nil:
-			if step["errors"] == nil {
-				for code := range queryErrors {
-					stepErrors[code] = true
-				}
-			} else {
-				for _, rawErr := range asList(step["errors"]) {
-					code, _ := rawErr.(string)
-					if !c.errorCodeDeclared(code) {
-						c.rulef("service-ref", "%s: step %s unknown error %s", rel, stepID, code)
-					}
-					stepErrors[code] = true
-				}
-				for code := range queryErrors {
-					if !stepErrors[code] {
-						c.rulef("service-errors", "%s: step %s does not declare query error %s", rel, stepID, code)
-						stepErrors[code] = true
-					}
-				}
+			for code := range c.lifecycleActionErrors[lc.Ref] {
+				addExpected(code, lc.Ref)
 			}
-		default:
-			for _, rawErr := range asList(step["errors"]) {
-				code, _ := rawErr.(string)
-				if !c.errorCodeDeclared(code) {
-					c.rulef("service-ref", "%s: step %s unknown error %s", rel, stepID, code)
+		}
+		for _, vid := range stringList(step["validations"]) {
+			if code := c.validationErrors[vid]; code != "" {
+				addExpected(code, vid)
+			}
+		}
+
+		declaredErrors := stepErrors(step["errors"])
+		seenErrors := map[string]bool{}
+		for _, item := range declaredErrors {
+			if seenErrors[item.Code] {
+				c.rulef("service-unique", "%s: step %s duplicate error %s", rel, stepID, item.Code)
+			}
+			seenErrors[item.Code] = true
+			if !c.errorCodeDeclared(item.Code) {
+				c.rulef("service-ref", "%s: step %s unknown error %s", rel, stepID, item.Code)
+			}
+			if item.Source == "" {
+				if kind == "service" && len(expectedErrors[item.Code]) == 0 {
+					c.rulef("service-errors", "%s: step %s error %s is not declared by target service", rel, stepID, item.Code)
 				}
-				stepErrors[code] = true
+				continue
+			}
+			if !expectedErrors[item.Code][item.Source] {
+				c.rulef("service-errors", "%s: step %s error %s source %s is not a carrier of this step", rel, stepID, item.Code, item.Source)
+			}
+		}
+		for _, code := range sortedKeysOf(expectedErrors) {
+			if !seenErrors[code] {
+				c.rulef("service-errors", "%s: step %s missing error %s from %v", rel, stepID, code, sortedKeys(expectedErrors[code]))
+			}
+		}
+
+		expectedRules := map[string]map[string]bool{}
+		addRuleSource := func(rule, source string) {
+			if rule == "" || source == "" {
+				return
+			}
+			if expectedRules[rule] == nil {
+				expectedRules[rule] = map[string]bool{}
+			}
+			expectedRules[rule][source] = true
+		}
+		for _, lc := range refs {
+			if lc.Kind == "gates" {
+				continue
+			}
+			for rule := range c.lifecycleActionRules[lc.Ref] {
+				addRuleSource(rule, lc.Ref)
+			}
+		}
+		if targetServiceRef != "" {
+			for rule := range c.serviceRules[targetServiceRef] {
+				addRuleSource(rule, targetServiceRef)
+			}
+		}
+		seenRules := map[string]bool{}
+		for _, item := range stepRules(step["rules"]) {
+			if seenRules[item.Rule] {
+				c.rulef("service-unique", "%s: step %s duplicate rule %s", rel, stepID, item.Rule)
+			}
+			seenRules[item.Rule] = true
+			if !ruleIDs[item.Rule] {
+				c.rulef("service-ref", "%s: step %s unknown rule %s", rel, stepID, item.Rule)
+			}
+			sources := expectedRules[item.Rule]
+			if item.Source == "" {
+				if len(sources) > 0 {
+					c.rulef("service-rule-closure", "%s: step %s rule %s must declare source %v", rel, stepID, item.Rule, sortedKeys(sources))
+				}
+				continue
+			}
+			if !sources[item.Source] {
+				c.rulef("service-rule-closure", "%s: step %s rule %s source %s is not a carrier of this step", rel, stepID, item.Rule, item.Source)
+			}
+		}
+		for _, rule := range sortedKeysOf(expectedRules) {
+			if !seenRules[rule] {
+				c.rulef("service-rule-closure", "%s: step %s missing rule %s from %v", rel, stepID, rule, sortedKeys(expectedRules[rule]))
 			}
 		}
 
@@ -659,99 +745,6 @@ func (c *Checker) checkGoto(rel, stepID, target string, allIndex map[string]int,
 }
 
 // checkStepWhen 校验 kind=when 的条件分支：input 引用本步 input，expr 只能引用本步 input。
-// checkServiceStateGate 校验 step.state_gate：省略表示全部允许；
-// transition 必须写且等于 transition.from；destroy 必须写且等于全部非终态；
-// create 可省略，写了必须等于全部状态。
-func (c *Checker) checkServiceStateGate(step map[string]any, rel, stepID string) {
-	c.checkServiceStateGateWithID(step, rel, stepID, stepID)
-}
-
-func (c *Checker) checkServiceStateGateWithID(step map[string]any, rel, stepID, fullStepID string) {
-	expected := map[string]map[string]bool{}
-	allAllowed := map[string]bool{}
-	for _, raw := range asList(step["lifecycles"]) {
-		action, _ := raw.(string)
-		for lifecycleID, states := range c.lifecycleActionStates[action] {
-			if expected[lifecycleID] == nil {
-				expected[lifecycleID] = map[string]bool{}
-			}
-			for state := range states {
-				expected[lifecycleID][state] = true
-			}
-			allAllowed[lifecycleID] = sameSet(expected[lifecycleID], c.lifecycleStates[lifecycleID])
-		}
-	}
-	related := c.stepTouchedLifecycles(step)
-	for _, raw := range asList(step["lifecycles"]) {
-		action, _ := raw.(string)
-		for lifecycleID := range c.lifecycleActionStates[action] {
-			related[lifecycleID] = true
-		}
-	}
-	declared := map[string]map[string]bool{}
-	for i, raw := range asList(step["state_gate"]) {
-		item, ok := asMap(raw)
-		if !ok {
-			c.rulef("service-state-gate", "%s: step %s state_gate[%d] must be an object", rel, stepID, i)
-			continue
-		}
-		lifecycleID, _ := item["lifecycle"].(string)
-		if lifecycleID == "" {
-			c.rulef("service-state-gate", "%s: step %s state_gate[%d] requires lifecycle", rel, stepID, i)
-			continue
-		}
-		if !related[lifecycleID] {
-			c.rulef("service-state-gate", "%s: step %s state_gate lifecycle %s is not related to the step", rel, stepID, lifecycleID)
-		}
-		if declared[lifecycleID] != nil {
-			c.rulef("service-state-gate", "%s: step %s repeats lifecycle %s in state_gate", rel, stepID, lifecycleID)
-		}
-		values := map[string]bool{}
-		for _, rawValue := range asList(item["values"]) {
-			value, _ := rawValue.(string)
-			if value == "" {
-				continue
-			}
-			if value == "*" {
-				c.rulef("service-state-gate", "%s: step %s state_gate for %s must omit * when all states are allowed", rel, stepID, lifecycleID)
-				continue
-			}
-			if !c.lifecycleStates[lifecycleID][value] {
-				c.rulef("service-state-gate", "%s: step %s state_gate unknown state %s of %s", rel, stepID, value, lifecycleID)
-				continue
-			}
-			values[value] = true
-		}
-		if len(values) == 0 {
-			c.rulef("service-state-gate", "%s: step %s state_gate for %s must not be empty", rel, stepID, lifecycleID)
-		} else if sameSet(values, c.lifecycleStates[lifecycleID]) {
-			c.rulef("service-state-gate", "%s: step %s state_gate for %s must be omitted when all states are allowed", rel, stepID, lifecycleID)
-		}
-		declared[lifecycleID] = values
-	}
-	for lifecycleID, values := range declared {
-		for state := range values {
-			c.addLifecycleStateStep(lifecycleID, state, fullStepID)
-		}
-	}
-	for lifecycleID, want := range expected {
-		got := declared[lifecycleID]
-		if allAllowed[lifecycleID] {
-			if got != nil {
-				c.rulef("service-state-gate", "%s: step %s state_gate for %s must be omitted when all states are allowed", rel, stepID, lifecycleID)
-			}
-			continue
-		}
-		if got == nil {
-			c.rulef("service-state-gate", "%s: step %s action on %s requires state_gate", rel, stepID, lifecycleID)
-			continue
-		}
-		if !sameSet(got, want) {
-			c.rulef("service-state-gate", "%s: step %s state_gate for %s must be %v, got %v", rel, stepID, lifecycleID, sortedSetKeys(want), sortedSetKeys(got))
-		}
-	}
-}
-
 // stepTouchedLifecycles 返回 step 通过 query 表或 entity 输出触及的 lifecycle。
 func (c *Checker) stepTouchedLifecycles(step map[string]any) map[string]bool {
 	touched := map[string]bool{}
@@ -988,29 +981,6 @@ func (c *Checker) checkStepOutputTarget(step map[string]any, target map[string]r
 		targetNullable := rt.nullable || strings.HasPrefix(strings.TrimSpace(rt.typ), "*")
 		if nullable != targetNullable {
 			c.rulef("service-output-nullable", "%s: step %s output %s nullable=%t does not match %s return nullable=%t", rel, stepID, name, nullable, where, targetNullable)
-		}
-	}
-}
-
-func (c *Checker) checkLogicRefs(step map[string]any, rel, stepID string, ruleIDs, eventIDs map[string]bool) {
-	seen := map[string]bool{}
-	for _, rawRule := range asList(step["rules"]) {
-		rm, _ := asMap(rawRule)
-		if rm == nil {
-			c.rulef("service-step-shape", "%s: step %s rules item must be an object", rel, stepID)
-			continue
-		}
-		rid, _ := rm["rule"].(string)
-		if rid == "" {
-			c.rulef("service-step-shape", "%s: step %s rules item requires rule", rel, stepID)
-			continue
-		}
-		if seen[rid] {
-			c.rulef("service-unique", "%s: step %s duplicate rule %s", rel, stepID, rid)
-		}
-		seen[rid] = true
-		if !ruleIDs[rid] {
-			c.rulef("service-ref", "%s: step %s unknown rule %s", rel, stepID, rid)
 		}
 	}
 }

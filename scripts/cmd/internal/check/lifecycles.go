@@ -100,7 +100,7 @@ func (c *Checker) lifecycleSubjects(raw any) []lifecycleSubject {
 	return out
 }
 
-// lifecycleStateValues 读取 states.values；兼容旧的字符串列表与新的 {value, steps} 对象列表。
+// lifecycleStateValues 读取 states.values；状态是字符串列表。
 func cloneStringSet(in map[string]bool) map[string]bool {
 	out := map[string]bool{}
 	for k, v := range in {
@@ -116,53 +116,24 @@ func lifecycleStateValues(raw any) []string {
 	for _, item := range asList(raw) {
 		if s, ok := item.(string); ok && s != "" {
 			out = append(out, s)
-			continue
-		}
-		if m, ok := asMap(item); ok {
-			if v, _ := m["value"].(string); v != "" {
-				out = append(out, v)
-			}
 		}
 	}
 	return out
 }
 
-// checkLifecycleStateSteps 对账 states.values[].steps：由 gen-graph 从 step.state_gate 反推。
-// 字段缺失由 schema.required 报出；这里只比较已声明值，避免重复报错。
-func (c *Checker) checkLifecycleStateSteps(rel, fileID string, rawValues any) {
-	declared := map[string]map[string]bool{}
-	present := map[string]bool{}
-	for _, raw := range asList(rawValues) {
-		item, ok := asMap(raw)
-		if !ok {
-			continue
-		}
-		state, _ := item["value"].(string)
-		rawSteps, ok := item["steps"]
-		if state == "" || !ok {
-			continue
-		}
-		present[state] = true
-		declared[state] = stringSet(asList(rawSteps))
-	}
-	states := make([]string, 0, len(present))
-	for state := range present {
-		states = append(states, state)
-	}
-	sort.Strings(states)
-	for _, state := range states {
-		want := c.lifecycleStateSteps[fileID][state]
-		if want == nil {
-			want = map[string]bool{}
-		}
-		if !sameSet(declared[state], want) {
-			c.rulef("lifecycle-anchors", "%s: states.values[%s].steps must be %v, got %v", rel, state, sortedKeys(want), sortedKeys(declared[state]))
-		}
-	}
-}
-
 // findEntityFieldByJSONName 按字段 id（wire 名）查实体字段。
-func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Schema, stepIDs map[string]bool, actionSteps map[string][]string, lifecycleStates map[string]map[string]bool) {
+func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Schema, stepIDs map[string]bool, stepRefs map[string][]stepLifecycleRef, lifecycleStates map[string]map[string]bool) {
+	actionSteps := map[string][]string{}
+	gateSteps := map[string][]string{}
+	for step, refs := range stepRefs {
+		for _, ref := range refs {
+			if lifecycleRefKind(ref.Ref) == "gates" {
+				gateSteps[ref.Ref] = append(gateSteps[ref.Ref], step)
+				continue
+			}
+			actionSteps[ref.Ref] = append(actionSteps[ref.Ref], step)
+		}
+	}
 	c.validateDoc(doc, schema.Fields, rel)
 	c.checkFieldOrder(rel, schema.Fields, orderRules{})
 	c.checkTargetFileName(schema, filepath.Base(rel), rel)
@@ -223,7 +194,6 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 
 	states, _ := asMap(doc["states"])
 	stateList := lifecycleStateValues(states["values"])
-	c.checkLifecycleStateSteps(rel, fileID, states["values"])
 	stateNames := map[string]bool{}
 	for _, name := range stateList {
 		if stateNames[name] {
@@ -425,6 +395,124 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 		}
 		if !hasDestroy && !outgoing[state] {
 			c.rulef("lifecycle-exhaustive", "%s: non-final state %s has no outgoing transition", rel, state)
+		}
+	}
+
+	// gates：命名锚点，只校验引用关系与 implemented_by。
+	gateIDs := map[string]bool{}
+	for _, raw := range asList(doc["gates"]) {
+		item, _ := asMap(raw)
+		id, _ := item["id"].(string)
+		if id == "" {
+			continue
+		}
+		ref := fileID + ".gates." + id
+		if gateIDs[id] {
+			c.rulef("lifecycle-gates", "%s: duplicate gate %s", rel, id)
+		}
+		gateIDs[id] = true
+		impl := stringList(item["implemented_by"])
+		if len(impl) == 0 {
+			c.rulef("lifecycle-gates", "%s: gate %s is not referenced by any step", rel, id)
+		}
+		for _, step := range impl {
+			if !stepIDs[step] {
+				c.rulef("lifecycle-gates", "%s: gate %s has unknown step %s", rel, id, step)
+				continue
+			}
+			found := false
+			for _, stepRef := range stepRefs[step] {
+				if stepRef.Kind == "gates" && stepRef.Ref == ref {
+					found = true
+					break
+				}
+			}
+			if !found {
+				c.rulef("lifecycle-gates", "%s: gate %s step %s does not reference it", rel, id, step)
+			}
+		}
+		implSet := map[string]bool{}
+		for _, step := range impl {
+			implSet[step] = true
+		}
+		wantSet := map[string]bool{}
+		for _, step := range gateSteps[ref] {
+			wantSet[step] = true
+		}
+		if !sameSet(implSet, wantSet) {
+			c.rulef("lifecycle-anchors", "%s: gate %s implemented_by %v must match step.lifecycles %v", rel, id, impl, gateSteps[ref])
+		}
+	}
+	for _, ref := range sortedKeysOf(gateSteps) {
+		if !strings.HasPrefix(ref, fileID+".gates.") {
+			continue
+		}
+		id := strings.TrimPrefix(ref, fileID+".gates.")
+		if !gateIDs[id] {
+			c.rulef("lifecycle-gates", "%s: step references unknown gate %s", rel, ref)
+		}
+	}
+
+	// 每个 step 的 gate 必须等于其动作源状态的并集；全状态动作不得写 gate。
+	type stepLifecycle struct {
+		actions []string
+		gate    string
+	}
+	byStep := map[string]map[string]*stepLifecycle{}
+	for step, refs := range stepRefs {
+		for _, ref := range refs {
+			lcID := ""
+			if ref.Kind == "gates" {
+				lcID = c.lifecycleGateLifecycle[ref.Ref]
+			} else if states := c.lifecycleActionStates[ref.Ref]; len(states) > 0 {
+				for id := range states {
+					lcID = id
+					break
+				}
+			}
+			if lcID != fileID {
+				continue
+			}
+			if byStep[step] == nil {
+				byStep[step] = map[string]*stepLifecycle{}
+			}
+			entry := byStep[step][lcID]
+			if entry == nil {
+				entry = &stepLifecycle{}
+				byStep[step][lcID] = entry
+			}
+			if ref.Kind == "gates" {
+				entry.gate = ref.Ref
+			} else {
+				entry.actions = append(entry.actions, ref.Ref)
+			}
+		}
+	}
+	steps := make([]string, 0, len(byStep))
+	for step := range byStep {
+		steps = append(steps, step)
+	}
+	sort.Strings(steps)
+	for _, step := range steps {
+		entry := byStep[step][fileID]
+		if entry == nil || len(entry.actions) == 0 {
+			continue
+		}
+		union := map[string]bool{}
+		for _, action := range entry.actions {
+			for state := range c.lifecycleActionStates[action][fileID] {
+				union[state] = true
+			}
+		}
+		all := c.lifecycleStates[fileID]
+		if sameSet(union, all) {
+			if entry.gate != "" {
+				c.rulef("lifecycle-gates", "%s: step %s must omit gate when all states are allowed", rel, step)
+			}
+			continue
+		}
+		if entry.gate == "" {
+			c.rulef("lifecycle-gates", "%s: step %s requires gate for %s", rel, step, fileID)
 		}
 	}
 }

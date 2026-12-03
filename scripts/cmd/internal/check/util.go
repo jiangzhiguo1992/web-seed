@@ -180,6 +180,15 @@ func sortedKeys(m map[string]bool) []string {
 	return out
 }
 
+func sortedKeysOf[T any](m map[string]T) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
 func glob(root, pattern string) []string {
 	files, _ := filepath.Glob(filepath.Join(root, pattern))
 	sort.Strings(files)

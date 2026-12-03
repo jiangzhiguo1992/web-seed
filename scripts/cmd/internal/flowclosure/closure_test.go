@@ -74,12 +74,12 @@ services:
         kind: logic
         rules:
           - { rule: feature.flows.x.rules.r1 }
-        errors: [ platform.errors.common.errors.X ]
+        errors: [ { error: platform.errors.common.errors.X, source: "" } ]
         goto: write
       - id: write
         kind: query
         query: data.queries.x.queries.create_thing
-        lifecycles: [ cap.lifecycles.x.create ]
+        lifecycles: [ { ref: cap.lifecycles.x.create, kind: create } ]
         goto: emit
       - id: emit
         kind: events

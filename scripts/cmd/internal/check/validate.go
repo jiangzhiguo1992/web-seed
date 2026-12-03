@@ -724,7 +724,7 @@ func (c *Checker) validateExpr(v any, f Field, expr typeExpr, path string) {
 			c.rulef("schema.type", "%s: must be string", path)
 			return
 		}
-		if f.Required && strings.TrimSpace(s) == "" {
+		if f.Required && strings.TrimSpace(s) == "" && (f.Pattern == "" || !match(f.Pattern, "")) {
 			c.rulef("schema.non-empty", "%s: must not be empty", path)
 			return
 		}
