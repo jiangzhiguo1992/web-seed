@@ -500,7 +500,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			}
 			flowID, _ := doc["id"].(string)
 			full := flowID + ".operations." + id
-			ok, err := syncItemField(filepath.Join(root, file), "operations", "id", id, "used_by", a.FlowOperationUsedBy[full])
+			ok, err := syncItemField(filepath.Join(root, file), "operations", "id", id, "implemented_by", a.FlowOperationUsedBy[full])
 			if err != nil {
 				return changed, err
 			}
@@ -660,9 +660,9 @@ func (a *Anchors) Check(root string) ([]string, error) {
 				continue
 			}
 			full := flowID + ".operations." + id
-			got := stringList(operation["used_by"])
+			got := stringList(operation["implemented_by"])
 			if !sameSet(got, a.FlowOperationUsedBy[full]) {
-				drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", file, id, a.FlowOperationUsedBy[full], got))
+				drift = append(drift, fmt.Sprintf("%s: %s.implemented_by must be %v, got %v", file, id, a.FlowOperationUsedBy[full], got))
 			}
 		}
 	}
@@ -1046,10 +1046,8 @@ func syncItemField(path, listKey, itemKey, itemValue, field string, values []str
 	} else {
 		anchor := "summary:"
 		switch field {
-		case "used_by":
+		case "used_by", "implemented_by":
 			anchor = ""
-		case "implemented_by":
-			anchor = "on_violation:"
 		case "consumed_by", "consumers":
 			anchor = "emitted_by:"
 		case "emitted_by":

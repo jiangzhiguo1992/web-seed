@@ -180,6 +180,8 @@ entries:
   - { id: feature.pages.not_found, path: features/pages/not_found.yaml, summary: "404 页", consumers: [ web/admin ], enforcement: tested, stability: draft }
 
   - { id: feature.pages.dictionary_list, path: features/pages/dictionary_list.yaml, summary: "字典列表页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: feature.pages.dictionary_create, path: features/pages/dictionary_create.yaml, summary: "新建字典弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: feature.pages.dictionary_import, path: features/pages/dictionary_import.yaml, summary: "批量导入字典弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.dictionary_detail, path: features/pages/dictionary_detail.yaml, summary: "字典详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.dictionary_code_detail, path: features/pages/dictionary_code_detail.yaml, summary: "字典编码详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.attachment_list, path: features/pages/attachment_list.yaml, summary: "附件列表页", consumers: [ web/admin ], enforcement: tested, stability: draft }

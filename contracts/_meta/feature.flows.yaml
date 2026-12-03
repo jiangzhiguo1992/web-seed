@@ -125,7 +125,7 @@ fields:
               - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: false, unique: true, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "backend step 内实现该规则的 service 项；由 gen-graph 写入；frontend step 禁止声明" }
               - { name: implemented_method, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9]*$', description: "frontend step 内实现该规则的本地函数名；backend step 禁止声明" }
           - { name: protocols, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, max_items: 1, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}-]+\.[a-z]+$', description: "本步骤触发的 HTTP operation；每步最多一个，多个调用拆成多个步骤" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "通过 protocols 使用该 operation 的页面 ID；每个 operation 必须至少有一个页面入口；由 gen-graph 写入" }
+      - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "实现该 operation 的页面 ID；每个 operation 必须至少有一个页面入口；由 gen-graph 写入" }
 
   - name: rules
     type: _types.structures.list<_types.structures.object>
@@ -147,7 +147,7 @@ rules:
   - { id: flow-operation, text: "有 calls 的页面动作必须声明 operation 且只能认领一个 operation；动作 calls.operation 集合必须等于 operation 的协议集合；没有 calls 的动作不得声明 operation；所有带页面消费者的 operation 必须至少出现在一个 operation 的 step.protocols 中", implemented_by: [ flow-operation ] }
   - { id: flow-rule-usage, text: "每条规则必须被至少一个 step.rules 引用", implemented_by: [ flow-rule-usage ] }
   - { id: flow-rule-anchor, text: "rules[].used_by 必须等于引用该规则的 operation 集合；由 gen-graph 写回并精确比对", implemented_by: [ flow-rule-anchor ] }
-  - { id: flow-operation-used-by, text: "operations[].used_by 必须等于通过 step.protocols 使用该 operation 的 feature.pages 集合且非空；由 gen-graph 写回并精确比对", implemented_by: [ flow-operation-used-by ] }
+  - { id: flow-operation-used-by, text: "operations[].implemented_by 必须等于通过 step.protocols 使用该 operation 的 feature.pages 集合且非空；由 gen-graph 写回并精确比对", implemented_by: [ flow-operation-used-by ] }
   - { id: flow-step-errors, text: "steps[].errors 必须是 [{error, source}]；source 只能是本步 protocol、本步 implemented_by service 或本步 frontend 规则的 feature.flows.*.rules.* ref；backend step 必须覆盖每个 carrier 的递归 service 错误闭包，frontend step 的错误必须属于 operation 闭包；platform.errors.errors[].used_by 由 error-used-by 校验", implemented_by: [ flow-step-errors ] }
   - { id: flow-refs, text: "规则 id 派生出的全限定 ID 必须是 feature.flows.<文件 stem>.rules.<name> 且全局唯一", implemented_by: [ flow-refs ] }
   - { id: flow-data-boundary, text: "features/pages 与 features/flows 不得引用 data.tables.* / data.queries.* / data.storage；features/scenarios/tables 允许引用 data.queries.*，features/scenarios/** 允许引用 data.tables.* 做持久化断言", implemented_by: [ flow-data-boundary ] }

@@ -35,10 +35,10 @@ ADR 0014 把规则做成 `kind/constraint/invariant/policy` 的结构化 DSL，�
 - operation 内所有 step.errors 的并集必须等于 operation 闭包内 service 错误闭包。
 - `platform.errors.errors[].used_by` 由 `gen-graph` 写回，列出返回该错误的 flow step，并与 step.errors 双向精确比对。
 
-### 4. operation.used_by
+### 4. operation.implemented_by
 
-- `operations[].used_by` 由 `gen-graph` 写回，等于通过 `steps[].protocols` 使用该 operation 的 `feature.pages` 集合。
-- 每个 operation 至少有一个页面入口；`used_by` 为空时补页面或扩展现有页面。
+- `operations[].implemented_by` 由 `gen-graph` 写回，等于通过 `steps[].protocols` 实现该 operation 的 `feature.pages` 集合。
+- 每个 operation 至少有一个页面入口；`implemented_by` 为空时补页面或扩展现有页面。
 
 ### 5. step.rules 的实现载体
 
@@ -57,7 +57,7 @@ ADR 0014 把规则做成 `kind/constraint/invariant/policy` 的结构化 DSL，�
 ## 后果
 
 - 删除 `scripts/cmd/internal/rulesdsl`、`-tags rules` 行为测试与 `flow-rule-structure/value/dsl/verified/target`、`policy-decision` checker 规则。
-- `gen-graph` 新增三类反向索引：flow rule.used_by、operation.used_by、error.used_by。
+- `gen-graph` 新增三类反向索引：flow rule.used_by、operation.implemented_by、error.used_by。
 - `flow-closure` 的 Rule 输出改为 `id/summary/used_by`。
 - `gen-rule-tests` 不再统计 flow rule 的 kind/verified；软规则不参与零覆盖门禁。
 - `feature.pages` / `scenario.protocols.http` 的规则校验从 `layers` 改为 step kind。

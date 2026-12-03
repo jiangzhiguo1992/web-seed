@@ -1,4 +1,4 @@
-# 字典详情页。按 ID 读取节点、子节点，并提供更新、移动、启停与删除入口。
+# 字典详情页。按 ID 读取节点与子节点，并在页内完成更新、移动、启停与删除。
 
 id: feature.pages.dictionary_detail
 summary: "字典详情页"
@@ -34,35 +34,77 @@ ui:
       props:
         source: detail
         fields: [ code, name, status, color, sort, remark, parent_id, created_at ]
-    - id: children_widget
-      widget: detail
+    - id: children_table
+      widget: table
       props:
         source: children
         fields: [ code, name, status, sort ]
-    - { id: update_btn, widget: button, variant: primary, triggers: [ { on: click, action: update } ] }
-    - { id: move_btn, widget: button, variant: secondary, triggers: [ { on: click, action: move } ] }
-    - { id: status_btn, widget: button, variant: secondary, triggers: [ { on: click, action: set_status } ] }
+    - id: update_form
+      widget: form
+      props:
+        fields: [ name, color, sort, remark, extra ]
+      triggers:
+        - { on: submit, action: update }
+    - id: move_form
+      widget: form
+      props:
+        fields: [ parent_id ]
+      triggers:
+        - { on: submit, action: move }
+    - id: status_form
+      widget: form
+      props:
+        fields: [ status ]
+      triggers:
+        - { on: submit, action: set_status }
     - { id: delete_btn, widget: button, variant: danger, triggers: [ { on: click, action: delete } ] }
+    - { id: children_pager, widget: pagination, props: { source: children } }
     - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
     - { id: detail_error, widget: alert, variant: error, states: [ error ] }
     - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - id: code
+      label: "编码"
       render: code
     - id: name
+      widget: string
+      required: true
+      label: "名称"
       render: text
     - id: status
+      widget: select
+      label: "状态"
+      enum: data.enums.system.enums.dictionary_status
       render: badge
     - id: color
+      widget: color
+      label: "颜色"
       render: text
     - id: sort
+      widget: integer
+      label: "排序"
       render: text
     - id: remark
+      widget: textarea
+      label: "备注"
       render: text
     - id: parent_id
+      widget: integer
+      optional: true
+      label: "父节点 ID"
       render: code
+    - id: extra
+      widget: textarea
+      optional: true
+      label: "扩展元数据"
     - id: created_at
+      label: "创建时间"
       render: relative_time
+  pagination:
+    style: offset
+    param: offset
+    limit_default: 20
+    limit_max: 100
   view_states:
     loading: {}
     empty: { enabled: false }
@@ -77,13 +119,18 @@ actions:
         operation: cap.protocols.http.dictionary.paths./admin/{id}.patch
         params:
           id: { from: route.params.id, type: _types.customs.id, required: true }
-          name: { from: query.name, type: _types.basics.string, required: true }
-          color: { from: query.color, type: _types.basics.string, optional: true }
-          sort: { from: query.sort, type: _types.basics.integer.32, required: true }
-          remark: { from: query.remark, type: _types.basics.string, optional: true }
-          extra: { from: query.extra, type: _types.basics.json, optional: true }
+          name: { from: form.name, type: _types.basics.string, required: true }
+          color: { from: form.color, type: _types.basics.string, optional: true }
+          sort: { from: form.sort, type: _types.basics.integer.32, required: true }
+          remark: { from: form.remark, type: _types.basics.string, optional: true }
+          extra: { from: form.extra, type: _types.basics.json, optional: true }
     permission: platform.security.permissions.permissions.dictionary_write
-    label: "更新"
+    label: "保存"
+    effects:
+      - { effect: refresh, sources: [ detail, children ] }
+    on_error:
+      - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, ui: "panel" }
+      - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, ui: "field" }
   move:
     operation: feature.flows.dictionary.operations.move
     calls:
@@ -91,9 +138,14 @@ actions:
         operation: cap.protocols.http.dictionary.paths./admin/{id}/move.post
         params:
           id: { from: route.params.id, type: _types.customs.id, required: true }
-          parent_id: { from: query.parent_id, type: _types.customs.id, optional: true }
+          parent_id: { from: form.parent_id, type: _types.customs.id, optional: true }
     permission: platform.security.permissions.permissions.dictionary_write
     label: "移动"
+    effects:
+      - { effect: refresh, sources: [ detail, children ] }
+    on_error:
+      - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, ui: "panel" }
+      - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, ui: "field" }
   set_status:
     operation: feature.flows.dictionary.operations.set_status
     calls:
@@ -101,9 +153,18 @@ actions:
         operation: cap.protocols.http.dictionary.paths./admin/{id}/status.post
         params:
           id: { from: route.params.id, type: _types.customs.id, required: true }
-          status: { from: query.status, type: data.enums.system.enums.dictionary_status, required: true }
+          status: { from: form.status, type: data.enums.system.enums.dictionary_status, required: true }
     permission: platform.security.permissions.permissions.dictionary_write
+    available_when:
+      transitions:
+        - cap.lifecycles.dictionary.transitions.enable
+        - cap.lifecycles.dictionary.transitions.disable
     label: "切换状态"
+    effects:
+      - { effect: refresh, sources: [ detail, children ] }
+    on_error:
+      - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, ui: "panel" }
+      - { error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION, ui: "inline" }
   delete:
     operation: feature.flows.dictionary.operations.delete
     calls:
@@ -112,20 +173,27 @@ actions:
         params:
           id: { from: route.params.id, type: _types.customs.id, required: true }
     permission: platform.security.permissions.permissions.dictionary_delete
+    available_when:
+      transition: cap.lifecycles.dictionary.destroy
     label: "删除"
     confirm: true
     danger: true
+    effects:
+      - { effect: navigate, route: feature.routes.routes.dictionary_list }
+    on_error:
+      - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, ui: "panel" }
+      - { error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN, ui: "inline" }
 
 regions:
-  header:
-    - { widget: status_btn }
   body:
     - { widget: detail_widget }
-    - { widget: children_widget }
+    - { widget: children_table }
+    - { widget: update_form }
+    - { widget: move_form }
+    - { widget: status_form }
     - { widget: loading_skeleton }
     - { widget: detail_error }
     - { widget: detail_forbidden }
   footer:
-    - { widget: update_btn }
-    - { widget: move_btn }
+    - { widget: children_pager }
     - { widget: delete_btn }

@@ -30,7 +30,7 @@ flows.operations[].steps[].rules[].rule ───> flows.rules
 flows.operations[].steps[].rules[].implemented_by ─> cap.services（backend step，gen-graph 写回）
 flows.operations[].steps[].rules[].implemented_method ─> 前端本地函数（frontend step）
 flows.operations[].steps[].protocols ───> cap.protocols.http
-flows.operations[].used_by ─────────> feature.pages（gen-graph 写回）
+flows.operations[].implemented_by ────> feature.pages（gen-graph 写回）
 flows.rules[].used_by ──────────────> flows.operations（gen-graph 写回）
 platform.errors.errors[].used_by ───> flows.operations[].steps（gen-graph 写回）
 scenario.tables[].query ───────────> data.queries
@@ -179,7 +179,7 @@ operations:
           - rule: feature.flows.account.rules.number_format
             implemented_by: [ cap.services.account.services.create ]
         protocols: [ cap.protocols.http.account.paths./admin.post ]
-    used_by: [ feature.pages.account_create ]
+    implemented_by: [ feature.pages.account_create ]
 
 rules:
   - id: number_format
@@ -197,7 +197,7 @@ rules:
 - `steps[].rules` 必须有非空；只能引用本 flow 的 rules。backend step 的每条 rule 必须由 operation 闭包 service 声明，`implemented_by` 由 `gen-graph` 写回；frontend step 的每条 rule 必须写 `implemented_method`（camelCase 本地函数名），不得写 `implemented_by`。
 - 页面动作 `rules` 必须属于该 operation 的 frontend step；`available_when.rules` 必须属于 operation 的 step.rules 并集。
 - `rules[]` 只保留 `id/summary/used_by`：`summary` 是软约束摘要（不可执行）；`used_by` 是引用该规则的 operation 集合，由 `gen-graph` 写回。
-- `operations[].used_by` 是通过 `steps[].protocols` 使用该 operation 的页面集合，由 `gen-graph` 写回；每个 operation 至少有一个页面入口。
+- `operations[].implemented_by` 是通过 `steps[].protocols` 实现该 operation 的页面集合，由 `gen-graph` 写回；每个 operation 至少有一个页面入口。
 - `platform.errors.errors[].used_by` 是返回该错误的 flow step 集合，由 `gen-graph` 写回并双向校验。
 
 ## 5. scenario：三层验收，正向 + 反向

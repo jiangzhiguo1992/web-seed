@@ -5,13 +5,13 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "code": { label: "", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "name": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "color": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "sort": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "remark": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "created_at": { label: "", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "code": { label: "编码", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "name": { label: "名称", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "status": { label: "状态", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "color": { label: "颜色", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "sort": { label: "排序", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "remark": { label: "备注", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "created_at": { label: "创建时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [

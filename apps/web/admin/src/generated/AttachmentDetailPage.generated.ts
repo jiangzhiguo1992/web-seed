@@ -5,15 +5,15 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "original_name": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "content_type": { label: "", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "size_bytes": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "visibility": { label: "", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "sha256": { label: "", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "created_at": { label: "", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "url": { label: "", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "expires_at": { label: "", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "original_name": { label: "原始文件名", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "content_type": { label: "MIME 类型", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "size_bytes": { label: "大小（字节）", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "status": { label: "状态", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "visibility": { label: "访问级别", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "sha256": { label: "SHA-256", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "created_at": { label: "创建时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "url": { label: "下载地址", render: "link", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "expires_at": { label: "过期时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -54,8 +54,29 @@ export const pageMeta = {
       "danger": false,
       "pending": "",
       "permission": "platform.security.permissions.permissions.attachment_write",
-      "effects": [],
-      "onError": null,
+      "effects": [
+        {
+          "effect": "refresh",
+          "sources": [
+            "detail",
+            "download"
+          ]
+        }
+      ],
+      "onError": [
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+          "ui": "panel"
+        },
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+          "ui": "inline"
+        },
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
+          "ui": "inline"
+        }
+      ],
       "calls": [
         {
           "capability": "cap.services.attachment.services.complete_upload",
@@ -77,8 +98,22 @@ export const pageMeta = {
       "danger": true,
       "pending": "",
       "permission": "platform.security.permissions.permissions.attachment_delete",
-      "effects": [],
-      "onError": null,
+      "effects": [
+        {
+          "effect": "navigate",
+          "route": "feature.routes.routes.attachment_list"
+        }
+      ],
+      "onError": [
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+          "ui": "panel"
+        },
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+          "ui": "inline"
+        }
+      ],
       "calls": [
         {
           "capability": "cap.services.attachment.services.delete",
@@ -100,8 +135,25 @@ export const pageMeta = {
       "danger": false,
       "pending": "",
       "permission": "platform.security.permissions.permissions.attachment_write",
-      "effects": [],
-      "onError": null,
+      "effects": [
+        {
+          "effect": "refresh",
+          "sources": [
+            "detail",
+            "download"
+          ]
+        }
+      ],
+      "onError": [
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+          "ui": "panel"
+        },
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+          "ui": "inline"
+        }
+      ],
       "calls": [
         {
           "capability": "cap.services.attachment.services.fail_upload",

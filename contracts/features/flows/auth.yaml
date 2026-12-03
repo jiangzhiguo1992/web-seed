@@ -46,6 +46,8 @@ operations:
             source: feature.flows.auth.rules.verification_target_format
           - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
             source: feature.flows.auth.rules.verification_target_format
+          - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+            source: feature.flows.auth.rules.verification_target_format
         rules:
           - rule: feature.flows.auth.rules.verification_target_format
             implemented_method: validateTarget
@@ -129,7 +131,7 @@ operations:
           - rule: feature.flows.auth.rules.verification_target_normalization
             implemented_by: [ cap.services.verification.services.send ]
         protocols: [ "cap.protocols.http.auth.paths./verification/send.post" ]
-    used_by: [ feature.pages.login ]
+    implemented_by: [ feature.pages.login ]
   - id: verify_code
     summary: "校验验证码"
     params:
@@ -233,7 +235,7 @@ operations:
           - rule: feature.flows.auth.rules.verification_consumed_consistent
             implemented_by: [ cap.services.verification.services.verify ]
         protocols: [ "cap.protocols.http.auth.paths./verification/verify.post" ]
-    used_by: [ feature.pages.login ]
+    implemented_by: [ feature.pages.login ]
   - id: login
     summary: "登录"
     params:
@@ -246,12 +248,13 @@ operations:
       - { id: result, type: cap.services.auth.schemas.AuthResult, value: step.login.output.result, description: "登录结果" }
     steps:
       - id: validateLoginForm
-        summary: "本地校验登录表单"
+        summary: "按 auth_type 本地校验登录表单"
         kind: frontend
         input:
           - { id: auth_type, value: params.auth_type, description: "本地校验输入" }
           - { id: identifier, value: params.identifier, description: "本地校验输入" }
           - { id: password, value: params.password, description: "本地校验输入" }
+          - { id: code, value: params.code, description: "本地校验输入" }
         output: [ ]
         errors:
           - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
@@ -317,7 +320,7 @@ operations:
           - rule: feature.flows.auth.rules.auth_token_requires_active_account
             implemented_by: [ cap.services.token.services.issue ]
         protocols: [ "cap.protocols.http.auth.paths./login.post" ]
-    used_by: [ feature.pages.login ]
+    implemented_by: [ feature.pages.login ]
   - id: profile
     summary: "读取当前账号"
     params:
@@ -341,7 +344,7 @@ operations:
           - rule: feature.flows.auth.rules.auth_token_requires_active_account
             implemented_by: [ cap.services.token.services.verify ]
         protocols: [ "cap.protocols.http.auth.paths./me.get" ]
-    used_by: [ feature.pages.current_account ]
+    implemented_by: [ feature.pages.current_account ]
   - id: refresh
     summary: "刷新 JWT"
     params:
@@ -383,7 +386,7 @@ operations:
           - rule: feature.flows.auth.rules.refresh_reuse_detection
             implemented_by: [ cap.services.token.services.refresh ]
         protocols: [ "cap.protocols.http.auth.paths./refresh.post" ]
-    used_by: [ feature.pages.current_account ]
+    implemented_by: [ feature.pages.current_account ]
   - id: bind_password
     summary: "绑定或修改密码"
     params:
@@ -395,12 +398,15 @@ operations:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, description: "密码绑定结果" }
     steps:
       - id: validatePassword
-        summary: "表单本地校验密码强度"
+        summary: "create/update 时本地校验用户名与密码强度"
         kind: frontend
         input:
-          - { id: password, value: params.password, description: "新密码" }
+          - { id: action, value: params.action, description: "本地校验输入" }
+          - { id: password, value: params.password, description: "本地校验输入" }
         output: [ ]
         errors:
+          - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+            source: feature.flows.auth.rules.password_strength
           - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
             source: feature.flows.auth.rules.password_strength
         rules:
@@ -466,7 +472,7 @@ operations:
           - rule: feature.flows.auth.rules.verification_auth_change
             implemented_by: [ cap.services.verification.services.revoke_by_auth ]
         protocols: [ "cap.protocols.http.auth.paths./bind/password.post" ]
-    used_by: [ feature.pages.account_security ]
+    implemented_by: [ feature.pages.account_security ]
   - id: bind_phone
     summary: "绑定或换绑手机号"
     params:
@@ -478,9 +484,10 @@ operations:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, description: "手机号绑定结果" }
     steps:
       - id: validatePhone
-        summary: "本地校验手机号格式"
+        summary: "bind 时本地校验手机号格式"
         kind: frontend
         input:
+          - { id: action, value: params.action, description: "本地校验输入" }
           - { id: number, value: params.number, description: "本地校验输入" }
         output: [ ]
         errors:
@@ -545,7 +552,7 @@ operations:
           - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
             implemented_by: [ cap.services.auth.services.bind_phone ]
         protocols: [ "cap.protocols.http.auth.paths./bind/phone.post" ]
-    used_by: [ feature.pages.account_security ]
+    implemented_by: [ feature.pages.account_security ]
   - id: bind_email
     summary: "绑定或换绑邮箱"
     params:
@@ -557,9 +564,10 @@ operations:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, description: "邮箱绑定结果" }
     steps:
       - id: validateEmail
-        summary: "本地校验邮箱格式"
+        summary: "bind 时本地校验邮箱格式"
         kind: frontend
         input:
+          - { id: action, value: params.action, description: "本地校验输入" }
           - { id: username, value: params.username, description: "本地校验输入" }
           - { id: domain, value: params.domain, description: "本地校验输入" }
         output: [ ]
@@ -625,7 +633,7 @@ operations:
           - rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account
             implemented_by: [ cap.services.auth.services.bind_email ]
         protocols: [ "cap.protocols.http.auth.paths./bind/email.post" ]
-    used_by: [ feature.pages.account_security ]
+    implemented_by: [ feature.pages.account_security ]
   - id: logout
     summary: "退出登录"
     params:
@@ -646,7 +654,7 @@ operations:
           - rule: feature.flows.auth.rules.logout_revokes_refresh
             implemented_by: [ cap.services.token.services.logout ]
         protocols: [ "cap.protocols.http.auth.paths./logout.post" ]
-    used_by: [ feature.pages.current_account ]
+    implemented_by: [ feature.pages.current_account ]
 rules:
   - id: verification_one_time
     summary: "验证码只能消费一次"
@@ -721,7 +729,7 @@ rules:
     summary: "连续登录失败达到阈值后锁定一段时间"
     used_by: [ feature.flows.auth.operations.login ]
   - id: password_strength
-    summary: "密码必须满足 auth_policy.password 的最小长度与复杂度"
+    summary: "create 时用户名与密码必填；create/update 时密码必须满足 auth_policy.password"
     used_by: [ feature.flows.auth.operations.bind_password ]
   - id: logout_revokes_refresh
     summary: "登出必须吊销刷新令牌"
@@ -733,11 +741,11 @@ rules:
     summary: "验证码必须是定长数字"
     used_by: [ feature.flows.auth.operations.verify_code ]
   - id: login_form_required
-    summary: "登录标识与凭据必须非空"
+    summary: "密码登录必须有密码，验证码登录必须有验证码"
     used_by: [ feature.flows.auth.operations.login ]
   - id: phone_format
-    summary: "手机号必须为 E.164 格式"
+    summary: "bind 时手机号必须为 E.164 格式"
     used_by: [ feature.flows.auth.operations.bind_phone ]
   - id: email_format
-    summary: "邮箱本地部分与域名必须合法"
+    summary: "bind 时邮箱本地部分与域名必须合法"
     used_by: [ feature.flows.auth.operations.bind_email ]

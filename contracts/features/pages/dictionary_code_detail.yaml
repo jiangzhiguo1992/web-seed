@@ -31,18 +31,25 @@ ui:
     - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - id: code
+      label: "编码"
       render: code
     - id: name
+      label: "名称"
       render: text
     - id: status
+      label: "状态"
       render: badge
     - id: color
+      label: "颜色"
       render: text
     - id: sort
+      label: "排序"
       render: text
     - id: remark
+      label: "备注"
       render: text
     - id: created_at
+      label: "创建时间"
       render: relative_time
   view_states:
     loading: {}

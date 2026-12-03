@@ -34,7 +34,7 @@ operations:
           - rule: feature.flows.x.rules.r1
             implemented_by: [ cap.services.x.services.create ]
         protocols: [ cap.protocols.http.x.paths./x.post ]
-    used_by: [ feature.pages.x ]
+    implemented_by: [ feature.pages.x ]
 rules:
   - id: r1
     summary: "x"
@@ -121,7 +121,7 @@ func TestFlowParamValueGrammar(t *testing.T) {
 
 func TestFlowOperationAndRuleUsedBy(t *testing.T) {
 	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "used_by: [ feature.pages.x ]", "used_by: [ feature.pages.other ]"))
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "implemented_by: [ feature.pages.x ]", "implemented_by: [ feature.pages.other ]"))
 	mustContainRule(t, c.errs, "flow-operation-used-by")
 
 	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "used_by: [ feature.flows.x.operations.create ]", "used_by: [ feature.flows.x.operations.other ]"))
@@ -172,7 +172,7 @@ operations:
           - rule: feature.flows.x.rules.r2
             implemented_by: [ cap.services.x.services.create ]
         protocols: [ cap.protocols.http.x.paths./x.post ]
-    used_by: [ feature.pages.x ]
+    implemented_by: [ feature.pages.x ]
 rules:
   - id: r1
     summary: "x"

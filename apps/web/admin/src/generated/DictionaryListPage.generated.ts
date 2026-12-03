@@ -5,11 +5,11 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "code": { label: "", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "name": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "sort": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "created_at": { label: "", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "code": { label: "编码", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "name": { label: "名称", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "status": { label: "状态", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "sort": { label: "排序", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "created_at": { label: "创建时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -19,8 +19,8 @@ const copyTexts: Record<string, string> = {
 }
 
 const actionLabels: Record<string, string> = {
-  "create": "新建字典",
-  "import": "批量导入",
+  "open_create": "新建字典",
+  "open_import": "批量导入",
 }
 
 const viewStates: Record<string, { note?: string }> = {
@@ -51,80 +51,42 @@ export const pageMeta = {
   "layout": "list",
   "actions": [
     {
-      "name": "create",
+      "name": "open_create",
       "label": "新建字典",
       "confirm": false,
       "danger": false,
       "pending": "",
-      "permission": "platform.security.permissions.permissions.dictionary_write",
-      "effects": [],
-      "onError": null,
-      "calls": [
+      "permission": "",
+      "effects": [
         {
-          "capability": "cap.services.dictionary.services.create",
-          "operation": "cap.protocols.http.dictionary.paths./admin.post",
-          "params": {
-            "code": {
-              "from": "query.code",
-              "required": true,
-              "type": "_types.basics.string"
-            },
-            "color": {
-              "from": "query.color",
-              "optional": true,
-              "type": "_types.basics.string"
-            },
-            "extra": {
-              "from": "query.extra",
-              "optional": true,
-              "type": "_types.basics.json"
-            },
-            "name": {
-              "from": "query.name",
-              "required": true,
-              "type": "_types.basics.string"
-            },
-            "parent_id": {
-              "from": "query.parent_id",
-              "optional": true,
-              "type": "_types.customs.id"
-            },
-            "remark": {
-              "from": "query.remark",
-              "optional": true,
-              "type": "_types.basics.string"
-            },
-            "sort": {
-              "from": "query.sort",
-              "required": true,
-              "type": "_types.basics.integer.32"
-            }
-          }
+          "effect": "open_page",
+          "page": "feature.pages.dictionary_create",
+          "refreshOnClose": [
+            "list"
+          ]
         }
-      ]
+      ],
+      "onError": null,
+      "calls": []
     },
     {
-      "name": "import",
+      "name": "open_import",
       "label": "批量导入",
       "confirm": false,
       "danger": false,
       "pending": "",
-      "permission": "platform.security.permissions.permissions.dictionary_write",
-      "effects": [],
-      "onError": null,
-      "calls": [
+      "permission": "",
+      "effects": [
         {
-          "capability": "cap.services.dictionary.services.import",
-          "operation": "cap.protocols.http.dictionary.paths./admin/import.post",
-          "params": {
-            "input": {
-              "from": "query.input",
-              "required": true,
-              "type": "cap.services.dictionary.schemas.DictionaryImportInput"
-            }
-          }
+          "effect": "open_page",
+          "page": "feature.pages.dictionary_import",
+          "refreshOnClose": [
+            "list"
+          ]
         }
-      ]
+      ],
+      "onError": null,
+      "calls": []
     }
   ]
 } as const
@@ -182,12 +144,12 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_create_btn = () => isVisible("create_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", onClick: () => emit('action', "create") }, () => actionLabel("create")) : null
+    const render_create_btn = () => isVisible("create_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", onClick: () => emit('action', "open_create") }, () => actionLabel("open_create")) : null
     const render_dictionary_table = () => isVisible("dictionary_table") ? h(TableWidget, { columns: columns_dictionary_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : []), view: "default", size: "default" }) : null
     const render_empty_state = () => isVisible("empty_state") ? h('div', { class: "ui-empty_state ui-empty_state--default" }, [h('p', { class: 'ui-text-heading-3' }, "empty_state"), h('p', { class: 'ui-text-body-sm' }, "")]) : null
     const render_error_panel = () => isVisible("error_panel") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_forbidden_panel = () => isVisible("forbidden_panel") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    const render_import_btn = () => isVisible("import_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", onClick: () => emit('action', "import") }, () => actionLabel("import")) : null
+    const render_import_btn = () => isVisible("import_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", onClick: () => emit('action', "open_import") }, () => actionLabel("open_import")) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--table" }) : null
     const render_pager = () => isVisible("pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "dictionary_list", 'data-presentation': "route", 'data-layout': "list" }, [

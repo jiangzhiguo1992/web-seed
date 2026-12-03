@@ -132,7 +132,7 @@ operations:
         rules:
           - { rule: feature.flows.<feature>.rules.<rule>, implemented_by: [ cap.services.<...> ] }
         protocols: [ cap.protocols.http.<...> ]
-    used_by: [ feature.pages.<page> ]   # gen-graph 写回；每个 operation 至少一个页面
+    implemented_by: [ feature.pages.<page> ]   # gen-graph 写回；每个 operation 至少一个页面
 rules:
   - id: <rule>
     summary: "..."

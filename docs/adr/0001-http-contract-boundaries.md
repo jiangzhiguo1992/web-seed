@@ -85,7 +85,7 @@ paths:
 
 ## 决策 4：`used_by` 与页面引用闭合（2026-11-25 调整：允许 API-only）
 
-不再使用 `unbound_operations` 豁免清单。`used_by` 是可选的：省略表示 API-only；一旦存在，必须精确等于引用其 service 的 `feature.pages.*` 集合（页面 `data.*.capability` 与 `actions.*.capability` 反查）。保留页面时仍按原规则闭合：
+不再使用 `unbound_operations` 豁免清单。`used_by` 必填；API-only 写空列表；非空时必须精确等于引用其 service 的 `feature.pages.*` 集合（页面 `data.*.capability` 与 `actions.*.capability` 反查）。保留页面时仍按原规则闭合：
 
 - `auth.refresh` / `me` / `logout` → 新增 `feature.pages.current_account`（数据 `token.verify`，动作 `refresh` / `logout`）。
 - `auth.verification_send` / `verify` → 补到 `feature.pages.login` 的 `send_code`/`verify_code` 动作与验证码字段。

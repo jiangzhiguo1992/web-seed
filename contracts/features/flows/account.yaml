@@ -61,7 +61,7 @@ operations:
           - rule: feature.flows.account.rules.visible_only
             implemented_by: [ cap.services.account.services.list ]
         protocols: [ "cap.protocols.http.account.paths./admin.get" ]
-    used_by: [ feature.pages.account_list ]
+    implemented_by: [ feature.pages.account_list ]
   - id: create
     summary: "创建账号"
     params:
@@ -127,7 +127,7 @@ operations:
           - rule: feature.flows.account.rules.number_format
             implemented_by: [ cap.services.account.services.create ]
         protocols: [ "cap.protocols.http.account.paths./admin.post" ]
-    used_by: [ feature.pages.account_create ]
+    implemented_by: [ feature.pages.account_create ]
   - id: view
     summary: "查看账号详情"
     params:
@@ -175,7 +175,7 @@ operations:
         rules:
           - rule: feature.flows.account.rules.self_only
             implemented_by: [ cap.services.account.services.get ]
-    used_by: [ feature.pages.account_detail, feature.pages.account_security ]
+    implemented_by: [ feature.pages.account_detail, feature.pages.account_security ]
   - id: update
     summary: "更新账号资料"
     params:
@@ -185,15 +185,18 @@ operations:
       - { id: account, type: data.entities.account, value: step.update.output.account, description: "更新后的账号" }
     steps:
       - id: validateForm
-        summary: "表单本地校验昵称长度"
+        summary: "本地校验账号 ID 与昵称长度"
         kind: frontend
         input:
-          - { id: nickname, value: params.nickname, description: "新昵称" }
+          - { id: id, value: params.id, description: "本地校验输入" }
+          - { id: nickname, value: params.nickname, description: "本地校验输入" }
         output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             source: feature.flows.account.rules.nickname_length
         rules:
+          - rule: feature.flows.account.rules.account_id_format
+            implemented_method: validateAccountId
           - rule: feature.flows.account.rules.nickname_length
             implemented_method: validateNickname
       - id: authorize
@@ -255,7 +258,7 @@ operations:
           - rule: feature.flows.account.rules.self_only
             implemented_by: [ cap.services.account.services.update ]
         protocols: [ "cap.protocols.http.account.paths./admin/{id}.patch" ]
-    used_by: [ feature.pages.account_detail ]
+    implemented_by: [ feature.pages.account_detail ]
   - id: activate
     summary: "激活或解封账号"
     params:
@@ -263,18 +266,16 @@ operations:
     returns:
       - { id: account, type: data.entities.account, value: step.activate.output.account, description: "激活后的账号" }
     steps:
-      - id: canActivate
-        summary: "本地判断账号是否可激活"
+      - id: validateAccountId
+        summary: "本地校验账号 ID 格式"
         kind: frontend
         input:
           - { id: id, value: params.id, description: "本地校验输入" }
         output: [ ]
-        errors:
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-            source: feature.flows.account.rules.activate_local_state
+        errors: [ ]
         rules:
-          - rule: feature.flows.account.rules.activate_local_state
-            implemented_method: canActivate
+          - rule: feature.flows.account.rules.account_id_format
+            implemented_method: validateAccountId
       - id: guard
         summary: "校验状态机前置状态"
         kind: backend
@@ -309,7 +310,7 @@ operations:
           - rule: feature.flows.account.rules.activate_requires_pending_or_suspended
             implemented_by: [ cap.services.account.services.activate ]
         protocols: [ "cap.protocols.http.account.paths./admin/{id}/activate.post" ]
-    used_by: [ feature.pages.account_detail, feature.pages.account_list ]
+    implemented_by: [ feature.pages.account_detail, feature.pages.account_list ]
   - id: suspend
     summary: "封禁账号"
     params:
@@ -318,18 +319,16 @@ operations:
     returns:
       - { id: account, type: data.entities.account, value: step.suspend.output.account, description: "封禁后的账号" }
     steps:
-      - id: canSuspend
-        summary: "本地判断账号是否可封禁"
+      - id: validateAccountId
+        summary: "本地校验账号 ID 格式"
         kind: frontend
         input:
           - { id: id, value: params.id, description: "本地校验输入" }
         output: [ ]
-        errors:
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-            source: feature.flows.account.rules.suspend_local_state
+        errors: [ ]
         rules:
-          - rule: feature.flows.account.rules.suspend_local_state
-            implemented_method: canSuspend
+          - rule: feature.flows.account.rules.account_id_format
+            implemented_method: validateAccountId
       - id: guard
         summary: "校验状态机前置状态"
         kind: backend
@@ -365,7 +364,7 @@ operations:
           - rule: feature.flows.account.rules.suspend_requires_active
             implemented_by: [ cap.services.account.services.suspend ]
         protocols: [ "cap.protocols.http.account.paths./admin/{id}/suspend.post" ]
-    used_by: [ feature.pages.account_detail ]
+    implemented_by: [ feature.pages.account_detail ]
   - id: delete
     summary: "软删账号"
     params:
@@ -373,18 +372,16 @@ operations:
     returns:
       - { id: err, type: error, value: '*', description: "删除失败时返回错误" }
     steps:
-      - id: canDelete
-        summary: "本地判断账号是否可删除"
+      - id: validateAccountId
+        summary: "本地校验账号 ID 格式"
         kind: frontend
         input:
           - { id: id, value: params.id, description: "本地校验输入" }
         output: [ ]
-        errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-            source: feature.flows.account.rules.delete_local_state
+        errors: [ ]
         rules:
-          - rule: feature.flows.account.rules.delete_local_state
-            implemented_method: canDelete
+          - rule: feature.flows.account.rules.account_id_format
+            implemented_method: validateAccountId
       - id: delete
         summary: "软删账号、吊销认证并校验状态一致性"
         kind: backend
@@ -408,7 +405,7 @@ operations:
           - rule: feature.flows.account.rules.deleted_status_consistent
             implemented_by: [ cap.services.account.services.delete ]
         protocols: [ "cap.protocols.http.account.paths./admin/{id}.delete" ]
-    used_by: [ feature.pages.account_delete_confirm, feature.pages.account_detail, feature.pages.account_list ]
+    implemented_by: [ feature.pages.account_delete_confirm, feature.pages.account_detail, feature.pages.account_list ]
 rules:
   - id: number_format
     summary: "账号编号只允许字母、数字、下划线和短横线，长度 4–64"
@@ -445,13 +442,4 @@ rules:
     used_by: [ feature.flows.account.operations.browse ]
   - id: account_id_format
     summary: "账号 ID 必须为正整数"
-    used_by: [ feature.flows.account.operations.view ]
-  - id: activate_local_state
-    summary: "仅 pending 或 suspended 账号显示激活入口"
-    used_by: [ feature.flows.account.operations.activate ]
-  - id: suspend_local_state
-    summary: "仅 active 账号显示封禁入口"
-    used_by: [ feature.flows.account.operations.suspend ]
-  - id: delete_local_state
-    summary: "已删除账号不显示删除入口"
-    used_by: [ feature.flows.account.operations.delete ]
+    used_by: [ feature.flows.account.operations.view, feature.flows.account.operations.update, feature.flows.account.operations.activate, feature.flows.account.operations.suspend, feature.flows.account.operations.delete ]

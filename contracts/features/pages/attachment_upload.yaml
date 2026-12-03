@@ -91,6 +91,10 @@ actions:
     label: "上传"
     effects:
       - { effect: close_page }
+    on_error:
+      - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, ui: "field" }
+      - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, ui: "inline" }
+      - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, ui: "field" }
     pending: disable
 
 regions:

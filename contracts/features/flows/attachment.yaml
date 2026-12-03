@@ -63,7 +63,7 @@ operations:
           - rule: feature.flows.attachment.rules.visible_only
             implemented_by: [ cap.services.attachment.services.list ]
         protocols: [ "cap.protocols.http.attachment.paths./admin.get" ]
-    used_by: [ feature.pages.attachment_list ]
+    implemented_by: [ feature.pages.attachment_list ]
   - id: get
     summary: "查看附件元数据"
     params:
@@ -95,7 +95,7 @@ operations:
           - rule: feature.flows.attachment.rules.visible_only
             implemented_by: [ cap.services.attachment.services.get ]
         protocols: [ "cap.protocols.http.attachment.paths./admin/{id}.get" ]
-    used_by: [ feature.pages.attachment_detail ]
+    implemented_by: [ feature.pages.attachment_detail ]
   - id: create_upload
     summary: "创建上传票据"
     params:
@@ -113,9 +113,11 @@ operations:
       - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: step.create.output.ticket, description: "上传票据" }
     steps:
       - id: validateUploadMetadata
-        summary: "本地校验上传文件元数据"
+        summary: "本地校验所有者、用途与上传文件元数据"
         kind: frontend
         input:
+          - { id: owner_table_name, value: params.owner_table_name, description: "本地校验输入" }
+          - { id: purpose, value: params.purpose, description: "本地校验输入" }
           - { id: original_name, value: params.original_name, description: "本地校验输入" }
           - { id: content_type, value: params.content_type, description: "本地校验输入" }
           - { id: size_bytes, value: params.size_bytes, description: "本地校验输入" }
@@ -179,7 +181,7 @@ operations:
           - rule: feature.flows.attachment.rules.owner_table_format
             implemented_by: [ cap.services.attachment.services.create_upload ]
         protocols: [ "cap.protocols.http.attachment.paths./admin.post" ]
-    used_by: [ feature.pages.attachment_upload ]
+    implemented_by: [ feature.pages.attachment_upload ]
   - id: complete
     summary: "完成上传"
     params:
@@ -187,18 +189,16 @@ operations:
     returns:
       - { id: attachment, type: data.entities.attachment, value: step.complete.output.attachment, description: "完成后的附件" }
     steps:
-      - id: canCompleteUpload
-        summary: "本地判断上传是否可完成"
+      - id: validateAttachmentId
+        summary: "本地校验附件 ID 格式"
         kind: frontend
         input:
           - { id: id, value: params.id, description: "本地校验输入" }
         output: [ ]
-        errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-            source: feature.flows.attachment.rules.complete_local_state
+        errors: [ ]
         rules:
-          - rule: feature.flows.attachment.rules.complete_local_state
-            implemented_method: canCompleteUpload
+          - rule: feature.flows.attachment.rules.attachment_id_format
+            implemented_method: validateAttachmentId
       - id: complete
         summary: "确认对象已上传"
         kind: backend
@@ -217,7 +217,7 @@ operations:
           - rule: feature.flows.attachment.rules.complete_requires_uploading
             implemented_by: [ cap.services.attachment.services.complete_upload ]
         protocols: [ "cap.protocols.http.attachment.paths./admin/{id}/complete.post" ]
-    used_by: [ feature.pages.attachment_detail ]
+    implemented_by: [ feature.pages.attachment_detail ]
   - id: download
     summary: "获取下载签名"
     params:
@@ -225,18 +225,16 @@ operations:
     returns:
       - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: step.download.output.signed, description: "下载签名" }
     steps:
-      - id: canDownloadAttachment
-        summary: "本地判断附件是否可下载"
+      - id: validateAttachmentId
+        summary: "本地校验附件 ID 格式"
         kind: frontend
         input:
           - { id: id, value: params.id, description: "本地校验输入" }
         output: [ ]
-        errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-            source: feature.flows.attachment.rules.download_local_state
+        errors: [ ]
         rules:
-          - rule: feature.flows.attachment.rules.download_local_state
-            implemented_method: canDownloadAttachment
+          - rule: feature.flows.attachment.rules.attachment_id_format
+            implemented_method: validateAttachmentId
       - id: download
         summary: "签发下载 URL"
         kind: backend
@@ -253,7 +251,7 @@ operations:
           - rule: feature.flows.attachment.rules.download_requires_available
             implemented_by: [ cap.services.attachment.services.get_download_url ]
         protocols: [ "cap.protocols.http.attachment.paths./admin/{id}/download.get" ]
-    used_by: [ feature.pages.attachment_detail ]
+    implemented_by: [ feature.pages.attachment_detail ]
   - id: delete
     summary: "软删附件"
     params:
@@ -261,18 +259,16 @@ operations:
     returns:
       - { id: err, type: error, value: '*', description: "删除失败时返回错误" }
     steps:
-      - id: canDeleteAttachment
-        summary: "本地判断附件是否可删除"
+      - id: validateAttachmentId
+        summary: "本地校验附件 ID 格式"
         kind: frontend
         input:
           - { id: id, value: params.id, description: "本地校验输入" }
         output: [ ]
-        errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-            source: feature.flows.attachment.rules.attachment_delete_local_state
+        errors: [ ]
         rules:
-          - rule: feature.flows.attachment.rules.attachment_delete_local_state
-            implemented_method: canDeleteAttachment
+          - rule: feature.flows.attachment.rules.attachment_id_format
+            implemented_method: validateAttachmentId
       - id: delete
         summary: "软删附件"
         kind: backend
@@ -288,7 +284,7 @@ operations:
           - rule: feature.flows.attachment.rules.visible_only
             implemented_by: [ cap.services.attachment.services.delete ]
         protocols: [ "cap.protocols.http.attachment.paths./admin/{id}.delete" ]
-    used_by: [ feature.pages.attachment_detail, feature.pages.attachment_list ]
+    implemented_by: [ feature.pages.attachment_detail, feature.pages.attachment_list ]
   - id: fail
     summary: "标记上传失败"
     params:
@@ -296,18 +292,16 @@ operations:
     returns:
       - { id: attachment, type: data.entities.attachment, value: step.fail.output.attachment, description: "失败后的附件" }
     steps:
-      - id: canFailUpload
-        summary: "本地判断上传是否可标记失败"
+      - id: validateAttachmentId
+        summary: "本地校验附件 ID 格式"
         kind: frontend
         input:
           - { id: id, value: params.id, description: "本地校验输入" }
         output: [ ]
-        errors:
-          - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-            source: feature.flows.attachment.rules.fail_local_state
+        errors: [ ]
         rules:
-          - rule: feature.flows.attachment.rules.fail_local_state
-            implemented_method: canFailUpload
+          - rule: feature.flows.attachment.rules.attachment_id_format
+            implemented_method: validateAttachmentId
       - id: fail
         summary: "标记失败并记录原因"
         kind: backend
@@ -324,7 +318,7 @@ operations:
           - rule: feature.flows.attachment.rules.fail_requires_uploading
             implemented_by: [ cap.services.attachment.services.fail_upload ]
         protocols: [ "cap.protocols.http.attachment.paths./admin/{id}/fail.post" ]
-    used_by: [ feature.pages.attachment_detail ]
+    implemented_by: [ feature.pages.attachment_detail ]
 rules:
   - id: owner_table_format
     summary: "owner_table_name 只允许物理表名格式"
@@ -355,19 +349,7 @@ rules:
     used_by: [ feature.flows.attachment.operations.list ]
   - id: attachment_id_format
     summary: "附件 ID 必须为正整数"
-    used_by: [ feature.flows.attachment.operations.get ]
+    used_by: [ feature.flows.attachment.operations.get, feature.flows.attachment.operations.complete, feature.flows.attachment.operations.download, feature.flows.attachment.operations.delete, feature.flows.attachment.operations.fail ]
   - id: upload_metadata_format
-    summary: "文件名、MIME、大小与摘要必须合法"
+    summary: "所有者表名、用途、文件名、MIME、大小与摘要必须合法"
     used_by: [ feature.flows.attachment.operations.create_upload ]
-  - id: complete_local_state
-    summary: "仅 uploading 附件显示完成入口"
-    used_by: [ feature.flows.attachment.operations.complete ]
-  - id: download_local_state
-    summary: "仅 available 附件显示下载入口"
-    used_by: [ feature.flows.attachment.operations.download ]
-  - id: attachment_delete_local_state
-    summary: "已删除附件不显示删除入口"
-    used_by: [ feature.flows.attachment.operations.delete ]
-  - id: fail_local_state
-    summary: "仅 uploading 附件显示失败入口"
-    used_by: [ feature.flows.attachment.operations.fail ]

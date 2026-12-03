@@ -144,7 +144,7 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 	}
 	rb = []byte(strings.ReplaceAll(string(rb), "TODO", "说明"))
 	rb = []byte(strings.ReplaceAll(string(rb), "cap.protocols.http.scaffold.paths./scaffold.get", "cap.protocols.http.scaffold.paths./admin.get"))
-	rb = []byte(strings.ReplaceAll(string(rb), "used_by: []", "used_by: [ feature.pages.scaffold ]"))
+	rb = []byte(strings.ReplaceAll(string(rb), "implemented_by: []", "implemented_by: [ feature.pages.scaffold ]"))
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/flows/scaffold.yaml"), rb, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -284,7 +284,7 @@ func TestScaffoldCheckRun(t *testing.T) {
 	}
 	rb = []byte(strings.ReplaceAll(string(rb), "TODO", "说明"))
 	rb = []byte(strings.ReplaceAll(string(rb), "cap.protocols.http.scaffold.paths./scaffold.get", "cap.protocols.http.scaffold.paths./admin.get"))
-	rb = []byte(strings.ReplaceAll(string(rb), "used_by: []", "used_by: [ feature.pages.scaffold ]"))
+	rb = []byte(strings.ReplaceAll(string(rb), "implemented_by: []", "implemented_by: [ feature.pages.scaffold ]"))
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/flows/scaffold.yaml"), rb, 0o644); err != nil {
 		t.Fatal(err)
 	}

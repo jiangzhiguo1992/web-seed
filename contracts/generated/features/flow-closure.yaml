@@ -152,6 +152,10 @@ flows:
             summary: 账号 ID 必须为正整数
             used_by:
               - feature.flows.account.operations.view
+              - feature.flows.account.operations.update
+              - feature.flows.account.operations.activate
+              - feature.flows.account.operations.suspend
+              - feature.flows.account.operations.delete
           - id: feature.flows.account.rules.self_only
             summary: 非管理员只能查看和修改自己的账号
             used_by:
@@ -207,6 +211,14 @@ flows:
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
               - platform.errors.common.errors.COMMON_FORBIDDEN
         rules:
+          - id: feature.flows.account.rules.account_id_format
+            summary: 账号 ID 必须为正整数
+            used_by:
+              - feature.flows.account.operations.view
+              - feature.flows.account.operations.update
+              - feature.flows.account.operations.activate
+              - feature.flows.account.operations.suspend
+              - feature.flows.account.operations.delete
           - id: feature.flows.account.rules.nickname_length
             summary: 昵称长度 1–100
             used_by:
@@ -288,10 +300,14 @@ flows:
               - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
         rules:
-          - id: feature.flows.account.rules.activate_local_state
-            summary: 仅 pending 或 suspended 账号显示激活入口
+          - id: feature.flows.account.rules.account_id_format
+            summary: 账号 ID 必须为正整数
             used_by:
+              - feature.flows.account.operations.view
+              - feature.flows.account.operations.update
               - feature.flows.account.operations.activate
+              - feature.flows.account.operations.suspend
+              - feature.flows.account.operations.delete
           - id: feature.flows.account.rules.activate_requires_pending_or_suspended
             summary: 只有 pending 或 suspended 账号可以激活
             used_by:
@@ -347,10 +363,14 @@ flows:
               - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
         rules:
-          - id: feature.flows.account.rules.suspend_local_state
-            summary: 仅 active 账号显示封禁入口
+          - id: feature.flows.account.rules.account_id_format
+            summary: 账号 ID 必须为正整数
             used_by:
+              - feature.flows.account.operations.view
+              - feature.flows.account.operations.update
+              - feature.flows.account.operations.activate
               - feature.flows.account.operations.suspend
+              - feature.flows.account.operations.delete
           - id: feature.flows.account.rules.suspend_requires_active
             summary: 只有 active 账号可以封禁
             used_by:
@@ -495,9 +515,13 @@ flows:
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
         rules:
-          - id: feature.flows.account.rules.delete_local_state
-            summary: 已删除账号不显示删除入口
+          - id: feature.flows.account.rules.account_id_format
+            summary: 账号 ID 必须为正整数
             used_by:
+              - feature.flows.account.operations.view
+              - feature.flows.account.operations.update
+              - feature.flows.account.operations.activate
+              - feature.flows.account.operations.suspend
               - feature.flows.account.operations.delete
           - id: feature.flows.account.rules.deleted_cannot_modify
             summary: 已软删账号不可修改、不可再次删除
@@ -580,6 +604,10 @@ flows:
             summary: 附件 ID 必须为正整数
             used_by:
               - feature.flows.attachment.operations.get
+              - feature.flows.attachment.operations.complete
+              - feature.flows.attachment.operations.download
+              - feature.flows.attachment.operations.delete
+              - feature.flows.attachment.operations.fail
           - id: feature.flows.attachment.rules.visible_only
             summary: 附件读取只返回未删除记录
             used_by:
@@ -637,6 +665,13 @@ flows:
                     type: data.enums.system.enums.attachment_visibility
             effects:
               - effect: close_page
+            on_error:
+              - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
+                ui: field
+              - error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
+                ui: inline
+              - error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
+                ui: field
         apis:
           - id: cap.protocols.http.attachment.paths./admin.post
             method: POST
@@ -663,7 +698,7 @@ flows:
               - platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
         rules:
           - id: feature.flows.attachment.rules.upload_metadata_format
-            summary: 文件名、MIME、大小与摘要必须合法
+            summary: 所有者表名、用途、文件名、MIME、大小与摘要必须合法
             used_by:
               - feature.flows.attachment.operations.create_upload
           - id: feature.flows.attachment.rules.owner_table_format
@@ -695,6 +730,18 @@ flows:
                     from: route.params.id
                     required: true
                     type: _types.customs.id
+            effects:
+              - effect: refresh
+                sources:
+                  - detail
+                  - download
+            on_error:
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                ui: panel
+              - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                ui: inline
+              - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
+                ui: inline
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}/complete.post
             method: POST
@@ -726,10 +773,14 @@ flows:
               - platform.errors.attachment.errors.ATTACHMENT_INVALID
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
         rules:
-          - id: feature.flows.attachment.rules.complete_local_state
-            summary: 仅 uploading 附件显示完成入口
+          - id: feature.flows.attachment.rules.attachment_id_format
+            summary: 附件 ID 必须为正整数
             used_by:
+              - feature.flows.attachment.operations.get
               - feature.flows.attachment.operations.complete
+              - feature.flows.attachment.operations.download
+              - feature.flows.attachment.operations.delete
+              - feature.flows.attachment.operations.fail
           - id: feature.flows.attachment.rules.complete_requires_uploading
             summary: 只有 uploading 状态的附件可以完成上传
             used_by:
@@ -753,10 +804,14 @@ flows:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
         rules:
-          - id: feature.flows.attachment.rules.download_local_state
-            summary: 仅 available 附件显示下载入口
+          - id: feature.flows.attachment.rules.attachment_id_format
+            summary: 附件 ID 必须为正整数
             used_by:
+              - feature.flows.attachment.operations.get
+              - feature.flows.attachment.operations.complete
               - feature.flows.attachment.operations.download
+              - feature.flows.attachment.operations.delete
+              - feature.flows.attachment.operations.fail
           - id: feature.flows.attachment.rules.download_requires_available
             summary: 只有 available 状态的附件可以签发下载 URL
             used_by:
@@ -774,6 +829,14 @@ flows:
                     from: route.params.id
                     required: true
                     type: _types.customs.id
+            effects:
+              - effect: navigate
+                route: feature.routes.routes.attachment_list
+            on_error:
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                ui: panel
+              - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                ui: inline
           - page: feature.pages.attachment_list
             action: delete
             calls:
@@ -784,6 +847,15 @@ flows:
                     from: row.id
                     required: true
                     type: _types.customs.id
+            effects:
+              - effect: refresh
+                sources:
+                  - list
+            on_error:
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                ui: toast
+              - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                ui: toast
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}.delete
             method: DELETE
@@ -808,10 +880,14 @@ flows:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
         rules:
-          - id: feature.flows.attachment.rules.attachment_delete_local_state
-            summary: 已删除附件不显示删除入口
+          - id: feature.flows.attachment.rules.attachment_id_format
+            summary: 附件 ID 必须为正整数
             used_by:
+              - feature.flows.attachment.operations.get
+              - feature.flows.attachment.operations.complete
+              - feature.flows.attachment.operations.download
               - feature.flows.attachment.operations.delete
+              - feature.flows.attachment.operations.fail
           - id: feature.flows.attachment.rules.visible_only
             summary: 附件读取只返回未删除记录
             used_by:
@@ -831,6 +907,16 @@ flows:
                     from: route.params.id
                     required: true
                     type: _types.customs.id
+            effects:
+              - effect: refresh
+                sources:
+                  - detail
+                  - download
+            on_error:
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                ui: panel
+              - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                ui: inline
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}/fail.post
             method: POST
@@ -855,9 +941,13 @@ flows:
               - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
               - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
         rules:
-          - id: feature.flows.attachment.rules.fail_local_state
-            summary: 仅 uploading 附件显示失败入口
+          - id: feature.flows.attachment.rules.attachment_id_format
+            summary: 附件 ID 必须为正整数
             used_by:
+              - feature.flows.attachment.operations.get
+              - feature.flows.attachment.operations.complete
+              - feature.flows.attachment.operations.download
+              - feature.flows.attachment.operations.delete
               - feature.flows.attachment.operations.fail
           - id: feature.flows.attachment.rules.fail_requires_uploading
             summary: 只有 uploading 状态的附件可以标记上传失败
@@ -1312,7 +1402,7 @@ flows:
               - platform.errors.token.errors.AUTH_TOKEN_INVALID
         rules:
           - id: feature.flows.auth.rules.login_form_required
-            summary: 登录标识与凭据必须非空
+            summary: 密码登录必须有密码，验证码登录必须有验证码
             used_by:
               - feature.flows.auth.operations.login
           - id: feature.flows.auth.rules.auth_login_requires_verified
@@ -1552,7 +1642,7 @@ flows:
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
         rules:
           - id: feature.flows.auth.rules.password_strength
-            summary: 密码必须满足 auth_policy.password 的最小长度与复杂度
+            summary: create 时用户名与密码必填；create/update 时密码必须满足 auth_policy.password
             used_by:
               - feature.flows.auth.operations.bind_password
           - id: feature.flows.auth.rules.auth_binding_rejects_suspended_account
@@ -1679,7 +1769,7 @@ flows:
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
         rules:
           - id: feature.flows.auth.rules.phone_format
-            summary: 手机号必须为 E.164 格式
+            summary: bind 时手机号必须为 E.164 格式
             used_by:
               - feature.flows.auth.operations.bind_phone
           - id: feature.flows.auth.rules.auth_binding_rejects_suspended_account
@@ -1806,7 +1896,7 @@ flows:
               - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
         rules:
           - id: feature.flows.auth.rules.email_format
-            summary: 邮箱本地部分与域名必须合法
+            summary: bind 时邮箱本地部分与域名必须合法
             used_by:
               - feature.flows.auth.operations.bind_email
           - id: feature.flows.auth.rules.auth_binding_rejects_suspended_account
@@ -1977,6 +2067,8 @@ flows:
             summary: 字典 ID 必须为正整数
             used_by:
               - feature.flows.dictionary.operations.get
+              - feature.flows.dictionary.operations.update
+              - feature.flows.dictionary.operations.delete
           - id: feature.flows.dictionary.rules.visible_only
             summary: 字典读取只返回未删除记录
             used_by:
@@ -2016,40 +2108,49 @@ flows:
       - id: create
         summary: 创建字典
         triggers:
-          - page: feature.pages.dictionary_list
-            action: create
+          - page: feature.pages.dictionary_create
+            action: submit
             calls:
               - capability: cap.services.dictionary.services.create
                 operation: cap.protocols.http.dictionary.paths./admin.post
                 params:
                   - name: code
-                    from: query.code
+                    from: form.code
                     required: true
                     type: _types.basics.string
                   - name: color
-                    from: query.color
+                    from: form.color
                     optional: true
                     type: _types.basics.string
                   - name: extra
-                    from: query.extra
+                    from: form.extra
                     optional: true
                     type: _types.basics.json
                   - name: name
-                    from: query.name
+                    from: form.name
                     required: true
                     type: _types.basics.string
                   - name: parent_id
-                    from: query.parent_id
+                    from: form.parent_id
                     optional: true
                     type: _types.customs.id
                   - name: remark
-                    from: query.remark
+                    from: form.remark
                     optional: true
                     type: _types.basics.string
                   - name: sort
-                    from: query.sort
+                    from: form.sort
                     required: true
                     type: _types.basics.integer.32
+            effects:
+              - effect: close_page
+            on_error:
+              - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+                ui: field
+              - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                ui: field
+              - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+                ui: field
         apis:
           - id: cap.protocols.http.dictionary.paths./admin.post
             method: POST
@@ -2108,11 +2209,11 @@ flows:
                 operation: cap.protocols.http.dictionary.paths./admin/{id}.patch
                 params:
                   - name: color
-                    from: query.color
+                    from: form.color
                     optional: true
                     type: _types.basics.string
                   - name: extra
-                    from: query.extra
+                    from: form.extra
                     optional: true
                     type: _types.basics.json
                   - name: id
@@ -2120,17 +2221,27 @@ flows:
                     required: true
                     type: _types.customs.id
                   - name: name
-                    from: query.name
+                    from: form.name
                     required: true
                     type: _types.basics.string
                   - name: remark
-                    from: query.remark
+                    from: form.remark
                     optional: true
                     type: _types.basics.string
                   - name: sort
-                    from: query.sort
+                    from: form.sort
                     required: true
                     type: _types.basics.integer.32
+            effects:
+              - effect: refresh
+                sources:
+                  - detail
+                  - children
+            on_error:
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                ui: panel
+              - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                ui: field
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}.patch
             method: PATCH
@@ -2154,6 +2265,12 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_INVALID
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
         rules:
+          - id: feature.flows.dictionary.rules.dictionary_id_format
+            summary: 字典 ID 必须为正整数
+            used_by:
+              - feature.flows.dictionary.operations.get
+              - feature.flows.dictionary.operations.update
+              - feature.flows.dictionary.operations.delete
           - id: feature.flows.dictionary.rules.dictionary_update_format
             summary: 字典名称、颜色与排序必须合法
             used_by:
@@ -2182,9 +2299,19 @@ flows:
                     required: true
                     type: _types.customs.id
                   - name: parent_id
-                    from: query.parent_id
+                    from: form.parent_id
                     optional: true
                     type: _types.customs.id
+            effects:
+              - effect: refresh
+                sources:
+                  - detail
+                  - children
+            on_error:
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                ui: panel
+              - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+                ui: field
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}/move.post
             method: POST
@@ -2208,7 +2335,7 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
         rules:
           - id: feature.flows.dictionary.rules.move_target_format
-            summary: 移动目标不能是自身或其后代
+            summary: 字典 ID 与父节点 ID 必须合法
             used_by:
               - feature.flows.dictionary.operations.move
           - id: feature.flows.dictionary.rules.move_acyclic
@@ -2229,9 +2356,19 @@ flows:
                     required: true
                     type: _types.customs.id
                   - name: status
-                    from: query.status
+                    from: form.status
                     required: true
                     type: data.enums.system.enums.dictionary_status
+            effects:
+              - effect: refresh
+                sources:
+                  - detail
+                  - children
+            on_error:
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                ui: panel
+              - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
+                ui: inline
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}/status.post
             method: POST
@@ -2257,8 +2394,8 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
         rules:
-          - id: feature.flows.dictionary.rules.status_local_state
-            summary: 禁用状态不显示启用入口，反之亦然
+          - id: feature.flows.dictionary.rules.status_input_format
+            summary: 状态必须是已声明的字典状态
             used_by:
               - feature.flows.dictionary.operations.set_status
           - id: feature.flows.dictionary.rules.status_transition
@@ -2278,6 +2415,14 @@ flows:
                     from: route.params.id
                     required: true
                     type: _types.customs.id
+            effects:
+              - effect: navigate
+                route: feature.routes.routes.dictionary_list
+            on_error:
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                ui: panel
+              - error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
+                ui: inline
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}.delete
             method: DELETE
@@ -2305,9 +2450,11 @@ flows:
               - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
               - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
         rules:
-          - id: feature.flows.dictionary.rules.dictionary_delete_local_state
-            summary: 存在子节点时不显示删除入口
+          - id: feature.flows.dictionary.rules.dictionary_id_format
+            summary: 字典 ID 必须为正整数
             used_by:
+              - feature.flows.dictionary.operations.get
+              - feature.flows.dictionary.operations.update
               - feature.flows.dictionary.operations.delete
           - id: feature.flows.dictionary.rules.delete_has_children
             summary: 存在子节点的字典不可删除
@@ -2316,16 +2463,25 @@ flows:
       - id: import
         summary: 批量导入字典
         triggers:
-          - page: feature.pages.dictionary_list
-            action: import
+          - page: feature.pages.dictionary_import
+            action: submit
             calls:
               - capability: cap.services.dictionary.services.import
                 operation: cap.protocols.http.dictionary.paths./admin/import.post
                 params:
                   - name: input
-                    from: query.input
+                    from: form.input
                     required: true
                     type: cap.services.dictionary.schemas.DictionaryImportInput
+            effects:
+              - effect: close_page
+            on_error:
+              - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+                ui: inline
+              - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
+                ui: inline
+              - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+                ui: inline
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/import.post
             method: POST

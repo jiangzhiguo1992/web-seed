@@ -5,7 +5,7 @@ stability: draft
 do_not:
   - "认证错误码不要暴露账号是否存在"
 errors:
-  - { id: AUTH_INVALID_CREDENTIALS, biz_code: 3001, status: 401, retryable: false, i18n: errors.auth.invalid_credentials, message: "账号标识或凭据不正确", used_by: [ feature.flows.auth.operations.bind_password.steps.bind, feature.flows.auth.operations.bind_password.steps.validate, feature.flows.auth.operations.login.steps.login, feature.flows.auth.operations.login.steps.validate, feature.flows.auth.operations.login.steps.validateLoginForm ] }
+  - { id: AUTH_INVALID_CREDENTIALS, biz_code: 3001, status: 401, retryable: false, i18n: errors.auth.invalid_credentials, message: "账号标识或凭据不正确", used_by: [ feature.flows.auth.operations.bind_password.steps.bind, feature.flows.auth.operations.bind_password.steps.validate, feature.flows.auth.operations.bind_password.steps.validatePassword, feature.flows.auth.operations.login.steps.login, feature.flows.auth.operations.login.steps.validate, feature.flows.auth.operations.login.steps.validateLoginForm ] }
   - { id: AUTH_LOCKED, biz_code: 3002, status: 423, retryable: true, i18n: errors.auth.locked, message: "认证已锁定，请稍后再试", used_by: [ feature.flows.auth.operations.login.steps.login, feature.flows.auth.operations.login.steps.validate ] }
   - { id: AUTH_USERNAME_TAKEN, biz_code: 3003, status: 409, retryable: false, i18n: errors.auth.username_taken, message: "登录名已被使用", used_by: [ feature.flows.auth.operations.bind_password.steps.bind, feature.flows.auth.operations.bind_password.steps.validate ] }
   - { id: AUTH_PHONE_TAKEN, biz_code: 3004, status: 409, retryable: false, i18n: errors.auth.phone_taken, message: "手机号已被绑定", used_by: [ feature.flows.auth.operations.bind_phone.steps.bind, feature.flows.auth.operations.bind_phone.steps.validate ] }

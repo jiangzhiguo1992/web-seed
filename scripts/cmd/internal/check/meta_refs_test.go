@@ -53,8 +53,8 @@ func TestReferenceListMinItems(t *testing.T) {
 	}
 }
 
-// TestHTTPUsedByOptional 记录协议层例外：对外 operation 不要求有页面消费者。
-func TestHTTPUsedByOptional(t *testing.T) {
+// TestHTTPUsedByRequired 记录协议层要求：对外 operation 必须声明页面消费者。
+func TestHTTPUsedByRequired(t *testing.T) {
 	root := repoRoot(t)
 	schema, _, err := contractspec.LoadSchemaByType(root, "cap.protocols.http")
 	if err != nil {
@@ -72,8 +72,8 @@ func TestHTTPUsedByOptional(t *testing.T) {
 	if !ok {
 		t.Fatal("used_by field missing")
 	}
-	if usedBy.Required {
-		t.Fatal("http used_by must stay optional")
+	if !usedBy.Required {
+		t.Fatal("http used_by must be required")
 	}
 	if usedBy.MinItems != nil {
 		t.Fatalf("http used_by must not require min_items, got %v", usedBy.MinItems)

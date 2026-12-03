@@ -22,8 +22,8 @@ sources:
 
 ui:
   widgets:
-    - { id: create_btn, widget: button, variant: primary, triggers: [ { on: click, action: create } ] }
-    - { id: import_btn, widget: button, variant: secondary, triggers: [ { on: click, action: import } ] }
+    - { id: create_btn, widget: button, variant: primary, triggers: [ { on: click, action: open_create } ] }
+    - { id: import_btn, widget: button, variant: secondary, triggers: [ { on: click, action: open_import } ] }
     - id: dictionary_table
       widget: table
       props:
@@ -36,14 +36,19 @@ ui:
     - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - id: code
+      label: "编码"
       render: code
     - id: name
+      label: "名称"
       render: text
     - id: status
+      label: "状态"
       render: badge
     - id: sort
+      label: "排序"
       render: text
     - id: created_at
+      label: "创建时间"
       render: relative_time
   pagination:
     style: offset
@@ -52,35 +57,20 @@ ui:
     limit_max: 100
   view_states:
     loading: {}
-    empty: {}
+    empty:
+      action: "open_create"
     error: {}
     forbidden: {}
 
 actions:
-  create:
-    operation: feature.flows.dictionary.operations.create
-    calls:
-      - capability: cap.services.dictionary.services.create
-        operation: cap.protocols.http.dictionary.paths./admin.post
-        params:
-          parent_id: { from: query.parent_id, type: _types.customs.id, optional: true }
-          code: { from: query.code, type: _types.basics.string, required: true }
-          name: { from: query.name, type: _types.basics.string, required: true }
-          color: { from: query.color, type: _types.basics.string, optional: true }
-          sort: { from: query.sort, type: _types.basics.integer.32, required: true }
-          remark: { from: query.remark, type: _types.basics.string, optional: true }
-          extra: { from: query.extra, type: _types.basics.json, optional: true }
-    permission: platform.security.permissions.permissions.dictionary_write
+  open_create:
     label: "新建字典"
-  import:
-    operation: feature.flows.dictionary.operations.import
-    calls:
-      - capability: cap.services.dictionary.services.import
-        operation: cap.protocols.http.dictionary.paths./admin/import.post
-        params:
-          input: { from: query.input, type: cap.services.dictionary.schemas.DictionaryImportInput, required: true }
-    permission: platform.security.permissions.permissions.dictionary_write
+    effects:
+      - { effect: open_page, page: feature.pages.dictionary_create, refresh_on_close: [ list ] }
+  open_import:
     label: "批量导入"
+    effects:
+      - { effect: open_page, page: feature.pages.dictionary_import, refresh_on_close: [ list ] }
 
 regions:
   toolbar:

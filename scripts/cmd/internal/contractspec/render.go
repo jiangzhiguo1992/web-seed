@@ -838,12 +838,12 @@ type pipelineScaffold struct {
 }
 
 type flowOperationScaffold struct {
-	ID      string               `yaml:"id"`
-	Summary string               `yaml:"summary"`
-	Params  []flowInputScaffold  `yaml:"params"`
-	Returns []flowOutputScaffold `yaml:"returns"`
-	Steps   []flowStepScaffold   `yaml:"steps"`
-	UsedBy  []string             `yaml:"used_by"`
+	ID            string               `yaml:"id"`
+	Summary       string               `yaml:"summary"`
+	Params        []flowInputScaffold  `yaml:"params"`
+	Returns       []flowOutputScaffold `yaml:"returns"`
+	Steps         []flowStepScaffold   `yaml:"steps"`
+	ImplementedBy []string             `yaml:"implemented_by"`
 }
 
 type flowOperationRuleScaffold struct {
@@ -993,7 +993,7 @@ type httpOperationScaffold struct {
 	Service  string                          `yaml:"service"`
 	Request  map[string]any                  `yaml:"request"`
 	Response map[string]httpResponseScaffold `yaml:"response"`
-	UsedBy   []string                        `yaml:"used_by,omitempty"`
+	UsedBy   []string                        `yaml:"used_by"`
 }
 
 type httpFileScaffold struct {
@@ -1143,7 +1143,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		}
 	}
 	if f, ok := FindField(s.Fields, "operations"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "params": true, "returns": true, "steps": true, "used_by": true}, "feature.flows.operations"); err != nil {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "summary": true, "params": true, "returns": true, "steps": true, "implemented_by": true}, "feature.flows.operations"); err != nil {
 			return nil, err
 		}
 		if params, ok := FindField(f.ItemFields, "params"); ok {
@@ -1208,7 +1208,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 					contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get"),
 				},
 			}},
-			UsedBy: []string{},
+			ImplementedBy: []string{},
 		}},
 		Rules: []ruleScaffold{{
 			ID:      "example",
@@ -1401,6 +1401,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		Summary:  summary,
 		Request:  request,
 		Response: response,
+		UsedBy:   []string{},
 	}
 	doc := httpFileScaffold{
 		SchemaVersion: intConst(s.Fields, "schema_version", 1),

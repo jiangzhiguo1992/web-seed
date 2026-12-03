@@ -115,7 +115,7 @@ routes:
       title: "字典编码详情"
 
   - id: attachment_list
-    path: /attachment
+    path: /account/:id/attachments
     name: attachment-list
     page: feature.pages.attachment_list
     layout: default

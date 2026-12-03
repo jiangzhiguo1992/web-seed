@@ -5,12 +5,12 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "original_name": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "content_type": { label: "", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "size_bytes": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "visibility": { label: "", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "created_at": { label: "", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "original_name": { label: "原始文件名", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "content_type": { label: "MIME 类型", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "size_bytes": { label: "大小（字节）", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "status": { label: "状态", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "visibility": { label: "访问级别", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "created_at": { label: "创建时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -60,8 +60,24 @@ export const pageMeta = {
       "danger": true,
       "pending": "",
       "permission": "platform.security.permissions.permissions.attachment_delete",
-      "effects": [],
-      "onError": null,
+      "effects": [
+        {
+          "effect": "refresh",
+          "sources": [
+            "list"
+          ]
+        }
+      ],
+      "onError": [
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+          "ui": "toast"
+        },
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+          "ui": "toast"
+        }
+      ],
       "calls": [
         {
           "capability": "cap.services.attachment.services.delete",
@@ -86,7 +102,10 @@ export const pageMeta = {
       "effects": [
         {
           "effect": "open_page",
-          "page": "feature.pages.attachment_upload"
+          "page": "feature.pages.attachment_upload",
+          "refreshOnClose": [
+            "list"
+          ]
         }
       ],
       "onError": null,

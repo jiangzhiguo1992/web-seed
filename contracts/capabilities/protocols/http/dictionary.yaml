@@ -68,7 +68,7 @@ paths:
             - platform.errors.dictionary.errors.DICTIONARY_INVALID
             - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
       used_by:
-        - feature.pages.dictionary_list
+        - feature.pages.dictionary_create
 
   /admin/import:
     post:
@@ -101,7 +101,8 @@ paths:
             - platform.errors.dictionary.errors.DICTIONARY_INVALID
             - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
       used_by:
-        - feature.pages.dictionary_list
+        - feature.pages.dictionary_import
+
   /admin/code/{code}:
     get:
       summary: "按编码获取字典"
@@ -126,6 +127,7 @@ paths:
             - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
       used_by:
         - feature.pages.dictionary_code_detail
+
   /admin/{id}:
     get:
       summary: "获取字典"
@@ -150,6 +152,7 @@ paths:
             - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
       used_by:
         - feature.pages.dictionary_detail
+
     patch:
       summary: "更新字典"
       service: cap.services.dictionary.services.update
@@ -182,6 +185,7 @@ paths:
             - platform.errors.dictionary.errors.DICTIONARY_INVALID
       used_by:
         - feature.pages.dictionary_detail
+
     delete:
       summary: "删除字典（软删）"
       service: cap.services.dictionary.services.delete

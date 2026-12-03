@@ -5,14 +5,15 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "code": { label: "", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "name": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "color": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "sort": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "remark": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "parent_id": { label: "", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "created_at": { label: "", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "code": { label: "编码", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "name": { label: "名称", render: "text", widget: "string", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "status": { label: "状态", render: "badge", widget: "select", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"enabled","label":"启用；可选择"},{"value":"disabled","label":"停用；不可选择"},{"value":"deleted","label":"已软删；终态，不再读取"}] },
+  "color": { label: "颜色", render: "text", widget: "color", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "sort": { label: "排序", render: "text", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "remark": { label: "备注", render: "text", widget: "textarea", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "parent_id": { label: "父节点 ID", render: "code", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "extra": { label: "扩展元数据", render: "", widget: "textarea", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "created_at": { label: "创建时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -25,7 +26,7 @@ const actionLabels: Record<string, string> = {
   "delete": "删除",
   "move": "移动",
   "set_status": "切换状态",
-  "update": "更新",
+  "update": "保存",
 }
 
 const viewStates: Record<string, { note?: string }> = {
@@ -41,6 +42,12 @@ const widgetStates: Record<string, string[]> = {
   "loading_skeleton": ["loading"],
 }
 
+const columns_children_table: TableColumn[] = [
+  { key: "code", label: fieldSpecs["code"]?.label || "code" },
+  { key: "name", label: fieldSpecs["name"]?.label || "name" },
+  { key: "status", label: fieldSpecs["status"]?.label || "status" },
+  { key: "sort", label: fieldSpecs["sort"]?.label || "sort" },
+]
 export const pageMeta = {
   "id": "feature.pages.dictionary_detail",
   "presentation": "route",
@@ -54,8 +61,22 @@ export const pageMeta = {
       "danger": true,
       "pending": "",
       "permission": "platform.security.permissions.permissions.dictionary_delete",
-      "effects": [],
-      "onError": null,
+      "effects": [
+        {
+          "effect": "navigate",
+          "route": "feature.routes.routes.dictionary_list"
+        }
+      ],
+      "onError": [
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+          "ui": "panel"
+        },
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN",
+          "ui": "inline"
+        }
+      ],
       "calls": [
         {
           "capability": "cap.services.dictionary.services.delete",
@@ -77,8 +98,25 @@ export const pageMeta = {
       "danger": false,
       "pending": "",
       "permission": "platform.security.permissions.permissions.dictionary_write",
-      "effects": [],
-      "onError": null,
+      "effects": [
+        {
+          "effect": "refresh",
+          "sources": [
+            "detail",
+            "children"
+          ]
+        }
+      ],
+      "onError": [
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+          "ui": "panel"
+        },
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
+          "ui": "field"
+        }
+      ],
       "calls": [
         {
           "capability": "cap.services.dictionary.services.move",
@@ -90,7 +128,7 @@ export const pageMeta = {
               "type": "_types.customs.id"
             },
             "parent_id": {
-              "from": "query.parent_id",
+              "from": "form.parent_id",
               "optional": true,
               "type": "_types.customs.id"
             }
@@ -105,8 +143,25 @@ export const pageMeta = {
       "danger": false,
       "pending": "",
       "permission": "platform.security.permissions.permissions.dictionary_write",
-      "effects": [],
-      "onError": null,
+      "effects": [
+        {
+          "effect": "refresh",
+          "sources": [
+            "detail",
+            "children"
+          ]
+        }
+      ],
+      "onError": [
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+          "ui": "panel"
+        },
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION",
+          "ui": "inline"
+        }
+      ],
       "calls": [
         {
           "capability": "cap.services.dictionary.services.set_status",
@@ -118,7 +173,7 @@ export const pageMeta = {
               "type": "_types.customs.id"
             },
             "status": {
-              "from": "query.status",
+              "from": "form.status",
               "required": true,
               "type": "data.enums.system.enums.dictionary_status"
             }
@@ -128,25 +183,42 @@ export const pageMeta = {
     },
     {
       "name": "update",
-      "label": "更新",
+      "label": "保存",
       "confirm": false,
       "danger": false,
       "pending": "",
       "permission": "platform.security.permissions.permissions.dictionary_write",
-      "effects": [],
-      "onError": null,
+      "effects": [
+        {
+          "effect": "refresh",
+          "sources": [
+            "detail",
+            "children"
+          ]
+        }
+      ],
+      "onError": [
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+          "ui": "panel"
+        },
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
+          "ui": "field"
+        }
+      ],
       "calls": [
         {
           "capability": "cap.services.dictionary.services.update",
           "operation": "cap.protocols.http.dictionary.paths./admin/{id}.patch",
           "params": {
             "color": {
-              "from": "query.color",
+              "from": "form.color",
               "optional": true,
               "type": "_types.basics.string"
             },
             "extra": {
-              "from": "query.extra",
+              "from": "form.extra",
               "optional": true,
               "type": "_types.basics.json"
             },
@@ -156,17 +228,17 @@ export const pageMeta = {
               "type": "_types.customs.id"
             },
             "name": {
-              "from": "query.name",
+              "from": "form.name",
               "required": true,
               "type": "_types.basics.string"
             },
             "remark": {
-              "from": "query.remark",
+              "from": "form.remark",
               "optional": true,
               "type": "_types.basics.string"
             },
             "sort": {
-              "from": "query.sort",
+              "from": "form.sort",
               "required": true,
               "type": "_types.basics.integer.32"
             }
@@ -230,29 +302,29 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_children_widget = () => isVisible("children_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldRender("code") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("code", "children"))) : h('div', { class: `ui-render-${fieldRender("code")}` }, String(fieldValue("code", "children")))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldRender("name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("name", "children"))) : h('div', { class: `ui-render-${fieldRender("name")}` }, String(fieldValue("name", "children")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "children"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "children")))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldRender("sort") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sort", "children"))) : h('div', { class: `ui-render-${fieldRender("sort")}` }, String(fieldValue("sort", "children")))]),]) : null
+    const render_children_pager = () => isVisible("children_pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["children"]) ? (props.data["children"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
+    const render_children_table = () => isVisible("children_table") ? h(TableWidget, { columns: columns_children_table, rows: (Array.isArray(props.data["children"]) ? (props.data["children"] as TableRow[]) : []), view: "default", size: "default" }) : null
     const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", onClick: () => emit('action', "delete") }, () => actionLabel("delete")) : null
     const render_detail_error = () => isVisible("detail_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_detail_forbidden = () => isVisible("detail_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldRender("code") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("code", "detail"))) : h('div', { class: `ui-render-${fieldRender("code")}` }, String(fieldValue("code", "detail")))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldRender("name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("name", "detail"))) : h('div', { class: `ui-render-${fieldRender("name")}` }, String(fieldValue("name", "detail")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "detail"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldRender("color") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("color", "detail"))) : h('div', { class: `ui-render-${fieldRender("color")}` }, String(fieldValue("color", "detail")))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldRender("sort") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sort", "detail"))) : h('div', { class: `ui-render-${fieldRender("sort")}` }, String(fieldValue("sort", "detail")))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldRender("remark") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("remark", "detail"))) : h('div', { class: `ui-render-${fieldRender("remark")}` }, String(fieldValue("remark", "detail")))]),h('div', { key: "parent_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("parent_id")), fieldRender("parent_id") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("parent_id", "detail"))) : h('div', { class: `ui-render-${fieldRender("parent_id")}` }, String(fieldValue("parent_id", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),]) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
-    const render_move_btn = () => isVisible("move_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", onClick: () => emit('action', "move") }, () => actionLabel("move")) : null
-    const render_status_btn = () => isVisible("status_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", onClick: () => emit('action', "set_status") }, () => actionLabel("set_status")) : null
-    const render_update_btn = () => isVisible("update_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", onClick: () => emit('action', "update") }, () => actionLabel("update")) : null
+    const render_move_form = () => isVisible("move_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "move") } }, [fieldBlock("parent_id")]) : null
+    const render_status_form = () => isVisible("status_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "set_status") } }, [fieldBlock("status")]) : null
+    const render_update_form = () => isVisible("update_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "update") } }, [fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra")]) : null
     return () => h("main", { class: "ui-page", 'data-page': "dictionary_detail", 'data-presentation': "route", 'data-layout': "detail" }, [
-      h('section', { 'data-region': "header" }, [
-        render_status_btn(),
-      ]),
       h('section', { 'data-region': "body" }, [
         render_detail_widget(),
-        render_children_widget(),
+        render_children_table(),
+        render_update_form(),
+        render_move_form(),
+        render_status_form(),
         render_loading_skeleton(),
         render_detail_error(),
         render_detail_forbidden(),
       ]),
       h('section', { 'data-region': "footer" }, [
-        render_update_btn(),
-        render_move_btn(),
+        render_children_pager(),
         render_delete_btn(),
       ]),
       h(Toast),

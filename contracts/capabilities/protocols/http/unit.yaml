@@ -35,6 +35,7 @@ paths:
           body:
             kind: json
             type: cap.services.unit.schemas.UnitPage
+      used_by: [ ]
 
   /admin/{code}:
     get:
@@ -58,6 +59,7 @@ paths:
           msg: "计量单位不存在"
           errors:
             - platform.errors.system.errors.UNIT_NOT_FOUND
+      used_by: [ ]
 
   /admin/{id}/children:
     get:
@@ -80,3 +82,4 @@ paths:
           body:
             kind: json
             type: cap.services.unit.schemas.UnitPage
+      used_by: [ ]

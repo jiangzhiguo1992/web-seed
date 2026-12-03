@@ -71,6 +71,7 @@ paths:
             - platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
       used_by:
         - feature.pages.attachment_upload
+
   /admin/{id}:
     get:
       summary: "获取附件"
@@ -95,6 +96,7 @@ paths:
             - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
       used_by:
         - feature.pages.attachment_detail
+
     delete:
       summary: "删除附件（软删）"
       service: cap.services.attachment.services.delete
@@ -118,6 +120,7 @@ paths:
       used_by:
         - feature.pages.attachment_detail
         - feature.pages.attachment_list
+
   /admin/{id}/complete:
     post:
       summary: "完成附件上传"

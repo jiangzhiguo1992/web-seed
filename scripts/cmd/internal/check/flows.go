@@ -814,7 +814,7 @@ func (c *Checker) checkFlowOperationRules(where, fileID, operationID string, ste
 	}
 }
 
-// checkFlowOperationUsedBy 校验 operation.used_by 与 protocols 的页面消费者一致。
+// checkFlowOperationUsedBy 校验 operation.implemented_by 与 protocols 的页面消费者一致。
 func (c *Checker) checkFlowOperationUsedBy(where string, operation map[string]any, protocols map[string]bool) {
 	want := map[string]bool{}
 	for opID := range protocols {
@@ -826,9 +826,9 @@ func (c *Checker) checkFlowOperationUsedBy(where string, operation map[string]an
 			want[page] = true
 		}
 	}
-	got := stringList(operation["used_by"])
+	got := stringList(operation["implemented_by"])
 	if !sameStringSet(got, sortedSetKeys(want)) {
-		c.rulef("flow-operation-used-by", "%s: used_by %v must equal page consumers %v", where, got, sortedSetKeys(want))
+		c.rulef("flow-operation-used-by", "%s: implemented_by %v must equal page consumers %v", where, got, sortedSetKeys(want))
 	}
 }
 

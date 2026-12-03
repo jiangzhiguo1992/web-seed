@@ -1,0 +1,93 @@
+# 新建字典弹窗。由字典列表页打开。
+
+id: feature.pages.dictionary_create
+summary: "新建字典弹窗"
+schema_version: 3
+stability: draft
+do_not:
+  - "父节点只能从现有字典中选择；不要手填任意号段"
+
+page: dictionary_create
+presentation: dialog
+layout: form
+
+ui:
+  widgets:
+    - id: create_form
+      widget: form
+      props:
+        fields: [ parent_id, code, name, color, sort, remark, extra ]
+      triggers:
+        - { on: submit, action: submit }
+      states: [ idle, loading ]
+    - { id: create_error, widget: alert, variant: error, states: [ error ] }
+    - { id: create_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  fields:
+    - id: parent_id
+      widget: integer
+      optional: true
+      label: "父节点 ID"
+    - id: code
+      widget: string
+      required: true
+      minLength: 1
+      maxLength: 64
+      label: "字典编码"
+    - id: name
+      widget: string
+      required: true
+      minLength: 1
+      maxLength: 100
+      label: "展示名"
+    - id: color
+      widget: color
+      optional: true
+      label: "展示颜色"
+    - id: sort
+      widget: integer
+      required: true
+      label: "排序"
+    - id: remark
+      widget: textarea
+      optional: true
+      maxLength: 500
+      label: "备注"
+    - id: extra
+      widget: textarea
+      optional: true
+      label: "扩展元数据"
+  view_states:
+    idle: {}
+    loading: {}
+    error: {}
+    forbidden: { enabled: false }
+
+actions:
+  submit:
+    operation: feature.flows.dictionary.operations.create
+    calls:
+      - capability: cap.services.dictionary.services.create
+        operation: cap.protocols.http.dictionary.paths./admin.post
+        params:
+          parent_id: { from: form.parent_id, type: _types.customs.id, optional: true }
+          code: { from: form.code, type: _types.basics.string, required: true }
+          name: { from: form.name, type: _types.basics.string, required: true }
+          color: { from: form.color, type: _types.basics.string, optional: true }
+          sort: { from: form.sort, type: _types.basics.integer.32, required: true }
+          remark: { from: form.remark, type: _types.basics.string, optional: true }
+          extra: { from: form.extra, type: _types.basics.json, optional: true }
+    permission: platform.security.permissions.permissions.dictionary_write
+    label: "创建"
+    effects:
+      - { effect: close_page }
+    on_error:
+      - { error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, ui: "field" }
+      - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, ui: "field" }
+      - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, ui: "field" }
+    pending: disable
+
+regions:
+  body:
+    - { widget: create_form }
+    - { widget: create_error }
+    - { widget: create_forbidden }

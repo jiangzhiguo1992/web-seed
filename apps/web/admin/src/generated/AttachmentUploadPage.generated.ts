@@ -58,7 +58,20 @@ export const pageMeta = {
           "effect": "close_page"
         }
       ],
-      "onError": null,
+      "onError": [
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
+          "ui": "field"
+        },
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN",
+          "ui": "inline"
+        },
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID",
+          "ui": "field"
+        }
+      ],
       "calls": [
         {
           "capability": "cap.services.attachment.services.create_upload",

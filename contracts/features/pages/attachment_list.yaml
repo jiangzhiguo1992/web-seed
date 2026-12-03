@@ -17,8 +17,8 @@ sources:
     capability: cap.services.attachment.services.list
     operation: cap.protocols.http.attachment.paths./admin.get
     params:
-      owner_table_name: { from: query.owner_table_name, type: _types.basics.string, required: true }
-      owner_id: { from: query.owner_id, type: _types.customs.id, required: true }
+      owner_table_name: { from: query.owner_table_name, type: _types.basics.string, required: true, default: account }
+      owner_id: { from: route.params.id, type: _types.customs.id, required: true }
       purpose: { from: query.purpose, type: _types.basics.string, optional: true }
       offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
       limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
@@ -40,16 +40,22 @@ ui:
     - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - id: original_name
+      label: "原始文件名"
       render: text
     - id: content_type
+      label: "MIME 类型"
       render: code
     - id: size_bytes
+      label: "大小（字节）"
       render: text
     - id: status
+      label: "状态"
       render: badge
     - id: visibility
+      label: "访问级别"
       render: badge
     - id: created_at
+      label: "创建时间"
       render: relative_time
   pagination:
     style: offset
@@ -58,7 +64,8 @@ ui:
     limit_max: 100
   view_states:
     loading: {}
-    empty: {}
+    empty:
+      action: "open_upload"
     error: {}
     forbidden: {}
 
@@ -66,7 +73,7 @@ actions:
   open_upload:
     label: "上传附件"
     effects:
-      - { effect: open_page, page: feature.pages.attachment_upload }
+      - { effect: open_page, page: feature.pages.attachment_upload, refresh_on_close: [ list ] }
   delete:
     operation: feature.flows.attachment.operations.delete
     calls:
@@ -75,9 +82,16 @@ actions:
         params:
           id: { from: row.id, type: _types.customs.id, required: true }
     permission: platform.security.permissions.permissions.attachment_delete
+    available_when:
+      transition: cap.lifecycles.attachment.destroy
     label: "删除"
     confirm: true
     danger: true
+    effects:
+      - { effect: refresh, sources: [ list ] }
+    on_error:
+      - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, ui: "toast" }
+      - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, ui: "toast" }
 
 regions:
   toolbar:
