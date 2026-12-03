@@ -50,6 +50,7 @@ flows:
             steps:
               - id: cap.services.account.services.list.steps.paginate
                 kind: logic
+                summary: 把账号列表包装成分页结果
                 rules:
                   - rule: feature.flows.account.rules.visible_only
                     source:
@@ -138,6 +139,7 @@ flows:
             steps:
               - id: cap.services.account.services.create.steps.validate
                 kind: logic
+                summary: 校验编号格式与昵称长度
                 rules:
                   - rule: feature.flows.account.rules.nickname_length
                     source:
@@ -154,6 +156,7 @@ flows:
                       - self
               - id: cap.services.account.services.create.steps.check_unique
                 kind: logic
+                summary: 编号已占用时拒绝创建
                 rules:
                   - rule: feature.flows.account.rules.number_unique
                     source:
@@ -164,6 +167,10 @@ flows:
                       - self
               - id: cap.services.account.services.create.steps.create_account
                 kind: query
+                summary: 调用 data.queries.account.queries.create_account
+                query: data.queries.account.queries.create_account
+                lifecycles:
+                  - cap.lifecycles.account.create
                 errors:
                   - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
                     source:
@@ -258,6 +265,7 @@ flows:
             steps:
               - id: cap.services.account.services.get.steps.load
                 kind: logic
+                summary: 校验账号可见性
                 rules:
                   - rule: feature.flows.account.rules.self_only
                     source:
@@ -370,6 +378,7 @@ flows:
             steps:
               - id: cap.services.account.services.update.steps.validate
                 kind: logic
+                summary: 校验可见性与软删状态后更新资料
                 rules:
                   - rule: feature.flows.account.rules.deleted_cannot_modify
                     source:
@@ -559,6 +568,7 @@ flows:
             steps:
               - id: cap.services.account.services.activate.steps.check
                 kind: logic
+                summary: 校验账号可激活状态
                 rules:
                   - rule: feature.flows.account.rules.activate_requires_pending_or_suspended
                     source:
@@ -575,6 +585,12 @@ flows:
                       - self
               - id: cap.services.account.services.activate.steps.set_account_status
                 kind: query
+                summary: 调用 data.queries.account.queries.set_account_status
+                query: data.queries.account.queries.set_account_status
+                lifecycles:
+                  - cap.lifecycles.account.gates.from_pending_suspended
+                  - cap.lifecycles.account.transitions.activate
+                  - cap.lifecycles.account.transitions.reactivate
                 errors:
                   - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                     source:
@@ -686,6 +702,7 @@ flows:
             steps:
               - id: cap.services.account.services.suspend.steps.check
                 kind: logic
+                summary: 校验账号可封禁状态
                 rules:
                   - rule: feature.flows.account.rules.suspend_requires_active
                     source:
@@ -702,6 +719,11 @@ flows:
                       - self
               - id: cap.services.account.services.suspend.steps.set_account_status
                 kind: query
+                summary: 调用 data.queries.account.queries.set_account_status
+                query: data.queries.account.queries.set_account_status
+                lifecycles:
+                  - cap.lifecycles.account.gates.from_active
+                  - cap.lifecycles.account.transitions.suspend
                 errors:
                   - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                     source:
@@ -856,6 +878,7 @@ flows:
             steps:
               - id: cap.services.account.services.delete.steps.check
                 kind: logic
+                summary: 校验软删前置条件
                 rules:
                   - rule: feature.flows.account.rules.delete_revokes_auth
                     source:
@@ -881,6 +904,8 @@ flows:
                       - self
               - id: cap.services.account.services.delete.steps.revoke_auth
                 kind: service
+                summary: 软删认证绑定并作废验证体
+                service: cap.services.auth.services.revoke_all_for_account
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -899,6 +924,11 @@ flows:
                       - cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications
               - id: cap.services.account.services.delete.steps.soft_delete_account
                 kind: query
+                summary: 调用 data.queries.account.queries.soft_delete_account
+                query: data.queries.account.queries.soft_delete_account
+                lifecycles:
+                  - cap.lifecycles.account.destroy
+                  - cap.lifecycles.account.gates.from_active_pending_suspended
                 errors:
                   - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                     source:
@@ -932,6 +962,10 @@ flows:
             steps:
               - id: cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
                 kind: query
+                summary: 调用 data.queries.auth.queries.soft_delete_auth_pwd_by_account
+                query: data.queries.auth.queries.soft_delete_auth_pwd_by_account
+                lifecycles:
+                  - cap.lifecycles.auth_pwd.destroy
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -942,6 +976,10 @@ flows:
                       - cap.lifecycles.auth_pwd.destroy
               - id: cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account
                 kind: query
+                summary: 调用 data.queries.auth.queries.soft_delete_auth_phone_by_account
+                query: data.queries.auth.queries.soft_delete_auth_phone_by_account
+                lifecycles:
+                  - cap.lifecycles.auth_contact.destroy
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -952,6 +990,10 @@ flows:
                       - cap.lifecycles.auth_contact.destroy
               - id: cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account
                 kind: query
+                summary: 调用 data.queries.auth.queries.soft_delete_auth_email_by_account
+                query: data.queries.auth.queries.soft_delete_auth_email_by_account
+                lifecycles:
+                  - cap.lifecycles.auth_contact.destroy
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -962,12 +1004,16 @@ flows:
                       - cap.lifecycles.auth_contact.destroy
               - id: cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens
                 kind: service
+                summary: 吊销账号全部令牌
+                service: cap.services.token.services.revoke_by_account
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
                       - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
               - id: cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications
                 kind: service
+                summary: 作废账号未消费的验证体
+                service: cap.services.verification.services.revoke_by_account
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -987,6 +1033,11 @@ flows:
             steps:
               - id: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
                 kind: query
+                summary: 调用 data.queries.token.queries.revoke_tokens_by_account
+                query: data.queries.token.queries.revoke_tokens_by_account
+                lifecycles:
+                  - cap.lifecycles.token.gates.from_active
+                  - cap.lifecycles.token.transitions.revoke
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -1006,6 +1057,11 @@ flows:
             steps:
               - id: cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
                 kind: query
+                summary: 调用 data.queries.verification.queries.revoke_active_verifications_by_account
+                query: data.queries.verification.queries.revoke_active_verifications_by_account
+                lifecycles:
+                  - cap.lifecycles.verification.gates.from_pending_sent
+                  - cap.lifecycles.verification.transitions.revoke
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -1127,6 +1183,7 @@ flows:
             steps:
               - id: cap.services.attachment.services.list.steps.paginate
                 kind: logic
+                summary: 把附件列表包装成分页结果
                 rules:
                   - rule: feature.flows.attachment.rules.visible_only
                     source:
@@ -1177,6 +1234,7 @@ flows:
             steps:
               - id: cap.services.attachment.services.get.steps.check
                 kind: logic
+                summary: 软删行按不存在处理
                 rules:
                   - rule: feature.flows.attachment.rules.visible_only
                     source:
@@ -1304,6 +1362,7 @@ flows:
             steps:
               - id: cap.services.attachment.services.create_upload.steps.validate
                 kind: logic
+                summary: 校验所有者表名、用途、大小与哈希
                 rules:
                   - rule: feature.flows.attachment.rules.owner_table_format
                     source:
@@ -1326,12 +1385,17 @@ flows:
                       - self
               - id: cap.services.attachment.services.create_upload.steps.validate_owner
                 kind: logic
+                summary: 校验 owner_table_name + owner_id 指向的业务行存在
                 errors:
                   - error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
                     source:
                       - self
               - id: cap.services.attachment.services.create_upload.steps.create_attachment
                 kind: query
+                summary: 调用 data.queries.attachment.queries.create_attachment
+                query: data.queries.attachment.queries.create_attachment
+                lifecycles:
+                  - cap.lifecycles.attachment.create
                 errors:
                   - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
                     source:
@@ -1477,12 +1541,14 @@ flows:
             steps:
               - id: cap.services.attachment.services.complete_upload.steps.check
                 kind: logic
+                summary: 不存在或已软删时按不存在处理
                 errors:
                   - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
                     source:
                       - self
               - id: cap.services.attachment.services.complete_upload.steps.check_status
                 kind: logic
+                summary: 只有 uploading 可完成
                 rules:
                   - rule: feature.flows.attachment.rules.complete_requires_uploading
                     source:
@@ -1493,18 +1559,29 @@ flows:
                       - self
               - id: cap.services.attachment.services.complete_upload.steps.verify_object
                 kind: logic
+                summary: 校验对象已上传、大小/类型与元数据一致，sha256 非空时内容哈希必须一致
                 errors:
                   - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
                     source:
                       - self
               - id: cap.services.attachment.services.complete_upload.steps.set_attachment_status
                 kind: query
+                summary: 调用 data.queries.attachment.queries.set_attachment_status
+                query: data.queries.attachment.queries.set_attachment_status
+                lifecycles:
+                  - cap.lifecycles.attachment.gates.from_uploading
+                  - cap.lifecycles.attachment.transitions.complete
                 errors:
                   - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                     source:
                       - data.queries.attachment.queries.set_attachment_status
               - id: cap.services.attachment.services.complete_upload.steps.soft_delete_old
                 kind: query
+                summary: 软删被替换的旧附件
+                query: data.queries.attachment.queries.soft_delete_attachment
+                lifecycles:
+                  - cap.lifecycles.attachment.destroy
+                  - cap.lifecycles.attachment.gates.from_available_failure_uploading
                 errors:
                   - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                     source:
@@ -1570,12 +1647,14 @@ flows:
             steps:
               - id: cap.services.attachment.services.get_download_url.steps.check
                 kind: logic
+                summary: 不存在或已软删时按不存在处理
                 errors:
                   - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
                     source:
                       - self
               - id: cap.services.attachment.services.get_download_url.steps.check_available
                 kind: logic
+                summary: 只有 available 可以签发下载 URL
                 rules:
                   - rule: feature.flows.attachment.rules.download_requires_available
                     source:
@@ -1686,6 +1765,7 @@ flows:
             steps:
               - id: cap.services.attachment.services.delete.steps.check
                 kind: logic
+                summary: 不存在或已软删时按不存在处理
                 rules:
                   - rule: feature.flows.attachment.rules.visible_only
                     source:
@@ -1696,6 +1776,11 @@ flows:
                       - self
               - id: cap.services.attachment.services.delete.steps.soft_delete_attachment
                 kind: query
+                summary: 调用 data.queries.attachment.queries.soft_delete_attachment
+                query: data.queries.attachment.queries.soft_delete_attachment
+                lifecycles:
+                  - cap.lifecycles.attachment.destroy
+                  - cap.lifecycles.attachment.gates.from_available_failure_uploading
                 errors:
                   - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                     source:
@@ -1787,12 +1872,14 @@ flows:
             steps:
               - id: cap.services.attachment.services.fail_upload.steps.check
                 kind: logic
+                summary: 不存在或已软删时按不存在处理
                 errors:
                   - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
                     source:
                       - self
               - id: cap.services.attachment.services.fail_upload.steps.check_status
                 kind: logic
+                summary: 只有 uploading 可以标记失败
                 rules:
                   - rule: feature.flows.attachment.rules.fail_requires_uploading
                     source:
@@ -1803,6 +1890,11 @@ flows:
                       - self
               - id: cap.services.attachment.services.fail_upload.steps.set_attachment_status
                 kind: query
+                summary: 调用 data.queries.attachment.queries.set_attachment_status
+                query: data.queries.attachment.queries.set_attachment_status
+                lifecycles:
+                  - cap.lifecycles.attachment.gates.from_uploading
+                  - cap.lifecycles.attachment.transitions.fail
                 errors:
                   - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                     source:
@@ -1964,6 +2056,7 @@ flows:
             steps:
               - id: cap.services.verification.services.send.steps.normalize_target
                 kind: logic
+                summary: 归一化接收目标，拆出手机区号/号码与邮箱用户名/域名
                 rules:
                   - rule: feature.flows.auth.rules.verification_target_normalization
                     source:
@@ -1980,6 +2073,8 @@ flows:
                       - self
               - id: cap.services.verification.services.send.steps.resolve_target
                 kind: query
+                summary: 按认证类型与接收目标解析验证账号与认证绑定
+                query: data.queries.auth.queries.resolve_verification_target
                 errors:
                   - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                     source:
@@ -1992,6 +2087,7 @@ flows:
                       - data.queries.auth.queries.resolve_verification_target
               - id: cap.services.verification.services.send.steps.resolve_auth_id
                 kind: logic
+                summary: 按 auth_type 选择手机或邮箱绑定并解析账号，校验发送前置条件
                 rules:
                   - rule: feature.flows.auth.rules.verification_auth_binding
                     source:
@@ -2023,6 +2119,7 @@ flows:
                       - self
               - id: cap.services.verification.services.send.steps.check_account
                 kind: logic
+                summary: 校验账号未删除且未封禁
                 rules:
                   - rule: feature.flows.auth.rules.verification_account_active
                     source:
@@ -2033,6 +2130,10 @@ flows:
                       - self
               - id: cap.services.verification.services.send.steps.create
                 kind: query
+                summary: 创建验证体
+                query: data.queries.verification.queries.create_verification
+                lifecycles:
+                  - cap.lifecycles.verification.create
                 rules:
                   - rule: feature.flows.auth.rules.verification_account_active
                     source:
@@ -2046,6 +2147,11 @@ flows:
                       - data.queries.verification.queries.create_verification
               - id: cap.services.verification.services.send.steps.mark_sent
                 kind: query
+                summary: 标记验证体已发送
+                query: data.queries.verification.queries.mark_verification_sent
+                lifecycles:
+                  - cap.lifecycles.verification.gates.from_pending
+                  - cap.lifecycles.verification.transitions.send
                 rules:
                   - rule: feature.flows.auth.rules.verification_account_active
                     source:
@@ -2056,12 +2162,18 @@ flows:
                       - cap.lifecycles.verification.transitions.send
               - id: cap.services.verification.services.send.steps.deny_stale
                 kind: logic
+                summary: 验证体不在待发送状态，返回统一验证错误
                 errors:
                   - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
                     source:
                       - self
               - id: cap.services.verification.services.send.steps.mark_failed
                 kind: query
+                summary: 发送失败时把验证体置为 failed
+                query: data.queries.verification.queries.set_verification_status
+                lifecycles:
+                  - cap.lifecycles.verification.gates.from_sent
+                  - cap.lifecycles.verification.transitions.fail
                 rules:
                   - rule: feature.flows.auth.rules.verification_account_active
                     source:
@@ -2072,6 +2184,7 @@ flows:
                       - cap.lifecycles.verification.transitions.fail
               - id: cap.services.verification.services.send.steps.deny_send_failed
                 kind: logic
+                summary: 发送失败，返回内部错误
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -2340,6 +2453,7 @@ flows:
             steps:
               - id: cap.services.verification.services.verify.steps.normalize_target
                 kind: logic
+                summary: 归一化接收目标，拆出手机区号/号码与邮箱用户名/域名
                 errors:
                   - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                     source:
@@ -2352,6 +2466,8 @@ flows:
                       - self
               - id: cap.services.verification.services.verify.steps.resolve_target
                 kind: query
+                summary: 按认证类型与接收目标解析验证账号与认证绑定
+                query: data.queries.auth.queries.resolve_verification_target
                 errors:
                   - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                     source:
@@ -2364,6 +2480,7 @@ flows:
                       - data.queries.auth.queries.resolve_verification_target
               - id: cap.services.verification.services.verify.steps.resolve_auth_id
                 kind: logic
+                summary: 按 auth_type 选择手机或邮箱绑定并解析账号
                 rules:
                   - rule: feature.flows.auth.rules.verification_target_normalization
                     source:
@@ -2374,6 +2491,7 @@ flows:
                       - self
               - id: cap.services.verification.services.verify.steps.check_account
                 kind: logic
+                summary: 校验账号未删除且未封禁
                 rules:
                   - rule: feature.flows.auth.rules.verification_account_active
                     source:
@@ -2384,6 +2502,7 @@ flows:
                       - self
               - id: cap.services.verification.services.verify.steps.check
                 kind: logic
+                summary: 校验验证码、有效期与尝试次数，输出 success/mismatch/expired/attempts_exceeded/invalid
                 rules:
                   - rule: feature.flows.auth.rules.verification_attempts
                     source:
@@ -2418,6 +2537,11 @@ flows:
                       - self
               - id: cap.services.verification.services.verify.steps.consume
                 kind: query
+                summary: 验证成功时一次性消费验证码
+                query: data.queries.verification.queries.consume_verification
+                lifecycles:
+                  - cap.lifecycles.verification.gates.from_sent
+                  - cap.lifecycles.verification.transitions.consume
                 rules:
                   - rule: feature.flows.auth.rules.verification_account_active
                     source:
@@ -2429,24 +2553,28 @@ flows:
                       - data.queries.verification.queries.consume_verification
               - id: cap.services.verification.services.verify.steps.deny_expired
                 kind: logic
+                summary: 验证码已过期，返回过期错误
                 errors:
                   - error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
                     source:
                       - self
               - id: cap.services.verification.services.verify.steps.deny_attempts
                 kind: logic
+                summary: 尝试次数超限，返回超限错误
                 errors:
                   - error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
                     source:
                       - self
               - id: cap.services.verification.services.verify.steps.deny_invalid
                 kind: logic
+                summary: 验证体状态非法，返回统一验证错误
                 errors:
                   - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
                     source:
                       - self
               - id: cap.services.verification.services.verify.steps.record_done
                 kind: logic
+                summary: 汇总校验结果
                 rules:
                   - rule: feature.flows.auth.rules.verification_action_append_only
                     source:
@@ -2466,6 +2594,7 @@ flows:
                       - self
               - id: cap.services.verification.services.verify.steps.status_verified
                 kind: logic
+                summary: 目标状态：已认证
                 rules:
                   - rule: feature.flows.auth.rules.verification_success_sets_verified
                     source:
@@ -2476,6 +2605,11 @@ flows:
                       - self
               - id: cap.services.verification.services.verify.steps.apply_phone_verified
                 kind: query
+                summary: 验证成功且 auth_type=phone 时把手机绑定置为 verified
+                query: data.queries.auth.queries.set_auth_phone_status
+                lifecycles:
+                  - cap.lifecycles.auth_contact.gates.from_unverified
+                  - cap.lifecycles.auth_contact.transitions.verify
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -2495,6 +2629,11 @@ flows:
                       - self
               - id: cap.services.verification.services.verify.steps.apply_email_verified
                 kind: query
+                summary: 验证成功且 auth_type=email 时把邮箱绑定置为 verified
+                query: data.queries.auth.queries.set_auth_email_status
+                lifecycles:
+                  - cap.lifecycles.auth_contact.gates.from_unverified
+                  - cap.lifecycles.auth_contact.transitions.verify
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -2795,24 +2934,28 @@ flows:
             steps:
               - id: cap.services.auth.services.login.steps.phone_code
                 kind: logic
+                summary: 确认手机登录的区号非空
                 errors:
                   - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
                     source:
                       - self
               - id: cap.services.auth.services.login.steps.split_identifier
                 kind: logic
+                summary: 把邮箱登录标识拆成用户名与域名
                 errors:
                   - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                     source:
                       - data.entities.auth_email.validation.domain_parts
               - id: cap.services.auth.services.login.steps.load
                 kind: logic
+                summary: 把命中的认证绑定行归一为登录校验输入
                 errors:
                   - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
                     source:
                       - self
               - id: cap.services.auth.services.login.steps.check
                 kind: logic
+                summary: 校验凭据、锁定与账号状态，输出登录结果
                 rules:
                   - rule: feature.flows.auth.rules.auth_login_rejects_deleted_account
                     source:
@@ -2841,6 +2984,8 @@ flows:
                       - data.entities.auth_pwd.validation.lock_consistency
               - id: cap.services.auth.services.login.steps.record_login_success
                 kind: service
+                summary: 记录密码登录成功
+                service: cap.services.auth.services.record_login_success
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -2848,12 +2993,15 @@ flows:
                       - cap.services.auth.services.record_login_success.steps.reset_id
               - id: cap.services.auth.services.login.steps.pwd_failure_id
                 kind: logic
+                summary: 确认密码失败路径上的绑定 ID 非空
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
                       - self
               - id: cap.services.auth.services.login.steps.record_login_failure
                 kind: service
+                summary: 记录密码登录失败
+                service: cap.services.auth.services.record_login_failure
                 rules:
                   - rule: feature.flows.auth.rules.login_lockout
                     source:
@@ -2867,6 +3015,8 @@ flows:
                       - cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure
               - id: cap.services.auth.services.login.steps.issue_tokens
                 kind: service
+                summary: 为登录账号签发令牌
+                service: cap.services.token.services.issue
                 rules:
                   - rule: feature.flows.auth.rules.auth_token_requires_active_account
                     source:
@@ -2879,6 +3029,7 @@ flows:
                       - cap.services.token.services.issue.steps.create_token
               - id: cap.services.auth.services.login.steps.reject
                 kind: logic
+                summary: 按失败原因返回统一登录错误
                 errors:
                   - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
                     source:
@@ -2891,6 +3042,7 @@ flows:
                       - self
               - id: cap.services.auth.services.login.steps.reject_type
                 kind: logic
+                summary: 拒绝不支持的认证类型
                 errors:
                   - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
                     source:
@@ -2910,6 +3062,7 @@ flows:
             steps:
               - id: cap.services.auth.services.record_login_failure.steps.lock_until
                 kind: logic
+                summary: 按连续失败次数与锁定策略计算锁定截止时间
                 rules:
                   - rule: feature.flows.auth.rules.login_lockout
                     source:
@@ -2920,6 +3073,8 @@ flows:
                       - self
               - id: cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure
                 kind: query
+                summary: 调用 data.queries.auth.queries.record_auth_pwd_login_failure
+                query: data.queries.auth.queries.record_auth_pwd_login_failure
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -2936,12 +3091,15 @@ flows:
             steps:
               - id: cap.services.auth.services.record_login_success.steps.reset_id
                 kind: logic
+                summary: 确认密码成功路径上的绑定 ID 非空
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
                       - self
               - id: cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success
                 kind: query
+                summary: 记录登录成功并清零失败计数
+                query: data.queries.auth.queries.record_auth_pwd_login_success
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -2967,6 +3125,7 @@ flows:
             steps:
               - id: cap.services.token.services.issue.steps.check_account
                 kind: logic
+                summary: 校验账号可签发令牌
                 rules:
                   - rule: feature.flows.auth.rules.auth_token_requires_active_account
                     source:
@@ -2977,6 +3136,10 @@ flows:
                       - self
               - id: cap.services.token.services.issue.steps.create_token
                 kind: query
+                summary: 调用 data.queries.token.queries.create_token
+                query: data.queries.token.queries.create_token
+                lifecycles:
+                  - cap.lifecycles.token.create
                 rules:
                   - rule: feature.flows.auth.rules.auth_token_requires_active_account
                     source:
@@ -3123,6 +3286,7 @@ flows:
             steps:
               - id: cap.services.token.services.verify.steps.verify
                 kind: logic
+                summary: 校验 access JWT、过期与吊销状态
                 rules:
                   - rule: feature.flows.auth.rules.auth_token_requires_active_account
                     source:
@@ -3215,12 +3379,15 @@ flows:
             steps:
               - id: cap.services.token.services.refresh.steps.revoke_reuse
                 kind: service
+                summary: 复用旧 refresh JWT：吊销账号全部令牌
+                service: cap.services.token.services.revoke_by_account
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
                       - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
               - id: cap.services.token.services.refresh.steps.reject_reuse
                 kind: logic
+                summary: 复用旧 refresh JWT 返回统一错误
                 rules:
                   - rule: feature.flows.auth.rules.refresh_reuse_detection
                     source:
@@ -3231,6 +3398,7 @@ flows:
                       - self
               - id: cap.services.token.services.refresh.steps.check_account
                 kind: logic
+                summary: 校验账号可刷新令牌
                 rules:
                   - rule: feature.flows.auth.rules.auth_token_requires_active_account
                     source:
@@ -3241,6 +3409,7 @@ flows:
                       - self
               - id: cap.services.token.services.refresh.steps.validate
                 kind: logic
+                summary: 校验旧刷新令牌的过期状态
                 errors:
                   - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
                     source:
@@ -3250,6 +3419,10 @@ flows:
                       - self
               - id: cap.services.token.services.refresh.steps.create_token
                 kind: query
+                summary: 调用 data.queries.token.queries.create_token
+                query: data.queries.token.queries.create_token
+                lifecycles:
+                  - cap.lifecycles.token.create
                 rules:
                   - rule: feature.flows.auth.rules.auth_token_requires_active_account
                     source:
@@ -3260,6 +3433,11 @@ flows:
                       - cap.lifecycles.token.create
               - id: cap.services.token.services.refresh.steps.revoke_token
                 kind: query
+                summary: 调用 data.queries.token.queries.revoke_token
+                query: data.queries.token.queries.revoke_token
+                lifecycles:
+                  - cap.lifecycles.token.gates.from_active
+                  - cap.lifecycles.token.transitions.revoke
                 errors:
                   - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
                     source:
@@ -3279,6 +3457,11 @@ flows:
             steps:
               - id: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
                 kind: query
+                summary: 调用 data.queries.token.queries.revoke_tokens_by_account
+                query: data.queries.token.queries.revoke_tokens_by_account
+                lifecycles:
+                  - cap.lifecycles.token.gates.from_active
+                  - cap.lifecycles.token.transitions.revoke
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -3417,6 +3600,7 @@ flows:
             steps:
               - id: cap.services.auth.services.bind_password.steps.check_account
                 kind: logic
+                summary: 校验账号可变更认证绑定
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -3433,12 +3617,14 @@ flows:
                       - self
               - id: cap.services.auth.services.bind_password.steps.create_username
                 kind: logic
+                summary: 确认创建密码必须提供用户名
                 errors:
                   - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
                     source:
                       - self
               - id: cap.services.auth.services.bind_password.steps.check_password_create
                 kind: logic
+                summary: 校验创建密码满足强度要求
                 rules:
                   - rule: feature.flows.auth.rules.password_strength
                     source:
@@ -3449,6 +3635,10 @@ flows:
                       - self
               - id: cap.services.auth.services.bind_password.steps.create_auth_pwd
                 kind: query
+                summary: 调用 data.queries.auth.queries.create_auth_pwd
+                query: data.queries.auth.queries.create_auth_pwd
+                lifecycles:
+                  - cap.lifecycles.auth_pwd.create
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -3468,6 +3658,7 @@ flows:
                       - data.queries.auth.queries.create_auth_pwd
               - id: cap.services.auth.services.bind_password.steps.check_password_update
                 kind: logic
+                summary: 校验修改密码满足强度要求
                 rules:
                   - rule: feature.flows.auth.rules.password_strength
                     source:
@@ -3478,6 +3669,11 @@ flows:
                       - self
               - id: cap.services.auth.services.bind_password.steps.enable_pwd_status
                 kind: query
+                summary: 调用 data.queries.auth.queries.set_auth_pwd_status
+                query: data.queries.auth.queries.set_auth_pwd_status
+                lifecycles:
+                  - cap.lifecycles.auth_pwd.gates.from_disabled
+                  - cap.lifecycles.auth_pwd.transitions.enable
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -3491,6 +3687,11 @@ flows:
                       - cap.lifecycles.auth_pwd.transitions.enable
               - id: cap.services.auth.services.bind_password.steps.disable_pwd_status
                 kind: query
+                summary: 调用 data.queries.auth.queries.set_auth_pwd_status
+                query: data.queries.auth.queries.set_auth_pwd_status
+                lifecycles:
+                  - cap.lifecycles.auth_pwd.gates.from_verified
+                  - cap.lifecycles.auth_pwd.transitions.disable
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -3504,6 +3705,8 @@ flows:
                       - cap.lifecycles.auth_pwd.transitions.disable
               - id: cap.services.auth.services.bind_password.steps.revoke_verifications
                 kind: service
+                summary: 停用或换绑后作废对应未消费验证体
+                service: cap.services.verification.services.revoke_by_auth
                 rules:
                   - rule: feature.flows.auth.rules.verification_auth_change
                     source:
@@ -3517,6 +3720,8 @@ flows:
                       - cap.services.verification.services.revoke_by_auth.steps.guard
               - id: cap.services.auth.services.bind_password.steps.revoke_tokens
                 kind: service
+                summary: 吊销账号全部令牌
+                service: cap.services.token.services.revoke_by_account
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -3536,6 +3741,11 @@ flows:
             steps:
               - id: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
                 kind: query
+                summary: 调用 data.queries.token.queries.revoke_tokens_by_account
+                query: data.queries.token.queries.revoke_tokens_by_account
+                lifecycles:
+                  - cap.lifecycles.token.gates.from_active
+                  - cap.lifecycles.token.transitions.revoke
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -3558,6 +3768,7 @@ flows:
             steps:
               - id: cap.services.verification.services.revoke_by_auth.steps.guard
                 kind: logic
+                summary: 校验认证绑定归属与可作废性
                 rules:
                   - rule: feature.flows.auth.rules.verification_auth_change
                     source:
@@ -3766,6 +3977,7 @@ flows:
             steps:
               - id: cap.services.auth.services.bind_phone.steps.check_account
                 kind: logic
+                summary: 校验账号可变更认证绑定
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -3782,12 +3994,17 @@ flows:
                       - self
               - id: cap.services.auth.services.bind_phone.steps.replace_phone_target
                 kind: logic
+                summary: 确认换绑手机必须提供区号与号码
                 errors:
                   - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
                     source:
                       - self
               - id: cap.services.auth.services.bind_phone.steps.replace_soft_delete
                 kind: query
+                summary: 换绑前软删旧手机绑定
+                query: data.queries.auth.queries.soft_delete_auth_phone_by_account
+                lifecycles:
+                  - cap.lifecycles.auth_contact.destroy
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -3798,6 +4015,8 @@ flows:
                       - cap.lifecycles.auth_contact.destroy
               - id: cap.services.auth.services.bind_phone.steps.replace_revoke
                 kind: service
+                summary: 换绑前作废旧绑定的未消费验证体
+                service: cap.services.verification.services.revoke_by_auth
                 rules:
                   - rule: feature.flows.auth.rules.verification_auth_change
                     source:
@@ -3811,6 +4030,10 @@ flows:
                       - cap.services.verification.services.revoke_by_auth.steps.guard
               - id: cap.services.auth.services.bind_phone.steps.replace_create
                 kind: query
+                summary: 创建新的手机绑定
+                query: data.queries.auth.queries.create_auth_phone
+                lifecycles:
+                  - cap.lifecycles.auth_contact.create
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -3827,12 +4050,17 @@ flows:
                       - data.queries.auth.queries.create_auth_phone
               - id: cap.services.auth.services.bind_phone.steps.create_phone
                 kind: logic
+                summary: 确认创建手机绑定必须提供区号与号码
                 errors:
                   - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
                     source:
                       - self
               - id: cap.services.auth.services.bind_phone.steps.create_auth_phone
                 kind: query
+                summary: 创建手机绑定
+                query: data.queries.auth.queries.create_auth_phone
+                lifecycles:
+                  - cap.lifecycles.auth_contact.create
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -3849,6 +4077,11 @@ flows:
                       - data.queries.auth.queries.create_auth_phone
               - id: cap.services.auth.services.bind_phone.steps.enable_phone_status
                 kind: query
+                summary: 启用手机绑定
+                query: data.queries.auth.queries.set_auth_phone_status
+                lifecycles:
+                  - cap.lifecycles.auth_contact.gates.from_disabled
+                  - cap.lifecycles.auth_contact.transitions.enable
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -3862,6 +4095,11 @@ flows:
                       - cap.lifecycles.auth_contact.transitions.enable
               - id: cap.services.auth.services.bind_phone.steps.disable_phone_status
                 kind: query
+                summary: 停用手机绑定
+                query: data.queries.auth.queries.set_auth_phone_status
+                lifecycles:
+                  - cap.lifecycles.auth_contact.gates.from_verified
+                  - cap.lifecycles.auth_contact.transitions.disable
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -3875,6 +4113,8 @@ flows:
                       - cap.lifecycles.auth_contact.transitions.disable
               - id: cap.services.auth.services.bind_phone.steps.revoke_verifications
                 kind: service
+                summary: 停用后作废对应未消费验证体
+                service: cap.services.verification.services.revoke_by_auth
                 rules:
                   - rule: feature.flows.auth.rules.verification_auth_change
                     source:
@@ -3888,6 +4128,8 @@ flows:
                       - cap.services.verification.services.revoke_by_auth.steps.guard
               - id: cap.services.auth.services.bind_phone.steps.revoke_tokens
                 kind: service
+                summary: 吊销账号全部令牌
+                service: cap.services.token.services.revoke_by_account
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -3907,6 +4149,11 @@ flows:
             steps:
               - id: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
                 kind: query
+                summary: 调用 data.queries.token.queries.revoke_tokens_by_account
+                query: data.queries.token.queries.revoke_tokens_by_account
+                lifecycles:
+                  - cap.lifecycles.token.gates.from_active
+                  - cap.lifecycles.token.transitions.revoke
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -3929,6 +4176,7 @@ flows:
             steps:
               - id: cap.services.verification.services.revoke_by_auth.steps.guard
                 kind: logic
+                summary: 校验认证绑定归属与可作废性
                 rules:
                   - rule: feature.flows.auth.rules.verification_auth_change
                     source:
@@ -4144,6 +4392,7 @@ flows:
             steps:
               - id: cap.services.auth.services.bind_email.steps.check_account
                 kind: logic
+                summary: 校验账号可变更认证绑定
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -4160,18 +4409,24 @@ flows:
                       - self
               - id: cap.services.auth.services.bind_email.steps.replace_email_target
                 kind: logic
+                summary: 确认换绑邮箱必须提供用户名与域名
                 errors:
                   - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                     source:
                       - self
               - id: cap.services.auth.services.bind_email.steps.replace_email_parts
                 kind: logic
+                summary: 拆分换绑邮箱的域名主体与顶级域
                 errors:
                   - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                     source:
                       - data.entities.auth_email.validation.domain_parts
               - id: cap.services.auth.services.bind_email.steps.replace_soft_delete
                 kind: query
+                summary: 换绑前软删旧邮箱绑定
+                query: data.queries.auth.queries.soft_delete_auth_email_by_account
+                lifecycles:
+                  - cap.lifecycles.auth_contact.destroy
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -4182,6 +4437,8 @@ flows:
                       - cap.lifecycles.auth_contact.destroy
               - id: cap.services.auth.services.bind_email.steps.replace_revoke
                 kind: service
+                summary: 换绑前作废旧绑定的未消费验证体
+                service: cap.services.verification.services.revoke_by_auth
                 rules:
                   - rule: feature.flows.auth.rules.verification_auth_change
                     source:
@@ -4195,6 +4452,10 @@ flows:
                       - cap.services.verification.services.revoke_by_auth.steps.guard
               - id: cap.services.auth.services.bind_email.steps.replace_create
                 kind: query
+                summary: 创建新的邮箱绑定
+                query: data.queries.auth.queries.create_auth_email
+                lifecycles:
+                  - cap.lifecycles.auth_contact.create
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -4214,18 +4475,24 @@ flows:
                       - data.queries.auth.queries.create_auth_email
               - id: cap.services.auth.services.bind_email.steps.create_email_target
                 kind: logic
+                summary: 确认创建邮箱绑定必须提供用户名与域名
                 errors:
                   - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                     source:
                       - self
               - id: cap.services.auth.services.bind_email.steps.email_parts
                 kind: logic
+                summary: 拆分创建邮箱的域名主体与顶级域
                 errors:
                   - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                     source:
                       - data.entities.auth_email.validation.domain_parts
               - id: cap.services.auth.services.bind_email.steps.create_auth_email
                 kind: query
+                summary: 创建邮箱绑定
+                query: data.queries.auth.queries.create_auth_email
+                lifecycles:
+                  - cap.lifecycles.auth_contact.create
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -4245,6 +4512,11 @@ flows:
                       - data.queries.auth.queries.create_auth_email
               - id: cap.services.auth.services.bind_email.steps.enable_email_status
                 kind: query
+                summary: 启用邮箱绑定
+                query: data.queries.auth.queries.set_auth_email_status
+                lifecycles:
+                  - cap.lifecycles.auth_contact.gates.from_disabled
+                  - cap.lifecycles.auth_contact.transitions.enable
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -4258,6 +4530,11 @@ flows:
                       - cap.lifecycles.auth_contact.transitions.enable
               - id: cap.services.auth.services.bind_email.steps.disable_email_status
                 kind: query
+                summary: 停用邮箱绑定
+                query: data.queries.auth.queries.set_auth_email_status
+                lifecycles:
+                  - cap.lifecycles.auth_contact.gates.from_verified
+                  - cap.lifecycles.auth_contact.transitions.disable
                 rules:
                   - rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account
                     source:
@@ -4271,6 +4548,8 @@ flows:
                       - cap.lifecycles.auth_contact.transitions.disable
               - id: cap.services.auth.services.bind_email.steps.revoke_verifications
                 kind: service
+                summary: 停用后作废对应未消费验证体
+                service: cap.services.verification.services.revoke_by_auth
                 rules:
                   - rule: feature.flows.auth.rules.verification_auth_change
                     source:
@@ -4284,6 +4563,8 @@ flows:
                       - cap.services.verification.services.revoke_by_auth.steps.guard
               - id: cap.services.auth.services.bind_email.steps.revoke_tokens
                 kind: service
+                summary: 吊销账号全部令牌
+                service: cap.services.token.services.revoke_by_account
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -4303,6 +4584,11 @@ flows:
             steps:
               - id: cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
                 kind: query
+                summary: 调用 data.queries.token.queries.revoke_tokens_by_account
+                query: data.queries.token.queries.revoke_tokens_by_account
+                lifecycles:
+                  - cap.lifecycles.token.gates.from_active
+                  - cap.lifecycles.token.transitions.revoke
                 errors:
                   - error: platform.errors.common.errors.COMMON_INTERNAL
                     source:
@@ -4325,6 +4611,7 @@ flows:
             steps:
               - id: cap.services.verification.services.revoke_by_auth.steps.guard
                 kind: logic
+                summary: 校验认证绑定归属与可作废性
                 rules:
                   - rule: feature.flows.auth.rules.verification_auth_change
                     source:
@@ -4502,6 +4789,7 @@ flows:
             steps:
               - id: cap.services.token.services.logout.steps.validate
                 kind: logic
+                summary: 校验刷新令牌存在且未吊销
                 rules:
                   - rule: feature.flows.auth.rules.logout_revokes_refresh
                     source:
@@ -4512,6 +4800,11 @@ flows:
                       - self
               - id: cap.services.token.services.logout.steps.revoke_token
                 kind: query
+                summary: 调用 data.queries.token.queries.revoke_token
+                query: data.queries.token.queries.revoke_token
+                lifecycles:
+                  - cap.lifecycles.token.gates.from_active
+                  - cap.lifecycles.token.transitions.revoke
                 errors:
                   - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
                     source:
@@ -4581,6 +4874,7 @@ flows:
             steps:
               - id: cap.services.dictionary.services.list_roots.steps.paginate
                 kind: logic
+                summary: 把字典列表包装成分页结果
                 rules:
                   - rule: feature.flows.dictionary.rules.visible_only
                     source:
@@ -4630,6 +4924,7 @@ flows:
             steps:
               - id: cap.services.dictionary.services.list_children.steps.paginate
                 kind: logic
+                summary: 把子节点列表包装成分页结果
                 rules:
                   - rule: feature.flows.dictionary.rules.visible_only
                     source:
@@ -4681,6 +4976,7 @@ flows:
             steps:
               - id: cap.services.dictionary.services.get_by_id.steps.check
                 kind: logic
+                summary: 软删行按不存在处理
                 rules:
                   - rule: feature.flows.dictionary.rules.visible_only
                     source:
@@ -4742,6 +5038,7 @@ flows:
             steps:
               - id: cap.services.dictionary.services.get.steps.check
                 kind: logic
+                summary: 软删行按不存在处理
                 rules:
                   - rule: feature.flows.dictionary.rules.visible_only
                     source:
@@ -4859,6 +5156,7 @@ flows:
             steps:
               - id: cap.services.dictionary.services.create.steps.validate
                 kind: logic
+                summary: 校验 code/name/color
                 rules:
                   - rule: feature.flows.dictionary.rules.code_format
                     source:
@@ -4875,18 +5173,24 @@ flows:
                       - self
               - id: cap.services.dictionary.services.create.steps.check_code
                 kind: logic
+                summary: 编码已占用时拒绝创建
                 errors:
                   - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
                     source:
                       - self
               - id: cap.services.dictionary.services.create.steps.check_parent
                 kind: logic
+                summary: 父节点不存在或已软删时拒绝创建
                 errors:
                   - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
                     source:
                       - self
               - id: cap.services.dictionary.services.create.steps.create_dictionary
                 kind: query
+                summary: 调用 data.queries.dictionary.queries.create_dictionary
+                query: data.queries.dictionary.queries.create_dictionary
+                lifecycles:
+                  - cap.lifecycles.dictionary.create
                 errors:
                   - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
                     source:
@@ -5032,12 +5336,14 @@ flows:
             steps:
               - id: cap.services.dictionary.services.update.steps.check
                 kind: logic
+                summary: 不存在或已软删时按不存在处理
                 errors:
                   - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
                     source:
                       - self
               - id: cap.services.dictionary.services.update.steps.validate
                 kind: logic
+                summary: 校验 name/color
                 rules:
                   - rule: feature.flows.dictionary.rules.color_format
                     source:
@@ -5051,6 +5357,8 @@ flows:
                       - self
               - id: cap.services.dictionary.services.update.steps.update_dictionary
                 kind: query
+                summary: 调用 data.queries.dictionary.queries.update_dictionary
+                query: data.queries.dictionary.queries.update_dictionary
                 errors:
                   - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
                     source:
@@ -5170,18 +5478,21 @@ flows:
             steps:
               - id: cap.services.dictionary.services.move.steps.check
                 kind: logic
+                summary: 不存在或已软删时按不存在处理
                 errors:
                   - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
                     source:
                       - self
               - id: cap.services.dictionary.services.move.steps.check_parent
                 kind: logic
+                summary: 新父节点必须存在且未软删
                 errors:
                   - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
                     source:
                       - self
               - id: cap.services.dictionary.services.move.steps.validate_cycle
                 kind: logic
+                summary: 拒绝移动到自身或后代，避免环
                 rules:
                   - rule: feature.flows.dictionary.rules.move_acyclic
                     source:
@@ -5192,6 +5503,8 @@ flows:
                       - self
               - id: cap.services.dictionary.services.move.steps.move_dictionary
                 kind: query
+                summary: 调用 data.queries.dictionary.queries.move_dictionary
+                query: data.queries.dictionary.queries.move_dictionary
                 errors:
                   - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
                     source:
@@ -5284,12 +5597,14 @@ flows:
             steps:
               - id: cap.services.dictionary.services.set_status.steps.check
                 kind: logic
+                summary: 不存在或已软删时按不存在处理
                 errors:
                   - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
                     source:
                       - self
               - id: cap.services.dictionary.services.set_status.steps.validate
                 kind: logic
+                summary: 只允许启停，不允许通过 set_status 软删
                 rules:
                   - rule: feature.flows.dictionary.rules.status_transition
                     source:
@@ -5300,6 +5615,12 @@ flows:
                       - self
               - id: cap.services.dictionary.services.set_status.steps.set_dictionary_status
                 kind: query
+                summary: 调用 data.queries.dictionary.queries.set_dictionary_status
+                query: data.queries.dictionary.queries.set_dictionary_status
+                lifecycles:
+                  - cap.lifecycles.dictionary.gates.from_disabled_enabled
+                  - cap.lifecycles.dictionary.transitions.disable
+                  - cap.lifecycles.dictionary.transitions.enable
                 errors:
                   - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
                     source:
@@ -5387,12 +5708,14 @@ flows:
             steps:
               - id: cap.services.dictionary.services.delete.steps.check
                 kind: logic
+                summary: 不存在或已软删时按不存在处理
                 errors:
                   - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
                     source:
                       - self
               - id: cap.services.dictionary.services.delete.steps.check_children
                 kind: logic
+                summary: 存在子节点时拒绝软删
                 rules:
                   - rule: feature.flows.dictionary.rules.delete_has_children
                     source:
@@ -5403,6 +5726,11 @@ flows:
                       - self
               - id: cap.services.dictionary.services.delete.steps.soft_delete_dictionary
                 kind: query
+                summary: 调用 data.queries.dictionary.queries.soft_delete_dictionary
+                query: data.queries.dictionary.queries.soft_delete_dictionary
+                lifecycles:
+                  - cap.lifecycles.dictionary.destroy
+                  - cap.lifecycles.dictionary.gates.from_disabled_enabled
                 errors:
                   - error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
                     source:
@@ -5485,6 +5813,7 @@ flows:
             steps:
               - id: cap.services.dictionary.services.import.steps.validate_import
                 kind: logic
+                summary: 校验 items 是合法的字典项数组
                 rules:
                   - rule: feature.flows.dictionary.rules.import_codes_unique
                     source:
@@ -5495,6 +5824,8 @@ flows:
                       - self
               - id: cap.services.dictionary.services.import.steps.bulk_create_dictionaries
                 kind: query
+                summary: 调用 data.queries.dictionary.queries.bulk_create_dictionaries
+                query: data.queries.dictionary.queries.bulk_create_dictionaries
                 errors:
                   - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
                     source:

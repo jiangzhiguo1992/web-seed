@@ -741,8 +741,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 				if ruleID, _ := item["rule"].(string); ruleID != anchor.Rule {
 					continue
 				}
-				got := sourceList(item["implemented_by"])
-				if !sameSet(got, anchor.ImplementedBy) {
+				if got := sourceList(item["implemented_by"]); !sameSet(got, anchor.ImplementedBy) {
 					drift = append(drift, fmt.Sprintf("%s: %s.steps.%s.rules.%s.implemented_by must be %v, got %v", file, anchor.Operation, anchor.Step, anchor.Rule, anchor.ImplementedBy, got))
 				}
 			}
@@ -1529,7 +1528,10 @@ func expandInlineStepRules(line string) ([]string, error) {
 		if ruleID == "" {
 			return nil, fmt.Errorf("rule item missing rule")
 		}
-		out = append(out, "          - rule: "+ruleID, "            implemented_by: "+renderImplementedByValue(impl))
+		out = append(out,
+			"          - rule: "+ruleID,
+			"            implemented_by: "+renderImplementedByValue(impl),
+		)
 	}
 	return out, nil
 }

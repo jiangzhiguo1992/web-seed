@@ -37,9 +37,9 @@ operations:
           - { error: platform.errors.common.errors.X, source: [ cap.services.x.services.create.steps.validate ] }
         rules:
           - rule: feature.flows.x.rules.r1
-            implemented_by: cap.services.x.services.create.steps.validate
+            implemented_by: [ cap.services.x.services.create.steps.validate ]
           - rule: feature.flows.y.rules.r2
-            implemented_by: cap.services.x.services.create.steps.validate
+            implemented_by: [ cap.services.x.services.create.steps.validate ]
         protocols: cap.protocols.http.x.paths./x.post
 rules:
   - id: r1
@@ -82,14 +82,17 @@ services:
     steps:
       - id: validate
         kind: logic
+        summary: "校验"
         rules:
           - { rule: feature.flows.x.rules.r1, source: [ self ] }
         errors: [ { error: platform.errors.common.errors.X, source: [ self ] } ]
         goto: write
       - id: write
         kind: query
+        summary: "写入"
         query: data.queries.x.queries.create_thing
         lifecycles: [ cap.lifecycles.x.create ]
+        errors: [ { error: platform.errors.common.errors.WRITE, source: [ self ] } ]
         goto: emit
       - id: emit
         kind: events
@@ -166,17 +169,21 @@ queries:
 	if len(create.Rules) != 1 || create.Rules[0] != "feature.flows.x.rules.r1" {
 		t.Fatalf("rules = %+v", create.Rules)
 	}
-	if len(create.Events) != 1 || len(create.Lifecycles) != 1 || len(create.Errors) != 1 {
+	if len(create.Events) != 1 || len(create.Lifecycles) != 1 || len(create.Errors) != 2 {
 		t.Fatalf("events/lifecycles/errors = %+v", create)
 	}
-	if len(create.Steps) != 1 || create.Steps[0].ID != "cap.services.x.services.create.steps.validate" {
+	if len(create.Steps) != 2 || create.Steps[0].ID != "cap.services.x.services.create.steps.validate" {
 		t.Fatalf("service steps = %+v", create.Steps)
 	}
-	if len(create.Steps[0].Rules) != 1 || len(create.Steps[0].Rules[0].Source) != 1 || create.Steps[0].Rules[0].Source[0] != "self" {
-		t.Fatalf("service step rules = %+v", create.Steps[0].Rules)
+	if create.Steps[0].Summary != "校验" || len(create.Steps[0].Rules) != 1 || len(create.Steps[0].Rules[0].Source) != 1 || create.Steps[0].Rules[0].Source[0] != "self" {
+		t.Fatalf("service step rules = %+v", create.Steps[0])
 	}
 	if len(create.Steps[0].Errors) != 1 || len(create.Steps[0].Errors[0].Source) != 1 || create.Steps[0].Errors[0].Source[0] != "self" {
 		t.Fatalf("service step errors = %+v", create.Steps[0].Errors)
+	}
+	written := create.Steps[1]
+	if written.ID != "cap.services.x.services.create.steps.write" || written.Query != "data.queries.x.queries.create_thing" || len(written.Lifecycles) != 1 {
+		t.Fatalf("service step query/lifecycle = %+v", written)
 	}
 	if len(kind.Steps) != 1 || kind.Steps[0].ID != "create" || kind.Steps[0].Kind != "backend" {
 		t.Fatalf("steps = %+v", kind.Steps)

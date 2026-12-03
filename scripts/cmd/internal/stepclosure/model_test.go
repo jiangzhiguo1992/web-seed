@@ -110,7 +110,7 @@ states:
 create:
   requires:
     - rules: [ feature.flows.x.rules.r2 ]
-  implemented_by: [ cap.services.x.services.s.steps.lc, cap.services.x.services.s.steps.lc2 ]
+  implemented_by: [ cap.services.x.services.s.steps.lc, cap.services.x.services.s.steps.lc, cap.services.x.services.s.steps.lc2 ]
 `)
 	model, err := Load(Sources{Services: []string{services}, Lifecycles: []string{lifecycles}})
 	if err != nil {

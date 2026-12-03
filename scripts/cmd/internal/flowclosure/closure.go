@@ -114,10 +114,14 @@ type Service struct {
 }
 
 type ServiceStep struct {
-	ID     string             `yaml:"id"`
-	Kind   string             `yaml:"kind"`
-	Rules  []ServiceStepRule  `yaml:"rules,omitempty"`
-	Errors []ServiceStepError `yaml:"errors,omitempty"`
+	ID         string             `yaml:"id"`
+	Kind       string             `yaml:"kind"`
+	Summary    string             `yaml:"summary,omitempty"`
+	Query      string             `yaml:"query,omitempty"`
+	Service    string             `yaml:"service,omitempty"`
+	Lifecycles []string           `yaml:"lifecycles,omitempty"`
+	Rules      []ServiceStepRule  `yaml:"rules,omitempty"`
+	Errors     []ServiceStepError `yaml:"errors,omitempty"`
 }
 
 type ServiceStepRule struct {
@@ -461,7 +465,14 @@ func serviceClosure(idx *index, apis []API) []Service {
 			step := asMap(raw)
 			kind := stringValue(step["kind"])
 			stepID := stringValue(step["id"])
-			serviceStep := ServiceStep{ID: id + ".steps." + stepID, Kind: kind}
+			serviceStep := ServiceStep{
+				ID:         id + ".steps." + stepID,
+				Kind:       kind,
+				Summary:    stringValue(step["summary"]),
+				Query:      stringValue(step["query"]),
+				Service:    stringValue(step["service"]),
+				Lifecycles: lifecycleStepRefs(step["lifecycles"]),
+			}
 			switch kind {
 			case "logic", "when":
 				for _, rawRule := range asList(step["rules"]) {
@@ -607,6 +618,22 @@ func stringValue(v any) string {
 func boolValue(v any) bool {
 	b, _ := v.(bool)
 	return b
+}
+
+func lifecycleStepRefs(v any) []string {
+	var out []string
+	for _, raw := range asList(v) {
+		if s, ok := raw.(string); ok && s != "" {
+			out = append(out, s)
+			continue
+		}
+		if m := asMap(raw); m != nil {
+			if ref := stringValue(m["ref"]); ref != "" {
+				out = append(out, ref)
+			}
+		}
+	}
+	return uniqueSorted(out)
 }
 
 func stringList(v any) []string {

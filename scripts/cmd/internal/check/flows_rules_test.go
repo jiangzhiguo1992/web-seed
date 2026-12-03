@@ -174,6 +174,28 @@ func TestFlowRulesClosureIncludesOtherFlows(t *testing.T) {
 	}
 }
 
+func TestFlowBackendRuleListsAreOrderInsensitive(t *testing.T) {
+	c := &Checker{
+		serviceStepRules: map[string]map[string]bool{
+			"cap.services.x.services.create.steps.a": {"feature.flows.x.rules.r1": true},
+			"cap.services.x.services.create.steps.b": {"feature.flows.x.rules.r1": true},
+		},
+	}
+	steps := []flowStep{{
+		ID:   "create",
+		Kind: "backend",
+		Rules: []flowOperationRule{{
+			Rule:          "feature.flows.x.rules.r1",
+			ImplementedBy: []string{"cap.services.x.services.create.steps.b", "cap.services.x.services.create.steps.a"},
+		}},
+	}}
+	closure := map[string]bool{"cap.services.x.services.create": true}
+	c.checkFlowOperationRules("x.operations.create", steps, closure, map[string]bool{"feature.flows.x.rules.r1": true})
+	if len(c.errs) != 0 {
+		t.Fatalf("order should not matter: %v", c.errs)
+	}
+}
+
 func TestFlowBackendRuleImplementedByMustListAllDirectImplementations(t *testing.T) {
 	c := &Checker{
 		serviceStepRules: map[string]map[string]bool{
