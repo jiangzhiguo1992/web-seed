@@ -132,11 +132,11 @@ events ──service──> services（subscribe / cron / dispatch）
 
 | 触发源 | 语义 | 消费者 | 选择判据 |
 |---|---|---|---|
-| `topics` | 已发生的事实 | `subscribe[]`（可无，可多个） | 有多订阅者，或消费者需要独立演进 |
+| `topics` | 已发生的事实 | `subscribe[]`（至少一个） | 有多订阅者，或消费者需要独立演进；无内部消费者的事件不得发布 |
 | `dispatches` | 内部命令 | 恰好一个同步 service | 需要延迟 / 重试 / 削峰，且只有一个消费者 |
 | `crons` | 周期任务 | 一个同步 service | 无外部触发，按时间运行 |
 
-- 发布由 service step 的 `kind: events` 声明；`publish.emitted_by` / `dispatch.emitted_by` 由 `gen-graph` 反推，至少一个。`publish.errors` / `dispatch.errors` 声明可返回给发射 step 的同步失败；`subscribe.errors` / `crons[].errors` 必须等于 handler service 的递归错误闭包。`[强制: event-structure]` `[强制: event-errors]`
+- 发布由 service step 的 `kind: events` 声明；`publish.emitted_by` / `dispatch.emitted_by` 由 `gen-graph` 反推，至少一个。`publish.errors` / `dispatch.errors` 必须声明可返回给发射 step 的同步失败；每个 topic 的 `subscribe` 至少一个内部消费者；`subscribe.errors` / `crons[].errors` 必须等于 handler service 的递归错误闭包。`[强制: event-structure]` `[强制: event-errors]`
 - `dispatch.payload` 必须与消费者 service 的非 ctx 参数同名、required/nullable/类型一致，不多不少。`[强制: event-structure]`
 - 异步 handler 必须与 events 文件同模块，且不得再被 HTTP 绑定。`[强制: async-service]`
 - 本层是项目自持的异步机制，不直接对接 protocols。

@@ -65,8 +65,6 @@ scenarios:
             changed: { }
             removed: { }
             unchanged: strict
-          events:
-            - cap.events.account.topics.created
 
   - id: create_then_activate
     summary: "创建后激活，逐步断言响应与持久数据"
@@ -109,8 +107,6 @@ scenarios:
             changed: { }
             removed: { }
             unchanged: strict
-          events:
-            - cap.events.account.topics.created
       - id: activate
         dimension: positive
         operation: cap.protocols.http.account.paths./admin/{id}/activate.post
@@ -132,8 +128,6 @@ scenarios:
                     status: 1
             removed: { }
             unchanged: strict
-          events:
-            - cap.events.account.topics.activated
 
   - id: list_empty
     summary: "空列表"
@@ -295,8 +289,6 @@ scenarios:
                     status: 2
             removed: { }
             unchanged: strict
-          events:
-            - cap.events.account.topics.suspended
 
   - id: suspend_pending_conflict
     summary: "pending 账号不可封禁"
@@ -393,7 +385,6 @@ scenarios:
             removed: { }
             unchanged: strict
           events:
-            - cap.events.account.topics.deleted
             - cap.events.account.dispatches.notify_deleted
   - id: create_account_number_taken
     summary: "cap.protocols.http.account.paths./admin.post 反向 platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN（结构性；runner 待实现）"

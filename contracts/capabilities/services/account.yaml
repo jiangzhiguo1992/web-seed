@@ -195,21 +195,6 @@ services:
           - { ref: cap.lifecycles.account.create, kind: create }
         query: data.queries.account.queries.create_account
         rules: [ ]
-        goto: emit_created
-      - id: emit_created
-        kind: events
-        summary: "发出账号创建事件"
-        input:
-          - { id: id, value: cap.services.account.services.create.steps.create_account.output.account.id, description: "账号 ID" }
-          - { id: number, value: cap.services.account.services.create.steps.create_account.output.account.number, description: "账号编号" }
-          - { id: status, value: cap.services.account.services.create.steps.create_account.output.account.status, description: "账号创建后的状态" }
-          - { id: created_at, value: cap.services.account.services.create.steps.create_account.output.account.created_at, description: "创建时间" }
-        output: [ ]
-        errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.events.account.topics.created }
-        events:
-          - ref: cap.events.account.topics.created
-        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.account.paths./admin.post
@@ -351,19 +336,6 @@ services:
           - { ref: cap.lifecycles.account.gates.from_active_pending_suspended, kind: gates }
         query: data.queries.account.queries.soft_delete_account
         rules: [ ]
-        goto: emit_deleted
-      - id: emit_deleted
-        kind: events
-        summary: "发出账号删除事件"
-        input:
-          - { id: id, value: params.id, description: "账号 ID" }
-          - { id: deleted_at, value: cap.services.account.services.delete.steps.now.output.deleted_at, description: "软删时间" }
-        output: [ ]
-        errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.events.account.topics.deleted }
-        events:
-          - ref: cap.events.account.topics.deleted
-        rules: [ ]
         goto: notify_deleted
       - id: notify_deleted
         kind: events
@@ -441,54 +413,6 @@ services:
           - { ref: cap.lifecycles.account.gates.from_pending_suspended, kind: gates }
         query: data.queries.account.queries.set_account_status
         rules: [ ]
-        goto: now
-      - id: now
-        kind: logic
-        summary: "取当前时间作为激活时间"
-        input: [ ]
-        output:
-          - { id: activated_at, type: _types.basics.timestamp.long, description: "激活时间" }
-        errors: [ ]
-        rules: [ ]
-        goto: event_branch
-      - id: event_branch
-        kind: when
-        summary: "按原状态选择激活或解封事件"
-        input:
-          - { id: status, value: cap.services.account.services.activate.steps.get_account.output.account.status, description: "操作前的账号状态" }
-        output: [ ]
-        errors: [ ]
-        when:
-          - input: status
-            expr: "input.status == 'suspended'"
-            goto: emit_reactivated
-        rules: [ ]
-        goto: emit_activated
-      - id: emit_activated
-        kind: events
-        summary: "发出账号激活事件"
-        input:
-          - { id: id, value: params.id, description: "账号 ID" }
-          - { id: activated_at, value: cap.services.account.services.activate.steps.now.output.activated_at, description: "激活时间" }
-        output: [ ]
-        errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.events.account.topics.activated }
-        events:
-          - ref: cap.events.account.topics.activated
-        rules: [ ]
-        goto: $end
-      - id: emit_reactivated
-        kind: events
-        summary: "发出账号解封事件"
-        input:
-          - { id: id, value: params.id, description: "账号 ID" }
-          - { id: reactivated_at, value: cap.services.account.services.activate.steps.now.output.activated_at, description: "解封时间" }
-        output: [ ]
-        errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.events.account.topics.reactivated }
-        events:
-          - ref: cap.events.account.topics.reactivated
-        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.account.paths./admin/{id}/activate.post
@@ -521,6 +445,7 @@ services:
         summary: "校验账号可封禁状态"
         input:
           - { id: account, value: cap.services.account.services.suspend.steps.get_account.output.account, description: "当前账号" }
+          - { id: reason, value: params.input.reason, description: "封禁原因，用于审计" }
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED }
@@ -552,29 +477,6 @@ services:
           - { ref: cap.lifecycles.account.transitions.suspend, kind: transitions }
           - { ref: cap.lifecycles.account.gates.from_active, kind: gates }
         query: data.queries.account.queries.set_account_status
-        rules: [ ]
-        goto: now
-      - id: now
-        kind: logic
-        summary: "取当前时间作为封禁时间"
-        input: [ ]
-        output:
-          - { id: suspended_at, type: _types.basics.timestamp.long, description: "封禁时间" }
-        errors: [ ]
-        rules: [ ]
-        goto: emit_suspended
-      - id: emit_suspended
-        kind: events
-        summary: "发出账号封禁事件"
-        input:
-          - { id: id, value: params.id, description: "账号 ID" }
-          - { id: reason, value: params.input.reason, description: "封禁原因" }
-          - { id: suspended_at, value: cap.services.account.services.suspend.steps.now.output.suspended_at, description: "封禁时间" }
-        output: [ ]
-        errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.events.account.topics.suspended }
-        events:
-          - ref: cap.events.account.topics.suspended
         rules: [ ]
         goto: $end
     used_by:

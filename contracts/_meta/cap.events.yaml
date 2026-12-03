@@ -62,12 +62,13 @@ fields:
         description: "发布侧：消息格式与发射者"
         fields:
           - { name: payload, types: [ _types.schemas.* ], required: true, description: "消息体；发布出参，也是订阅入参" }
-          - { name: errors, type: _types.structures.set<_types.basics.string>, min_items: 1, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "发布失败可返回给发射 step 的错误" }
+          - { name: errors, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "发布失败可返回给发射 step 的错误" }
           - { name: emitted_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "发射该主题的服务项；至少一个，由 gen-graph 写入" }
       - name: subscribe
         type: _types.structures.list<_types.structures.object>
         required: true
-        description: "订阅侧：消费该主题的异步任务；空列表表示无内部消费者"
+        min_items: 1
+        description: "订阅侧：必须至少一个内部消费者；没有消费者的事件不得发布"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "订阅项名" }
           - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
@@ -116,7 +117,7 @@ fields:
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: payload, types: [ _types.schemas.* ], required: true, description: "命令参数值域" }
       - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "唯一消费者 service" }
-      - { name: errors, type: _types.structures.set<_types.basics.string>, min_items: 1, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "投递失败可返回给发射 step 的错误" }
+      - { name: errors, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "投递失败可返回给发射 step 的错误" }
       - { name: emitted_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "投递该命令的 service 项；由 gen-graph 写入" }
       - { name: delay, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "投递延迟" }
       - { name: timeout, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "队列等待超时：入队后超过该时长未被消费则过期；不是执行超时" }

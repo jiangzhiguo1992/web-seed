@@ -797,12 +797,12 @@ type stepScaffold struct {
 
 type stepErrorScaffold struct {
 	Error  string `yaml:"error"`
-	Source string `yaml:"source"`
+	Source string `yaml:"source,omitempty"`
 }
 
 type ruleRefScaffold struct {
 	Rule   string `yaml:"rule"`
-	Source string `yaml:"source"`
+	Source string `yaml:"source,omitempty"`
 }
 
 type inputScaffold struct {
@@ -970,6 +970,7 @@ type eventSubscribeScaffold struct {
 
 type eventPublishScaffold struct {
 	Payload   eventPayloadScaffold `yaml:"payload"`
+	Errors    []string             `yaml:"errors"`
 	EmittedBy []string             `yaml:"emitted_by"`
 }
 
@@ -1345,9 +1346,14 @@ func RenderEvents(s *Schema, name, module, summary string) ([]byte, error) {
 						Description: "TODO: id 说明",
 					}},
 				},
+				Errors:    []string{"platform.errors.common.errors.COMMON_INTERNAL"},
 				EmittedBy: []string{},
 			},
-			Subscribe: []eventSubscribeScaffold{},
+			Subscribe: []eventSubscribeScaffold{{
+				ID:      "consume_created",
+				Summary: "TODO: 消费者说明",
+				Service: "cap.services." + module + ".services.consume",
+			}},
 		}},
 	}
 	b, err := marshal2(doc)

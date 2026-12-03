@@ -30,7 +30,7 @@
 | cap.lifecycles | lifecycle-dimension | lifecycle-dimension | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-enum-coverage | lifecycle-enum-coverage | 1 | 1 | 0 |
 | cap.lifecycles | lifecycle-requires | lifecycle-requires | 4 | 1 | 0 |
-| cap.lifecycles | lifecycle-gates | lifecycle-gates | 1 | 1 | 0 |
+| cap.lifecycles | lifecycle-gates | lifecycle-gates | 2 | 1 | 0 |
 | cap.lifecycles | lifecycle-anchors | lifecycle-anchors | 3 | 1 | 0 |
 | cap.protocols.http | http-file | http-file | 1 | 1 | 0 |
 | cap.protocols.http | http-status | http-status | 1 | 1 | 0 |

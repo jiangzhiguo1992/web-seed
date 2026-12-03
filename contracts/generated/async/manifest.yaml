@@ -1,49 +1,6 @@
 schema_version: 1
 generated_from: contracts/capabilities/events
 topics:
-  - id: cap.events.account.topics.activated
-    name: account.activated
-    version: 1
-    idempotent: true
-    emitted_by:
-      - cap.services.account.services.activate
-  - id: cap.events.account.topics.created
-    name: account.created
-    version: 1
-    idempotent: true
-    emitted_by:
-      - cap.services.account.services.create
-  - id: cap.events.account.topics.deleted
-    name: account.deleted
-    version: 1
-    idempotent: true
-    emitted_by:
-      - cap.services.account.services.delete
-  - id: cap.events.account.topics.login_failed
-    name: account.login_failed
-    version: 1
-    idempotent: false
-    emitted_by:
-      - cap.services.auth.services.login
-      - cap.services.auth.services.record_login_failure
-  - id: cap.events.account.topics.login_succeeded
-    name: account.login_succeeded
-    version: 1
-    idempotent: false
-    emitted_by:
-      - cap.services.auth.services.record_login_success
-  - id: cap.events.account.topics.reactivated
-    name: account.reactivated
-    version: 1
-    idempotent: true
-    emitted_by:
-      - cap.services.account.services.activate
-  - id: cap.events.account.topics.suspended
-    name: account.suspended
-    version: 1
-    idempotent: true
-    emitted_by:
-      - cap.services.account.services.suspend
   - id: cap.events.token.topics.issued
     name: token.issued
     version: 1

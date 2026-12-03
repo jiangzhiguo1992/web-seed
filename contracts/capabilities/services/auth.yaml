@@ -214,15 +214,6 @@ services:
           - { rule: feature.flows.auth.rules.auth_login_rejects_suspended_account }
           - { rule: feature.flows.auth.rules.auth_login_requires_verified }
           - { rule: feature.flows.auth.rules.login_lockout }
-        goto: now
-      - id: now
-        kind: logic
-        summary: "取当前时间作为登录时间"
-        input: [ ]
-        output:
-          - { id: login_at, type: _types.basics.timestamp.long, description: "登录时间" }
-        errors: [ ]
-        rules: [ ]
         goto: record_branch
       - id: record_branch
         kind: when
@@ -241,14 +232,12 @@ services:
             expr: "input.success == false && input.auth_type == 'pwd' && input.reason == 'bad_password'"
             goto: pwd_failure_id
         rules: [ ]
-        goto: fail_reason
+        goto: reject
       - id: record_login_success
         kind: service
-        summary: "记录成功并发出成功事件"
+        summary: "记录密码登录成功"
         input:
-          - { id: account_id, value: cap.services.auth.services.login.steps.load.output.account_id, description: "账号 ID" }
           - { id: auth_pwd_id, value: cap.services.auth.services.login.steps.load.output.auth_pwd_id, description: "密码绑定 ID；非密码登录为 null" }
-          - { id: login_at, value: cap.services.auth.services.login.steps.now.output.login_at, description: "登录时间" }
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.services.auth.services.record_login_success }
@@ -265,27 +254,13 @@ services:
         errors:
           - { error: platform.errors.common.errors.COMMON_INTERNAL }
         rules: [ ]
-        goto: pwd_fail_reason
-      - id: pwd_fail_reason
-        kind: logic
-        summary: "确认密码失败路径上的失败原因非空"
-        input:
-          - { id: reason, value: cap.services.auth.services.login.steps.check.output.reason, description: "失败原因；可能为 null" }
-        output:
-          - { id: reason, type: data.enums.account.enums.login_failed_reason, description: "非空的失败原因" }
-        errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL }
-        rules: [ ]
         goto: record_login_failure
       - id: record_login_failure
         kind: service
-        summary: "记录失败计数并发出失败事件"
+        summary: "记录密码登录失败"
         input:
-          - { id: account_id, value: cap.services.auth.services.login.steps.load.output.account_id, description: "账号 ID" }
           - { id: auth_pwd_id, value: cap.services.auth.services.login.steps.pwd_failure_id.output.id, description: "密码绑定 ID" }
           - { id: failed_login_count, value: cap.services.auth.services.login.steps.load.output.failed_login_count, description: "当前连续失败次数" }
-          - { id: login_at, value: cap.services.auth.services.login.steps.now.output.login_at, description: "登录时间" }
-          - { id: reason, value: cap.services.auth.services.login.steps.pwd_fail_reason.output.reason, description: "失败原因" }
         output: [ ]
         errors:
           - { error: platform.errors.auth.errors.AUTH_LOCKED, source: cap.services.auth.services.record_login_failure }
@@ -293,31 +268,6 @@ services:
         service: cap.services.auth.services.record_login_failure
         rules:
           - { rule: feature.flows.auth.rules.login_lockout, source: cap.services.auth.services.record_login_failure }
-        goto: reject
-      - id: fail_reason
-        kind: logic
-        summary: "确认非密码失败路径上的失败原因非空"
-        input:
-          - { id: reason, value: cap.services.auth.services.login.steps.check.output.reason, description: "失败原因；可能为 null" }
-        output:
-          - { id: reason, type: data.enums.account.enums.login_failed_reason, description: "非空的失败原因" }
-        errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL }
-        rules: [ ]
-        goto: emit_login_failed
-      - id: emit_login_failed
-        kind: events
-        summary: "发出登录失败事件"
-        input:
-          - { id: account_id, value: cap.services.auth.services.login.steps.load.output.account_id, description: "账号 ID" }
-          - { id: reason, value: cap.services.auth.services.login.steps.fail_reason.output.reason, description: "失败原因" }
-          - { id: failed_at, value: cap.services.auth.services.login.steps.now.output.login_at, description: "登录失败时间" }
-        output: [ ]
-        errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.events.account.topics.login_failed }
-        events:
-          - ref: cap.events.account.topics.login_failed
-        rules: [ ]
         goto: reject
       - id: issue_tokens
         kind: service
@@ -1354,14 +1304,12 @@ services:
       - cap.protocols.http.auth.paths./bind/email.post
 
   - id: record_login_success
-    summary: "记录密码登录成功并发出成功事件"
+    summary: "记录密码登录成功"
     visibility: internal
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.customs.id }
       - { id: auth_pwd_id, type: _types.customs.id, nullable: true }
-      - { id: login_at, type: _types.basics.timestamp.long }
     returns:
       - { id: err, type: error, value: "*" }
     steps:
@@ -1375,7 +1323,7 @@ services:
         when:
           - input: auth_pwd_id
             expr: "input.auth_pwd_id == null"
-            goto: emit_login_succeeded
+            goto: $end
         rules: [ ]
         goto: reset_id
       - id: reset_id
@@ -1399,34 +1347,18 @@ services:
           - { error: platform.errors.common.errors.COMMON_INTERNAL }
         query: data.queries.auth.queries.record_auth_pwd_login_success
         rules: [ ]
-        goto: emit_login_succeeded
-      - id: emit_login_succeeded
-        kind: events
-        summary: "发出登录成功事件"
-        input:
-          - { id: id, value: params.account_id, description: "账号 ID" }
-          - { id: login_at, value: params.login_at, description: "登录时间" }
-        output: [ ]
-        errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.events.account.topics.login_succeeded }
-        events:
-          - ref: cap.events.account.topics.login_succeeded
-        rules: [ ]
         goto: $end
     used_by:
       - cap.services.auth.services.login
 
   - id: record_login_failure
-    summary: "记录密码登录失败并发出失败事件"
+    summary: "记录密码登录失败"
     visibility: internal
     tx_mode: required
     params:
       - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.customs.id }
       - { id: auth_pwd_id, type: _types.customs.id }
       - { id: failed_login_count, type: _types.basics.integer.32 }
-      - { id: login_at, type: _types.basics.timestamp.long }
-      - { id: reason, type: data.enums.account.enums.login_failed_reason }
     returns:
       - { id: err, type: error, value: "*" }
     steps:
@@ -1464,20 +1396,6 @@ services:
         errors:
           - { error: platform.errors.common.errors.COMMON_INTERNAL }
         query: data.queries.auth.queries.record_auth_pwd_login_failure
-        rules: [ ]
-        goto: emit_login_failed
-      - id: emit_login_failed
-        kind: events
-        summary: "发出登录失败事件"
-        input:
-          - { id: account_id, value: params.account_id, description: "账号 ID" }
-          - { id: reason, value: params.reason, description: "失败原因" }
-          - { id: failed_at, value: params.login_at, description: "登录失败时间" }
-        output: [ ]
-        errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: cap.events.account.topics.login_failed }
-        events:
-          - ref: cap.events.account.topics.login_failed
         rules: [ ]
         goto: $end
     used_by:

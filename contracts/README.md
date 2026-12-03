@@ -159,7 +159,7 @@ contracts/
 | 组 | 示例 |
 |---|---|
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
-| capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.events.verification.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.events.account.topics.created`、`cap.protocols.http.account.paths./admin.post` |
+| capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.events.verification.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.events.token.topics.issued`、`cap.protocols.http.account.paths./admin.post` |
 | features | `feature.routes.account_list`、`feature.pages.account_list` |
 | platform | `platform.errors.account.errors.ACCOUNT_NOT_FOUND`、`platform.security.permissions.permissions.account_read`、`platform.security.roles.roles.admin`、`platform.analytics.events.events.page.account_list_viewed` |
 

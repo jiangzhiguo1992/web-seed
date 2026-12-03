@@ -381,7 +381,7 @@ services:
         output: []
         errors: []
         rules:
-          - { rule: feature.flows.scaffold.rules.example, source: "" }
+          - { rule: feature.flows.scaffold.rules.example }
         goto: "$end"
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/capabilities/services/scaffold.yaml"), []byte(service), 0o644); err != nil {

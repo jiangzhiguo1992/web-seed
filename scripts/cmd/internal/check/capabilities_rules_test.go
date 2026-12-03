@@ -1429,8 +1429,13 @@ topics:
     publish:
       payload:
         type: data.entities.account
+      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by: [cap.services.x.services.create]
-    subscribe: [ ]
+    subscribe:
+      - id: consume
+        summary: "x"
+        service: cap.services.x.services.create
+        errors: [ ]
 `
 	writeCapFile(t, root, rel, valid)
 	c := &Checker{
@@ -1438,14 +1443,14 @@ topics:
 		entities:       map[string]*entityInfo{"data.entities.account": {}},
 		methodTypeDefs: map[string]map[string]any{"AuthResult": {}},
 	}
-	c.checkEventsDoc(schema, map[string]serviceMeta{}, map[string]bool{"cap.services.x.services.create": true})
+	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {module: "x"}}, map[string]bool{"cap.services.x.services.create": true})
 	if len(c.errs) != 0 {
 		t.Fatalf("valid ref reported: %v", c.errs)
 	}
 
 	writeCapFile(t, root, rel, strings.Replace(valid, "data.entities.account", "data.entities.missing", 1))
 	c.errs = nil
-	c.checkEventsDoc(schema, map[string]serviceMeta{}, map[string]bool{"cap.services.x.services.create": true})
+	c.checkEventsDoc(schema, map[string]serviceMeta{"cap.services.x.services.create": {module: "x"}}, map[string]bool{"cap.services.x.services.create": true})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[service-ref]") {
 		t.Fatalf("unknown ref not reported: %v", c.errs)
 	}
@@ -1549,6 +1554,7 @@ topics:
         properties:
           - { id: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
           - { id: extra, schema: { type: _types.basics.string }, description: "payload 可多出未被消费的字段" }
+      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by: [ cap.services.x.services.emit ]
     subscribe:
       - id: consume
@@ -1608,6 +1614,7 @@ topics:
     idempotent: false
     publish:
       payload: { type: data.entities.account }
+      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by: [ cap.services.x.services.emit ]
     subscribe:
       - id: consume
@@ -1647,6 +1654,7 @@ dispatches:
       properties:
         - { id: order_id, schema: { type: _types.basics.integer }, required: true, description: "id" }
     service: cap.services.x.services.send
+    errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
     emitted_by: [ cap.services.x.services.issue ]
     delay: 30m
 `
@@ -1737,8 +1745,13 @@ topics:
     idempotent: false
     publish:
       payload: { type: _types.basics.integer }
+      errors: [ platform.errors.common.errors.COMMON_INTERNAL ]
       emitted_by: [cap.services.x.services.get]
-    subscribe: [ ]
+    subscribe:
+      - id: consume
+        summary: "x"
+        service: cap.services.x.services.get
+        errors: [ ]
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{"cap.services.x.services.get": {module: "x"}}
@@ -3618,5 +3631,51 @@ func TestServiceUsedByUnion(t *testing.T) {
 	c.checkServiceUsedBy()
 	if len(c.errs) != 0 {
 		t.Fatalf("matching union rejected: %v", c.errs)
+	}
+}
+
+func TestLifecycleGateValues(t *testing.T) {
+	root := t.TempDir()
+	schema := copyMeta(t, root, "cap.lifecycles")
+	rel := "contracts/capabilities/lifecycles/x.yaml"
+	writeCapFile(t, root, rel, `id: cap.lifecycles.x
+summary: "x"
+owner_module: x
+schema_version: 1
+stability: draft
+do_not: []
+subjects:
+  - { entity: data.entities.x, field: status }
+states:
+  values: [pending, active]
+  initial: pending
+  final: []
+transitions:
+  - id: activate
+    from: [pending]
+    to: active
+    implemented_by: [cap.services.x.services.run.steps.run]
+gates:
+  - id: from_pending
+    values: [active]
+    implemented_by: [cap.services.x.services.run.steps.run]
+`)
+	doc, err := loadYAML(filepath.Join(root, rel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}, errCodeSet: map[string]bool{}}
+	c.lifecycleStates = map[string]map[string]bool{"cap.lifecycles.x": {"pending": true, "active": true}}
+	c.lifecycleActionStates = map[string]map[string]map[string]bool{"cap.lifecycles.x.transitions.activate": {"cap.lifecycles.x": {"pending": true}}}
+	c.lifecycleGateValues = map[string]map[string]bool{"cap.lifecycles.x.gates.from_pending": {"active": true}}
+	c.checkLifecycleDoc(doc, rel, schema,
+		map[string]bool{"cap.services.x.services.run.steps.run": true},
+		map[string][]stepLifecycleRef{"cap.services.x.services.run.steps.run": {
+			{Ref: "cap.lifecycles.x.transitions.activate", Kind: "transitions"},
+			{Ref: "cap.lifecycles.x.gates.from_pending", Kind: "gates"},
+		}}, c.lifecycleStates)
+	mustContainRule(t, c.errs, "lifecycle-gates")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "values must equal") {
+		t.Fatalf("gate values mismatch not reported: %v", c.errs)
 	}
 }

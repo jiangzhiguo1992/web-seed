@@ -225,7 +225,6 @@ scenarios:
             unchanged: strict
           events:
             - cap.events.token.topics.issued
-            - cap.events.account.topics.login_succeeded
 
   - id: verify_code_success
     summary: "验证码校验成功并消费验证体"

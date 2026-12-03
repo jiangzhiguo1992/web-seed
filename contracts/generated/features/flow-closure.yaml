@@ -107,15 +107,12 @@ flows:
               - id: data.queries.account.queries.exists_account_number
                 tables:
                   - data.storage.tables.postgres.account
-            events:
-              - cap.events.account.topics.created
             lifecycles:
               - cap.lifecycles.account.create
             errors:
               - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
               - platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
               - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
-              - platform.errors.common.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.account.rules.number_format
             summary: 账号编号只允许字母、数字、下划线和短横线，长度 4–64
@@ -290,9 +287,6 @@ flows:
                   - data.storage.tables.postgres.account
                 writes:
                   - data.storage.tables.postgres.account
-            events:
-              - cap.events.account.topics.activated
-              - cap.events.account.topics.reactivated
             lifecycles:
               - cap.lifecycles.account.gates.from_pending_suspended
               - cap.lifecycles.account.transitions.activate
@@ -301,7 +295,6 @@ flows:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
               - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
-              - platform.errors.common.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
@@ -357,8 +350,6 @@ flows:
                   - data.storage.tables.postgres.account
                 writes:
                   - data.storage.tables.postgres.account
-            events:
-              - cap.events.account.topics.suspended
             lifecycles:
               - cap.lifecycles.account.gates.from_active
               - cap.lifecycles.account.transitions.suspend
@@ -366,7 +357,6 @@ flows:
               - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
               - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
               - platform.errors.account.errors.ACCOUNT_NOT_FOUND
-              - platform.errors.common.errors.COMMON_INTERNAL
         rules:
           - id: feature.flows.account.rules.account_id_format
             summary: 账号 ID 必须为正整数
@@ -464,7 +454,6 @@ flows:
                   - data.storage.tables.postgres.account
             events:
               - cap.events.account.dispatches.notify_deleted
-              - cap.events.account.topics.deleted
             lifecycles:
               - cap.lifecycles.account.destroy
               - cap.lifecycles.account.gates.from_active_pending_suspended
@@ -1383,8 +1372,6 @@ flows:
               - id: data.queries.auth.queries.get_auth_pwd_by_username
                 tables:
                   - data.storage.tables.postgres.auth_pwd
-            events:
-              - cap.events.account.topics.login_failed
             errors:
               - platform.errors.account.errors.ACCOUNT_SUSPENDED
               - platform.errors.auth.errors.AUTH_EMAIL_INVALID
@@ -1401,8 +1388,6 @@ flows:
                   - data.storage.tables.postgres.auth_pwd
                 writes:
                   - data.storage.tables.postgres.auth_pwd
-            events:
-              - cap.events.account.topics.login_failed
             errors:
               - platform.errors.auth.errors.AUTH_LOCKED
               - platform.errors.common.errors.COMMON_INTERNAL
@@ -1413,8 +1398,6 @@ flows:
                   - data.storage.tables.postgres.auth_pwd
                 writes:
                   - data.storage.tables.postgres.auth_pwd
-            events:
-              - cap.events.account.topics.login_succeeded
             errors:
               - platform.errors.common.errors.COMMON_INTERNAL
           - id: cap.services.token.services.issue

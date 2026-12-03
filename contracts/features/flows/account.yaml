@@ -102,8 +102,6 @@ operations:
             source: cap.services.account.services.create
           - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
             source: cap.services.account.services.create
-          - error: platform.errors.common.errors.COMMON_INTERNAL
-            source: cap.services.account.services.create
         rules:
           - rule: feature.flows.account.rules.number_unique
             implemented_by: [ cap.services.account.services.create ]
@@ -124,8 +122,6 @@ operations:
           - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
             source: cap.protocols.http.account.paths./admin.post
           - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
-            source: cap.protocols.http.account.paths./admin.post
-          - error: platform.errors.common.errors.COMMON_INTERNAL
             source: cap.protocols.http.account.paths./admin.post
         rules:
           - rule: feature.flows.account.rules.number_format
@@ -293,8 +289,6 @@ operations:
             source: cap.services.account.services.activate
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             source: cap.services.account.services.activate
-          - error: platform.errors.common.errors.COMMON_INTERNAL
-            source: cap.services.account.services.activate
         rules:
           - rule: feature.flows.account.rules.activate_requires_pending_or_suspended
             implemented_by: [ cap.services.account.services.activate ]
@@ -311,8 +305,6 @@ operations:
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             source: cap.protocols.http.account.paths./admin/{id}/activate.post
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-            source: cap.protocols.http.account.paths./admin/{id}/activate.post
-          - error: platform.errors.common.errors.COMMON_INTERNAL
             source: cap.protocols.http.account.paths./admin/{id}/activate.post
         rules:
           - rule: feature.flows.account.rules.activate_requires_pending_or_suspended
@@ -350,8 +342,6 @@ operations:
             source: cap.services.account.services.suspend
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
             source: cap.services.account.services.suspend
-          - error: platform.errors.common.errors.COMMON_INTERNAL
-            source: cap.services.account.services.suspend
         rules:
           - rule: feature.flows.account.rules.suspend_requires_active
             implemented_by: [ cap.services.account.services.suspend ]
@@ -369,8 +359,6 @@ operations:
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
             source: cap.protocols.http.account.paths./admin/{id}/suspend.post
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-            source: cap.protocols.http.account.paths./admin/{id}/suspend.post
-          - error: platform.errors.common.errors.COMMON_INTERNAL
             source: cap.protocols.http.account.paths./admin/{id}/suspend.post
         rules:
           - rule: feature.flows.account.rules.suspend_requires_active

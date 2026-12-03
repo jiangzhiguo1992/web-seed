@@ -109,7 +109,7 @@ make contract-check
 
 修改 `rules` 的 `implemented_by` 后，运行 `make gen-rule-ids` 更新 `rule_ids_gen.go`；`make contract-check` 会拒绝过期的生成文件。
 
-service step 的 `lifecycles` 使用 `{ref, kind}`；`errors` / `rules` 必须写 `{..., source}`，并覆盖 query、子 service、lifecycle requires、validation `on_violation` 的闭包。lifecycle 只声明被 step 引用的 `gates`，`gates[].implemented_by` 由 `make gen-graph` 写回；gate 保留 `id`、`values` 与 `implemented_by`，`values` 必须等于引用它的 step 动作源状态并集；`states.values` 是纯状态名列表，不再生成 step 锚点。事件的 `publish.errors` / `dispatch.errors` 声明同步失败面，`subscribe.errors` / `crons[].errors` 必须等于 handler service 的递归错误闭包。
+service step 的 `lifecycles` 使用 `{ref, kind}`；`errors` / `rules` 必须覆盖 query、子 service、lifecycle requires、validation `on_violation` 的闭包，本步自身产生时省略 `source`，派生项写 `source`。lifecycle 只声明被 step 引用的 `gates`，`gates[].implemented_by` 由 `make gen-graph` 写回；gate 保留 `id`、`values` 与 `implemented_by`，`values` 必须等于引用它的 step 动作源状态并集；`states.values` 是纯状态名列表，不再生成 step 锚点。事件的 `publish.errors` / `dispatch.errors` 必须声明同步失败面，每个 topic 的 `subscribe` 至少一个内部消费者；`subscribe.errors` / `crons[].errors` 必须等于 handler service 的递归错误闭包。
 
 ---
 

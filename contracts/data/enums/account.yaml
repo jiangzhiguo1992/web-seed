@@ -18,7 +18,6 @@ enums:
       - { value: suspended, code: 2, description: "已封禁，不能登录" }
       - { value: deleted, code: 3, description: "已软删，终态；与 deleted_at 同步" }
     used_by:
-      - cap.events.account.topics.created
       - cap.protocols.http.account.paths./admin.get
       - cap.services.account.services.activate
       - cap.services.account.services.create
@@ -199,6 +198,4 @@ enums:
       - { value: suspended, code: 2, description: "账号封禁" }
       - { value: not_found, code: 3, description: "账号不存在" }
     used_by:
-      - cap.events.account.topics.login_failed
       - cap.services.auth.services.login
-      - cap.services.auth.services.record_login_failure

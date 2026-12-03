@@ -58,8 +58,6 @@ scenarios:
                       status: 1
               removed: {}
               unchanged: strict
-            events:
-              - cap.events.account.topics.activated
   - id: scenario.pages.account.scenarios.create_success
     flow: feature.flows.account
     actor:
@@ -119,8 +117,6 @@ scenarios:
               changed: {}
               removed: {}
               unchanged: strict
-            events:
-              - cap.events.account.topics.created
             route: feature.routes.routes.account_detail
   - id: scenario.pages.account.scenarios.delete_success
     flow: feature.flows.account
@@ -190,7 +186,6 @@ scenarios:
               removed: {}
               unchanged: strict
             events:
-              - cap.events.account.topics.deleted
               - cap.events.account.dispatches.notify_deleted
             route: feature.routes.routes.account_list
   - id: scenario.pages.account.scenarios.list_activate_success
@@ -252,8 +247,6 @@ scenarios:
                       status: 1
               removed: {}
               unchanged: strict
-            events:
-              - cap.events.account.topics.activated
   - id: scenario.pages.account.scenarios.list_delete_success
     flow: feature.flows.account
     actor:
@@ -324,7 +317,6 @@ scenarios:
               removed: {}
               unchanged: strict
             events:
-              - cap.events.account.topics.deleted
               - cap.events.account.dispatches.notify_deleted
   - id: scenario.pages.account.scenarios.suspend_success
     flow: feature.flows.account
@@ -385,8 +377,6 @@ scenarios:
                       status: 2
               removed: {}
               unchanged: strict
-            events:
-              - cap.events.account.topics.suspended
   - id: scenario.pages.account.scenarios.update_success
     flow: feature.flows.account
     actor:

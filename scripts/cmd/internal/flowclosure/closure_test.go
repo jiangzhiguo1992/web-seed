@@ -74,7 +74,7 @@ services:
         kind: logic
         rules:
           - { rule: feature.flows.x.rules.r1 }
-        errors: [ { error: platform.errors.common.errors.X, source: "" } ]
+        errors: [ { error: platform.errors.common.errors.X } ]
         goto: write
       - id: write
         kind: query

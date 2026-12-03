@@ -44,8 +44,8 @@ func TestServiceClosure(t *testing.T) {
 services:
   - id: child
     steps:
-      - { id: a, kind: logic, errors: [platform.errors.common.errors.CHILD], rules: [{ rule: feature.flows.x.rules.child, source: "" }] }
-      - { id: b, kind: logic, errors: [], rules: [{ rule: feature.flows.x.rules.own, source: "" }] }
+      - { id: a, kind: logic, errors: [platform.errors.common.errors.CHILD], rules: [{ rule: feature.flows.x.rules.child }] }
+      - { id: b, kind: logic, errors: [], rules: [{ rule: feature.flows.x.rules.own }] }
   - id: parent
     steps:
       - { id: c, kind: service, service: cap.services.x.services.child }

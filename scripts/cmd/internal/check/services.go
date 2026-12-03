@@ -431,6 +431,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if !c.stepTouchedLifecycles(step)[lcID] {
 				c.rulef("service-lifecycle-gate", "%s: step %s gate %s is not related to the step", rel, stepID, gate)
 			}
+			c.rulef("service-lifecycle-gate", "%s: step %s gate %s must be attached to an action", rel, stepID, gate)
 		}
 
 		stepOutput := map[string]returnType{}

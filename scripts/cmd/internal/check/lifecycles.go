@@ -451,6 +451,22 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 		if !sameSet(implSet, wantSet) {
 			c.rulef("lifecycle-anchors", "%s: gate %s implemented_by %v must match step.lifecycles %v", rel, id, impl, gateSteps[ref])
 		}
+		actionStates := map[string]bool{}
+		for _, step := range impl {
+			for _, stepRef := range stepRefs[step] {
+				if stepRef.Kind == "gates" {
+					continue
+				}
+				for state := range c.lifecycleActionStates[stepRef.Ref][fileID] {
+					actionStates[state] = true
+				}
+			}
+		}
+		if len(actionStates) == 0 {
+			c.rulef("lifecycle-gates", "%s: gate %s values cannot be derived: no implementing action", rel, id)
+		} else if !sameSet(values, actionStates) {
+			c.rulef("lifecycle-gates", "%s: gate %s values must equal implementing action source states %v, got %v", rel, id, sortedKeys(actionStates), sortedKeys(values))
+		}
 	}
 	for _, ref := range sortedKeysOf(gateSteps) {
 		if !strings.HasPrefix(ref, fileID+".gates.") {

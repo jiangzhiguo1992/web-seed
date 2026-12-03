@@ -52,8 +52,6 @@ scenarios:
             changed: { }
             removed: { }
             unchanged: strict
-          events:
-            - cap.events.account.topics.created
 
   - id: update_success
     summary: "详情页保存昵称"
@@ -140,8 +138,6 @@ scenarios:
                     status: 1
             removed: { }
             unchanged: strict
-          events:
-            - cap.events.account.topics.activated
 
   - id: suspend_success
     summary: "详情页封禁 active 账号"
@@ -184,8 +180,6 @@ scenarios:
                     status: 2
             removed: { }
             unchanged: strict
-          events:
-            - cap.events.account.topics.suspended
 
   - id: delete_success
     summary: "详情页软删账号"
@@ -237,7 +231,6 @@ scenarios:
             removed: { }
             unchanged: strict
           events:
-            - cap.events.account.topics.deleted
             - cap.events.account.dispatches.notify_deleted
 
   - id: list_activate_success
@@ -280,8 +273,6 @@ scenarios:
                     status: 1
             removed: { }
             unchanged: strict
-          events:
-            - cap.events.account.topics.activated
 
   - id: list_delete_success
     summary: "列表行动作软删账号"
@@ -332,5 +323,4 @@ scenarios:
             removed: { }
             unchanged: strict
           events:
-            - cap.events.account.topics.deleted
             - cap.events.account.dispatches.notify_deleted

@@ -1146,8 +1146,6 @@ scenarios:
               changed: {}
               removed: {}
               unchanged: strict
-            events:
-              - cap.events.account.topics.created
             response:
               body:
                 code: 0
@@ -1232,8 +1230,6 @@ scenarios:
               changed: {}
               removed: {}
               unchanged: strict
-            events:
-              - cap.events.account.topics.created
             response:
               status: 201
           when:
@@ -1286,8 +1282,6 @@ scenarios:
                       status: 1
               removed: {}
               unchanged: strict
-            events:
-              - cap.events.account.topics.activated
             response:
               status: 200
           when:
@@ -1803,7 +1797,6 @@ scenarios:
               removed: {}
               unchanged: strict
             events:
-              - cap.events.account.topics.deleted
               - cap.events.account.dispatches.notify_deleted
             response:
               status: 204
@@ -2259,8 +2252,6 @@ scenarios:
                       status: 2
               removed: {}
               unchanged: strict
-            events:
-              - cap.events.account.topics.suspended
             response:
               status: 200
           when:
@@ -8155,7 +8146,6 @@ scenarios:
               unchanged: strict
             events:
               - cap.events.token.topics.issued
-              - cap.events.account.topics.login_succeeded
             response:
               body:
                 code: 0
