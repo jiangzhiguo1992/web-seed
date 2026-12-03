@@ -194,7 +194,7 @@
 | data.tables | physical-primary-key | physical-primary-key | 1 | 0 | 0 |
 | data.tables | do-not-specific | do-not-specific | 1 | 0 | 0 |
 | feature.flows | flow-structure | flow-structure | 0 | 0 | 0 |
-| feature.flows | flow-operation-steps | flow-operation-steps | 2 | 0 | 0 |
+| feature.flows | flow-operation-steps | flow-operation-steps | 1 | 0 | 0 |
 | feature.flows | flow-step-io | flow-step-io | 1 | 0 | 0 |
 | feature.flows | flow-operation-io | flow-operation-io | 0 | 0 | 0 |
 | feature.flows | flow-operation-rules | flow-operation-rules | 1 | 0 | 0 |

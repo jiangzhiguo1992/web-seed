@@ -31,8 +31,7 @@ operations:
           - { id: result, type: _types.basics.string, description: "x" }
         errors: []
         rules:
-          - rule: feature.flows.x.rules.r1
-            implemented_by: [ cap.services.x.services.create ]
+          - { rule: feature.flows.x.rules.r1, implemented_by: cap.services.x.services.create }
         protocols: [ cap.protocols.http.x.paths./x.post ]
     implemented_by: [ feature.pages.x ]
 rules:
@@ -130,8 +129,7 @@ func TestFlowOperationAndRuleUsedBy(t *testing.T) {
 
 func TestFlowBackendRuleAnchor(t *testing.T) {
 	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "implemented_by: [ cap.services.x.services.create ]", "implemented_by: [ ]"))
-	mustContainRule(t, c.errs, "flow-operation-steps")
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "implemented_by: cap.services.x.services.create", "implemented_by: cap.services.x.services.other"))
 	mustContainRule(t, c.errs, "flow-operation-rule-anchor")
 }
 
@@ -159,8 +157,7 @@ operations:
         output: []
         errors: []
         rules:
-          - rule: feature.flows.x.rules.r1
-            implemented_method: validateName
+          - { rule: feature.flows.x.rules.r1 }
       - id: create
         summary: "x"
         kind: backend
@@ -169,8 +166,7 @@ operations:
         output: []
         errors: []
         rules:
-          - rule: feature.flows.x.rules.r2
-            implemented_by: [ cap.services.x.services.create ]
+          - { rule: feature.flows.x.rules.r2, implemented_by: cap.services.x.services.create }
         protocols: [ cap.protocols.http.x.paths./x.post ]
     implemented_by: [ feature.pages.x ]
 rules:
@@ -196,7 +192,7 @@ actions:
 `
 }
 
-func TestFlowFrontendImplementedMethod(t *testing.T) {
+func TestFlowFrontendRule(t *testing.T) {
 	c := newFlowChecker(t, validFrontendFlowYAML(), validFrontendPageYAML())
 	c.pageParamTypes["cap.services.x.services.create"] = map[string]string{"name": "_types.basics.string"}
 	c.serviceRules["cap.services.x.services.create"] = map[string]bool{"feature.flows.x.rules.r2": true}
@@ -207,9 +203,7 @@ func TestFlowFrontendImplementedMethod(t *testing.T) {
 		t.Fatalf("valid frontend flow reported: %v", c.errs)
 	}
 
-	reloadFlow(t, c, mustReplace(t, validFrontendFlowYAML(), `          - rule: feature.flows.x.rules.r1
-            implemented_method: validateName`, `          - rule: feature.flows.x.rules.r1
-            implemented_by: [ ]`))
+	reloadFlow(t, c, mustReplace(t, validFrontendFlowYAML(), "          - { rule: feature.flows.x.rules.r1 }", "          - { rule: feature.flows.x.rules.r1, implemented_by: cap.services.x.services.create }"))
 	c.pageParamTypes["cap.services.x.services.create"] = map[string]string{"name": "_types.basics.string"}
 	c.serviceRules["cap.services.x.services.create"] = map[string]bool{"feature.flows.x.rules.r2": true}
 	c.errs = nil

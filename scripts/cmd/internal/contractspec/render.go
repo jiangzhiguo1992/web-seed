@@ -853,9 +853,8 @@ type flowOperationScaffold struct {
 }
 
 type flowOperationRuleScaffold struct {
-	Rule              string   `yaml:"rule"`
-	ImplementedBy     []string `yaml:"implemented_by,omitempty"`
-	ImplementedMethod string   `yaml:"implemented_method,omitempty"`
+	Rule          string `yaml:"rule"`
+	ImplementedBy string `yaml:"implemented_by,omitempty"`
 }
 
 type flowInputScaffold struct {
@@ -1186,7 +1185,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 				}
 			}
 			if rules, ok := FindField(steps.ItemFields, "rules"); ok {
-				if err := requireSupported(rules.ItemFields, map[string]bool{"rule": true, "implemented_by": true, "implemented_method": true}, "feature.flows.operations.steps.rules"); err != nil {
+				if err := requireSupported(rules.ItemFields, map[string]bool{"rule": true, "implemented_by": true}, "feature.flows.operations.steps.rules"); err != nil {
 					return nil, err
 				}
 			}
@@ -1218,7 +1217,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 				Input:   []flowStepInputScaffold{{ID: "input", Value: "params.input", Description: "TODO: 输入来源"}},
 				Output:  []flowStepOutputScaffold{{ID: "value", Type: "cap.services." + name + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
 				Errors:  []string{},
-				Rules:   []flowOperationRuleScaffold{{Rule: contractid.FlowRuleID(name, "example"), ImplementedBy: []string{}}},
+				Rules:   []flowOperationRuleScaffold{{Rule: contractid.FlowRuleID(name, "example")}},
 				Protocols: []string{
 					contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get"),
 				},

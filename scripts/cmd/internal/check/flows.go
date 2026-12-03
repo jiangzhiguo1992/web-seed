@@ -14,9 +14,8 @@ import (
 )
 
 var (
-	flowFrontendStepID    = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
-	flowBackendStepID     = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
-	flowImplementedMethod = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
+	flowFrontendStepID = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
+	flowBackendStepID  = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 )
 
 // flowStep 是 operation 内的一个业务步骤。
@@ -46,9 +45,8 @@ type flowStepOutput struct {
 }
 
 type flowOperationRule struct {
-	Rule              string
-	ImplementedBy     []string
-	ImplementedMethod string
+	Rule          string
+	ImplementedBy string
 }
 
 // checkFeatureFlows 校验流程结构，并建立 scenario 校验所需的 flow 索引。
@@ -383,21 +381,11 @@ func (c *Checker) parseFlowStepRules(where, stepID, kind string, step map[string
 			if _, ok := item["implemented_by"]; ok {
 				c.rulef("flow-operation-steps", "%s.steps.%s: frontend rule %s must not declare implemented_by", where, stepID, ruleID)
 			}
-			rule.ImplementedMethod = stringValue(item["implemented_method"])
-			if rule.ImplementedMethod == "" || !flowImplementedMethod.MatchString(rule.ImplementedMethod) {
-				c.rulef("flow-operation-steps", "%s.steps.%s: frontend rule %s requires a camelCase implemented_method", where, stepID, ruleID)
-			}
 		} else {
-			if _, ok := item["implemented_method"]; ok {
-				c.rulef("flow-operation-steps", "%s.steps.%s: backend rule %s must not declare implemented_method", where, stepID, ruleID)
-			}
-			rule.ImplementedBy = stringList(item["implemented_by"])
-			if len(rule.ImplementedBy) == 0 {
-				c.rulef("flow-operation-steps", "%s.steps.%s: backend rule %s requires non-empty implemented_by", where, stepID, ruleID)
-			}
-			for _, svc := range rule.ImplementedBy {
-				if _, ok := c.methodReturns[svc]; !ok {
-					c.rulef("flow-operation-rules", "%s.steps.%s: rule %s implemented_by %s is not a declared service", where, stepID, ruleID, svc)
+			rule.ImplementedBy = stringValue(item["implemented_by"])
+			if rule.ImplementedBy != "" {
+				if _, ok := c.methodReturns[rule.ImplementedBy]; !ok {
+					c.rulef("flow-operation-rules", "%s.steps.%s: rule %s implemented_by %s is not a declared service", where, stepID, ruleID, rule.ImplementedBy)
 				}
 			}
 		}
@@ -778,10 +766,8 @@ func (c *Checker) checkFlowOperationRules(where, fileID, operationID string, ste
 					}
 				}
 				sort.Strings(want)
-				got := append([]string(nil), rule.ImplementedBy...)
-				sort.Strings(got)
-				if !equalStrings(got, want) {
-					c.rulef("flow-operation-rule-anchor", "%s.steps.%s: rule %s implemented_by %v must equal carrier implementations %v", where, step.ID, ruleID, rule.ImplementedBy, want)
+				if rule.ImplementedBy != "" && !containsString(want, rule.ImplementedBy) {
+					c.rulef("flow-operation-rule-anchor", "%s.steps.%s: rule %s implemented_by %s must be one of carrier implementations %v", where, step.ID, ruleID, rule.ImplementedBy, want)
 				}
 			}
 		}
@@ -850,17 +836,23 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 		stepID := flowID + ".operations." + operationID + ".steps." + step.ID
 		declared := map[string]string{}
 		for _, err := range step.Errors {
-			if err.Code == "" || err.Source == "" {
-				c.rulef("flow-step-errors", "%s.steps.%s: error and source are required", where, step.ID)
+			if err.Code == "" {
+				c.rulef("flow-step-errors", "%s.steps.%s: error is required", where, step.ID)
+				continue
+			}
+			if err.Source == "" && step.Kind != "frontend" {
+				c.rulef("flow-step-errors", "%s.steps.%s: backend error %s requires source", where, step.ID, err.Code)
 				continue
 			}
 			if !c.errorCodeDeclared(err.Code) {
 				c.rulef("flow-step-errors", "%s.steps.%s: unknown error %s", where, step.ID, err.Code)
 			}
-			if prev, ok := declared[err.Code]; ok && prev != err.Source {
-				c.rulef("flow-step-errors", "%s.steps.%s: error %s has conflicting sources %s and %s", where, step.ID, err.Code, prev, err.Source)
+			if err.Source != "" {
+				if prev, ok := declared[err.Code]; ok && prev != err.Source {
+					c.rulef("flow-step-errors", "%s.steps.%s: error %s has conflicting sources %s and %s", where, step.ID, err.Code, prev, err.Source)
+				}
+				declared[err.Code] = err.Source
 			}
-			declared[err.Code] = err.Source
 			got[err.Code] = true
 			if stepErrorUsers[err.Code] == nil {
 				stepErrorUsers[err.Code] = map[string]bool{}
@@ -875,7 +867,7 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 				}
 			}
 			for code, source := range declared {
-				if !rules[source] {
+				if source != "" && !rules[source] {
 					c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s is not a frontend rule ref of this step", where, step.ID, code, source)
 				}
 				if !operationErrors[code] {
@@ -895,13 +887,12 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 			}
 		}
 		for _, rule := range step.Rules {
-			for _, svc := range rule.ImplementedBy {
-				if covered[svc] {
-					continue
-				}
-				carriers[svc] = svc
-				covered[svc] = true
+			svc := rule.ImplementedBy
+			if svc == "" || covered[svc] {
+				continue
 			}
+			carriers[svc] = svc
+			covered[svc] = true
 		}
 		expected := map[string]map[string]bool{}
 		for source, svc := range carriers {

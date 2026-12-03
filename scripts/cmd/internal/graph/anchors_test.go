@@ -306,12 +306,13 @@ func TestSyncStepRuleFieldInlineRules(t *testing.T) {
   - id: op
     steps:
       - id: step
-        rules: [ { rule: feature.flows.x.rules.r1, implemented_by: [] } ]
+        rules:
+          - { rule: feature.flows.x.rules.r1 }
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncStepRuleField(path, "op", "step", "feature.flows.x.rules.r1", []string{"cap.services.x.services.create"})
+	changed, err := syncStepRuleField(path, "op", "step", "feature.flows.x.rules.r1", "cap.services.x.services.create")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -323,7 +324,7 @@ func TestSyncStepRuleFieldInlineRules(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(b)
-	if !strings.Contains(text, "        rules:\n") || !strings.Contains(text, "            implemented_by: [ cap.services.x.services.create ]") {
-		t.Fatalf("inline rules not expanded:\n%s", text)
+	if !strings.Contains(text, "          - { rule: feature.flows.x.rules.r1, implemented_by: cap.services.x.services.create }") {
+		t.Fatalf("inline rule not updated:\n%s", text)
 	}
 }

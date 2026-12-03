@@ -29,7 +29,7 @@ ADR 0005 决策 2 删除了 `kinds[].rules`，改为从 steps 并集派生。实
 - 每个 step 的 rules 必须被该 step 的实现载体覆盖：`layer=frontend` 是页面本地函数，`layer=backend` 是 operation 的 service 闭包。
 - 所有 step 的 rules 并集必须等于 operation 后端闭包规则与页面 frontend 规则的并集，双向检查。
 - 页面动作 rules/available_when.rules 必须属于该并集；闭包内 service 实现的规则必须出现在某个 step.rules 中。
-- `implemented_by` 必须等于 operation 闭包内声明该规则的 service 集合；flow 级 `rules[].implemented_by` 继续由 `gen-graph` 写回并与全部 service steps 精确比对。
+- backend `implemented_by` 是 operation 闭包内声明该规则的一个 service ID，可省略，由 `gen-graph` 写回；frontend rule 禁止 `implemented_by`，本地函数名由 operation 名 + step 名派生。
 - 不新增显式 `order` 字段：step 列表顺序与 step 内 rules 列表顺序已经表达执行顺序。
 
 ### 3. step 数据流

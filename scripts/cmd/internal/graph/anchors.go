@@ -21,7 +21,7 @@ type operationRuleAnchor struct {
 	Operation     string
 	Step          string
 	Rule          string
-	ImplementedBy []string
+	ImplementedBy string
 }
 
 // lifecycleFileAction 是生命周期文件里的一个动作，供 Write/Check 定位。
@@ -317,11 +317,16 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 								implemented = append(implemented, svc)
 							}
 						}
+						sort.Strings(implemented)
+						impl := ""
+						if len(implemented) > 0 {
+							impl = implemented[0]
+						}
 						a.OperationRuleFiles[relFile] = append(a.OperationRuleFiles[relFile], operationRuleAnchor{
 							Operation:     operationID,
 							Step:          stepID,
 							Rule:          ruleID,
-							ImplementedBy: uniqueSorted(implemented),
+							ImplementedBy: impl,
 						})
 					}
 					for _, rawErr := range asList(step["errors"]) {
@@ -722,9 +727,9 @@ func (a *Anchors) Check(root string) ([]string, error) {
 				if ruleID, _ := item["rule"].(string); ruleID != anchor.Rule {
 					continue
 				}
-				got := stringList(item["implemented_by"])
-				if !sameSet(got, anchor.ImplementedBy) {
-					drift = append(drift, fmt.Sprintf("%s: %s.steps.%s.rules.%s.implemented_by must be %v, got %v", file, anchor.Operation, anchor.Step, anchor.Rule, anchor.ImplementedBy, got))
+				got := stringValue(item["implemented_by"])
+				if got != anchor.ImplementedBy {
+					drift = append(drift, fmt.Sprintf("%s: %s.steps.%s.rules.%s.implemented_by must be %q, got %q", file, anchor.Operation, anchor.Step, anchor.Rule, anchor.ImplementedBy, got))
 				}
 			}
 		}
@@ -1542,8 +1547,8 @@ func splitFlowList(body string) []string {
 	return out
 }
 
-// syncStepRuleField 写回 operations[].steps[].rules[].implemented_by，保留原有缩进。
-func syncStepRuleField(path, operationID, stepID, ruleID string, values []string) (bool, error) {
+// syncStepRuleField 写回 operations[].steps[].rules[] 的单行 implemented_by。
+func syncStepRuleField(path, operationID, stepID, ruleID, implementedBy string) (bool, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return false, err
@@ -1575,23 +1580,10 @@ func syncStepRuleField(path, operationID, stepID, ruleID string, values []string
 			break
 		}
 	}
-	stepsStart := -1
-	for j := opStart + 1; j < opEnd; j++ {
-		if lines[j] == "    steps:" {
-			stepsStart = j
-			break
-		}
-	}
-	if stepsStart < 0 {
-		return false, fmt.Errorf("%s: operation %s has no steps list", path, operationID)
-	}
 	stepStart := -1
-	for j := stepsStart + 1; j < opEnd; j++ {
+	for j := opStart + 1; j < opEnd; j++ {
 		if strings.HasPrefix(lines[j], "      - id: ") && strings.TrimSpace(strings.TrimPrefix(lines[j], "      - id: ")) == stepID {
 			stepStart = j
-			break
-		}
-		if strings.TrimSpace(lines[j]) != "" && len(lines[j])-len(strings.TrimLeft(lines[j], " ")) < 6 {
 			break
 		}
 	}
@@ -1605,73 +1597,42 @@ func syncStepRuleField(path, operationID, stepID, ruleID string, values []string
 			break
 		}
 	}
-	rulesStart := -1
+	rendered := "          - { rule: " + ruleID
+	if implementedBy != "" {
+		rendered += ", implemented_by: " + implementedBy
+	}
+	rendered += " }"
 	for j := stepStart + 1; j < stepEnd; j++ {
-		if strings.HasPrefix(lines[j], "        rules:") {
-			rulesStart = j
-			break
+		line := lines[j]
+		if !strings.HasPrefix(line, "          - ") {
+			continue
 		}
-	}
-	if rulesStart < 0 {
-		return false, fmt.Errorf("%s: operation %s step %s has no rules list", path, operationID, stepID)
-	}
-	if lines[rulesStart] != "        rules:" {
-		expanded, err := expandInlineStepRules(lines[rulesStart])
-		if err != nil {
-			return false, fmt.Errorf("%s: operation %s step %s: %w", path, operationID, stepID, err)
-		}
-		lines = append(lines[:rulesStart], append(expanded, lines[rulesStart+1:]...)...)
-		stepEnd += len(expanded) - 1
-	}
-	ruleStart := -1
-	for j := rulesStart + 1; j < stepEnd; j++ {
-		if strings.HasPrefix(lines[j], "          - rule: ") && strings.TrimSpace(strings.TrimPrefix(lines[j], "          - rule: ")) == ruleID {
-			ruleStart = j
-			break
-		}
-		if strings.TrimSpace(lines[j]) != "" && len(lines[j])-len(strings.TrimLeft(lines[j], " ")) < 10 {
-			break
-		}
-	}
-	if ruleStart < 0 {
-		return false, fmt.Errorf("%s: operation %s step %s rule %s not found", path, operationID, stepID, ruleID)
-	}
-	itemEnd := stepEnd
-	for j := ruleStart + 1; j < stepEnd; j++ {
-		if strings.HasPrefix(lines[j], "          - ") || (strings.TrimSpace(lines[j]) != "" && len(lines[j])-len(strings.TrimLeft(lines[j], " ")) <= 10) {
-			itemEnd = j
-			break
-		}
-	}
-	rendered := "            implemented_by: " + renderFlowList(values)
-	fieldLine := -1
-	for j := ruleStart + 1; j < itemEnd; j++ {
-		if strings.HasPrefix(lines[j], "            implemented_by:") {
-			fieldLine = j
-			break
-		}
-	}
-	if fieldLine >= 0 {
-		end := fieldLine + 1
-		for end < itemEnd {
-			if strings.TrimSpace(lines[end]) == "" {
-				end++
+		if strings.HasPrefix(line, "          - { rule: ") {
+			rest := strings.TrimPrefix(line, "          - { rule: ")
+			rest = strings.TrimSuffix(rest, " }")
+			id := strings.TrimSpace(strings.SplitN(rest, ",", 2)[0])
+			if id != ruleID {
 				continue
 			}
-			if len(lines[end])-len(strings.TrimLeft(lines[end], " ")) <= 12 {
-				break
+			if line == rendered {
+				return false, nil
 			}
-			end++
+			lines[j] = rendered
+			out := strings.Join(lines, "\n") + "\n"
+			return true, os.WriteFile(path, []byte(out), 0o644)
 		}
-		if fieldLine == end-1 && lines[fieldLine] == rendered {
-			return false, nil
+		if line == "          - rule: "+ruleID {
+			itemEnd := j + 1
+			for itemEnd < stepEnd && len(lines[itemEnd])-len(strings.TrimLeft(lines[itemEnd], " ")) > 10 {
+				itemEnd++
+			}
+			lines = append(lines[:j], append([]string{rendered}, lines[itemEnd:]...)...)
+			out := strings.Join(lines, "\n") + "\n"
+			if out == string(b) {
+				return false, nil
+			}
+			return true, os.WriteFile(path, []byte(out), 0o644)
 		}
-		lines = append(lines[:fieldLine], append([]string{rendered}, lines[end:]...)...)
-	} else {
-		lines = append(lines[:ruleStart+1], append([]string{rendered}, lines[ruleStart+1:]...)...)
 	}
-	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
-		return false, err
-	}
-	return true, nil
+	return false, fmt.Errorf("%s: operation %s step %s rule %s not found", path, operationID, stepID, ruleID)
 }

@@ -28,7 +28,7 @@ pages.ui.widgets[].triggers ───────> pages.actions
 pages.regions ─────────────────────> pages.ui 顶层 widget
 flows.operations[].steps[].rules[].rule ───> flows.rules
 flows.operations[].steps[].rules[].implemented_by ─> cap.services（backend step，gen-graph 写回）
-flows.operations[].steps[].rules[].implemented_method ─> 前端本地函数（frontend step）
+flows.operations[].steps[].rules[].implemented_by ─> 后端 service（frontend step 省略，本地函数名由 operation + step 派生）
 flows.operations[].steps[].protocols ───> cap.protocols.http
 flows.operations[].implemented_by ────> feature.pages（gen-graph 写回）
 flows.rules[].used_by ──────────────> flows.operations（gen-graph 写回）
@@ -153,8 +153,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - rule: feature.flows.account.rules.number_format
-            implemented_method: validateAccountNumber
+          - { rule: feature.flows.account.rules.number_format }
       - id: validate
         summary: "校验编号唯一性"
         kind: backend
@@ -162,11 +161,9 @@ operations:
           - { id: number, value: params.number, description: "账号编号" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
-            source: cap.protocols.http.account.paths./admin.post
+          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, source: "cap.protocols.http.account.paths./admin.post" }
         rules:
-          - rule: feature.flows.account.rules.number_unique
-            implemented_by: [ cap.services.account.services.create ]
+          - { rule: feature.flows.account.rules.number_unique, implemented_by: cap.services.account.services.create }
       - id: create
         summary: "写入账号"
         kind: backend
@@ -176,8 +173,7 @@ operations:
           - { id: account, type: data.entities.account, description: "创建后的账号" }
         errors: [ ]
         rules:
-          - rule: feature.flows.account.rules.number_format
-            implemented_by: [ cap.services.account.services.create ]
+          - { rule: feature.flows.account.rules.number_format, implemented_by: cap.services.account.services.create }
         protocols: [ cap.protocols.http.account.paths./admin.post ]
     implemented_by: [ feature.pages.account_create ]
 
@@ -193,8 +189,8 @@ rules:
 - `operations[].steps` 是业务执行步骤：`kind=frontend` 是页面本地函数（id 用 camelCase，必须非空 rules，不得带 protocol）；`kind=backend` 是 service（id 用 snake_case，每步至多一个 protocol）。
 - 每个 step 必须声明 `input/output`（可为空）。`step.input.value` 只能是 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`，支持 `[index]`；每个 step output 必须被后续 step input 或 `returns.value` 消费；每个 `params` 必须被至少一个 step input 消费。
 - 带 protocol 的 step：input 必须覆盖目标 service 的必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 的子集，type 同族兼容。
-- 每个 step 显式列出 `errors: [{ error, source }]`：backend source 是 protocol 或 implemented_by service，frontend source 是 `feature.flows.<flow>.rules.<rule>` ref 且错误必须属于 operation 闭包；operation 内所有 step.errors 的并集必须等于 operation 闭包内 service 错误闭包。
-- `steps[].rules` 必须有非空；只能引用本 flow 的 rules。backend step 的每条 rule 必须由 operation 闭包 service 声明，`implemented_by` 由 `gen-graph` 写回；frontend step 的每条 rule 必须写 `implemented_method`（camelCase 本地函数名），不得写 `implemented_by`。
+- 每个 step 显式列出单行 `errors: [{ error, source }]`：backend source 是 protocol 或 implemented_by service；frontend 自身抛出的错误可省略 source；operation 内所有 step.errors 的并集必须等于 operation 闭包内 service 错误闭包。
+- `steps[].rules` 必须有非空；只能引用本 flow 的 rules。backend step 的每条 rule 的 `implemented_by` 是可选的单个 service ID，由 `gen-graph` 写回闭包内的一个 service；frontend step 禁止 `implemented_by`，本地函数名由 operation 名 + step 名派生。
 - 页面动作 `rules` 必须属于该 operation 的 frontend step；`available_when.rules` 必须属于 operation 的 step.rules 并集。
 - `rules[]` 只保留 `id/summary/used_by`：`summary` 是软约束摘要（不可执行）；`used_by` 是引用该规则的 operation 集合，由 `gen-graph` 写回。
 - `operations[].implemented_by` 是通过 `steps[].protocols` 实现该 operation 的页面集合，由 `gen-graph` 写回；每个 operation 至少有一个页面入口。

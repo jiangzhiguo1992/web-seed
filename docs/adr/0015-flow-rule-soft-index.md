@@ -42,8 +42,8 @@ ADR 0014 把规则做成 `kind/constraint/invariant/policy` 的结构化 DSL，�
 
 ### 5. step.rules 的实现载体
 
-- backend step 的每条 rule：`implemented_by` 为 operation 闭包内声明该规则的 service 集合，由 `gen-graph` 写回。
-- frontend step 的每条 rule：`implemented_method` 为 camelCase 本地函数名，禁止 `implemented_by`。
+- backend step 的每条 rule：`implemented_by` 是 operation 闭包内声明该规则的一个 service，可省略，由 `gen-graph` 写回。
+- frontend step 的每条 rule：禁止 `implemented_by`，本地函数名由 operation 名 + step 名派生。
 - 页面动作 `rules` 必须属于 operation 的 frontend step；`available_when.rules` 只需属于 operation 的 step.rules 并集。
 
 ### 6. 规则退化为软约束索引
