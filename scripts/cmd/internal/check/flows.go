@@ -787,6 +787,11 @@ func (c *Checker) checkFlowOperationRules(where string, steps []flowStep, closur
 			}
 		}
 	}
+	for _, step := range steps {
+		if step.Kind == "backend" {
+			c.checkFlowRuleBranchSources(where, step)
+		}
+	}
 
 	if c.serviceStepRules != nil {
 		for stepID, rules := range c.serviceStepRules {
@@ -814,6 +819,51 @@ func (c *Checker) checkFlowOperationRules(where string, steps []flowStep, closur
 			continue
 		}
 		c.rulef("flow-operation-rules", "%s: rule %s is not implemented by any step carrier", where, ruleID)
+	}
+}
+
+// checkFlowRuleBranchSources 要求同一 lifecycle 动作的多分支实现同时出现在
+// 无 protocol step 的同一错误 source 列表中；protocol step 已有完整闭包校验，跳过。
+func (c *Checker) checkFlowRuleBranchSources(where string, step flowStep) {
+	if step.Protocol != "" || c.closure == nil || c.serviceStepErrors == nil {
+		return
+	}
+	reported := map[string]bool{}
+	for _, rule := range step.Rules {
+		implemented := map[string]bool{}
+		for _, source := range rule.ImplementedBy {
+			implemented[source] = true
+		}
+		for _, err := range step.Errors {
+			sources := map[string]bool{}
+			for _, source := range err.Sources {
+				sources[source] = true
+			}
+			for _, source := range err.Sources {
+				if !isServiceStepID(source) {
+					continue
+				}
+				for actionID, action := range c.closure.Actions {
+					if !action.Rules[rule.Rule] || !containsString(action.Steps, source) {
+						continue
+					}
+					for _, sibling := range action.Steps {
+						if sibling == source || !implemented[sibling] || sources[sibling] {
+							continue
+						}
+						if !c.serviceStepErrors[sibling][err.Code] {
+							continue
+						}
+						key := err.Code + "|" + source + "|" + sibling
+						if reported[key] {
+							continue
+						}
+						reported[key] = true
+						c.rulef("flow-operation-rule-anchor", "%s.steps.%s: rule %s error %s source %s misses branch sibling %s from lifecycle action %s", where, step.ID, rule.Rule, err.Code, source, sibling, actionID)
+					}
+				}
+			}
+		}
 	}
 }
 
