@@ -19,8 +19,11 @@ groups:
     description: "services / lifecycles / events / protocols。"
     layers: [ http, services, lifecycles, events ]
   features:
-    description: "路由、页面、流程（含业务规则）、验收场景。"
-    layers: [ routes, pages, flows, scenarios, styles ]
+    description: "路由、页面、流程（含业务规则）。"
+    layers: [ routes, pages, flows, styles ]
+  scenarios:
+    description: "三层验收场景：query、HTTP 协议与页面动作。"
+    layers: [ tables, protocols, pages ]
   platform:
     description: "平台约定：环境、错误、架构、观测、安全等。"
     layers: [ environments, versioning, errors, http_conventions, quality, config, architecture, observability, analytics, security, modules ]
@@ -162,20 +165,6 @@ entries:
   - { id: feature.pages.account_security, path: features/pages/account_security.yaml, summary: "账号认证安全页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.account_delete_confirm, path: features/pages/account_delete_confirm.yaml, summary: "删除账号确认弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.current_account, path: features/pages/current_account.yaml, summary: "当前账号页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: scenario.tables.account, path: features/scenarios/tables/account.yaml, summary: "账号数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: scenario.tables.attachment, path: features/scenarios/tables/attachment.yaml, summary: "附件数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: scenario.tables.dictionary, path: features/scenarios/tables/dictionary.yaml, summary: "字典数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: scenario.tables.unit, path: features/scenarios/tables/unit.yaml, summary: "单位数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: scenario.tables.auth, path: features/scenarios/tables/auth.yaml, summary: "认证数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: scenario.tables.token, path: features/scenarios/tables/token.yaml, summary: "令牌数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: scenario.tables.verification, path: features/scenarios/tables/verification.yaml, summary: "验证数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: scenario.protocols.http.account, path: features/scenarios/protocols/http/account.yaml, summary: "账号 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: scenario.protocols.http.attachment, path: features/scenarios/protocols/http/attachment.yaml, summary: "附件 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: scenario.protocols.http.dictionary, path: features/scenarios/protocols/http/dictionary.yaml, summary: "字典 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: scenario.protocols.http.unit, path: features/scenarios/protocols/http/unit.yaml, summary: "单位 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: scenario.protocols.http.auth, path: features/scenarios/protocols/http/auth.yaml, summary: "认证 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: scenario.pages.account, path: features/scenarios/pages/account.yaml, summary: "账号页面验收场景", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: scenario.pages.auth, path: features/scenarios/pages/auth.yaml, summary: "认证页面验收场景", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
   - { id: feature.pages.login, path: features/pages/login.yaml, summary: "登录页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.not_found, path: features/pages/not_found.yaml, summary: "404 页", consumers: [ web/admin ], enforcement: tested, stability: draft }
 
@@ -187,6 +176,22 @@ entries:
   - { id: feature.pages.attachment_list, path: features/pages/attachment_list.yaml, summary: "附件列表页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.attachment_detail, path: features/pages/attachment_detail.yaml, summary: "附件详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.attachment_upload, path: features/pages/attachment_upload.yaml, summary: "附件上传弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  # ---------- scenarios ----------
+  - { id: scenario.tables.account, path: scenarios/tables/account.yaml, summary: "账号数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.tables.attachment, path: scenarios/tables/attachment.yaml, summary: "附件数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.tables.dictionary, path: scenarios/tables/dictionary.yaml, summary: "字典数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.tables.unit, path: scenarios/tables/unit.yaml, summary: "单位数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.tables.auth, path: scenarios/tables/auth.yaml, summary: "认证数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.tables.token, path: scenarios/tables/token.yaml, summary: "令牌数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.tables.verification, path: scenarios/tables/verification.yaml, summary: "验证数据层验收场景", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.protocols.http.account, path: scenarios/protocols/http/account.yaml, summary: "账号 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.protocols.http.attachment, path: scenarios/protocols/http/attachment.yaml, summary: "附件 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.protocols.http.dictionary, path: scenarios/protocols/http/dictionary.yaml, summary: "字典 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.protocols.http.unit, path: scenarios/protocols/http/unit.yaml, summary: "单位 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.protocols.http.auth, path: scenarios/protocols/http/auth.yaml, summary: "认证 HTTP 协议验收场景", consumers: [ api, tools, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.pages.account, path: scenarios/pages/account.yaml, summary: "账号页面验收场景", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: scenario.pages.auth, path: scenarios/pages/auth.yaml, summary: "认证页面验收场景", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+
   # ---------- platform ----------
   - { id: platform.environments, path: platform/environments.yaml, summary: "环境清单与差异", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
   - { id: platform.versioning, path: platform/versioning.yaml, summary: "版本与兼容策略", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }

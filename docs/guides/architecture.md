@@ -1,6 +1,6 @@
 # web-seed 架构设计与实施方案
 
-> **版本** v3.4 · **状态** P0/P1 完成；契约层已重构为四组（capabilities 内含 services/lifecycles/events/protocols，flows 在 features）；P2 进行中 · **更新** 2026-11-26
+> **版本** v3.4 · **状态** P0/P1 完成；契约层已重构为五组（capabilities 内含 services/lifecycles/events/protocols，flows 在 features，验收场景独立为 scenarios）；P2 进行中 · **更新** 2026-11-26
 > **已定决策**：目录形态 `1A`（`apps/api` + `apps/web`）· UI `2A`（Tailwind + shadcn-vue）· 能力档 `3C`（全家桶，默认关闭）
 >
 > 本文是模板种子工程自身的架构设计与实施计划，不是派生项目的业务文档。
@@ -85,7 +85,7 @@
 
 - [x] 根文件：`Makefile` `lefthook.yml` `.editorconfig` `.gitattributes` `.nvmrc`；前端包管理在 `apps/web`（`package.json` / `pnpm-workspace.yaml` / `pnpm-lock.yaml`）
 - [x] `docs/{index.md,adr/,playbooks/,guides/,reference/}`
-- [x] `contracts/` 四组目录 + `index.yaml` + `project.yaml` + `README.md`
+- [x] `contracts/` 五组目录 + `index.yaml` + `project.yaml` + `README.md`
 - [x] `apps/api` 骨架（`cmd/` `internal/{platform,modules,composition,generated}`、`composition/<app>/handlers/`、`migrations/` `queries/`）
 - [x] `apps/web/admin` 骨架（`src/{app,pages,features,shared}`）
 - [x] `apps/web/packages/{api-client,ui-kit,design-system,tsconfig,eslint-config}`
@@ -209,13 +209,14 @@
 
 每类契约必须具备三件事：**有校验、有 playbook、有删除路径**，缺一即会腐烂。
 
-### 2.2 四组结构
+### 2.2 五组结构
 
 | 组 | 职责 | 真相源 |
 |---|---|---|
 | `data/` | 物理表（含 `_base` 基类）、逻辑实体、查询、存储约束、冗余关系、逻辑外键、迁移规则（不感知业务） | `data/tables/*.yaml`（migrations 由此生成）+ `data/storage.yaml` |
 | `capabilities/` | 能力层：`services` 服务、`events` 异步事件与任务、`protocols` 协议绑定 | `capabilities/**` |
-| `features/` | 功能定义：路由、页面（ui/actions/layout）、流程（pipelines/operations/rules/steps）、三层验收场景 | `features/**` |
+| `features/` | 功能定义：路由、页面（presentation/ui/actions）、流程（pipelines/operations/rules/steps） | `features/**` |
+| `scenarios/` | 验收证据：query、HTTP 协议、页面动作三层场景 | `scenarios/**` |
 | `platform/` | 横切：环境、版本、错误、枚举、HTTP 约定、质量、配置、架构、设计、观测、埋点、安全 | `platform/**` |
 
 `index.yaml` 是契约地图，`generated/` 是产物。详见 [`contracts/README.md`](../../contracts/README.md)。
@@ -236,7 +237,7 @@ data/queries/*.yaml ──> (P2) queries/*.sql ──> sqlc
 capabilities/{lifecycles,events}/** + features/flows/** ──> (P2) 生命周期 / 流程 / 常量 / 测试骨架；invariant.assert 与 policy.decision.when 已由 rulesdsl 执行
 features/routes.yaml + features/pages/*.yaml ──> (P2) 前端路由/页面骨架（暂不生成 apps 代码）
 features/flows/*.yaml invariant.assert 与 policy.decision.when ──> rulesdsl（checker 解析 + 测试执行）
-features/scenarios/{tables,protocols/http,pages}/*.yaml ──> gen-scenarios ──> generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}（三层验收 runner 输入）
+scenarios/{tables,protocols/http,pages}/*.yaml ──> gen-scenarios ──> generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}（三层验收 runner 输入）
 features/flows/*.yaml ──> gen-flow-closure ──> generated/features/flow-closure.yaml（operation → 页面动作 → service → step rules/errors/implemented_by/source/queries/tables）
 generated/scenarios/protocols/http/manifest.yaml ──> acceptance_http（真实 PG + HTTP）
 generated/scenarios/pages.yaml ──> Playwright runner（testid + 真实 PG）
@@ -276,12 +277,13 @@ web-seed/
 ├── apps/web/            # package.json · pnpm-workspace.yaml · pnpm-lock.yaml
 ├── .env.example                      # 生成物，禁止手改
 │
-├── contracts/                        [C] 四组契约（唯一真相源）
+├── contracts/                        [C] 五组契约（唯一真相源）
 │   ├── index.yaml                    #   契约地图（AI 入口）
 │   ├── project.yaml                  #   项目元信息（derive 输入）
 │   ├── data/                         #   tables(_base) / entities / queries / storage
 │   ├── capabilities/                 #   services / lifecycles / events / protocols
-│   ├── features/                     #   routes / pages / flows / scenarios
+│   ├── features/                     #   routes / pages / flows
+│   ├── scenarios/                    #   tables / protocols / pages
 │   ├── platform/                     #   环境/版本/错误/枚举/HTTP/质量/配置/架构/设计/观测/埋点/安全
 │   └── generated/                    #   openapi/admin.yaml（机器产物）
 ├── docs/

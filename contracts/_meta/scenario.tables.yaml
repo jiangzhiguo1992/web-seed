@@ -4,7 +4,7 @@
 id: meta.scenario.tables
 title: "数据层验收场景"
 targets:
-  dir: "contracts/features/scenarios/tables"
+  dir: "contracts/scenarios/tables"
   glob: "*.yaml"
   id: "scenario.tables.<file>"
   naming: "snake_case"

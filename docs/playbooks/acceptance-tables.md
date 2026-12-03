@@ -6,7 +6,7 @@ targets: [opencode, claude, cursor]
 
 # 数据层验收
 
-> 适用：`contracts/features/scenarios/tables/*.yaml`。
+> 适用：`contracts/scenarios/tables/*.yaml`。
 > 上层：协议验收（见 `acceptance-protocols.md`）；页面验收（见 `acceptance-pages.md`）。
 
 ## 0. 定位

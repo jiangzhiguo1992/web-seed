@@ -1,5 +1,5 @@
 coverage: []
-generated_from: contracts/features/scenarios/pages
+generated_from: contracts/scenarios/pages
 scenarios:
   - id: scenario.pages.account.scenarios.activate_success
     flow: feature.flows.account

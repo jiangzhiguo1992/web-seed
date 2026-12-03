@@ -2783,11 +2783,9 @@ flows:
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 source:
                   - cap.services.verification.services.verify.steps.apply_email_verified
-                  - cap.services.verification.services.verify.steps.apply_phone_verified
               - error: platform.errors.common.errors.COMMON_INTERNAL
                 source:
                   - cap.services.verification.services.verify.steps.apply_email_verified
-                  - cap.services.verification.services.verify.steps.apply_phone_verified
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
                 source:
                   - cap.services.verification.services.verify.steps.check
@@ -2797,7 +2795,6 @@ flows:
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
                 source:
                   - cap.services.verification.services.verify.steps.apply_email_verified
-                  - cap.services.verification.services.verify.steps.apply_phone_verified
                   - cap.services.verification.services.verify.steps.check
                   - cap.services.verification.services.verify.steps.check_account
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID

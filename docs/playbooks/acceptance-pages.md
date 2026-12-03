@@ -6,7 +6,7 @@ targets: [opencode, claude, cursor]
 
 # 页面验收执行
 
-> 适用：`contracts/features/scenarios/pages/*.yaml` 的落地验收。
+> 适用：`contracts/scenarios/pages/*.yaml` 的落地验收。
 > 前置：对应页面已按契约实现，并使用本文的 testid 约定。
 
 ## 0. testid 约定

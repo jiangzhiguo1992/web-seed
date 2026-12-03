@@ -36,9 +36,9 @@ grep -n "<关键词>" contracts/features/flows/*.yaml contracts/features/pages/*
 | 入口/菜单/布局 | `features/routes.yaml` |
 | 页面 widget 树/字段/四态/动作/排版 | `features/pages/<page>.yaml` |
 | 业务 operation 路径/输入输出/规则/步骤 | `features/flows/<feature>.yaml` |
-| query 层验收 | `features/scenarios/tables/<file>.yaml` |
-| protocol 层验收 | `features/scenarios/protocols/http/<file>.yaml` |
-| 页面验收 | `features/scenarios/pages/<file>.yaml` |
+| query 层验收 | `scenarios/tables/<file>.yaml` |
+| protocol 层验收 | `scenarios/protocols/http/<file>.yaml` |
+| 页面验收 | `scenarios/pages/<file>.yaml` |
 
 ### 2.1 page 结构
 

@@ -141,7 +141,7 @@ func makeCommandTarget(command string) string {
 
 func (c *Checker) scenarioIDs() map[string]bool {
 	out := map[string]bool{}
-	for _, dir := range []string{"contracts/features/scenarios/tables/*.yaml", "contracts/features/scenarios/protocols/http/*.yaml", "contracts/features/scenarios/pages/*.yaml"} {
+	for _, dir := range []string{"contracts/scenarios/tables/*.yaml", "contracts/scenarios/protocols/http/*.yaml", "contracts/scenarios/pages/*.yaml"} {
 		files, _ := filepath.Glob(filepath.Join(c.root, dir))
 		for _, file := range files {
 			doc, err := loadYAML(file)

@@ -80,7 +80,7 @@ make contract-impact id=<被修改的 ID>
 
 - 引用写 **ID**，不写文件路径
 - 引用只写在结构化字段（`ref` / `refs` / `capability` / `use` / `emits` / `x-*`）
-- `features/pages/**` 与 `features/flows/**` **禁止**引用 `data.tables` / `data.queries` / `data.storage`；`features/scenarios/{http,pages}/**` 允许引用 `data.*` 做持久化断言
+- `features/pages/**` 与 `features/flows/**` **禁止**引用 `data.tables` / `data.queries` / `data.storage`；`scenarios/**` 允许引用 `data.*` 做持久化断言
 - 未实现的能力用 `planned:<id>`，落地后替换
 - 新契约文件必须同步 `contracts/index.yaml`
 

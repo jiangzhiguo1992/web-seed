@@ -519,7 +519,7 @@ coverage:
     errors: []
     covered_errors: []
     missing_errors: []
-generated_from: contracts/features/scenarios/tables
+generated_from: contracts/scenarios/tables
 scenarios:
   - id: scenario.tables.account
     cases:

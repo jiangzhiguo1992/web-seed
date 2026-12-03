@@ -32,10 +32,10 @@
 | 新增页面 | `contract-change` + `add-feature` | `features/README.md`、`features/pages/*.yaml`、`features/routes.yaml`、`features/flows/*.yaml` |
 | 改样式 / 基础值 / 语义颜色 / 品牌配色 / 组件视觉 | `design-styles` | `_meta/_styles.yaml`、`_meta/_widgets.yaml`、`feature.pages.yaml`（控件枚举） |
 | 改平台约定（错误码 / 权限 / 配置） | `contract-change` | `platform/README.md`、对应文件 |
-| 补数据 / 协议 / 页面验收场景 | `contract-change` | `_meta/scenario.{tables,protocols.http,pages}.yaml`、`features/scenarios/{tables,protocols/http,pages}/*.yaml` |
+| 补数据 / 协议 / 页面验收场景 | `contract-change` | `_meta/scenario.{tables,protocols.http,pages}.yaml`、`contracts/scenarios/{tables,protocols/http,pages}/*.yaml` |
 | 跑协议验收 | `acceptance-protocols` | `contracts/generated/scenarios/protocols/http/manifest.yaml`、`apps/api/schema.sql` |
 | 跑页面验收 | `acceptance-pages` | `contracts/generated/scenarios/pages.yaml`、`apps/web/admin/e2e/*` |
-| 设计数据层验收 | `acceptance-tables` | `_meta/scenario.tables.yaml`、`features/scenarios/tables/*.yaml` |
+| 设计数据层验收 | `acceptance-tables` | `_meta/scenario.tables.yaml`、`contracts/scenarios/tables/*.yaml` |
 | 新增 API / Web 应用 | `contract-change` + `add-app`（P7） | `project.yaml`（apps 段） |
 | 派生新项目 | `rename-project`（P7） | `project.yaml` |
 
@@ -76,7 +76,7 @@ playbook 未覆盖的任务：**先写 playbook，再动手**。这是硬规则�
 - 改行为前先改契约，禁止"先写代码后补契约"
 - 新建契约用 `make contract-new`，改完跑 `make contract-check`；`make gen` 只负责契约 → 产物
 - 禁止手改 `generated/`、`apps/api/migrations/`
-- `features/pages/**` 与 `features/flows/**` 禁止引用 `data.tables` / `data.queries` / `data.storage`；只有 `features/scenarios/**` 允许引用 `data.*`
+- `features/pages/**` 与 `features/flows/**` 禁止引用 `data.tables` / `data.queries` / `data.storage`；只有 `scenarios/**` 允许引用 `data.*`
 - 契约引用写 ID，且只写在结构化字段里（`ref` / `refs` / `capability` / `use` / `emits` / `x-*`）
 - 新增依赖必须说明"标准库/现有依赖为何不够"
 - 任务超出范围时先停下确认，不要顺手重构

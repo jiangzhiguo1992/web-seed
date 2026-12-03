@@ -98,7 +98,7 @@ paths:
 
 ## 决策 5：验收场景源在 contracts，清单在 contracts/generated
 
-- 源场景：`contracts/features/scenarios/protocols/http/<file>.yaml`（类型 `scenario.protocols.http`）。
+- 源场景：`contracts/scenarios/protocols/http/<file>.yaml`（类型 `scenario.protocols.http`；ADR 记录时的路径为 `contracts/features/scenarios/...`）。
 - 生成清单：`contracts/generated/scenarios/{http,pages}.yaml`（`make gen-scenarios`），包含每个步骤解析后的 `method/path/service/有效状态码/codes`，供实现侧 runner 读取。
 - 实现侧 runner 尚未实现：当前 `apps/api` 只有装配骨架，没有 handler/DB，无法在契约层伪造端到端执行。runner 落地时必须读生成清单，不得读源 YAML。
 - 不选 `scripts/`（工具不是真相）与 `apps/api/testdata`（实现拥有期望，测不出契约漂移）。

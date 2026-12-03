@@ -135,7 +135,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make gen-check` | 校验全部生成物最新 |
 | `make gen-rule-ids` | 从 checker 的 `rulef("...")` 重新生成 `rule_ids_gen.go` |
 | `make gen-rule-tests` | 生成 `docs/contracts/generated/rule-tests.md`（规则 → `implemented_by` → 测试直接引用数） |
-| `make gen-scenarios` | 把 `contracts/features/scenarios/{tables,protocols/http,pages}/*.yaml` 投影为 `contracts/generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}` |
+| `make gen-scenarios` | 把 `contracts/scenarios/{tables,protocols/http,pages}/*.yaml` 投影为 `contracts/generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}` |
 | `make gen-flow-closure` | 把 `contracts/features/flows/*.yaml` 的 kind 展开为 `contracts/generated/features/flow-closure.yaml`，含 flow/service step 级 rules/errors、implemented_by 与 source 列表 |
 | `make gen-async` | 把 `contracts/capabilities/events/*.yaml` 投影为 `contracts/generated/async/manifest.yaml`（worker 重试/并发/调度策略） |
 | `make gen-styles` | `contracts/_meta/_styles.yaml` + `_widgets.yaml` 的组件配方 → `theme.css` / `design-system.json` / 样式指南 / 单文件预览 |

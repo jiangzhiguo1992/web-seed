@@ -110,14 +110,15 @@ contracts/
 │
 ├── features/                 # ③ 功能契约（面向用户）
 │   ├── routes.yaml           #   路由、菜单、布局
-│   ├── pages/<page>.yaml     #   页面：template、ui（widget 树/字段/状态）、actions、layout
-│   ├── flows/<flow>.yaml     #   多条 pipelines + operation 的 input/output/steps（每步 rules） + 分层规则
-│   └── scenarios/
-│       ├── tables/<file>.yaml        # query 入参 → 返回 → 表数据
-│       ├── protocols/http/<file>.yaml # operation → 请求/响应 → 表数据（引用 tables）
-│       └── pages/<file>.yaml         # 页面动作 → 页面/数据 → 表数据（引用 protocols）
+│   ├── pages/<page>.yaml     #   页面：presentation、ui（widget/字段/状态）、actions
+│   └── flows/<flow>.yaml     #   多条 pipelines + operation 的 input/output/steps（每步 rules） + 分层规则
 │
-├── platform/                 # ④ 平台契约（工程约束）
+├── scenarios/                # ④ 验收证据（query / HTTP / 页面三层）
+│   ├── tables/<file>.yaml        # query 入参 → 返回 → 表数据
+│   ├── protocols/http/<file>.yaml # operation → 请求/响应 → 表数据（引用 tables）
+│   └── pages/<file>.yaml         # 页面动作 → 页面/数据 → 表数据（引用 protocols）
+│
+├── platform/                 # ⑤ 平台契约（工程约束）
 │   ├── environments.yaml     #   环境清单与差异
 │   ├── versioning.yaml       #   版本与兼容策略
 │   ├── errors/               #   错误码按域拆分（_base / common / account / auth ...）
@@ -143,7 +144,8 @@ contracts/
 | `_meta/README.md` | 写 / 改任何契约字段前 |
 | `data/README.md` | 加表 / 写查询前 |
 | `capabilities/README.md` | 加 API / 生命周期 / 异步任务 / 跨模块 service 前 |
-| `features/README.md` | 改页面 / 流程 / 规则 / 验收场景前 |
+| `features/README.md` | 改页面 / 流程 / 规则前 |
+| `scenarios/README.md` | 改 query / HTTP / 页面验收场景前 |
 | `platform/README.md` | 改错误码 / 权限 / 配置 / 观测约定前 |
 
 ---
@@ -353,9 +355,9 @@ table:
 | `capabilities/lifecycles/*` | 一个状态机一文件 | 150 |
 | `features/flows/*` | 一业务主体一 flow（pipelines + operations + rules + steps） | 300 |
 | `features/pages/*` | 一页面一文件 | 150 |
-| `features/scenarios/tables/*` | 一数据层场景文件 | 200 |
-| `features/scenarios/protocols/http/*` | 一协议层场景文件 | 250 |
-| `features/scenarios/pages/*` | 一页面场景文件 | 250 |
+| `scenarios/tables/*` | 一数据层场景文件 | 200 |
+| `scenarios/protocols/http/*` | 一协议层场景文件 | 250 |
+| `scenarios/pages/*` | 一页面场景文件 | 250 |
 | `platform/**` | 一关注点一文件 | 150 |
 | `index.yaml` | 只放摘要 | 400 |
 | 各组 `README.md` | 规范正文（含图示与对照表） | 450 |
@@ -436,9 +438,9 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 | 产物 | 来源 | 用途 |
 |---|---|---|
 | `openapi/admin.yaml` | `capabilities/protocols/http/*.yaml` + `platform/http_conventions.yaml` 合并 | oapi-codegen / Swagger / `gen-client` 的输入 |
-| `scenarios/tables.yaml` | `features/scenarios/tables/*.yaml` 投影 | 数据层验收 runner 的输入（规划中） |
-| `scenarios/protocols/http/manifest.yaml` | `features/scenarios/protocols/http/*.yaml` 投影 | HTTP 协议验收 runner 的输入 |
-| `scenarios/pages.yaml` | `features/scenarios/pages/*.yaml` 投影 | Playwright runner 的输入 |
+| `scenarios/tables.yaml` | `scenarios/tables/*.yaml` 投影 | 数据层验收 runner 的输入（规划中） |
+| `scenarios/protocols/http/manifest.yaml` | `scenarios/protocols/http/*.yaml` 投影 | HTTP 协议验收 runner 的输入 |
+| `scenarios/pages.yaml` | `scenarios/pages/*.yaml` 投影 | Playwright runner 的输入 |
 | `features/flow-closure.yaml` | `features/flows/*.yaml` + pages/http/services/queries 展开 | AI 查看 operation 的完整调用闭包 |
 | `async/manifest.yaml` | `capabilities/events/*.yaml` 投影 | worker 重试、并发与调度策略的输入 |
 
@@ -473,7 +475,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 | db | DDL / migrations / sqlc 输入 | ✅ `schema.sql` + `0001_baseline.sql`；增量 diff ⬜ P5 |
 | openapi | 合并 spec 并展开 service schemas | ✅ |
 | model | `data.entities` / `data.enums` → Go/TS 模型 | ✅ |
-| scenarios | `features/scenarios/{tables,protocols/http,pages}/*.yaml` → 三层验收清单 | ✅ |
+| scenarios | `scenarios/{tables,protocols/http,pages}/*.yaml` → 三层验收清单 | ✅ |
 | async | `cap.events` → worker 异步清单 | ✅ |
 | web | `features/routes.yaml` + `features/pages/*.yaml` → 前端代码 | ⬜ P2（暂不生成 apps 代码） |
 | features | 流程/规则到校验函数、类型 | ⬜ P2 |

@@ -653,7 +653,7 @@ coverage:
       - 200
     missing_statuses: []
     codes: []
-generated_from: contracts/features/scenarios/protocols/http
+generated_from: contracts/scenarios/protocols/http
 scenarios:
   - id: scenario.protocols.http.account.scenarios.activate_account_already_deleted
     pending: true

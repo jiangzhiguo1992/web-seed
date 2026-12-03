@@ -209,7 +209,7 @@ func loadRows(root string, testRefs map[string]ruletests.Ref, scenario map[strin
 // scenarioRefs 统计 scenario 步骤对规则 ID 的引用。
 func scenarioRefs(root string) map[string]int {
 	out := map[string]int{}
-	_ = filepath.WalkDir(filepath.Join(root, "contracts/features/scenarios"), func(path string, d os.DirEntry, err error) error {
+	_ = filepath.WalkDir(filepath.Join(root, "contracts/scenarios"), func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".yaml") {
 			return nil
 		}

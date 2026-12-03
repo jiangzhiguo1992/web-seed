@@ -1,4 +1,4 @@
-// gen_scenarios 把 contracts/features/scenarios/{http,pages} 投影为验收清单。
+// gen_scenarios 把 contracts/scenarios/{http,pages} 投影为验收清单。
 //
 // 用法（在 scripts/cmd 下）：
 //
@@ -181,7 +181,7 @@ func buildProtocols(root string) ([]byte, []coverageEntry, error) {
 			ops[id] = info
 		}
 	}
-	files, err := filepath.Glob(filepath.Join(root, "contracts/features/scenarios/protocols/http/*.yaml"))
+	files, err := filepath.Glob(filepath.Join(root, "contracts/scenarios/protocols/http/*.yaml"))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -229,7 +229,7 @@ func buildProtocols(root string) ([]byte, []coverageEntry, error) {
 	coverage := buildCoverage(ops, out)
 	manifest := map[string]any{
 		"schema_version": 1,
-		"generated_from": "contracts/features/scenarios/protocols/http",
+		"generated_from": "contracts/scenarios/protocols/http",
 		"scenarios":      out,
 		"coverage":       coverage,
 	}
@@ -239,7 +239,7 @@ func buildProtocols(root string) ([]byte, []coverageEntry, error) {
 
 func buildPages(root string) ([]byte, []pageCoverageEntry, error) {
 	calls := loadPageActionCalls(root)
-	files, err := filepath.Glob(filepath.Join(root, "contracts/features/scenarios/pages/*.yaml"))
+	files, err := filepath.Glob(filepath.Join(root, "contracts/scenarios/pages/*.yaml"))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -286,7 +286,7 @@ func buildPages(root string) ([]byte, []pageCoverageEntry, error) {
 	coverage := buildPageCoverage(root, out)
 	manifest := map[string]any{
 		"schema_version": 1,
-		"generated_from": "contracts/features/scenarios/pages",
+		"generated_from": "contracts/scenarios/pages",
 		"scenarios":      out,
 		"coverage":       coverage,
 	}
@@ -490,7 +490,7 @@ type tableCoverageEntry struct {
 }
 
 func buildTables(root string) ([]byte, []tableCoverageEntry, error) {
-	files, err := filepath.Glob(filepath.Join(root, "contracts/features/scenarios/tables/*.yaml"))
+	files, err := filepath.Glob(filepath.Join(root, "contracts/scenarios/tables/*.yaml"))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -524,7 +524,7 @@ func buildTables(root string) ([]byte, []tableCoverageEntry, error) {
 	coverage := buildTableCoverage(root, byQuery)
 	manifest := map[string]any{
 		"schema_version": 1,
-		"generated_from": "contracts/features/scenarios/tables",
+		"generated_from": "contracts/scenarios/tables",
 		"scenarios":      out,
 		"coverage":       coverage,
 	}

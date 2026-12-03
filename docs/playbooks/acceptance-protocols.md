@@ -6,7 +6,7 @@ targets: [opencode, claude, cursor]
 
 # 协议验收执行
 
-> 适用：`contracts/features/scenarios/protocols/http/*.yaml` 的落地验收。
+> 适用：`contracts/scenarios/protocols/http/*.yaml` 的落地验收。
 > 上层：页面验收（见 `acceptance-pages.md`）；下层：数据层（见 `acceptance-tables.md`）。
 
 ## 0. 前置

@@ -4,7 +4,7 @@
 id: meta.scenario.protocols.http
 title: "HTTP 协议验收场景"
 targets:
-  dir: "contracts/features/scenarios/protocols/http"
+  dir: "contracts/scenarios/protocols/http"
   glob: "*.yaml"
   id: "scenario.protocols.http.<file>"
   naming: "snake_case"

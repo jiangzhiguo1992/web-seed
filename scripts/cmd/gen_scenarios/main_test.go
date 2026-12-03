@@ -117,7 +117,7 @@ queries:
       - { id: row, kind: entity, type: data.entities.x }
     errors: [ platform.errors.common.errors.X_TAKEN ]
 `)
-	write("contracts/features/scenarios/tables/x.yaml", `id: scenario.tables.x
+	write("contracts/scenarios/tables/x.yaml", `id: scenario.tables.x
 summary: "x"
 schema_version: 1
 stability: draft

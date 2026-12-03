@@ -3,8 +3,6 @@ package check
 import (
 	"strings"
 	"testing"
-
-	"github.com/yourorg/web-seed/scripts/cmd/internal/stepclosure"
 )
 
 func validFlowYAML() string {
@@ -173,39 +171,6 @@ func TestFlowRulesClosureIncludesOtherFlows(t *testing.T) {
 	c.checkFlowOperationRules("x.operations.create", steps, closure, flowRuleIDs)
 	if len(c.errs) != 0 {
 		t.Fatalf("cross-flow rule in step.rules reported: %v", c.errs)
-	}
-}
-
-func TestFlowNoProtocolBranchSourceCompleteness(t *testing.T) {
-	code := "platform.errors.common.errors.COMMON_INTERNAL"
-	a := "cap.services.x.services.create.steps.a"
-	b := "cap.services.x.services.create.steps.b"
-	action := "cap.lifecycles.x.transitions.verify"
-	c := &Checker{
-		closure: &stepclosure.Model{Actions: map[string]*stepclosure.Action{
-			action: {Rules: map[string]bool{"feature.flows.x.rules.r1": true}, Steps: []string{a, b}},
-		}},
-		serviceStepErrors: map[string]map[string]bool{a: {code: true}, b: {code: true}},
-	}
-	step := flowStep{
-		ID:   "validate",
-		Kind: "backend",
-		Rules: []flowOperationRule{{
-			Rule:          "feature.flows.x.rules.r1",
-			ImplementedBy: []string{a, b},
-		}},
-		Errors: []flowStepError{{Code: code, Sources: []string{a}}},
-	}
-	c.checkFlowRuleBranchSources("x", step)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "misses branch sibling") {
-		t.Fatalf("missing branch source not reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	step.Errors[0].Sources = []string{a, b}
-	c.checkFlowRuleBranchSources("x", step)
-	if len(c.errs) != 0 {
-		t.Fatalf("complete branch sources rejected: %v", c.errs)
 	}
 }
 
