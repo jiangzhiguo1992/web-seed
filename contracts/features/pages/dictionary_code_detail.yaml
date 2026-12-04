@@ -2,26 +2,16 @@ id: feature.pages.dictionary_code_detail
 summary: "字典编码详情页"
 schema_version: 1
 stability: draft
-do_not:
-- "按 code 查询只返回单个节点，不展开子节点"
+do_not: ["按 code 查询只返回单个节点，不展开子节点"]
 info:
   name: dictionary_code_detail
   summary: "字典编码详情页"
-  params:
-    default:
-    - id: code
-      type: _types.basics.string
-      required: true
-      description: "字典编码"
+  params: {default: [{id: code, type: _types.basics.string, required: true, description: "字典编码"}]}
   returns: {}
   refs:
     inbound: []
     outbound: []
-  init:
-  - id: load_detail
-    kind: backend
-    summary: "加载 detail"
-    source: detail
+  init: [{id: load_detail, kind: backend, summary: "加载 detail", source: detail}]
 ui:
   header: []
   footer: []
@@ -29,7 +19,7 @@ ui:
   aside: []
   body:
   - id: detail_widget
-    widget: display.detail.variants.default
+    widget: _widgets.display.detail.variants.default
     datas:
     - field: code
       value: init.returns.detail
@@ -56,24 +46,10 @@ sources:
           type: _types.basics.string
           required: true
   fields:
-  - id: code
-    label: "编码"
-    render: code
-  - id: name
-    label: "名称"
-    render: text
-  - id: status
-    label: "状态"
-    render: badge
-  - id: color
-    label: "颜色"
-    render: text
-  - id: sort
-    label: "排序"
-    render: text
-  - id: remark
-    label: "备注"
-    render: text
-  - id: created_at
-    label: "创建时间"
-    render: relative_time
+  - {id: code, label: "编码", render: code}
+  - {id: name, label: "名称", render: text}
+  - {id: status, label: "状态", render: badge}
+  - {id: color, label: "颜色", render: text}
+  - {id: sort, label: "排序", render: text}
+  - {id: remark, label: "备注", render: text}
+  - {id: created_at, label: "创建时间", render: relative_time}

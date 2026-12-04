@@ -578,7 +578,7 @@ func TestOpenPageClosure(t *testing.T) {
 		t.Fatalf("orphan dialog page not reported: %v", c.errs)
 	}
 	c.errs = nil
-	c.pages["feature.pages.dialog"].ContainerRef = "feedback.dialog.variants.default"
+	c.pages["feature.pages.dialog"].ContainerRef = "_widgets.feedback.dialog.variants.default"
 	c.checkOpenPageClosure()
 	if len(c.errs) != 0 {
 		t.Fatalf("opened dialog page reported: %v", c.errs)
@@ -588,7 +588,7 @@ func TestOpenPageClosure(t *testing.T) {
 func TestOpenPageDialogEffects(t *testing.T) {
 	c := &Checker{
 		pages: map[string]*pageInfo{
-			"feature.pages.dialog": {ID: "feature.pages.dialog", ContainerRef: "feedback.dialog.variants.default", Container: "dialog"},
+			"feature.pages.dialog": {ID: "feature.pages.dialog", ContainerRef: "_widgets.feedback.dialog.variants.default", Container: "dialog"},
 		},
 	}
 	host := map[string]any{
@@ -598,7 +598,7 @@ func TestOpenPageDialogEffects(t *testing.T) {
 		},
 		"actions": map[string]any{
 			"open": map[string]any{"steps": []any{
-				map[string]any{"id": "open", "kind": "open_page", "page": "feature.pages.dialog", "container": "feedback.dialog.variants.default", "refresh_on_close": []any{"detail"}},
+				map[string]any{"id": "open", "kind": "open_page", "page": "feature.pages.dialog", "container": "_widgets.feedback.dialog.variants.default", "refresh_on_close": []any{"detail"}},
 			}},
 		},
 	}
@@ -615,7 +615,7 @@ func TestOpenPageDialogEffects(t *testing.T) {
 	}
 	c.errs = nil
 	pi := buildPageInfo("feature.pages.dialog", dialog)
-	pi.ContainerRef = "feedback.dialog.variants.default"
+	pi.ContainerRef = "_widgets.feedback.dialog.variants.default"
 	pi.Container = "dialog"
 	c.checkPageActionEffects("dialog.yaml", dialog, pi, nil)
 	if len(c.errs) != 0 {

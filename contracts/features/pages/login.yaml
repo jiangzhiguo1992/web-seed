@@ -2,19 +2,14 @@ id: feature.pages.login
 summary: "登录页"
 schema_version: 1
 stability: draft
-do_not:
-- "不要把 token 存进 localStorage"
-- "不要在页面里自行实现刷新逻辑"
-- "错误提示必须统一，避免枚举账号是否存在"
+do_not: ["不要把 token 存进 localStorage", "不要在页面里自行实现刷新逻辑", "错误提示必须统一，避免枚举账号是否存在"]
 info:
   name: login
   summary: "登录页"
   params: {}
   returns: {}
   refs:
-    inbound:
-      - { from: feature.pages.current_account.actions.back_to_login }
-      - { from: feature.pages.current_account.actions.logout }
+    inbound: [{from: feature.pages.current_account.actions.back_to_login}, {from: feature.pages.current_account.actions.logout}]
     outbound: []
   init: []
 ui:
@@ -24,7 +19,7 @@ ui:
   aside: []
   body:
   - id: password_form
-    widget: input.form.variants.default
+    widget: _widgets.input.form.variants.default
     datas:
     - field: auth_type
       value: form.auth_type
@@ -37,7 +32,7 @@ ui:
       action: submit
       summary: "登录"
   - id: code_form
-    widget: input.form.variants.default
+    widget: _widgets.input.form.variants.default
     datas:
     - field: auth_type
       value: form.auth_type
@@ -58,40 +53,12 @@ ui:
       summary: "发送验证码"
 sources:
   fields:
-  - id: auth_type
-    widget: select
-    required: true
-    label: "认证方式"
-    enum: data.enums.account.enums.auth_type
-  - id: identifier
-    widget: string
-    required: true
-    maxLength: 254
-    label: "账号标识"
-    autocomplete: username
-  - id: password
-    widget: password
-    required: true
-    minLength: 12
-    label: "密码"
-    autocomplete: current-password
-    secret: true
-  - id: code
-    widget: string
-    optional: true
-    maxLength: 6
-    label: "验证码"
-    autocomplete: one-time-code
-    secret: true
-  - id: purpose
-    widget: select
-    optional: true
-    label: "验证用途"
-    enum: data.enums.account.enums.verification_purpose
-  - id: account_id
-    widget: integer
-    optional: true
-    label: "账号 ID"
+  - {id: auth_type, widget: select, required: true, label: "认证方式", enum: data.enums.account.enums.auth_type}
+  - {id: identifier, widget: string, required: true, maxLength: 254, label: "账号标识", autocomplete: username}
+  - {id: password, widget: password, required: true, minLength: 12, label: "密码", autocomplete: current-password, secret: true}
+  - {id: code, widget: string, optional: true, maxLength: 6, label: "验证码", autocomplete: one-time-code, secret: true}
+  - {id: purpose, widget: select, optional: true, label: "验证用途", enum: data.enums.account.enums.verification_purpose}
+  - {id: account_id, widget: integer, optional: true, label: "账号 ID"}
 actions:
   submit:
     summary: "登录"

@@ -374,7 +374,7 @@ func pageScaffold(preset string) (*pageScaffoldContent, error) {
 	}
 	body := func(widget pageWidgetScaffold) { add("body", widget) }
 	title := func() {
-		body(pageWidgetScaffold{ID: "title_copy", Widget: "display.text.variants.body", Datas: []pageDataScaffold{{Field: "summary", Value: "info.summary"}}})
+		body(pageWidgetScaffold{ID: "title_copy", Widget: "_widgets.display.text.variants.body", Datas: []pageDataScaffold{{Field: "summary", Value: "info.summary"}}})
 	}
 	load := func(source string) {
 		c.Init = append(c.Init, pageStepScaffold{ID: "load_" + source, Kind: "backend", Summary: "加载 " + source, Source: source})
@@ -411,43 +411,43 @@ func pageScaffold(preset string) (*pageScaffoldContent, error) {
 	switch preset {
 	case "list":
 		title()
-		add("header", pageWidgetScaffold{ID: "create_btn", Widget: "action.button.variants.primary", Triggers: []pageTriggerScaffold{{On: "click", Action: "create", Summary: "新建"}}})
-		body(pageWidgetScaffold{ID: "data_table", Widget: "display.table.variants.default", Datas: []pageDataScaffold{{Field: "id", Value: "init.returns.items"}}})
-		add("footer", pageWidgetScaffold{ID: "pager", Widget: "navigation.pagination.variants.default", Datas: []pageDataScaffold{{Field: "items", Value: "init.returns.items", Role: "items"}}})
+		add("header", pageWidgetScaffold{ID: "create_btn", Widget: "_widgets.action.button.variants.primary", Triggers: []pageTriggerScaffold{{On: "click", Action: "create", Summary: "新建"}}})
+		body(pageWidgetScaffold{ID: "data_table", Widget: "_widgets.display.table.variants.default", Datas: []pageDataScaffold{{Field: "id", Value: "init.returns.items"}}})
+		add("footer", pageWidgetScaffold{ID: "pager", Widget: "_widgets.navigation.pagination.variants.default", Datas: []pageDataScaffold{{Field: "items", Value: "init.returns.items", Role: "items"}}})
 		c.Sources = map[string]any{"items": scaffoldSource("todo.items")}
 		c.Fields = []pageFieldScaffold{readField("id", "items")}
 		c.Actions = map[string]pageActionScaffold{"create": scaffoldAction("新建")}
 		load("items")
 	case "detail":
 		title()
-		body(pageWidgetScaffold{ID: "detail_fields", Widget: "display.detail.variants.default", Datas: []pageDataScaffold{{Field: "id", Value: "init.returns.item"}}})
+		body(pageWidgetScaffold{ID: "detail_fields", Widget: "_widgets.display.detail.variants.default", Datas: []pageDataScaffold{{Field: "id", Value: "init.returns.item"}}})
 		c.Sources = map[string]any{"item": scaffoldSource("todo.item")}
 		c.Fields = []pageFieldScaffold{readField("id", "item")}
 		load("item")
 	case "form":
 		title()
-		body(pageWidgetScaffold{ID: "main_form", Widget: "input.form.variants.default", Datas: formDatas("name"), Triggers: []pageTriggerScaffold{{On: "submit", Action: "submit", Summary: "提交"}}})
+		body(pageWidgetScaffold{ID: "main_form", Widget: "_widgets.input.form.variants.default", Datas: formDatas("name"), Triggers: []pageTriggerScaffold{{On: "submit", Action: "submit", Summary: "提交"}}})
 		c.Fields = []pageFieldScaffold{writeField("name", "string")}
 		c.Actions = map[string]pageActionScaffold{"submit": formAction("提交", "name")}
 	case "auth":
-		body(pageWidgetScaffold{ID: "main_form", Widget: "input.form.variants.default", Datas: formDatas("identifier", "password"), Triggers: []pageTriggerScaffold{{On: "submit", Action: "submit", Summary: "提交"}}})
+		body(pageWidgetScaffold{ID: "main_form", Widget: "_widgets.input.form.variants.default", Datas: formDatas("identifier", "password"), Triggers: []pageTriggerScaffold{{On: "submit", Action: "submit", Summary: "提交"}}})
 		c.Fields = []pageFieldScaffold{writeField("identifier", "string"), writeField("password", "password")}
 		c.Actions = map[string]pageActionScaffold{"submit": formAction("提交", "identifier", "password")}
 	case "dashboard":
 		title()
-		body(pageWidgetScaffold{ID: "main_chart", Widget: "display.chart.variants.default", Datas: []pageDataScaffold{{Field: "label", Value: "init.returns.metrics", Role: "x"}, {Field: "value", Value: "init.returns.metrics", Role: "series"}}})
+		body(pageWidgetScaffold{ID: "main_chart", Widget: "_widgets.display.chart.variants.default", Datas: []pageDataScaffold{{Field: "label", Value: "init.returns.metrics", Role: "x"}, {Field: "value", Value: "init.returns.metrics", Role: "series"}}})
 		c.Sources = map[string]any{"metrics": scaffoldSource("todo.metrics")}
 		c.Fields = []pageFieldScaffold{readField("label", "metrics"), readField("value", "metrics")}
 		load("metrics")
 	case "activity":
 		title()
-		body(pageWidgetScaffold{ID: "activity_timeline", Widget: "display.timeline.variants.default", Datas: []pageDataScaffold{{Field: "id", Value: "init.returns.events"}}})
+		body(pageWidgetScaffold{ID: "activity_timeline", Widget: "_widgets.display.timeline.variants.default", Datas: []pageDataScaffold{{Field: "id", Value: "init.returns.events"}}})
 		c.Sources = map[string]any{"events": scaffoldSource("todo.events")}
 		c.Fields = []pageFieldScaffold{readField("id", "events")}
 		load("events")
 	case "dialog":
-		body(pageWidgetScaffold{ID: "dialog_title", Widget: "display.text.variants.body", Datas: []pageDataScaffold{{Field: "summary", Value: "info.summary"}}})
-		add("footer", pageWidgetScaffold{ID: "cancel_btn", Widget: "action.button.variants.secondary", Triggers: []pageTriggerScaffold{{On: "click", Action: "cancel", Summary: "关闭"}}})
+		body(pageWidgetScaffold{ID: "dialog_title", Widget: "_widgets.display.text.variants.body", Datas: []pageDataScaffold{{Field: "summary", Value: "info.summary"}}})
+		add("footer", pageWidgetScaffold{ID: "cancel_btn", Widget: "_widgets.action.button.variants.secondary", Triggers: []pageTriggerScaffold{{On: "click", Action: "cancel", Summary: "关闭"}}})
 		c.Actions = map[string]pageActionScaffold{
 			"cancel": {
 				Summary: "关闭",

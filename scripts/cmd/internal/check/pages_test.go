@@ -91,11 +91,11 @@ info:
 ui:
   header: []
   footer:
-    - { id: delete_btn, widget: action.button.variants.danger, triggers: [ { on: click, action: delete, summary: "删除" } ] }
+    - { id: delete_btn, widget: _widgets.action.button.variants.danger, triggers: [ { on: click, action: delete, summary: "删除" } ] }
   nav: []
   aside: []
   body:
-    - { id: detail_fields, widget: display.detail.variants.default, datas: [ { field: status, value: init.returns.detail } ] }
+    - { id: detail_fields, widget: _widgets.display.detail.variants.default, datas: [ { field: status, value: init.returns.detail } ] }
 sources:
   data:
     detail:
@@ -150,12 +150,12 @@ actions:
 		want string
 		rule string
 	}{
-		{"unknown widget ref", strings.Replace(valid, "display.detail.variants.default", "detail", 1), "not a valid full reference", "page-widget-ref"},
-		{"undeclared variant", strings.Replace(valid, "action.button.variants.danger", "action.button.variants.missing", 1), "not a valid full reference", "page-widget-ref"},
+		{"unknown widget ref", strings.Replace(valid, "_widgets.display.detail.variants.default", "detail", 1), "not a valid full reference", "page-widget-ref"},
+		{"undeclared variant", strings.Replace(valid, "_widgets.action.button.variants.danger", "_widgets.action.button.variants.missing", 1), "not a valid full reference", "page-widget-ref"},
 		{"missing trigger summary", strings.Replace(valid, `, summary: "删除"`, "", 1), "requires summary", "page-widget-binding"},
 		{"unknown datas field", strings.Replace(valid, "field: status", "field: missing", 1), "unknown field missing", "page-widget-shape"},
 		{"datas not returned", strings.Replace(valid, "value: init.returns.detail", "value: init.returns.missing", 1), "not a declared return", "page-widget-datas"},
-		{"unbound action", strings.Replace(valid, "    - { id: delete_btn, widget: action.button.variants.danger, triggers: [ { on: click, action: delete, summary: \"删除\" } ] }\n", "", 1), "action delete must be bound", "page-widget-binding"},
+		{"unbound action", strings.Replace(valid, "    - { id: delete_btn, widget: _widgets.action.button.variants.danger, triggers: [ { on: click, action: delete, summary: \"删除\" } ] }\n", "", 1), "action delete must be bound", "page-widget-binding"},
 		{"source not consumed", strings.Replace(valid, "    - { id: load, kind: backend, summary: \"加载\", source: detail }\n", "", 1), "not consumed by any init.source", "page-field-binding"},
 		{"field not placed", strings.Replace(valid, "{ field: status, value: init.returns.detail }", "{ field: status, value: init.returns.detail }, { field: status, value: init.returns.detail }", 1), "duplicate datas field", "page-widget-datas"},
 	}
@@ -421,11 +421,11 @@ func TestBuildPageInfoFlattensNestedWidgets(t *testing.T) {
 		"ui": map[string]any{
 			"body": []any{
 				map[string]any{
-					"id": "body_layout", "widget": "layout.flex.variants.column",
+					"id": "body_layout", "widget": "_widgets.layout.flex.variants.column",
 					"widgets": []any{map[string]any{
-						"id": "inner_layout", "widget": "layout.flex.variants.row",
+						"id": "inner_layout", "widget": "_widgets.layout.flex.variants.row",
 						"widgets": []any{map[string]any{
-							"id": "title_copy", "widget": "display.text.variants.body",
+							"id": "title_copy", "widget": "_widgets.display.text.variants.body",
 							"states":   map[string]any{"panel": map[string]any{"initial": "hidden", "values": []any{"hidden", "shown"}}},
 							"triggers": []any{map[string]any{"on": "click", "action": "open", "summary": "打开"}},
 						}},
@@ -449,10 +449,10 @@ func TestBuildPageInfoFlattensNestedWidgets(t *testing.T) {
 }
 
 func TestBuildPageInfoStopsAtWidgetDepthLimit(t *testing.T) {
-	leaf := map[string]any{"id": "leaf", "widget": "display.text.variants.body"}
+	leaf := map[string]any{"id": "leaf", "widget": "_widgets.display.text.variants.body"}
 	child := leaf
 	for i := 0; i < pageMaxWidgetDepth+10; i++ {
-		child = map[string]any{"id": fmt.Sprintf("flex_%d", i), "widget": "layout.flex.variants.column", "widgets": []any{child}}
+		child = map[string]any{"id": fmt.Sprintf("flex_%d", i), "widget": "_widgets.layout.flex.variants.column", "widgets": []any{child}}
 	}
 	pi := buildPageInfo("feature.pages.x", map[string]any{
 		"info": map[string]any{"name": "x", "summary": "x"},
@@ -471,7 +471,7 @@ func TestPageSetStateValidatesDeclaredValue(t *testing.T) {
 		"info": map[string]any{"name": "x", "summary": "x"},
 		"ui": map[string]any{
 			"body": []any{map[string]any{
-				"id": "hint", "widget": "display.text.variants.body",
+				"id": "hint", "widget": "_widgets.display.text.variants.body",
 				"states": map[string]any{"panel": map[string]any{"initial": "hidden", "values": []any{"hidden", "shown"}}},
 			}},
 		},

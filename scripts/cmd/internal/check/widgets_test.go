@@ -316,7 +316,7 @@ func TestWidgetVariantMultiAxisSelection(t *testing.T) {
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
 		t.Fatalf("registry failed:\n%s", errs)
 	}
-	spec, name, variants, ok := c.resolveWidgetSelection("layout.flex.variants.row.between.wrap")
+	spec, name, variants, ok := c.resolveWidgetSelection("_widgets.layout.flex.variants.row.between.wrap")
 	if !ok || name != "flex" {
 		t.Fatalf("valid secondary axes rejected: %q %v", name, ok)
 	}
@@ -329,7 +329,7 @@ func TestWidgetVariantMultiAxisSelection(t *testing.T) {
 func TestWidgetVariantsRejectEmptyValue(t *testing.T) {
 	c := &Checker{root: filepath.Join("..", "..", "..", "..")}
 	c.loadWidgetRegistry()
-	if _, _, _, ok := c.resolveWidgetSelection("layout.flex.variants.row.align."); ok {
+	if _, _, _, ok := c.resolveWidgetSelection("_widgets.layout.flex.variants.row.align."); ok {
 		t.Fatal("empty variant value must not resolve")
 	}
 }
@@ -493,7 +493,7 @@ func TestBuildPageInfoReadsSlotsAndSources(t *testing.T) {
 		},
 		"ui": map[string]any{
 			"body": []any{
-				map[string]any{"id": "detail", "widget": "display.detail.variants.default", "datas": []any{map[string]any{"field": "id", "value": "init.returns.detail"}}},
+				map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "datas": []any{map[string]any{"field": "id", "value": "init.returns.detail"}}},
 			},
 			"footer": []any{
 				map[string]any{"id": "back", "widget": "button", "triggers": []any{map[string]any{"on": "click", "action": "go"}}},

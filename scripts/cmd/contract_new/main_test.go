@@ -168,7 +168,7 @@ ui:
   nav: []
   aside: []
   body:
-    - { id: detail_widget, widget: display.detail.variants.default, datas: [ { field: value, value: init.returns.detail } ] }
+    - { id: detail_widget, widget: _widgets.display.detail.variants.default, datas: [ { field: value, value: init.returns.detail } ] }
 
 sources:
   data:
@@ -307,7 +307,7 @@ ui:
   nav: []
   aside: []
   body:
-    - { id: detail_widget, widget: display.detail.variants.default, datas: [ { field: value, value: init.returns.detail } ] }
+    - { id: detail_widget, widget: _widgets.display.detail.variants.default, datas: [ { field: value, value: init.returns.detail } ] }
 
 sources:
   data:

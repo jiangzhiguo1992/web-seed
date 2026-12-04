@@ -258,7 +258,7 @@ func TestPageComponentTextUsesInfoSummary(t *testing.T) {
 		Info: pageInfo{Name: "not_found", Summary: "页面不存在"},
 		UI: pageUI{
 			Body: []pageWidget{
-				{ID: "title", Widget: "display.text.variants.body", Datas: []pageData{{Field: "summary", Value: "info.summary"}}},
+				{ID: "title", Widget: "_widgets.display.text.variants.body", Datas: []pageData{{Field: "summary", Value: "info.summary"}}},
 			},
 		},
 	}, nil, nil, "route")
@@ -284,9 +284,9 @@ func TestPageComponentUsesSlotOrder(t *testing.T) {
 	source, err := pageComponentSource(pageFile{
 		Info: pageInfo{Name: "x", Summary: "x"},
 		UI: pageUI{
-			Footer: []pageWidget{{ID: "back", Widget: "action.button.variants.secondary", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go", Summary: "返回"}}}},
-			Header: []pageWidget{{ID: "title", Widget: "display.text.variants.body", Variant: "body", Datas: []pageData{{Field: "summary", Value: "info.summary"}}}},
-			Body:   []pageWidget{{ID: "copy", Widget: "display.text.variants.body", Variant: "body", Datas: []pageData{{Field: "summary", Value: "info.summary"}}}},
+			Footer: []pageWidget{{ID: "back", Widget: "_widgets.action.button.variants.secondary", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go", Summary: "返回"}}}},
+			Header: []pageWidget{{ID: "title", Widget: "_widgets.display.text.variants.body", Variant: "body", Datas: []pageData{{Field: "summary", Value: "info.summary"}}}},
+			Body:   []pageWidget{{ID: "copy", Widget: "_widgets.display.text.variants.body", Variant: "body", Datas: []pageData{{Field: "summary", Value: "info.summary"}}}},
 		},
 		Action: map[string]pageAction{"go": {Summary: "返回"}},
 	}, nil, nil, "dialog")
@@ -304,8 +304,8 @@ func TestPageComponentRejectsDuplicateWidgetID(t *testing.T) {
 	_, err := pageComponentSource(pageFile{
 		Info: pageInfo{Name: "x", Summary: "x"},
 		UI: pageUI{
-			Body:   []pageWidget{{ID: "title", Widget: "display.text.variants.body", Datas: []pageData{{Field: "summary", Value: "info.summary"}}}},
-			Footer: []pageWidget{{ID: "title", Widget: "action.button.variants.secondary", Triggers: []pageTrigger{{On: "click", Action: "go", Summary: "返回"}}}},
+			Body:   []pageWidget{{ID: "title", Widget: "_widgets.display.text.variants.body", Datas: []pageData{{Field: "summary", Value: "info.summary"}}}},
+			Footer: []pageWidget{{ID: "title", Widget: "_widgets.action.button.variants.secondary", Triggers: []pageTrigger{{On: "click", Action: "go", Summary: "返回"}}}},
 		},
 	}, nil, nil, "dialog")
 	if err == nil || !strings.Contains(err.Error(), "duplicate widget id title") {
@@ -317,7 +317,7 @@ func TestPageComponentRequiresBody(t *testing.T) {
 	_, err := pageComponentSource(pageFile{
 		Info: pageInfo{Name: "x", Summary: "x"},
 		UI: pageUI{
-			Footer: []pageWidget{{ID: "back", Widget: "action.button.variants.secondary", Triggers: []pageTrigger{{On: "click", Action: "go", Summary: "返回"}}}},
+			Footer: []pageWidget{{ID: "back", Widget: "_widgets.action.button.variants.secondary", Triggers: []pageTrigger{{On: "click", Action: "go", Summary: "返回"}}}},
 		},
 	}, nil, nil, "dialog")
 	if err == nil || !strings.Contains(err.Error(), "ui.body must be non-empty") {
@@ -434,7 +434,7 @@ func TestRenderWidgetFunctionRendersNestedWidgets(t *testing.T) {
 		ID:      "body_layout",
 		Widget:  "flex",
 		Variant: "column",
-		Widgets: []pageWidget{{ID: "title_copy", Widget: "display.text.variants.body", Datas: []pageData{{Field: "summary", Value: "info.summary"}}}},
+		Widgets: []pageWidget{{ID: "title_copy", Widget: "_widgets.display.text.variants.body", Datas: []pageData{{Field: "summary", Value: "info.summary"}}}},
 	})
 	if err != nil {
 		t.Fatal(err)

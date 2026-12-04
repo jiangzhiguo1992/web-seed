@@ -22,7 +22,7 @@
 | `cap.events.yaml` | 异步 topic（publish/subscribe）与 crons/dispatches |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
-| `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（仅 `page`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `applies_to` 保持原样；嵌套只允许 flex 容器的 `widgets`，slot composition 不进入 widget 词汇。页面只能从这里声明的 props/triggers/variants 中选择；越界直接报错。 |
+| `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（仅 `page`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `applies_to` 保持原样；嵌套只允许 flex 容器的 `widgets`，slot composition 不进入 widget 词汇。页面只能从这里声明的 props/triggers/variants 中选择，引用必须写成 `_widgets.<group>.<widget>.variants.<variant>...`；越界直接报错。 |
 | `_styles.yaml` | 前端全局样式契约：内部原始值（`primitives`）、语义角色（`semantics`）、品牌配色（`brands`）、主题（`themes`）、配方属性词汇（`vocabularies`）与无障碍；`primitives`/`semantics` 可被 `_widgets` 的组件/字段配方引用；`themes` 只做解析上下文；外部实现只能引用 `semantics` 与 `ui-*`。组件与字段配方全部在 `_widgets.yaml` |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |

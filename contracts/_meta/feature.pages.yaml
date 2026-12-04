@@ -1,5 +1,5 @@
 # 页面契约：info 决定身份、入参/出参与初始化，ui 决定骨架，datas 决定数据绑定，actions.steps 决定交互。
-# widget 引用是 _widgets.yaml 的完整路径（<group>.<widget>.variants.<variant>...），页面不得发明组件或变体。
+# widget 引用是 _widgets.yaml 的完整路径（_widgets.<group>.<widget>.variants.<variant>...），页面不得发明组件或变体。
 # 字段级绑定写在 widget.datas；页面联动写在 actions.steps 的 navigate/open_page/close_page。
 
 id: meta.feature.pages
@@ -250,7 +250,7 @@ nodes:
   page_widget:
     - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "widget 实例 ID；本页唯一，供布局、场景与 testid 定位" }
     - { name: summary, type: _types.basics.string, required: false, description: "实例用途说明；供人和 AI 阅读" }
-    - { name: widget, type: _types.basics.string, required: true, pattern: '^(page|layout|navigation|input|display|feedback|action)\.[a-z][a-z0-9_]*\.variants\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "widget 完整引用：<group>.<widget>.variants.<variant>[.<variant>...]；变体必须由 _widgets.yaml 声明" }
+    - { name: widget, type: _types.basics.string, required: true, pattern: '^_widgets\.(page|layout|navigation|input|display|feedback|action)\.[a-z][a-z0-9_]*\.variants\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "widget 完整引用：_widgets.<group>.<widget>.variants.<variant>[.<variant>...]；变体必须由 _widgets.yaml 声明" }
     - name: datas
       type: _types.structures.list<_types.structures.object>
       required: false
@@ -297,7 +297,7 @@ nodes:
     - { name: page, type: _types.basics.string, required: false, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "open_page 的目标页面；目标页不得被 route 挂载" }
     - { name: params, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "navigate/open_page 选择的目标页 params 签名 key；目标页只有一个签名时可省略" }
     - { name: returns, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "open_page/close_page 选择的 returns 签名 key；目标页/本页只有一个签名时可省略" }
-    - { name: container, type: _types.basics.string, required: false, pattern: '^(feedback\.(dialog|drawer)\.variants\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*)$', description: "open_page 的容器 widget 完整引用；必须是 feedback.dialog 或 feedback.drawer 的具体变体" }
+    - { name: container, type: _types.basics.string, required: false, pattern: '^_widgets\.(feedback\.(dialog|drawer)\.variants\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*)$', description: "open_page 的容器 widget 完整引用；必须是 _widgets.feedback.dialog 或 _widgets.feedback.drawer 的具体变体" }
     - { name: topic, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "emit 步骤的主题名；必须在 topics 中声明" }
     - { name: widget, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "set_state 的 widget 实例 ID" }
     - { name: state, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "set_state 的 widget 状态组名" }
@@ -346,7 +346,7 @@ rules:
   - { id: page-container, text: "route 页由 feature.routes 唯一挂载（not_found 例外）；非 route 页必须被至少一个 open_page 打开，所有 open_page 的 container 必须是同一个 feedback.dialog / feedback.drawer 完整引用；close_page 只能出现在非 route 页；route 页不得被 open_page 打开", implemented_by: [ page-container ] }
   - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定一级分组中恰好注册一次，且 placements 含 page；条目字段必须被对应 placements 的生成器分节支持；widget/variant/part 的 key 顺序固定；focus/disabled/loading 共享块必须至少有一个 variant；variants 的 key 是页面可选名，value 必须有 $description；非 page widget 的 variants 必须含 default；effect 只能是 style 或 behavior；axis 省略按 style，default 所在轴是主轴；behavior 变体只能用于已登记组件行为（chart/empty_state）；页面实例引用的 widget 必须是完整路径且已注册，未注册直接报错", implemented_by: [ page-widget-registry ] }
   - { id: page-renderer, text: "页面实例只能使用 gen_pages 可渲染的 widget；容器（page/dialog/drawer）不得作为页面实例；每个页面 widget 必须有 render function", implemented_by: [ page-renderer ] }
-  - { id: page-widget-ref, text: "页面 widget 引用必须是 <group>.<widget>.variants.<variant>[.<variant>...]；group 必须等于 _widgets 的分组，widget 必须已注册，每个 variant 必须由该 widget 声明，同一轴只能选择一个变体", implemented_by: [ page-widget-ref ] }
+  - { id: page-widget-ref, text: "页面 widget 引用必须是 _widgets.<group>.<widget>.variants.<variant>[.<variant>...]；group 必须等于 _widgets 的分组，widget 必须已注册，每个 variant 必须由该 widget 声明，同一轴只能选择一个变体", implemented_by: [ page-widget-ref ] }
   - { id: page-widget-shape, text: "form 需要 datas 字段与 submit trigger；table/detail/timeline 需要 datas 字段；chart 需要 x 与至少一个 series；pagination 需要一个 items datas；field/text 需要一个 field datas；button/toggle 至少绑定一个 trigger；filters 需要 sources.filters；每个 source key 必须被 init.source 消费；每个字段必须被至少一个 widget datas 放置", implemented_by: [ page-widget-shape ] }
   - { id: page-widget-datas, text: "datas 的 field 在 role=field 时必须是 sources.fields 的 id；value 必须解析到 actions/init 的 return、form 字段或 info；return 的字段集合必须包含该 field；secret 字段不得出现在展示型 widget；同一 widget 内 role=field 的 field 唯一；datas 不得引用未声明的 action/return/form 字段", implemented_by: [ page-widget-datas ] }
   - { id: page-widget-binding, text: "每个 action 必须被恰好一个 trigger 或 topics.*.subscribe.action 绑定；trigger.on 必须是全局事件枚举且由该 widget 的 triggers 声明；form.* 参数必须由绑定 form 的 datas 覆盖；row.* 参数必须来自 table 的 row trigger；set_state 只能指向本页 widget 的 states 且 value 在 values 中", implemented_by: [ page-widget-binding ] }

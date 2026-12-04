@@ -288,6 +288,7 @@ func (w pageWidget) visible() bool {
 
 // splitWidgetRef 拆分 <group>.<widget>.variants.<variant>[.<variant>...]。
 func splitWidgetRef(ref string) (group, widget string, variants []string, ok bool) {
+	ref = strings.TrimPrefix(ref, "_widgets.")
 	parts := strings.Split(ref, ".")
 	if len(parts) < 4 || parts[2] != "variants" {
 		return "", "", nil, false

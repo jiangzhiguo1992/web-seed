@@ -2,48 +2,26 @@ id: feature.pages.dictionary_list
 summary: "字典列表页"
 schema_version: 1
 stability: draft
-do_not:
-- "字典列表只展示根节点；子节点在详情页读取"
+do_not: ["字典列表只展示根节点；子节点在详情页读取"]
 info:
   name: dictionary_list
   summary: "字典列表页"
   params: {}
   returns: {}
   refs:
-    inbound:
-      - { from: feature.pages.dictionary_detail.actions.delete }
+    inbound: [{from: feature.pages.dictionary_detail.actions.delete}]
     outbound: []
-  init:
-  - id: load_list
-    kind: backend
-    summary: "加载 list"
-    source: list
+  init: [{id: load_list, kind: backend, summary: "加载 list", source: list}]
 ui:
   header:
-  - id: create_btn
-    widget: action.button.variants.primary
-    triggers:
-    - 'on': click
-      action: open_create
-      summary: "新建字典"
-  - id: import_btn
-    widget: action.button.variants.secondary
-    triggers:
-    - 'on': click
-      action: open_import
-      summary: "批量导入"
-  footer:
-  - id: pager
-    widget: navigation.pagination.variants.default
-    datas:
-    - field: items
-      value: init.returns.list
-      role: items
+  - {id: create_btn, widget: _widgets.action.button.variants.primary, triggers: [{'on': click, action: open_create, summary: "新建字典"}]}
+  - {id: import_btn, widget: _widgets.action.button.variants.secondary, triggers: [{'on': click, action: open_import, summary: "批量导入"}]}
+  footer: [{id: pager, widget: _widgets.navigation.pagination.variants.default, datas: [{field: items, value: init.returns.list, role: items}]}]
   nav: []
   aside: []
   body:
   - id: dictionary_table
-    widget: display.table.variants.default
+    widget: _widgets.display.table.variants.default
     datas:
     - field: code
       value: init.returns.list
@@ -70,21 +48,11 @@ sources:
           type: _types.basics.integer.32
           default: 20
   fields:
-  - id: code
-    label: "编码"
-    render: code
-  - id: name
-    label: "名称"
-    render: text
-  - id: status
-    label: "状态"
-    render: badge
-  - id: sort
-    label: "排序"
-    render: text
-  - id: created_at
-    label: "创建时间"
-    render: relative_time
+  - {id: code, label: "编码", render: code}
+  - {id: name, label: "名称", render: text}
+  - {id: status, label: "状态", render: badge}
+  - {id: sort, label: "排序", render: text}
+  - {id: created_at, label: "创建时间", render: relative_time}
 actions:
   open_create:
     summary: "新建字典"
@@ -94,7 +62,7 @@ actions:
       summary: "打开新建字典弹窗"
       page: feature.pages.dictionary_create
       returns: default
-      container: feedback.dialog.variants.default
+      container: _widgets.feedback.dialog.variants.default
       output:
       - id: id
         type: _types.customs.id
@@ -109,12 +77,4 @@ actions:
       goto: $end
   open_import:
     summary: "批量导入字典"
-    steps:
-    - id: open
-      kind: open_page
-      summary: "打开批量导入弹窗"
-      page: feature.pages.dictionary_import
-      container: feedback.dialog.variants.default
-      refresh_on_close:
-      - list
-      goto: $end
+    steps: [{id: open, kind: open_page, summary: "打开批量导入弹窗", page: feature.pages.dictionary_import, container: _widgets.feedback.dialog.variants.default, refresh_on_close: [list], goto: $end}]

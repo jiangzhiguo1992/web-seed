@@ -213,6 +213,7 @@ type pageTrigger struct {
 // pageWidgetInfo 是 ui 槽位里的一个实例。
 type pageWidgetInfo struct {
 	ID        string
+	Ref       string
 	Widget    string
 	Group     string
 	Variants  map[string]string
@@ -357,6 +358,7 @@ func containsWidgetVariant(items []widgetVariantSpec, name string) bool {
 
 // splitWidgetRef 拆分 <group>.<widget>.variants.<variant>[.<variant>...]。
 func splitWidgetRef(ref string) (group, widget string, variants []string, ok bool) {
+	ref = strings.TrimPrefix(ref, "_widgets.")
 	parts := strings.Split(ref, ".")
 	if len(parts) < 4 || parts[2] != "variants" {
 		return "", "", nil, false
@@ -873,6 +875,7 @@ func collectNestedPageWidgets(pi *pageInfo, parent map[string]any, depth int) {
 func parsePageWidgetInfo(item map[string]any) pageWidgetInfo {
 	w := pageWidgetInfo{
 		ID:        stringValue(item["id"]),
+		Ref:       stringValue(item["widget"]),
 		Widget:    stringValue(item["widget"]),
 		Variants:  map[string]string{},
 		Datas:     nil,
@@ -1280,9 +1283,12 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 	for _, id := range pi.WidgetOrder {
 		w := pi.Widgets[id]
 		where := fmt.Sprintf("%s.ui.%s", rel, id)
-		spec, name, variants, ok := c.resolveWidgetSelection(piWidgetRef(id, w))
+		ref := piWidgetRef(id, w)
+		spec, name, variants, ok := c.resolveWidgetSelection(ref)
 		if !ok {
 			c.rulef("page-widget-ref", "%s: widget %s is not a valid full reference", where, id)
+		} else if !strings.HasPrefix(ref, "_widgets.") {
+			c.rulef("page-widget-ref", "%s: widget %s must start with _widgets.", where, id)
 		} else {
 			w.Group = c.widgetGroup[name]
 			w.Widget = name
@@ -1470,6 +1476,9 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 
 // piWidgetRef 返回 widget 的原始完整引用；解析后 Widget 已被拆成 base 名，需从 Group/Variants 还原。
 func piWidgetRef(id string, w pageWidgetInfo) string {
+	if w.Ref != "" {
+		return w.Ref
+	}
 	if w.Group == "" {
 		return w.Widget
 	}
@@ -2661,8 +2670,8 @@ func (c *Checker) checkPageStepList(rel, prefix string, steps []pageStepInfo, pi
 			}
 			if step.Container == "" {
 				c.rulef("page-container", "%s: open_page requires container", where)
-			} else if _, name, _, ok := c.resolveWidgetSelection(step.Container); !ok || (!strings.HasPrefix(step.Container, "feedback.dialog.") && !strings.HasPrefix(step.Container, "feedback.drawer.")) {
-				c.rulef("page-container", "%s: open_page container %s must be a feedback.dialog or feedback.drawer full reference", where, step.Container)
+			} else if _, name, _, ok := c.resolveWidgetSelection(step.Container); !ok || (!strings.HasPrefix(step.Container, "_widgets.feedback.dialog.") && !strings.HasPrefix(step.Container, "_widgets.feedback.drawer.")) {
+				c.rulef("page-container", "%s: open_page container %s must be a _widgets.feedback.dialog or _widgets.feedback.drawer full reference", where, step.Container)
 				_ = name
 			}
 			target := c.pages[step.Page]

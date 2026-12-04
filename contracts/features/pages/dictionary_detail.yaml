@@ -2,51 +2,26 @@ id: feature.pages.dictionary_detail
 summary: "字典详情页"
 schema_version: 1
 stability: draft
-do_not:
-- "字典编码创建后不可变；详情页不提供编码输入"
-- "移动目标不能是自身或其后代"
+do_not: ["字典编码创建后不可变；详情页不提供编码输入", "移动目标不能是自身或其后代"]
 info:
   name: dictionary_detail
   summary: "字典详情页"
-  params:
-    default:
-    - id: id
-      type: _types.customs.id
-      required: true
-      description: "字典节点 ID"
+  params: {default: [{id: id, type: _types.customs.id, required: true, description: "字典节点 ID"}]}
   returns: {}
   refs:
     inbound: []
     outbound: []
-  init:
-  - id: load_detail
-    kind: backend
-    summary: "加载 detail"
-    source: detail
-  - id: load_children
-    kind: backend
-    summary: "加载 children"
-    source: children
+  init: [{id: load_detail, kind: backend, summary: "加载 detail", source: detail}, {id: load_children, kind: backend, summary: "加载 children", source: children}]
 ui:
   header: []
   footer:
-  - id: children_pager
-    widget: navigation.pagination.variants.default
-    datas:
-    - field: items
-      value: init.returns.children
-      role: items
-  - id: delete_btn
-    widget: action.button.variants.danger
-    triggers:
-    - 'on': click
-      action: delete
-      summary: "删除"
+  - {id: children_pager, widget: _widgets.navigation.pagination.variants.default, datas: [{field: items, value: init.returns.children, role: items}]}
+  - {id: delete_btn, widget: _widgets.action.button.variants.danger, triggers: [{'on': click, action: delete, summary: "删除"}]}
   nav: []
   aside: []
   body:
   - id: detail_widget
-    widget: display.detail.variants.default
+    widget: _widgets.display.detail.variants.default
     datas:
     - field: code
       value: init.returns.detail
@@ -65,7 +40,7 @@ ui:
     - field: created_at
       value: init.returns.detail
   - id: children_table
-    widget: display.table.variants.default
+    widget: _widgets.display.table.variants.default
     datas:
     - field: code
       value: init.returns.children
@@ -76,7 +51,7 @@ ui:
     - field: sort
       value: init.returns.children
   - id: update_form
-    widget: input.form.variants.default
+    widget: _widgets.input.form.variants.default
     datas:
     - field: name
       value: init.returns.detail
@@ -93,7 +68,7 @@ ui:
       action: update
       summary: "更新字典节点"
   - id: move_form
-    widget: input.form.variants.default
+    widget: _widgets.input.form.variants.default
     datas:
     - field: parent_id
       value: init.returns.detail
@@ -102,7 +77,7 @@ ui:
       action: move
       summary: "移动字典节点"
   - id: status_form
-    widget: input.form.variants.default
+    widget: _widgets.input.form.variants.default
     datas:
     - field: status
       value: init.returns.detail
@@ -137,43 +112,15 @@ sources:
           type: _types.basics.integer.32
           default: 20
   fields:
-  - id: code
-    label: "编码"
-    render: code
-  - id: name
-    widget: string
-    required: true
-    label: "名称"
-    render: text
-  - id: status
-    widget: select
-    label: "状态"
-    enum: data.enums.system.enums.dictionary_status
-    render: badge
-  - id: color
-    widget: color
-    label: "颜色"
-    render: text
-  - id: sort
-    widget: integer
-    label: "排序"
-    render: text
-  - id: remark
-    widget: textarea
-    label: "备注"
-    render: text
-  - id: parent_id
-    widget: integer
-    optional: true
-    label: "父节点 ID"
-    render: code
-  - id: extra
-    widget: textarea
-    optional: true
-    label: "扩展元数据"
-  - id: created_at
-    label: "创建时间"
-    render: relative_time
+  - {id: code, label: "编码", render: code}
+  - {id: name, widget: string, required: true, label: "名称", render: text}
+  - {id: status, widget: select, label: "状态", enum: data.enums.system.enums.dictionary_status, render: badge}
+  - {id: color, widget: color, label: "颜色", render: text}
+  - {id: sort, widget: integer, label: "排序", render: text}
+  - {id: remark, widget: textarea, label: "备注", render: text}
+  - {id: parent_id, widget: integer, optional: true, label: "父节点 ID", render: code}
+  - {id: extra, widget: textarea, optional: true, label: "扩展元数据"}
+  - {id: created_at, label: "创建时间", render: relative_time}
 actions:
   update:
     summary: "更新字典节点"
@@ -222,12 +169,7 @@ actions:
       - detail
       - children
       goto: $end
-    errors:
-    - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-      show: alert
-    - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
-      show: field
-      field: name
+    errors: [{error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert}, {error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: field, field: name}]
   move:
     summary: "移动字典节点"
     operation: feature.flows.dictionary.operations.move
@@ -259,20 +201,12 @@ actions:
       - detail
       - children
       goto: $end
-    errors:
-    - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-      show: alert
-    - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
-      show: field
-      field: parent_id
+    errors: [{error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert}, {error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: field, field: parent_id}]
   set_status:
     summary: "切换字典状态"
     operation: feature.flows.dictionary.operations.set_status
     permission: platform.security.permissions.permissions.dictionary_write
-    available_when:
-      transitions:
-      - cap.lifecycles.dictionary.transitions.enable
-      - cap.lifecycles.dictionary.transitions.disable
+    available_when: {transitions: [cap.lifecycles.dictionary.transitions.enable, cap.lifecycles.dictionary.transitions.disable]}
     steps:
     - id: call
       kind: backend
@@ -300,17 +234,12 @@ actions:
       - detail
       - children
       goto: $end
-    errors:
-    - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-      show: alert
-    - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
-      show: inline
+    errors: [{error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert}, {error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION, show: inline}]
   delete:
     summary: "删除字典节点"
     operation: feature.flows.dictionary.operations.delete
     permission: platform.security.permissions.permissions.dictionary_delete
-    available_when:
-      transition: cap.lifecycles.dictionary.destroy
+    available_when: {transition: cap.lifecycles.dictionary.destroy}
     steps:
     - id: call
       kind: backend
@@ -332,8 +261,4 @@ actions:
       summary: "返回字典列表"
       route: feature.routes.routes.dictionary_list
       goto: $end
-    errors:
-    - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-      show: alert
-    - error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
-      show: inline
+    errors: [{error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: alert}, {error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN, show: inline}]

@@ -75,7 +75,7 @@ export const pageMeta = {
           "summary": "打开新建字典弹窗",
           "page": "feature.pages.dictionary_create",
           "returns": "default",
-          "container": "feedback.dialog.variants.default",
+          "container": "_widgets.feedback.dialog.variants.default",
           "output": [
             {
               "id": "id",
@@ -108,7 +108,7 @@ export const pageMeta = {
           "kind": "open_page",
           "summary": "打开批量导入弹窗",
           "page": "feature.pages.dictionary_import",
-          "container": "feedback.dialog.variants.default",
+          "container": "_widgets.feedback.dialog.variants.default",
           "refreshOnClose": [
             "list"
           ],

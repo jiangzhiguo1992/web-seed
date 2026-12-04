@@ -257,7 +257,7 @@ export const pageMeta = {
           "summary": "打开删除确认弹窗",
           "page": "feature.pages.account_delete_confirm",
           "params": "default",
-          "container": "feedback.dialog.variants.default",
+          "container": "_widgets.feedback.dialog.variants.default",
           "input": [
             {
               "id": "id",

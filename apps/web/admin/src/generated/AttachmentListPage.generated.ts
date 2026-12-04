@@ -143,7 +143,7 @@ export const pageMeta = {
           "kind": "open_page",
           "summary": "打开上传弹窗",
           "page": "feature.pages.attachment_upload",
-          "container": "feedback.dialog.variants.default",
+          "container": "_widgets.feedback.dialog.variants.default",
           "refreshOnClose": [
             "list"
           ],

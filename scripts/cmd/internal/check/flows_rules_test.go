@@ -423,7 +423,7 @@ func TestPageActionAndFieldRules(t *testing.T) {
 			"fields": []any{map[string]any{"id": "ghost"}},
 		},
 		"ui": map[string]any{
-			"body": []any{map[string]any{"id": "detail", "widget": "display.detail.variants.default", "datas": []any{map[string]any{"field": "ghost", "value": "init.returns.detail"}}}},
+			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "datas": []any{map[string]any{"field": "ghost", "value": "init.returns.detail"}}}},
 		},
 	}
 	c.checkPageDatas("x.yaml", ghostDoc, buildPageInfo("feature.pages.x", ghostDoc))
@@ -440,7 +440,7 @@ func TestPageActionAndFieldRules(t *testing.T) {
 			"fields": []any{map[string]any{"id": "password"}},
 		},
 		"ui": map[string]any{
-			"body": []any{map[string]any{"id": "detail", "widget": "display.detail.variants.default", "datas": []any{map[string]any{"field": "password", "value": "init.returns.detail"}}}},
+			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "datas": []any{map[string]any{"field": "password", "value": "init.returns.detail"}}}},
 		},
 	}
 	c.checkPageDatas("x.yaml", secretDoc, buildPageInfo("feature.pages.x", secretDoc))
@@ -457,7 +457,7 @@ func TestPageActionAndFieldRules(t *testing.T) {
 			"filters": []any{map[string]any{"id": "q"}},
 		},
 		"ui": map[string]any{
-			"body": []any{map[string]any{"id": "filters", "widget": "input.filters.variants.default"}},
+			"body": []any{map[string]any{"id": "filters", "widget": "_widgets.input.filters.variants.default"}},
 		},
 	}
 	c.checkPageDatas("x.yaml", filterDoc, buildPageInfo("feature.pages.x", filterDoc))

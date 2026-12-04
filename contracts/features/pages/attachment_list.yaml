@@ -2,47 +2,24 @@ id: feature.pages.attachment_list
 summary: "附件列表页"
 schema_version: 1
 stability: draft
-do_not:
-- "附件列表必须带 owner_table_name 与 owner_id，不提供全局扫描"
+do_not: ["附件列表必须带 owner_table_name 与 owner_id，不提供全局扫描"]
 info:
   name: attachment_list
   summary: "附件列表页"
-  params:
-    default:
-    - id: id
-      type: _types.customs.id
-      required: true
-      description: "所属账号 ID"
+  params: {default: [{id: id, type: _types.customs.id, required: true, description: "所属账号 ID"}]}
   returns: {}
   refs:
-    inbound:
-      - { from: feature.pages.attachment_detail.actions.delete, value: default }
+    inbound: [{from: feature.pages.attachment_detail.actions.delete, value: default}]
     outbound: []
-  init:
-  - id: load_list
-    kind: backend
-    summary: "加载 list"
-    source: list
+  init: [{id: load_list, kind: backend, summary: "加载 list", source: list}]
 ui:
-  header:
-  - id: upload_btn
-    widget: action.button.variants.primary
-    triggers:
-    - 'on': click
-      action: open_upload
-      summary: "上传附件"
-  footer:
-  - id: pager
-    widget: navigation.pagination.variants.default
-    datas:
-    - field: items
-      value: init.returns.list
-      role: items
+  header: [{id: upload_btn, widget: _widgets.action.button.variants.primary, triggers: [{'on': click, action: open_upload, summary: "上传附件"}]}]
+  footer: [{id: pager, widget: _widgets.navigation.pagination.variants.default, datas: [{field: items, value: init.returns.list, role: items}]}]
   nav: []
   aside: []
   body:
   - id: attachment_table
-    widget: display.table.variants.default
+    widget: _widgets.display.table.variants.default
     datas:
     - field: original_name
       value: init.returns.list
@@ -88,42 +65,21 @@ sources:
           type: _types.basics.integer.32
           default: 20
   fields:
-  - id: original_name
-    label: "原始文件名"
-    render: text
-  - id: content_type
-    label: "MIME 类型"
-    render: code
-  - id: size_bytes
-    label: "大小（字节）"
-    render: text
-  - id: status
-    label: "状态"
-    render: badge
-  - id: visibility
-    label: "访问级别"
-    render: badge
-  - id: created_at
-    label: "创建时间"
-    render: relative_time
+  - {id: original_name, label: "原始文件名", render: text}
+  - {id: content_type, label: "MIME 类型", render: code}
+  - {id: size_bytes, label: "大小（字节）", render: text}
+  - {id: status, label: "状态", render: badge}
+  - {id: visibility, label: "访问级别", render: badge}
+  - {id: created_at, label: "创建时间", render: relative_time}
 actions:
   open_upload:
     summary: "上传附件"
-    steps:
-    - id: open
-      kind: open_page
-      summary: "打开上传弹窗"
-      page: feature.pages.attachment_upload
-      container: feedback.dialog.variants.default
-      refresh_on_close:
-      - list
-      goto: $end
+    steps: [{id: open, kind: open_page, summary: "打开上传弹窗", page: feature.pages.attachment_upload, container: _widgets.feedback.dialog.variants.default, refresh_on_close: [list], goto: $end}]
   delete:
     summary: "删除附件"
     operation: feature.flows.attachment.operations.delete
     permission: platform.security.permissions.permissions.attachment_delete
-    available_when:
-      transition: cap.lifecycles.attachment.destroy
+    available_when: {transition: cap.lifecycles.attachment.destroy}
     steps:
     - id: call
       kind: backend
@@ -146,8 +102,4 @@ actions:
       sources:
       - list
       goto: $end
-    errors:
-    - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-      show: toast
-    - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
-      show: toast
+    errors: [{error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: toast}, {error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: toast}]

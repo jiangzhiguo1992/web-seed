@@ -2,8 +2,7 @@ id: feature.pages.not_found
 summary: "404 页"
 schema_version: 1
 stability: draft
-do_not:
-- "不要展示原始路径（可能含敏感参数）"
+do_not: ["不要展示原始路径（可能含敏感参数）"]
 info:
   name: not_found
   summary: "404 页"
@@ -15,31 +14,18 @@ info:
   init: []
 ui:
   header: []
-  footer:
-  - id: back_home_btn
-    widget: action.button.variants.secondary
-    triggers:
-    - 'on': click
-      action: back_home
-      summary: "返回首页"
+  footer: [{id: back_home_btn, widget: _widgets.action.button.variants.secondary, triggers: [{'on': click, action: back_home, summary: "返回首页"}]}]
   nav: []
   aside: []
   body:
   - id: body_layout
     summary: "404 文案容器"
-    widget: layout.flex.variants.column
+    widget: _widgets.layout.flex.variants.column
     widgets:
     - id: title_copy
-      widget: display.text.variants.body
+      widget: _widgets.display.text.variants.body
       datas:
       - field: summary
         value: info.summary
 actions:
-  back_home:
-    summary: "返回首页"
-    steps:
-    - id: navigate
-      kind: navigate
-      summary: "返回账号列表"
-      route: feature.routes.routes.account_list
-      goto: $end
+  back_home: {summary: "返回首页", steps: [{id: navigate, kind: navigate, summary: "返回账号列表", route: feature.routes.routes.account_list, goto: $end}]}

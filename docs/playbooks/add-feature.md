@@ -59,12 +59,12 @@ info:
 ui:
   header: []
   footer:
-    - { id: pager, widget: navigation.pagination.variants.default, datas: [ { field: items, value: init.returns.list, role: items } ] }
+    - { id: pager, widget: _widgets.navigation.pagination.variants.default, datas: [ { field: items, value: init.returns.list, role: items } ] }
   nav: []
   aside: []
   body:
     - id: data_table
-      widget: display.table.variants.default
+      widget: _widgets.display.table.variants.default
       datas:
         - { field: id, value: init.returns.list }
         - { field: nickname, value: init.returns.list }
@@ -123,7 +123,7 @@ dialog/drawer 返回：
 - `info.init` 与 `actions.steps` 同构，承载挂载时步骤；不要另造一套初始化步骤类型。
 - `ui` 固定为 `header`/`footer`/`nav`/`aside`/`body` 五个槽位且全部必填；只有 `body` 必须非空；工具条放在 `header`（`section` 的 `toolbar` 变体）。
 - 槽位内是扁平、有序的 widget 实例列表；`flex` 容器可以用 `widgets` 嵌套子 widget，嵌套深度上限写死在脚本中（当前 100）。
-- widget 实例 ID 全页唯一；`widget` 必须是 `<group>.<widget>.variants.<variant>[.<variant>...]` 完整引用，变体必须由 `_widgets.yaml` 声明；未注册或缺失变体直接报错。
+- widget 实例 ID 全页唯一；`widget` 必须是 `_widgets.<group>.<widget>.variants.<variant>[.<variant>...]` 完整引用，变体必须由 `_widgets.yaml` 声明；未注册或缺失变体直接报错。
 - `datas` 是字段绑定：`field` 是展示/表单字段，`value` 只能是 `init.returns.<id>`、`actions.<action>.returns.<id>`、`form.<field>` 或 `info.<field>`；return 的字段集合必须包含该 field；`secret` 字段不得出现在展示型 widget；同一 widget 内 `role=field` 的 field 唯一。
 - `triggers.on` 必须是模板声明的全局事件枚举；一个 action 必须被恰好一个 trigger、topic 订阅或 `info.init` 绑定；触发点的 `summary` 是按钮文案/无障碍标签。
 - `sources.data` 是读侧来源；每个 source key 必须被至少一个 `info.init[].source` 消费；本页 `used_by` 中的每个 GET operation 必须被一个 `source.operation` 认领。

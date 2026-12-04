@@ -188,7 +188,7 @@ export const pageMeta = {
           "kind": "open_page",
           "summary": "打开筛选抽屉",
           "page": "feature.pages.account_filter_drawer",
-          "container": "feedback.drawer.variants.right",
+          "container": "_widgets.feedback.drawer.variants.right",
           "goto": "$end"
         }
       ]

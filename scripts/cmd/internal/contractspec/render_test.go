@@ -530,7 +530,7 @@ func TestRenderPage(t *testing.T) {
 	found := false
 	for _, raw := range body {
 		widget, _ := raw.(map[string]any)
-		if widget["widget"] == "display.text.variants.body" {
+		if widget["widget"] == "_widgets.display.text.variants.body" {
 			found = true
 		}
 		if widget["widget"] == "copy" {
@@ -570,7 +570,7 @@ func TestRenderPagePresetList(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{"display.table.variants.default", "action.button.variants.primary", "navigation.pagination.variants.default", "display.text.variants.body"} {
+	for _, want := range []string{"_widgets.display.table.variants.default", "_widgets.action.button.variants.primary", "_widgets.navigation.pagination.variants.default", "_widgets.display.text.variants.body"} {
 		if !found[want] {
 			t.Errorf("list scaffold missing widget %s: %#v", want, found)
 		}

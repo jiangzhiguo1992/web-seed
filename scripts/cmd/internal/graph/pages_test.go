@@ -41,7 +41,7 @@ actions:
   open:
     summary: "open"
     steps:
-      - { id: open, kind: open_page, summary: "open", page: feature.pages.dialog, container: feedback.dialog.variants.default }
+      - { id: open, kind: open_page, summary: "open", page: feature.pages.dialog, container: _widgets.feedback.dialog.variants.default }
   back:
     summary: "back"
     steps:

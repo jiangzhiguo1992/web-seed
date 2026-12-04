@@ -1,5 +1,5 @@
 # 前端 Widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组。
-# 页面只选择 widget / props / triggers / variant / variants，不写样式值；嵌套关系只允许通过 flex 的 widgets 声明。
+# 页面只选择 widget / props / triggers / variant / variants，不写样式值；页面引用使用 `_widgets.<group>.<widget>.variants.<variant>...`，嵌套关系只允许通过 flex 的 widgets 声明。
 # 页面的 presentation 在 _meta/feature.pages.yaml；全局样式词汇在 _meta/_styles.yaml。
 # 字段控件与字段展示也是本文件的一等条目：用 placements 声明使用面
 # （page / field_control / field_render）；字段条目不参与页面放置。
