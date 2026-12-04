@@ -1,38 +1,46 @@
-# 404 页。通用页面，无数据源。
-
 id: feature.pages.not_found
 summary: "404 页"
 schema_version: 1
 stability: draft
 do_not:
   - "不要展示原始路径（可能含敏感参数）"
-
 page:
   name: not_found
   presentation: route
-
+  refs:
+    inbound: []
+    outbound:
+      - to: feature.pages.account_list
+        kind: navigate
+        value: route
+  view_states:
+    copy:
+      title: "页面不存在"
+      description: "链接可能已失效，或你没有访问权限"
+    states:
+      idle: {}
+      empty: {}
+      loading:
+        enabled: false
+      error:
+        enabled: false
+      forbidden:
+        enabled: false
 ui:
+  header: []
+  footer:
+    - {id: back_home_btn, widget: button, variant: secondary, props: {label: "返回首页"}, triggers: [{on: click, action: back_home}]}
+  nav: []
+  aside: []
   body:
     - id: body_layout
       summary: "404 文案容器"
       widget: flex
       variant: column
       widgets:
-        - { id: title_copy, widget: text, variant: body, props: { field: title } }
-        - { id: description_copy, widget: text, variant: body_muted, props: { field: description } }
-    - { id: not_found_state, widget: empty_state, variant: not_found, states: [ idle, empty ] }
-  footer:
-    - { id: back_home_btn, widget: button, variant: secondary, props: { label: "返回首页" }, triggers: [ { on: click, action: back_home } ] }
-  view_states:
-    idle: { }
-    empty: { }
-    loading: { enabled: false }
-    error: { enabled: false }
-    forbidden: { enabled: false }
-  copy:
-    title: "页面不存在"
-    description: "链接可能已失效，或你没有访问权限"
-
+        - {id: title_copy, widget: text, variant: body, props: {field: title}}
+        - {id: description_copy, widget: text, variant: body_muted, props: {field: description}}
+    - {id: not_found_state, widget: empty_state, variant: not_found, states: [idle, empty]}
 actions:
   back_home:
     summary: "返回首页"

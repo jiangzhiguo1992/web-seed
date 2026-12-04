@@ -1,145 +1,151 @@
-# 附件详情页。读取附件与下载地址，提供完成、失败与删除入口。
-
 id: feature.pages.attachment_detail
 summary: "附件详情页"
 schema_version: 1
 stability: draft
 do_not:
   - "下载地址只是临时签名，不落库"
-
 page:
   name: attachment_detail
   presentation: route
   params:
-    - { id: id, type: _types.customs.id, required: true, description: "附件 ID" }
-
+    route:
+      - {id: id, type: _types.customs.id, required: true, description: "附件 ID"}
+  refs:
+    inbound:
+      - from: feature.routes.routes.attachment_detail
+        kind: route
+        value: route
+    outbound:
+      - to: feature.pages.attachment_list
+        kind: navigate
+        value: route
+  view_states:
+    states:
+      loading: {}
+      empty:
+        enabled: false
+      error: {}
+      forbidden: {}
 ui:
+  header: []
+  footer:
+    - {id: complete_btn, widget: button, variant: primary, props: {label: "完成上传"}, triggers: [{on: click, action: complete}]}
+    - {id: fail_btn, widget: button, variant: secondary, props: {label: "标记失败"}, triggers: [{on: click, action: fail}]}
+    - {id: delete_btn, widget: button, variant: danger, props: {label: "删除"}, triggers: [{on: click, action: delete, confirm: {title: "删除附件", body: "删除后不可恢复。"}}]}
+  nav: []
+  aside: []
   body:
     - id: detail_widget
       widget: detail
       props:
         source: detail
-        fields: [ original_name, content_type, size_bytes, status, visibility, sha256, created_at, owner_id ]
+        fields: [original_name, content_type, size_bytes, status, visibility, sha256, created_at, owner_id]
     - id: download_widget
       widget: detail
       props:
         source: download
-        fields: [ url, expires_at ]
-    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
-    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
-  footer:
-    - { id: complete_btn, widget: button, variant: primary, props: { label: "完成上传" }, triggers: [ { on: click, action: complete } ] }
-    - { id: fail_btn, widget: button, variant: secondary, props: { label: "标记失败" }, triggers: [ { on: click, action: fail } ] }
-    - { id: delete_btn, widget: button, variant: danger, props: { label: "删除" }, triggers: [ { on: click, action: delete, confirm: { title: "删除附件", body: "删除后不可恢复。" } } ] }
+        fields: [url, expires_at]
+    - {id: loading_skeleton, widget: skeleton, variant: detail, states: [loading]}
+    - {id: detail_error, widget: alert, variant: error, states: [error]}
+    - {id: detail_forbidden, widget: alert, variant: forbidden, states: [forbidden]}
+sources:
+  data:
+    detail:
+      capability: cap.services.attachment.services.get
+      operation: cap.protocols.http.attachment.paths./admin/{id}.get
+      params:
+        id: {from: route.params.id, type: _types.customs.id, required: true}
+    download:
+      capability: cap.services.attachment.services.get_download_url
+      operation: cap.protocols.http.attachment.paths./admin/{id}/download.get
+      params:
+        id: {from: route.params.id, type: _types.customs.id, required: true}
   fields:
     - id: original_name
       label: "原始文件名"
       render: text
       bind:
-        read: [ { source: detail, field: original_name } ]
+        read: [{source: detail, field: original_name}]
         mode: read
-        to: [ { widget: detail_widget, prop: fields } ]
+        to: [{widget: detail_widget, prop: fields}]
     - id: content_type
       label: "MIME 类型"
       render: code
       bind:
-        read: [ { source: detail, field: content_type } ]
+        read: [{source: detail, field: content_type}]
         mode: read
-        to: [ { widget: detail_widget, prop: fields } ]
+        to: [{widget: detail_widget, prop: fields}]
     - id: size_bytes
       label: "大小（字节）"
       render: text
       bind:
-        read: [ { source: detail, field: size_bytes } ]
+        read: [{source: detail, field: size_bytes}]
         mode: read
-        to: [ { widget: detail_widget, prop: fields } ]
+        to: [{widget: detail_widget, prop: fields}]
     - id: status
       label: "状态"
       render: badge
       bind:
-        read: [ { source: detail, field: status } ]
+        read: [{source: detail, field: status}]
         mode: read
-        to: [ { widget: detail_widget, prop: fields } ]
+        to: [{widget: detail_widget, prop: fields}]
     - id: visibility
       label: "访问级别"
       render: badge
       bind:
-        read: [ { source: detail, field: visibility } ]
+        read: [{source: detail, field: visibility}]
         mode: read
-        to: [ { widget: detail_widget, prop: fields } ]
+        to: [{widget: detail_widget, prop: fields}]
     - id: sha256
       label: "SHA-256"
       render: code
       bind:
-        read: [ { source: detail, field: sha256 } ]
+        read: [{source: detail, field: sha256}]
         mode: read
-        to: [ { widget: detail_widget, prop: fields } ]
+        to: [{widget: detail_widget, prop: fields}]
     - id: created_at
       label: "创建时间"
       render: relative_time
       bind:
-        read: [ { source: detail, field: created_at } ]
+        read: [{source: detail, field: created_at}]
         mode: read
-        to: [ { widget: detail_widget, prop: fields } ]
+        to: [{widget: detail_widget, prop: fields}]
     - id: url
       label: "下载地址"
       render: link
       bind:
-        read: [ { source: download, field: url } ]
+        read: [{source: download, field: url}]
         mode: read
-        to: [ { widget: download_widget, prop: fields } ]
+        to: [{widget: download_widget, prop: fields}]
     - id: expires_at
       label: "过期时间"
       render: relative_time
       bind:
-        read: [ { source: download, field: expires_at } ]
+        read: [{source: download, field: expires_at}]
         mode: read
-        to: [ { widget: download_widget, prop: fields } ]
+        to: [{widget: download_widget, prop: fields}]
     - id: owner_id
       label: "所有者 ID"
       render: code
       bind:
-        read: [ { source: detail, field: owner_id } ]
+        read: [{source: detail, field: owner_id}]
         mode: read
-        to: [ { widget: detail_widget, prop: fields } ]
-  view_states:
-    loading: { }
-    empty: { enabled: false }
-    error: { }
-    forbidden: { }
-  errors:
-    - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: "alert" }
-    - { error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: "inline" }
-    - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, show: "inline" }
-
-sources:
-  detail:
-    capability: cap.services.attachment.services.get
-    operation: cap.protocols.http.attachment.paths./admin/{id}.get
-    params:
-      id: { from: route.params.id, type: _types.customs.id, required: true }
-  download:
-    capability: cap.services.attachment.services.get_download_url
-    operation: cap.protocols.http.attachment.paths./admin/{id}/download.get
-    params:
-      id: { from: route.params.id, type: _types.customs.id, required: true }
-
+        to: [{widget: detail_widget, prop: fields}]
 actions:
   complete:
     summary: "完成上传"
     operation: feature.flows.attachment.operations.complete
     permission: platform.security.permissions.permissions.attachment_write
-    available_when: { transition: cap.lifecycles.attachment.transitions.complete }
+    available_when: {transition: cap.lifecycles.attachment.transitions.complete}
     steps:
       - id: call
-        kind: call
+        kind: backend
         summary: "调用完成上传接口"
         capability: cap.services.attachment.services.complete_upload
         operation: cap.protocols.http.attachment.paths./admin/{id}/complete.post
         input:
-          - { id: id, value: route.params.id, type: _types.customs.id, required: true }
-        output: [ ]
+          - {id: id, value: route.params.id, type: _types.customs.id, required: true}
+        output: []
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
           - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
@@ -148,22 +154,26 @@ actions:
       - id: refresh
         kind: refresh
         summary: "刷新附件与下载地址"
-        sources: [ detail, download ]
+        sources: [detail, download]
         goto: $end
+    errors:
+      - {error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: "alert"}
+      - {error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: "inline"}
+      - {error: platform.errors.attachment.errors.ATTACHMENT_INVALID, show: "inline"}
   fail:
     summary: "标记失败"
     operation: feature.flows.attachment.operations.fail
     permission: platform.security.permissions.permissions.attachment_write
-    available_when: { transition: cap.lifecycles.attachment.transitions.fail }
+    available_when: {transition: cap.lifecycles.attachment.transitions.fail}
     steps:
       - id: call
-        kind: call
+        kind: backend
         summary: "调用失败标记接口"
         capability: cap.services.attachment.services.fail_upload
         operation: cap.protocols.http.attachment.paths./admin/{id}/fail.post
         input:
-          - { id: id, value: route.params.id, type: _types.customs.id, required: true }
-        output: [ ]
+          - {id: id, value: route.params.id, type: _types.customs.id, required: true}
+        output: []
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
           - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
@@ -171,22 +181,25 @@ actions:
       - id: refresh
         kind: refresh
         summary: "刷新附件与下载地址"
-        sources: [ detail, download ]
+        sources: [detail, download]
         goto: $end
+    errors:
+      - {error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: "alert"}
+      - {error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: "inline"}
   delete:
     summary: "删除附件"
     operation: feature.flows.attachment.operations.delete
     permission: platform.security.permissions.permissions.attachment_delete
-    available_when: { transition: cap.lifecycles.attachment.destroy }
+    available_when: {transition: cap.lifecycles.attachment.destroy}
     steps:
       - id: call
-        kind: call
+        kind: backend
         summary: "调用删除接口"
         capability: cap.services.attachment.services.delete
         operation: cap.protocols.http.attachment.paths./admin/{id}.delete
         input:
-          - { id: id, value: route.params.id, type: _types.customs.id, required: true }
-        output: [ ]
+          - {id: id, value: route.params.id, type: _types.customs.id, required: true}
+        output: []
         errors:
           - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
           - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
@@ -196,5 +209,8 @@ actions:
         summary: "返回附件列表"
         route: feature.routes.routes.attachment_list
         input:
-          - { id: id, value: page.detail.owner_id, type: _types.customs.id, required: true }
+          - {id: id, value: page.detail.owner_id, type: _types.customs.id, required: true}
         goto: $end
+    errors:
+      - {error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: "alert"}
+      - {error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: "inline"}

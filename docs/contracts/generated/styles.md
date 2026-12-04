@@ -725,7 +725,7 @@
 
 ## 7. 输入控件映射
 
-| `ui.fields[].widget` | control |
+| `sources.fields[].widget` | control |
 |---|---|
 | `autocomplete` | `widgets.input.combobox` |
 | `cascader` | `widgets.input.select` |
@@ -760,7 +760,7 @@
 
 ## 8. 字段渲染
 
-| `ui.fields[].render` | 属性 |
+| `sources.fields[].render` | 属性 |
 |---|---|
 | `badge` | align-items=center; background={semantics.color.surface.subtle}; display=inline-flex; font-size={primitives.font.size.xs}; font-weight={primitives.font.weight.medium}; foreground={semantics.color.text.default}; padding-x={primitives.space.2}; padding-y={primitives.space.1}; radius={primitives.radius.full} |
 | `boolean` | align-items=center; display=inline-flex; font-size={primitives.font.size.sm}; foreground={semantics.color.text.default}; gap={primitives.space.1} |

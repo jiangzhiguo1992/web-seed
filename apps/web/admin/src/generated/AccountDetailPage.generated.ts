@@ -18,11 +18,11 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
-  "description": "再次确认后再执行删除。",
   "title": "删除后账号与认证信息都会被吊销，且不可恢复。",
+  "description": "再次确认后再执行删除。",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
   "empty": { actions: undefined, note: "详情页无空态，不存在时进入 error/not_found" },
   "error": { actions: undefined, note: "" },
   "forbidden": { actions: undefined, note: "" },
@@ -40,7 +40,7 @@ const widgetWhen: Record<string, [string, string][]> = {
 }
 
 const widgetDefaults: Record<string, string> = {
-  "delete_hint": "hidden",
+  "hint_copy.delete_hint": "hidden",
 }
 
 export const pageMeta = {
@@ -89,7 +89,7 @@ export const pageMeta = {
     }
   },
   "widgetStates": {
-    "delete_hint": {
+    "hint_copy.delete_hint": {
       "initial": "hidden",
       "values": [
         "hidden",
@@ -97,25 +97,6 @@ export const pageMeta = {
       ]
     }
   },
-  "errors": [
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-      "show": "alert"
-    },
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-      "show": "alert"
-    },
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
-      "show": "field",
-      "field": "nickname"
-    },
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-      "show": "toast"
-    }
-  ],
   "actions": [
     {
       "name": "activate",
@@ -131,7 +112,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用激活接口",
           "capability": "cap.services.account.services.activate",
           "operation": "cap.protocols.http.account.paths./admin/{id}/activate.post",
@@ -150,6 +131,20 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+          "show": "toast"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+          "show": "alert"
+        }
       ]
     },
     {
@@ -163,7 +158,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用删除接口",
           "capability": "cap.services.account.services.delete",
           "operation": "cap.protocols.http.account.paths./admin/{id}.delete",
@@ -188,6 +183,20 @@ export const pageMeta = {
           "summary": "返回账号列表",
           "route": "feature.routes.routes.account_list",
           "goto": "$end"
+        }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+          "show": "toast"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+          "show": "alert"
         }
       ]
     },
@@ -222,7 +231,7 @@ export const pageMeta = {
         },
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用更新接口",
           "capability": "cap.services.account.services.update",
           "operation": "cap.protocols.http.account.paths./admin/{id}.patch",
@@ -246,6 +255,21 @@ export const pageMeta = {
             "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID"
           ],
           "goto": "$end"
+        }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
+          "show": "field",
+          "field": "nickname"
         }
       ]
     },
@@ -293,6 +317,8 @@ export const pageMeta = {
           "id": "show",
           "kind": "set_state",
           "summary": "展开删除提示",
+          "target": "widget",
+          "widget": "hint_copy",
           "state": "delete_hint",
           "value": "shown",
           "goto": "$end"
@@ -310,7 +336,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用封禁接口",
           "capability": "cap.services.account.services.suspend",
           "operation": "cap.protocols.http.account.paths./admin/{id}/suspend.post",
@@ -335,6 +361,20 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+          "show": "toast"
+        }
       ]
     }
   ]
@@ -358,6 +398,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
+    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -381,7 +422,7 @@ export default defineComponent({
       const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
       const conditions = widgetWhen[id] ?? []
       const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
       return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
@@ -409,7 +450,7 @@ export default defineComponent({
     const render_detail_forbidden = () => isVisible("detail_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_edit_form = () => isVisible("edit_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "edit") } }, [fieldBlock("nickname"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_detail.action.edit" }, () => '提交')]) : null
     const render_hint_btn = () => isVisible("hint_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.show_hint", onClick: () => emit('action', "show_hint") }, () => "显示删除提示") : null
-    const render_hint_copy = () => isVisible("hint_copy") ? h('p', { class: "ui-text--body_muted" }, copyTexts["title"] ?? '') : null
+    const render_hint_copy = () => isVisible("hint_copy") ? h('p', { class: "ui-text--body_muted" }, copyText("title")) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
     const render_number_title = () => isVisible("number_title") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number")))]) : null
     const render_status_badge = () => isVisible("status_badge") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status")))]) : null
@@ -419,6 +460,12 @@ export default defineComponent({
         h('div', { 'data-testid': "page.account_detail.element.number_title" }, [render_number_title()]),
         h('div', { 'data-testid': "page.account_detail.element.status_badge" }, [render_status_badge()]),
       ]),
+      h('section', { 'data-region': "footer" }, [
+        h('div', { 'data-testid': "page.account_detail.element.activate_btn" }, [render_activate_btn()]),
+        h('div', { 'data-testid': "page.account_detail.element.delete_btn" }, [render_delete_btn()]),
+        h('div', { 'data-testid': "page.account_detail.element.delete_confirm_btn" }, [render_delete_confirm_btn()]),
+        h('div', { 'data-testid': "page.account_detail.element.hint_btn" }, [render_hint_btn()]),
+      ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_detail.element.detail_fields" }, [render_detail_fields()]),
         h('div', { 'data-testid': "page.account_detail.element.edit_form" }, [render_edit_form()]),
@@ -427,12 +474,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.account_detail.element.detail_error" }, [render_detail_error()]),
         h('div', { 'data-testid': "page.account_detail.element.detail_forbidden" }, [render_detail_forbidden()]),
         h('div', { 'data-testid': "page.account_detail.element.hint_copy" }, [render_hint_copy()]),
-      ]),
-      h('section', { 'data-region': "footer" }, [
-        h('div', { 'data-testid': "page.account_detail.element.activate_btn" }, [render_activate_btn()]),
-        h('div', { 'data-testid': "page.account_detail.element.delete_btn" }, [render_delete_btn()]),
-        h('div', { 'data-testid': "page.account_detail.element.delete_confirm_btn" }, [render_delete_confirm_btn()]),
-        h('div', { 'data-testid': "page.account_detail.element.hint_btn" }, [render_hint_btn()]),
       ]),
       ...stateMarkers(),
       h(Toast),

@@ -592,7 +592,7 @@ func TestOpenPageDialogEffects(t *testing.T) {
 	host := map[string]any{
 		"page": map[string]any{"name": "host", "presentation": "route"},
 		"sources": map[string]any{
-			"detail": map[string]any{"capability": "cap.services.x.services.get"},
+			"data": map[string]any{"detail": map[string]any{"capability": "cap.services.x.services.get"}},
 		},
 		"actions": map[string]any{
 			"open": map[string]any{"steps": []any{

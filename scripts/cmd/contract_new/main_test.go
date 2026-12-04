@@ -155,12 +155,30 @@ do_not: []
 page:
   name: scaffold
   presentation: route
+  view_states:
+    states:
+      loading: {}
+      empty: { enabled: false }
+      error: {}
+      forbidden: {}
 ui:
+  header: []
+  footer: []
+  nav: []
+  aside: []
   body:
     - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
     - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
     - { id: detail_error, widget: alert, variant: error, states: [ error ] }
     - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+
+sources:
+  data:
+    detail:
+      capability: cap.services.scaffold.services.get
+      operation: cap.protocols.http.scaffold.paths./admin.get
+      params:
+        input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
   fields:
     - id: value
       render: text
@@ -168,17 +186,6 @@ ui:
         read: [ { source: detail, field: value } ]
         mode: read
         to: [ { widget: detail_widget, prop: fields } ]
-  view_states:
-    loading: {}
-    empty: { enabled: false }
-    error: {}
-    forbidden: {}
-sources:
-  detail:
-    capability: cap.services.scaffold.services.get
-    operation: cap.protocols.http.scaffold.paths./admin.get
-    params:
-      input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
@@ -293,12 +300,30 @@ do_not: []
 page:
   name: scaffold
   presentation: route
+  view_states:
+    states:
+      loading: {}
+      empty: { enabled: false }
+      error: {}
+      forbidden: {}
 ui:
+  header: []
+  footer: []
+  nav: []
+  aside: []
   body:
     - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
     - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
     - { id: detail_error, widget: alert, variant: error, states: [ error ] }
     - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+
+sources:
+  data:
+    detail:
+      capability: cap.services.scaffold.services.get
+      operation: cap.protocols.http.scaffold.paths./admin.get
+      params:
+        input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
   fields:
     - id: value
       render: text
@@ -306,17 +331,6 @@ ui:
         read: [ { source: detail, field: value } ]
         mode: read
         to: [ { widget: detail_widget, prop: fields } ]
-  view_states:
-    loading: {}
-    empty: { enabled: false }
-    error: {}
-    forbidden: {}
-sources:
-  detail:
-    capability: cap.services.scaffold.services.get
-    operation: cap.protocols.http.scaffold.paths./admin.get
-    params:
-      input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)

@@ -1,30 +1,46 @@
-# 新建字典弹窗。由字典列表页打开。
-
 id: feature.pages.dictionary_create
 summary: "新建字典弹窗"
 schema_version: 1
 stability: draft
 do_not:
   - "父节点只能从现有字典中选择；不要手填任意号段"
-
 page:
   name: dictionary_create
   presentation: dialog
   returns:
-    - { id: id, type: _types.customs.id, required: true, description: "新建字典节点 ID" }
-    - { id: code, type: _types.basics.string, required: false, description: "新建字典编码" }
-
+    feature.pages.dictionary_list:
+      - {id: id, type: _types.customs.id, required: true, description: "新建字典节点 ID"}
+      - {id: code, type: _types.basics.string, required: false, description: "新建字典编码"}
+  refs:
+    inbound:
+      - from: feature.pages.dictionary_list
+        kind: dialog
+        value: feature.pages.dictionary_list
+    outbound: []
+  view_states:
+    states:
+      idle: {}
+      loading:
+        actions: [submit]
+      error: {}
+      forbidden:
+        enabled: false
 ui:
+  header: []
+  footer: []
+  nav: []
+  aside: []
   body:
     - id: create_form
       widget: form
       props:
-        fields: [ parent_id, code, name, color, sort, remark, extra ]
+        fields: [parent_id, code, name, color, sort, remark, extra]
       triggers:
-        - { on: submit, action: submit }
-      states: [ idle, loading ]
-    - { id: create_error, widget: alert, variant: error, states: [ error ] }
-    - { id: create_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+        - {on: submit, action: submit}
+      states: [idle, loading]
+    - {id: create_error, widget: alert, variant: error, states: [error]}
+    - {id: create_forbidden, widget: alert, variant: forbidden, states: [forbidden]}
+sources:
   fields:
     - id: parent_id
       widget: integer
@@ -33,7 +49,7 @@ ui:
       bind:
         write: form.parent_id
         mode: write
-        to: [ { widget: create_form, prop: fields } ]
+        to: [{widget: create_form, prop: fields}]
     - id: code
       widget: string
       required: true
@@ -43,7 +59,7 @@ ui:
       bind:
         write: form.code
         mode: write
-        to: [ { widget: create_form, prop: fields } ]
+        to: [{widget: create_form, prop: fields}]
     - id: name
       widget: string
       required: true
@@ -53,7 +69,7 @@ ui:
       bind:
         write: form.name
         mode: write
-        to: [ { widget: create_form, prop: fields } ]
+        to: [{widget: create_form, prop: fields}]
     - id: color
       widget: color
       optional: true
@@ -61,7 +77,7 @@ ui:
       bind:
         write: form.color
         mode: write
-        to: [ { widget: create_form, prop: fields } ]
+        to: [{widget: create_form, prop: fields}]
     - id: sort
       widget: integer
       required: true
@@ -69,7 +85,7 @@ ui:
       bind:
         write: form.sort
         mode: write
-        to: [ { widget: create_form, prop: fields } ]
+        to: [{widget: create_form, prop: fields}]
     - id: remark
       widget: textarea
       optional: true
@@ -78,7 +94,7 @@ ui:
       bind:
         write: form.remark
         mode: write
-        to: [ { widget: create_form, prop: fields } ]
+        to: [{widget: create_form, prop: fields}]
     - id: extra
       widget: textarea
       optional: true
@@ -86,18 +102,7 @@ ui:
       bind:
         write: form.extra
         mode: write
-        to: [ { widget: create_form, prop: fields } ]
-  view_states:
-    idle: { }
-    loading:
-      actions: [ submit ]
-    error: { }
-    forbidden: { enabled: false }
-  errors:
-    - { error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, show: "field", field: code }
-    - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: "field", field: name }
-    - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: "field", field: parent_id }
-
+        to: [{widget: create_form, prop: fields}]
 actions:
   submit:
     summary: "创建字典"
@@ -105,20 +110,20 @@ actions:
     permission: platform.security.permissions.permissions.dictionary_write
     steps:
       - id: call
-        kind: call
+        kind: backend
         summary: "调用创建接口"
         capability: cap.services.dictionary.services.create
         operation: cap.protocols.http.dictionary.paths./admin.post
         input:
-          - { id: parent_id, value: form.parent_id, type: _types.customs.id, optional: true }
-          - { id: code, value: form.code, type: _types.basics.string, required: true }
-          - { id: name, value: form.name, type: _types.basics.string, required: true }
-          - { id: color, value: form.color, type: _types.basics.string, optional: true }
-          - { id: sort, value: form.sort, type: _types.basics.integer.32, required: true }
-          - { id: remark, value: form.remark, type: _types.basics.string, optional: true }
-          - { id: extra, value: form.extra, type: _types.basics.json, optional: true }
+          - {id: parent_id, value: form.parent_id, type: _types.customs.id, optional: true}
+          - {id: code, value: form.code, type: _types.basics.string, required: true}
+          - {id: name, value: form.name, type: _types.basics.string, required: true}
+          - {id: color, value: form.color, type: _types.basics.string, optional: true}
+          - {id: sort, value: form.sort, type: _types.basics.integer.32, required: true}
+          - {id: remark, value: form.remark, type: _types.basics.string, optional: true}
+          - {id: extra, value: form.extra, type: _types.basics.json, optional: true}
         output:
-          - { id: id, type: _types.customs.id, description: "新建字典节点 ID" }
+          - {id: id, type: _types.customs.id, description: "新建字典节点 ID"}
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
           - platform.errors.dictionary.errors.DICTIONARY_INVALID
@@ -128,9 +133,13 @@ actions:
         kind: close_page
         summary: "关闭创建弹窗"
         input:
-          - { id: id, value: step.call.output.id, type: _types.customs.id, required: true }
-          - { id: code, value: form.code, type: _types.basics.string, optional: true }
+          - {id: id, value: step.call.output.id, type: _types.customs.id, required: true}
+          - {id: code, value: form.code, type: _types.basics.string, optional: true}
         output:
-          - { id: id, type: _types.customs.id }
-          - { id: code, type: _types.basics.string }
+          - {id: id, type: _types.customs.id}
+          - {id: code, type: _types.basics.string}
         goto: $end
+    errors:
+      - {error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, show: "field", field: code}
+      - {error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: "field", field: name}
+      - {error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: "field", field: parent_id}

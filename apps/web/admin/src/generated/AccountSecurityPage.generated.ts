@@ -21,7 +21,7 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
   "empty": { actions: undefined, note: "安全页无空态" },
   "error": { actions: undefined, note: "" },
   "forbidden": { actions: undefined, note: "" },
@@ -64,46 +64,6 @@ export const pageMeta = {
     "forbidden": {},
     "loading": {}
   },
-  "errors": [
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-      "show": "alert"
-    },
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-      "show": "alert"
-    },
-    {
-      "error": "platform.errors.auth.errors.AUTH_WEAK_PASSWORD",
-      "show": "field",
-      "field": "password"
-    },
-    {
-      "error": "platform.errors.auth.errors.AUTH_USERNAME_TAKEN",
-      "show": "field",
-      "field": "username"
-    },
-    {
-      "error": "platform.errors.auth.errors.AUTH_PHONE_TAKEN",
-      "show": "field",
-      "field": "phone"
-    },
-    {
-      "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
-      "show": "field",
-      "field": "phone"
-    },
-    {
-      "error": "platform.errors.auth.errors.AUTH_EMAIL_TAKEN",
-      "show": "field",
-      "field": "email"
-    },
-    {
-      "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
-      "show": "field",
-      "field": "email"
-    }
-  ],
   "actions": [
     {
       "name": "bind_email",
@@ -113,7 +73,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用邮箱绑定接口",
           "capability": "cap.services.auth.services.bind_email",
           "operation": "cap.protocols.http.auth.paths./bind/email.post",
@@ -151,6 +111,26 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
+          "show": "field",
+          "field": "email"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.auth.errors.AUTH_EMAIL_TAKEN",
+          "show": "field",
+          "field": "email"
+        }
       ]
     },
     {
@@ -177,7 +157,7 @@ export const pageMeta = {
         },
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用密码绑定接口",
           "capability": "cap.services.auth.services.bind_password",
           "operation": "cap.protocols.http.auth.paths./bind/password.post",
@@ -216,6 +196,26 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.auth.errors.AUTH_WEAK_PASSWORD",
+          "show": "field",
+          "field": "password"
+        },
+        {
+          "error": "platform.errors.auth.errors.AUTH_USERNAME_TAKEN",
+          "show": "field",
+          "field": "username"
+        }
       ]
     },
     {
@@ -226,7 +226,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用手机号绑定接口",
           "capability": "cap.services.auth.services.bind_phone",
           "operation": "cap.protocols.http.auth.paths./bind/phone.post",
@@ -264,6 +264,26 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.auth.errors.AUTH_PHONE_TAKEN",
+          "show": "field",
+          "field": "phone"
+        },
+        {
+          "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
+          "show": "field",
+          "field": "phone"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+          "show": "alert"
+        }
       ]
     }
   ]
@@ -287,6 +307,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
+    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -310,7 +331,7 @@ export default defineComponent({
       const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
       const conditions = widgetWhen[id] ?? []
       const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
       return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {

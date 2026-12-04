@@ -18,8 +18,8 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string }> = {
-  "empty": { actions: undefined, note: "" },
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
+  "empty": { actions: undefined, note: "", copy: {"description":"创建第一个账号开始使用","title":"还没有账号"} },
   "error": { actions: undefined, note: "" },
   "forbidden": { actions: undefined, note: "" },
   "loading": { actions: undefined, note: "" },
@@ -72,25 +72,16 @@ export const pageMeta = {
     }
   },
   "viewStates": {
-    "empty": {},
+    "empty": {
+      "copy": {
+        "title": "还没有账号",
+        "description": "创建第一个账号开始使用"
+      }
+    },
     "error": {},
     "forbidden": {},
     "loading": {}
   },
-  "errors": [
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-      "show": "toast"
-    },
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-      "show": "toast"
-    },
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-      "show": "toast"
-    }
-  ],
   "actions": [
     {
       "name": "activate",
@@ -106,7 +97,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用激活接口",
           "capability": "cap.services.account.services.activate",
           "operation": "cap.protocols.http.account.paths./admin/{id}/activate.post",
@@ -124,6 +115,20 @@ export const pageMeta = {
             "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
           ],
           "goto": "$end"
+        }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+          "show": "toast"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+          "show": "toast"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+          "show": "toast"
         }
       ]
     },
@@ -152,7 +157,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用删除接口",
           "capability": "cap.services.account.services.delete",
           "operation": "cap.protocols.http.account.paths./admin/{id}.delete",
@@ -170,6 +175,20 @@ export const pageMeta = {
             "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
           ],
           "goto": "$end"
+        }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+          "show": "toast"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+          "show": "toast"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+          "show": "toast"
         }
       ]
     },
@@ -207,6 +226,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
+    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -230,7 +250,7 @@ export default defineComponent({
       const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
       const conditions = widgetWhen[id] ?? []
       const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
       return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
@@ -265,15 +285,15 @@ export default defineComponent({
         h('div', { 'data-testid': "page.account_list.element.filter_drawer_btn" }, [render_filter_drawer_btn()]),
         h('div', { 'data-testid': "page.account_list.element.create_btn" }, [render_create_btn()]),
       ]),
+      h('section', { 'data-region': "footer" }, [
+        h('div', { 'data-testid': "page.account_list.element.pager" }, [render_pager()]),
+      ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_list.element.account_table" }, [render_account_table()]),
         h('div', { 'data-testid': "page.account_list.element.loading_skeleton" }, [render_loading_skeleton()]),
         h('div', { 'data-testid': "page.account_list.element.empty_state" }, [render_empty_state()]),
         h('div', { 'data-testid': "page.account_list.element.error_panel" }, [render_error_panel()]),
         h('div', { 'data-testid': "page.account_list.element.forbidden_panel" }, [render_forbidden_panel()]),
-      ]),
-      h('section', { 'data-region': "footer" }, [
-        h('div', { 'data-testid': "page.account_list.element.pager" }, [render_pager()]),
       ]),
       ...stateMarkers(),
       h(Toast),

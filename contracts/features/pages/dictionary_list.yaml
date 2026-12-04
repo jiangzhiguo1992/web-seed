@@ -1,86 +1,87 @@
-# 字典列表页。根节点表格、创建与批量导入入口。
-
 id: feature.pages.dictionary_list
 summary: "字典列表页"
 schema_version: 1
 stability: draft
 do_not:
   - "字典列表只展示根节点；子节点在详情页读取"
-
 page:
   name: dictionary_list
   presentation: route
-
+  refs:
+    inbound:
+      - { from: feature.routes.routes.dictionary_list, kind: route, value: route }
+      - { from: feature.pages.dictionary_detail, kind: navigate, value: route }
+    outbound:
+      - { to: feature.pages.dictionary_create, kind: dialog, value: feature.pages.dictionary_list }
+      - { to: feature.pages.dictionary_import, kind: dialog }
+  view_states:
+    states:
+      loading: {}
+      empty: {}
+      error: {}
+      forbidden: {}
 ui:
   header:
-    - { id: create_btn, widget: button, variant: primary, props: { label: "新建字典" }, triggers: [ { on: click, action: open_create } ] }
-    - { id: import_btn, widget: button, variant: secondary, props: { label: "批量导入" }, triggers: [ { on: click, action: open_import } ] }
+    - {id: create_btn, widget: button, variant: primary, props: {label: "新建字典"}, triggers: [{on: click, action: open_create}]}
+    - {id: import_btn, widget: button, variant: secondary, props: {label: "批量导入"}, triggers: [{on: click, action: open_import}]}
+  footer:
+    - {id: pager, widget: pagination, props: {source: list, limit_default: 20, limit_max: 100}}
+  nav: []
+  aside: []
   body:
     - id: dictionary_table
       widget: table
       props:
         source: list
-        fields: [ code, name, status, sort, created_at ]
-    - { id: loading_skeleton, widget: skeleton, variant: table, states: [ loading ] }
-    - { id: empty_state, widget: empty_state, states: [ empty ] }
-    - { id: error_panel, widget: alert, variant: error, states: [ error ] }
-    - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
-  footer:
-    - { id: pager, widget: pagination, props: { source: list } }
+        fields: [code, name, status, sort, created_at]
+    - {id: loading_skeleton, widget: skeleton, variant: table, states: [loading]}
+    - {id: empty_state, widget: empty_state, states: [empty]}
+    - {id: error_panel, widget: alert, variant: error, states: [error]}
+    - {id: forbidden_panel, widget: alert, variant: forbidden, states: [forbidden]}
+sources:
+  data:
+    list:
+      capability: cap.services.dictionary.services.list_roots
+      operation: cap.protocols.http.dictionary.paths./admin.get
+      params:
+        offset: {from: query.offset, type: _types.basics.integer.32, default: 0}
+        limit: {from: query.limit, type: _types.basics.integer.32, default: 20}
   fields:
     - id: code
       label: "编码"
       render: code
       bind:
-        read: [ { source: list, field: code } ]
+        read: [{source: list, field: code}]
         mode: read
-        to: [ { widget: dictionary_table, prop: fields } ]
+        to: [{widget: dictionary_table, prop: fields}]
     - id: name
       label: "名称"
       render: text
       bind:
-        read: [ { source: list, field: name } ]
+        read: [{source: list, field: name}]
         mode: read
-        to: [ { widget: dictionary_table, prop: fields } ]
+        to: [{widget: dictionary_table, prop: fields}]
     - id: status
       label: "状态"
       render: badge
       bind:
-        read: [ { source: list, field: status } ]
+        read: [{source: list, field: status}]
         mode: read
-        to: [ { widget: dictionary_table, prop: fields } ]
+        to: [{widget: dictionary_table, prop: fields}]
     - id: sort
       label: "排序"
       render: text
       bind:
-        read: [ { source: list, field: sort } ]
+        read: [{source: list, field: sort}]
         mode: read
-        to: [ { widget: dictionary_table, prop: fields } ]
+        to: [{widget: dictionary_table, prop: fields}]
     - id: created_at
       label: "创建时间"
       render: relative_time
       bind:
-        read: [ { source: list, field: created_at } ]
+        read: [{source: list, field: created_at}]
         mode: read
-        to: [ { widget: dictionary_table, prop: fields } ]
-  pagination:
-    limit_default: 20
-    limit_max: 100
-  view_states:
-    loading: { }
-    empty:
-      action: "open_create"
-    error: { }
-    forbidden: { }
-
-sources:
-  list:
-    capability: cap.services.dictionary.services.list_roots
-    operation: cap.protocols.http.dictionary.paths./admin.get
-    params:
-      offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
-      limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
-
+        to: [{widget: dictionary_table, prop: fields}]
 actions:
   open_create:
     summary: "新建字典"
@@ -90,13 +91,13 @@ actions:
         summary: "打开新建字典弹窗"
         page: feature.pages.dictionary_create
         output:
-          - { id: id, type: _types.customs.id }
-          - { id: code, type: _types.basics.string }
+          - {id: id, type: _types.customs.id}
+          - {id: code, type: _types.basics.string}
         goto: refresh
       - id: refresh
         kind: refresh
         summary: "刷新字典列表"
-        sources: [ list ]
+        sources: [list]
         goto: $end
   open_import:
     summary: "批量导入字典"
@@ -105,5 +106,5 @@ actions:
         kind: open_page
         summary: "打开批量导入弹窗"
         page: feature.pages.dictionary_import
-        refresh_on_close: [ list ]
+        refresh_on_close: [list]
         goto: $end

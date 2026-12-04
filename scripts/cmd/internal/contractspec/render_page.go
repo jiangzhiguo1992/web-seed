@@ -16,28 +16,38 @@ type pageFileScaffold struct {
 	DoNot         []string                      `yaml:"do_not"`
 	Page          pageIdentityScaffold          `yaml:"page"`
 	UI            pageUIScaffold                `yaml:"ui"`
-	Sources       map[string]any                `yaml:"sources,omitempty"`
+	Sources       pageSourcesScaffold           `yaml:"sources"`
+	Topics        map[string]any                `yaml:"topics,omitempty"`
 	Actions       map[string]pageActionScaffold `yaml:"actions,omitempty"`
 }
 
 type pageIdentityScaffold struct {
-	Name         string `yaml:"name"`
-	Presentation string `yaml:"presentation"`
+	Name         string                 `yaml:"name"`
+	Presentation string                 `yaml:"presentation"`
+	Params       map[string][]any       `yaml:"params,omitempty"`
+	Returns      map[string][]any       `yaml:"returns,omitempty"`
+	Refs         pageRefsScaffold       `yaml:"refs"`
+	Init         []pageStepScaffold     `yaml:"init,omitempty"`
+	ViewStates   pageViewStatesScaffold `yaml:"view_states"`
+}
+
+type pageSourcesScaffold struct {
+	Data    map[string]any      `yaml:"data,omitempty"`
+	Fields  []pageFieldScaffold `yaml:"fields,omitempty"`
+	Filters []any               `yaml:"filters,omitempty"`
+}
+
+type pageRefsScaffold struct {
+	Inbound  []any `yaml:"inbound"`
+	Outbound []any `yaml:"outbound"`
 }
 
 type pageUIScaffold struct {
-	Header     []pageWidgetScaffold    `yaml:"header,omitempty"`
-	Nav        []pageWidgetScaffold    `yaml:"nav,omitempty"`
-	Body       []pageWidgetScaffold    `yaml:"body"`
-	Aside      []pageWidgetScaffold    `yaml:"aside,omitempty"`
-	Footer     []pageWidgetScaffold    `yaml:"footer,omitempty"`
-	Fields     []pageFieldScaffold     `yaml:"fields,omitempty"`
-	Filters    []any                   `yaml:"filters,omitempty"`
-	Pagination *pagePaginationScaffold `yaml:"pagination,omitempty"`
-	ViewStates pageViewStatesScaffold  `yaml:"view_states"`
-	Copy       pageCopyScaffold        `yaml:"copy,omitempty"`
-	EmptyCopy  pageCopyScaffold        `yaml:"empty_copy,omitempty"`
-	Errors     []pageErrorScaffold     `yaml:"errors,omitempty"`
+	Header []pageWidgetScaffold `yaml:"header"`
+	Footer []pageWidgetScaffold `yaml:"footer"`
+	Nav    []pageWidgetScaffold `yaml:"nav"`
+	Aside  []pageWidgetScaffold `yaml:"aside"`
+	Body   []pageWidgetScaffold `yaml:"body"`
 }
 
 type pageFieldScaffold struct {
@@ -69,10 +79,11 @@ type pageTargetScaffold struct {
 }
 
 type pageActionScaffold struct {
-	Summary    string             `yaml:"summary"`
-	Operation  string             `yaml:"operation,omitempty"`
-	Permission string             `yaml:"permission,omitempty"`
-	Steps      []pageStepScaffold `yaml:"steps"`
+	Summary    string              `yaml:"summary"`
+	Operation  string              `yaml:"operation,omitempty"`
+	Permission string              `yaml:"permission,omitempty"`
+	Steps      []pageStepScaffold  `yaml:"steps"`
+	Errors     []pageErrorScaffold `yaml:"errors,omitempty"`
 }
 
 type pageStepScaffold struct {
@@ -83,6 +94,11 @@ type pageStepScaffold struct {
 	Operation      string                   `yaml:"operation,omitempty"`
 	Route          string                   `yaml:"route,omitempty"`
 	Page           string                   `yaml:"page,omitempty"`
+	Topic          string                   `yaml:"topic,omitempty"`
+	Target         string                   `yaml:"target,omitempty"`
+	Widget         string                   `yaml:"widget,omitempty"`
+	State          string                   `yaml:"state,omitempty"`
+	Value          string                   `yaml:"value,omitempty"`
 	Sources        []string                 `yaml:"sources,omitempty"`
 	RefreshOnClose []string                 `yaml:"refresh_on_close,omitempty"`
 	Input          []pageStepInputScaffold  `yaml:"input,omitempty"`
@@ -112,19 +128,21 @@ type pageErrorScaffold struct {
 	Field string `yaml:"field,omitempty"`
 }
 
-type pagePaginationScaffold struct {
-	LimitDefault int `yaml:"limit_default,omitempty"`
-	LimitMax     int `yaml:"limit_max,omitempty"`
+type pageWidgetScaffold struct {
+	ID           string                            `yaml:"id"`
+	Widget       string                            `yaml:"widget"`
+	Variant      string                            `yaml:"variant,omitempty"`
+	Variants     map[string]string                 `yaml:"variants,omitempty"`
+	Props        map[string]any                    `yaml:"props,omitempty"`
+	Triggers     []pageTriggerScaffold             `yaml:"triggers,omitempty"`
+	States       []string                          `yaml:"states,omitempty"`
+	WidgetStates map[string]pageLocalStateScaffold `yaml:"widget_states,omitempty"`
+	Widgets      []pageWidgetScaffold              `yaml:"widgets,omitempty"`
 }
 
-type pageWidgetScaffold struct {
-	ID       string                `yaml:"id"`
-	Widget   string                `yaml:"widget"`
-	Variant  string                `yaml:"variant,omitempty"`
-	Variants map[string]string     `yaml:"variants,omitempty"`
-	Props    map[string]any        `yaml:"props,omitempty"`
-	Triggers []pageTriggerScaffold `yaml:"triggers,omitempty"`
-	States   []string              `yaml:"states,omitempty"`
+type pageLocalStateScaffold struct {
+	Initial string   `yaml:"initial"`
+	Values  []string `yaml:"values"`
 }
 
 type pageTriggerScaffold struct {
@@ -139,15 +157,14 @@ type pageCopyScaffold struct {
 }
 
 type pageViewStatesScaffold struct {
-	Loading   pageStateScaffold `yaml:"loading"`
-	Empty     pageStateScaffold `yaml:"empty"`
-	Error     pageStateScaffold `yaml:"error"`
-	Forbidden pageStateScaffold `yaml:"forbidden"`
+	Copy   *pageCopyScaffold            `yaml:"copy,omitempty"`
+	States map[string]pageStateScaffold `yaml:"states"`
 }
 
 type pageStateScaffold struct {
-	Enabled bool   `yaml:"enabled"`
-	Note    string `yaml:"note,omitempty"`
+	Enabled bool              `yaml:"enabled"`
+	Note    string            `yaml:"note,omitempty"`
+	Copy    *pageCopyScaffold `yaml:"copy,omitempty"`
 }
 
 // validatePageScaffoldInput 校验 feature.pages 模板与脚手架输入。
@@ -163,82 +180,121 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "schema_version": true, "stability": true,
-		"do_not": true, "page": true, "ui": true, "sources": true,
-		"topics": true, "actions": true,
+		"do_not": true, "page": true, "sources": true, "topics": true,
+		"ui": true, "actions": true,
 	}, "feature.pages"); err != nil {
 		return err
 	}
 	if err := requireSupportedAt(s, []string{"page"}, map[string]bool{
-		"name": true, "presentation": true, "params": true, "returns": true, "on_init": true,
+		"name": true, "presentation": true, "params": true, "returns": true,
+		"refs": true, "init": true, "view_states": true,
 	}, "feature.pages.page"); err != nil {
 		return err
 	}
+	if err := requireSupportedAt(s, []string{"page", "view_states"}, map[string]bool{
+		"copy": true, "states": true,
+	}, "feature.pages.page.view_states"); err != nil {
+		return err
+	}
+	if err := requireSupportedAt(s, []string{"page", "view_states", "copy"}, map[string]bool{
+		"title": true, "description": true,
+	}, "feature.pages.page.view_states.copy"); err != nil {
+		return err
+	}
+	if err := requireSupportedAt(s, []string{"page", "view_states", "states"}, map[string]bool{
+		"enabled": true, "actions": true, "note": true, "copy": true,
+	}, "feature.pages.page.view_states.states"); err != nil {
+		return err
+	}
 	if err := requireSupportedAt(s, []string{"ui"}, map[string]bool{
-		"header": true, "nav": true, "body": true, "aside": true, "footer": true,
-		"fields": true, "filters": true, "pagination": true, "view_states": true,
-		"copy": true, "empty_copy": true, "errors": true,
+		"header": true, "footer": true, "nav": true, "aside": true, "body": true,
 	}, "feature.pages.ui"); err != nil {
 		return err
 	}
 	if err := requireSupportedAt(s, []string{"ui", "header"}, map[string]bool{
 		"id": true, "summary": true, "widget": true, "variant": true, "variants": true,
-		"props": true, "triggers": true, "states": true,
+		"props": true, "triggers": true, "states": true, "widget_states": true,
+		"when": true, "widgets": true,
 	}, "feature.pages.ui.header"); err != nil {
 		return err
 	}
-	if err := requireSupportedAt(s, []string{"ui", "fields"}, map[string]bool{
+	if err := requireSupportedAt(s, []string{"sources"}, map[string]bool{
+		"data": true, "fields": true, "filters": true,
+	}, "feature.pages.sources"); err != nil {
+		return err
+	}
+	if err := requireSupportedAt(s, []string{"sources", "data"}, map[string]bool{
+		"capability": true, "operation": true, "params": true,
+	}, "feature.pages.sources.data"); err != nil {
+		return err
+	}
+	if err := requireSupportedAt(s, []string{"sources", "fields"}, map[string]bool{
 		"id": true, "widget": true, "required": true, "optional": true, "minLength": true,
 		"maxLength": true, "label": true, "enum": true, "render": true, "autocomplete": true,
 		"secret": true, "bind": true,
-	}, "feature.pages.ui.fields"); err != nil {
+	}, "feature.pages.sources.fields"); err != nil {
 		return err
 	}
-	if err := requireSupportedAt(s, []string{"ui", "fields", "bind"}, map[string]bool{
+	if err := requireSupportedAt(s, []string{"sources", "fields", "bind"}, map[string]bool{
 		"read": true, "write": true, "mode": true, "to": true,
-	}, "feature.pages.ui.fields.bind"); err != nil {
+	}, "feature.pages.sources.fields.bind"); err != nil {
 		return err
 	}
-	if err := requireSupportedAt(s, []string{"ui", "fields", "bind", "read"}, map[string]bool{
+	if err := requireSupportedAt(s, []string{"sources", "fields", "bind", "read"}, map[string]bool{
 		"source": true, "field": true,
-	}, "feature.pages.ui.fields.bind.read"); err != nil {
+	}, "feature.pages.sources.fields.bind.read"); err != nil {
 		return err
 	}
-	if err := requireSupportedAt(s, []string{"ui", "fields", "bind", "to"}, map[string]bool{
+	if err := requireSupportedAt(s, []string{"sources", "fields", "bind", "to"}, map[string]bool{
 		"widget": true, "prop": true,
-	}, "feature.pages.ui.fields.bind.to"); err != nil {
+	}, "feature.pages.sources.fields.bind.to"); err != nil {
 		return err
 	}
-	if err := requireSupportedAt(s, []string{"ui", "errors"}, map[string]bool{
-		"error": true, "show": true, "field": true,
-	}, "feature.pages.ui.errors"); err != nil {
+	if err := requireSupportedAt(s, []string{"sources", "filters"}, map[string]bool{
+		"id": true, "enum": true, "multiple": true, "label": true,
+	}, "feature.pages.sources.filters"); err != nil {
 		return err
 	}
 	if err := requireSupportedAt(s, []string{"actions"}, map[string]bool{
-		"summary": true, "operation": true, "permission": true, "available_when": true, "steps": true,
+		"summary": true, "operation": true, "permission": true, "available_when": true,
+		"steps": true, "errors": true,
 	}, "feature.pages.actions"); err != nil {
 		return err
 	}
-	if err := requireSupportedAt(s, []string{"actions", "steps"}, map[string]bool{
+	stepFields := map[string]bool{
 		"id": true, "kind": true, "summary": true, "capability": true, "operation": true,
-		"route": true, "page": true, "sources": true, "refresh_on_close": true,
+		"route": true, "page": true, "topic": true, "target": true, "widget": true,
+		"state": true, "value": true, "sources": true, "refresh_on_close": true,
 		"input": true, "output": true, "errors": true, "rules": true, "when": true, "goto": true,
-	}, "feature.pages.actions.steps"); err != nil {
+	}
+	if err := requireSupportedAt(s, []string{"actions", "steps"}, stepFields, "feature.pages.actions.steps"); err != nil {
 		return err
 	}
-	if err := requireSupportedAt(s, []string{"actions", "steps", "input"}, map[string]bool{
+	if err := requireSupportedAt(s, []string{"page", "init"}, stepFields, "feature.pages.page.init"); err != nil {
+		return err
+	}
+	inputFields := map[string]bool{
 		"id": true, "value": true, "type": true, "enum": true, "required": true,
 		"optional": true, "default": true, "secret": true,
-	}, "feature.pages.actions.steps.input"); err != nil {
+	}
+	if err := requireSupportedAt(s, []string{"actions", "steps", "input"}, inputFields, "feature.pages.actions.steps.input"); err != nil {
 		return err
 	}
-	if err := requireSupportedAt(s, []string{"actions", "steps", "output"}, map[string]bool{
-		"id": true, "type": true, "description": true,
-	}, "feature.pages.actions.steps.output"); err != nil {
+	if err := requireSupportedAt(s, []string{"page", "init", "input"}, inputFields, "feature.pages.page.init.input"); err != nil {
 		return err
 	}
-	if err := requireSupportedAt(s, []string{"actions", "steps", "when"}, map[string]bool{
-		"input": true, "expr": true, "goto": true,
-	}, "feature.pages.actions.steps.when"); err != nil {
+	outputFields := map[string]bool{"id": true, "type": true, "description": true}
+	if err := requireSupportedAt(s, []string{"actions", "steps", "output"}, outputFields, "feature.pages.actions.steps.output"); err != nil {
+		return err
+	}
+	if err := requireSupportedAt(s, []string{"page", "init", "output"}, outputFields, "feature.pages.page.init.output"); err != nil {
+		return err
+	}
+	whenFields := map[string]bool{"input": true, "expr": true, "goto": true}
+	if err := requireSupportedAt(s, []string{"actions", "steps", "when"}, whenFields, "feature.pages.actions.steps.when"); err != nil {
+		return err
+	}
+	if err := requireSupportedAt(s, []string{"page", "init", "when"}, whenFields, "feature.pages.page.init.when"); err != nil {
 		return err
 	}
 	return nil
@@ -287,19 +343,20 @@ func RenderPagePreset(s *Schema, preset, name, summary string) ([]byte, error) {
 		Summary:       summary,
 		Stability:     scaffoldStability,
 		DoNot:         []string{fmt.Sprintf("TODO: %s 实例级负向约束", name)},
-		Page:          pageIdentityScaffold{Name: name, Presentation: content.Presentation},
-		UI: pageUIScaffold{
-			Header:     content.Header,
-			Nav:        content.Nav,
-			Body:       content.Body,
-			Aside:      content.Aside,
-			Footer:     content.Footer,
-			Fields:     content.Fields,
-			Pagination: content.Pagination,
-			ViewStates: content.ViewStates,
-			Copy:       pageCopyScaffold{Title: "TODO: 页面标题", Description: "TODO: 页面说明"},
+		Page: pageIdentityScaffold{
+			Name:         name,
+			Presentation: content.Presentation,
+			Refs:         pageRefsScaffold{Inbound: []any{}, Outbound: []any{}},
+			ViewStates:   content.ViewStates,
 		},
-		Sources: content.Sources,
+		UI: pageUIScaffold{
+			Header: content.Header,
+			Footer: content.Footer,
+			Nav:    content.Nav,
+			Aside:  content.Aside,
+			Body:   content.Body,
+		},
+		Sources: pageSourcesScaffold{Data: content.Sources, Fields: content.Fields},
 		Actions: content.Actions,
 	}
 	b, err := marshal2(doc)
@@ -323,7 +380,6 @@ type pageScaffoldContent struct {
 	Fields       []pageFieldScaffold
 	Sources      map[string]any
 	Actions      map[string]pageActionScaffold
-	Pagination   *pagePaginationScaffold
 	ViewStates   pageViewStatesScaffold
 }
 
@@ -331,11 +387,19 @@ type pageScaffoldContent struct {
 func pageScaffold(preset string) (*pageScaffoldContent, error) {
 	c := &pageScaffoldContent{
 		Presentation: "route",
+		Header:       []pageWidgetScaffold{},
+		Footer:       []pageWidgetScaffold{},
+		Nav:          []pageWidgetScaffold{},
+		Aside:        []pageWidgetScaffold{},
+		Body:         []pageWidgetScaffold{},
 		ViewStates: pageViewStatesScaffold{
-			Loading:   pageStateScaffold{Enabled: true},
-			Empty:     pageStateScaffold{Enabled: false},
-			Error:     pageStateScaffold{Enabled: true},
-			Forbidden: pageStateScaffold{Enabled: true},
+			Copy: &pageCopyScaffold{Title: "TODO: 页面标题", Description: "TODO: 页面说明"},
+			States: map[string]pageStateScaffold{
+				"loading":   {Enabled: true},
+				"empty":     {Enabled: false},
+				"error":     {Enabled: true},
+				"forbidden": {Enabled: true},
+			},
 		},
 	}
 	add := func(slot string, widget pageWidgetScaffold) {
@@ -395,6 +459,13 @@ func pageScaffold(preset string) (*pageScaffoldContent, error) {
 			},
 		}
 	}
+	formAction := func(summary string, fields ...string) pageActionScaffold {
+		step := pageStepScaffold{ID: "run", Kind: "frontend", Summary: summary, Goto: "$end"}
+		for _, field := range fields {
+			step.Input = append(step.Input, pageStepInputScaffold{ID: field, Value: "form." + field})
+		}
+		return pageActionScaffold{Summary: summary, Steps: []pageStepScaffold{step}}
+	}
 
 	switch preset {
 	case "list":
@@ -404,12 +475,11 @@ func pageScaffold(preset string) (*pageScaffoldContent, error) {
 		body(pageWidgetScaffold{ID: "empty_panel", Widget: "empty_state", Variant: "default", States: []string{"empty"}})
 		skeleton("table")
 		errors()
-		add("footer", pageWidgetScaffold{ID: "pager", Widget: "pagination", Props: map[string]any{"source": "items"}})
+		add("footer", pageWidgetScaffold{ID: "pager", Widget: "pagination", Props: map[string]any{"source": "items", "limit_default": 20, "limit_max": 100}})
 		c.Sources = map[string]any{"items": scaffoldSource("todo.items")}
 		c.Fields = []pageFieldScaffold{readField("id", "items", "data_table")}
-		c.Pagination = &pagePaginationScaffold{LimitDefault: 20, LimitMax: 100}
 		c.Actions = map[string]pageActionScaffold{"create": scaffoldAction("新建")}
-		c.ViewStates.Empty = pageStateScaffold{Enabled: true}
+		c.ViewStates.States["empty"] = pageStateScaffold{Enabled: true}
 	case "detail":
 		title()
 		body(pageWidgetScaffold{ID: "detail_fields", Widget: "detail", Props: map[string]any{"source": "item", "fields": []any{"id"}}})
@@ -423,7 +493,7 @@ func pageScaffold(preset string) (*pageScaffoldContent, error) {
 		skeleton("detail")
 		errors()
 		c.Fields = []pageFieldScaffold{writeField("name", "名称", "string", "main_form")}
-		c.Actions = map[string]pageActionScaffold{"submit": scaffoldAction("提交")}
+		c.Actions = map[string]pageActionScaffold{"submit": formAction("提交", "name")}
 	case "auth":
 		body(pageWidgetScaffold{
 			ID:       "main_form",
@@ -441,7 +511,7 @@ func pageScaffold(preset string) (*pageScaffoldContent, error) {
 				return field
 			}(),
 		}
-		c.Actions = map[string]pageActionScaffold{"submit": scaffoldAction("提交")}
+		c.Actions = map[string]pageActionScaffold{"submit": formAction("提交", "identifier", "password")}
 	case "dashboard":
 		title()
 		body(pageWidgetScaffold{ID: "main_chart", Widget: "chart", Variant: "default", Props: map[string]any{"source": "metrics", "x": "label", "series": []any{"value"}}})
@@ -485,15 +555,15 @@ func pageScaffold(preset string) (*pageScaffoldContent, error) {
 				Steps:   []pageStepScaffold{{ID: "close", Kind: "close_page", Summary: "关闭页面", Goto: "$end"}},
 			},
 		}
-		c.ViewStates.Loading.Enabled = false
-		c.ViewStates.Error.Enabled = false
-		c.ViewStates.Forbidden.Enabled = false
+		c.ViewStates.States["loading"] = pageStateScaffold{Enabled: false}
+		c.ViewStates.States["error"] = pageStateScaffold{Enabled: false}
+		c.ViewStates.States["forbidden"] = pageStateScaffold{Enabled: false}
 	case "empty":
 		body(pageWidgetScaffold{ID: "empty_state", Widget: "empty_state", Variant: "default", States: []string{"empty"}})
-		c.ViewStates.Empty = pageStateScaffold{Enabled: true}
-		c.ViewStates.Loading.Enabled = false
-		c.ViewStates.Error.Enabled = false
-		c.ViewStates.Forbidden.Enabled = false
+		c.ViewStates.States["empty"] = pageStateScaffold{Enabled: true}
+		c.ViewStates.States["loading"] = pageStateScaffold{Enabled: false}
+		c.ViewStates.States["error"] = pageStateScaffold{Enabled: false}
+		c.ViewStates.States["forbidden"] = pageStateScaffold{Enabled: false}
 	default:
 		return nil, fmt.Errorf("unsupported page preset %s", preset)
 	}

@@ -15,7 +15,7 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
   "empty": { actions: undefined, note: "认证页无空态" },
   "error": { actions: undefined, note: "" },
   "forbidden": { actions: undefined, note: "" },
@@ -54,16 +54,6 @@ export const pageMeta = {
     "forbidden": {},
     "loading": {}
   },
-  "errors": [
-    {
-      "error": "platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
-      "show": "toast"
-    },
-    {
-      "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
-      "show": "toast"
-    }
-  ],
   "actions": [
     {
       "name": "back_to_login",
@@ -85,7 +75,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用退出接口",
           "capability": "cap.services.token.services.logout",
           "operation": "cap.protocols.http.auth.paths./logout.post",
@@ -109,6 +99,12 @@ export const pageMeta = {
           "route": "feature.routes.routes.login",
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
+          "show": "toast"
+        }
       ]
     },
     {
@@ -118,7 +114,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用刷新令牌接口",
           "capability": "cap.services.token.services.refresh",
           "operation": "cap.protocols.http.auth.paths./refresh.post",
@@ -135,6 +131,16 @@ export const pageMeta = {
             "platform.errors.token.errors.AUTH_TOKEN_INVALID"
           ],
           "goto": "$end"
+        }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
+          "show": "toast"
+        },
+        {
+          "error": "platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
+          "show": "toast"
         }
       ]
     }
@@ -159,6 +165,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
+    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -182,7 +189,7 @@ export default defineComponent({
       const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
       const conditions = widgetWhen[id] ?? []
       const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
       return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
@@ -221,6 +228,11 @@ export default defineComponent({
     const render_profile_progress = () => isVisible("profile_progress") ? h(Progress, { value: 0, variant: "default" }) : null
     const render_refresh_btn = () => isVisible("refresh_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.refresh", onClick: () => emit('action', "refresh") }, () => "刷新 JWT") : null
     return () => h("main", { class: "ui-page", 'data-page': "current_account", 'data-presentation': "route", 'data-testid': "page.current_account" }, [
+      h('section', { 'data-region': "footer" }, [
+        h('div', { 'data-testid': "page.current_account.element.refresh_btn" }, [render_refresh_btn()]),
+        h('div', { 'data-testid': "page.current_account.element.logout_btn" }, [render_logout_btn()]),
+        h('div', { 'data-testid': "page.current_account.element.login_btn" }, [render_login_btn()]),
+      ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.current_account.element.account_info" }, [render_account_info()]),
         h('div', { 'data-testid': "page.current_account.element.account_tabs" }, [render_account_tabs()]),
@@ -232,11 +244,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.current_account.element.profile_progress" }, [render_profile_progress()]),
         h('div', { 'data-testid': "page.current_account.element.account_error" }, [render_account_error()]),
         h('div', { 'data-testid': "page.current_account.element.account_forbidden" }, [render_account_forbidden()]),
-      ]),
-      h('section', { 'data-region': "footer" }, [
-        h('div', { 'data-testid': "page.current_account.element.refresh_btn" }, [render_refresh_btn()]),
-        h('div', { 'data-testid': "page.current_account.element.logout_btn" }, [render_logout_btn()]),
-        h('div', { 'data-testid': "page.current_account.element.login_btn" }, [render_login_btn()]),
       ]),
       ...stateMarkers(),
       h(Toast),

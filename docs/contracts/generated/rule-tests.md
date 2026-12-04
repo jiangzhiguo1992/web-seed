@@ -215,10 +215,10 @@
 | feature.pages | page-widget-binding | page-widget-binding | 1 | 1 | 0 |
 | feature.pages | page-field-bind | page-field-bind | 2 | 1 | 0 |
 | feature.pages | page-action-flow | page-action-flow | 0 | 1 | 0 |
-| feature.pages | page-action-steps | page-action-steps | 3 | 1 | 0 |
+| feature.pages | page-action-steps | page-action-steps | 5 | 1 | 0 |
 | feature.pages | page-returns | page-returns | 2 | 1 | 0 |
-| feature.pages | page-topics | page-topics | 3 | 1 | 0 |
-| feature.pages | page-action-effects | page-action-effects | 2 | 1 | 0 |
+| feature.pages | page-topics | page-topics | 4 | 1 | 0 |
+| feature.pages | page-action-effects | page-action-effects | 3 | 1 | 0 |
 | feature.pages | page-params | page-params | 3 | 0 | 0 |
 | feature.pages | page-protocol | page-protocol | 1 | 1 | 0 |
 | feature.pages | page-limits | page-limits | 0 | 1 | 0 |

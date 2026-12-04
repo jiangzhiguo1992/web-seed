@@ -2905,10 +2905,11 @@ components:
 `)
 	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
 sources:
-  get:
-    capability: cap.services.x.services.get
-  page_only:
-    capability: cap.services.x.services.page_only
+  data:
+    get:
+      capability: cap.services.x.services.get
+    page_only:
+      capability: cap.services.x.services.page_only
 `)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 summary: "x"

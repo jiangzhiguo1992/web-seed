@@ -284,7 +284,7 @@ func Build(root string) (*Doc, error) {
 					}
 					trigger := Trigger{Page: pageID, Action: actionName}
 					errorUI := map[string]string{}
-					for _, rawErr := range asList(asMap(idx.pages[pageID]["ui"])["errors"]) {
+					for _, rawErr := range asList(action["errors"]) {
 						e := asMap(rawErr)
 						errorUI[stringValue(e["error"])] = stringValue(e["show"])
 					}
@@ -293,7 +293,7 @@ func Build(root string) (*Doc, error) {
 						for _, rawStep := range steps {
 							step := asMap(rawStep)
 							switch stringValue(step["kind"]) {
-							case "call":
+							case "backend":
 								trigger.Calls = append(trigger.Calls, Call{
 									Capability: stringValue(step["capability"]),
 									Operation:  stringValue(step["operation"]),

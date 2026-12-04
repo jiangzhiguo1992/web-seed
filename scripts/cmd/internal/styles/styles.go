@@ -160,7 +160,7 @@ func (d *Doc) PageWidgets() map[string]any {
 	return out
 }
 
-// FieldControls 返回可被 ui.fields[].widget 选择的字段控件。
+// FieldControls 返回可被 sources.fields[].widget 选择的字段控件。
 func (d *Doc) FieldControls() map[string]any {
 	out := map[string]any{}
 	for group, items := range d.WidgetGroups() {
@@ -177,7 +177,7 @@ func (d *Doc) FieldControls() map[string]any {
 	return out
 }
 
-// FieldRenders 返回可被 ui.fields[].render 选择的字段展示配方。
+// FieldRenders 返回可被 sources.fields[].render 选择的字段展示配方。
 func (d *Doc) FieldRenders() map[string]any {
 	out := map[string]any{}
 	for group, items := range d.WidgetGroups() {

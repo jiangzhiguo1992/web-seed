@@ -2180,7 +2180,7 @@ rules:
     text: "themes 是 semantics.color 的解析上下文，依赖 primitives.color.*（覆盖值）与 brands 的 ramp 档位（brand_stops），不被路径引用，由 data-theme 选择；themes.default 必须存在且指向已声明主题；每个主题必须有 color_scheme=light|dark 与完整 brand_stops；每个非默认主题必须完整覆盖所有固定 semantics.color.* 角色"
     implemented_by: [ style-theme ]
   - id: style-recipe
-    text: "_widgets 的条目必须非空；字段必须被对应 placements 的生成器分节支持（page / field_control / field_render）；input/display 分组的字段配方必须有 placements、$description/base；field_control 必须有 applies_to，field_render 的键必须命中 ui.fields[].render 枚举；页面 widget 必须有 $description/base，有 style 变体时必须有 variants；focus/disabled/loading 共享块必须至少有一个 variant；属性键必须在 vocabularies.properties 内；interactive 配方必须覆盖 required_states；size/state 名称不得重复"
+    text: "_widgets 的条目必须非空；字段必须被对应 placements 的生成器分节支持（page / field_control / field_render）；input/display 分组的字段配方必须有 placements、$description/base；field_control 必须有 applies_to，field_render 的键必须命中 sources.fields[].render 枚举；页面 widget 必须有 $description/base，有 style 变体时必须有 variants；focus/disabled/loading 共享块必须至少有一个 variant；属性键必须在 vocabularies.properties 内；interactive 配方必须覆盖 required_states；size/state 名称不得重复"
     implemented_by: [ style-recipe ]
   - id: style-variant
     text: "style 变体（effect 省略或 style）必须声明 properties 映射；非 default 的 style 变体必须在 properties 或 states 中声明至少一个实际样式属性；effect=behavior 的变体由组件行为承载，不声明 properties/states"
@@ -2189,7 +2189,7 @@ rules:
     text: "widget/字段配方的 parts 必须有 $description/selector，可选 base/states/sizes；selector 必须是无 {}、;、@ 的简单后代选择器；已实现组件的 part selector 必须使用 [data-part=...]，且 ui-kit 组件输出对应 data-part（TestStylePartsBindDOM）；part 名称不得重复"
     implemented_by: [ style-part ]
   - id: style-coverage
-    text: "每个 feature.pages ui.fields[].widget 必须由 _widgets 中 placements 含 field_control 且 applies_to 命中的条目映射一次（hidden 除外，视为 none）；每个 ui.fields[].render 必须命中 placements 含 field_render 的条目"
+    text: "每个 feature.pages sources.fields[].widget 必须由 _widgets 中 placements 含 field_control 且 applies_to 命中的条目映射一次（hidden 除外，视为 none）；每个 sources.fields[].render 必须命中 placements 含 field_render 的条目"
     implemented_by: [ style-coverage ]
   - id: style-role-usage
     text: "所有 semantics.color.* 角色必须被 _widgets 的组件/字段配方或 a11y 消费，或列入公共 baseline（selection/overlay/focus/chart）；主题覆盖不算消费；primitives 是内部原始值词汇表，不要求逐项消费"

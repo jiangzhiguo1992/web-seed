@@ -33,8 +33,6 @@ scenarios:
           - feature.flows.account.rules.activate_requires_pending_or_suspended
         protocols:
           - scenario.protocols.http.account.scenarios.create_then_activate
-        services:
-          - cap.services.account.services.activate
         scenario:
           action: activate
           dimension: positive
@@ -84,8 +82,6 @@ scenarios:
           - feature.flows.account.rules.nickname_length
         protocols:
           - scenario.protocols.http.account.scenarios.create_success
-        services:
-          - cap.services.account.services.create
         scenario:
           action: submit
           dimension: positive
@@ -157,8 +153,6 @@ scenarios:
           - feature.flows.account.rules.deleted_status_consistent
         protocols:
           - scenario.protocols.http.account.scenarios.delete_success
-        services:
-          - cap.services.account.services.delete
         scenario:
           action: delete
           dimension: positive
@@ -290,8 +284,6 @@ scenarios:
           - feature.flows.account.rules.activate_requires_pending_or_suspended
         protocols:
           - scenario.protocols.http.account.scenarios.create_then_activate
-        services:
-          - cap.services.account.services.activate
         scenario:
           action: activate
           dimension: positive
@@ -356,8 +348,6 @@ scenarios:
           - feature.flows.account.rules.deleted_status_consistent
         protocols:
           - scenario.protocols.http.account.scenarios.delete_success
-        services:
-          - cap.services.account.services.delete
         scenario:
           action: delete
           dimension: positive
@@ -420,8 +410,6 @@ scenarios:
           - feature.flows.account.rules.suspend_requires_active
         protocols:
           - scenario.protocols.http.account.scenarios.suspend_success
-        services:
-          - cap.services.account.services.suspend
         scenario:
           action: suspend
           dimension: positive
@@ -480,8 +468,6 @@ scenarios:
           - feature.flows.account.rules.deleted_cannot_modify
         protocols:
           - scenario.protocols.http.account.scenarios.update_success
-        services:
-          - cap.services.account.services.update
         scenario:
           action: edit
           clock: "2026-01-01T00:01:00Z"
@@ -574,8 +560,6 @@ scenarios:
         action: bind_email
         protocols:
           - scenario.protocols.http.auth.scenarios.bind_email_success
-        services:
-          - cap.services.auth.services.bind_email
         scenario:
           action: bind_email
           dimension: positive
@@ -673,8 +657,6 @@ scenarios:
           - feature.flows.auth.rules.password_strength
         protocols:
           - scenario.protocols.http.auth.scenarios.bind_password_success
-        services:
-          - cap.services.auth.services.bind_password
         scenario:
           action: bind_password
           dimension: positive
@@ -772,8 +754,6 @@ scenarios:
         action: bind_phone
         protocols:
           - scenario.protocols.http.auth.scenarios.bind_phone_success
-        services:
-          - cap.services.auth.services.bind_phone
         scenario:
           action: bind_phone
           dimension: positive
@@ -841,8 +821,6 @@ scenarios:
         action: logout
         protocols:
           - scenario.protocols.http.auth.scenarios.logout_success_204
-        services:
-          - cap.services.token.services.logout
         scenario:
           action: logout
           dimension: positive
@@ -911,8 +889,6 @@ scenarios:
         action: refresh
         protocols:
           - scenario.protocols.http.auth.scenarios.refresh_success_200
-        services:
-          - cap.services.token.services.refresh
         scenario:
           action: refresh
           dimension: positive
@@ -1003,8 +979,6 @@ scenarios:
         action: send_code
         protocols:
           - scenario.protocols.http.auth.scenarios.send_code_success
-        services:
-          - cap.services.verification.services.send
         scenario:
           action: send_code
           dimension: positive
@@ -1103,8 +1077,6 @@ scenarios:
         action: submit
         protocols:
           - scenario.protocols.http.auth.scenarios.login_phone_success
-        services:
-          - cap.services.auth.services.login
         scenario:
           action: submit
           dimension: positive
@@ -1208,8 +1180,6 @@ scenarios:
         action: verify_code
         protocols:
           - scenario.protocols.http.auth.scenarios.verify_code_success
-        services:
-          - cap.services.verification.services.verify
         scenario:
           action: verify_code
           dimension: positive

@@ -11,11 +11,11 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
-  "description": "抽屉中的筛选条件会在确认后写回列表 query。",
   "title": "筛选账号",
+  "description": "抽屉中的筛选条件会在确认后写回列表 query。",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
   "empty": { actions: undefined, note: "" },
   "error": { actions: undefined, note: "" },
   "forbidden": { actions: undefined, note: "" },
@@ -90,6 +90,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
+    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -113,7 +114,7 @@ export default defineComponent({
       const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
       const conditions = widgetWhen[id] ?? []
       const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
       return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
@@ -135,16 +136,16 @@ export default defineComponent({
 
     const render_apply_btn = () => isVisible("apply_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.apply", onClick: () => emit('action', "apply") }, () => "应用筛选") : null
     const render_cancel_btn = () => isVisible("cancel_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.cancel", onClick: () => emit('action', "cancel") }, () => "取消") : null
-    const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body_muted" }, copyTexts["description"] ?? '') : null
-    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyTexts["title"] ?? '') : null
+    const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body_muted" }, copyText("description")) : null
+    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyText("title")) : null
     return () => h("div", { class: "ui-drawer", 'data-page': "account_filter_drawer", 'data-presentation': "drawer", 'data-testid': "page.account_filter_drawer" }, [
-      h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.account_filter_drawer.element.title_copy" }, [render_title_copy()]),
-        h('div', { 'data-testid': "page.account_filter_drawer.element.description_copy" }, [render_description_copy()]),
-      ]),
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.account_filter_drawer.element.cancel_btn" }, [render_cancel_btn()]),
         h('div', { 'data-testid': "page.account_filter_drawer.element.apply_btn" }, [render_apply_btn()]),
+      ]),
+      h('section', { 'data-region': "body" }, [
+        h('div', { 'data-testid': "page.account_filter_drawer.element.title_copy" }, [render_title_copy()]),
+        h('div', { 'data-testid': "page.account_filter_drawer.element.description_copy" }, [render_description_copy()]),
       ]),
       ...stateMarkers(),
       h(Toast),

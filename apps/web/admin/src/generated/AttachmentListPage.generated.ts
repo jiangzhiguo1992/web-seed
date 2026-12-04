@@ -19,7 +19,7 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
   "empty": { actions: undefined, note: "" },
   "error": { actions: undefined, note: "" },
   "forbidden": { actions: undefined, note: "" },
@@ -91,16 +91,6 @@ export const pageMeta = {
     "forbidden": {},
     "loading": {}
   },
-  "errors": [
-    {
-      "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-      "show": "toast"
-    },
-    {
-      "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-      "show": "toast"
-    }
-  ],
   "actions": [
     {
       "name": "delete",
@@ -113,7 +103,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用删除接口",
           "capability": "cap.services.attachment.services.delete",
           "operation": "cap.protocols.http.attachment.paths./admin/{id}.delete",
@@ -139,6 +129,16 @@ export const pageMeta = {
             "list"
           ],
           "goto": "$end"
+        }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+          "show": "toast"
+        },
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+          "show": "toast"
         }
       ]
     },
@@ -179,6 +179,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
+    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -202,7 +203,7 @@ export default defineComponent({
       const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
       const conditions = widgetWhen[id] ?? []
       const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
       return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
@@ -233,15 +234,15 @@ export default defineComponent({
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.attachment_list.element.upload_btn" }, [render_upload_btn()]),
       ]),
+      h('section', { 'data-region': "footer" }, [
+        h('div', { 'data-testid': "page.attachment_list.element.pager" }, [render_pager()]),
+      ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.attachment_list.element.attachment_table" }, [render_attachment_table()]),
         h('div', { 'data-testid': "page.attachment_list.element.loading_skeleton" }, [render_loading_skeleton()]),
         h('div', { 'data-testid': "page.attachment_list.element.empty_state" }, [render_empty_state()]),
         h('div', { 'data-testid': "page.attachment_list.element.error_panel" }, [render_error_panel()]),
         h('div', { 'data-testid': "page.attachment_list.element.forbidden_panel" }, [render_forbidden_panel()]),
-      ]),
-      h('section', { 'data-region': "footer" }, [
-        h('div', { 'data-testid': "page.attachment_list.element.pager" }, [render_pager()]),
       ]),
       ...stateMarkers(),
       h(Toast),

@@ -127,8 +127,8 @@ async function ensureLoaded(page: string | null) {
   }
   const meta = (loaded.value[page] as LoadedPage | undefined)?.meta
   if (meta?.sources) await loadSources(meta, Object.keys(meta.sources), page, false)
-  for (const name of meta?.onInit ?? []) {
-    await runAction(loaded.value[page], name)
+  if (meta?.init && meta.init.length > 0 && loaded.value[page]) {
+    await executeAction(loaded.value[page], { name: 'init', summary: '初始化', steps: meta.init }, page, 'init')
   }
 }
 
@@ -401,7 +401,7 @@ function errorCode(error: unknown): string {
 
 function handleError(meta: PageMeta, action: PageAction, error: unknown, pageID: string | undefined) {
   const code = errorCode(error)
-  const mapping = meta.errors?.find((item) => item.error === code)
+  const mapping = action.errors?.find((item) => item.error === code)
   const show = mapping?.show ?? 'toast'
   if (show === 'toast') {
     toast(`${action.summary}: ${code}`)
@@ -468,7 +468,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
     while (index >= 0 && index < action.steps.length) {
       const step = action.steps[index]
       const values = resolveInputs(step.input, pageID, outputs)
-      if (step.kind === 'call' && step.operation) {
+      if (step.kind === 'backend' && step.operation) {
         const value = await api.call(step.operation, values)
         outputs[step.id] = value
         didCall = true
@@ -487,8 +487,12 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
         await requestRefresh(pageID, step.sources ? [...step.sources] : undefined)
       } else if (step.kind === 'emit' && step.topic) {
         await dispatchTopic(step.topic, values)
-      } else if (step.kind === 'set_state' && step.state && step.value) {
-        setLocalState(pageID, step.state, step.value)
+      } else if (step.kind === 'set_state' && step.value) {
+        if (step.target === 'page') {
+          setState(pageID, step.value)
+        } else if (step.widget && step.state) {
+          setLocalState(pageID, `${step.widget}.${step.state}`, step.value)
+        }
       }
       index = nextIndex(step, values, index, indexByID)
     }

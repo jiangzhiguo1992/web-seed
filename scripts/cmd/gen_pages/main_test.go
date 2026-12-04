@@ -273,19 +273,24 @@ func TestRenderWidgetFunctionRejectsUnknownVariantAxis(t *testing.T) {
 
 func TestPageComponentTextUsesPageCopy(t *testing.T) {
 	source, err := pageComponentSource(pageFile{
-		Page: pageIdentity{Name: "not_found", Presentation: "route"},
+		Page: pageIdentity{
+			Name:         "not_found",
+			Presentation: "route",
+			ViewStates: pageViewStates{
+				Copy:   &pageCopy{Title: "页面不存在", Description: "页面不存在"},
+				States: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
+			},
+		},
 		UI: pageUI{
 			Body: []pageWidget{
 				{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}},
 			},
-			ViewStates: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
-			Copy:       map[string]string{"title": "页面不存在"},
 		},
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`copyTexts: Record<string, string>`, `"title": "页面不存在"`, `copyTexts["title"]`} {
+	for _, want := range []string{`copyTexts: Record<string, string>`, `"title": "页面不存在"`, `copyText("title")`} {
 		if !strings.Contains(string(source), want) {
 			t.Errorf("generated text page is missing %q", want)
 		}
@@ -302,12 +307,18 @@ func TestEveryLayoutManagedPageWidgetIsExcluded(t *testing.T) {
 
 func TestPageComponentUsesSlotOrder(t *testing.T) {
 	source, err := pageComponentSource(pageFile{
-		Page: pageIdentity{Name: "x", Presentation: "route"},
+		Page: pageIdentity{
+			Name:         "x",
+			Presentation: "route",
+			ViewStates: pageViewStates{
+				Copy:   &pageCopy{Title: "x", Description: "x"},
+				States: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
+			},
+		},
 		UI: pageUI{
-			Footer:     []pageWidget{{ID: "back", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
-			Header:     []pageWidget{{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}}},
-			Body:       []pageWidget{{ID: "copy", Widget: "text", Variant: "body", Props: map[string]any{"field": "description"}}},
-			ViewStates: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
+			Footer: []pageWidget{{ID: "back", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
+			Header: []pageWidget{{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}}},
+			Body:   []pageWidget{{ID: "copy", Widget: "text", Variant: "body", Props: map[string]any{"field": "description"}}},
 		},
 		Action: map[string]pageAction{"go": {Summary: "返回"}},
 	}, nil)
@@ -323,11 +334,17 @@ func TestPageComponentUsesSlotOrder(t *testing.T) {
 
 func TestPageComponentRejectsDuplicateWidgetID(t *testing.T) {
 	_, err := pageComponentSource(pageFile{
-		Page: pageIdentity{Name: "x", Presentation: "route"},
+		Page: pageIdentity{
+			Name:         "x",
+			Presentation: "route",
+			ViewStates: pageViewStates{
+				Copy:   &pageCopy{Title: "x", Description: "x"},
+				States: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
+			},
+		},
 		UI: pageUI{
-			Body:       []pageWidget{{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}}},
-			Footer:     []pageWidget{{ID: "title", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
-			ViewStates: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
+			Body:   []pageWidget{{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}}},
+			Footer: []pageWidget{{ID: "title", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
 		},
 	}, nil)
 	if err == nil || !strings.Contains(err.Error(), "duplicate widget id title") {
@@ -337,10 +354,16 @@ func TestPageComponentRejectsDuplicateWidgetID(t *testing.T) {
 
 func TestPageComponentRequiresBody(t *testing.T) {
 	_, err := pageComponentSource(pageFile{
-		Page: pageIdentity{Name: "x", Presentation: "route"},
+		Page: pageIdentity{
+			Name:         "x",
+			Presentation: "route",
+			ViewStates: pageViewStates{
+				Copy:   &pageCopy{Title: "x", Description: "x"},
+				States: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
+			},
+		},
 		UI: pageUI{
-			Footer:     []pageWidget{{ID: "back", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
-			ViewStates: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
+			Footer: []pageWidget{{ID: "back", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
 		},
 	}, nil)
 	if err == nil || !strings.Contains(err.Error(), "ui.body must be non-empty") {
@@ -355,15 +378,15 @@ func TestPageMetaOmitsEmptyCallParams(t *testing.T) {
 	file := pageFile{
 		ID:   "feature.pages.probe",
 		Page: pageIdentity{Name: "probe", Presentation: "route"},
-		Sources: map[string]pageSource{
+		Sources: pageSources{Data: map[string]pageSource{
 			"list": {Capability: "cap.services.x.services.list", Operation: "cap.protocols.http.x.paths./list.get"},
-		},
+		}},
 		Action: map[string]pageAction{
 			"go": {
 				Summary: "go",
 				Steps: []pageStep{{
 					ID:         "call",
-					Kind:       "call",
+					Kind:       "backend",
 					Summary:    "go",
 					Capability: "cap.services.x.services.go",
 					Operation:  "cap.protocols.http.x.paths./go.post",
@@ -502,5 +525,18 @@ func TestLoadPageMaxDepth(t *testing.T) {
 	write("")
 	if _, err := loadPageMaxDepth(root); err == nil || !strings.Contains(err.Error(), "max_widget_depth") {
 		t.Fatalf("missing max depth must fail, got %v", err)
+	}
+}
+
+func TestPageMetaIncludesInit(t *testing.T) {
+	src, err := pageMetaSource(pageFile{
+		ID:   "feature.pages.x",
+		Page: pageIdentity{Name: "x", Presentation: "route", Init: []pageStep{{ID: "set", Kind: "set_state", Summary: "进入就绪", Target: "page", Value: "idle"}}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(src), `"init"`) || !strings.Contains(string(src), `"target": "page"`) {
+		t.Fatalf("pageMeta must include init steps: %s", src)
 	}
 }

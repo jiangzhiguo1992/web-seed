@@ -1159,7 +1159,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		}
 	}
 	b.WriteString("\n## 7. 输入控件映射\n\n")
-	b.WriteString("| `ui.fields[].widget` | control |\n|---|---|\n")
+	b.WriteString("| `sources.fields[].widget` | control |\n|---|---|\n")
 	mapping := fieldMapping(m)
 	for _, widget := range sortedStringKeys(mapping) {
 		control := mapping[widget]
@@ -1169,7 +1169,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		fmt.Fprintf(&b, "| `%s` | `%s` |\n", widget, control)
 	}
 	b.WriteString("\n## 8. 字段渲染\n\n")
-	b.WriteString("| `ui.fields[].render` | 属性 |\n|---|---|\n")
+	b.WriteString("| `sources.fields[].render` | 属性 |\n|---|---|\n")
 	renders := localRecipes(m, styles.SectionRenders)
 	for _, name := range sortedKeys(renders) {
 		if strings.HasPrefix(name, "$") || !sel.render(name) {

@@ -501,6 +501,13 @@ func TestRenderPage(t *testing.T) {
 	if page["name"] != "note_list" || page["presentation"] != "route" {
 		t.Fatalf("page = %#v, want note_list/route", page)
 	}
+	refs, _ := page["refs"].(map[string]any)
+	if _, ok := refs["inbound"].([]any); !ok {
+		t.Fatalf("page.refs.inbound missing: %#v", page["refs"])
+	}
+	if _, ok := refs["outbound"].([]any); !ok {
+		t.Fatalf("page.refs.outbound missing: %#v", page["refs"])
+	}
 	for _, legacy := range []string{"route", "layout", "regions", "style"} {
 		if _, ok := doc[legacy]; ok {
 			t.Fatalf("scaffold must not emit top-level %s", legacy)
@@ -527,11 +534,12 @@ func TestRenderPage(t *testing.T) {
 	if !strings.Contains(string(b), `enabled: false`) {
 		t.Fatalf("empty scaffold must disable unbound view states:\n%s", b)
 	}
-	states, _ := ui["view_states"].(map[string]any)
+	pageStates, _ := page["view_states"].(map[string]any)
+	states, _ := pageStates["states"].(map[string]any)
 	for _, key := range []string{"loading", "empty", "error", "forbidden"} {
 		state, _ := states[key].(map[string]any)
 		if _, ok := state["enabled"].(bool); !ok {
-			t.Fatalf("view_states.%s.enabled missing: %#v", key, states[key])
+			t.Fatalf("page.view_states.states.%s.enabled missing: %#v", key, states[key])
 		}
 	}
 }
@@ -547,8 +555,9 @@ func TestRenderPagePresetList(t *testing.T) {
 		t.Fatal(err)
 	}
 	sources, _ := doc["sources"].(map[string]any)
-	if _, ok := sources["items"]; !ok {
-		t.Fatalf("list scaffold missing sources.items: %#v", doc["sources"])
+	data, _ := sources["data"].(map[string]any)
+	if _, ok := data["items"]; !ok {
+		t.Fatalf("list scaffold missing sources.data.items: %#v", doc["sources"])
 	}
 	found := map[string]bool{}
 	for _, slot := range []string{"header", "nav", "body", "aside", "footer"} {
@@ -603,13 +612,10 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 					slots[slot] = items
 				}
 			}
-			if len(slots) == 0 {
-				t.Fatalf("preset %s: ui slots missing", preset)
+			if len(slots) != len(allowedSlots) {
+				t.Fatalf("preset %s: ui must declare all five slots: %#v", preset, slots)
 			}
 			for slot, items := range slots {
-				if len(items) == 0 {
-					t.Fatalf("preset %s: slot %s is empty", preset, slot)
-				}
 				for _, raw := range items {
 					widget, _ := raw.(map[string]any)
 					if widget["id"] == "" || widget["widget"] == "" {

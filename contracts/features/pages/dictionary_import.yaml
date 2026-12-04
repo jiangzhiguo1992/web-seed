@@ -1,27 +1,41 @@
-# 批量导入字典弹窗。由字典列表页打开。
-
 id: feature.pages.dictionary_import
 summary: "批量导入字典弹窗"
 schema_version: 1
 stability: draft
 do_not:
   - "导入是整批事务；不要在页面逐条提交"
-
 page:
   name: dictionary_import
   presentation: dialog
-
+  refs:
+    inbound:
+      - from: feature.pages.dictionary_list
+        kind: dialog
+    outbound: []
+  view_states:
+    states:
+      idle: {}
+      loading:
+        actions: [submit]
+      error: {}
+      forbidden:
+        enabled: false
 ui:
+  header: []
+  footer: []
+  nav: []
+  aside: []
   body:
     - id: import_form
       widget: form
       props:
-        fields: [ input ]
+        fields: [input]
       triggers:
-        - { on: submit, action: submit }
-      states: [ idle, loading ]
-    - { id: import_error, widget: alert, variant: error, states: [ error ] }
-    - { id: import_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+        - {on: submit, action: submit}
+      states: [idle, loading]
+    - {id: import_error, widget: alert, variant: error, states: [error]}
+    - {id: import_forbidden, widget: alert, variant: forbidden, states: [forbidden]}
+sources:
   fields:
     - id: input
       widget: textarea
@@ -30,18 +44,7 @@ ui:
       bind:
         write: form.input
         mode: write
-        to: [ { widget: import_form, prop: fields } ]
-  view_states:
-    idle: { }
-    loading:
-      actions: [ submit ]
-    error: { }
-    forbidden: { enabled: false }
-  errors:
-    - { error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, show: "inline" }
-    - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: "inline" }
-    - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: "inline" }
-
+        to: [{widget: import_form, prop: fields}]
 actions:
   submit:
     summary: "批量导入字典"
@@ -49,13 +52,13 @@ actions:
     permission: platform.security.permissions.permissions.dictionary_write
     steps:
       - id: call
-        kind: call
+        kind: backend
         summary: "调用导入接口"
         capability: cap.services.dictionary.services.import
         operation: cap.protocols.http.dictionary.paths./admin/import.post
         input:
-          - { id: input, value: form.input, type: cap.services.dictionary.schemas.DictionaryImportInput, required: true }
-        output: [ ]
+          - {id: input, value: form.input, type: cap.services.dictionary.schemas.DictionaryImportInput, required: true}
+        output: []
         errors:
           - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
           - platform.errors.dictionary.errors.DICTIONARY_INVALID
@@ -65,3 +68,7 @@ actions:
         kind: close_page
         summary: "关闭导入弹窗"
         goto: $end
+    errors:
+      - {error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, show: "inline"}
+      - {error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: "inline"}
+      - {error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: "inline"}

@@ -10,7 +10,7 @@
 | 文件 | 内容 | 产物 |
 |---|---|---|
 | `routes.yaml` | 路由、菜单、布局、页面级权限 | Vue Router 配置、菜单数据 |
-| `pages/<page>.yaml` | `presentation`（挂载形态）、`ui.sources`（读侧来源）、`ui.slots`（槽位骨架与 widget 实例）、`ui.fields`/`ui.view_states`、`actions`（交互与协议） | 页面骨架、query 类型、表单校验、testid |
+| `pages/<page>.yaml` | `page`（名称/挂载形态/入参/出参/引用索引/初始化步骤/页面状态）、`sources`（数据、字段级 bind、筛选）、`topics`（页面内广播）、`actions.steps`（交互与协议）、`ui`（五槽位 widget） | 页面骨架、query 类型、表单校验、testid |
 | `flows/<flow>.yaml` | 多条 `pipelines` 路径、业务 `operations`、operation 的 `params/returns/steps`、内嵌软规则 | 动作编排、错误清单、调用闭包 |
 
 **规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，是 `id + summary + used_by` 的软约束索引；`summary` 是面向人和 AI 的业务语义，不参与结构校验。硬约束由 `steps[].errors`、`cap.services` steps 与 scenario 承载。`cap.services` 通过 service step 的 `rules` 引用 `feature.flows.<flow>.rules.<rule>`；规则与 operation 的 `used_by` 由 `gen-graph` 写回。
@@ -19,11 +19,11 @@
 
 ```
 pages.actions[].operation ─────────> flows.operations
-pages.actions[].calls[].operation ─> cap.protocols.http
-pages.actions[].calls[].capability ─> cap.services
-pages.ui.slots[].triggers ────────> pages.actions
-pages.ui.slots[].props.source ────> pages.ui.sources
-pages.ui.sources ─────────────────> cap.services + cap.protocols.http（读侧）
+pages.actions[].steps[].kind=backend ─> cap.protocols.http + cap.services
+page.init / ui.*.triggers / topics[].subscribe ─> pages.actions
+pages.sources.fields[].bind.read ──> pages.sources.data
+pages.sources.data ───────────────> cap.services + cap.protocols.http（读侧）
+pages.page.refs ──────────────────> 由 gen-graph 从 routes / navigate / open_page / topics 推导（写回、禁手写）
 flows.operations[].steps[].rules[].rule ───> flows.rules
 flows.operations[].steps[].rules[].implemented_by ─> [cap.services.<file>.services.<service>.steps.<step>, ...]（backend step，全部直接实现步，gen-graph 写回）
 flows.operations[].steps[].rules[].implemented_by ─> [self]（frontend step，本地函数名由 operation + step 派生）
@@ -45,76 +45,133 @@ scenario.pages[].steps[].protocols ──────────> scenario.prot
 - **错误有唯一归属**：每个 step 显式列出 `errors: [{ error, source: [ ... ] }]`，source 必填且非空：backend source 是闭包内的 service step ID 列表，必须列出全部 producer step；只有没有 step producer 时才写 protocol。frontend source 是 `feature.flows.<flow>.rules.<rule>` ref 或 `self`，且错误必须属于 operation 闭包；operation 内错误并集必须等于 service 错误闭包。
 - **只有 `scenarios/**` 允许引用 `data.*`**；pages/flows 不得引用表、查询或存储。
 
-## 3. page：presentation / ui / actions
+## 3. page：page 对象 / sources / topics / actions / ui
 
 ```yaml
 id: feature.pages.login
-page: login
-presentation: route
+summary: "登录页"
+schema_version: 1
+stability: draft
+do_not: []
+page:
+  name: login
+  presentation: route
+  params:
+    route:
+      - { id: return_to, type: _types.basics.string, required: false, description: "登录后返回地址" }
+  refs:
+    inbound: [ { from: feature.routes.routes.login, kind: route, value: route } ]
+    outbound: [ { to: feature.pages.account_list, kind: navigate, value: route } ]
+  init:
+    - { id: load, kind: backend, summary: "加载当前会话", capability: cap.services.auth.services.profile, operation: cap.protocols.http.auth.paths./me.get, output: [ { id: profile, type: cap.services.auth.schemas.Profile } ], goto: state }
+    - { id: state, kind: set_state, summary: "进入就绪态", target: page, value: idle, goto: $end }
+  view_states:
+    copy: { title: "登录", description: "使用账号密码登录" }
+    states:
+      loading: {}
+      idle: {}
+      error: {}
+      forbidden: {}
 
 ui:
-  slots:
-    body:
-      - id: password_form
-        widget: form
-        props: { fields: [ auth_type, identifier, password ] }
-        triggers:
-          - { on: submit, action: submit }
-        states: [ idle, loading ]
-      - { id: login_error, widget: alert, variant: error, states: [ error ] }
-      - { id: login_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
-  fields:
-    - { id: identifier, widget: string, required: true, maxLength: 254, label: "账号标识" }
-  view_states:
-    idle: {}
-    loading: {}
-    error: {}
-    forbidden: {}
-
-actions:
-  submit:
-    operation: feature.flows.auth.operations.login
-    calls:
-      - capability: cap.services.auth.services.login
-        operation: cap.protocols.http.auth.paths./login.post
-        params:
-          identifier: { from: form.identifier, type: _types.basics.string, required: true }
-    effects:
-      - { effect: navigate, route: feature.routes.routes.account_list }
-    on_error:
-      - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, ui: "inline" }
+  header: []
+  footer: []
+  nav: []
+  aside: []
+  body:
+    - id: login_form
+      widget: form
+      props: { fields: [ identifier, password ] }
+      triggers: [ { on: submit, action: submit } ]
+      states: [ idle, loading ]
+    - { id: login_error, widget: alert, variant: error, states: [ error ] }
 ```
 
-### 3.1 presentation 与容器
+sources:
+  data:
+    profile:
+      capability: cap.services.auth.services.profile
+      operation: cap.protocols.http.auth.paths./me.get
+      params: {}
+  fields:
+    - id: identifier
+      widget: string
+      required: true
+      label: "账号标识"
+      bind:
+        write: form.identifier
+        mode: write
+        to: [ { widget: login_form, prop: fields } ]
+  filters: []
 
-- `presentation` 只有三个值：`route`、`dialog`、`drawer`；容器映射固定为 `route→page`、`dialog→dialog`、`drawer→drawer`。
-- `feature.routes` 是唯一挂载源：`route` 页必须被恰好一个 route 挂载；`feature.routes.not_found.page` 是唯一不挂载的 route 页。
-- 页面不声明 `route`；dialog/drawer 必须被至少一个动作的 `open_page` 打开，`close_page` 只能出现在非路由页。
-- 容器（page/dialog/drawer）是页面外壳，不是页面实例，不得出现在 `ui.slots`。
+topics:
+  login_succeeded:
+    summary: "登录成功"
+    payload:
+      - { id: account_id, type: _types.customs.id, required: true, description: "账号 ID" }
+    subscribe:
+      - { action: refresh_profile }
 
-### 3.2 ui.slots 与 widget 实例
+actions:
+  refresh_profile:
+    summary: "刷新当前账号"
+    steps:
+      - { id: refresh, kind: refresh, summary: "刷新账号来源", sources: [ profile ], goto: $end }
+  submit:
+    summary: "提交登录"
+    operation: feature.flows.auth.operations.login
+    steps:
+      - { id: call, kind: backend, summary: "调用登录接口", capability: cap.services.auth.services.login, operation: cap.protocols.http.auth.paths./login.post, input: [ { id: identifier, value: form.identifier, type: _types.basics.string, required: true } ], output: [ { id: result, type: cap.services.auth.schemas.AuthResult } ], goto: emit }
+      - { id: emit, kind: emit, summary: "广播登录成功", topic: login_succeeded, input: [ { id: account_id, value: step.call.output.result.account_id, type: _types.customs.id, required: true } ], goto: navigate }
+      - { id: navigate, kind: navigate, summary: "进入账号列表", route: feature.routes.routes.account_list, goto: $end }
+    errors:
+      - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, show: toast }
 
-- `ui.slots` 是唯一的界面结构源；槽位固定为 `header`/`toolbar`/`body`/`aside`/`footer`，`body` 必须非空。
-- 每个槽位是有序的 widget 实例列表；widget 直接内联在槽位中，不再有 `ui.widgets` + `regions` 的双层引用，也不支持嵌套 widget。
-- widget 实例 ID 全页唯一；`widget` 必须来自 `_widgets.yaml` 且 `placements` 含 `page`；未注册、不可页面放置或没有 gen_pages renderer 的 widget 直接报错。
-- 多轴 widget 用 `variant` 选主轴、`variants: { axis: value }` 选其余轴；轴由 `_widgets.variants[].axis` 声明，同一轴只能选一个值。
-- `props` 与 `triggers` 的 key 必须是该 widget 在 `_widgets.yaml` 声明的白名单；`props` 的值必须匹配声明的 kind，未声明的属性直接报错。
-- `triggers` 是动作绑定的唯一通道：`{ on, action }`；`on` 必须由该 widget 的 `triggers` 声明。一个 action 必须被恰好一个 trigger 绑定。
+### 3.1 page 对象
 
-### 3.3 ui.sources 与字段
+- `page.name` 必须等于文件 stem；`page.presentation` 只有 `route` / `dialog` / `drawer`，容器映射固定为 `route→page`、`dialog→dialog`、`drawer→drawer`。
+- `page.params` / `page.returns` 是按来源/接收方分组的 KV：key 是 `route` 或页面 ID，value 是该来源/接收方的参数/返回值列表。route 页只能有 `route`；dialog/drawer 的 key 必须是真实 inbound 引用。
+- `page.refs` 是生成字段（`generated: true` + `write: forbidden`）：`inbound/outbound` 由 `gen-graph` 从 `feature.routes`、`navigate`/`open_page`、宿主↔弹窗 `topics` 推导；`kind` 封闭为 `route|navigate|dialog|drawer|topic`，`value` 在存在签名或 topic 时指向对应 key；无 params/returns 的弹窗引用可省略。
+- `page.init` 是按顺序执行的初始化步骤，和 `actions.steps` 共用同一 step 结构；它只承载挂载时额外的前端/后端操作，不复制 action 系统。source 的初始加载由 `PageShell` 负责。
+- `page.view_states` 是页面状态机：`copy` 是全局文案，`states` 是每个状态的开关、动作与可选状态文案。`loading/error/forbidden` 必填，`empty` 或 `idle` 至少有一个。
 
-- `ui.sources` 是读侧绑定：每个 key 必须绑定 service + HTTP operation + params，并被至少一个 table/detail/timeline/chart/pagination 消费；本页 `used_by` 中的每个 GET operation 必须被一个 source 认领。
-- `ui.fields` 是字段清单；每个字段必须被至少一个 widget 放置。table/detail/timeline/chart/pagination 通过 `props.source` 绑定来源，form 通过 `props.fields` 放置字段；`required` 与 `optional` 不得同时为 true。
-- `enum` 的 label 解析顺序固定：`data.enums.*.values[].description` → `value`；生命周期状态优先复用同域 `data.enums.<domain>_status` 的 description，否则回退 `value`。
-- `ui.view_states` 必须包含 loading/error/forbidden + empty 或 idle；`enabled: false` 表示该状态当前没有对应 UI，`enabled: true`（默认）必须被至少一个 widget 的 `states` 承载。
+### 3.2 sources：数据、字段绑定与筛选
 
-### 3.4 actions
+- `sources.data` 是读侧来源：每个 key 绑定 `capability + operation + params`；每个 GET operation 必须被一个 source 认领。
+- `sources.fields` 是字段级读写绑定，不在 UI 里重复一份模型清单：
+  - `read` 是 `{ source, field }`；`field` 必须是该 source 的 service 返回字段，`secret` 字段不得读取。
+  - `write` 必须是 `form.<field>`，该字段必须可写，并被至少一个 step 的 `input` 消费。
+  - `mode` 是 `read` / `write` / `two_way`，必须与 `read`/`write` 一致。
+  - `to` 指向本页 widget 的数据型 prop，封闭为 `fields` / `field` / `x` / `series`。
+- `sources.filters` 是筛选控件；`id` 必须对应 `sources.data.*.params` 的 query 参数名。
+- 每个 source 至少被一个 `bind.read` 或 widget `props.source` 消费；每个 form 字段至少被一个 `write` 绑定。
 
-- 有 `calls` 的动作必须声明 `operation`；无 `calls` 的纯导航/纯 UI 动作不得声明 `operation`。
-- `operation` 指向 `feature.flows.<flow>.operations.<operation>`；动作的 `calls[].operation` 集合必须等于该 operation 的 `steps[].protocols` 集合。
-- `rules` 是该动作在前端执行或提示的业务规则；必须属于该 operation 的 frontend step；命名空间是 `feature.flows.<flow>.rules.<id>`。
-- `effects` 是动作成功后的页面效果：`navigate`（route）、`open_page`（非路由页，可带 `refresh_on_close`）、`close_page`（非路由页）、`refresh`（本页 `ui.sources` key）、`toast`。
-- `on_error` 的错误码必须是该动作某次 call 的 operation 业务错误码；`available_when` 的 lifecycle 与规则引用必须存在。
+### 3.3 ui：五个固定槽位与 widget
+
+- `ui` 固定为 `header/footer/nav/aside/body` 五个槽位，全部必填；只有 `body` 必须非空，其余可以为空数组。
+- 每个槽位是有序 widget 实例列表；`flex` 容器可以用 `widgets` 递归嵌套，深度上限是 `limits.max_widget_depth`。
+- widget 实例有 `id/summary/widget/variant/variants/props/triggers/states/widget_states/when/widgets`。
+- `states` 承载页面级 view_state；`widget_states` 是 widget 自己的局部状态组，`when` 只解析本 widget 的局部状态。
+- `props` 与 `triggers` 的 key 必须是该 widget 在 `_widgets.yaml` 声明的白名单。二次确认属于触发点（`triggers[].confirm`），按钮文案属于 `props.label`，不写在 action 里。
+
+### 3.4 topics：宿主↔弹窗广播
+
+- `topics` 是前端事件，不是 `cap.events` 的后端领域事件。每个 topic 声明 `summary`、可选 `payload` 和 `subscribe`。
+- 发布点写在 `actions.steps[].kind=emit`，由 gen-graph/checker 反推；不单独维护 publish 列表。emit 的 `input` 必须覆盖 payload 的 required 字段，required 载荷必须写 `required: true`，每项必须声明 `type`。
+- `subscribe[].action` 必须是本页动作；订阅动作不要求 widget trigger，也不能同时被 trigger 或 `page.init` 绑定。
+- 同名 topic 的 payload 类型与 required 必须一致；同名 topic 的发布者与订阅者必须属于同一宿主↔dialog/drawer 簇，发布者与订阅者之间必须存在 `open_page` 关系，禁止全局广播。
+- 同一宿主对同一弹窗不得同时使用 `refresh_on_close` 与订阅其 topic。
+
+### 3.5 actions 与 steps
+
+- `kind` 封闭为 `frontend|backend|navigate|open_page|close_page|refresh|emit|set_state`；条件分支写在 step 的 `when` 字段，不是独立步骤。
+- 有 `backend` step 的动作必须声明 `operation`，且全部 `backend.operation` 的集合必须等于该 operation 的 `steps[].protocols` 集合；无 `backend` 的动作不得声明 `operation`。
+- `goto` 只能指向本动作/`page.init` 更靠后的 step 或 `$end`，保证无环；每个 step 必须从第一个 step 可达。
+- `backend` 必须有 `capability/operation`；`navigate` 必须有 `route`；`open_page` 必须有 `page`；`refresh` 必须有 `sources`；`close_page` 只能出现在非 route 页面；`emit` 必须有 `topic`。
+- `set_state` 的 `target` 是 `page` 或 `widget`：`page` 切页面 view_state；`widget` 切指定 widget 的 `widget_states`，必须带 `widget/state/value`。
+- `input.value` 只能引用 `form/route.params/row/query/device/user/page/auth/topic` 或前序 `step.<id>.output.<name>`；`output` 必须是 service returns 的子集。
+- action 的 `errors` 是该动作错误码到界面呈现的映射；错误码必须属于该动作某个 step 的业务错误。
+- 页面的 label、confirm、pending、错误呈现不写在 action 里：按钮文案在 `props.label`，二次确认在 `triggers[].confirm`，提交中状态在 `page.view_states.states.loading.actions`。
 
 ## 4. flow：pipelines + operations + rules + steps
 
@@ -176,6 +233,7 @@ rules:
 - `operations[].params` 是业务入参，允许为空，必须命中 operation 服务闭包内的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 `params` 中声明的名字。
 - `operations[].returns` 是业务出参，允许为空；除 `err` 外必须有 `value` 指向 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`；`err` 只能出现一次、type=error、`value: "*"`。
 - `operations[].steps` 是业务执行步骤：`kind=frontend` 是页面本地函数（id 用 camelCase，必须非空 rules，不得带 protocol）；`kind=backend` 是 service（id 用 snake_case，每步至多一个 protocol）。
+- flow step 不声明 `when/goto`：分支与跳转由 service step 的 `when/goto`、lifecycle 状态与错误闭包承载；flow step 只表达业务分解与数据流，避免出现两套不可执行的控制流。
 - 每个 step 必须声明 `input/output`（可为空）。`step.input.value` 只能是 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`，支持 `[index]`；每个 step output 必须被后续 step input 或 `returns.value` 消费；每个 `params` 必须被至少一个 step input 消费。
 - 带 protocol 的 step：input 必须覆盖目标 service 的必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 的子集，type 同族兼容。
 - 每个 step 显式列出 `errors: [{ error, source: [ ... ] }]`，source 必填且非空列表：带 protocol 的 backend source 是本步 protocol/implemented_by 闭包内的 service step ID，有具体 step producer 时必须列全；只有没有 step producer 时才写 protocol。无 protocol 的 backend source 是本步声明的直接实现 step，不要求列出 implemented_by 的全部错误。frontend source 是本步 rule ID 或 `self`；operation 内所有 step.errors 的并集必须等于 operation 闭包内 service 错误闭包。

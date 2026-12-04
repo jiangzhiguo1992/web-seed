@@ -11,11 +11,11 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
-  "description": "删除后账号与认证信息都会被吊销，且不可恢复。",
   "title": "删除账号",
+  "description": "删除后账号与认证信息都会被吊销，且不可恢复。",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
   "empty": { actions: undefined, note: "" },
   "error": { actions: undefined, note: "" },
   "forbidden": { actions: undefined, note: "" },
@@ -62,20 +62,6 @@ export const pageMeta = {
       ]
     }
   },
-  "errors": [
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-      "show": "alert"
-    },
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-      "show": "alert"
-    },
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-      "show": "alert"
-    }
-  ],
   "actions": [
     {
       "name": "cancel",
@@ -97,7 +83,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用删除接口",
           "capability": "cap.services.account.services.delete",
           "operation": "cap.protocols.http.account.paths./admin/{id}.delete",
@@ -137,6 +123,20 @@ export const pageMeta = {
           "summary": "关闭确认弹窗",
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+          "show": "alert"
+        }
       ]
     }
   ]
@@ -160,6 +160,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
+    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -183,7 +184,7 @@ export default defineComponent({
       const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
       const conditions = widgetWhen[id] ?? []
       const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
       return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
@@ -205,20 +206,20 @@ export default defineComponent({
 
     const render_cancel_btn = () => isVisible("cancel_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.cancel", onClick: () => emit('action', "cancel") }, () => "取消") : null
     const render_confirm_btn = () => isVisible("confirm_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.confirm", onClick: () => emit('action', "confirm") }, () => "确认删除") : null
-    const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body_muted" }, copyTexts["description"] ?? '') : null
+    const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body_muted" }, copyText("description")) : null
     const render_dialog_error = () => isVisible("dialog_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_dialog_forbidden = () => isVisible("dialog_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyTexts["title"] ?? '') : null
+    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyText("title")) : null
     return () => h("div", { class: "ui-dialog", 'data-page': "account_delete_confirm", 'data-presentation': "dialog", 'data-testid': "page.account_delete_confirm" }, [
+      h('section', { 'data-region': "footer" }, [
+        h('div', { 'data-testid': "page.account_delete_confirm.element.cancel_btn" }, [render_cancel_btn()]),
+        h('div', { 'data-testid': "page.account_delete_confirm.element.confirm_btn" }, [render_confirm_btn()]),
+      ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_delete_confirm.element.title_copy" }, [render_title_copy()]),
         h('div', { 'data-testid': "page.account_delete_confirm.element.description_copy" }, [render_description_copy()]),
         h('div', { 'data-testid': "page.account_delete_confirm.element.dialog_error" }, [render_dialog_error()]),
         h('div', { 'data-testid': "page.account_delete_confirm.element.dialog_forbidden" }, [render_dialog_forbidden()]),
-      ]),
-      h('section', { 'data-region': "footer" }, [
-        h('div', { 'data-testid': "page.account_delete_confirm.element.cancel_btn" }, [render_cancel_btn()]),
-        h('div', { 'data-testid': "page.account_delete_confirm.element.confirm_btn" }, [render_confirm_btn()]),
       ]),
       ...stateMarkers(),
       h(Toast),

@@ -1,6 +1,6 @@
 # ADR 0017：页面契约 v5——页面对象、字段级绑定、动作步骤与页面内事件
 
-- 状态：已采纳（Phase 1 已落地：page 对象、顶层 sources、五槽位、字段 bind、actions.steps；Phase 2 已落地宿主↔弹窗 topics；Phase 3 已落地 dialog returns、递归 widget 嵌套与 widget_states 最小面；局部状态子树仍暂缓）
+- 状态：已采纳（Phase 1 已落地：page 对象、顶层 sources、五槽位、字段 bind、actions.steps、page.refs 由 gen-graph 写回；Phase 2 已落地宿主↔弹窗 topics；Phase 3 已落地 dialog returns、递归 widget 嵌套与 widget_states 最小面；局部状态子树与 flow step 的 when/goto 仍暂缓）
 - 日期：2026-12-03
 - 修订：ADR 0016（`ui.slots` / `ui.sources`）、ADR 0013（actions/effects）、ADR 0008（render function）
 - 关联：`contracts/_meta/feature.pages.yaml`、`contracts/_meta/feature.flows.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/_meta/scenario.pages.yaml`、`contracts/features/pages/*.yaml`、`scripts/cmd/internal/check/pages.go`、`scripts/cmd/gen_pages`、`apps/web/admin/src/shared/PageShell.vue`
@@ -53,10 +53,10 @@ page:
   refs:                              # gen-graph 写回，write: forbidden
     inbound:
       - { from: feature.routes.routes.account_list, kind: route }
-      - { from: feature.pages.account_detail, kind: navigate, params: { id: "row.id" } }
+      - { from: feature.pages.account_detail, kind: navigate }
     outbound:
       - { to: feature.pages.account_create, kind: navigate }
-      - { to: feature.pages.account_delete_confirm, kind: dialog, params: { id: "row.id" } }
+      - { to: feature.pages.account_delete_confirm, kind: dialog }
   on_init: []                        # 挂载时执行的动作名；这些动作不要求 widget trigger
 
 sources:
@@ -119,7 +119,7 @@ actions:
 
 - `page.name` 必须等于文件 stem；ID 仍由 targets 派生为 `feature.pages.<stem>`。
 - `page.presentation` 仍是 `route|dialog|drawer`，容器映射不变。`inline`/`internal_load` 不作为 presentation 或 ref kind，直到 `gen_pages`/`PageShell` 有真实渲染路径。
-- `page.params` 是入参签名：`{ id, type, required, default }`。route 页的 `params` 必须与 `feature.routes.routes[].path` 的 `:param` 集合完全一致；dialog/drawer 的 required params 必须被每个 `open_page` 调用覆盖。
+- `page.params` 是入参签名：`{ id, type, required }`。route 页的 `params` 必须与 `feature.routes.routes[].path` 的 `:param` 集合完全一致；dialog/drawer 的 required params 必须被每个 `open_page` 调用覆盖。默认值不写在页面入参里；需要默认值时由调用方 step.input 的 `default` 提供，避免出现无运行时执行的声明。
 - `page.returns` 是出参签名：`{ id, type, required }`，只允许非 route 页，可声明多个，`required: false` 表示调用方可以不接收。调用方在 `open_page` step 的 `output` 里接收它可以接收的返回值；`close_page.input` 提供必填返回值，`close_page.output` 声明实际返回字段后宿主动作继续，取消时停止。route 页的“返回”没有运行时语义，不建模。
 - `page.refs` 是生成字段（`generated: true` + `write: forbidden`）。`inbound/outbound` 由 `gen-graph` 从 `feature.routes`、`actions.steps[].kind=navigate|open_page`、`topics` 的跨页订阅推导；手写内容一律报错。`kind` 封闭为 `route|navigate|dialog|drawer|topic`。
 - `page.on_init` 是动作名列表，不是新的步骤树；它只是“挂载触发”的绑定。列在这里的动作不要求 widget trigger，但仍要满足 action 的全部其他规则。source 的初始加载仍由 `PageShell` 负责，`on_init` 只承载额外的 frontend/backend 操作。
@@ -140,8 +140,10 @@ fields:
   - id: nickname
     widget: string
     bind:
-      read: list.items[].nickname      # <source>.<response path>
+      read:
+        - { source: list, field: nickname }
       write: form.nickname             # form.<field>
+      mode: two_way
       to:
         - { widget: account_table, prop: fields }
         - { widget: create_form, prop: fields }
@@ -149,18 +151,18 @@ fields:
 
 硬规则：
 
-- `bind.read` 的 `<source>` 必须是已声明的 source key，`path` 必须能在该 service 的返回 schema 中解析；`sensitivity=secret` 的字段只能出现在 `write`，不能出现在 `read`。
+- `bind.read[].source` 必须是已声明的 source key，`field` 必须能在该 service 的返回 schema 中解析；`sensitivity=secret` 的字段只能出现在 `write`，不能出现在 `read`。
 - `bind.write` 必须是 `form.<field>`，且该字段的控件必须可写；该字段必须被至少一个 action step 的 `input` 以 `form.<field>` 消费。
-- `bind.to[].widget` 必须是本页 widget 实例；`prop` 必须是该 widget 的数据型 prop（`fields`/`value`/`columns` 等，由 `_widgets.yaml` 的 `kind` 决定）。
+- `bind.to[].widget` 必须是本页 widget 实例；`prop` 封闭为 `fields`/`field`/`x`/`series`，由 checker 校验。
 - 每个数据字段（非 `copy` 静态字段）必须恰好有一个 `bind`；每个 source 必须至少有一个 `read` 绑定；每个表单字段必须有一个 `write` 绑定。
-- `props.fields` 不再手写：`gen_pages` 从 `bind.to` 反推每个 widget 的字段列表与顺序；如果保留该 prop，checker 必须校验它与绑定完全一致。优先删除手写，避免双源。
-- `ui.filters` 也使用 `bind.read`，只允许绑定到 source 的 query 参数；不再靠 `filters[].id` 与参数名同名来猜。
+- `props.fields` 保留为显示顺序，checker 校验集合与 `bind.to` 完全一致；`gen_pages` 按它渲染列/字段。
+- `ui.filters[].id` 必须是 source params 中 `from: query.<name>` 的参数名，不靠隐式同名规则。
 
 ### 3. `ui` 的五个槽位
 
 - 槽位固定为 `header/nav/body/aside/footer`，`body` 非空；每个槽位是有序 widget 列表。
 - `toolbar` 不再作为槽位：工具条是 `section` 的 `toolbar` 变体，放进 `header`；`nav`/`aside` 分别是左/右侧栏。`_widgets.yaml` 需要补 `section.nav` 配方（`_styles.yaml` 已有 sidebar 尺寸 token）。
-- 五个槽位共享同一份 item 字段。**扁平槽位**可以在 `_meta/feature.pages.yaml` 里用 YAML anchor 定义 `header.item_fields`，其余四个用 `*` 引用；这是模板层的复用，不改变 checker。
+- 五个槽位共享同一份 item 字段。实现用 `_meta/feature.pages.yaml` 的命名节点 `nodes.page_widget` + 每个槽位 `node_ref: page_widget` 复用，checker 与 `gen_pages` 共用同一结构；不需要 YAML anchor，也不会产生第二份字段清单。
 - 每个 widget 条目保留 `id/summary/widget/variant/variants/props/triggers/states`。`summary` 是新增的必填说明；不新增 `style/class`（ADR 0016 §5 已删除实例级样式覆盖）。
 - **递归嵌套已落地（最小面）**：`contractspec.Schema.nodes` + `Field.node_ref` 支持命名节点自引用，`feature.pages` 的 `page_widget` 节点递归引用自身；页面 `widgets` 只允许 `flex` 容器，深度上限来自 `feature.pages.limits.max_widget_depth`（当前 32），`gen_pages` 递归渲染，checker 展平后校验 props/triggers/states/字段绑定。任意 widget 都能嵌套仍不做，避免布局语义失控。
 - **per-widget 局部状态已落地最小面**：`ui.widget_states` 定义 `{ initial, values }`，widget 用 `when: [{ state, value }]` 组合可见性，action step `set_state` 切换；全部 `when` 条件 AND，并与页面 `state` 同时生效。仍不支持“局部状态子树替换/叠加”，那会引入状态所有权与组合语义。
@@ -174,21 +176,17 @@ topics:
   activated:
     summary: "账号已激活"
     payload:
-      - { id: id, type: _types.customs.id, required: true }
-    publish:
-      - { from: actions.activate.steps.call }   # gen-graph 从 step.emit 写回
+      - { id: id, type: _types.customs.id, required: true, description: "账号 ID" }
     subscribe:
-      - { widget: account_table, state: activated }
       - { action: reload }
-      - { page: feature.pages.account_list, action: reload }  # 仅宿主↔dialog/drawer
 ```
 
 硬规则：
 
-- 每个 topic 至少一个 publisher 和一个 subscriber；`publish` 由 step 的 `emit` 生成，手写即报错。
-- publisher step 的 `output` 必须包含 `payload` 的全部字段，类型同族兼容；`payload` 的必填项必须由 emitter 提供。
-- subscriber 只能引用本页的 widget/state/action，或直接宿主/弹窗关系中的页面；跨页订阅必须能由 `page.refs` 证明两者有 `open_page`/`dialog`/`drawer` 关系，禁止全局广播。
-- topic 触发链不得形成 `topic → action → 同一 topic` 的环；跨页订阅不得反向形成宿主/弹窗环。
+- 每个 topic 至少一个 publisher 和一个 subscriber；发布点由 `actions.steps[].kind=emit` 反推，不单独维护 `publish` 列表。
+- publisher step 的 `input` 必须覆盖 `payload` 的 required 字段，required 载荷必须写 `required: true`，且每项必须声明 `type`，类型同族兼容。
+- `subscribe` 只能引用本页动作；订阅动作不要求 widget trigger，也不能同时被 trigger 或 `on_init` 绑定。
+- 跨页订阅必须存在宿主↔dialog/drawer 的 `open_page` 关系，checker 双向校验，禁止全局广播；`page.refs` 会记录 `kind: topic` 的入边/出边。
 - 不把 `topics` 当作后端事件的别名；需要持久化/跨进程的通知仍走 `cap.events`。
 
 ### 5. `actions.steps`
@@ -221,19 +219,26 @@ actions:
         output: [ { id: account, type: data.entities.account } ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, source: [ cap.services.account.services.create.steps.check_unique ] }
-        emit: [ topics.created ]
+        goto: emit
+      - id: emit
+        kind: emit
+        summary: "广播账号已创建"
+        topic: created
+        input:
+          - { id: id, value: "step.call.output.account.id", type: _types.customs.id, required: true }
         goto: done
       - id: done
         kind: navigate
         summary: "进入详情"
         route: feature.routes.routes.account_detail
-        params: { id: "step.call.output.account.id" }
+        input:
+          - { id: id, value: "step.call.output.account.id", type: _types.customs.id, required: true }
         goto: $end
 ```
 
 硬规则：
 
-- `kind` 封闭为 `frontend|call|navigate|open_page|close_page|emit|when`。`call` 必须有 `capability + operation + input + output + errors`；`navigate` 必须有 `route + params`；`open_page` 必须有 `page + params`；`close_page` 只能出现在非 route 页；`emit` 必须有 topic；`when` 必须有分支。
+- `kind` 封闭为 `frontend|call|navigate|open_page|close_page|refresh|emit|set_state`。`call` 必须有 `capability + operation + input + output + errors`；`navigate` 必须有 `route + params`；`open_page` 必须有 `page + params`；`close_page` 只能出现在非 route 页；`emit` 必须有 topic；条件分支写在 step 的 `when` 字段，不是独立步骤。
 - `steps[].id` 在 action 内唯一；`goto` 只能指向本 action 更靠后的 step 或 `$end`，保证无环；每个 step 必须从第一个 step 可达。
 - `when` 分支：`{ input, expr, goto }`，`expr` 只能引用本 step 的 `input.<name>[.<field>]`、字面量和 `== != > >= < <= && || !`；引用的字段必须可按静态类型解析；list 不能比较。
 - `input.value` 的封闭前缀：`form.*`、`route.params.*`、`row.*`、`query.*`、`device.*`、`user.*`、`page.*`、`auth.*`、`step.<id>.output.*`、`page.params.*`。引用必须存在且类型兼容。
@@ -246,27 +251,15 @@ actions:
   - 错误码 → step `errors`；错误呈现映射放到 `ui.errors`（`{ code, show: field|inline|alert|page, field? }`），不再放 `actions.on_error.ui`。
 - `gen_pages` 的 `pageMeta` 必须相应改为 `{ sources, fields, actions: [{ name, steps, permission, availableWhen }], viewStates, topics, bindings }`；`PageShell` 改为按 step 执行，不能再消费 `confirm/pending/onError/effects/calls`。
 
-### 6. `feature.flows` 的 `goto/when`
+### 6. `feature.flows` 的 `goto/when`（不采纳）
 
-给 flow step 增加可选 `when` 与 `goto`，语法与 service step 对齐：
+原计划给 flow step 增加可选 `when/goto`。后续实现审查后不采纳：
 
-```yaml
-steps:
-  - id: check
-    kind: backend
-    input: [ { id: existing, value: params.existing } ]
-    when:
-      - { input: existing, expr: "existing == true", goto: reactivate }
-    goto: create
-```
+- flow step 是业务分解与数据流节点，不是运行时控制流；真正的分支由 service step 的 `when/goto`、lifecycle 状态和错误闭包承载。
+- 在 flow 层再声明一套 `when/goto` 会形成两套控制流，且当前闭包/错误传播仍按线性 step 计算，无法保证一致性。
+- 页面 `actions.steps` 需要 `when/goto`，因为它在浏览器内实际执行；flow 层没有对应的执行器，写进去就是不可执行声明。
 
-规则：
-
-- `goto` 可省略，省略表示顺序执行下一步；`$end` 结束 operation。`when` 分支的 `goto` 必填。
-- 目标只能是本 operation 更靠后的 step 或 `$end`；保证无环；从第一个 step 可达所有 step。
-- `when.expr` 的类型检查复用 service `when` 的 checker（boolean/integer/string/enum，禁止 list 比较）。
-- `pipelines.path` 仍是 operation 的线性序列，不表达 operation 内部分支；分支只影响 operation 的 step 执行图。
-- 现有 flow 不写 `when/goto` 时行为不变；这是一次向后兼容的扩展。
+因此 flow 保持线性 `steps`；需要分支时下沉到 service step。
 
 ### 7. `analytics`
 

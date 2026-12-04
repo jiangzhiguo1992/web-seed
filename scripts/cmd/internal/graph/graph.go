@@ -55,6 +55,8 @@ type Snapshot struct {
 	EntityFiles    map[string]string
 	QueryFiles     map[string][]string // query file → query IDs in item order
 	EnumFiles      map[string][]string // enum file → enum IDs in item order
+	Pages          map[string]PageRefs // page ID → 入边/出边
+	PageFiles      map[string]string
 	Anchors        *Anchors
 }
 
@@ -414,8 +416,14 @@ func Compute(root string) (*Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
+	pageRefs, pageFiles, err := computePageRefs(root)
+	if err != nil {
+		return nil, err
+	}
 	snap := &Snapshot{
 		Anchors:        anchors,
+		Pages:          pageRefs,
+		PageFiles:      pageFiles,
 		Tables:         map[string]TableUsedBy{},
 		Entities:       map[string]EntityUsedBy{},
 		Queries:        map[string][]string{},
@@ -623,6 +631,16 @@ func (s *Snapshot) Write(root string) ([]string, error) {
 			changed = append(changed, file)
 		}
 	}
+	for _, id := range sortedFileKeys(s.PageFiles) {
+		file := s.PageFiles[id]
+		ok, err := syncPageRefsFile(filepath.Join(root, file), s.Pages[id])
+		if err != nil {
+			return changed, err
+		}
+		if ok {
+			changed = append(changed, file)
+		}
+	}
 	if s.Anchors != nil {
 		files, err := s.Anchors.Write(root)
 		if err != nil {
@@ -762,6 +780,19 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 			if !sameSet(got[i], want) {
 				drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", file, id, want, got[i]))
 			}
+		}
+	}
+	for _, id := range sortedFileKeys(s.PageFiles) {
+		file := s.PageFiles[id]
+		doc, err := loadYAML(filepath.Join(root, file))
+		if err != nil {
+			return nil, err
+		}
+		want := s.Pages[id]
+		got, present := pageRefsValue(doc)
+		if !present || !samePageRefs(got.Inbound, want.Inbound) || !samePageRefs(got.Outbound, want.Outbound) {
+			drift = append(drift, fmt.Sprintf("%s: %s.refs must be inbound=%s outbound=%s, got inbound=%s outbound=%s; run make gen-graph",
+				file, id, formatPageRefs(want.Inbound), formatPageRefs(want.Outbound), formatPageRefs(got.Inbound), formatPageRefs(got.Outbound)))
 		}
 	}
 	if s.Anchors != nil {

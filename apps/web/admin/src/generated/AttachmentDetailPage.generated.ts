@@ -23,7 +23,7 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
   "empty": { actions: undefined, note: "" },
   "error": { actions: undefined, note: "" },
   "forbidden": { actions: undefined, note: "" },
@@ -75,20 +75,6 @@ export const pageMeta = {
     "forbidden": {},
     "loading": {}
   },
-  "errors": [
-    {
-      "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-      "show": "alert"
-    },
-    {
-      "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-      "show": "inline"
-    },
-    {
-      "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
-      "show": "inline"
-    }
-  ],
   "actions": [
     {
       "name": "complete",
@@ -101,7 +87,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用完成上传接口",
           "capability": "cap.services.attachment.services.complete_upload",
           "operation": "cap.protocols.http.attachment.paths./admin/{id}/complete.post",
@@ -130,6 +116,20 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+          "show": "inline"
+        },
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
+          "show": "inline"
+        }
       ]
     },
     {
@@ -143,7 +143,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用删除接口",
           "capability": "cap.services.attachment.services.delete",
           "operation": "cap.protocols.http.attachment.paths./admin/{id}.delete",
@@ -176,6 +176,16 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+          "show": "inline"
+        }
       ]
     },
     {
@@ -189,7 +199,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用失败标记接口",
           "capability": "cap.services.attachment.services.fail_upload",
           "operation": "cap.protocols.http.attachment.paths./admin/{id}/fail.post",
@@ -217,6 +227,16 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+          "show": "inline"
+        }
       ]
     }
   ]
@@ -240,6 +260,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
+    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -263,7 +284,7 @@ export default defineComponent({
       const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
       const conditions = widgetWhen[id] ?? []
       const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
       return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
@@ -292,17 +313,17 @@ export default defineComponent({
     const render_fail_btn = () => isVisible("fail_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.fail", onClick: () => emit('action', "fail") }, () => "标记失败") : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
     return () => h("main", { class: "ui-page", 'data-page': "attachment_detail", 'data-presentation': "route", 'data-testid': "page.attachment_detail" }, [
+      h('section', { 'data-region': "footer" }, [
+        h('div', { 'data-testid': "page.attachment_detail.element.complete_btn" }, [render_complete_btn()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.fail_btn" }, [render_fail_btn()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.delete_btn" }, [render_delete_btn()]),
+      ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.attachment_detail.element.detail_widget" }, [render_detail_widget()]),
         h('div', { 'data-testid': "page.attachment_detail.element.download_widget" }, [render_download_widget()]),
         h('div', { 'data-testid': "page.attachment_detail.element.loading_skeleton" }, [render_loading_skeleton()]),
         h('div', { 'data-testid': "page.attachment_detail.element.detail_error" }, [render_detail_error()]),
         h('div', { 'data-testid': "page.attachment_detail.element.detail_forbidden" }, [render_detail_forbidden()]),
-      ]),
-      h('section', { 'data-region': "footer" }, [
-        h('div', { 'data-testid': "page.attachment_detail.element.complete_btn" }, [render_complete_btn()]),
-        h('div', { 'data-testid': "page.attachment_detail.element.fail_btn" }, [render_fail_btn()]),
-        h('div', { 'data-testid': "page.attachment_detail.element.delete_btn" }, [render_delete_btn()]),
       ]),
       ...stateMarkers(),
       h(Toast),

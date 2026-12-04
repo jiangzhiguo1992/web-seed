@@ -27,7 +27,10 @@ func writeTargets(t *testing.T, root, tableDir, entityDir, queryDir string) {
 	writeFixture(t, root, "contracts/_meta/data.queries.yaml", fmt.Sprintf("id: meta.data.queries\ntargets:\n  dir: %q\n  glob: \"*.yaml\"\n  id: \"data.queries.<file>\"\n", queryDir))
 	serviceDir := "contracts/capabilities/services"
 	writeFixture(t, root, "contracts/_meta/cap.services.yaml", fmt.Sprintf("id: meta.cap.services\ntargets:\n  dir: %q\n  glob: \"*.yaml\"\n  id: \"cap.services.<file>\"\n", serviceDir))
-	ensureDirs(t, root, serviceDir)
+	pageDir := "contracts/features/pages"
+	writeFixture(t, root, "contracts/_meta/feature.pages.yaml", fmt.Sprintf("id: meta.feature.pages\ntargets:\n  dir: %q\n  glob: \"*.yaml\"\n  id: \"feature.pages.<file>\"\n", pageDir))
+	writeFixture(t, root, "contracts/features/routes.yaml", "id: feature.routes\nroutes: []\n")
+	ensureDirs(t, root, serviceDir, pageDir)
 }
 
 func ensureDirs(t *testing.T, root string, dirs ...string) {

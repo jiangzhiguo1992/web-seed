@@ -22,7 +22,7 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
   "empty": { actions: undefined, note: "" },
   "error": { actions: undefined, note: "" },
   "forbidden": { actions: undefined, note: "" },
@@ -90,30 +90,6 @@ export const pageMeta = {
     "forbidden": {},
     "loading": {}
   },
-  "errors": [
-    {
-      "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-      "show": "alert"
-    },
-    {
-      "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
-      "show": "field",
-      "field": "name"
-    },
-    {
-      "error": "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
-      "show": "field",
-      "field": "parent_id"
-    },
-    {
-      "error": "platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION",
-      "show": "inline"
-    },
-    {
-      "error": "platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN",
-      "show": "inline"
-    }
-  ],
   "actions": [
     {
       "name": "delete",
@@ -126,7 +102,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用删除接口",
           "capability": "cap.services.dictionary.services.delete",
           "operation": "cap.protocols.http.dictionary.paths./admin/{id}.delete",
@@ -151,6 +127,16 @@ export const pageMeta = {
           "route": "feature.routes.routes.dictionary_list",
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN",
+          "show": "inline"
+        }
       ]
     },
     {
@@ -161,7 +147,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用移动接口",
           "capability": "cap.services.dictionary.services.move",
           "operation": "cap.protocols.http.dictionary.paths./admin/{id}/move.post",
@@ -195,6 +181,17 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
+          "show": "field",
+          "field": "parent_id"
+        }
       ]
     },
     {
@@ -211,7 +208,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用状态切换接口",
           "capability": "cap.services.dictionary.services.set_status",
           "operation": "cap.protocols.http.dictionary.paths./admin/{id}/status.post",
@@ -245,6 +242,16 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION",
+          "show": "inline"
+        }
       ]
     },
     {
@@ -255,7 +262,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用更新接口",
           "capability": "cap.services.dictionary.services.update",
           "operation": "cap.protocols.http.dictionary.paths./admin/{id}.patch",
@@ -313,6 +320,17 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+          "show": "alert"
+        },
+        {
+          "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
+          "show": "field",
+          "field": "name"
+        }
       ]
     }
   ]
@@ -336,6 +354,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
+    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -359,7 +378,7 @@ export default defineComponent({
       const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
       const conditions = widgetWhen[id] ?? []
       const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
       return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
@@ -390,6 +409,10 @@ export default defineComponent({
     const render_status_form = () => isVisible("status_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "set_status") } }, [fieldBlock("status"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.dictionary_detail.action.set_status" }, () => '提交')]) : null
     const render_update_form = () => isVisible("update_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "update") } }, [fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.dictionary_detail.action.update" }, () => '提交')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "dictionary_detail", 'data-presentation': "route", 'data-testid': "page.dictionary_detail" }, [
+      h('section', { 'data-region': "footer" }, [
+        h('div', { 'data-testid': "page.dictionary_detail.element.children_pager" }, [render_children_pager()]),
+        h('div', { 'data-testid': "page.dictionary_detail.element.delete_btn" }, [render_delete_btn()]),
+      ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_detail.element.detail_widget" }, [render_detail_widget()]),
         h('div', { 'data-testid': "page.dictionary_detail.element.children_table" }, [render_children_table()]),
@@ -399,10 +422,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.dictionary_detail.element.loading_skeleton" }, [render_loading_skeleton()]),
         h('div', { 'data-testid': "page.dictionary_detail.element.detail_error" }, [render_detail_error()]),
         h('div', { 'data-testid': "page.dictionary_detail.element.detail_forbidden" }, [render_detail_forbidden()]),
-      ]),
-      h('section', { 'data-region': "footer" }, [
-        h('div', { 'data-testid': "page.dictionary_detail.element.children_pager" }, [render_children_pager()]),
-        h('div', { 'data-testid': "page.dictionary_detail.element.delete_btn" }, [render_delete_btn()]),
       ]),
       ...stateMarkers(),
       h(Toast),

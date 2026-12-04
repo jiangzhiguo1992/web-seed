@@ -27,7 +27,7 @@
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/sources → 表数据，并引用 protocols 场景 |
-| `feature.pages.yaml` | 页面契约：page（名称、挂载形态、入参/出参、on_init）、五槽位 ui（header/nav/body/aside/footer）、顶层 sources（读侧来源）、ui.fields/view_states、actions.steps（交互/协议/效果）；widget 递归节点定义在 `nodes.page_widget` |
+| `feature.pages.yaml` | 页面契约：page（名称、挂载形态、分组入参/出参、init、view_states）、sources（data/fields/filters）、五槽位 ui（header/footer/nav/aside/body）、actions.steps（交互/协议/错误呈现）；widget 递归节点定义在 `nodes.page_widget` |
 | `feature.routes.yaml` | 路由与菜单；route/page/permission/layout 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径、operation 的 input/output/steps（每步 rules）、分层规则；页面动作通过 operation 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |
@@ -145,7 +145,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make gen-scenarios-strict-tables` | 只检查 table 层：每个 query 有正向、每个返回被断言、每个错误有反向 |
 | `make gen-scenarios-strict-protocols` | 只检查协议层：每个 operation/状态/错误码覆盖 |
 | `make gen-scenarios-strict-pages` | 只检查页面层：每个带 flow 的动作覆盖 |
-| `make gen-pages` / `make gen-pages-check` | `feature.pages` 的 `ui.slots` → `apps/web/admin/src/generated/<Page>Page.generated.ts` render function；槽位按 header/toolbar/body/aside/footer 固定顺序渲染 |
+| `make gen-pages` / `make gen-pages-check` | `feature.pages` 的 `ui` → `apps/web/admin/src/generated/<Page>Page.generated.ts` render function；槽位按 header/footer/nav/aside/body 固定顺序渲染 |
 | `make gen-widgets` / `make gen-widgets-check` | `_widgets` 结构性轴 → 固定组件（Flex/Button/Table/Drawer）+ 生成式 class/computed-style 测试 |
 | `make lint-web-boundaries` | 页面只能消费生成页面，禁止直接 ui-kit/class/style/原生结构/`h()` |
 

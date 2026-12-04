@@ -16,7 +16,7 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
   "empty": { actions: undefined, note: "表单页无空态" },
   "error": { actions: undefined, note: "" },
   "forbidden": { actions: undefined, note: "" },
@@ -52,23 +52,6 @@ export const pageMeta = {
       ]
     }
   },
-  "errors": [
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_NUMBER_INVALID",
-      "show": "field",
-      "field": "number"
-    },
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN",
-      "show": "field",
-      "field": "number"
-    },
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
-      "show": "field",
-      "field": "nickname"
-    }
-  ],
   "actions": [
     {
       "name": "submit",
@@ -98,7 +81,7 @@ export const pageMeta = {
         },
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用创建接口",
           "capability": "cap.services.account.services.create",
           "operation": "cap.protocols.http.account.paths./admin.post",
@@ -150,6 +133,23 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_NUMBER_INVALID",
+          "show": "field",
+          "field": "number"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN",
+          "show": "field",
+          "field": "number"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
+          "show": "field",
+          "field": "nickname"
+        }
       ]
     }
   ]
@@ -173,6 +173,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
+    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -196,7 +197,7 @@ export default defineComponent({
       const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
       const conditions = widgetWhen[id] ?? []
       const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
       return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {

@@ -16,12 +16,12 @@ import (
 )
 
 // pageSlotOrder 是页面槽位的固定渲染顺序。
-var pageSlotOrder = []string{"header", "nav", "body", "aside", "footer"}
+var pageSlotOrder = []string{"header", "footer", "nav", "aside", "body"}
 
 type pageFile struct {
 	ID      string                `yaml:"id"`
 	Page    pageIdentity          `yaml:"page"`
-	Sources map[string]pageSource `yaml:"sources"`
+	Sources pageSources           `yaml:"sources"`
 	Topics  map[string]pageTopic  `yaml:"topics"`
 	UI      pageUI                `yaml:"ui"`
 	Action  map[string]pageAction `yaml:"actions"`
@@ -44,10 +44,28 @@ type pageTopicSubscribe struct {
 }
 
 type pageIdentity struct {
-	Name         string       `yaml:"name"`
-	Presentation string       `yaml:"presentation"`
-	Returns      []pageReturn `yaml:"returns"`
-	OnInit       []string     `yaml:"on_init"`
+	Name         string                  `yaml:"name"`
+	Presentation string                  `yaml:"presentation"`
+	Params       map[string][]pageParam  `yaml:"params"`
+	Returns      map[string][]pageReturn `yaml:"returns"`
+	Init         []pageStep              `yaml:"init"`
+	ViewStates   pageViewStates          `yaml:"view_states"`
+}
+
+type pageParam struct {
+	ID       string `yaml:"id" json:"id"`
+	Type     string `yaml:"type" json:"type"`
+	Required bool   `yaml:"required" json:"required"`
+}
+
+type pageViewStates struct {
+	Copy   *pageCopy            `yaml:"copy"`
+	States map[string]pageState `yaml:"states"`
+}
+
+type pageCopy struct {
+	Title       string `yaml:"title" json:"title"`
+	Description string `yaml:"description" json:"description"`
 }
 
 type pageReturn struct {
@@ -57,28 +75,27 @@ type pageReturn struct {
 }
 
 type pageUI struct {
-	Header       []pageWidget               `yaml:"header"`
-	Nav          []pageWidget               `yaml:"nav"`
-	Body         []pageWidget               `yaml:"body"`
-	Aside        []pageWidget               `yaml:"aside"`
-	Footer       []pageWidget               `yaml:"footer"`
-	Fields       []pageField                `yaml:"fields"`
-	ViewStates   map[string]pageState       `yaml:"view_states"`
-	WidgetStates map[string]pageWidgetState `yaml:"widget_states"`
-	Filters      []pageFilter               `yaml:"filters"`
-	Copy         map[string]string          `yaml:"copy"`
-	EmptyCopy    *pageEmptyCopy             `yaml:"empty_copy"`
-	Errors       []pageError                `yaml:"errors"`
+	Header []pageWidget `yaml:"header"`
+	Footer []pageWidget `yaml:"footer"`
+	Nav    []pageWidget `yaml:"nav"`
+	Aside  []pageWidget `yaml:"aside"`
+	Body   []pageWidget `yaml:"body"`
 }
 
 func (ui pageUI) slots() map[string][]pageWidget {
 	return map[string][]pageWidget{
 		"header": ui.Header,
-		"nav":    ui.Nav,
-		"body":   ui.Body,
-		"aside":  ui.Aside,
 		"footer": ui.Footer,
+		"nav":    ui.Nav,
+		"aside":  ui.Aside,
+		"body":   ui.Body,
 	}
+}
+
+type pageSources struct {
+	Data    map[string]pageSource `yaml:"data"`
+	Fields  []pageField           `yaml:"fields"`
+	Filters []pageFilter          `yaml:"filters"`
 }
 
 type pageWidgetState struct {
@@ -98,17 +115,18 @@ type pageSource struct {
 }
 
 type pageWidget struct {
-	ID       string            `yaml:"id"`
-	Page     string            `yaml:"-" json:"-"`
-	Summary  string            `yaml:"summary"`
-	Widget   string            `yaml:"widget"`
-	Variant  string            `yaml:"variant"`
-	Variants map[string]string `yaml:"variants"`
-	Props    map[string]any    `yaml:"props"`
-	Triggers []pageTrigger     `yaml:"triggers"`
-	States   []string          `yaml:"states"`
-	When     []pageWidgetWhen  `yaml:"when"`
-	Widgets  []pageWidget      `yaml:"widgets"`
+	ID           string                     `yaml:"id"`
+	Page         string                     `yaml:"-" json:"-"`
+	Summary      string                     `yaml:"summary"`
+	Widget       string                     `yaml:"widget"`
+	Variant      string                     `yaml:"variant"`
+	Variants     map[string]string          `yaml:"variants"`
+	Props        map[string]any             `yaml:"props"`
+	Triggers     []pageTrigger              `yaml:"triggers"`
+	States       []string                   `yaml:"states"`
+	WidgetStates map[string]pageWidgetState `yaml:"widget_states"`
+	When         []pageWidgetWhen           `yaml:"when"`
+	Widgets      []pageWidget               `yaml:"widgets"`
 }
 
 type pageTrigger struct {
@@ -156,8 +174,9 @@ type pageBindTarget struct {
 }
 
 type pageState struct {
-	Actions []string `yaml:"actions" json:"actions,omitempty"`
-	Note    string   `yaml:"note" json:"note,omitempty"`
+	Actions []string  `yaml:"actions" json:"actions,omitempty"`
+	Note    string    `yaml:"note" json:"note,omitempty"`
+	Copy    *pageCopy `yaml:"copy" json:"copy,omitempty"`
 }
 
 type pageAction struct {
@@ -166,6 +185,7 @@ type pageAction struct {
 	Permission    string         `yaml:"permission"`
 	AvailableWhen map[string]any `yaml:"available_when"`
 	Steps         []pageStep     `yaml:"steps"`
+	Errors        []pageError    `yaml:"errors"`
 }
 
 type pageStep struct {
@@ -177,6 +197,8 @@ type pageStep struct {
 	Route          string           `yaml:"route" json:"route,omitempty"`
 	Page           string           `yaml:"page" json:"page,omitempty"`
 	Topic          string           `yaml:"topic" json:"topic,omitempty"`
+	Target         string           `yaml:"target" json:"target,omitempty"`
+	Widget         string           `yaml:"widget" json:"widget,omitempty"`
 	State          string           `yaml:"state" json:"state,omitempty"`
 	Value          string           `yaml:"value" json:"value,omitempty"`
 	Sources        []string         `yaml:"sources" json:"sources,omitempty"`
@@ -222,11 +244,6 @@ type pageFilter struct {
 	Label    string `yaml:"label"`
 	Enum     string `yaml:"enum"`
 	Multiple bool   `yaml:"multiple"`
-}
-
-type pageEmptyCopy struct {
-	Title       string `yaml:"title"`
-	Description string `yaml:"description"`
 }
 
 type pageRouteInfo struct {

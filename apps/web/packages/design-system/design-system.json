@@ -3290,7 +3290,7 @@
         }
       },
       "toggle": {
-        "$description": "切换按钮。仅页面放置，不作为 ui.fields[].widget。",
+        "$description": "切换按钮。仅页面放置，不作为 sources.fields[].widget。",
         "base": {
           "$description": "toggle 配方的基础属性；所有变体共享。",
           "align-items": "center",

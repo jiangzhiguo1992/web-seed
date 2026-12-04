@@ -6,7 +6,7 @@ summary: "认证页面验收场景"
 schema_version: 1
 stability: draft
 do_not:
-  - "页面断言只引用 ui.slots[].id，不写 CSS 选择器"
+  - "页面断言只引用 ui 槽位内的 widget id，不写 CSS 选择器"
   - "认证页面场景只覆盖登录/验证码/当前账号/安全绑定，不覆盖账号资料编辑"
 
 scenarios:

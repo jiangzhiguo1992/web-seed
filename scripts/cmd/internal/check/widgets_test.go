@@ -511,10 +511,10 @@ func TestBuildPageInfoReadsSlotsAndSources(t *testing.T) {
 	doc := map[string]any{
 		"page": map[string]any{"name": "x", "presentation": "route"},
 		"sources": map[string]any{
-			"detail": map[string]any{
+			"data": map[string]any{"detail": map[string]any{
 				"capability": "cap.services.x.services.get",
 				"operation":  "cap.protocols.http.x.paths./x.get",
-			},
+			}},
 		},
 		"ui": map[string]any{
 			"body": []any{
@@ -527,9 +527,9 @@ func TestBuildPageInfoReadsSlotsAndSources(t *testing.T) {
 	}
 	pi := buildPageInfo("feature.pages.x", doc)
 	if _, ok := pi.Sources["detail"]; !ok {
-		t.Fatalf("ui.sources.detail not indexed: %#v", pi.Sources)
+		t.Fatalf("sources.data.detail not indexed: %#v", pi.Sources)
 	}
-	if len(pi.WidgetOrder) != 2 || pi.WidgetOrder[0] != "detail" || pi.WidgetOrder[1] != "back" {
+	if len(pi.WidgetOrder) != 2 || pi.WidgetOrder[0] != "back" || pi.WidgetOrder[1] != "detail" {
 		t.Fatalf("slot order not indexed: %#v", pi.WidgetOrder)
 	}
 	if pi.Widgets["detail"].Source != "detail" {

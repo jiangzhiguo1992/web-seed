@@ -19,7 +19,7 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
   "error": { actions: undefined, note: "" },
   "forbidden": { actions: undefined, note: "" },
   "idle": { actions: undefined, note: "" },
@@ -51,51 +51,6 @@ export const pageMeta = {
       ]
     }
   },
-  "errors": [
-    {
-      "error": "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
-      "show": "inline"
-    },
-    {
-      "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-      "show": "inline"
-    },
-    {
-      "error": "platform.errors.auth.errors.AUTH_LOCKED",
-      "show": "inline"
-    },
-    {
-      "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
-      "show": "inline"
-    },
-    {
-      "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
-      "show": "field",
-      "field": "identifier"
-    },
-    {
-      "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
-      "show": "field",
-      "field": "identifier"
-    },
-    {
-      "error": "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
-      "show": "inline"
-    },
-    {
-      "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
-      "show": "field",
-      "field": "identifier"
-    },
-    {
-      "error": "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED",
-      "show": "inline"
-    },
-    {
-      "error": "platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
-      "show": "inline"
-    }
-  ],
   "actions": [
     {
       "name": "send_code",
@@ -104,7 +59,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用发送验证码接口",
           "capability": "cap.services.verification.services.send",
           "operation": "cap.protocols.http.auth.paths./verification/send.post",
@@ -142,6 +97,27 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
+          "show": "field",
+          "field": "identifier"
+        },
+        {
+          "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
+          "show": "field",
+          "field": "identifier"
+        },
+        {
+          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
+          "show": "inline"
+        },
+        {
+          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
+          "show": "field",
+          "field": "identifier"
+        }
       ]
     },
     {
@@ -151,7 +127,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用登录接口",
           "capability": "cap.services.auth.services.login",
           "operation": "cap.protocols.http.auth.paths./login.post",
@@ -196,6 +172,24 @@ export const pageMeta = {
           "route": "feature.routes.routes.account_list",
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
+          "show": "inline"
+        },
+        {
+          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+          "show": "inline"
+        },
+        {
+          "error": "platform.errors.auth.errors.AUTH_LOCKED",
+          "show": "inline"
+        },
+        {
+          "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
+          "show": "inline"
+        }
       ]
     },
     {
@@ -205,7 +199,7 @@ export const pageMeta = {
       "steps": [
         {
           "id": "call",
-          "kind": "call",
+          "kind": "backend",
           "summary": "调用校验验证码接口",
           "capability": "cap.services.verification.services.verify",
           "operation": "cap.protocols.http.auth.paths./verification/verify.post",
@@ -249,6 +243,20 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
+      ],
+      "errors": [
+        {
+          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED",
+          "show": "inline"
+        },
+        {
+          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
+          "show": "inline"
+        },
+        {
+          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
+          "show": "inline"
+        }
       ]
     }
   ]
@@ -272,6 +280,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
+    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -295,7 +304,7 @@ export default defineComponent({
       const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
       const conditions = widgetWhen[id] ?? []
       const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
       return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {

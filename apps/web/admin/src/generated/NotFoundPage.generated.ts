@@ -11,11 +11,11 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
-  "description": "链接可能已失效，或你没有访问权限",
   "title": "页面不存在",
+  "description": "链接可能已失效，或你没有访问权限",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
   "empty": { actions: undefined, note: "" },
   "error": { actions: undefined, note: "" },
   "forbidden": { actions: undefined, note: "" },
@@ -78,6 +78,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
+    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -101,7 +102,7 @@ export default defineComponent({
       const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
       const conditions = widgetWhen[id] ?? []
       const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
       return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
@@ -123,16 +124,16 @@ export default defineComponent({
 
     const render_back_home_btn = () => isVisible("back_home_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.back_home", onClick: () => emit('action', "back_home") }, () => "返回首页") : null
     const render_body_layout = () => isVisible("body_layout") ? h(FlexWidget, { variant: "column" }, [render_title_copy(), render_description_copy()]) : null
-    const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body_muted" }, copyTexts["description"] ?? '') : null
+    const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body_muted" }, copyText("description")) : null
     const render_not_found_state = () => isVisible("not_found_state") ? h('div', { class: "ui-empty_state ui-empty_state--not_found" }, [h('p', { class: 'ui-text-heading-3' }, "not_found_state"), h('p', { class: 'ui-text-body-sm' }, "")]) : null
-    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyTexts["title"] ?? '') : null
+    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyText("title")) : null
     return () => h("main", { class: "ui-page", 'data-page': "not_found", 'data-presentation': "route", 'data-testid': "page.not_found" }, [
+      h('section', { 'data-region': "footer" }, [
+        h('div', { 'data-testid': "page.not_found.element.back_home_btn" }, [render_back_home_btn()]),
+      ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.not_found.element.body_layout" }, [render_body_layout()]),
         h('div', { 'data-testid': "page.not_found.element.not_found_state" }, [render_not_found_state()]),
-      ]),
-      h('section', { 'data-region': "footer" }, [
-        h('div', { 'data-testid': "page.not_found.element.back_home_btn" }, [render_back_home_btn()]),
       ]),
       ...stateMarkers(),
       h(Toast),

@@ -219,7 +219,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, maxDe
 
 	// 字段与动作元数据。
 	b.WriteString("const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {\n")
-	for _, field := range file.UI.Fields {
+	for _, field := range file.Sources.Fields {
 		options, err := resolveEnumOptions(enums, field.Enum)
 		if err != nil {
 			return nil, fmt.Errorf("page %s field %s: %w", file.Page.Name, field.Name, err)
@@ -229,7 +229,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, maxDe
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [\n")
-	for _, filter := range file.UI.Filters {
+	for _, filter := range file.Sources.Filters {
 		options, err := resolveEnumOptions(enums, filter.Enum)
 		if err != nil {
 			return nil, fmt.Errorf("page %s filter %s: %w", file.Page.Name, filter.Name, err)
@@ -239,29 +239,30 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, maxDe
 	}
 	b.WriteString("]\n\n")
 	b.WriteString("const copyTexts: Record<string, string> = {\n")
-	copyNames := make([]string, 0, len(file.UI.Copy))
-	for name := range file.UI.Copy {
-		copyNames = append(copyNames, name)
-	}
-	sort.Strings(copyNames)
-	for _, name := range copyNames {
-		fmt.Fprintf(&b, "  %s: %s,\n", jsString(name), jsString(file.UI.Copy[name]))
+	if copy := file.Page.ViewStates.Copy; copy != nil {
+		fmt.Fprintf(&b, "  %s: %s,\n", jsString("title"), jsString(copy.Title))
+		fmt.Fprintf(&b, "  %s: %s,\n", jsString("description"), jsString(copy.Description))
 	}
 	b.WriteString("}\n\n")
-	b.WriteString("const viewStates: Record<string, { actions?: string[]; note?: string }> = {\n")
-	stateNames := make([]string, 0, len(file.UI.ViewStates))
-	for name := range file.UI.ViewStates {
+	b.WriteString("const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {\n")
+	stateNames := make([]string, 0, len(file.Page.ViewStates.States))
+	for name := range file.Page.ViewStates.States {
 		stateNames = append(stateNames, name)
 	}
 	sort.Strings(stateNames)
 	for _, name := range stateNames {
-		state := file.UI.ViewStates[name]
+		state := file.Page.ViewStates.States[name]
 		actions := "undefined"
 		if len(state.Actions) > 0 {
 			encoded, _ := json.Marshal(state.Actions)
 			actions = string(encoded)
 		}
-		fmt.Fprintf(&b, "  %s: { actions: %s, note: %s },\n", jsString(name), actions, jsString(state.Note))
+		copy := ""
+		if state.Copy != nil {
+			encoded, _ := json.Marshal(map[string]string{"title": state.Copy.Title, "description": state.Copy.Description})
+			copy = ", copy: " + string(encoded)
+		}
+		fmt.Fprintf(&b, "  %s: { actions: %s, note: %s%s },\n", jsString(name), actions, jsString(state.Note), copy)
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("const widgetStates: Record<string, string[]> = {\n")
@@ -294,13 +295,16 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, maxDe
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("const widgetDefaults: Record<string, string> = {\n")
-	stateNames2 := make([]string, 0, len(file.UI.WidgetStates))
-	for name := range file.UI.WidgetStates {
-		stateNames2 = append(stateNames2, name)
+	defaultKeys := make([]string, 0)
+	for id, widget := range widgets {
+		for name := range widget.WidgetStates {
+			defaultKeys = append(defaultKeys, id+"\x00"+name)
+		}
 	}
-	sort.Strings(stateNames2)
-	for _, name := range stateNames2 {
-		fmt.Fprintf(&b, "  %s: %s,\n", jsString(name), jsString(file.UI.WidgetStates[name].Initial))
+	sort.Strings(defaultKeys)
+	for _, key := range defaultKeys {
+		parts := strings.SplitN(key, "\x00", 2)
+		fmt.Fprintf(&b, "  %s: %s,\n", jsString(parts[0]+"."+parts[1]), jsString(widgets[parts[0]].WidgetStates[parts[1]].Initial))
 	}
 	b.WriteString("}\n\n")
 
@@ -359,6 +363,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, maxDe
 	b.WriteString("    }\n")
 	b.WriteString("    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []\n")
 	b.WriteString("    const fieldLabel = (name: string) => fieldSpecs[name]?.label || name\n")
+	b.WriteString("    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''\n")
 	b.WriteString("    const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'\n")
 	b.WriteString("    const fieldControl = (name: string) => {\n")
 	b.WriteString("      const spec = fieldSpecs[name]\n")
@@ -383,7 +388,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, maxDe
 	b.WriteString("      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))\n")
 	b.WriteString("      const conditions = widgetWhen[id] ?? []\n")
 	b.WriteString("      const local = props.localState ?? {}\n")
-	b.WriteString("      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)\n")
+	b.WriteString("      const localVisible = conditions.every(([state, value]) => (local[id + \".\" + state] ?? widgetDefaults[id + \".\" + state]) === value)\n")
 	b.WriteString("      return pageVisible && localVisible\n")
 	b.WriteString("    }\n")
 	b.WriteString("    const stateMessage = (variant: string) => {\n")
@@ -411,9 +416,9 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, maxDe
 	b.WriteString("    onUnmounted(() => window.removeEventListener('keydown', onKeydown))\n\n")
 
 	emptyTitle, emptyDescription := "", ""
-	if file.UI.EmptyCopy != nil {
-		emptyTitle = file.UI.EmptyCopy.Title
-		emptyDescription = file.UI.EmptyCopy.Description
+	if empty, ok := file.Page.ViewStates.States["empty"]; ok && empty.Copy != nil {
+		emptyTitle = empty.Copy.Title
+		emptyDescription = empty.Copy.Description
 	}
 	for _, id := range ids {
 		widget := widgets[id]
@@ -547,7 +552,7 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 	case "alert":
 		fmt.Fprintf(&b, "h('div', { class: alertClass(%s) }, stateMessage(%s))", jsString(widget.Variant), jsString(widget.Variant))
 	case "text":
-		fmt.Fprintf(&b, "h('p', { class: %s }, copyTexts[%s] ?? '')", jsString(textClass(widget.Variant)), jsString(stringValue(widget.Props["field"])))
+		fmt.Fprintf(&b, "h('p', { class: %s }, copyText(%s))", jsString(textClass(widget.Variant)), jsString(stringValue(widget.Props["field"])))
 	case "tabs":
 		fmt.Fprintf(&b, "h('div', null, [h(Tabs, { modelValue: tab_%s.value, 'onUpdate:modelValue': (value: string) => { tab_%s.value = value }, tabs: tabs_%s, variant: %s }), h('p', { class: 'ui-text-body-sm' }, `当前视图：${tab_%s.value}`)])", id, id, id, jsString(defaultString(widget.Variant, "default")), id)
 	case "command_palette":
@@ -957,22 +962,38 @@ type pageMetaAction struct {
 	Permission    string         `json:"permission,omitempty"`
 	AvailableWhen map[string]any `json:"availableWhen,omitempty"`
 	Steps         []pageStep     `json:"steps"`
+	Errors        []pageError    `json:"errors,omitempty"`
 }
 
 type pageMetaDoc struct {
 	ID           string                     `json:"id"`
 	Presentation string                     `json:"presentation"`
-	OnInit       []string                   `json:"onInit,omitempty"`
-	Returns      []pageReturn               `json:"returns,omitempty"`
+	Init         []pageStep                 `json:"init,omitempty"`
+	Returns      map[string][]pageReturn    `json:"returns,omitempty"`
 	Sources      map[string]pageSource      `json:"sources,omitempty"`
 	Topics       map[string]pageTopic       `json:"topics,omitempty"`
 	ViewStates   map[string]pageState       `json:"viewStates"`
 	WidgetStates map[string]pageWidgetState `json:"widgetStates,omitempty"`
-	Errors       []pageError                `json:"errors,omitempty"`
 	Actions      []pageMetaAction           `json:"actions"`
 }
 
+func collectPageWidgets(slots map[string][]pageWidget) map[string]pageWidget {
+	out := map[string]pageWidget{}
+	var walk func([]pageWidget)
+	walk = func(items []pageWidget) {
+		for _, item := range items {
+			out[item.ID] = item
+			walk(item.Widgets)
+		}
+	}
+	for _, items := range slots {
+		walk(items)
+	}
+	return out
+}
+
 func pageMetaSource(file pageFile) ([]byte, error) {
+	widgets := collectPageWidgets(file.UI.slots())
 	names := make([]string, 0, len(file.Action))
 	for name := range file.Action {
 		names = append(names, name)
@@ -992,26 +1013,32 @@ func pageMetaSource(file pageFile) ([]byte, error) {
 			Permission:    action.Permission,
 			AvailableWhen: action.AvailableWhen,
 			Steps:         steps,
+			Errors:        action.Errors,
 		})
 	}
-	sources := file.Sources
+	sources := file.Sources.Data
 	if len(sources) == 0 {
 		sources = nil
 	}
-	viewStates := file.UI.ViewStates
+	viewStates := file.Page.ViewStates.States
 	if viewStates == nil {
 		viewStates = map[string]pageState{}
+	}
+	widgetStates := map[string]pageWidgetState{}
+	for id, widget := range widgets {
+		for name, state := range widget.WidgetStates {
+			widgetStates[id+"."+name] = state
+		}
 	}
 	encoded, err := json.MarshalIndent(pageMetaDoc{
 		ID:           file.ID,
 		Presentation: file.Page.Presentation,
-		OnInit:       file.Page.OnInit,
+		Init:         file.Page.Init,
 		Returns:      file.Page.Returns,
 		Sources:      sources,
 		Topics:       file.Topics,
 		ViewStates:   viewStates,
-		WidgetStates: file.UI.WidgetStates,
-		Errors:       file.UI.Errors,
+		WidgetStates: widgetStates,
 		Actions:      actions,
 	}, "", "  ")
 	if err != nil {
@@ -1091,6 +1118,8 @@ export type PageStep = {
   route?: string
   page?: string
   topic?: string
+  target?: string
+  widget?: string
   state?: string
   value?: string
   sources?: readonly string[]
@@ -1110,6 +1139,7 @@ export type PageAction = {
   permission?: string
   availableWhen?: Readonly<Record<string, unknown>>
   steps: readonly PageStep[]
+  errors?: readonly PageError[]
 }
 
 export type PageSource = {
@@ -1134,9 +1164,15 @@ export type PageTopic = {
   subscribe?: readonly PageTopicSubscribe[]
 }
 
+export type PageCopy = {
+  title: string
+  description: string
+}
+
 export type PageViewState = {
   actions?: readonly string[]
   note?: string
+  copy?: PageCopy
 }
 
 export type PageError = {
@@ -1159,13 +1195,12 @@ export type PageWidgetState = {
 export type PageMeta = {
   id: string
   presentation: string
-  onInit?: readonly string[]
-  returns?: readonly PageReturn[]
+  init?: readonly PageStep[]
+  returns?: Readonly<Record<string, readonly PageReturn[]>>
   widgetStates?: Readonly<Record<string, PageWidgetState>>
   sources?: Readonly<Record<string, PageSource>>
   topics?: Readonly<Record<string, PageTopic>>
   viewStates: Readonly<Record<string, PageViewState>>
-  errors?: readonly PageError[]
   actions: readonly PageAction[]
 }
 `),

@@ -31,6 +31,8 @@ export type PageStep = {
   route?: string
   page?: string
   topic?: string
+  target?: string
+  widget?: string
   state?: string
   value?: string
   sources?: readonly string[]
@@ -50,6 +52,7 @@ export type PageAction = {
   permission?: string
   availableWhen?: Readonly<Record<string, unknown>>
   steps: readonly PageStep[]
+  errors?: readonly PageError[]
 }
 
 export type PageSource = {
@@ -74,9 +77,15 @@ export type PageTopic = {
   subscribe?: readonly PageTopicSubscribe[]
 }
 
+export type PageCopy = {
+  title: string
+  description: string
+}
+
 export type PageViewState = {
   actions?: readonly string[]
   note?: string
+  copy?: PageCopy
 }
 
 export type PageError = {
@@ -99,12 +108,11 @@ export type PageWidgetState = {
 export type PageMeta = {
   id: string
   presentation: string
-  onInit?: readonly string[]
-  returns?: readonly PageReturn[]
+  init?: readonly PageStep[]
+  returns?: Readonly<Record<string, readonly PageReturn[]>>
   widgetStates?: Readonly<Record<string, PageWidgetState>>
   sources?: Readonly<Record<string, PageSource>>
   topics?: Readonly<Record<string, PageTopic>>
   viewStates: Readonly<Record<string, PageViewState>>
-  errors?: readonly PageError[]
   actions: readonly PageAction[]
 }
