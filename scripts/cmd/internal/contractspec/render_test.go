@@ -639,7 +639,12 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 					t.Fatalf("dialog scaffold must declare cancel action")
 				}
 				steps, _ := cancel["steps"].([]any)
-				if len(steps) != 1 || steps[0].(map[string]any)["kind"] != "close_page" {
+				if len(steps) != 1 {
+					t.Fatalf("dialog cancel must close the dialog: %#v", steps)
+				}
+				step := steps[0].(map[string]any)
+				views, _ := step["views"].(map[string]any)
+				if step["kind"] != "views" || views["type"] != "close_page" {
 					t.Fatalf("dialog cancel must close the dialog: %#v", steps)
 				}
 			}

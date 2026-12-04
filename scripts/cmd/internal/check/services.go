@@ -813,12 +813,6 @@ func setKeys(m map[string]bool) []string {
 	return out
 }
 
-func sortedSetKeys(m map[string]bool) []string {
-	out := setKeys(m)
-	sort.Strings(out)
-	return out
-}
-
 func (c *Checker) checkStepWhen(step map[string]any, input map[string]any, kind string, tc stepTypeContext, rel, stepID string, allIndex map[string]int, pos int) {
 	whens := asList(step["when"])
 	if len(whens) == 0 {

@@ -34,6 +34,7 @@ operations:
         errors: []
         rules:
           - { rule: feature.flows.x.rules.r1, implemented_by: [ cap.services.x.services.create.steps.create ] }
+        goto: $end
     implemented_by: [ feature.pages.x ]
 rules:
   - id: r1
@@ -275,6 +276,7 @@ operations:
         errors: []
         rules:
           - { rule: feature.flows.x.rules.r1, implemented_by: [ self ] }
+        goto: create
       - id: create
         summary: "x"
         kind: backend
@@ -285,6 +287,7 @@ operations:
         errors: []
         rules:
           - { rule: feature.flows.x.rules.r2, implemented_by: [ cap.services.x.services.create.steps.create ] }
+        goto: $end
     implemented_by: [ feature.pages.x ]
 rules:
   - id: r1
@@ -346,14 +349,6 @@ func TestFlowFrontendRule(t *testing.T) {
 	c.checkFeatureFlows()
 	mustContainRule(t, c.errs, "flow-operation-steps")
 
-	writeCapFile(t, c.root, "contracts/features/pages/x.yaml", mustReplace(t, validFrontendPageYAML(), "    rules: [ feature.flows.x.rules.r1 ]", "    rules: [ feature.flows.x.rules.r2 ]"))
-	reloadFlow(t, c, validFrontendFlowYAML())
-	c.pageParamTypes["cap.services.x.services.create"] = map[string]string{"name": "_types.basics.string"}
-	c.serviceStepRules["cap.services.x.services.create.steps.create"] = map[string]bool{"feature.flows.x.rules.r2": true}
-	c.errs = nil
-	c.pages = nil
-	c.checkFeatureFlows()
-	mustContainRule(t, c.errs, "flow-operation-rules")
 }
 
 func TestFlowStepErrors(t *testing.T) {
@@ -388,19 +383,23 @@ func TestFlowDataBoundaryTextIsProse(t *testing.T) {
 
 func TestPageActionAndFieldRules(t *testing.T) {
 	c := &Checker{ruleIDSet: map[string]bool{}, errCodeSet: map[string]bool{}}
-	c.checkPageActionLifecycle("x.yaml", map[string]any{
+	c.pageFlowOps = map[string]pageFlowOp{
+		"feature.flows.x.operations.go": {ID: "feature.flows.x.operations.go", Errors: map[string]bool{"platform.errors.common.errors.NOPE": true}},
+	}
+	lifecycleDoc := map[string]any{
 		"actions": map[string]any{
 			"submit": map[string]any{
-				"rules":          []any{"feature.flows.x.rules.missing"},
-				"available_when": map[string]any{"rules": []any{"feature.flows.x.rules.missing"}},
+				"summary": "submit",
 				"steps": []any{map[string]any{
-					"id": "call", "kind": "call", "errors": []any{"platform.errors.common.errors.NOPE"},
-					"rules": []any{"feature.flows.x.rules.missing"},
+					"id": "call", "kind": "operations", "summary": "call",
+					"operation": "feature.flows.x.operations.go", "goto": "$end",
+					"errors": []any{map[string]any{"error": "platform.errors.common.errors.NOPE", "show": "toast"}},
 				}},
 			},
 		},
-	})
-	mustContainRule(t, c.errs, "page-action-lifecycle")
+	}
+	c.checkPageActionSteps("x.yaml", buildPageInfo("feature.pages.x", lifecycleDoc))
+	mustContainRule(t, c.errs, "page-lifecycle")
 
 	c = &Checker{
 		entities: map[string]*entityInfo{
@@ -409,58 +408,52 @@ func TestPageActionAndFieldRules(t *testing.T) {
 				{JSONName: "password", Sensitivity: "secret"},
 			}},
 		},
-		methodReturns: map[string]map[string]returnType{
-			"cap.services.x.services.get": {"x": {typ: "data.entities.x"}},
+		pageFlowOps: map[string]pageFlowOp{
+			"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get", Fields: map[string]string{"known": "public", "password": "secret"}},
 		},
 	}
 	ghostDoc := map[string]any{
-		"info": map[string]any{
-			"name": "x", "summary": "x",
-			"init": []any{map[string]any{"id": "load", "kind": "backend", "summary": "加载", "source": "detail"}},
-		},
+		"info": map[string]any{"name": "x", "summary": "x"},
 		"sources": map[string]any{
-			"data":   map[string]any{"detail": map[string]any{"capability": "cap.services.x.services.get"}},
+			"data":   map[string]any{"detail": map[string]any{"operation": "feature.flows.x.operations.get"}},
 			"fields": []any{map[string]any{"id": "ghost"}},
 		},
 		"ui": map[string]any{
-			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "datas": []any{map[string]any{"field": "ghost", "value": "init.returns.detail"}}}},
+			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "binds": []any{map[string]any{"field": "ghost", "value": "sources.data.detail"}}}},
 		},
 	}
-	c.checkPageDatas("x.yaml", ghostDoc, buildPageInfo("feature.pages.x", ghostDoc))
-	mustContainRule(t, c.errs, "page-widget-datas")
+	c.checkPageBinds("x.yaml", ghostDoc, buildPageInfo("feature.pages.x", ghostDoc))
+	mustContainRule(t, c.errs, "page-widget-binds")
 
 	c.errs = nil
 	secretDoc := map[string]any{
-		"info": map[string]any{
-			"name": "x", "summary": "x",
-			"init": []any{map[string]any{"id": "load", "kind": "backend", "summary": "加载", "source": "detail"}},
-		},
+		"info": map[string]any{"name": "x", "summary": "x"},
 		"sources": map[string]any{
-			"data":   map[string]any{"detail": map[string]any{"capability": "cap.services.x.services.get"}},
+			"data":   map[string]any{"detail": map[string]any{"operation": "feature.flows.x.operations.get"}},
 			"fields": []any{map[string]any{"id": "password"}},
 		},
 		"ui": map[string]any{
-			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "datas": []any{map[string]any{"field": "password", "value": "init.returns.detail"}}}},
+			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "binds": []any{map[string]any{"field": "password", "value": "sources.data.detail"}}}},
 		},
 	}
-	c.checkPageDatas("x.yaml", secretDoc, buildPageInfo("feature.pages.x", secretDoc))
+	c.checkPageBinds("x.yaml", secretDoc, buildPageInfo("feature.pages.x", secretDoc))
 	mustContainRule(t, c.errs, "page-field-sensitivity")
 
 	c.errs = nil
 	filterDoc := map[string]any{
 		"sources": map[string]any{
 			"data": map[string]any{"detail": map[string]any{
-				"capability": "cap.services.x.services.get",
-				"params":     map[string]any{"q": map[string]any{"from": "form.q"}},
+				"operation": "feature.flows.x.operations.get",
+				"params":    map[string]any{"q": map[string]any{"from": "query.q"}},
 			}},
 			"fields":  []any{},
-			"filters": []any{map[string]any{"id": "q"}},
+			"filters": []any{map[string]any{"id": "other"}},
 		},
 		"ui": map[string]any{
 			"body": []any{map[string]any{"id": "filters", "widget": "_widgets.input.filters.variants.default"}},
 		},
 	}
-	c.checkPageDatas("x.yaml", filterDoc, buildPageInfo("feature.pages.x", filterDoc))
+	c.checkPageBinds("x.yaml", filterDoc, buildPageInfo("feature.pages.x", filterDoc))
 	mustContainRule(t, c.errs, "page-field-refs")
 
 	if got := strings.Join(c.errs, "\n"); strings.Contains(got, "known") {

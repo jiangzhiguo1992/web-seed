@@ -44,6 +44,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.paging_format, implemented_by: [ self ] }
+        goto: list
       - id: list
         summary: "读取根节点"
         kind: backend
@@ -56,6 +57,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.list_roots.steps.paginate ] }
+        goto: $end
     implemented_by:
       - feature.pages.dictionary_list
   - id: children
@@ -79,6 +81,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.children_input_format, implemented_by: [ self ] }
+        goto: children
       - id: children
         summary: "读取子节点"
         kind: backend
@@ -92,6 +95,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.list_children.steps.paginate ] }
+        goto: $end
     implemented_by:
       - feature.pages.dictionary_detail
   - id: get
@@ -111,6 +115,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.dictionary_id_format, implemented_by: [ self ] }
+        goto: get
       - id: get
         summary: "按 ID 读取"
         kind: backend
@@ -123,6 +128,7 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: [ cap.services.dictionary.services.get_by_id.steps.check ] }
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.get_by_id.steps.check ] }
+        goto: $end
     implemented_by:
       - feature.pages.dictionary_detail
   - id: get_by_code
@@ -142,6 +148,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.dictionary_code_format, implemented_by: [ self ] }
+        goto: get
       - id: get
         summary: "按 code 读取"
         kind: backend
@@ -154,6 +161,7 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: [ cap.services.dictionary.services.get.steps.check ] }
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.get.steps.check ] }
+        goto: $end
     implemented_by:
       - feature.pages.dictionary_code_detail
   - id: create
@@ -183,6 +191,7 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, source: [ feature.flows.dictionary.rules.dictionary_input_format ] }
         rules:
           - { rule: feature.flows.dictionary.rules.dictionary_input_format, implemented_by: [ self ] }
+        goto: validate
       - id: validate
         summary: "校验 code、name 与 color"
         kind: backend
@@ -197,6 +206,7 @@ operations:
           - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
           - { rule: feature.flows.dictionary.rules.color_format, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
+        goto: create
       - id: create
         summary: "写入字典"
         kind: backend
@@ -217,6 +227,7 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, source: [ cap.services.dictionary.services.create.steps.check_parent, cap.services.dictionary.services.create.steps.create_dictionary ] }
         rules:
           - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
+        goto: $end
     implemented_by:
       - feature.pages.dictionary_create
   - id: update
@@ -246,6 +257,7 @@ operations:
         rules:
           - { rule: feature.flows.dictionary.rules.dictionary_id_format, implemented_by: [ self ] }
           - { rule: feature.flows.dictionary.rules.dictionary_update_format, implemented_by: [ self ] }
+        goto: validate
       - id: validate
         summary: "校验 name 与 color"
         kind: backend
@@ -258,6 +270,7 @@ operations:
         rules:
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
           - { rule: feature.flows.dictionary.rules.color_format, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
+        goto: update
       - id: update
         summary: "写入字典"
         kind: backend
@@ -276,6 +289,7 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: [ cap.services.dictionary.services.update.steps.check ] }
         rules:
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
+        goto: $end
     implemented_by:
       - feature.pages.dictionary_detail
   - id: move
@@ -297,6 +311,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.move_target_format, implemented_by: [ self ] }
+        goto: move
       - id: move
         summary: "更新父节点"
         kind: backend
@@ -311,6 +326,7 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, source: [ cap.services.dictionary.services.move.steps.check_parent, cap.services.dictionary.services.move.steps.move_dictionary, cap.services.dictionary.services.move.steps.validate_cycle ] }
         rules:
           - { rule: feature.flows.dictionary.rules.move_acyclic, implemented_by: [ cap.services.dictionary.services.move.steps.validate_cycle ] }
+        goto: $end
     implemented_by:
       - feature.pages.dictionary_detail
   - id: set_status
@@ -332,6 +348,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.status_input_format, implemented_by: [ self ] }
+        goto: set_status
       - id: set_status
         summary: "更新状态"
         kind: backend
@@ -346,6 +363,7 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: [ cap.services.dictionary.services.set_status.steps.check ] }
         rules:
           - { rule: feature.flows.dictionary.rules.status_transition, implemented_by: [ cap.services.dictionary.services.set_status.steps.validate ] }
+        goto: $end
     implemented_by:
       - feature.pages.dictionary_detail
   - id: delete
@@ -364,6 +382,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.dictionary_id_format, implemented_by: [ self ] }
+        goto: delete
       - id: delete
         summary: "软删字典"
         kind: backend
@@ -376,6 +395,7 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: [ cap.services.dictionary.services.delete.steps.check ] }
         rules:
           - { rule: feature.flows.dictionary.rules.delete_has_children, implemented_by: [ cap.services.dictionary.services.delete.steps.check_children ] }
+        goto: $end
     implemented_by:
       - feature.pages.dictionary_detail
   - id: import
@@ -396,6 +416,7 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, source: [ feature.flows.dictionary.rules.import_input_format ] }
         rules:
           - { rule: feature.flows.dictionary.rules.import_input_format, implemented_by: [ self ] }
+        goto: import
       - id: import
         summary: "批量写入字典"
         kind: backend
@@ -410,9 +431,9 @@ operations:
           - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, source: [ cap.services.dictionary.services.import.steps.bulk_create_dictionaries ] }
         rules:
           - { rule: feature.flows.dictionary.rules.import_codes_unique, implemented_by: [ cap.services.dictionary.services.import.steps.validate_import ] }
+        goto: $end
     implemented_by:
       - feature.pages.dictionary_import
-
 rules:
   - id: code_format
     summary: "code 只允许小写字母、数字和下划线，且以字母开头"

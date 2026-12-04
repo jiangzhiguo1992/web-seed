@@ -2,174 +2,20 @@ package check
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"gopkg.in/yaml.v3"
 )
 
-func TestCheckFeaturePages(t *testing.T) {
-	root := t.TempDir()
-	copyMeta(t, root, "cap.services")
-	copyMeta(t, root, "cap.lifecycles")
-	copyMeta(t, root, "feature.pages")
-	copyMeta(t, root, "feature.routes")
-	widgets, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts/_meta/_widgets.yaml"))
-	if err != nil {
+func buildTestPage(t *testing.T, body string) map[string]any {
+	t.Helper()
+	var doc map[string]any
+	if err := yaml.Unmarshal([]byte("id: feature.pages.x\n"+body), &doc); err != nil {
 		t.Fatal(err)
 	}
-	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", string(widgets))
-	stylesDoc, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts/_meta/_styles.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	writeCapFile(t, root, "contracts/_meta/_styles.yaml", string(stylesDoc))
-	writeCapFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
-states:
-  values: [active, deleted]
-  initial: active
-  final: [deleted]
-create:
-  requires: [ ]
-  implemented_by: [cap.services.x.services.create.steps.step]
-destroy:
-  requires: [ ]
-  implemented_by: [cap.services.x.services.delete.steps.step]
-transitions: []
-`)
-	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
-services:
-  - id: create
-    params:
-      - { id: ctx, type: context.Context }
-      - { id: status, type: _types.basics.string }
-  - id: delete
-    params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-`)
-	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
-summary: "x"
-schema_version: 1
-stability: draft
-do_not: []
-app: x
-layout: { default: default, auth: blank }
-routes:
-  - { id: x, path: "/x/{id}", name: x, page: feature.pages.x, layout: default }
-`)
-	writeCapFile(t, root, "contracts/index.yaml", `schema_version: 1
-entries:
-  - { id: feature.routes, path: features/routes.yaml }
-`)
-	writeCapFile(t, root, "contracts/platform/security/permissions.yaml", `id: platform.security.permissions
-summary: "x"
-schema_version: 1
-stability: draft
-do_not: []
-naming: { pattern: "<resource>_<action>", actions: [ read, write, delete, manage ] }
-permissions:
-  - { id: account_read, resource: account, action: read, description: "查看账号" }
-`)
-	valid := `id: feature.pages.x
-summary: "x"
-schema_version: 1
-stability: draft
-do_not: []
-info:
-  name: x
-  summary: "x"
-  params:
-    default:
-      - { id: id, type: _types.customs.id, required: true, description: "id" }
-  returns: {}
-  refs: { inbound: [], outbound: [] }
-  init:
-    - { id: load, kind: backend, summary: "加载", source: detail }
-ui:
-  header: []
-  footer:
-    - { id: delete_btn, widget: _widgets.action.button.variants.danger, triggers: [ { on: click, action: delete, summary: "删除" } ] }
-  nav: []
-  aside: []
-  body:
-    - { id: detail_fields, widget: _widgets.display.detail.variants.default, datas: [ { field: status, value: init.returns.detail } ] }
-sources:
-  data:
-    detail:
-      capability: cap.services.x.services.create
-      operation: cap.protocols.http.x.paths./x.get
-      params:
-        status: { from: route.params.id }
-  fields:
-    - { id: status, render: text }
-actions:
-  delete:
-    summary: "删除"
-    operation: feature.flows.x.operations.delete
-    permission: platform.security.permissions.permissions.account_read
-    steps:
-      - id: call
-        kind: backend
-        summary: "调用删除接口"
-        capability: cap.services.x.services.delete
-        operation: cap.protocols.http.x.paths./x.delete
-        input:
-          - { id: id, value: route.params.id, type: _types.customs.id, required: true }
-        goto: $end
-`
-	check := func(body string) string {
-		writeCapFile(t, root, "contracts/features/pages/x.yaml", body)
-		c := &Checker{root: root, httpOps: map[string]httpOpInfo{
-			"cap.protocols.http.x.paths./x.get": {
-				Path: "/x/{id}", Method: "get", Service: "cap.services.x.services.create",
-				Statuses: map[int]bool{200: true}, UsedBy: []string{"feature.pages.x"},
-			},
-			"cap.protocols.http.x.paths./x.delete": {
-				Path: "/x/{id}", Method: "delete", Service: "cap.services.x.services.delete",
-				Statuses: map[int]bool{204: true}, UsedBy: []string{"feature.pages.x"},
-			},
-		}, entities: map[string]*entityInfo{
-			"data.entities.x": {Fields: []entityFieldInfo{
-				{JSONName: "status", Sensitivity: "public"},
-			}},
-		}, methodReturns: map[string]map[string]returnType{
-			"cap.services.x.services.create": {"x": {typ: "data.entities.x"}},
-		}}
-		c.checkFeaturePages()
-		return strings.Join(c.errs, "\n")
-	}
-	if got := check(valid); got != "" {
-		t.Fatalf("valid page reported: %s", got)
-	}
-	cases := []struct {
-		name string
-		body string
-		want string
-		rule string
-	}{
-		{"unknown widget ref", strings.Replace(valid, "_widgets.display.detail.variants.default", "detail", 1), "not a valid full reference", "page-widget-ref"},
-		{"undeclared variant", strings.Replace(valid, "_widgets.action.button.variants.danger", "_widgets.action.button.variants.missing", 1), "not a valid full reference", "page-widget-ref"},
-		{"missing trigger summary", strings.Replace(valid, `, summary: "删除"`, "", 1), "requires summary", "page-widget-binding"},
-		{"unknown datas field", strings.Replace(valid, "field: status", "field: missing", 1), "unknown field missing", "page-widget-shape"},
-		{"datas not returned", strings.Replace(valid, "value: init.returns.detail", "value: init.returns.missing", 1), "not a declared return", "page-widget-datas"},
-		{"unbound action", strings.Replace(valid, "    - { id: delete_btn, widget: _widgets.action.button.variants.danger, triggers: [ { on: click, action: delete, summary: \"删除\" } ] }\n", "", 1), "action delete must be bound", "page-widget-binding"},
-		{"source not consumed", strings.Replace(valid, "    - { id: load, kind: backend, summary: \"加载\", source: detail }\n", "", 1), "not consumed by any init.source", "page-field-binding"},
-		{"field not placed", strings.Replace(valid, "{ field: status, value: init.returns.detail }", "{ field: status, value: init.returns.detail }, { field: status, value: init.returns.detail }", 1), "duplicate datas field", "page-widget-datas"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			got := check(tc.body)
-			if !strings.Contains(got, tc.want) {
-				t.Fatalf("want %q, got %q", tc.want, got)
-			}
-			if !strings.Contains(got, "["+tc.rule+"]") {
-				t.Fatalf("want rule [%s], got %q", tc.rule, got)
-			}
-		})
-	}
+	return normalizeYAMLKeys(doc).(map[string]any)
 }
 
 func TestPageTypeCompatibleIntegerWidth(t *testing.T) {
@@ -191,224 +37,104 @@ func TestPageTypeCompatibleIntegerWidth(t *testing.T) {
 	}
 }
 
-func TestPageProtocolRules(t *testing.T) {
-	c := &Checker{httpOps: map[string]httpOpInfo{
-		"cap.protocols.http.x.get": {
-			Path: "/x", Method: "get", Service: "cap.services.x.services.get",
-			Statuses: map[int]bool{200: true}, UsedBy: []string{"feature.pages.x"},
-		},
-	}}
-	pi := &pageInfo{ID: "feature.pages.x", Sources: map[string]pageSourceInfo{}, Actions: map[string]pageActionInfo{}}
-	c.checkPageProtocol("pages/x.yaml", pi)
-	mustContainRule(t, c.errs, "page-protocol")
-}
-
-func TestPageRendererCoverageRejectsUnsupportedGeneratedWidget(t *testing.T) {
-	root := t.TempDir()
-	pageDir := filepath.Join(root, "apps/web/admin/src/pages")
-	if err := os.MkdirAll(pageDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(pageDir, "Foo.vue"), []byte("<template />"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	c := &Checker{root: root}
-	pi := &pageInfo{
-		Widgets:     map[string]pageWidgetInfo{"x": {ID: "x", Widget: "unknown_widget"}},
-		WidgetOrder: []string{"x"},
-	}
-	c.checkPageRendererCoverage("x.yaml", pi)
-	if len(c.errs) == 0 || !strings.Contains(strings.Join(c.errs, "\n"), "[page-renderer]") {
-		t.Fatalf("unsupported generated page widget not reported: %v", c.errs)
-	}
-}
-
-func TestPageOperationBidirectional(t *testing.T) {
-	c := &Checker{httpOps: map[string]httpOpInfo{
-		"cap.protocols.http.x.paths./x.get": {
-			Path: "/x", Method: "get", Service: "cap.services.x.services.get",
-			Statuses: map[int]bool{200: true}, UsedBy: []string{"feature.pages.x"},
-		},
-	}}
-	c.checkPageOperation("pages/x.yaml", "sources.items", "cap.protocols.http.x.paths./x.get", "cap.services.x.services.other", "feature.pages.x")
-	c.checkPageOperation("pages/x.yaml", "sources.items", "cap.protocols.http.x.paths./x.get", "cap.services.x.services.get", "feature.pages.other")
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "not cap.services.x.services.other") || !strings.Contains(got, "does not declare used_by") {
-		t.Fatalf("page operation binding must reject both directions: %v", c.errs)
-	}
-}
-
 func TestPageActionStepsRejectsBackwardGoto(t *testing.T) {
-	doc := map[string]any{
-		"actions": map[string]any{
-			"go": map[string]any{
-				"steps": []any{
-					map[string]any{"id": "first", "kind": "frontend", "summary": "first", "goto": "second"},
-					map[string]any{"id": "second", "kind": "frontend", "summary": "second", "goto": "first"},
-				},
-			},
-		},
-	}
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+actions:
+  go:
+    summary: "go"
+    steps:
+      - {id: first, kind: when, summary: "first", input: [{id: x, value: form.x}], when: [{input: x, expr: "input.x == true", goto: $end}], goto: second}
+      - {id: second, kind: when, summary: "second", input: [{id: x, value: form.x}], when: [{input: x, expr: "input.x == true", goto: $end}], goto: first}
+`))
 	c := &Checker{}
-	c.checkPageActionSteps("x.yaml", buildPageInfo("feature.pages.x", doc))
+	c.checkPageActionSteps("x.yaml", pi)
 	mustContainRule(t, c.errs, "page-action-steps")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must be later") {
+		t.Fatalf("backward goto not reported: %v", c.errs)
+	}
 }
 
 func TestPageActionStepsValidatesWhenExpr(t *testing.T) {
-	doc := map[string]any{
-		"actions": map[string]any{
-			"go": map[string]any{
-				"steps": []any{
-					map[string]any{
-						"id": "branch", "kind": "frontend", "summary": "branch",
-						"input": []any{map[string]any{"id": "count", "value": "form.count"}},
-						"when":  []any{map[string]any{"input": "count", "expr": "input.count + 1", "goto": "$end"}},
-					},
-				},
-			},
-		},
-	}
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+actions:
+  go:
+    summary: "go"
+    steps:
+      - {id: branch, kind: when, summary: "branch", input: [{id: count, value: form.count}], when: [{input: count, expr: "input.count + 1", goto: $end}], goto: $end}
+`))
 	c := &Checker{}
-	c.checkPageActionSteps("x.yaml", buildPageInfo("feature.pages.x", doc))
+	c.checkPageActionSteps("x.yaml", pi)
 	mustContainRule(t, c.errs, "page-action-steps")
 }
 
 func TestPageActionStepsRequiresTargetParams(t *testing.T) {
 	target := &pageInfo{ID: "feature.pages.detail", IsRoute: true, Params: map[string]map[string]string{"default": {"id": ""}}, ParamRequired: map[string]map[string]bool{"default": {"id": true}}}
-	doc := map[string]any{
-		"actions": map[string]any{
-			"go": map[string]any{
-				"steps": []any{map[string]any{
-					"id": "nav", "kind": "navigate", "summary": "nav", "route": "feature.routes.routes.detail",
-					"params": "default",
-				}},
-			},
-		},
-	}
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+actions:
+  go:
+    summary: "go"
+    steps:
+      - {id: nav, kind: views, summary: "nav", views: {type: navigate, route: feature.routes.routes.detail, params: default}, goto: $end}
+`))
 	c := &Checker{
 		pages:           map[string]*pageInfo{"feature.pages.detail": target},
 		pageRouteByPage: map[string]string{"feature.pages.detail": "feature.routes.routes.detail"},
 	}
-	c.checkPageActionSteps("x.yaml", buildPageInfo("feature.pages.x", doc))
+	c.checkPageActionSteps("x.yaml", pi)
 	mustContainRule(t, c.errs, "page-action-effects")
 }
 
-func TestPageTopicsRejectsUnknownEmitTopic(t *testing.T) {
-	doc := map[string]any{
-		"actions": map[string]any{
-			"go": map[string]any{
-				"steps": []any{map[string]any{
-					"id": "emit", "kind": "emit", "summary": "emit", "topic": "missing",
-				}},
-			},
-		},
-	}
+func TestPageBroadcastRequiresDeclaredTopicAndPayload(t *testing.T) {
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+info:
+  name: x
+  topics:
+    changed:
+      summary: "changed"
+      payload: [{id: id, type: _types.customs.id, required: true, description: "id"}]
+actions:
+  go:
+    summary: "go"
+    steps:
+      - {id: notify, kind: broadcasts, summary: "notify", broadcast: changed, input: [{id: id, value: route.params.id}], goto: $end}
+`))
 	c := &Checker{}
-	c.checkPageTopics("x.yaml", buildPageInfo("feature.pages.x", doc))
-	mustContainRule(t, c.errs, "page-topics")
-}
-
-func TestPageTopicsRequireTypedRequiredPayload(t *testing.T) {
-	doc := map[string]any{
-		"topics": map[string]any{
-			"changed": map[string]any{
-				"summary": "changed",
-				"payload": []any{map[string]any{"id": "id", "type": "_types.customs.id", "required": true, "description": "id"}},
-			},
-		},
-		"actions": map[string]any{
-			"go": map[string]any{
-				"steps": []any{map[string]any{
-					"id": "emit", "kind": "emit", "summary": "emit", "topic": "changed",
-					"input": []any{map[string]any{"id": "id", "value": "route.params.id"}},
-				}},
-			},
-		},
-	}
-	c := &Checker{}
-	c.checkPageTopics("x.yaml", buildPageInfo("feature.pages.x", doc))
+	c.checkPageActionSteps("x.yaml", pi)
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "must declare type") || !strings.Contains(got, "must set required: true") {
 		t.Fatalf("typed required payload not enforced: %v", c.errs)
 	}
 }
 
-func TestPageTopicClosureRequiresPublisherAndSubscriber(t *testing.T) {
+func TestPageTopicGlobalRequiresReceiverAndSender(t *testing.T) {
 	c := &Checker{pages: map[string]*pageInfo{
-		"feature.pages.host": {
-			ID: "feature.pages.host",
-			Topics: map[string]pageTopicInfo{
-				"account_deleted": {Subscribe: []string{"refresh"}},
-			},
-		},
-	}}
-	c.checkTopicClosure()
-	mustContainRule(t, c.errs, "page-topics")
-}
-
-func TestPageTopicClosureAllowsHostDialogPages(t *testing.T) {
-	c := &Checker{pages: map[string]*pageInfo{
-		"feature.pages.host": {
-			ID: "feature.pages.host",
-			Topics: map[string]pageTopicInfo{
-				"account_deleted": {Subscribe: []string{"refresh"}},
-			},
-			Actions: map[string]pageActionInfo{
-				"open": {Steps: []pageStepInfo{{Kind: "open_page", Page: "feature.pages.dialog"}}},
-			},
-		},
 		"feature.pages.dialog": {
 			ID: "feature.pages.dialog",
-			TopicPublishes: map[string][]pageTopicEmit{
-				"account_deleted": {{Page: "feature.pages.dialog"}},
+			Topics: map[string]pageTopicInfo{
+				"account_deleted": {Payload: map[string]pageTopicPayload{"id": {Type: "_types.customs.id", Required: true}}},
 			},
+			TopicPublishes: map[string][]pageTopicEmit{"account_deleted": {{Page: "feature.pages.dialog", Action: "confirm", Step: "notify"}}},
 		},
 	}}
-	c.checkTopicClosure()
-	if len(c.errs) != 0 {
-		t.Fatalf("host/dialog topic must be allowed: %v", c.errs)
+	c.checkTopicGlobal()
+	mustContainRule(t, c.errs, "page-topics")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "has no receivers") {
+		t.Fatalf("missing receiver not reported: %v", c.errs)
 	}
-}
-
-func TestPageReturnsRequireCloseOutput(t *testing.T) {
-	doc := map[string]any{
-		"info": map[string]any{
-			"name": "x",
-			"returns": map[string]any{"default": []any{
-				map[string]any{"id": "id", "type": "_types.customs.id", "required": true},
-			}},
-		},
-		"actions": map[string]any{
-			"close": map[string]any{
-				"steps": []any{map[string]any{"id": "close", "kind": "close_page", "summary": "close", "returns": "default"}},
-			},
-		},
-	}
-	c := &Checker{}
-	pi := buildPageInfo("feature.pages.x", doc)
-	action := pi.Actions["close"]
-	c.resolvePageStep(pi, &action.Steps[0])
-	pi.Actions["close"] = action
-	c.checkPageActionSteps("x.yaml", pi)
-	mustContainRule(t, c.errs, "page-returns")
 }
 
 func TestTopicRefreshOverlap(t *testing.T) {
 	c := &Checker{pages: map[string]*pageInfo{
 		"feature.pages.host": {
-			ID: "feature.pages.host",
-			Topics: map[string]pageTopicInfo{
-				"account_deleted": {Subscribe: []string{"refresh"}},
-			},
+			ID:        "feature.pages.host",
+			Receivers: map[string]pageReceiverInfo{"account_deleted": {Actions: []string{"refresh"}}},
 			Actions: map[string]pageActionInfo{
-				"open": {Steps: []pageStepInfo{{Kind: "open_page", Page: "feature.pages.dialog", RefreshOnClose: []string{"list"}}}},
+				"open": {Steps: []pageStepInfo{{Kind: "views", Views: pageStepView{Type: "open_page", Page: "feature.pages.dialog", RefreshOnClose: []string{"list"}}}}},
 			},
 		},
 		"feature.pages.dialog": {
-			ID: "feature.pages.dialog",
-			TopicPublishes: map[string][]pageTopicEmit{
-				"account_deleted": {{Page: "feature.pages.dialog"}},
-			},
+			ID:             "feature.pages.dialog",
+			TopicPublishes: map[string][]pageTopicEmit{"account_deleted": {{Page: "feature.pages.dialog"}}},
 		},
 	}}
 	c.checkTopicRefreshOverlap()
@@ -416,24 +142,25 @@ func TestTopicRefreshOverlap(t *testing.T) {
 }
 
 func TestBuildPageInfoFlattensNestedWidgets(t *testing.T) {
-	pi := buildPageInfo("feature.pages.x", map[string]any{
-		"info": map[string]any{"name": "x", "summary": "x"},
-		"ui": map[string]any{
-			"body": []any{
-				map[string]any{
-					"id": "body_layout", "widget": "_widgets.layout.flex.variants.column",
-					"widgets": []any{map[string]any{
-						"id": "inner_layout", "widget": "_widgets.layout.flex.variants.row",
-						"widgets": []any{map[string]any{
-							"id": "title_copy", "widget": "_widgets.display.text.variants.body",
-							"states":   map[string]any{"panel": map[string]any{"initial": "hidden", "values": []any{"hidden", "shown"}}},
-							"triggers": []any{map[string]any{"on": "click", "action": "open", "summary": "打开"}},
-						}},
-					}},
-				},
-			},
-		},
-	})
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+info: {name: x, summary: x}
+ui:
+  body:
+    - id: body_layout
+      widget: _widgets.layout.flex.variants.column
+      widgets:
+        - id: inner_layout
+          widget: _widgets.layout.flex.variants.row
+          widgets:
+            - id: title_copy
+              widget: _widgets.display.text.variants.body
+              states:
+                panel:
+                  initial: hidden
+                  values: {hidden: {}, shown: {visible: true}}
+              triggers:
+                - {on: click, action: open, summary: "打开"}
+`))
 	if len(pi.WidgetOrder) != 3 || pi.WidgetOrder[0] != "body_layout" || pi.WidgetOrder[1] != "inner_layout" || pi.WidgetOrder[2] != "title_copy" {
 		t.Fatalf("nested widgets were not flattened: %v", pi.WidgetOrder)
 	}
@@ -443,8 +170,12 @@ func TestBuildPageInfoFlattensNestedWidgets(t *testing.T) {
 	if len(pi.Widgets["title_copy"].Triggers) != 1 {
 		t.Fatalf("nested trigger not parsed: %#v", pi.Widgets["title_copy"])
 	}
-	if state, ok := pi.Widgets["title_copy"].States["panel"]; !ok || !state.Values["shown"] {
+	state, ok := pi.Widgets["title_copy"].States["panel"]
+	if !ok {
 		t.Fatalf("nested states not parsed: %#v", pi.Widgets["title_copy"].States)
+	}
+	if effect, ok := state.Values["shown"]; !ok || effect.Visible == nil || !*effect.Visible {
+		t.Fatalf("state effects not parsed: %#v", state.Values)
 	}
 }
 
@@ -467,21 +198,22 @@ func TestBuildPageInfoStopsAtWidgetDepthLimit(t *testing.T) {
 }
 
 func TestPageSetStateValidatesDeclaredValue(t *testing.T) {
-	doc := map[string]any{
-		"info": map[string]any{"name": "x", "summary": "x"},
-		"ui": map[string]any{
-			"body": []any{map[string]any{
-				"id": "hint", "widget": "_widgets.display.text.variants.body",
-				"states": map[string]any{"panel": map[string]any{"initial": "hidden", "values": []any{"hidden", "shown"}}},
-			}},
-		},
-		"actions": map[string]any{
-			"show": map[string]any{"steps": []any{map[string]any{
-				"id": "set", "kind": "set_state", "summary": "show", "widget": "hint", "state": "panel", "value": "missing",
-			}}},
-		},
-	}
-	pi := buildPageInfo("feature.pages.x", doc)
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+info: {name: x, summary: x}
+ui:
+  body:
+    - id: hint
+      widget: _widgets.display.text.variants.body
+      states:
+        panel:
+          initial: hidden
+          values: {hidden: {}, shown: {}}
+actions:
+  show:
+    summary: "show"
+    steps:
+      - {id: set, kind: views, summary: "show", views: {type: set_state, widget: hint, state: panel, value: missing}, goto: $end}
+`))
 	c := &Checker{}
 	c.checkPageActionSteps("x.yaml", pi)
 	mustContainRule(t, c.errs, "page-action-steps")
@@ -494,16 +226,16 @@ func TestPageStructureRejectsEmptyBody(t *testing.T) {
 }
 
 func TestPageActionFlowRequiresOperation(t *testing.T) {
-	doc := map[string]any{"actions": map[string]any{
-		"go": map[string]any{"summary": "go", "steps": []any{map[string]any{
-			"id": "call", "kind": "backend", "summary": "call",
-			"capability": "cap.services.x.services.go", "operation": "cap.protocols.http.x.paths./go.post",
-		}}},
-	}}
-	pi := buildPageInfo("feature.pages.x", doc)
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+actions:
+  go:
+    summary: "go"
+    steps:
+      - {id: call, kind: operations, summary: "call", operation: feature.flows.x.operations.missing, goto: $end}
+`))
 	c := &Checker{}
-	c.checkPageActionEffects("x.yaml", doc, pi, nil)
-	mustContainRule(t, c.errs, "page-action-flow")
+	c.checkPageActionSteps("x.yaml", pi)
+	mustContainRule(t, c.errs, "page-protocol")
 }
 
 func TestPageFieldLimitsRejectInvertedRange(t *testing.T) {
@@ -515,12 +247,180 @@ func TestPageFieldLimitsRejectInvertedRange(t *testing.T) {
 }
 
 func TestPageRefsRejectUnknownSourcePage(t *testing.T) {
-	doc := map[string]any{"info": map[string]any{"refs": map[string]any{
+	pi := buildPageInfo("feature.pages.x", map[string]any{"info": map[string]any{"refs": map[string]any{
 		"inbound":  []any{map[string]any{"from": "feature.pages.missing.actions.open"}},
 		"outbound": []any{},
-	}}}
-	pi := buildPageInfo("feature.pages.x", doc)
+	}}})
 	c := &Checker{pages: map[string]*pageInfo{"feature.pages.x": pi}}
 	c.checkPageRefs("x.yaml", pi)
 	mustContainRule(t, c.errs, "page-refs")
+}
+
+func TestPageBindsOnlyReferenceSources(t *testing.T) {
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+info: {name: x, summary: x}
+ui:
+  body:
+    - id: title
+      widget: _widgets.display.text.variants.body
+      binds: [{field: summary, value: info.summary}]
+`))
+	c := &Checker{}
+	c.checkPageBinds("x.yaml", map[string]any{}, pi)
+	mustContainRule(t, c.errs, "page-widget-binds")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must be a sources.* reference") {
+		t.Fatalf("non-sources bind not reported: %v", c.errs)
+	}
+}
+
+func TestPageSourceRequiredParamOnlyExemptsAccessToken(t *testing.T) {
+	check := func(params string) string {
+		t.Helper()
+		pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+info: {name: x, summary: x, init: [load]}
+sources:
+  data:
+    detail:
+      operation: feature.flows.x.operations.get
+      params:
+`+params+`
+actions:
+  load:
+    summary: "load"
+    steps:
+      - {id: load, kind: operations, summary: "load", source: detail, goto: $end}
+`))
+		c := &Checker{pageFlowOps: map[string]pageFlowOp{
+			"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get", ParamRequired: map[string]bool{"id": true, "access_token": true}},
+		}}
+		c.checkPageActionSteps("x.yaml", pi)
+		return strings.Join(c.errs, "\n")
+	}
+	if got := check("        id: {from: route.params.id, type: _types.customs.id, required: true}"); strings.Contains(got, "missing required param access_token") {
+		t.Fatalf("access_token should be auth-injected: %s", got)
+	}
+	if got := check("        access_token: {from: auth.access_token, type: _types.basics.string, required: true}"); !strings.Contains(got, "missing required param id") {
+		t.Fatalf("missing operation required param not reported: %s", got)
+	}
+}
+
+func TestPageParamsRequiredCannotBeOptional(t *testing.T) {
+	c := &Checker{pageFlowOps: map[string]pageFlowOp{
+		"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get", Params: map[string]string{"id": "_types.customs.id"}, ParamRequired: map[string]bool{"id": true}},
+	}}
+	c.checkPageParams("x.yaml", "feature.flows.x.operations.get", map[string]any{
+		"id": map[string]any{"from": "route.params.id", "optional": true},
+	})
+	mustContainRule(t, c.errs, "page-params")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "cannot be optional") {
+		t.Fatalf("required param marked optional not reported: %v", c.errs)
+	}
+}
+
+func TestPageWidgetRefRejectsNonCanonicalReference(t *testing.T) {
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+info: {name: x, summary: x}
+ui:
+  body:
+    - {id: panel, widget: alert}
+`))
+	c := &Checker{}
+	c.checkPageWidgets("x.yaml", nil, pi)
+	mustContainRule(t, c.errs, "page-widget-ref")
+}
+
+func TestPageWidgetShapeRejectsFormWithoutBinds(t *testing.T) {
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+info: {name: x, summary: x}
+ui:
+  body:
+    - {id: form, widget: _widgets.input.form.variants.default}
+`))
+	c := &Checker{}
+	c.checkPageWidgets("x.yaml", nil, pi)
+	mustContainRule(t, c.errs, "page-widget-shape")
+}
+
+func TestPageWidgetBindingRejectsUnboundAction(t *testing.T) {
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+info: {name: x, summary: x}
+ui:
+  body:
+    - {id: panel, widget: _widgets.feedback.alert.variants.default}
+actions:
+  go:
+    summary: "go"
+    steps:
+      - {id: nav, kind: views, summary: "nav", views: {type: navigate, route: feature.routes.routes.x}, goto: $end}
+`))
+	c := &Checker{}
+	c.checkPageWidgets("x.yaml", nil, pi)
+	mustContainRule(t, c.errs, "page-widget-binding")
+}
+
+func TestPageFieldBindingRejectsUnconsumedSource(t *testing.T) {
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+info: {name: x, summary: x, init: []}
+sources:
+  data:
+    detail:
+      operation: feature.flows.x.operations.get
+actions:
+  go:
+    summary: "go"
+    steps:
+      - {id: nav, kind: views, summary: "nav", views: {type: navigate, route: feature.routes.routes.x}, goto: $end}
+`))
+	c := &Checker{pageFlowOps: map[string]pageFlowOp{
+		"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get", Protocols: []string{"cap.protocols.http.x.paths./x.get"}, ImplementedBy: []string{"feature.pages.x"}},
+	}}
+	c.checkPageActionFlow("x.yaml", pi)
+	mustContainRule(t, c.errs, "page-field-binding")
+}
+
+func TestPageActionFlowRejectsMissingImplementedBy(t *testing.T) {
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+actions:
+  go:
+    summary: "go"
+    steps:
+      - {id: call, kind: operations, summary: "call", operation: feature.flows.x.operations.get, goto: $end}
+`))
+	c := &Checker{pageFlowOps: map[string]pageFlowOp{
+		"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get", Protocols: []string{"cap.protocols.http.x.paths./x.get"}},
+	}}
+	c.checkPageActionFlow("x.yaml", pi)
+	mustContainRule(t, c.errs, "page-action-flow")
+}
+
+func TestPageReturnsRequiresCloseOutput(t *testing.T) {
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+info:
+  name: x
+  summary: x
+  returns:
+    default:
+      - {id: id, type: _types.customs.id, required: true}
+actions:
+  close:
+    summary: "close"
+    steps:
+      - {id: close, kind: views, summary: "close", views: {type: close_page, returns: default}, goto: $end}
+`))
+	action := pi.Actions["close"]
+	c := &Checker{}
+	c.resolvePageStep(pi, &action.Steps[0])
+	pi.Actions["close"] = action
+	c.checkPageActionSteps("x.yaml", pi)
+	mustContainRule(t, c.errs, "page-returns")
+}
+
+func TestPageRendererCoverageRejectsUnsupportedGeneratedWidget(t *testing.T) {
+	c := &Checker{}
+	pi := &pageInfo{
+		Widgets:     map[string]pageWidgetInfo{"x": {ID: "x", Widget: "unknown_widget"}},
+		WidgetOrder: []string{"x"},
+	}
+	c.checkPageRendererCoverage("x.yaml", pi)
+	mustContainRule(t, c.errs, "page-renderer")
 }

@@ -79,7 +79,7 @@ func walkTypeRefs(v any, path string, fn func(where, value string)) {
 		_, hasKinds := x["types"]
 		for key, child := range x {
 			childPath := path + "." + key
-			if key == "type" && !hasKinds {
+			if key == "type" && !hasKinds && !strings.HasSuffix(path, ".views") {
 				if s, ok := child.(string); ok {
 					fn(childPath, s)
 				}

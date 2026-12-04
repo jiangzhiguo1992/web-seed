@@ -22,9 +22,8 @@ const copyTexts: Record<string, string> = {
   "summary": "字典编码详情页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
-
-const widgetStates: Record<string, string[]> = {}
+const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+}
 
 const widgetVisible: Record<string, boolean> = {
 }
@@ -33,17 +32,11 @@ export const pageMeta = {
   "id": "feature.pages.dictionary_code_detail",
   "presentation": "route",
   "init": [
-    {
-      "id": "load_detail",
-      "kind": "backend",
-      "summary": "加载 detail",
-      "source": "detail"
-    }
+    "load_detail"
   ],
   "sources": {
     "detail": {
-      "capability": "cap.services.dictionary.services.get",
-      "operation": "cap.protocols.http.dictionary.paths./admin/code/{code}.get",
+      "operation": "feature.flows.dictionary.operations.get_by_code",
       "params": {
         "code": {
           "from": "route.params.code",
@@ -53,8 +46,32 @@ export const pageMeta = {
       }
     }
   },
-  "viewStates": {},
-  "actions": []
+  "operations": {
+    "feature.flows.dictionary.operations.get_by_code": {
+      "http": "cap.protocols.http.dictionary.paths./admin/code/{code}.get",
+      "returns": [
+        "dictionary"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.dictionary_read"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "name": "load_detail",
+      "summary": "加载字典详情",
+      "steps": [
+        {
+          "id": "load",
+          "kind": "operations",
+          "summary": "加载字典详情",
+          "source": "detail",
+          "goto": "$end"
+        }
+      ]
+    }
+  ]
 } as const
 
 
@@ -75,7 +92,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
-    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
+    const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -94,14 +111,28 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => widgetVisible[id] !== false
+    const stateEffect = (id: string) => {
+      if (widgetVisible[id] === false) return null
+      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
+        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
+        const effect = state.values[current]
+        if (effect) return effect
+      }
+      return null
+    }
+    const stateCopy = (id: string, field: string, fallback: string) => {
+      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
+      return copy?.[field] ?? copyTexts[fallback] ?? ''
+    }
+    const isVisible = (id: string) => {
+      return stateEffect(id)?.visible !== false
+    }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
-    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -115,7 +146,6 @@ export default defineComponent({
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_code_detail.element.detail_widget" }, [render_detail_widget()]),
       ]),
-      ...stateMarkers(),
       h(Toast),
     ])
   },

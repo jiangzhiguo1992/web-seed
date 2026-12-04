@@ -480,20 +480,18 @@ func TestCheckPageSlotsRejectsEmptyBody(t *testing.T) {
 
 func TestBuildPageInfoReadsSlotsAndSources(t *testing.T) {
 	doc := map[string]any{
-		"page": map[string]any{"name": "x", "presentation": "route"},
 		"sources": map[string]any{
 			"data": map[string]any{"detail": map[string]any{
-				"capability": "cap.services.x.services.get",
-				"operation":  "cap.protocols.http.x.paths./x.get",
+				"operation": "feature.flows.x.operations.get",
 			}},
 		},
 		"info": map[string]any{
 			"name": "x", "summary": "x",
-			"init": []any{map[string]any{"id": "load", "kind": "backend", "summary": "加载", "source": "detail"}},
+			"init": []string{"load"},
 		},
 		"ui": map[string]any{
 			"body": []any{
-				map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "datas": []any{map[string]any{"field": "id", "value": "init.returns.detail"}}},
+				map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "binds": []any{map[string]any{"field": "id", "value": "sources.data.detail"}}},
 			},
 			"footer": []any{
 				map[string]any{"id": "back", "widget": "button", "triggers": []any{map[string]any{"on": "click", "action": "go"}}},
@@ -507,8 +505,8 @@ func TestBuildPageInfoReadsSlotsAndSources(t *testing.T) {
 	if len(pi.WidgetOrder) != 2 || pi.WidgetOrder[0] != "back" || pi.WidgetOrder[1] != "detail" {
 		t.Fatalf("slot order not indexed: %#v", pi.WidgetOrder)
 	}
-	datas := pi.Widgets["detail"].Datas
-	if len(datas) != 1 || datas[0].Value != "init.returns.detail" {
+	datas := pi.Widgets["detail"].Binds
+	if len(datas) != 1 || datas[0].Value != "sources.data.detail" {
 		t.Fatalf("widget datas not indexed: %#v", pi.Widgets["detail"])
 	}
 }

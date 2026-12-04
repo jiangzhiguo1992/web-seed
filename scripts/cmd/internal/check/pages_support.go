@@ -1,0 +1,83 @@
+package check
+
+import "sort"
+
+// pageActionOperationIDs 返回动作引用的 flow operation 去重列表。
+func (c *Checker) pageActionOperationIDs(pi *pageInfo, action pageActionInfo) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, step := range action.Steps {
+		if step.Kind != "operations" {
+			continue
+		}
+		operation := step.Operation
+		if step.Source != "" {
+			if source, ok := pi.Sources[step.Source]; ok {
+				operation = source.Operation
+			}
+		}
+		if operation != "" && !seen[operation] {
+			seen[operation] = true
+			out = append(out, operation)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// pageActionProtocols 返回动作全部 operation 的 HTTP protocol 集合。
+func (c *Checker) pageActionProtocols(pi *pageInfo, action pageActionInfo) map[string]bool {
+	out := map[string]bool{}
+	for _, operation := range c.pageActionOperationIDs(pi, action) {
+		op := c.pageFlowOps[operation]
+		for _, protocol := range op.Protocols {
+			out[protocol] = true
+		}
+	}
+	return out
+}
+
+// pageActionServiceClosure 返回动作全部 operation 的 service 闭包。
+func (c *Checker) pageActionServiceClosure(pi *pageInfo, action pageActionInfo) map[string]bool {
+	out := map[string]bool{}
+	for operation := range c.pageActionProtocols(pi, action) {
+		for service := range c.serviceClosure(map[string]bool{operation: true}) {
+			out[service] = true
+		}
+	}
+	return out
+}
+
+// pageActionErrorCodes 返回动作步骤声明或 operation 闭包内的错误码集合。
+func (c *Checker) pageActionErrorCodes(pi *pageInfo, action pageActionInfo) map[string]bool {
+	out := map[string]bool{}
+	for _, step := range action.Steps {
+		for _, entry := range step.Errors {
+			out[entry.Code] = true
+		}
+	}
+	for _, operation := range c.pageActionOperationIDs(pi, action) {
+		for code := range c.pageFlowOps[operation].Errors {
+			out[code] = true
+		}
+	}
+	return out
+}
+
+// flowOpReturnFields 返回 operation 返回类型的扁平字段。
+func (c *Checker) flowOpReturnFields(operation string) map[string]string {
+	if op, ok := c.pageFlowOps[operation]; ok {
+		return op.Fields
+	}
+	return map[string]string{}
+}
+
+// actionHasOperation 判断动作是否包含指定 flow operation。
+func (c *Checker) actionHasOperation(pi *pageInfo, action pageActionInfo, operation string) bool {
+	for _, id := range c.pageActionOperationIDs(pi, action) {
+		if id == operation {
+			return true
+		}
+	}
+	return false
+}

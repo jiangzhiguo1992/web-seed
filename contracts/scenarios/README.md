@@ -80,7 +80,7 @@ scenarios:
 
 - 从 `operation` 出发，不引用页面或 flow operation；`when.path/query` 必须与 operation 参数一致，必填 query 不得缺失。
 - `steps[].tables` 引用 tables 场景；其 query 必须在 operation 服务查询闭包内，且每个写表至少被一个引用场景覆盖。
-- 页面动作没有 `calls` 时，页面场景可以省略 `protocols`；有 `calls` 时必须覆盖全部 call operation。
+- 页面动作没有 `kind=operations` 步骤时，页面场景可以省略 `protocols`；有 operations 步骤时必须覆盖全部引用的 flow operation 对应的 HTTP operation。
 - `rules` 必须是存在的规则，且出现在该 operation 的 backend step；该规则必须由 operation 服务闭包内至少一个 service 声明。
 - `dimension=positive` 必须无 `then.error` 且 status < 400；`dimension=negative` 必须有 `then.error` 且 status >= 400，错误码必须是 operation 业务错误。
 - 只为覆盖矩阵而写、尚未具备真实请求体的场景标 `pending: true`；`acceptance_http` 默认跳过，`-include-pending` 才执行。
@@ -113,9 +113,9 @@ scenarios:
 ```
 
 - `flow` 必须存在；步骤 `operation` 必须属于该 flow；`page.action` 必须存在，且该动作的 `operation` 必须等于步骤的 `operation`。
-- `protocols` 引用的协议场景必须覆盖该动作全部 call operation；每个引用场景至少要命中一个 call operation；动作没有 `calls` 时可省略 `protocols`。
+- `protocols` 引用的协议场景必须覆盖该动作全部 flow operation；每个引用场景至少要命中一个 operation；动作没有 `kind=operations` 步骤时可省略 `protocols`。
 - `input` 的 key 必须是本页字段；`path_params` 必须与路由参数一致；`row.table` 必须是 table widget，`row.key` 必须是该数据源返回列。
-- `then.visible/hidden` 引用 widget ID；`then.state` 引用 `page.view_states.states`；`then.sources` 的 key 必须是本页 source key。
+- `then.visible/hidden` 引用 widget ID；`then.sources` 的 key 必须是本页 source key；`then.error` 必须是该动作的 operations 步骤错误或 flow operation 业务错误。
 - `dimension=positive` 不得有 `then.error`；`dimension=negative` 必须有 `then.error`，且必须是动作 `step.errors` 或某个 operation 的业务错误。
 - 页面尚未实现、仅用于固定动作/协议链路的场景标 `pending: true`；Playwright 默认跳过，`E2E_INCLUDE_PENDING=1` 才执行。
 - `given.db` + 全部步骤必须覆盖动作 service 链上的表；每步 `then.db` 只允许该步动作的写表；`unchanged: strict` 必填。

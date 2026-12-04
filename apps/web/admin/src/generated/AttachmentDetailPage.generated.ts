@@ -25,9 +25,8 @@ const copyTexts: Record<string, string> = {
   "summary": "附件详情页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
-
-const widgetStates: Record<string, string[]> = {}
+const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+}
 
 const widgetVisible: Record<string, boolean> = {
 }
@@ -36,23 +35,12 @@ export const pageMeta = {
   "id": "feature.pages.attachment_detail",
   "presentation": "route",
   "init": [
-    {
-      "id": "load_detail",
-      "kind": "backend",
-      "summary": "加载 detail",
-      "source": "detail"
-    },
-    {
-      "id": "load_download",
-      "kind": "backend",
-      "summary": "加载 download",
-      "source": "download"
-    }
+    "load_detail",
+    "load_download"
   ],
   "sources": {
     "detail": {
-      "capability": "cap.services.attachment.services.get",
-      "operation": "cap.protocols.http.attachment.paths./admin/{id}.get",
+      "operation": "feature.flows.attachment.operations.get",
       "params": {
         "id": {
           "from": "route.params.id",
@@ -62,8 +50,7 @@ export const pageMeta = {
       }
     },
     "download": {
-      "capability": "cap.services.attachment.services.get_download_url",
-      "operation": "cap.protocols.http.attachment.paths./admin/{id}/download.get",
+      "operation": "feature.flows.attachment.operations.download",
       "params": {
         "id": {
           "from": "route.params.id",
@@ -73,23 +60,60 @@ export const pageMeta = {
       }
     }
   },
-  "viewStates": {},
+  "operations": {
+    "feature.flows.attachment.operations.complete": {
+      "http": "cap.protocols.http.attachment.paths./admin/{id}/complete.post",
+      "returns": [
+        "attachment"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.attachment_write"
+      ]
+    },
+    "feature.flows.attachment.operations.delete": {
+      "http": "cap.protocols.http.attachment.paths./admin/{id}.delete",
+      "permissions": [
+        "platform.security.permissions.permissions.attachment_delete"
+      ]
+    },
+    "feature.flows.attachment.operations.download": {
+      "http": "cap.protocols.http.attachment.paths./admin/{id}/download.get",
+      "returns": [
+        "signed"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.attachment_read"
+      ]
+    },
+    "feature.flows.attachment.operations.fail": {
+      "http": "cap.protocols.http.attachment.paths./admin/{id}/fail.post",
+      "returns": [
+        "attachment"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.attachment_write"
+      ]
+    },
+    "feature.flows.attachment.operations.get": {
+      "http": "cap.protocols.http.attachment.paths./admin/{id}.get",
+      "returns": [
+        "attachment"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.attachment_read"
+      ]
+    }
+  },
   "actions": [
     {
       "name": "complete",
       "summary": "完成上传",
-      "operation": "feature.flows.attachment.operations.complete",
-      "permission": "platform.security.permissions.permissions.attachment_write",
-      "availableWhen": {
-        "transition": "cap.lifecycles.attachment.transitions.complete"
-      },
       "steps": [
         {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用完成上传接口",
-          "capability": "cap.services.attachment.services.complete_upload",
-          "operation": "cap.protocols.http.attachment.paths./admin/{id}/complete.post",
+          "operation": "feature.flows.attachment.operations.complete",
           "input": [
             {
               "id": "id",
@@ -98,54 +122,52 @@ export const pageMeta = {
               "required": true
             }
           ],
+          "output": [
+            {
+              "id": "attachment",
+              "type": "data.entities.attachment"
+            }
+          ],
           "errors": [
-            "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-            "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-            "platform.errors.attachment.errors.ATTACHMENT_INVALID"
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "show": "inline"
+            },
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
+              "show": "inline"
+            }
           ],
           "goto": "refresh"
         },
         {
           "id": "refresh",
-          "kind": "refresh",
+          "kind": "views",
           "summary": "刷新附件与下载地址",
-          "sources": [
-            "detail",
-            "download"
-          ],
+          "views": {
+            "type": "refresh",
+            "sources": [
+              "detail",
+              "download"
+            ]
+          },
           "goto": "$end"
-        }
-      ],
-      "errors": [
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-          "show": "alert"
-        },
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-          "show": "inline"
-        },
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
-          "show": "inline"
         }
       ]
     },
     {
       "name": "delete",
       "summary": "删除附件",
-      "operation": "feature.flows.attachment.operations.delete",
-      "permission": "platform.security.permissions.permissions.attachment_delete",
-      "availableWhen": {
-        "transition": "cap.lifecycles.attachment.destroy"
-      },
       "steps": [
         {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用删除接口",
-          "capability": "cap.services.attachment.services.delete",
-          "operation": "cap.protocols.http.attachment.paths./admin/{id}.delete",
+          "operation": "feature.flows.attachment.operations.delete",
           "input": [
             {
               "id": "id",
@@ -155,17 +177,26 @@ export const pageMeta = {
             }
           ],
           "errors": [
-            "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-            "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "show": "inline"
+            }
           ],
           "goto": "navigate"
         },
         {
           "id": "navigate",
-          "kind": "navigate",
+          "kind": "views",
           "summary": "返回附件列表",
-          "route": "feature.routes.routes.attachment_list",
-          "params": "default",
+          "views": {
+            "type": "navigate",
+            "route": "feature.routes.routes.attachment_list",
+            "params": "default"
+          },
           "input": [
             {
               "id": "id",
@@ -176,33 +207,17 @@ export const pageMeta = {
           ],
           "goto": "$end"
         }
-      ],
-      "errors": [
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-          "show": "alert"
-        },
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-          "show": "inline"
-        }
       ]
     },
     {
       "name": "fail",
       "summary": "标记失败",
-      "operation": "feature.flows.attachment.operations.fail",
-      "permission": "platform.security.permissions.permissions.attachment_write",
-      "availableWhen": {
-        "transition": "cap.lifecycles.attachment.transitions.fail"
-      },
       "steps": [
         {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用失败标记接口",
-          "capability": "cap.services.attachment.services.fail_upload",
-          "operation": "cap.protocols.http.attachment.paths./admin/{id}/fail.post",
+          "operation": "feature.flows.attachment.operations.fail",
           "input": [
             {
               "id": "id",
@@ -211,31 +226,62 @@ export const pageMeta = {
               "required": true
             }
           ],
+          "output": [
+            {
+              "id": "attachment",
+              "type": "data.entities.attachment"
+            }
+          ],
           "errors": [
-            "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-            "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "show": "inline"
+            }
           ],
           "goto": "refresh"
         },
         {
           "id": "refresh",
-          "kind": "refresh",
+          "kind": "views",
           "summary": "刷新附件与下载地址",
-          "sources": [
-            "detail",
-            "download"
-          ],
+          "views": {
+            "type": "refresh",
+            "sources": [
+              "detail",
+              "download"
+            ]
+          },
           "goto": "$end"
         }
-      ],
-      "errors": [
+      ]
+    },
+    {
+      "name": "load_detail",
+      "summary": "加载附件详情",
+      "steps": [
         {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-          "show": "alert"
-        },
+          "id": "load",
+          "kind": "operations",
+          "summary": "加载附件详情",
+          "source": "detail",
+          "goto": "$end"
+        }
+      ]
+    },
+    {
+      "name": "load_download",
+      "summary": "加载下载地址",
+      "steps": [
         {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-          "show": "inline"
+          "id": "load",
+          "kind": "operations",
+          "summary": "加载下载地址",
+          "source": "download",
+          "goto": "$end"
         }
       ]
     }
@@ -260,7 +306,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
-    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
+    const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -279,14 +325,28 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => widgetVisible[id] !== false
+    const stateEffect = (id: string) => {
+      if (widgetVisible[id] === false) return null
+      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
+        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
+        const effect = state.values[current]
+        if (effect) return effect
+      }
+      return null
+    }
+    const stateCopy = (id: string, field: string, fallback: string) => {
+      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
+      return copy?.[field] ?? copyTexts[fallback] ?? ''
+    }
+    const isVisible = (id: string) => {
+      return stateEffect(id)?.visible !== false
+    }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
-    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -310,7 +370,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.attachment_detail.element.detail_widget" }, [render_detail_widget()]),
         h('div', { 'data-testid': "page.attachment_detail.element.download_widget" }, [render_download_widget()]),
       ]),
-      ...stateMarkers(),
       h(Toast),
     ])
   },

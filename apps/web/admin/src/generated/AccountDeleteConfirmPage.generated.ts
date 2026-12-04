@@ -15,9 +15,10 @@ const copyTexts: Record<string, string> = {
   "summary": "删除账号确认弹窗",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
-
-const widgetStates: Record<string, string[]> = {}
+const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+  "dialog_error": {"page":{"initial":"idle","values":{"error":{"visible":true},"forbidden":{"visible":false},"idle":{"visible":false},"loading":{"visible":false}}}},
+  "dialog_forbidden": {"page":{"initial":"idle","values":{"error":{"visible":false},"forbidden":{"visible":true},"idle":{"visible":false},"loading":{"visible":false}}}},
+}
 
 const widgetVisible: Record<string, boolean> = {
 }
@@ -25,6 +26,7 @@ const widgetVisible: Record<string, boolean> = {
 export const pageMeta = {
   "id": "feature.pages.account_delete_confirm",
   "presentation": "dialog",
+  "init": [],
   "topics": {
     "account_deleted": {
       "summary": "账号已删除",
@@ -37,7 +39,54 @@ export const pageMeta = {
       ]
     }
   },
-  "viewStates": {},
+  "operations": {
+    "feature.flows.account.operations.delete": {
+      "http": "cap.protocols.http.account.paths./admin/{id}.delete",
+      "permissions": [
+        "platform.security.permissions.permissions.account_delete"
+      ]
+    }
+  },
+  "widgetStates": {
+    "dialog_error": {
+      "page": {
+        "initial": "idle",
+        "values": {
+          "error": {
+            "visible": true
+          },
+          "forbidden": {
+            "visible": false
+          },
+          "idle": {
+            "visible": false
+          },
+          "loading": {
+            "visible": false
+          }
+        }
+      }
+    },
+    "dialog_forbidden": {
+      "page": {
+        "initial": "idle",
+        "values": {
+          "error": {
+            "visible": false
+          },
+          "forbidden": {
+            "visible": true
+          },
+          "idle": {
+            "visible": false
+          },
+          "loading": {
+            "visible": false
+          }
+        }
+      }
+    }
+  },
   "actions": [
     {
       "name": "cancel",
@@ -45,8 +94,11 @@ export const pageMeta = {
       "steps": [
         {
           "id": "close",
-          "kind": "close_page",
+          "kind": "views",
           "summary": "关闭确认弹窗",
+          "views": {
+            "type": "close_page"
+          },
           "goto": "$end"
         }
       ]
@@ -54,15 +106,12 @@ export const pageMeta = {
     {
       "name": "confirm",
       "summary": "确认删除账号",
-      "operation": "feature.flows.account.operations.delete",
-      "permission": "platform.security.permissions.permissions.account_delete",
       "steps": [
         {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用删除接口",
-          "capability": "cap.services.account.services.delete",
-          "operation": "cap.protocols.http.account.paths./admin/{id}.delete",
+          "operation": "feature.flows.account.operations.delete",
           "input": [
             {
               "id": "id",
@@ -72,17 +121,26 @@ export const pageMeta = {
             }
           ],
           "errors": [
-            "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-            "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-            "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "show": "alert"
+            }
           ],
-          "goto": "emit"
+          "goto": "notify"
         },
         {
-          "id": "emit",
-          "kind": "emit",
+          "id": "notify",
+          "kind": "broadcasts",
           "summary": "广播账号删除",
-          "topic": "account_deleted",
+          "broadcast": "account_deleted",
           "input": [
             {
               "id": "id",
@@ -95,23 +153,12 @@ export const pageMeta = {
         },
         {
           "id": "close",
-          "kind": "close_page",
+          "kind": "views",
           "summary": "关闭确认弹窗",
+          "views": {
+            "type": "close_page"
+          },
           "goto": "$end"
-        }
-      ],
-      "errors": [
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-          "show": "alert"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-          "show": "alert"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-          "show": "alert"
         }
       ]
     }
@@ -136,7 +183,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
-    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
+    const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -155,14 +202,28 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => widgetVisible[id] !== false
+    const stateEffect = (id: string) => {
+      if (widgetVisible[id] === false) return null
+      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
+        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
+        const effect = state.values[current]
+        if (effect) return effect
+      }
+      return null
+    }
+    const stateCopy = (id: string, field: string, fallback: string) => {
+      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
+      return copy?.[field] ?? copyTexts[fallback] ?? ''
+    }
+    const isVisible = (id: string) => {
+      return stateEffect(id)?.visible !== false
+    }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
-    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -173,7 +234,10 @@ export default defineComponent({
 
     const render_cancel_btn = () => isVisible("cancel_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.cancel", onClick: () => emit('action', "cancel") }, () => "取消") : null
     const render_confirm_btn = () => isVisible("confirm_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.confirm", onClick: () => emit('action', "confirm") }, () => "确认删除") : null
-    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyText("summary")) : null
+    const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body" }, stateCopy("description_copy", 'title', "summary")) : null
+    const render_dialog_error = () => isVisible("dialog_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
+    const render_dialog_forbidden = () => isVisible("dialog_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
+    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, stateCopy("title_copy", 'title', "summary")) : null
     return () => h("div", { class: "ui-dialog", 'data-page': "account_delete_confirm", 'data-presentation': "dialog", 'data-testid': "page.account_delete_confirm" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.account_delete_confirm.element.cancel_btn" }, [render_cancel_btn()]),
@@ -181,8 +245,10 @@ export default defineComponent({
       ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_delete_confirm.element.title_copy" }, [render_title_copy()]),
+        h('div', { 'data-testid': "page.account_delete_confirm.element.description_copy" }, [render_description_copy()]),
+        h('div', { 'data-testid': "page.account_delete_confirm.element.dialog_error" }, [render_dialog_error()]),
+        h('div', { 'data-testid': "page.account_delete_confirm.element.dialog_forbidden" }, [render_dialog_forbidden()]),
       ]),
-      ...stateMarkers(),
       h(Toast),
     ])
   },

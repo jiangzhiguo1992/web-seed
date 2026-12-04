@@ -277,68 +277,62 @@ func Build(root string) (*Doc, error) {
 				}
 			}
 			for _, pageID := range pageIDs {
-				for _, actionName := range sortedKeys(mapKeys(asMap(idx.pages[pageID]["actions"]))) {
-					action := asMap(asMap(idx.pages[pageID]["actions"])[actionName])
-					if stringValue(action["operation"]) != kindKey {
+				actionsDoc := asMap(idx.pages[pageID]["actions"])
+				sourcesDoc := asMap(idx.pages[pageID]["sources"])
+				data := asMap(sourcesDoc["data"])
+				for _, actionName := range sortedKeys(mapKeys(actionsDoc)) {
+					action := asMap(actionsDoc[actionName])
+					var matched map[string]any
+					for _, rawStep := range asList(action["steps"]) {
+						step := asMap(rawStep)
+						if stringValue(step["kind"]) != "operations" {
+							continue
+						}
+						operation := stringValue(step["operation"])
+						if operation == "" {
+							if source := asMap(data[stringValue(step["source"])]); source != nil {
+								operation = stringValue(source["operation"])
+							}
+						}
+						if operation == kindKey {
+							matched = step
+							break
+						}
+					}
+					if matched == nil {
 						continue
 					}
 					trigger := Trigger{Page: pageID, Action: actionName}
-					errorUI := map[string]string{}
-					for _, rawErr := range asList(action["errors"]) {
-						e := asMap(rawErr)
-						errorUI[stringValue(e["error"])] = stringValue(e["show"])
+					capability := ""
+					if len(kind.APIs) > 0 {
+						capability = kind.APIs[0].Service
 					}
-					steps := asList(action["steps"])
-					if len(steps) > 0 {
-						for _, rawStep := range steps {
-							step := asMap(rawStep)
-							switch stringValue(step["kind"]) {
-							case "backend":
-								trigger.Calls = append(trigger.Calls, Call{
-									Capability: stringValue(step["capability"]),
-									Operation:  stringValue(step["operation"]),
-									Params:     stepInputList(step["input"]),
-								})
-								for _, rawErr := range asList(step["errors"]) {
-									code := stringValue(rawErr)
-									if code != "" {
-										trigger.OnError = append(trigger.OnError, ErrorUI{Error: code, UI: errorUI[code]})
-									}
-								}
-							case "navigate":
-								trigger.Effects = append(trigger.Effects, Effect{Effect: "navigate", Route: stringValue(step["route"])})
-							case "open_page":
-								trigger.Effects = append(trigger.Effects, Effect{Effect: "open_page", Page: stringValue(step["page"])})
-							case "close_page":
-								trigger.Effects = append(trigger.Effects, Effect{Effect: "close_page"})
-							case "refresh":
-								trigger.Effects = append(trigger.Effects, Effect{Effect: "refresh", Sources: stringList(step["sources"])})
-							}
+					trigger.Calls = append(trigger.Calls, Call{
+						Capability: capability,
+						Operation:  kindKey,
+						Params:     stepInputList(matched["input"]),
+					})
+					for _, rawErr := range asList(matched["errors"]) {
+						e := asMap(rawErr)
+						if code := stringValue(e["error"]); code != "" {
+							trigger.OnError = append(trigger.OnError, ErrorUI{Error: code, UI: stringValue(e["show"])})
 						}
-					} else {
-						for _, rawCall := range asList(action["calls"]) {
-							callDoc := asMap(rawCall)
-							trigger.Calls = append(trigger.Calls, Call{
-								Capability: stringValue(callDoc["capability"]),
-								Operation:  stringValue(callDoc["operation"]),
-								Params:     paramList(callDoc["params"]),
-							})
+					}
+					for _, rawStep := range asList(action["steps"]) {
+						step := asMap(rawStep)
+						if stringValue(step["kind"]) != "views" {
+							continue
 						}
-						for _, rawEffect := range asList(action["effects"]) {
-							e := asMap(rawEffect)
-							trigger.Effects = append(trigger.Effects, Effect{
-								Effect:  stringValue(e["effect"]),
-								Route:   stringValue(e["route"]),
-								Widget:  stringValue(e["widget"]),
-								Sources: stringList(e["sources"]),
-							})
-						}
-						for _, rawErr := range asList(action["on_error"]) {
-							e := asMap(rawErr)
-							trigger.OnError = append(trigger.OnError, ErrorUI{
-								Error: stringValue(e["error"]),
-								UI:    stringValue(e["ui"]),
-							})
+						view := asMap(step["views"])
+						switch stringValue(view["type"]) {
+						case "navigate":
+							trigger.Effects = append(trigger.Effects, Effect{Effect: "navigate", Route: stringValue(view["route"])})
+						case "open_page":
+							trigger.Effects = append(trigger.Effects, Effect{Effect: "open_page", Page: stringValue(view["page"])})
+						case "close_page":
+							trigger.Effects = append(trigger.Effects, Effect{Effect: "close_page"})
+						case "refresh":
+							trigger.Effects = append(trigger.Effects, Effect{Effect: "refresh", Sources: stringList(view["sources"])})
 						}
 					}
 					kind.Triggers = append(kind.Triggers, trigger)

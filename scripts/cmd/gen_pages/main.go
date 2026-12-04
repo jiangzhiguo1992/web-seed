@@ -19,19 +19,23 @@ import (
 var pageSlotOrder = []string{"header", "footer", "nav", "aside", "body"}
 
 type pageFile struct {
-	ID      string                `yaml:"id"`
-	Summary string                `yaml:"summary"`
-	Info    pageInfo              `yaml:"info"`
-	Sources pageSources           `yaml:"sources"`
-	Topics  map[string]pageTopic  `yaml:"topics"`
-	UI      pageUI                `yaml:"ui"`
-	Action  map[string]pageAction `yaml:"actions"`
+	ID        string                  `yaml:"id"`
+	Summary   string                  `yaml:"summary"`
+	Info      pageInfo                `yaml:"info"`
+	Sources   pageSources             `yaml:"sources"`
+	Receivers map[string]pageReceiver `yaml:"receivers"`
+	UI        pageUI                  `yaml:"ui"`
+	Action    map[string]pageAction   `yaml:"actions"`
 }
 
 type pageTopic struct {
-	Summary   string               `yaml:"summary" json:"summary"`
-	Payload   []pageTopicPayload   `yaml:"payload" json:"payload,omitempty"`
-	Subscribe []pageTopicSubscribe `yaml:"subscribe" json:"subscribe,omitempty"`
+	Summary string             `yaml:"summary" json:"summary"`
+	Payload []pageTopicPayload `yaml:"payload" json:"payload,omitempty"`
+}
+
+type pageReceiver struct {
+	EmittedBy []string `yaml:"emitted_by" json:"emittedBy"`
+	Actions   []string `yaml:"actions" json:"actions"`
 }
 
 type pageTopicPayload struct {
@@ -40,16 +44,13 @@ type pageTopicPayload struct {
 	Required bool   `yaml:"required" json:"required"`
 }
 
-type pageTopicSubscribe struct {
-	Action string `yaml:"action" json:"action"`
-}
-
 type pageInfo struct {
 	Name    string                  `yaml:"name"`
 	Summary string                  `yaml:"summary"`
 	Params  map[string][]pageParam  `yaml:"params"`
 	Returns map[string][]pageReturn `yaml:"returns"`
-	Init    []pageStep              `yaml:"init"`
+	Topics  map[string]pageTopic    `yaml:"topics"`
+	Init    []string                `yaml:"init"`
 }
 
 type pageParam struct {
@@ -99,8 +100,14 @@ type pageSources struct {
 }
 
 type pageWidgetState struct {
-	Initial string   `yaml:"initial" json:"initial"`
-	Values  []string `yaml:"values" json:"values"`
+	Initial string                           `yaml:"initial" json:"initial"`
+	Values  map[string]pageWidgetStateEffect `yaml:"values" json:"values"`
+}
+
+type pageWidgetStateEffect struct {
+	Visible  *bool     `yaml:"visible" json:"visible,omitempty"`
+	Disabled *bool     `yaml:"disabled" json:"disabled,omitempty"`
+	Copy     *pageCopy `yaml:"copy" json:"copy,omitempty"`
 }
 
 type pageWidgetWhen struct {
@@ -109,9 +116,8 @@ type pageWidgetWhen struct {
 }
 
 type pageSource struct {
-	Capability string         `yaml:"capability" json:"capability"`
-	Operation  string         `yaml:"operation" json:"operation"`
-	Params     map[string]any `yaml:"params" json:"params,omitempty"`
+	Operation string         `yaml:"operation" json:"operation"`
+	Params    map[string]any `yaml:"params" json:"params,omitempty"`
 }
 
 type pageWidget struct {
@@ -122,18 +128,18 @@ type pageWidget struct {
 	Group     string                     `yaml:"-" json:"-"`
 	Variant   string                     `yaml:"-" json:"-"`
 	Variants  map[string]string          `yaml:"-" json:"-"`
-	Datas     []pageData                 `yaml:"datas"`
-	Triggers  []pageTrigger              `yaml:"triggers"`
-	States    map[string]pageWidgetState `yaml:"states"`
-	Visible   *bool                      `yaml:"visible"`
 	Animation string                     `yaml:"animation"`
+	Visible   *bool                      `yaml:"visible"`
+	Binds     []pageData                 `yaml:"binds"`
+	Triggers  []pageTrigger              `yaml:"triggers"`
+	Items     []namedValue               `yaml:"items"`
+	States    map[string]pageWidgetState `yaml:"states"`
 	Widgets   []pageWidget               `yaml:"widgets"`
 }
 
 type pageData struct {
 	Field string `yaml:"field"`
 	Value string `yaml:"value"`
-	Role  string `yaml:"role"`
 }
 
 type pageTrigger struct {
@@ -163,38 +169,37 @@ type pageState struct {
 }
 
 type pageAction struct {
-	Summary       string         `yaml:"summary"`
-	Operation     string         `yaml:"operation"`
-	Permission    string         `yaml:"permission"`
-	AvailableWhen map[string]any `yaml:"available_when"`
-	Steps         []pageStep     `yaml:"steps"`
-	Errors        []pageError    `yaml:"errors"`
+	Summary string     `yaml:"summary"`
+	Steps   []pageStep `yaml:"steps"`
 }
 
 type pageStep struct {
-	ID             string           `yaml:"id" json:"id"`
-	Kind           string           `yaml:"kind" json:"kind"`
-	Summary        string           `yaml:"summary" json:"summary"`
-	Capability     string           `yaml:"capability" json:"capability,omitempty"`
-	Operation      string           `yaml:"operation" json:"operation,omitempty"`
-	Source         string           `yaml:"source" json:"source,omitempty"`
-	Route          string           `yaml:"route" json:"route,omitempty"`
-	Page           string           `yaml:"page" json:"page,omitempty"`
-	Params         string           `yaml:"params" json:"params,omitempty"`
-	Returns        string           `yaml:"returns" json:"returns,omitempty"`
-	Container      string           `yaml:"container" json:"container,omitempty"`
-	Topic          string           `yaml:"topic" json:"topic,omitempty"`
-	Widget         string           `yaml:"widget" json:"widget,omitempty"`
-	State          string           `yaml:"state" json:"state,omitempty"`
-	Value          string           `yaml:"value" json:"value,omitempty"`
-	Sources        []string         `yaml:"sources" json:"sources,omitempty"`
-	RefreshOnClose []string         `yaml:"refresh_on_close" json:"refreshOnClose,omitempty"`
-	Input          []pageStepInput  `yaml:"input" json:"input,omitempty"`
-	Output         []pageStepOutput `yaml:"output" json:"output,omitempty"`
-	Errors         []string         `yaml:"errors" json:"errors,omitempty"`
-	Rules          []string         `yaml:"rules" json:"rules,omitempty"`
-	When           []pageWhenBranch `yaml:"when" json:"when,omitempty"`
-	Goto           string           `yaml:"goto" json:"goto,omitempty"`
+	ID        string           `yaml:"id" json:"id"`
+	Kind      string           `yaml:"kind" json:"kind"`
+	Summary   string           `yaml:"summary" json:"summary"`
+	Operation string           `yaml:"operation" json:"operation,omitempty"`
+	Source    string           `yaml:"source" json:"source,omitempty"`
+	Broadcast string           `yaml:"broadcast" json:"broadcast,omitempty"`
+	Views     *pageStepViews   `yaml:"views" json:"views,omitempty"`
+	Input     []pageStepInput  `yaml:"input" json:"input,omitempty"`
+	Output    []pageStepOutput `yaml:"output" json:"output,omitempty"`
+	Errors    []pageError      `yaml:"errors" json:"errors,omitempty"`
+	When      []pageWhenBranch `yaml:"when" json:"when,omitempty"`
+	Goto      string           `yaml:"goto" json:"goto"`
+}
+
+type pageStepViews struct {
+	Type           string   `yaml:"type" json:"type"`
+	Route          string   `yaml:"route" json:"route,omitempty"`
+	Page           string   `yaml:"page" json:"page,omitempty"`
+	Params         string   `yaml:"params" json:"params,omitempty"`
+	Returns        string   `yaml:"returns" json:"returns,omitempty"`
+	Container      string   `yaml:"container" json:"container,omitempty"`
+	Sources        []string `yaml:"sources" json:"sources,omitempty"`
+	RefreshOnClose []string `yaml:"refresh_on_close" json:"refreshOnClose,omitempty"`
+	Widget         string   `yaml:"widget" json:"widget,omitempty"`
+	State          string   `yaml:"state" json:"state,omitempty"`
+	Value          string   `yaml:"value" json:"value,omitempty"`
 }
 
 type pageStepInput struct {

@@ -37,7 +37,7 @@ func TestContractTypeFieldsAreDataTypes(t *testing.T) {
 				for key, child := range x {
 					childWhere := where + "." + key
 					if s, ok := child.(string); ok {
-						if key == "type" && !isDataTypeRef(s) {
+						if key == "type" && !strings.HasSuffix(where, ".views") && !isDataTypeRef(s) {
 							t.Errorf("%s: type %q is not a data type", childWhere, s)
 						}
 						if key == "json_type" && rel != "contracts/platform/http_conventions.yaml" {

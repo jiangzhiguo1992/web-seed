@@ -105,16 +105,20 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 			from := page.id + ".actions." + actionName
 			for _, rawStep := range asList(action["steps"]) {
 				step, _ := asMap(rawStep)
-				kind, _ := step["kind"].(string)
-				params, _ := step["params"].(string)
-				switch kind {
+				if kind, _ := step["kind"].(string); kind != "views" {
+					continue
+				}
+				view, _ := asMap(step["views"])
+				viewType, _ := view["type"].(string)
+				params, _ := view["params"].(string)
+				switch viewType {
 				case "navigate":
-					route, _ := step["route"].(string)
+					route, _ := view["route"].(string)
 					if target := routeToPage[route]; target != "" {
 						addInbound(target, from, params)
 					}
 				case "open_page":
-					target, _ := step["page"].(string)
+					target, _ := view["page"].(string)
 					addInbound(target, from, params)
 				}
 			}
@@ -136,10 +140,14 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 			action, _ := asMap(rawAction)
 			for _, rawStep := range asList(action["steps"]) {
 				step, _ := asMap(rawStep)
-				if kind, _ := step["kind"].(string); kind != "close_page" {
+				view, _ := asMap(step["views"])
+				if kind, _ := step["kind"].(string); kind != "views" {
 					continue
 				}
-				returns, _ := step["returns"].(string)
+				if viewType, _ := view["type"].(string); viewType != "close_page" {
+					continue
+				}
+				returns, _ := view["returns"].(string)
 				if returns == "" {
 					continue
 				}

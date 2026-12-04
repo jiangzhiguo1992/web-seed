@@ -186,21 +186,22 @@ func TestPageScenarioRules(t *testing.T) {
 			"form":  {ID: "form", Widget: "form"},
 			"table": {ID: "table", Widget: "table", Source: "list"},
 		},
-		Sources: map[string]pageSourceInfo{"list": {Capability: "cap.services.x.services.list"}},
+		Sources: map[string]pageSourceInfo{"list": {Operation: "feature.flows.x.operations.browse"}},
 		Actions: map[string]pageActionInfo{
-			"submit": {
+			"submit": {Steps: []pageStepInfo{{
+				Kind:      "operations",
 				Operation: "feature.flows.x.operations.create",
-				Calls: []pageCallInfo{{
-					Capability: "cap.services.x.services.create",
-					Operation:  "cap.protocols.http.x.create",
-				}},
-				OnError: []string{"platform.errors.common.errors.X"},
-			},
+				Input:     []pageStepInput{{ID: "name", Value: "form.name"}},
+				Errors:    []pageErrorInfo{{Code: "platform.errors.common.errors.X", Show: "toast"}},
+			}}},
 		},
 	}
 	c := &Checker{
 		flowIDs:        map[string]bool{"feature.flows.x": true},
 		flowOperations: map[string]map[string]bool{"feature.flows.x": {"create": true}},
+		pageFlowOps: map[string]pageFlowOp{
+			"feature.flows.x.operations.create": {ID: "feature.flows.x.operations.create", Protocols: []string{"cap.protocols.http.x.create"}, Errors: map[string]bool{"platform.errors.common.errors.X": true}},
+		},
 		flowOperationRules: map[string]map[string]map[string]bool{
 			"feature.flows.x": {"create": {"feature.flows.x.rules.r1": true}},
 		},
@@ -255,7 +256,7 @@ func TestPageScenarioRules(t *testing.T) {
 		}},
 	}, map[string]bool{"platform.security.roles.admin": true})
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"[page-scenario-refs]", "[page-scenario-structure]", "[page-scenario-protocols]", "[page-scenario-db]", "[page-scenario-dimension]", "unknown permission", "is bound to"} {
+	for _, want := range []string{"[page-scenario-refs]", "[page-scenario-structure]", "[page-scenario-protocols]", "[page-scenario-db]", "[page-scenario-dimension]", "unknown permission", "does not invoke"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
@@ -274,13 +275,16 @@ func TestPageScenarioProtocolsOptionalWithoutCalls(t *testing.T) {
 			"btn": {ID: "btn", Widget: "button"},
 		},
 		Actions: map[string]pageActionInfo{
-			"go": {Operation: "feature.flows.x.operations.go"},
+			"go": {Steps: []pageStepInfo{{Kind: "operations", Operation: "feature.flows.x.operations.go"}}},
 		},
 	}
 	c := &Checker{
 		flowIDs: map[string]bool{"feature.flows.x": true},
 		flowOperations: map[string]map[string]bool{
 			"feature.flows.x": {"go": true},
+		},
+		pageFlowOps: map[string]pageFlowOp{
+			"feature.flows.x.operations.go": {ID: "feature.flows.x.operations.go"},
 		},
 		flowOperationRules: map[string]map[string]map[string]bool{
 			"feature.flows.x": {"go": {}},

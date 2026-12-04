@@ -161,25 +161,29 @@ info:
     inbound: []
     outbound: []
   init:
-    - { id: load, kind: backend, summary: "加载", source: detail }
+    - load
 ui:
   header: []
   footer: []
   nav: []
   aside: []
   body:
-    - { id: detail_widget, widget: _widgets.display.detail.variants.default, datas: [ { field: value, value: init.returns.detail } ] }
+    - { id: detail_widget, widget: _widgets.display.detail.variants.default, binds: [ { field: value, value: sources.data.detail } ] }
 
 sources:
   data:
     detail:
-      capability: cap.services.scaffold.services.get
-      operation: cap.protocols.http.scaffold.paths./admin.get
+      operation: feature.flows.scaffold.operations.example
       params:
         input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
   fields:
-    - id: value
-      render: text
+    - { id: value, render: text }
+receivers: {}
+actions:
+  load:
+    summary: "加载"
+    steps:
+      - { id: load, kind: operations, summary: "加载", source: detail, goto: $end }
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
@@ -300,25 +304,29 @@ info:
     inbound: []
     outbound: []
   init:
-    - { id: load, kind: backend, summary: "加载", source: detail }
+    - load
 ui:
   header: []
   footer: []
   nav: []
   aside: []
   body:
-    - { id: detail_widget, widget: _widgets.display.detail.variants.default, datas: [ { field: value, value: init.returns.detail } ] }
+    - { id: detail_widget, widget: _widgets.display.detail.variants.default, binds: [ { field: value, value: sources.data.detail } ] }
 
 sources:
   data:
     detail:
-      capability: cap.services.scaffold.services.get
-      operation: cap.protocols.http.scaffold.paths./admin.get
+      operation: feature.flows.scaffold.operations.example
       params:
         input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
   fields:
-    - id: value
-      render: text
+    - { id: value, render: text }
+receivers: {}
+actions:
+  load:
+    summary: "加载"
+    steps:
+      - { id: load, kind: operations, summary: "加载", source: detail, goto: $end }
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
@@ -591,7 +599,7 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	var unexpected []string
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
 		// 骨架故意保留 TODO capability/operation 占位；跨引用解析留给人工替换。
-		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
+		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "unknown flow operation") || strings.Contains(err, "unknown route feature.routes.routes.todo") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
 			strings.Contains(err, "is not returned by cap.services.todo") || strings.Contains(err, "is not returned by") ||
 			strings.Contains(err, "is not consumed by any call step") ||
 			strings.Contains(err, "is not consumed by any ui.fields[].bind.read") {

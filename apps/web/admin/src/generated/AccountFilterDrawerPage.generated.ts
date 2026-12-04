@@ -15,9 +15,8 @@ const copyTexts: Record<string, string> = {
   "summary": "账号筛选抽屉",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
-
-const widgetStates: Record<string, string[]> = {}
+const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+}
 
 const widgetVisible: Record<string, boolean> = {
 }
@@ -25,7 +24,7 @@ const widgetVisible: Record<string, boolean> = {
 export const pageMeta = {
   "id": "feature.pages.account_filter_drawer",
   "presentation": "drawer",
-  "viewStates": {},
+  "init": [],
   "actions": [
     {
       "name": "apply",
@@ -33,8 +32,11 @@ export const pageMeta = {
       "steps": [
         {
           "id": "close",
-          "kind": "close_page",
+          "kind": "views",
           "summary": "关闭筛选抽屉",
+          "views": {
+            "type": "close_page"
+          },
           "goto": "$end"
         }
       ]
@@ -45,8 +47,11 @@ export const pageMeta = {
       "steps": [
         {
           "id": "close",
-          "kind": "close_page",
+          "kind": "views",
           "summary": "关闭筛选抽屉",
+          "views": {
+            "type": "close_page"
+          },
           "goto": "$end"
         }
       ]
@@ -72,7 +77,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
-    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
+    const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -91,14 +96,28 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => widgetVisible[id] !== false
+    const stateEffect = (id: string) => {
+      if (widgetVisible[id] === false) return null
+      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
+        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
+        const effect = state.values[current]
+        if (effect) return effect
+      }
+      return null
+    }
+    const stateCopy = (id: string, field: string, fallback: string) => {
+      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
+      return copy?.[field] ?? copyTexts[fallback] ?? ''
+    }
+    const isVisible = (id: string) => {
+      return stateEffect(id)?.visible !== false
+    }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
-    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -109,7 +128,7 @@ export default defineComponent({
 
     const render_apply_btn = () => isVisible("apply_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.apply", onClick: () => emit('action', "apply") }, () => "应用筛选") : null
     const render_cancel_btn = () => isVisible("cancel_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.cancel", onClick: () => emit('action', "cancel") }, () => "取消") : null
-    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyText("summary")) : null
+    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, stateCopy("title_copy", 'title', "summary")) : null
     return () => h("div", { class: "ui-drawer", 'data-page': "account_filter_drawer", 'data-presentation': "drawer", 'data-testid': "page.account_filter_drawer" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.account_filter_drawer.element.cancel_btn" }, [render_cancel_btn()]),
@@ -118,7 +137,6 @@ export default defineComponent({
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_filter_drawer.element.title_copy" }, [render_title_copy()]),
       ]),
-      ...stateMarkers(),
       h(Toast),
     ])
   },

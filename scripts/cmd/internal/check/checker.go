@@ -100,6 +100,7 @@ type Checker struct {
 	serviceErrorClosure      map[string]map[string]bool
 	pageParamTypes           map[string]map[string]string
 	pageTypeFamilies         map[string]string
+	pageFlowOps              map[string]pageFlowOp
 	serviceWrites            map[string]bool
 	httpOps                  map[string]httpOpInfo
 	ruleIDSet                map[string]bool

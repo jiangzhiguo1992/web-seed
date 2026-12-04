@@ -76,9 +76,69 @@ func (c *Checker) loadAPIApps() map[string]apiApp {
 	return out
 }
 
-// pageServices 返回 service ID → 引用它的页面集合。
+// pageServices 返回 service ID → 通过 flow operation 引用它的页面集合。
 func (c *Checker) pageServices() map[string]map[string]bool {
+	// flow operation → HTTP protocols。
+	operationProtocols := map[string][]string{}
+	for _, file := range glob(c.root, "contracts/features/flows/*.yaml") {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		flowID, _ := doc["id"].(string)
+		for _, raw := range asList(doc["operations"]) {
+			operation, _ := asMap(raw)
+			id, _ := operation["id"].(string)
+			if flowID == "" || id == "" {
+				continue
+			}
+			for _, rawStep := range asList(operation["steps"]) {
+				step, _ := asMap(rawStep)
+				if protocol := stringValue(step["protocols"]); protocol != "" {
+					operationProtocols[flowID+".operations."+id] = append(operationProtocols[flowID+".operations."+id], protocol)
+				}
+			}
+		}
+	}
+	// HTTP operation → service。
+	protocolService := map[string]string{}
+	for _, file := range glob(c.root, "contracts/capabilities/protocols/http/*.yaml") {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		contractid.NormalizeHTTPDoc(doc)
+		for _, rawPath := range asMapValue(doc["paths"]) {
+			path, _ := asMap(rawPath)
+			for _, rawOp := range path {
+				op, _ := asMap(rawOp)
+				id, _ := op["id"].(string)
+				if id == "" {
+					id, _ = op["x-contract-id"].(string)
+				}
+				service, _ := op["service"].(string)
+				if service == "" {
+					service, _ = op["x-service"].(string)
+				}
+				if id != "" && service != "" {
+					protocolService[id] = service
+				}
+			}
+		}
+	}
 	out := map[string]map[string]bool{}
+	addOperation := func(pageID, operation string) {
+		for _, protocol := range operationProtocols[operation] {
+			service := protocolService[protocol]
+			if service == "" {
+				continue
+			}
+			if out[service] == nil {
+				out[service] = map[string]bool{}
+			}
+			out[service][pageID] = true
+		}
+	}
 	for _, file := range glob(c.root, "contracts/features/pages/*.yaml") {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -88,35 +148,41 @@ func (c *Checker) pageServices() map[string]map[string]bool {
 		if pageID == "" {
 			continue
 		}
-		add := func(service string) {
-			if service == "" {
-				return
-			}
-			if out[service] == nil {
-				out[service] = map[string]bool{}
-			}
-			out[service][pageID] = true
-		}
 		sourcesDoc, _ := asMap(doc["sources"])
 		data, _ := asMap(sourcesDoc["data"])
 		for _, raw := range data {
 			item, _ := asMap(raw)
-			service, _ := item["capability"].(string)
-			add(service)
-		}
-		pageDoc, _ := asMap(doc["page"])
-		for _, rawStep := range asList(pageDoc["init"]) {
-			step, _ := asMap(rawStep)
-			service, _ := step["capability"].(string)
-			add(service)
+			if service := stringValue(item["capability"]); service != "" {
+				if out[service] == nil {
+					out[service] = map[string]bool{}
+				}
+				out[service][pageID] = true
+			}
+			if operation := stringValue(item["operation"]); operation != "" {
+				addOperation(pageID, operation)
+			}
 		}
 		actions, _ := asMap(doc["actions"])
 		for _, raw := range actions {
 			item, _ := asMap(raw)
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
-				service, _ := step["capability"].(string)
-				add(service)
+				if service := stringValue(step["capability"]); service != "" {
+					if out[service] == nil {
+						out[service] = map[string]bool{}
+					}
+					out[service][pageID] = true
+				}
+				if stringValue(step["kind"]) != "operations" {
+					continue
+				}
+				operation := stringValue(step["operation"])
+				if operation == "" {
+					if source, ok := asMap(data[stringValue(step["source"])]); ok {
+						operation = stringValue(source["operation"])
+					}
+				}
+				addOperation(pageID, operation)
 			}
 		}
 	}
@@ -1265,22 +1331,6 @@ func httpBodyKindEnums(schema *Schema) (request, response []string) {
 		}
 	}
 	return request, response
-}
-
-func sameStringSet(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	seen := map[string]bool{}
-	for _, value := range a {
-		seen[value] = true
-	}
-	for _, value := range b {
-		if !seen[value] {
-			return false
-		}
-	}
-	return true
 }
 
 func (c *Checker) checkHTTPStatusCodes(rel, method, path string, responses map[string]any, policy httpPolicy) {

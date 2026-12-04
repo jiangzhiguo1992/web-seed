@@ -877,7 +877,15 @@ type flowStepScaffold struct {
 	Input    []flowStepInputScaffold     `yaml:"input"`
 	Output   []flowStepOutputScaffold    `yaml:"output"`
 	Errors   []string                    `yaml:"errors"`
+	When     []flowWhenScaffold          `yaml:"when,omitempty"`
 	Rules    []flowOperationRuleScaffold `yaml:"rules"`
+	Goto     string                      `yaml:"goto"`
+}
+
+type flowWhenScaffold struct {
+	Input string `yaml:"input"`
+	Expr  string `yaml:"expr"`
+	Goto  string `yaml:"goto"`
 }
 
 type flowStepInputScaffold struct {
@@ -1169,7 +1177,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 			}
 		}
 		if steps, ok := FindField(f.ItemFields, "steps"); ok {
-			if err := requireSupported(steps.ItemFields, map[string]bool{"id": true, "summary": true, "kind": true, "input": true, "output": true, "errors": true, "rules": true, "protocols": true}, "feature.flows.operations.steps"); err != nil {
+			if err := requireSupported(steps.ItemFields, map[string]bool{"id": true, "summary": true, "kind": true, "input": true, "output": true, "errors": true, "when": true, "rules": true, "protocols": true, "goto": true}, "feature.flows.operations.steps"); err != nil {
 				return nil, err
 			}
 			if input, ok := FindField(steps.ItemFields, "input"); ok {
@@ -1220,6 +1228,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 				Errors:   []string{},
 				Rules:    []flowOperationRuleScaffold{{Rule: contractid.FlowRuleID(name, "example")}},
 				Protocol: contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get"),
+				Goto:     "$end",
 			}},
 			ImplementedBy: []string{},
 		}},

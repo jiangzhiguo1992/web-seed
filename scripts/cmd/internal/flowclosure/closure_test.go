@@ -56,16 +56,16 @@ rules:
 	write("contracts/features/pages/x.yaml", `id: feature.pages.x
 actions:
   submit:
-    operation: feature.flows.x.operations.create
-    calls:
-      - capability: cap.services.x.services.create
-        operation: cap.protocols.http.x.paths./x.post
-        params:
-          name: { from: form.name, type: _types.basics.string, required: true }
-    effects:
-      - { effect: navigate, route: feature.routes.routes.x }
-    on_error:
-      - { error: "platform.errors.common.errors.X", ui: "toast" }
+    summary: "submit"
+    steps:
+      - id: call
+        kind: operations
+        summary: "call"
+        operation: feature.flows.x.operations.create
+        input: [ { id: name, value: form.name, type: _types.basics.string, required: true } ]
+        errors: [ { error: platform.errors.common.errors.X, show: toast } ]
+        goto: navigate
+      - { id: navigate, kind: views, summary: "navigate", views: { type: navigate, route: feature.routes.routes.x }, goto: $end }
 `)
 	write("contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 mount:

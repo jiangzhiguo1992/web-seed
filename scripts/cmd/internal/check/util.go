@@ -336,18 +336,17 @@ func normalizeYAMLKeys(v any) any {
 // 页面契约与场景契约共用，放在共享文件避免领域文件互相调用。
 func sourceLeafSet(action pageActionInfo, prefix string) map[string]bool {
 	out := map[string]bool{}
-	for _, call := range action.Calls {
-		for _, raw := range call.Params {
-			param, _ := asMap(raw)
-			from := stringValue(param["from"])
-			if strings.HasPrefix(from, prefix+".") {
-				rest := strings.TrimPrefix(from, prefix+".")
-				if idx := strings.LastIndex(rest, "."); idx >= 0 {
-					rest = rest[idx+1:]
-				}
-				if rest != "" {
-					out[rest] = true
-				}
+	for _, step := range action.Steps {
+		for _, input := range step.Input {
+			if !strings.HasPrefix(input.Value, prefix+".") {
+				continue
+			}
+			rest := strings.TrimPrefix(input.Value, prefix+".")
+			if idx := strings.LastIndex(rest, "."); idx >= 0 {
+				rest = rest[idx+1:]
+			}
+			if rest != "" {
+				out[rest] = true
 			}
 		}
 	}
@@ -457,5 +456,27 @@ func setOf(values []string) map[string]bool {
 	for _, v := range values {
 		out[v] = true
 	}
+	return out
+}
+
+func sameStringSet(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, value := range a {
+		seen[value] = true
+	}
+	for _, value := range b {
+		if !seen[value] {
+			return false
+		}
+	}
+	return true
+}
+
+func sortedSetKeys(m map[string]bool) []string {
+	out := setKeys(m)
+	sort.Strings(out)
 	return out
 }

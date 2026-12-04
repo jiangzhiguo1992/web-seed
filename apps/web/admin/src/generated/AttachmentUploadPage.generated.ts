@@ -25,9 +25,8 @@ const copyTexts: Record<string, string> = {
   "summary": "附件上传弹窗",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
-
-const widgetStates: Record<string, string[]> = {}
+const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+}
 
 const widgetVisible: Record<string, boolean> = {
 }
@@ -35,20 +34,28 @@ const widgetVisible: Record<string, boolean> = {
 export const pageMeta = {
   "id": "feature.pages.attachment_upload",
   "presentation": "dialog",
-  "viewStates": {},
+  "init": [],
+  "operations": {
+    "feature.flows.attachment.operations.create_upload": {
+      "http": "cap.protocols.http.attachment.paths./admin.post",
+      "returns": [
+        "ticket"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.attachment_write"
+      ]
+    }
+  },
   "actions": [
     {
       "name": "submit",
       "summary": "创建附件上传",
-      "operation": "feature.flows.attachment.operations.create_upload",
-      "permission": "platform.security.permissions.permissions.attachment_write",
       "steps": [
         {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用创建上传接口",
-          "capability": "cap.services.attachment.services.create_upload",
-          "operation": "cap.protocols.http.attachment.paths./admin.post",
+          "operation": "feature.flows.attachment.operations.create_upload",
           "input": [
             {
               "id": "owner_table_name",
@@ -111,34 +118,38 @@ export const pageMeta = {
               "optional": true
             }
           ],
+          "output": [
+            {
+              "id": "ticket",
+              "type": "cap.services.attachment.schemas.UploadTicket"
+            }
+          ],
           "errors": [
-            "platform.errors.attachment.errors.ATTACHMENT_INVALID",
-            "platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN",
-            "platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID"
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
+              "show": "field",
+              "field": "original_name"
+            },
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN",
+              "show": "inline"
+            },
+            {
+              "error": "platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID",
+              "show": "field",
+              "field": "owner_id"
+            }
           ],
           "goto": "close"
         },
         {
           "id": "close",
-          "kind": "close_page",
+          "kind": "views",
           "summary": "关闭上传弹窗",
+          "views": {
+            "type": "close_page"
+          },
           "goto": "$end"
-        }
-      ],
-      "errors": [
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
-          "show": "field",
-          "field": "original_name"
-        },
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN",
-          "show": "inline"
-        },
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID",
-          "show": "field",
-          "field": "owner_id"
         }
       ]
     }
@@ -163,7 +174,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
-    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
+    const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -182,14 +193,28 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => widgetVisible[id] !== false
+    const stateEffect = (id: string) => {
+      if (widgetVisible[id] === false) return null
+      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
+        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
+        const effect = state.values[current]
+        if (effect) return effect
+      }
+      return null
+    }
+    const stateCopy = (id: string, field: string, fallback: string) => {
+      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
+      return copy?.[field] ?? copyTexts[fallback] ?? ''
+    }
+    const isVisible = (id: string) => {
+      return stateEffect(id)?.visible !== false
+    }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
-    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -203,7 +228,6 @@ export default defineComponent({
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.attachment_upload.element.upload_form" }, [render_upload_form()]),
       ]),
-      ...stateMarkers(),
       h(Toast),
     ])
   },

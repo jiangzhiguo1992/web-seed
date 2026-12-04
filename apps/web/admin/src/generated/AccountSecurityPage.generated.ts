@@ -23,9 +23,8 @@ const copyTexts: Record<string, string> = {
   "summary": "账号认证安全页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
-
-const widgetStates: Record<string, string[]> = {}
+const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+}
 
 const widgetVisible: Record<string, boolean> = {
 }
@@ -34,17 +33,11 @@ export const pageMeta = {
   "id": "feature.pages.account_security",
   "presentation": "route",
   "init": [
-    {
-      "id": "load_account",
-      "kind": "backend",
-      "summary": "加载 account",
-      "source": "account"
-    }
+    "load_account"
   ],
   "sources": {
     "account": {
-      "capability": "cap.services.account.services.get",
-      "operation": "cap.protocols.http.account.paths./admin/{id}.get",
+      "operation": "feature.flows.account.operations.view",
       "params": {
         "id": {
           "from": "route.params.id",
@@ -54,20 +47,54 @@ export const pageMeta = {
       }
     }
   },
-  "viewStates": {},
+  "operations": {
+    "feature.flows.account.operations.view": {
+      "http": "cap.protocols.http.account.paths./admin/{id}.get",
+      "returns": [
+        "account"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.account_read"
+      ]
+    },
+    "feature.flows.auth.operations.bind_email": {
+      "http": "cap.protocols.http.auth.paths./bind/email.post",
+      "returns": [
+        "binding"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.account_write"
+      ]
+    },
+    "feature.flows.auth.operations.bind_password": {
+      "http": "cap.protocols.http.auth.paths./bind/password.post",
+      "returns": [
+        "binding"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.account_write"
+      ]
+    },
+    "feature.flows.auth.operations.bind_phone": {
+      "http": "cap.protocols.http.auth.paths./bind/phone.post",
+      "returns": [
+        "binding"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.account_write"
+      ]
+    }
+  },
   "actions": [
     {
       "name": "bind_email",
       "summary": "绑定邮箱",
-      "operation": "feature.flows.auth.operations.bind_email",
-      "permission": "platform.security.permissions.permissions.account_write",
       "steps": [
         {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用邮箱绑定接口",
-          "capability": "cap.services.auth.services.bind_email",
-          "operation": "cap.protocols.http.auth.paths./bind/email.post",
+          "operation": "feature.flows.auth.operations.bind_email",
           "input": [
             {
               "id": "account_id",
@@ -94,64 +121,45 @@ export const pageMeta = {
               "optional": true
             }
           ],
+          "output": [
+            {
+              "id": "binding",
+              "type": "cap.services.auth.schemas.AuthBinding"
+            }
+          ],
           "errors": [
-            "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-            "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-            "platform.errors.auth.errors.AUTH_EMAIL_TAKEN",
-            "platform.errors.auth.errors.AUTH_EMAIL_INVALID"
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
+              "show": "field",
+              "field": "email"
+            },
+            {
+              "error": "platform.errors.auth.errors.AUTH_EMAIL_TAKEN",
+              "show": "field",
+              "field": "email"
+            }
           ],
           "goto": "$end"
-        }
-      ],
-      "errors": [
-        {
-          "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
-          "show": "field",
-          "field": "email"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-          "show": "alert"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-          "show": "alert"
-        },
-        {
-          "error": "platform.errors.auth.errors.AUTH_EMAIL_TAKEN",
-          "show": "field",
-          "field": "email"
         }
       ]
     },
     {
       "name": "bind_password",
       "summary": "设置密码",
-      "operation": "feature.flows.auth.operations.bind_password",
-      "permission": "platform.security.permissions.permissions.account_write",
       "steps": [
         {
-          "id": "validate",
-          "kind": "frontend",
-          "summary": "校验密码强度",
-          "input": [
-            {
-              "id": "password",
-              "value": "form.password",
-              "secret": true
-            }
-          ],
-          "rules": [
-            "feature.flows.auth.rules.password_strength"
-          ],
-          "goto": "call"
-        },
-        {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用密码绑定接口",
-          "capability": "cap.services.auth.services.bind_password",
-          "operation": "cap.protocols.http.auth.paths./bind/password.post",
+          "operation": "feature.flows.auth.operations.bind_password",
           "input": [
             {
               "id": "account_id",
@@ -179,48 +187,45 @@ export const pageMeta = {
               "secret": true
             }
           ],
+          "output": [
+            {
+              "id": "binding",
+              "type": "cap.services.auth.schemas.AuthBinding"
+            }
+          ],
           "errors": [
-            "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-            "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-            "platform.errors.auth.errors.AUTH_WEAK_PASSWORD",
-            "platform.errors.auth.errors.AUTH_USERNAME_TAKEN"
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.auth.errors.AUTH_WEAK_PASSWORD",
+              "show": "field",
+              "field": "password"
+            },
+            {
+              "error": "platform.errors.auth.errors.AUTH_USERNAME_TAKEN",
+              "show": "field",
+              "field": "username"
+            }
           ],
           "goto": "$end"
-        }
-      ],
-      "errors": [
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-          "show": "alert"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-          "show": "alert"
-        },
-        {
-          "error": "platform.errors.auth.errors.AUTH_WEAK_PASSWORD",
-          "show": "field",
-          "field": "password"
-        },
-        {
-          "error": "platform.errors.auth.errors.AUTH_USERNAME_TAKEN",
-          "show": "field",
-          "field": "username"
         }
       ]
     },
     {
       "name": "bind_phone",
       "summary": "绑定手机号",
-      "operation": "feature.flows.auth.operations.bind_phone",
-      "permission": "platform.security.permissions.permissions.account_write",
       "steps": [
         {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用手机号绑定接口",
-          "capability": "cap.services.auth.services.bind_phone",
-          "operation": "cap.protocols.http.auth.paths./bind/phone.post",
+          "operation": "feature.flows.auth.operations.bind_phone",
           "input": [
             {
               "id": "account_id",
@@ -247,33 +252,46 @@ export const pageMeta = {
               "optional": true
             }
           ],
+          "output": [
+            {
+              "id": "binding",
+              "type": "cap.services.auth.schemas.AuthBinding"
+            }
+          ],
           "errors": [
-            "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-            "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-            "platform.errors.auth.errors.AUTH_PHONE_TAKEN",
-            "platform.errors.auth.errors.AUTH_PHONE_INVALID"
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.auth.errors.AUTH_PHONE_TAKEN",
+              "show": "field",
+              "field": "phone"
+            },
+            {
+              "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
+              "show": "field",
+              "field": "phone"
+            }
           ],
           "goto": "$end"
         }
-      ],
-      "errors": [
+      ]
+    },
+    {
+      "name": "load_account",
+      "summary": "加载账号",
+      "steps": [
         {
-          "error": "platform.errors.auth.errors.AUTH_PHONE_TAKEN",
-          "show": "field",
-          "field": "phone"
-        },
-        {
-          "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
-          "show": "field",
-          "field": "phone"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-          "show": "alert"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-          "show": "alert"
+          "id": "load",
+          "kind": "operations",
+          "summary": "加载账号",
+          "source": "account",
+          "goto": "$end"
         }
       ]
     }
@@ -298,7 +316,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
-    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
+    const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -317,14 +335,28 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => widgetVisible[id] !== false
+    const stateEffect = (id: string) => {
+      if (widgetVisible[id] === false) return null
+      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
+        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
+        const effect = state.values[current]
+        if (effect) return effect
+      }
+      return null
+    }
+    const stateCopy = (id: string, field: string, fallback: string) => {
+      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
+      return copy?.[field] ?? copyTexts[fallback] ?? ''
+    }
+    const isVisible = (id: string) => {
+      return stateEffect(id)?.visible !== false
+    }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
-    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -346,7 +378,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.account_security.element.phone_form" }, [render_phone_form()]),
         h('div', { 'data-testid': "page.account_security.element.email_form" }, [render_email_form()]),
       ]),
-      ...stateMarkers(),
       h(Toast),
     ])
   },

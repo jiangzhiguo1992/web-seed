@@ -11,6 +11,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 )
 
@@ -45,6 +46,10 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 	if err != nil {
 		return nil, err
 	}
+	operations, err := loadFlowOperationBindings(root)
+	if err != nil {
+		return nil, err
+	}
 	var pages []pageFile
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".yaml") {
@@ -64,8 +69,8 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 	for _, file := range pages {
 		for _, action := range file.Action {
 			for _, step := range action.Steps {
-				if step.Kind == "open_page" && step.Page != "" && step.Container != "" {
-					containers[step.Page] = step.Container
+				if step.Kind == "views" && step.Views != nil && step.Views.Type == "open_page" && step.Views.Page != "" && step.Views.Container != "" {
+					containers[step.Views.Page] = step.Views.Container
 				}
 			}
 		}
@@ -79,7 +84,7 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 		} else if strings.Contains(containers[file.ID], ".drawer.") {
 			presentation = "drawer"
 		}
-		body, err := pageComponentSource(file, enums, axes, presentation, maxDepth)
+		body, err := pageComponentSource(file, enums, axes, presentation, operations, maxDepth)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file.Info.Name, err)
 		}
@@ -208,77 +213,52 @@ func actionEmitRow(_ pageWidget, action string) string {
 	return fmt.Sprintf("emit('action', %s, undefined, row)", jsString(action))
 }
 
-// dataForRole 返回指定角色的 datas 条目。
-func (w pageWidget) dataForRole(role string) []pageData {
-	var out []pageData
-	for _, data := range w.Datas {
-		if data.Role == role || (data.Role == "" && role == "field") {
-			out = append(out, data)
-		}
-	}
-	return out
-}
-
-// datasFields 返回 role=field 的字段名，按 datas 顺序。
-func (w pageWidget) datasFields() []string {
+// bindFields 返回 binds 的字段名，按声明顺序。
+func (w pageWidget) bindFields() []string {
 	var out []string
-	for _, data := range w.dataForRole("field") {
-		out = append(out, data.Field)
+	for _, data := range w.Binds {
+		if data.Field != "" {
+			out = append(out, data.Field)
+		}
 	}
 	return out
 }
 
-// returnID 从 init.returns.<id> / actions.<a>.returns.<id> 中取出 return id。
-func returnID(value string) string {
-	if strings.HasPrefix(value, "init.returns.") {
-		rest := strings.TrimPrefix(value, "init.returns.")
-		return strings.SplitN(strings.SplitN(rest, ".", 2)[0], "[", 2)[0]
-	}
-	if strings.HasPrefix(value, "actions.") {
-		_, rest, ok := strings.Cut(value, ".returns.")
-		if ok {
-			return strings.SplitN(strings.SplitN(rest, ".", 2)[0], "[", 2)[0]
-		}
-	}
-	return ""
-}
-
-// source 返回 widget 运行时读取的数据 key；优先 items，其次 x，最后第一个字段。
+// source 返回 widget 运行时读取的 sources.data key。
 func (w pageWidget) source() string {
-	for _, role := range []string{"items", "x", "field"} {
-		for _, data := range w.dataForRole(role) {
-			if id := returnID(data.Value); id != "" {
-				return id
-			}
+	for _, data := range w.Binds {
+		if key := strings.TrimPrefix(data.Value, "sources.data."); key != data.Value {
+			return key
 		}
 	}
 	return ""
 }
 
-// field 返回 role=field 的第一个字段。
+// field 返回第一个 bind 字段。
 func (w pageWidget) field() string {
-	fields := w.datasFields()
+	fields := w.bindFields()
 	if len(fields) == 0 {
 		return ""
 	}
 	return fields[0]
 }
 
-// chartX 返回 chart 的 x 字段。
+// chartX 返回 chart 的第一个 bind 字段（x 轴）。
 func (w pageWidget) chartX() string {
-	for _, data := range w.dataForRole("x") {
-		return data.Field
+	fields := w.bindFields()
+	if len(fields) == 0 {
+		return ""
 	}
-	return ""
+	return fields[0]
 }
 
-// chartSeries 返回 chart 的 series 字段。
+// chartSeries 返回 chart 的其余 bind 字段（series）。
 func (w pageWidget) chartSeries() []string {
-	var out []string
-	for _, data := range w.dataForRole("series") {
-		out = append(out, data.Field)
+	fields := w.bindFields()
+	if len(fields) <= 1 {
+		return nil
 	}
-	return out
+	return fields[1:]
 }
 
 // visible 返回 widget 是否渲染；缺省为 true。
@@ -302,7 +282,7 @@ func splitWidgetRef(ref string) (group, widget string, variants []string, ok boo
 	return parts[0], parts[1], variants, true
 }
 
-func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes map[string]map[string]string, presentation string, maxDepth ...int) ([]byte, error) {
+func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes map[string]map[string]string, presentation string, operations map[string]pageOperationBinding, maxDepth ...int) ([]byte, error) {
 	limit := 0
 	if len(maxDepth) > 0 {
 		limit = maxDepth[0]
@@ -403,13 +383,20 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	fmt.Fprintf(&b, "  %s: %s,\n", jsString("name"), jsString(file.Info.Name))
 	fmt.Fprintf(&b, "  %s: %s,\n", jsString("summary"), jsString(file.Info.Summary))
 	b.WriteString("}\n\n")
-	b.WriteString("const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}\n\n")
-	b.WriteString("const widgetStates: Record<string, string[]> = {}\n\n")
 	ids := make([]string, 0, len(widgets))
 	for id := range widgets {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
+	b.WriteString("const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {\n")
+	for _, id := range ids {
+		if len(widgets[id].States) == 0 {
+			continue
+		}
+		encoded, _ := json.Marshal(widgets[id].States)
+		fmt.Fprintf(&b, "  %s: %s,\n", jsString(id), encoded)
+	}
+	b.WriteString("}\n\n")
 	b.WriteString("const widgetVisible: Record<string, boolean> = {\n")
 	for _, id := range ids {
 		if !widgets[id].visible() {
@@ -440,7 +427,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 		case "drawer":
 			fmt.Fprintf(&refs, "    const open_%s = ref(false)\n", id)
 		case "table":
-			fields := widget.datasFields()
+			fields := widget.bindFields()
 			actions := widget.triggerActions("row")
 			fmt.Fprintf(&b, "const columns_%s: TableColumn[] = [\n", id)
 			for _, name := range fields {
@@ -452,7 +439,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 			b.WriteString("]\n")
 		}
 	}
-	meta, err := pageMetaSource(file, presentation)
+	meta, err := pageMetaSource(file, presentation, operations)
 	if err != nil {
 		return nil, err
 	}
@@ -473,7 +460,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("    }\n")
 	b.WriteString("    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []\n")
 	b.WriteString("    const fieldLabel = (name: string) => fieldSpecs[name]?.label || name\n")
-	b.WriteString("    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''\n")
+	b.WriteString("    const copyText = (field: string) => copyTexts[field] ?? ''\n")
 	b.WriteString("    const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'\n")
 	b.WriteString("    const fieldControl = (name: string) => {\n")
 	b.WriteString("      const spec = fieldSpecs[name]\n")
@@ -493,14 +480,28 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("    }\n")
 	b.WriteString("    const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])\n")
 
-	b.WriteString("    const isVisible = (id: string) => widgetVisible[id] !== false\n")
+	b.WriteString("    const stateEffect = (id: string) => {\n")
+	b.WriteString("      if (widgetVisible[id] === false) return null\n")
+	b.WriteString("      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {\n")
+	b.WriteString("        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)\n")
+	b.WriteString("        const effect = state.values[current]\n")
+	b.WriteString("        if (effect) return effect\n")
+	b.WriteString("      }\n")
+	b.WriteString("      return null\n")
+	b.WriteString("    }\n")
+	b.WriteString("    const stateCopy = (id: string, field: string, fallback: string) => {\n")
+	b.WriteString("      const copy = stateEffect(id)?.copy as Record<string, string> | undefined\n")
+	b.WriteString("      return copy?.[field] ?? copyTexts[fallback] ?? ''\n")
+	b.WriteString("    }\n")
+	b.WriteString("    const isVisible = (id: string) => {\n")
+	b.WriteString("      return stateEffect(id)?.visible !== false\n")
+	b.WriteString("    }\n")
 	b.WriteString("    const stateMessage = (variant: string) => {\n")
 	b.WriteString("      if (variant === 'forbidden') return '无权限执行该操作'\n")
 	b.WriteString("      if (variant === 'error') return '操作失败，请重试'\n")
 	b.WriteString("      return '提示'\n")
 	b.WriteString("    }\n")
 	b.WriteString("    const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`\n")
-	b.WriteString("    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))\n")
 	b.WriteString(refs.String())
 	b.WriteString("    function onKeydown(event: KeyboardEvent) {\n")
 	b.WriteString("      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {\n")
@@ -538,7 +539,6 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	rootProps := fmt.Sprintf("class: %s, 'data-page': %s, 'data-presentation': %s, 'data-testid': %s", jsString(class), jsString(file.Info.Name), jsString(presentation), jsString("page."+file.Info.Name))
 	fmt.Fprintf(&b, "    return () => h(%s, { %s }, [\n", jsString(tag), rootProps)
 	b.WriteString(sections)
-	b.WriteString("      ...stateMarkers(),\n")
 	b.WriteString("      h(Toast),\n")
 	b.WriteString("    ])\n")
 	b.WriteString("  },\n")
@@ -593,7 +593,7 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 	fmt.Fprintf(&b, "    const render_%s = () => isVisible(%s) ? ", id, jsString(id))
 	switch widget.Widget {
 	case "detail":
-		fields := widget.datasFields()
+		fields := widget.bindFields()
 		b.WriteString("h('div', { class: 'ui-detail ui-detail--default' }, [")
 		source := widget.source()
 		for _, name := range fields {
@@ -629,7 +629,7 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 		if field == "" {
 			field = "summary"
 		}
-		fmt.Fprintf(&b, "h('p', { class: %s }, copyText(%s))", jsString(textClass(widget.Variant)), jsString(field))
+		fmt.Fprintf(&b, "h('p', { class: %s }, stateCopy(%s, 'title', %s))", jsString(textClass(widget.Variant)), jsString(widget.ID), jsString(field))
 	case "tabs":
 		fmt.Fprintf(&b, "h('div', null, [h(Tabs, { modelValue: tab_%s.value, 'onUpdate:modelValue': (value: string) => { tab_%s.value = value }, tabs: tabs_%s, variant: %s }), h('p', { class: 'ui-text-body-sm' }, `当前视图：${tab_%s.value}`)])", id, id, id, jsString(defaultString(widget.Variant, "default")), id)
 	case "command_palette":
@@ -667,7 +667,7 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 	case "drawer":
 		fmt.Fprintf(&b, "h(DrawerWidget, { %s })", panelArgs(widget))
 	case "form":
-		fields := widget.datasFields()
+		fields := widget.bindFields()
 		action := widget.triggerAction("submit")
 		if action == "" {
 			return "", fmt.Errorf("form %s requires a submit trigger", id)
@@ -729,7 +729,7 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 		fmt.Fprintf(&b, "h('ol', { class: %s }, %s.map((item: { label: string; value: string }) => h('li', { class: item.value === %s ? 'ui-steps-item ui-steps-item--current' : 'ui-steps-item', 'data-part': 'item' }, item.label)))", jsString(stepsClass(widget.Variant)), jsonLiteral(nil), jsString(current))
 	case "timeline":
 		source := widget.source()
-		fields := widget.datasFields()
+		fields := widget.bindFields()
 		labelField := ""
 		if len(fields) > 0 {
 			labelField = fields[0]
@@ -896,23 +896,11 @@ type namedValue struct {
 }
 
 func tabsValue(widget pageWidget) []namedValue {
-	out := make([]namedValue, 0)
-	var items []any
-	for _, item := range items {
-		entry, _ := item.(map[string]any)
-		out = append(out, namedValue{Value: stringValue(entry["value"]), Label: stringValue(entry["label"]), Keywords: stringValue(entry["keywords"])})
-	}
-	return out
+	return widget.Items
 }
 
 func commandsValue(widget pageWidget) []namedValue {
-	out := make([]namedValue, 0)
-	var items []any
-	for _, item := range items {
-		entry, _ := item.(map[string]any)
-		out = append(out, namedValue{Value: stringValue(entry["value"]), Label: stringValue(entry["label"]), Keywords: stringValue(entry["keywords"])})
-	}
-	return out
+	return widget.Items
 }
 
 type linkItem struct {
@@ -1024,25 +1012,28 @@ func chartKind(variant string) string {
 }
 
 type pageMetaAction struct {
-	Name          string         `json:"name"`
-	Summary       string         `json:"summary"`
-	Operation     string         `json:"operation,omitempty"`
-	Permission    string         `json:"permission,omitempty"`
-	AvailableWhen map[string]any `json:"availableWhen,omitempty"`
-	Steps         []pageStep     `json:"steps"`
-	Errors        []pageError    `json:"errors,omitempty"`
+	Name    string     `json:"name"`
+	Summary string     `json:"summary"`
+	Steps   []pageStep `json:"steps"`
+}
+
+type pageOperationBinding struct {
+	HTTP        string   `json:"http,omitempty"`
+	Returns     []string `json:"returns,omitempty"`
+	Permissions []string `json:"permissions,omitempty"`
 }
 
 type pageMetaDoc struct {
-	ID           string                     `json:"id"`
-	Presentation string                     `json:"presentation"`
-	Init         []pageStep                 `json:"init,omitempty"`
-	Returns      map[string][]pageReturn    `json:"returns,omitempty"`
-	Sources      map[string]pageSource      `json:"sources,omitempty"`
-	Topics       map[string]pageTopic       `json:"topics,omitempty"`
-	ViewStates   map[string]pageState       `json:"viewStates"`
-	WidgetStates map[string]pageWidgetState `json:"widgetStates,omitempty"`
-	Actions      []pageMetaAction           `json:"actions"`
+	ID           string                                `json:"id"`
+	Presentation string                                `json:"presentation"`
+	Init         []string                              `json:"init"`
+	Returns      map[string][]pageReturn               `json:"returns,omitempty"`
+	Sources      map[string]pageSource                 `json:"sources,omitempty"`
+	Topics       map[string]pageTopic                  `json:"topics,omitempty"`
+	Receivers    map[string]pageReceiver               `json:"receivers,omitempty"`
+	Operations   map[string]pageOperationBinding       `json:"operations,omitempty"`
+	WidgetStates map[string]map[string]pageWidgetState `json:"widgetStates,omitempty"`
+	Actions      []pageMetaAction                      `json:"actions"`
 }
 
 func collectPageWidgets(slots map[string][]pageWidget) map[string]pageWidget {
@@ -1060,7 +1051,7 @@ func collectPageWidgets(slots map[string][]pageWidget) map[string]pageWidget {
 	return out
 }
 
-func pageMetaSource(file pageFile, presentation string) ([]byte, error) {
+func pageMetaSource(file pageFile, presentation string, operations map[string]pageOperationBinding) ([]byte, error) {
 	names := make([]string, 0, len(file.Action))
 	for name := range file.Action {
 		names = append(names, name)
@@ -1073,30 +1064,36 @@ func pageMetaSource(file pageFile, presentation string) ([]byte, error) {
 		if steps == nil {
 			steps = []pageStep{}
 		}
-		actions = append(actions, pageMetaAction{
-			Name:          name,
-			Summary:       action.Summary,
-			Operation:     action.Operation,
-			Permission:    action.Permission,
-			AvailableWhen: action.AvailableWhen,
-			Steps:         steps,
-			Errors:        action.Errors,
-		})
+		actions = append(actions, pageMetaAction{Name: name, Summary: action.Summary, Steps: steps})
 	}
 	sources := file.Sources.Data
 	if len(sources) == 0 {
 		sources = nil
 	}
-	viewStates := map[string]pageState{}
-	widgetStates := map[string]pageWidgetState{}
+	widgetStates := map[string]map[string]pageWidgetState{}
+	for _, widget := range collectPageWidgets(file.UI.slots()) {
+		if len(widget.States) > 0 {
+			widgetStates[widget.ID] = widget.States
+		}
+	}
+	usedOperations := map[string]pageOperationBinding{}
+	for operation := range pageOperationRefs(file) {
+		if binding, ok := operations[operation]; ok {
+			usedOperations[operation] = binding
+		}
+	}
+	if len(usedOperations) == 0 {
+		usedOperations = nil
+	}
 	encoded, err := json.MarshalIndent(pageMetaDoc{
 		ID:           file.ID,
 		Presentation: presentation,
 		Init:         file.Info.Init,
 		Returns:      file.Info.Returns,
 		Sources:      sources,
-		Topics:       file.Topics,
-		ViewStates:   viewStates,
+		Topics:       file.Info.Topics,
+		Receivers:    file.Receivers,
+		Operations:   usedOperations,
 		WidgetStates: widgetStates,
 		Actions:      actions,
 	}, "", "  ")
@@ -1104,6 +1101,33 @@ func pageMetaSource(file pageFile, presentation string) ([]byte, error) {
 		return nil, err
 	}
 	return []byte("export const pageMeta = " + string(encoded) + " as const\n\n"), nil
+}
+
+// pageOperationRefs 返回页面引用的 flow operation 集合。
+func pageOperationRefs(file pageFile) map[string]bool {
+	out := map[string]bool{}
+	for _, source := range file.Sources.Data {
+		if source.Operation != "" {
+			out[source.Operation] = true
+		}
+	}
+	for _, action := range file.Action {
+		for _, step := range action.Steps {
+			if step.Kind != "operations" {
+				continue
+			}
+			operation := step.Operation
+			if operation == "" {
+				if source, ok := file.Sources.Data[step.Source]; ok {
+					operation = source.Operation
+				}
+			}
+			if operation != "" {
+				out[operation] = true
+			}
+		}
+	}
+	return out
 }
 
 func renderPageRegistry(files []pageComponentFile) pageComponentFile {
@@ -1168,44 +1192,48 @@ export type PageStepWhen = {
   goto: string
 }
 
-export type PageStep = {
-  id: string
-  kind: string
-  summary: string
-  capability?: string
-  operation?: string
-  source?: string
+export type PageStepViews = {
+  type: 'navigate' | 'open_page' | 'close_page' | 'refresh' | 'set_state'
   route?: string
   page?: string
   params?: string
   returns?: string
   container?: string
-  topic?: string
+  sources?: readonly string[]
+  refreshOnClose?: readonly string[]
   widget?: string
   state?: string
   value?: string
-  sources?: readonly string[]
-  refreshOnClose?: readonly string[]
+}
+
+export type PageError = {
+  error: string
+  show: string
+  field?: string
+}
+
+export type PageStep = {
+  id: string
+  kind: 'operations' | 'broadcasts' | 'views' | 'when'
+  summary: string
+  operation?: string
+  source?: string
+  broadcast?: string
+  views?: PageStepViews
   input?: readonly PageStepInput[]
   output?: readonly PageStepOutput[]
-  errors?: readonly string[]
-  rules?: readonly string[]
+  errors?: readonly PageError[]
   when?: readonly PageStepWhen[]
-  goto?: string
+  goto: string
 }
 
 export type PageAction = {
   name: string
   summary: string
-  operation?: string
-  permission?: string
-  availableWhen?: Readonly<Record<string, unknown>>
   steps: readonly PageStep[]
-  errors?: readonly PageError[]
 }
 
 export type PageSource = {
-  capability: string
   operation: string
   params?: Record<string, unknown>
 }
@@ -1216,14 +1244,20 @@ export type PageTopicPayload = {
   required: boolean
 }
 
-export type PageTopicSubscribe = {
-  action: string
-}
-
 export type PageTopic = {
   summary: string
   payload?: readonly PageTopicPayload[]
-  subscribe?: readonly PageTopicSubscribe[]
+}
+
+export type PageReceiver = {
+  emittedBy: readonly string[]
+  actions: readonly string[]
+}
+
+export type PageOperationBinding = {
+  http?: string
+  returns?: readonly string[]
+  permissions?: readonly string[]
 }
 
 export type PageCopy = {
@@ -1231,16 +1265,15 @@ export type PageCopy = {
   description: string
 }
 
-export type PageViewState = {
-  actions?: readonly string[]
-  note?: string
+export type PageWidgetStateEffect = {
+  visible?: boolean
+  disabled?: boolean
   copy?: PageCopy
 }
 
-export type PageError = {
-  error: string
-  show: string
-  field?: string
+export type PageWidgetState = {
+  initial: string
+  values: Readonly<Record<string, PageWidgetStateEffect>>
 }
 
 export type PageReturn = {
@@ -1249,22 +1282,132 @@ export type PageReturn = {
   required: boolean
 }
 
-export type PageWidgetState = {
-  initial: string
-  values: readonly string[]
-}
-
 export type PageMeta = {
   id: string
   presentation: string
-  init?: readonly PageStep[]
+  init: readonly string[]
   returns?: Readonly<Record<string, readonly PageReturn[]>>
-  widgetStates?: Readonly<Record<string, PageWidgetState>>
   sources?: Readonly<Record<string, PageSource>>
   topics?: Readonly<Record<string, PageTopic>>
-  viewStates: Readonly<Record<string, PageViewState>>
+  receivers?: Readonly<Record<string, PageReceiver>>
+  operations?: Readonly<Record<string, PageOperationBinding>>
+  widgetStates?: Readonly<Record<string, Readonly<Record<string, PageWidgetState>>>>
   actions: readonly PageAction[]
 }
 `),
 	}
+}
+
+// loadFlowOperationBindings 读取 flow operation → 页面运行时调用信息。
+func loadHTTPPermissions(root string) (map[string][]string, error) {
+	accessRaw, err := os.ReadFile(filepath.Join(root, "contracts/platform/security/access.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	var access struct {
+		Bindings []struct {
+			Target      string   `yaml:"target"`
+			Permissions []string `yaml:"permissions"`
+		} `yaml:"bindings"`
+	}
+	if err := yaml.Unmarshal(accessRaw, &access); err != nil {
+		return nil, err
+	}
+	servicePermissions := map[string][]string{}
+	for _, binding := range access.Bindings {
+		servicePermissions[binding.Target] = binding.Permissions
+	}
+	entries, err := os.ReadDir(filepath.Join(root, "contracts/capabilities/protocols/http"))
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]string{}
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".yaml") {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/protocols/http", entry.Name()))
+		if err != nil {
+			return nil, err
+		}
+		var doc struct {
+			ID    string `yaml:"id"`
+			Paths map[string]map[string]struct {
+				Service string `yaml:"service"`
+			} `yaml:"paths"`
+		}
+		if err := yaml.Unmarshal(raw, &doc); err != nil {
+			return nil, err
+		}
+		for path, methods := range doc.Paths {
+			for method, op := range methods {
+				if op.Service == "" {
+					continue
+				}
+				out[contractid.HTTPOperationID(doc.ID, path, method)] = servicePermissions[op.Service]
+			}
+		}
+	}
+	return out, nil
+}
+
+func loadFlowOperationBindings(root string) (map[string]pageOperationBinding, error) {
+	entries, err := os.ReadDir(filepath.Join(root, "contracts/features/flows"))
+	if err != nil {
+		return nil, err
+	}
+	permissions, err := loadHTTPPermissions(root)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]pageOperationBinding{}
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".yaml") {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(root, "contracts/features/flows", entry.Name()))
+		if err != nil {
+			return nil, err
+		}
+		var doc struct {
+			ID         string `yaml:"id"`
+			Operations []struct {
+				ID      string `yaml:"id"`
+				Returns []struct {
+					ID string `yaml:"id"`
+				} `yaml:"returns"`
+				Steps []struct {
+					Protocols string `yaml:"protocols"`
+				} `yaml:"steps"`
+			} `yaml:"operations"`
+		}
+		if err := yaml.Unmarshal(raw, &doc); err != nil {
+			return nil, fmt.Errorf("%s: %w", entry.Name(), err)
+		}
+		for _, operation := range doc.Operations {
+			if doc.ID == "" || operation.ID == "" {
+				continue
+			}
+			binding := pageOperationBinding{}
+			protocols := map[string]bool{}
+			for _, step := range operation.Steps {
+				if step.Protocols != "" {
+					protocols[step.Protocols] = true
+				}
+			}
+			if len(protocols) == 1 {
+				for protocol := range protocols {
+					binding.HTTP = protocol
+					binding.Permissions = permissions[protocol]
+				}
+			}
+			for _, ret := range operation.Returns {
+				if ret.ID != "" && ret.ID != "err" {
+					binding.Returns = append(binding.Returns, ret.ID)
+				}
+			}
+			out[doc.ID+".operations."+operation.ID] = binding
+		}
+	}
+	return out, nil
 }

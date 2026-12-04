@@ -27,6 +27,14 @@ type flowStep struct {
 	Input    []flowStepInput
 	Output   []flowStepOutput
 	Errors   []flowStepError
+	When     []flowStepWhen
+	Goto     string
+}
+
+type flowStepWhen struct {
+	Input string
+	Expr  string
+	Goto  string
 }
 
 type flowStepError struct {
@@ -67,6 +75,7 @@ func (c *Checker) checkFeatureFlows() {
 	c.flowOperationInputs = map[string]map[string]map[string]bool{}
 	c.pageActionOwners = map[string]string{}
 	pages := c.loadPageIndex()
+	operationConsumers := c.pageOperationConsumers()
 	ruleOwners := map[string]string{}
 	ruleOperations := map[string][]string{}
 	usedRules := map[string]bool{}
@@ -164,6 +173,7 @@ func (c *Checker) checkFeatureFlows() {
 			where := fmt.Sprintf("%s.operations.%s", rel, operationID)
 
 			steps := c.parseFlowSteps(where, item)
+			c.checkFlowGoto(where, steps)
 			stepRuleSet := map[string]bool{}
 			frontendRules := map[string]bool{}
 			backendRules := map[string]bool{}
@@ -175,7 +185,7 @@ func (c *Checker) checkFeatureFlows() {
 					}
 					stepRuleSet[ruleID] = true
 					usedRules[ruleID] = true
-					if step.Kind == "frontend" {
+					if step.Kind == "frontend" || step.Kind == "when" {
 						frontendRules[ruleID] = true
 					} else {
 						backendRules[ruleID] = true
@@ -227,7 +237,7 @@ func (c *Checker) checkFeatureFlows() {
 			c.checkFlowOperationIO(where, item, closure)
 			c.checkFlowStepIO(where, item, paramTypes, paramRequired, steps, closure)
 			c.checkFlowOperationRules(where, steps, closure, flowRuleIDs)
-			c.checkFlowOperationUsedBy(where, item, protocols)
+			c.checkFlowOperationUsedBy(where, item, operationConsumers[operationKey], protocols)
 			c.checkFlowOperationErrors(where, fileID, operationID, steps, closure, stepErrorUsers)
 		}
 
@@ -277,67 +287,41 @@ func (c *Checker) checkFeatureFlows() {
 	}
 	c.checkFlowRuleUsage(ruleOwners, usedRules)
 
-	// 页面动作反向认领 operation；动作的 operation 集合必须等于 operation 的协议集合。
+	// 页面动作通过 kind=operations 步骤 / sources.data 引用 operation；参数名必须属于 operation。
 	for pageID, page := range pages {
 		for actionName, action := range page.Actions {
-			if action.Operation == "" {
-				if len(action.Calls) > 0 {
-					c.rulef("flow-operation", "contracts/features/pages: action %s.%s calls an API but does not declare flow operation", pageID, actionName)
-				}
-				continue
-			}
-			flowID, operationID := splitFlowOperation(action.Operation)
-			if !c.flowOperations[flowID][operationID] {
-				c.rulef("flow-operation", "contracts/features/pages: action %s.%s references unknown operation %s", pageID, actionName, action.Operation)
-				continue
-			}
-			ownerKey := pageID + "." + actionName
-			if prev := c.pageActionOwners[ownerKey]; prev != "" && prev != action.Operation {
-				c.rulef("flow-operation", "contracts/features/pages: action %s is already owned by %s", ownerKey, prev)
-			}
-			c.pageActionOwners[ownerKey] = action.Operation
-			actionOps := map[string]bool{}
-			for _, call := range action.Calls {
-				if call.Operation != "" {
-					actionOps[call.Operation] = true
-				}
-			}
-			for opID := range actionOps {
-				if !c.flowOperationProtocols[flowID][operationID][opID] {
-					c.rulef("flow-operation", "contracts/features/pages: action %s.%s operation %s is not in operation %s", pageID, actionName, opID, action.Operation)
-				}
-			}
-			for opID := range c.flowOperationProtocols[flowID][operationID] {
-				if !actionOps[opID] {
-					c.rulef("flow-operation", "contracts/features/pages: action %s.%s is missing operation protocol %s", pageID, actionName, opID)
-				}
-			}
-			for _, ruleID := range action.Rules {
-				if !c.flowOperationRules[flowID][operationID][ruleID] {
-					c.rulef("flow-operation-rules", "contracts/features/pages: action %s.%s rule %s is not in operation %s", pageID, actionName, ruleID, action.Operation)
+			for _, step := range action.Steps {
+				if step.Kind != "operations" {
 					continue
 				}
-				if !c.flowOperationFrontend[flowID][operationID][ruleID] {
-					c.rulef("flow-operation-rules", "contracts/features/pages: action %s.%s rule %s is not in a frontend step of operation %s", pageID, actionName, ruleID, action.Operation)
+				operation := step.Operation
+				if step.Source != "" {
+					if source, ok := page.Sources[step.Source]; ok {
+						operation = source.Operation
+					}
 				}
-			}
-			// 页面动作传递的每个参数都必须是该 operation 声明的业务入参。
-			inputs := c.flowOperationInputs[flowID][operationID]
-			for _, call := range action.Calls {
-				for name := range call.Params {
-					if !inputs[name] {
-						c.rulef("flow-operation-io", "contracts/features/pages: action %s.%s param %s is not declared in operation %s params", pageID, actionName, name, action.Operation)
+				if operation == "" {
+					continue
+				}
+				flowID, operationID := splitFlowOperation(operation)
+				if !c.flowOperations[flowID][operationID] {
+					c.rulef("flow-operation", "contracts/features/pages: action %s.%s references unknown operation %s", pageID, actionName, operation)
+					continue
+				}
+				inputs := c.flowOperationInputs[flowID][operationID]
+				for _, input := range step.Input {
+					if !inputs[input.ID] {
+						c.rulef("flow-operation-io", "contracts/features/pages: action %s.%s param %s is not declared in operation %s params", pageID, actionName, input.ID, operation)
 					}
 				}
 			}
 		}
-		// 读侧 source 参数同样必须是 operation 入参。
 		for sourceName, source := range page.Sources {
-			owner, ok := protocolOwner[source.Operation]
-			if !ok {
+			flowID, operationID := splitFlowOperation(source.Operation)
+			if !c.flowOperations[flowID][operationID] {
 				continue
 			}
-			inputs := c.flowOperationInputs[owner[0]][owner[1]]
+			inputs := c.flowOperationInputs[flowID][operationID]
 			for name := range source.Params {
 				if !inputs[name] {
 					c.rulef("flow-operation-io", "contracts/features/pages: source %s.%s param %s is not declared in operation params", pageID, sourceName, name)
@@ -345,29 +329,7 @@ func (c *Checker) checkFeatureFlows() {
 			}
 		}
 	}
-	// 所有带页面消费者的 operation 必须至少出现在一个 operation 的 step.protocols 中。
-	for opID, op := range c.httpOps {
-		if len(op.UsedBy) == 0 {
-			continue
-		}
-		covered := false
-		for flowID := range c.flowOperationProtocols {
-			for operationID := range c.flowOperationProtocols[flowID] {
-				if c.flowOperationProtocols[flowID][operationID][opID] {
-					covered = true
-					break
-				}
-			}
-			if covered {
-				break
-			}
-		}
-		if !covered {
-			c.rulef("flow-operation", "%s: operation %s has page consumers but is not in any operation step", opID, opID)
-		}
-	}
 	c.checkFlowErrorUsedBy(stepErrorUsers)
-	c.checkPageRuleGuards()
 }
 
 // parseFlowStepRules 解析 step.rules 的有序规则引用。
@@ -387,7 +349,7 @@ func (c *Checker) parseFlowStepRules(where, stepID, kind string, step map[string
 		}
 		seen[ruleID] = true
 		rule := flowOperationRule{Rule: ruleID, ImplementedBy: sourceList(item["implemented_by"])}
-		if kind == "frontend" {
+		if kind == "frontend" || kind == "when" {
 			if len(rule.ImplementedBy) != 1 || rule.ImplementedBy[0] != "self" {
 				c.rulef("flow-operation-steps", "%s.steps.%s: frontend rule %s implemented_by must be [ self ]", where, stepID, ruleID)
 			}
@@ -434,21 +396,53 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 			if !flowBackendStepID.MatchString(id) {
 				c.rulef("flow-operation-steps", "%s.steps.%s: backend step id must be snake_case", where, id)
 			}
+		case "when":
+			if !flowBackendStepID.MatchString(id) {
+				c.rulef("flow-operation-steps", "%s.steps.%s: when step id must be snake_case", where, id)
+			}
 		default:
-			c.rulef("flow-operation-steps", "%s.steps.%s: kind must be frontend/backend", where, id)
+			c.rulef("flow-operation-steps", "%s.steps.%s: kind must be frontend/backend/when", where, id)
 		}
 		step := flowStep{
 			ID:       id,
 			Kind:     kind,
 			Rules:    c.parseFlowStepRules(where, id, kind, item),
 			Protocol: stringValue(item["protocols"]),
+			Goto:     stringValue(item["goto"]),
 		}
 		for _, rawErr := range asList(item["errors"]) {
 			e, _ := asMap(rawErr)
 			step.Errors = append(step.Errors, flowStepError{Code: stringValue(e["error"]), Sources: sourceList(e["source"])})
 		}
+		for _, rawWhen := range asList(item["when"]) {
+			branch, _ := asMap(rawWhen)
+			if branch == nil {
+				continue
+			}
+			step.When = append(step.When, flowStepWhen{
+				Input: stringValue(branch["input"]),
+				Expr:  stringValue(branch["expr"]),
+				Goto:  stringValue(branch["goto"]),
+			})
+		}
 		if kind == "frontend" && step.Protocol != "" {
 			c.rulef("flow-operation-steps", "%s.steps.%s: frontend step must not declare protocols", where, id)
+		}
+		if kind == "when" {
+			if step.Protocol != "" {
+				c.rulef("flow-step-when", "%s.steps.%s: when step must not declare protocols", where, id)
+			}
+			if len(asList(item["output"])) > 0 {
+				c.rulef("flow-step-when", "%s.steps.%s: when step must not declare output", where, id)
+			}
+			if len(step.When) == 0 {
+				c.rulef("flow-step-when", "%s.steps.%s: when step requires when branches", where, id)
+			}
+		} else if len(step.When) > 0 {
+			c.rulef("flow-step-when", "%s.steps.%s: when is only allowed on kind=when", where, id)
+		}
+		if step.Goto == "" {
+			c.rulef("flow-step-goto", "%s.steps.%s: goto is required", where, id)
 		}
 		if len(step.Rules) == 0 {
 			c.rulef("flow-operation-steps", "%s.steps.%s: step requires non-empty rules", where, id)
@@ -772,7 +766,7 @@ func (c *Checker) checkFlowOperationRules(where string, steps []flowStep, closur
 				continue
 			}
 			declared[ruleID] = true
-			if step.Kind == "frontend" {
+			if step.Kind == "frontend" || step.Kind == "when" {
 				frontendDeclared[ruleID] = true
 				continue
 			}
@@ -854,21 +848,60 @@ func (c *Checker) ruleImplementationSources(ruleID string, closure map[string]bo
 	return out
 }
 
-// checkFlowOperationUsedBy 校验 operation.implemented_by 与 protocols 的页面消费者一致。
-func (c *Checker) checkFlowOperationUsedBy(where string, operation map[string]any, protocols map[string]bool) {
-	want := map[string]bool{}
-	for opID := range protocols {
-		op, ok := c.httpOps[opID]
-		if !ok {
-			continue
+// pageOperationConsumers 返回 flow operation → 引用它的页面集合。
+func (c *Checker) pageOperationConsumers() map[string][]string {
+	out := map[string][]string{}
+	for pageID, page := range c.pages {
+		add := func(operation string) {
+			if operation == "" || containsString(out[operation], pageID) {
+				return
+			}
+			out[operation] = append(out[operation], pageID)
 		}
-		for _, page := range op.UsedBy {
-			want[page] = true
+		for _, source := range page.Sources {
+			add(source.Operation)
+		}
+		for _, action := range page.Actions {
+			for _, step := range action.Steps {
+				if step.Kind != "operations" {
+					continue
+				}
+				operation := step.Operation
+				if step.Source != "" {
+					if source, ok := page.Sources[step.Source]; ok {
+						operation = source.Operation
+					}
+				}
+				add(operation)
+			}
 		}
 	}
+	for operation := range out {
+		sort.Strings(out[operation])
+	}
+	return out
+}
+
+// checkFlowOperationUsedBy 校验 operation.implemented_by 与页面消费者一致。
+func (c *Checker) checkFlowOperationUsedBy(where string, operation map[string]any, want []string, protocols map[string]bool) {
+	if len(want) == 0 {
+		// 单元夹具可能不渲染页面；没有页面消费者时回退到 HTTP used_by。
+		seen := map[string]bool{}
+		for protocol := range protocols {
+			if op, ok := c.httpOps[protocol]; ok {
+				for _, page := range op.UsedBy {
+					if !seen[page] {
+						seen[page] = true
+						want = append(want, page)
+					}
+				}
+			}
+		}
+		sort.Strings(want)
+	}
 	got := stringList(operation["implemented_by"])
-	if !sameStringSet(got, sortedSetKeys(want)) {
-		c.rulef("flow-operation-used-by", "%s: implemented_by %v must equal page consumers %v", where, got, sortedSetKeys(want))
+	if !sameStringSet(got, want) {
+		c.rulef("flow-operation-used-by", "%s: implemented_by %v must equal page consumers %v", where, got, want)
 	}
 }
 
@@ -1327,27 +1360,6 @@ func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, c
 	}
 }
 
-// checkPageRuleGuards 校验页面动作的 available_when.rules 已绑定到对应 operation。
-func (c *Checker) checkPageRuleGuards() {
-	for pageID, page := range c.pages {
-		for name, action := range page.Actions {
-			if len(action.Guards) == 0 {
-				continue
-			}
-			if action.Operation == "" {
-				c.rulef("page-action-lifecycle", "contracts/features/pages: action %s.%s available_when.rules has no owning flow operation", pageID, name)
-				continue
-			}
-			flowID, operationID := splitFlowOperation(action.Operation)
-			for _, ruleID := range action.Guards {
-				if !c.flowOperationRules[flowID][operationID][ruleID] {
-					c.rulef("page-action-lifecycle", "contracts/features/pages: action %s.%s available_when.rules %s is not in operation %s", pageID, name, ruleID, action.Operation)
-				}
-			}
-		}
-	}
-}
-
 // splitFlowOperation 把 feature.flows.<flow>.operations.<operation> 拆成 flow 与 operation。
 func splitFlowOperation(owner string) (string, string) {
 	idx := strings.LastIndex(owner, ".operations.")
@@ -1395,4 +1407,87 @@ func (c *Checker) scanDataRefs(rel, path string, value any) {
 var dataBoundaryProseKeys = map[string]bool{
 	"assert": true, "description": true, "do_not": true, "given": true,
 	"summary": true, "text": true, "then": true, "when": true,
+}
+
+// checkFlowGoto 校验 flow step 的 goto/when 控制流：必填、向后、无环、全可达。
+func (c *Checker) checkFlowGoto(where string, steps []flowStep) {
+	index := map[string]int{}
+	for i, step := range steps {
+		index[step.ID] = i
+	}
+	for i, step := range steps {
+		stepWhere := fmt.Sprintf("%s.steps.%s", where, step.ID)
+		if step.Goto != "" {
+			checkFlowGotoTarget(c, stepWhere, index, i, step.Goto)
+		}
+		if step.Kind != "when" {
+			continue
+		}
+		declared := map[string]bool{}
+		for _, input := range step.Input {
+			declared[input.ID] = true
+		}
+		referenced := map[string]bool{}
+		for _, branch := range step.When {
+			if branch.Input == "" || branch.Expr == "" || branch.Goto == "" {
+				c.rulef("flow-step-when", "%s: when requires input, expr and goto", stepWhere)
+				continue
+			}
+			referenced[branch.Input] = true
+			if !declared[branch.Input] {
+				c.rulef("flow-step-when", "%s: when.input %s is not declared in step.input", stepWhere, branch.Input)
+			}
+			if err := validateWhenExpr(branch.Expr); err != nil {
+				c.rulef("flow-step-when", "%s: when.expr %q %s", stepWhere, branch.Expr, err)
+			}
+			checkFlowGotoTarget(c, stepWhere, index, i, branch.Goto)
+		}
+		for _, input := range step.Input {
+			if !referenced[input.ID] {
+				c.rulef("flow-step-when", "%s: when.input %s is not referenced by any branch", stepWhere, input.ID)
+			}
+		}
+	}
+	reached := make([]bool, len(steps))
+	var walk func(int)
+	walk = func(i int) {
+		if i < 0 || i >= len(steps) || reached[i] {
+			return
+		}
+		reached[i] = true
+		step := steps[i]
+		next := i + 1
+		if step.Goto == "$end" {
+			next = -1
+		} else if step.Goto != "" {
+			next = index[step.Goto]
+		}
+		walk(next)
+		for _, branch := range step.When {
+			if branch.Goto == "$end" {
+				continue
+			}
+			walk(index[branch.Goto])
+		}
+	}
+	walk(0)
+	for i, step := range steps {
+		if !reached[i] {
+			c.rulef("flow-step-goto", "%s.steps.%s is unreachable", where, step.ID)
+		}
+	}
+}
+
+func checkFlowGotoTarget(c *Checker, where string, index map[string]int, from int, target string) {
+	if target == "$end" {
+		return
+	}
+	to, ok := index[target]
+	if !ok {
+		c.rulef("flow-step-goto", "%s: goto target %s does not exist", where, target)
+		return
+	}
+	if to <= from {
+		c.rulef("flow-step-goto", "%s: goto target %s must be later", where, target)
+	}
 }

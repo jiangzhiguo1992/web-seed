@@ -24,9 +24,8 @@ const copyTexts: Record<string, string> = {
   "summary": "字典详情页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
-
-const widgetStates: Record<string, string[]> = {}
+const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+}
 
 const widgetVisible: Record<string, boolean> = {
 }
@@ -41,23 +40,12 @@ export const pageMeta = {
   "id": "feature.pages.dictionary_detail",
   "presentation": "route",
   "init": [
-    {
-      "id": "load_detail",
-      "kind": "backend",
-      "summary": "加载 detail",
-      "source": "detail"
-    },
-    {
-      "id": "load_children",
-      "kind": "backend",
-      "summary": "加载 children",
-      "source": "children"
-    }
+    "load_detail",
+    "load_children"
   ],
   "sources": {
     "children": {
-      "capability": "cap.services.dictionary.services.list_children",
-      "operation": "cap.protocols.http.dictionary.paths./admin/{id}/children.get",
+      "operation": "feature.flows.dictionary.operations.children",
       "params": {
         "limit": {
           "default": 20,
@@ -77,8 +65,7 @@ export const pageMeta = {
       }
     },
     "detail": {
-      "capability": "cap.services.dictionary.services.get_by_id",
-      "operation": "cap.protocols.http.dictionary.paths./admin/{id}.get",
+      "operation": "feature.flows.dictionary.operations.get",
       "params": {
         "id": {
           "from": "route.params.id",
@@ -88,23 +75,69 @@ export const pageMeta = {
       }
     }
   },
-  "viewStates": {},
+  "operations": {
+    "feature.flows.dictionary.operations.children": {
+      "http": "cap.protocols.http.dictionary.paths./admin/{id}/children.get",
+      "returns": [
+        "page"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.dictionary_read"
+      ]
+    },
+    "feature.flows.dictionary.operations.delete": {
+      "http": "cap.protocols.http.dictionary.paths./admin/{id}.delete",
+      "permissions": [
+        "platform.security.permissions.permissions.dictionary_delete"
+      ]
+    },
+    "feature.flows.dictionary.operations.get": {
+      "http": "cap.protocols.http.dictionary.paths./admin/{id}.get",
+      "returns": [
+        "dictionary"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.dictionary_read"
+      ]
+    },
+    "feature.flows.dictionary.operations.move": {
+      "http": "cap.protocols.http.dictionary.paths./admin/{id}/move.post",
+      "returns": [
+        "dictionary"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.dictionary_write"
+      ]
+    },
+    "feature.flows.dictionary.operations.set_status": {
+      "http": "cap.protocols.http.dictionary.paths./admin/{id}/status.post",
+      "returns": [
+        "dictionary"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.dictionary_write"
+      ]
+    },
+    "feature.flows.dictionary.operations.update": {
+      "http": "cap.protocols.http.dictionary.paths./admin/{id}.patch",
+      "returns": [
+        "dictionary"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.dictionary_write"
+      ]
+    }
+  },
   "actions": [
     {
       "name": "delete",
       "summary": "删除字典节点",
-      "operation": "feature.flows.dictionary.operations.delete",
-      "permission": "platform.security.permissions.permissions.dictionary_delete",
-      "availableWhen": {
-        "transition": "cap.lifecycles.dictionary.destroy"
-      },
       "steps": [
         {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用删除接口",
-          "capability": "cap.services.dictionary.services.delete",
-          "operation": "cap.protocols.http.dictionary.paths./admin/{id}.delete",
+          "operation": "feature.flows.dictionary.operations.delete",
           "input": [
             {
               "id": "id",
@@ -114,42 +147,64 @@ export const pageMeta = {
             }
           ],
           "errors": [
-            "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-            "platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN"
+            {
+              "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN",
+              "show": "inline"
+            }
           ],
           "goto": "navigate"
         },
         {
           "id": "navigate",
-          "kind": "navigate",
+          "kind": "views",
           "summary": "返回字典列表",
-          "route": "feature.routes.routes.dictionary_list",
+          "views": {
+            "type": "navigate",
+            "route": "feature.routes.routes.dictionary_list"
+          },
           "goto": "$end"
         }
-      ],
-      "errors": [
+      ]
+    },
+    {
+      "name": "load_children",
+      "summary": "加载子节点",
+      "steps": [
         {
-          "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-          "show": "alert"
-        },
+          "id": "load",
+          "kind": "operations",
+          "summary": "加载子节点",
+          "source": "children",
+          "goto": "$end"
+        }
+      ]
+    },
+    {
+      "name": "load_detail",
+      "summary": "加载字典详情",
+      "steps": [
         {
-          "error": "platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN",
-          "show": "inline"
+          "id": "load",
+          "kind": "operations",
+          "summary": "加载字典详情",
+          "source": "detail",
+          "goto": "$end"
         }
       ]
     },
     {
       "name": "move",
       "summary": "移动字典节点",
-      "operation": "feature.flows.dictionary.operations.move",
-      "permission": "platform.security.permissions.permissions.dictionary_write",
       "steps": [
         {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用移动接口",
-          "capability": "cap.services.dictionary.services.move",
-          "operation": "cap.protocols.http.dictionary.paths./admin/{id}/move.post",
+          "operation": "feature.flows.dictionary.operations.move",
           "input": [
             {
               "id": "id",
@@ -164,53 +219,49 @@ export const pageMeta = {
               "optional": true
             }
           ],
+          "output": [
+            {
+              "id": "dictionary",
+              "type": "data.entities.dictionary"
+            }
+          ],
           "errors": [
-            "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-            "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
+            {
+              "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
+              "show": "field",
+              "field": "parent_id"
+            }
           ],
           "goto": "refresh"
         },
         {
           "id": "refresh",
-          "kind": "refresh",
+          "kind": "views",
           "summary": "刷新字典与子节点",
-          "sources": [
-            "detail",
-            "children"
-          ],
+          "views": {
+            "type": "refresh",
+            "sources": [
+              "detail",
+              "children"
+            ]
+          },
           "goto": "$end"
-        }
-      ],
-      "errors": [
-        {
-          "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-          "show": "alert"
-        },
-        {
-          "error": "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
-          "show": "field",
-          "field": "parent_id"
         }
       ]
     },
     {
       "name": "set_status",
       "summary": "切换字典状态",
-      "operation": "feature.flows.dictionary.operations.set_status",
-      "permission": "platform.security.permissions.permissions.dictionary_write",
-      "availableWhen": {
-        "transitions": [
-          "cap.lifecycles.dictionary.transitions.enable",
-          "cap.lifecycles.dictionary.transitions.disable"
-        ]
-      },
       "steps": [
         {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用状态切换接口",
-          "capability": "cap.services.dictionary.services.set_status",
-          "operation": "cap.protocols.http.dictionary.paths./admin/{id}/status.post",
+          "operation": "feature.flows.dictionary.operations.set_status",
           "input": [
             {
               "id": "id",
@@ -225,46 +276,48 @@ export const pageMeta = {
               "required": true
             }
           ],
+          "output": [
+            {
+              "id": "dictionary",
+              "type": "data.entities.dictionary"
+            }
+          ],
           "errors": [
-            "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-            "platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION"
+            {
+              "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION",
+              "show": "inline"
+            }
           ],
           "goto": "refresh"
         },
         {
           "id": "refresh",
-          "kind": "refresh",
+          "kind": "views",
           "summary": "刷新字典与子节点",
-          "sources": [
-            "detail",
-            "children"
-          ],
+          "views": {
+            "type": "refresh",
+            "sources": [
+              "detail",
+              "children"
+            ]
+          },
           "goto": "$end"
-        }
-      ],
-      "errors": [
-        {
-          "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-          "show": "alert"
-        },
-        {
-          "error": "platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION",
-          "show": "inline"
         }
       ]
     },
     {
       "name": "update",
       "summary": "更新字典节点",
-      "operation": "feature.flows.dictionary.operations.update",
-      "permission": "platform.security.permissions.permissions.dictionary_write",
       "steps": [
         {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用更新接口",
-          "capability": "cap.services.dictionary.services.update",
-          "operation": "cap.protocols.http.dictionary.paths./admin/{id}.patch",
+          "operation": "feature.flows.dictionary.operations.update",
           "input": [
             {
               "id": "id",
@@ -303,32 +356,37 @@ export const pageMeta = {
               "optional": true
             }
           ],
+          "output": [
+            {
+              "id": "dictionary",
+              "type": "data.entities.dictionary"
+            }
+          ],
           "errors": [
-            "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-            "platform.errors.dictionary.errors.DICTIONARY_INVALID"
+            {
+              "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
+              "show": "alert"
+            },
+            {
+              "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
+              "show": "field",
+              "field": "name"
+            }
           ],
           "goto": "refresh"
         },
         {
           "id": "refresh",
-          "kind": "refresh",
+          "kind": "views",
           "summary": "刷新字典与子节点",
-          "sources": [
-            "detail",
-            "children"
-          ],
+          "views": {
+            "type": "refresh",
+            "sources": [
+              "detail",
+              "children"
+            ]
+          },
           "goto": "$end"
-        }
-      ],
-      "errors": [
-        {
-          "error": "platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND",
-          "show": "alert"
-        },
-        {
-          "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
-          "show": "field",
-          "field": "name"
         }
       ]
     }
@@ -353,7 +411,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
-    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
+    const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -372,14 +430,28 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => widgetVisible[id] !== false
+    const stateEffect = (id: string) => {
+      if (widgetVisible[id] === false) return null
+      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
+        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
+        const effect = state.values[current]
+        if (effect) return effect
+      }
+      return null
+    }
+    const stateCopy = (id: string, field: string, fallback: string) => {
+      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
+      return copy?.[field] ?? copyTexts[fallback] ?? ''
+    }
+    const isVisible = (id: string) => {
+      return stateEffect(id)?.visible !== false
+    }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
-    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -407,7 +479,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.dictionary_detail.element.move_form" }, [render_move_form()]),
         h('div', { 'data-testid': "page.dictionary_detail.element.status_form" }, [render_status_form()]),
       ]),
-      ...stateMarkers(),
       h(Toast),
     ])
   },

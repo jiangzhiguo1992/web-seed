@@ -1,4 +1,112 @@
-coverage: []
+coverage:
+  - flow: feature.flows.account
+    page: feature.pages.account_create
+    action: submit
+    scenarios: 1
+  - flow: feature.flows.account
+    page: feature.pages.account_delete_confirm
+    action: confirm
+    scenarios: 0
+  - flow: feature.flows.account
+    page: feature.pages.account_detail
+    action: activate
+    scenarios: 1
+  - flow: feature.flows.account
+    page: feature.pages.account_detail
+    action: delete
+    scenarios: 1
+  - flow: feature.flows.account
+    page: feature.pages.account_detail
+    action: edit
+    scenarios: 1
+  - flow: feature.flows.account
+    page: feature.pages.account_detail
+    action: suspend
+    scenarios: 1
+  - flow: feature.flows.account
+    page: feature.pages.account_list
+    action: activate
+    scenarios: 1
+  - flow: feature.flows.account
+    page: feature.pages.account_list
+    action: delete
+    scenarios: 1
+  - flow: feature.flows.attachment
+    page: feature.pages.attachment_detail
+    action: complete
+    scenarios: 0
+  - flow: feature.flows.attachment
+    page: feature.pages.attachment_detail
+    action: delete
+    scenarios: 0
+  - flow: feature.flows.attachment
+    page: feature.pages.attachment_detail
+    action: fail
+    scenarios: 0
+  - flow: feature.flows.attachment
+    page: feature.pages.attachment_list
+    action: delete
+    scenarios: 0
+  - flow: feature.flows.attachment
+    page: feature.pages.attachment_upload
+    action: submit
+    scenarios: 0
+  - flow: feature.flows.auth
+    page: feature.pages.account_security
+    action: bind_email
+    scenarios: 1
+  - flow: feature.flows.auth
+    page: feature.pages.account_security
+    action: bind_password
+    scenarios: 1
+  - flow: feature.flows.auth
+    page: feature.pages.account_security
+    action: bind_phone
+    scenarios: 1
+  - flow: feature.flows.auth
+    page: feature.pages.current_account
+    action: logout
+    scenarios: 1
+  - flow: feature.flows.auth
+    page: feature.pages.current_account
+    action: refresh
+    scenarios: 1
+  - flow: feature.flows.auth
+    page: feature.pages.login
+    action: send_code
+    scenarios: 1
+  - flow: feature.flows.auth
+    page: feature.pages.login
+    action: submit
+    scenarios: 1
+  - flow: feature.flows.auth
+    page: feature.pages.login
+    action: verify_code
+    scenarios: 1
+  - flow: feature.flows.dictionary
+    page: feature.pages.dictionary_create
+    action: submit
+    scenarios: 0
+  - flow: feature.flows.dictionary
+    page: feature.pages.dictionary_detail
+    action: delete
+    scenarios: 0
+  - flow: feature.flows.dictionary
+    page: feature.pages.dictionary_detail
+    action: move
+    scenarios: 0
+  - flow: feature.flows.dictionary
+    page: feature.pages.dictionary_detail
+    action: set_status
+    scenarios: 0
+  - flow: feature.flows.dictionary
+    page: feature.pages.dictionary_detail
+    action: update
+    scenarios: 0
+  - flow: feature.flows.dictionary
+    page: feature.pages.dictionary_import
+    action: submit
+    scenarios: 0
 generated_from: contracts/scenarios/pages
 scenarios:
   - id: scenario.pages.account.scenarios.activate_success

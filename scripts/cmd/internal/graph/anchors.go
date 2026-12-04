@@ -132,7 +132,6 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	a.StepClosure = model
 	serviceCalls := map[string][]string{}
 	httpService := map[string]string{}
-	httpPageUsedBy := map[string][]string{}
 	for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
 		doc, err := loadYAML(f)
 		if err != nil {
@@ -217,7 +216,6 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					if svc != "" && cid != "" {
 						a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], cid)
 						httpService[cid] = svc
-						httpPageUsedBy[cid] = stringList(op["used_by"])
 					}
 				}
 			}
@@ -266,6 +264,8 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 		a.ServiceUsedBy[id] = uniqueSorted(a.ServiceUsedBy[id])
 	}
 
+	pageOperationPages := pageOperationConsumers(root)
+
 	// 登记文件归属，供 Write 定位。
 	ruleTarget, err := resolveTarget(root, "feature.flows")
 	if err == nil {
@@ -298,7 +298,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 						if svc := httpService[opID]; svc != "" {
 							roots[svc] = true
 						}
-						a.FlowOperationUsedBy[fullOperationID] = append(a.FlowOperationUsedBy[fullOperationID], httpPageUsedBy[opID]...)
+						a.FlowOperationUsedBy[fullOperationID] = append(a.FlowOperationUsedBy[fullOperationID], pageOperationPages[fullOperationID]...)
 					}
 				}
 				closure := map[string]bool{}
@@ -327,7 +327,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 						}
 						a.FlowRuleUsedBy[ruleID] = append(a.FlowRuleUsedBy[ruleID], fullOperationID)
 						impl := []string{"self"}
-						if kind != "frontend" {
+						if kind != "frontend" && kind != "when" {
 							impl = []string{}
 							for _, candidate := range a.Rules[ruleID] {
 								if closure[serviceIDFromStep(candidate)] {
@@ -1662,4 +1662,55 @@ func syncStepRuleField(path, operationID, stepID, ruleID string, implementedBy [
 		}
 	}
 	return false, fmt.Errorf("%s: operation %s step %s rule %s not found", path, operationID, stepID, ruleID)
+}
+
+// pageOperationConsumers 返回 flow operation → 引用它的页面集合。
+func pageOperationConsumers(root string) map[string][]string {
+	out := map[string][]string{}
+	files, _ := filepath.Glob(filepath.Join(root, "contracts/features/pages/*.yaml"))
+	for _, file := range files {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		pageID, _ := doc["id"].(string)
+		if pageID == "" {
+			continue
+		}
+		add := func(operation string) {
+			if operation == "" {
+				return
+			}
+			for _, existing := range out[operation] {
+				if existing == pageID {
+					return
+				}
+			}
+			out[operation] = append(out[operation], pageID)
+		}
+		sources, _ := asMap(doc["sources"])
+		data, _ := asMap(sources["data"])
+		for _, raw := range data {
+			item, _ := asMap(raw)
+			add(stringValue(item["operation"]))
+		}
+		actions, _ := asMap(doc["actions"])
+		for _, raw := range actions {
+			action, _ := asMap(raw)
+			for _, rawStep := range asList(action["steps"]) {
+				step, _ := asMap(rawStep)
+				if stringValue(step["kind"]) != "operations" {
+					continue
+				}
+				operation := stringValue(step["operation"])
+				if operation == "" {
+					if source, ok := asMap(data[stringValue(step["source"])]); ok {
+						operation = stringValue(source["operation"])
+					}
+				}
+				add(operation)
+			}
+		}
+	}
+	return out
 }

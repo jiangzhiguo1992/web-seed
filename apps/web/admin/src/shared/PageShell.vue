@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { Component } from 'vue'
 import { Toast, toast } from '@webseed/ui-kit'
 import { pageLoaders, pageRoutes } from '../generated/page-registry'
-import type { PageAction, PageMeta, PageStepInput } from '../generated/page-types'
+import type { PageAction, PageMeta, PageStep, PageStepInput } from '../generated/page-types'
 import { pageFromPath, pagePath, pageRouteFromPath, routePath, type PageRefresh } from './page-route'
 
 type PageApi = {
@@ -81,8 +81,10 @@ function localStateFor(page: string | null | undefined): Record<string, string> 
   if (!page) return {}
   const meta = (loaded.value[page] as LoadedPage | undefined)?.meta
   const defaults: Record<string, string> = {}
-  for (const [name, state] of Object.entries(meta?.widgetStates ?? {})) {
-    defaults[name] = state.initial
+  for (const [widget, groups] of Object.entries(meta?.widgetStates ?? {})) {
+    for (const [group, state] of Object.entries(groups)) {
+      defaults[`${widget}.${group}`] = state.initial
+    }
   }
   return { ...defaults, ...(localStates.value[page] ?? {}) }
 }
@@ -126,9 +128,9 @@ async function ensureLoaded(page: string | null) {
     await task
   }
   const meta = (loaded.value[page] as LoadedPage | undefined)?.meta
-  if (meta?.sources) await loadSources(meta, Object.keys(meta.sources), page, false)
-  if (meta?.init && meta.init.length > 0 && loaded.value[page]) {
-    await executeAction(loaded.value[page], { name: 'init', summary: '初始化', steps: meta.init }, page, 'init')
+  if (!meta || !loaded.value[page]) return
+  for (const name of meta.init ?? []) {
+    await runAction(loaded.value[page], name)
   }
 }
 
@@ -162,7 +164,8 @@ async function loadSources(meta: PageMeta, sources: string[], page: string, repo
     if (!task) {
       task = (async () => {
         try {
-          const value = await api.call(source.operation, resolveParams(source.params, page))
+          const operation = meta.operations?.[source.operation]?.http ?? source.operation
+          const value = await api.call(operation, resolveParams(source.params, page))
           setData(page, key, value)
         } catch {
           if (reportError) setState(page, 'error')
@@ -399,13 +402,12 @@ function errorCode(error: unknown): string {
   return typeof code === 'string' && code !== '' ? code : 'COMMON_INTERNAL'
 }
 
-function handleError(meta: PageMeta, action: PageAction, error: unknown, pageID: string | undefined) {
+function handleError(step: PageStep, error: unknown, pageID: string | undefined) {
   const code = errorCode(error)
-  const mapping = action.errors?.find((item) => item.error === code)
+  const mapping = step.errors?.find((item) => item.error === code)
   const show = mapping?.show ?? 'toast'
   if (show === 'toast') {
-    toast(`${action.summary}: ${code}`)
-    if (stateFor(pageID) === 'loading') setState(pageID, '')
+    toast(`${step.summary}: ${code}`)
     return
   }
   setState(pageID, 'error')
@@ -421,9 +423,9 @@ async function dispatchTopic(topic: string, payload: Record<string, unknown>) {
   try {
     for (const target of [entry.value, dialogEntry.value]) {
       if (!target) continue
-      const subscriptions = target.meta.topics?.[topic]?.subscribe ?? []
-      for (const subscription of subscriptions) {
-        await runAction(target, subscription.action, undefined, undefined, payload)
+      const receiver = target.meta.receivers?.[topic]
+      for (const action of receiver?.actions ?? []) {
+        await runAction(target, action, undefined, undefined, payload)
       }
     }
   } finally {
@@ -449,10 +451,6 @@ async function runAction(source: LoadedPage | undefined, name: string, confirmMe
 async function executeAction(source: LoadedPage, action: PageAction, pageID: string, name: string, confirmMessage?: string, row?: Record<string, unknown>, topicPayload?: Record<string, unknown>, startIndex = 0, initialOutputs: Record<string, unknown> = {}) {
   const meta = source.meta
   const api = props.api ?? defaultApi
-  if (action.permission && !api.can(action.permission)) {
-    setState(pageID, 'forbidden')
-    return
-  }
   if (confirmMessage && !window.confirm(confirmMessage)) return
   if (row !== undefined) setData(pageID, 'row', row)
   if (topicPayload) setData(pageID, 'topic', topicPayload)
@@ -460,43 +458,59 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
   const outputs: Record<string, unknown> = { ...initialOutputs }
   const indexByID = new Map<string, number>()
   action.steps.forEach((step, index) => indexByID.set(step.id, index))
-  const loading = Boolean(meta.viewStates.loading?.actions?.some((item) => item === name))
   let didCall = false
   let index = startIndex
+  let currentStep: PageStep | undefined
   try {
-    if (loading) setState(pageID, 'loading')
     while (index >= 0 && index < action.steps.length) {
       const step = action.steps[index]
+      currentStep = step
       const values = resolveInputs(step.input, pageID, outputs)
-      if (step.kind === 'backend' && step.operation) {
-        const value = await api.call(step.operation, values)
-        outputs[step.id] = value
-        didCall = true
-      } else if (step.kind === 'navigate' && step.route) {
-        const target = routes[step.route]
-        if (target) navigateTo(target, values, step.route)
-      } else if (step.kind === 'open_page' && step.page) {
-        openDialog(step.page, values, pageID, step.refreshOnClose)
-        if (step.output && step.output.length > 0) {
-          pendingOpen = { source, action, pageID, name, index: index + 1, outputs, stepID: step.id }
+      if (step.kind === 'operations') {
+        const operationID = step.operation ?? (step.source ? meta.sources?.[step.source]?.operation : undefined)
+        const binding = operationID ? meta.operations?.[operationID] : undefined
+        const permissions = binding?.permissions ?? []
+        if (!step.source && permissions.some((permission) => !api.can(permission))) {
+          setState(pageID, 'forbidden')
           return
         }
-      } else if (step.kind === 'close_page') {
-        closeDialog(didCall, step.output && step.output.length > 0 ? values : undefined)
-      } else if (step.kind === 'refresh') {
-        await requestRefresh(pageID, step.sources ? [...step.sources] : undefined)
-      } else if (step.kind === 'emit' && step.topic) {
-        await dispatchTopic(step.topic, values)
-      } else if (step.kind === 'set_state' && step.value) {
-        if (step.widget && step.state) {
-          setLocalState(pageID, `${step.widget}.${step.state}`, step.value)
+        const operation = binding?.http ?? operationID ?? ''
+        if (operation) {
+          const sourceParams = step.source ? resolveParams(meta.sources?.[step.source]?.params, pageID) : {}
+          const value = await api.call(operation, { ...sourceParams, ...values })
+          if (step.source) setData(pageID, step.source, value)
+          const returns = binding?.returns ?? []
+          outputs[step.id] = returns.length > 0 ? { [returns[0]]: value } : value
+          didCall = true
+        }
+      } else if (step.kind === 'broadcasts' && step.broadcast) {
+        await dispatchTopic(step.broadcast, values)
+      } else if (step.kind === 'views' && step.views) {
+        const view = step.views
+        if (view.type === 'navigate' && view.route) {
+          const target = routes[view.route]
+          if (target) navigateTo(target, values, view.route)
+        } else if (view.type === 'open_page' && view.page) {
+          openDialog(view.page, values, pageID, view.refreshOnClose)
+          if (step.output && step.output.length > 0) {
+            pendingOpen = { source, action, pageID, name, index: index + 1, outputs, stepID: step.id }
+            return
+          }
+        } else if (view.type === 'close_page') {
+          closeDialog(didCall, step.output && step.output.length > 0 ? values : undefined)
+        } else if (view.type === 'refresh') {
+          await requestRefresh(pageID, view.sources ? [...view.sources] : undefined)
+        } else if (view.type === 'set_state' && view.value) {
+          if (view.widget && view.state) {
+            setLocalState(pageID, `${view.widget}.${view.state}`, view.value)
+          }
         }
       }
       index = nextIndex(step, values, index, indexByID)
     }
-    if (stateFor(pageID) === 'loading') setState(pageID, '')
   } catch (error) {
-    handleError(meta, action, error, pageID)
+    if (currentStep) handleError(currentStep, error, pageID)
+    else toast(String(error))
   }
 }
 

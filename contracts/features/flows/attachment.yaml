@@ -47,6 +47,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.attachment.rules.attachment_filter_format, implemented_by: [ self ] }
+        goto: list
       - id: list
         summary: "读取附件分页"
         kind: backend
@@ -62,6 +63,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.list.steps.paginate ] }
+        goto: $end
     implemented_by:
       - feature.pages.attachment_list
   - id: get
@@ -81,6 +83,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: [ self ] }
+        goto: get
       - id: get
         summary: "读取附件"
         kind: backend
@@ -93,6 +96,7 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: [ cap.services.attachment.services.get.steps.check ] }
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.get.steps.check ] }
+        goto: $end
     implemented_by:
       - feature.pages.attachment_detail
   - id: create_upload
@@ -127,6 +131,7 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, source: [ feature.flows.attachment.rules.upload_metadata_format ] }
         rules:
           - { rule: feature.flows.attachment.rules.upload_metadata_format, implemented_by: [ self ] }
+        goto: validate
       - id: validate
         summary: "校验归属表名、用途、大小与哈希"
         kind: backend
@@ -144,6 +149,7 @@ operations:
           - { rule: feature.flows.attachment.rules.purpose_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
           - { rule: feature.flows.attachment.rules.size_non_negative, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
           - { rule: feature.flows.attachment.rules.sha256_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
+        goto: create
       - id: create
         summary: "创建上传票据"
         kind: backend
@@ -167,6 +173,7 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, source: [ cap.services.attachment.services.create_upload.steps.create_attachment, cap.services.attachment.services.create_upload.steps.validate_owner ] }
         rules:
           - { rule: feature.flows.attachment.rules.owner_table_format, implemented_by: [ cap.services.attachment.services.create_upload.steps.validate ] }
+        goto: $end
     implemented_by:
       - feature.pages.attachment_upload
   - id: complete
@@ -186,6 +193,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: [ self ] }
+        goto: complete
       - id: complete
         summary: "确认对象已上传"
         kind: backend
@@ -200,6 +208,7 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: [ cap.services.attachment.services.complete_upload.steps.check ] }
         rules:
           - { rule: feature.flows.attachment.rules.complete_requires_uploading, implemented_by: [ cap.services.attachment.services.complete_upload.steps.check_status ] }
+        goto: $end
     implemented_by:
       - feature.pages.attachment_detail
   - id: download
@@ -219,6 +228,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: [ self ] }
+        goto: download
       - id: download
         summary: "签发下载 URL"
         kind: backend
@@ -232,6 +242,7 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: [ cap.services.attachment.services.get_download_url.steps.check ] }
         rules:
           - { rule: feature.flows.attachment.rules.download_requires_available, implemented_by: [ cap.services.attachment.services.get_download_url.steps.check_available ] }
+        goto: $end
     implemented_by:
       - feature.pages.attachment_detail
   - id: delete
@@ -250,6 +261,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: [ self ] }
+        goto: delete
       - id: delete
         summary: "软删附件"
         kind: backend
@@ -262,6 +274,7 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: [ cap.services.attachment.services.delete.steps.check ] }
         rules:
           - { rule: feature.flows.attachment.rules.visible_only, implemented_by: [ cap.services.attachment.services.delete.steps.check ] }
+        goto: $end
     implemented_by:
       - feature.pages.attachment_detail
       - feature.pages.attachment_list
@@ -282,6 +295,7 @@ operations:
         errors: [ ]
         rules:
           - { rule: feature.flows.attachment.rules.attachment_id_format, implemented_by: [ self ] }
+        goto: fail
       - id: fail
         summary: "标记失败并记录原因"
         kind: backend
@@ -295,9 +309,9 @@ operations:
           - { error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, source: [ cap.services.attachment.services.fail_upload.steps.check ] }
         rules:
           - { rule: feature.flows.attachment.rules.fail_requires_uploading, implemented_by: [ cap.services.attachment.services.fail_upload.steps.check_status ] }
+        goto: $end
     implemented_by:
       - feature.pages.attachment_detail
-
 rules:
   - id: owner_table_format
     summary: "owner_table_name 只允许物理表名格式"

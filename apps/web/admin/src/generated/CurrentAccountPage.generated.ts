@@ -17,31 +17,42 @@ const copyTexts: Record<string, string> = {
   "summary": "当前账号页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
-
-const widgetStates: Record<string, string[]> = {}
+const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+}
 
 const widgetVisible: Record<string, boolean> = {
 }
 
+const commands_account_commands: CommandItem[] = [{"value":"refresh","label":"刷新 JWT","keywords":"token"},{"value":"logout","label":"退出登录","keywords":"auth"}]
+const tabs_account_tabs: TabItem[] = [{"value":"overview","label":"概览"},{"value":"security","label":"安全"}]
 export const pageMeta = {
   "id": "feature.pages.current_account",
   "presentation": "route",
   "init": [
-    {
-      "id": "load_current",
-      "kind": "backend",
-      "summary": "加载 current",
-      "source": "current"
-    }
+    "load_current"
   ],
   "sources": {
     "current": {
-      "capability": "cap.services.token.services.verify",
-      "operation": "cap.protocols.http.auth.paths./me.get"
+      "operation": "feature.flows.auth.operations.profile"
     }
   },
-  "viewStates": {},
+  "operations": {
+    "feature.flows.auth.operations.logout": {
+      "http": "cap.protocols.http.auth.paths./logout.post"
+    },
+    "feature.flows.auth.operations.profile": {
+      "http": "cap.protocols.http.auth.paths./me.get",
+      "returns": [
+        "account"
+      ]
+    },
+    "feature.flows.auth.operations.refresh": {
+      "http": "cap.protocols.http.auth.paths./refresh.post",
+      "returns": [
+        "result"
+      ]
+    }
+  },
   "actions": [
     {
       "name": "back_to_login",
@@ -49,9 +60,25 @@ export const pageMeta = {
       "steps": [
         {
           "id": "navigate",
-          "kind": "navigate",
+          "kind": "views",
           "summary": "返回登录页",
-          "route": "feature.routes.routes.login",
+          "views": {
+            "type": "navigate",
+            "route": "feature.routes.routes.login"
+          },
+          "goto": "$end"
+        }
+      ]
+    },
+    {
+      "name": "load_current",
+      "summary": "加载当前账号",
+      "steps": [
+        {
+          "id": "load",
+          "kind": "operations",
+          "summary": "加载当前账号",
+          "source": "current",
           "goto": "$end"
         }
       ]
@@ -59,14 +86,12 @@ export const pageMeta = {
     {
       "name": "logout",
       "summary": "退出登录",
-      "operation": "feature.flows.auth.operations.logout",
       "steps": [
         {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用退出接口",
-          "capability": "cap.services.token.services.logout",
-          "operation": "cap.protocols.http.auth.paths./logout.post",
+          "operation": "feature.flows.auth.operations.logout",
           "input": [
             {
               "id": "refresh_token",
@@ -76,36 +101,34 @@ export const pageMeta = {
             }
           ],
           "errors": [
-            "platform.errors.token.errors.AUTH_TOKEN_INVALID"
+            {
+              "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
+              "show": "toast"
+            }
           ],
           "goto": "navigate"
         },
         {
           "id": "navigate",
-          "kind": "navigate",
+          "kind": "views",
           "summary": "返回登录页",
-          "route": "feature.routes.routes.login",
+          "views": {
+            "type": "navigate",
+            "route": "feature.routes.routes.login"
+          },
           "goto": "$end"
-        }
-      ],
-      "errors": [
-        {
-          "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
-          "show": "toast"
         }
       ]
     },
     {
       "name": "refresh",
       "summary": "刷新 JWT",
-      "operation": "feature.flows.auth.operations.refresh",
       "steps": [
         {
           "id": "call",
-          "kind": "backend",
+          "kind": "operations",
           "summary": "调用刷新令牌接口",
-          "capability": "cap.services.token.services.refresh",
-          "operation": "cap.protocols.http.auth.paths./refresh.post",
+          "operation": "feature.flows.auth.operations.refresh",
           "input": [
             {
               "id": "refresh_token",
@@ -114,21 +137,23 @@ export const pageMeta = {
               "required": true
             }
           ],
+          "output": [
+            {
+              "id": "result",
+              "type": "cap.services.token.schemas.RefreshResult"
+            }
+          ],
           "errors": [
-            "platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
-            "platform.errors.token.errors.AUTH_TOKEN_INVALID"
+            {
+              "error": "platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
+              "show": "toast"
+            },
+            {
+              "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
+              "show": "toast"
+            }
           ],
           "goto": "$end"
-        }
-      ],
-      "errors": [
-        {
-          "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
-          "show": "toast"
-        },
-        {
-          "error": "platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
-          "show": "toast"
         }
       ]
     }
@@ -153,7 +178,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
-    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
+    const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -172,25 +197,47 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => widgetVisible[id] !== false
+    const stateEffect = (id: string) => {
+      if (widgetVisible[id] === false) return null
+      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
+        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
+        const effect = state.values[current]
+        if (effect) return effect
+      }
+      return null
+    }
+    const stateCopy = (id: string, field: string, fallback: string) => {
+      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
+      return copy?.[field] ?? copyTexts[fallback] ?? ''
+    }
+    const isVisible = (id: string) => {
+      return stateEffect(id)?.visible !== false
+    }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
-    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
+    const open_account_commands = ref(false)
+    const date_account_since = ref(String(props.data["account_since_value"] ?? ''))
+    const tab_account_tabs = ref('')
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
+        open_account_commands.value = true
       }
     }
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
+    const render_account_commands = () => isVisible("account_commands") ? h('div', null, [h(Button, { intent: 'secondary', onClick: () => { open_account_commands.value = true } }, () => '命令面板'), h(CommandPalette, { open: open_account_commands.value, 'onUpdate:open': (value: boolean) => { open_account_commands.value = value }, items: commands_account_commands, onSelect: (value: string) => emit('action', value) })]) : null
     const render_account_info = () => isVisible("account_info") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldRender("number") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("number", "current"))) : h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "current")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "current"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "current")))]),]) : null
+    const render_account_since = () => isVisible("account_since") ? h(DatePicker, { modelValue: date_account_since.value, 'onUpdate:modelValue': (value: string) => { date_account_since.value = value }, label: '日期', min: "", max: "" }) : null
+    const render_account_tabs = () => isVisible("account_tabs") ? h('div', null, [h(Tabs, { modelValue: tab_account_tabs.value, 'onUpdate:modelValue': (value: string) => { tab_account_tabs.value = value }, tabs: tabs_account_tabs, variant: "default" }), h('p', { class: 'ui-text-body-sm' }, `当前视图：${tab_account_tabs.value}`)]) : null
     const render_login_btn = () => isVisible("login_btn") ? h(ButtonWidget, { intent: "ghost", shape: "default", width: "default", 'data-testid': "page.current_account.action.back_to_login", onClick: () => emit('action', "back_to_login") }, () => "返回登录") : null
     const render_logout_btn = () => isVisible("logout_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.current_account.action.logout", onClick: () => emit('action', "logout") }, () => "退出登录") : null
+    const render_profile_progress = () => isVisible("profile_progress") ? h(Progress, { value: 0, variant: "default" }) : null
     const render_refresh_btn = () => isVisible("refresh_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.refresh", onClick: () => emit('action', "refresh") }, () => "刷新 JWT") : null
     return () => h("main", { class: "ui-page", 'data-page': "current_account", 'data-presentation': "route", 'data-testid': "page.current_account" }, [
       h('section', { 'data-region': "footer" }, [
@@ -200,8 +247,11 @@ export default defineComponent({
       ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.current_account.element.account_info" }, [render_account_info()]),
+        h('div', { 'data-testid': "page.current_account.element.account_tabs" }, [render_account_tabs()]),
+        h('div', { 'data-testid': "page.current_account.element.account_since" }, [render_account_since()]),
+        h('div', { 'data-testid': "page.current_account.element.profile_progress" }, [render_profile_progress()]),
+        h('div', { 'data-testid': "page.current_account.element.account_commands" }, [render_account_commands()]),
       ]),
-      ...stateMarkers(),
       h(Toast),
     ])
   },

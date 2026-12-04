@@ -178,7 +178,7 @@ func (c *Checker) scanTypeRefs(v any, path string) {
 	case map[string]any:
 		_, hasKinds := x["types"]
 		for k, child := range x {
-			if k == "type" && !hasKinds {
+			if k == "type" && !hasKinds && !strings.HasSuffix(path, ".views") {
 				c.checkTypeRef(child, path+".type")
 			}
 			c.scanTypeRefs(child, path+"."+k)

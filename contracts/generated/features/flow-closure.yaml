@@ -34,6 +34,12 @@ flows:
     operations:
       - id: browse
         summary: 查看账号列表
+        triggers:
+          - page: feature.pages.account_list
+            action: load_list
+            calls:
+              - capability: cap.services.account.services.list
+                operation: feature.flows.account.operations.browse
         apis:
           - id: cap.protocols.http.account.paths./admin.get
             method: GET
@@ -86,7 +92,7 @@ flows:
             action: submit
             calls:
               - capability: cap.services.account.services.create
-                operation: cap.protocols.http.account.paths./admin.post
+                operation: feature.flows.account.operations.create
                 params:
                   - name: nickname
                     from: form.nickname
@@ -185,6 +191,19 @@ flows:
             used_by:
               - feature.flows.account.operations.create
               - feature.flows.account.operations.update
+          - id: feature.flows.account.rules.user_id_optional
+            summary: 关联用户 ID 可选；未提供时跳过用户校验
+            used_by:
+              - feature.flows.account.operations.create
+          - id: feature.flows.account.rules.account_id_format
+            summary: 账号 ID 必须为正整数
+            used_by:
+              - feature.flows.account.operations.activate
+              - feature.flows.account.operations.create
+              - feature.flows.account.operations.delete
+              - feature.flows.account.operations.suspend
+              - feature.flows.account.operations.update
+              - feature.flows.account.operations.view
           - id: feature.flows.account.rules.number_unique
             summary: 未删除账号内编号唯一
             used_by:
@@ -206,6 +225,18 @@ flows:
               - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
                 source:
                   - feature.flows.account.rules.nickname_length
+          - id: choose_user
+            kind: when
+            rules:
+              - rule: feature.flows.account.rules.user_id_optional
+                implemented_by:
+                  - self
+          - id: validateUser
+            kind: frontend
+            rules:
+              - rule: feature.flows.account.rules.account_id_format
+                implemented_by:
+                  - self
           - id: validate
             kind: backend
             rules:
@@ -246,6 +277,17 @@ flows:
                   - cap.services.account.services.create.steps.create_account
       - id: view
         summary: 查看账号详情
+        triggers:
+          - page: feature.pages.account_detail
+            action: load_detail
+            calls:
+              - capability: cap.services.account.services.get
+                operation: feature.flows.account.operations.view
+          - page: feature.pages.account_security
+            action: load_account
+            calls:
+              - capability: cap.services.account.services.get
+                operation: feature.flows.account.operations.view
         apis:
           - id: cap.protocols.http.account.paths./admin/{id}.get
             method: GET
@@ -282,6 +324,7 @@ flows:
             summary: 账号 ID 必须为正整数
             used_by:
               - feature.flows.account.operations.activate
+              - feature.flows.account.operations.create
               - feature.flows.account.operations.delete
               - feature.flows.account.operations.suspend
               - feature.flows.account.operations.update
@@ -333,7 +376,7 @@ flows:
             action: edit
             calls:
               - capability: cap.services.account.services.update
-                operation: cap.protocols.http.account.paths./admin/{id}.patch
+                operation: feature.flows.account.operations.update
                 params:
                   - name: id
                     from: route.params.id
@@ -407,6 +450,7 @@ flows:
             summary: 账号 ID 必须为正整数
             used_by:
               - feature.flows.account.operations.activate
+              - feature.flows.account.operations.create
               - feature.flows.account.operations.delete
               - feature.flows.account.operations.suspend
               - feature.flows.account.operations.update
@@ -509,7 +553,7 @@ flows:
             action: activate
             calls:
               - capability: cap.services.account.services.activate
-                operation: cap.protocols.http.account.paths./admin/{id}/activate.post
+                operation: feature.flows.account.operations.activate
                 params:
                   - name: id
                     from: route.params.id
@@ -526,7 +570,7 @@ flows:
             action: activate
             calls:
               - capability: cap.services.account.services.activate
-                operation: cap.protocols.http.account.paths./admin/{id}/activate.post
+                operation: feature.flows.account.operations.activate
                 params:
                   - name: id
                     from: row.id
@@ -600,6 +644,7 @@ flows:
             summary: 账号 ID 必须为正整数
             used_by:
               - feature.flows.account.operations.activate
+              - feature.flows.account.operations.create
               - feature.flows.account.operations.delete
               - feature.flows.account.operations.suspend
               - feature.flows.account.operations.update
@@ -657,7 +702,7 @@ flows:
             action: suspend
             calls:
               - capability: cap.services.account.services.suspend
-                operation: cap.protocols.http.account.paths./admin/{id}/suspend.post
+                operation: feature.flows.account.operations.suspend
                 params:
                   - name: id
                     from: route.params.id
@@ -733,6 +778,7 @@ flows:
             summary: 账号 ID 必须为正整数
             used_by:
               - feature.flows.account.operations.activate
+              - feature.flows.account.operations.create
               - feature.flows.account.operations.delete
               - feature.flows.account.operations.suspend
               - feature.flows.account.operations.update
@@ -790,7 +836,7 @@ flows:
             action: confirm
             calls:
               - capability: cap.services.account.services.delete
-                operation: cap.protocols.http.account.paths./admin/{id}.delete
+                operation: feature.flows.account.operations.delete
                 params:
                   - name: id
                     from: route.params.id
@@ -809,7 +855,7 @@ flows:
             action: delete
             calls:
               - capability: cap.services.account.services.delete
-                operation: cap.protocols.http.account.paths./admin/{id}.delete
+                operation: feature.flows.account.operations.delete
                 params:
                   - name: id
                     from: route.params.id
@@ -819,17 +865,17 @@ flows:
               - effect: navigate
                 route: feature.routes.routes.account_list
             on_error:
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                ui: toast
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
-              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-                ui: toast
           - page: feature.pages.account_list
             action: delete
             calls:
               - capability: cap.services.account.services.delete
-                operation: cap.protocols.http.account.paths./admin/{id}.delete
+                operation: feature.flows.account.operations.delete
                 params:
                   - name: id
                     from: row.id
@@ -1070,6 +1116,7 @@ flows:
             summary: 账号 ID 必须为正整数
             used_by:
               - feature.flows.account.operations.activate
+              - feature.flows.account.operations.create
               - feature.flows.account.operations.delete
               - feature.flows.account.operations.suspend
               - feature.flows.account.operations.update
@@ -1166,6 +1213,12 @@ flows:
     operations:
       - id: list
         summary: 列出附件
+        triggers:
+          - page: feature.pages.attachment_list
+            action: load_list
+            calls:
+              - capability: cap.services.attachment.services.list
+                operation: feature.flows.attachment.operations.list
         apis:
           - id: cap.protocols.http.attachment.paths./admin.get
             method: GET
@@ -1215,6 +1268,12 @@ flows:
                   - cap.services.attachment.services.list.steps.paginate
       - id: get
         summary: 查看附件元数据
+        triggers:
+          - page: feature.pages.attachment_detail
+            action: load_detail
+            calls:
+              - capability: cap.services.attachment.services.get
+                operation: feature.flows.attachment.operations.get
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}.get
             method: GET
@@ -1283,7 +1342,7 @@ flows:
             action: submit
             calls:
               - capability: cap.services.attachment.services.create_upload
-                operation: cap.protocols.http.attachment.paths./admin.post
+                operation: feature.flows.attachment.operations.create_upload
                 params:
                   - name: content_type
                     from: form.content_type
@@ -1487,7 +1546,7 @@ flows:
             action: complete
             calls:
               - capability: cap.services.attachment.services.complete_upload
-                operation: cap.protocols.http.attachment.paths./admin/{id}/complete.post
+                operation: feature.flows.attachment.operations.complete
                 params:
                   - name: id
                     from: route.params.id
@@ -1627,6 +1686,12 @@ flows:
                   - cap.services.attachment.services.complete_upload.steps.check
       - id: download
         summary: 获取下载签名
+        triggers:
+          - page: feature.pages.attachment_detail
+            action: load_download
+            calls:
+              - capability: cap.services.attachment.services.get_download_url
+                operation: feature.flows.attachment.operations.download
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}/download.get
             method: GET
@@ -1704,7 +1769,7 @@ flows:
             action: delete
             calls:
               - capability: cap.services.attachment.services.delete
-                operation: cap.protocols.http.attachment.paths./admin/{id}.delete
+                operation: feature.flows.attachment.operations.delete
                 params:
                   - name: id
                     from: route.params.id
@@ -1722,7 +1787,7 @@ flows:
             action: delete
             calls:
               - capability: cap.services.attachment.services.delete
-                operation: cap.protocols.http.attachment.paths./admin/{id}.delete
+                operation: feature.flows.attachment.operations.delete
                 params:
                   - name: id
                     from: row.id
@@ -1828,7 +1893,7 @@ flows:
             action: fail
             calls:
               - capability: cap.services.attachment.services.fail_upload
-                operation: cap.protocols.http.attachment.paths./admin/{id}/fail.post
+                operation: feature.flows.attachment.operations.fail
                 params:
                   - name: id
                     from: route.params.id
@@ -1967,7 +2032,7 @@ flows:
             action: send_code
             calls:
               - capability: cap.services.verification.services.send
-                operation: cap.protocols.http.auth.paths./verification/send.post
+                operation: feature.flows.auth.operations.send_code
                 params:
                   - name: account_id
                     from: form.account_id
@@ -2339,7 +2404,7 @@ flows:
             action: verify_code
             calls:
               - capability: cap.services.verification.services.verify
-                operation: cap.protocols.http.auth.paths./verification/verify.post
+                operation: feature.flows.auth.operations.verify_code
                 params:
                   - name: account_id
                     from: form.account_id
@@ -2864,7 +2929,7 @@ flows:
             action: submit
             calls:
               - capability: cap.services.auth.services.login
-                operation: cap.protocols.http.auth.paths./login.post
+                operation: feature.flows.auth.operations.login
                 params:
                   - name: auth_type
                     from: form.auth_type
@@ -3263,6 +3328,12 @@ flows:
                   - cap.services.token.services.issue.steps.create_token
       - id: profile
         summary: 读取当前账号
+        triggers:
+          - page: feature.pages.current_account
+            action: load_current
+            calls:
+              - capability: cap.services.token.services.verify
+                operation: feature.flows.auth.operations.profile
         apis:
           - id: cap.protocols.http.auth.paths./me.get
             method: GET
@@ -3327,7 +3398,7 @@ flows:
             action: refresh
             calls:
               - capability: cap.services.token.services.refresh
-                operation: cap.protocols.http.auth.paths./refresh.post
+                operation: feature.flows.auth.operations.refresh
                 params:
                   - name: refresh_token
                     from: auth.refresh_token
@@ -3518,7 +3589,7 @@ flows:
             action: bind_password
             calls:
               - capability: cap.services.auth.services.bind_password
-                operation: cap.protocols.http.auth.paths./bind/password.post
+                operation: feature.flows.auth.operations.bind_password
                 params:
                   - name: account_id
                     from: route.params.id
@@ -3896,7 +3967,7 @@ flows:
             action: bind_phone
             calls:
               - capability: cap.services.auth.services.bind_phone
-                operation: cap.protocols.http.auth.paths./bind/phone.post
+                operation: feature.flows.auth.operations.bind_phone
                 params:
                   - name: account_id
                     from: route.params.id
@@ -4311,7 +4382,7 @@ flows:
             action: bind_email
             calls:
               - capability: cap.services.auth.services.bind_email
-                operation: cap.protocols.http.auth.paths./bind/email.post
+                operation: feature.flows.auth.operations.bind_email
                 params:
                   - name: account_id
                     from: route.params.id
@@ -4334,9 +4405,9 @@ flows:
                 ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
                 ui: alert
-              - error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN
-                ui: field
               - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                ui: field
+              - error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN
                 ui: field
         apis:
           - id: cap.protocols.http.auth.paths./bind/email.post
@@ -4750,7 +4821,7 @@ flows:
             action: logout
             calls:
               - capability: cap.services.token.services.logout
-                operation: cap.protocols.http.auth.paths./logout.post
+                operation: feature.flows.auth.operations.logout
                 params:
                   - name: refresh_token
                     from: auth.refresh_token
@@ -4857,6 +4928,12 @@ flows:
     operations:
       - id: list
         summary: 列出字典根节点
+        triggers:
+          - page: feature.pages.dictionary_list
+            action: load_list
+            calls:
+              - capability: cap.services.dictionary.services.list_roots
+                operation: feature.flows.dictionary.operations.list
         apis:
           - id: cap.protocols.http.dictionary.paths./admin.get
             method: GET
@@ -4907,6 +4984,12 @@ flows:
                   - cap.services.dictionary.services.list_roots.steps.paginate
       - id: children
         summary: 列出字典子节点
+        triggers:
+          - page: feature.pages.dictionary_detail
+            action: load_children
+            calls:
+              - capability: cap.services.dictionary.services.list_children
+                operation: feature.flows.dictionary.operations.children
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}/children.get
             method: GET
@@ -4957,6 +5040,12 @@ flows:
                   - cap.services.dictionary.services.list_children.steps.paginate
       - id: get
         summary: 按 ID 查看字典
+        triggers:
+          - page: feature.pages.dictionary_detail
+            action: load_detail
+            calls:
+              - capability: cap.services.dictionary.services.get_by_id
+                operation: feature.flows.dictionary.operations.get
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}.get
             method: GET
@@ -5019,6 +5108,12 @@ flows:
                   - cap.services.dictionary.services.get_by_id.steps.check
       - id: get_by_code
         summary: 按 code 查看字典
+        triggers:
+          - page: feature.pages.dictionary_code_detail
+            action: load_detail
+            calls:
+              - capability: cap.services.dictionary.services.get
+                operation: feature.flows.dictionary.operations.get_by_code
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/code/{code}.get
             method: GET
@@ -5084,7 +5179,7 @@ flows:
             action: submit
             calls:
               - capability: cap.services.dictionary.services.create
-                operation: cap.protocols.http.dictionary.paths./admin.post
+                operation: feature.flows.dictionary.operations.create
                 params:
                   - name: code
                     from: form.code
@@ -5274,7 +5369,7 @@ flows:
             action: update
             calls:
               - capability: cap.services.dictionary.services.update
-                operation: cap.protocols.http.dictionary.paths./admin/{id}.patch
+                operation: feature.flows.dictionary.operations.update
                 params:
                   - name: color
                     from: form.color
@@ -5433,7 +5528,7 @@ flows:
             action: move
             calls:
               - capability: cap.services.dictionary.services.move
-                operation: cap.protocols.http.dictionary.paths./admin/{id}/move.post
+                operation: feature.flows.dictionary.operations.move
                 params:
                   - name: id
                     from: route.params.id
@@ -5548,7 +5643,7 @@ flows:
             action: set_status
             calls:
               - capability: cap.services.dictionary.services.set_status
-                operation: cap.protocols.http.dictionary.paths./admin/{id}/status.post
+                operation: feature.flows.dictionary.operations.set_status
                 params:
                   - name: id
                     from: route.params.id
@@ -5663,7 +5758,7 @@ flows:
             action: delete
             calls:
               - capability: cap.services.dictionary.services.delete
-                operation: cap.protocols.http.dictionary.paths./admin/{id}.delete
+                operation: feature.flows.dictionary.operations.delete
                 params:
                   - name: id
                     from: route.params.id
@@ -5775,7 +5870,7 @@ flows:
             action: submit
             calls:
               - capability: cap.services.dictionary.services.import
-                operation: cap.protocols.http.dictionary.paths./admin/import.post
+                operation: feature.flows.dictionary.operations.import
                 params:
                   - name: input
                     from: form.input

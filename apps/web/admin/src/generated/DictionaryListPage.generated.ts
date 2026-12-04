@@ -20,9 +20,8 @@ const copyTexts: Record<string, string> = {
   "summary": "字典列表页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
-
-const widgetStates: Record<string, string[]> = {}
+const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+}
 
 const widgetVisible: Record<string, boolean> = {
 }
@@ -38,17 +37,11 @@ export const pageMeta = {
   "id": "feature.pages.dictionary_list",
   "presentation": "route",
   "init": [
-    {
-      "id": "load_list",
-      "kind": "backend",
-      "summary": "加载 list",
-      "source": "list"
-    }
+    "load_list"
   ],
   "sources": {
     "list": {
-      "capability": "cap.services.dictionary.services.list_roots",
-      "operation": "cap.protocols.http.dictionary.paths./admin.get",
+      "operation": "feature.flows.dictionary.operations.list",
       "params": {
         "limit": {
           "default": 20,
@@ -63,38 +56,48 @@ export const pageMeta = {
       }
     }
   },
-  "viewStates": {},
+  "operations": {
+    "feature.flows.dictionary.operations.list": {
+      "http": "cap.protocols.http.dictionary.paths./admin.get",
+      "returns": [
+        "page"
+      ],
+      "permissions": [
+        "platform.security.permissions.permissions.dictionary_read"
+      ]
+    }
+  },
   "actions": [
+    {
+      "name": "load_list",
+      "summary": "加载字典列表",
+      "steps": [
+        {
+          "id": "load",
+          "kind": "operations",
+          "summary": "加载字典列表",
+          "source": "list",
+          "goto": "$end"
+        }
+      ]
+    },
     {
       "name": "open_create",
       "summary": "新建字典",
       "steps": [
         {
           "id": "open",
-          "kind": "open_page",
+          "kind": "views",
           "summary": "打开新建字典弹窗",
-          "page": "feature.pages.dictionary_create",
-          "returns": "default",
-          "container": "_widgets.feedback.dialog.variants.default",
-          "output": [
-            {
-              "id": "id",
-              "type": "_types.customs.id"
-            },
-            {
-              "id": "code",
-              "type": "_types.basics.string"
-            }
-          ],
-          "goto": "refresh"
-        },
-        {
-          "id": "refresh",
-          "kind": "refresh",
-          "summary": "刷新字典列表",
-          "sources": [
-            "list"
-          ],
+          "views": {
+            "type": "open_page",
+            "page": "feature.pages.dictionary_create",
+            "returns": "default",
+            "container": "_widgets.feedback.dialog.variants.default",
+            "refreshOnClose": [
+              "list"
+            ]
+          },
           "goto": "$end"
         }
       ]
@@ -105,13 +108,16 @@ export const pageMeta = {
       "steps": [
         {
           "id": "open",
-          "kind": "open_page",
+          "kind": "views",
           "summary": "打开批量导入弹窗",
-          "page": "feature.pages.dictionary_import",
-          "container": "_widgets.feedback.dialog.variants.default",
-          "refreshOnClose": [
-            "list"
-          ],
+          "views": {
+            "type": "open_page",
+            "page": "feature.pages.dictionary_import",
+            "container": "_widgets.feedback.dialog.variants.default",
+            "refreshOnClose": [
+              "list"
+            ]
+          },
           "goto": "$end"
         }
       ]
@@ -137,7 +143,7 @@ export default defineComponent({
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
-    const copyText = (field: string) => (props.state ? viewStates[props.state]?.copy?.[field] : undefined) ?? copyTexts[field] ?? ''
+    const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
@@ -156,14 +162,28 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => widgetVisible[id] !== false
+    const stateEffect = (id: string) => {
+      if (widgetVisible[id] === false) return null
+      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
+        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
+        const effect = state.values[current]
+        if (effect) return effect
+      }
+      return null
+    }
+    const stateCopy = (id: string, field: string, fallback: string) => {
+      const copy = stateEffect(id)?.copy as Record<string, string> | undefined
+      return copy?.[field] ?? copyTexts[fallback] ?? ''
+    }
+    const isVisible = (id: string) => {
+      return stateEffect(id)?.visible !== false
+    }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
-    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -187,7 +207,6 @@ export default defineComponent({
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_list.element.dictionary_table" }, [render_dictionary_table()]),
       ]),
-      ...stateMarkers(),
       h(Toast),
     ])
   },

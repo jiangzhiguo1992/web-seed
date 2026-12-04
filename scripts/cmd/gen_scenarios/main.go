@@ -431,7 +431,18 @@ func buildPageCoverage(root string, scenarios []pageScenarioEntry) []pageCoverag
 		page, _ := doc["id"].(string)
 		for action, raw := range asMap(doc["actions"]) {
 			item := asMap(raw)
-			flow, _ := item["flow"].(string)
+			flow := ""
+			for _, rawStep := range asList(item["steps"]) {
+				step := asMap(rawStep)
+				if stringValue(step["kind"]) != "operations" {
+					continue
+				}
+				operation := stringValue(step["operation"])
+				if idx := strings.Index(operation, ".operations."); idx >= 0 {
+					flow = operation[:idx]
+					break
+				}
+			}
 			if flow == "" {
 				continue
 			}
@@ -682,8 +693,9 @@ func stringValues(v any) []string {
 	return out
 }
 
-// loadPageActionCalls 返回 page.action → 直接调用的 service 列表。
+// loadPageActionCalls 返回 page.action → 通过 flow operation 调用的 service 列表。
 func loadPageActionCalls(root string) map[string][]string {
+	operationServices := loadFlowOperationServices(root)
 	out := map[string][]string{}
 	files, _ := filepath.Glob(filepath.Join(root, "contracts/features/pages/*.yaml"))
 	for _, file := range files {
@@ -692,16 +704,72 @@ func loadPageActionCalls(root string) map[string][]string {
 			continue
 		}
 		page, _ := doc["id"].(string)
+		sourcesDoc := asMap(doc["sources"])
+		sources := asMap(sourcesDoc["data"])
 		for action, raw := range asMap(doc["actions"]) {
 			item := asMap(raw)
 			for _, rawStep := range asList(item["steps"]) {
 				step := asMap(rawStep)
-				if stringValue(step["kind"]) != "call" {
+				if stringValue(step["kind"]) != "operations" {
 					continue
 				}
-				service, _ := step["capability"].(string)
-				if page != "" && action != "" && service != "" {
-					out[page+"."+action] = append(out[page+"."+action], service)
+				operation := stringValue(step["operation"])
+				if operation == "" {
+					if source := asMap(sources[stringValue(step["source"])]); source != nil {
+						operation = stringValue(source["operation"])
+					}
+				}
+				if page != "" && action != "" && operation != "" {
+					out[page+"."+action] = append(out[page+"."+action], operationServices[operation]...)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// loadFlowOperationServices 返回 flow operation → HTTP protocol 对应的 service 列表。
+func loadFlowOperationServices(root string) map[string][]string {
+	protocolServices := map[string]string{}
+	httpFiles, _ := filepath.Glob(filepath.Join(root, "contracts/capabilities/protocols/http/*.yaml"))
+	for _, file := range httpFiles {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		contractid.NormalizeHTTPDoc(doc)
+		paths := asMap(doc["paths"])
+		for _, rawPath := range paths {
+			path := asMap(rawPath)
+			for _, rawOp := range path {
+				op := asMap(rawOp)
+				if id, service := stringValue(op["x-contract-id"]), stringValue(op["x-service"]); id != "" && service != "" {
+					protocolServices[id] = service
+				}
+			}
+		}
+	}
+	out := map[string][]string{}
+	flowFiles, _ := filepath.Glob(filepath.Join(root, "contracts/features/flows/*.yaml"))
+	for _, file := range flowFiles {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		flow, _ := doc["id"].(string)
+		for _, raw := range asList(doc["operations"]) {
+			operation := asMap(raw)
+			id := stringValue(operation["id"])
+			if flow == "" || id == "" {
+				continue
+			}
+			seen := map[string]bool{}
+			for _, rawStep := range asList(operation["steps"]) {
+				step := asMap(rawStep)
+				service := protocolServices[stringValue(step["protocols"])]
+				if service != "" && !seen[service] {
+					seen[service] = true
+					out[flow+".operations."+id] = append(out[flow+".operations."+id], service)
 				}
 			}
 		}

@@ -50,37 +50,24 @@ var widgetVariantKeyConsumers = map[string]string{
 	"states":     "gen-styles",
 }
 
-// pageCallInfo 是页面动作的一次 service/HTTP 调用。
-type pageCallInfo struct {
-	Capability string
-	Operation  string
-	Params     map[string]any
-}
-
-// pageEffectInfo 是动作成功后的页面效果。
-type pageEffectInfo struct {
-	Effect         string
+// pageStepView 是 kind=views 的界面效果；type 决定使用哪些字段。
+type pageStepView struct {
+	Type           string
 	Route          string
 	Page           string
-	Topic          string
-	State          string
-	Value          string
+	Params         string
+	Returns        string
+	Container      string
 	Sources        []string
 	RefreshOnClose []string
+	Widget         string
+	State          string
+	Value          string
 }
 
-// pageActionInfo 是页面动作的调用、规则与效果摘要。
-// Steps 是权威形状；Calls/Effects/OnError/Rules 是从 steps 派生的兼容索引，
-// 供 flow/scenario 校验继续复用，避免每个消费方重复解析步骤。
+// pageActionInfo 是页面动作的步骤摘要；Steps 是权威形状。
 type pageActionInfo struct {
-	Calls     []pageCallInfo
-	OnError   []string
-	Operation string
-	Rules     []string
-	Guards    []string
-	Effects   []pageEffectInfo
-	Steps     []pageStepInfo
-	Errors    []pageErrorInfo
+	Steps []pageStepInfo
 }
 
 // pageStepInput 是 action step 的一条输入映射。
@@ -95,7 +82,7 @@ type pageStepInput struct {
 	Secret   bool
 }
 
-// pageStepOutput 是 call step 暴露的一条产出。
+// pageStepOutput 是 operations/close_page 步骤暴露的一条产出。
 type pageStepOutput struct {
 	ID   string
 	Type string
@@ -110,36 +97,24 @@ type pageStepWhen struct {
 
 // pageStepInfo 是页面动作的一步；kind 决定哪些字段有效。
 type pageStepInfo struct {
-	ID             string
-	Kind           string
-	Summary        string
-	Capability     string
-	Operation      string
-	Source         string
-	Route          string
-	Page           string
-	Params         string
-	Returns        string
-	Container      string
-	Topic          string
-	Widget         string
-	State          string
-	Value          string
-	Sources        []string
-	RefreshOnClose []string
-	Input          []pageStepInput
-	Output         []pageStepOutput
-	Errors         []string
-	Rules          []string
-	When           []pageStepWhen
-	Goto           string
+	ID        string
+	Kind      string
+	Summary   string
+	Operation string
+	Source    string
+	Broadcast string
+	Views     pageStepView
+	Input     []pageStepInput
+	Output    []pageStepOutput
+	Errors    []pageErrorInfo
+	When      []pageStepWhen
+	Goto      string
 }
 
-// pageDataBinding 是 widget.datas 的一条数据绑定。
+// pageDataBinding 是 widget.binds 的一条数据绑定。
 type pageDataBinding struct {
 	Field string
 	Value string
-	Role  string
 }
 
 // pageFieldInfo 是 sources.fields 的字段元数据。
@@ -156,7 +131,7 @@ type pageFieldInfo struct {
 	MaxLength    int
 }
 
-// pageErrorInfo 是 actions.errors[] 的错误呈现映射。
+// pageErrorInfo 是 step.errors[] 的错误呈现映射。
 type pageErrorInfo struct {
 	Code  string
 	Show  string
@@ -169,11 +144,10 @@ type pageTopicPayload struct {
 	Required bool
 }
 
-// pageTopicInfo 是页面 topic 的声明；publish 从 emit step 派生。
+// pageTopicInfo 是页面拥有的广播频道声明。
 type pageTopicInfo struct {
-	Summary   string
-	Payload   map[string]pageTopicPayload
-	Subscribe []string
+	Summary string
+	Payload map[string]pageTopicPayload
 }
 
 // pageTopicEmit 是一次 topic 发布。
@@ -184,6 +158,12 @@ type pageTopicEmit struct {
 	Inputs []pageStepInput
 }
 
+// pageReceiverInfo 是一个广播接收者。
+type pageReceiverInfo struct {
+	EmittedBy []string
+	Actions   []string
+}
+
 // pageReturnInfo 是弹窗/抽屉的一条出参。
 type pageReturnInfo struct {
 	Type     string
@@ -192,15 +172,27 @@ type pageReturnInfo struct {
 
 // pageSourceInfo 是页面读侧来源。
 type pageSourceInfo struct {
-	Capability string
-	Operation  string
-	Params     map[string]any
+	Operation string
+	Params    map[string]any
+}
+
+// pageStateCopy 是状态下的文案覆盖。
+type pageStateCopy struct {
+	Title       string
+	Description string
+}
+
+// pageWidgetStateEffect 是一个状态值对应的界面效果。
+type pageWidgetStateEffect struct {
+	Visible  *bool
+	Disabled *bool
+	Copy     pageStateCopy
 }
 
 // pageWidgetState 是 widget 自己的一个状态组。
 type pageWidgetState struct {
 	Initial string
-	Values  map[string]bool
+	Values  map[string]pageWidgetStateEffect
 }
 
 // pageTrigger 是 widget 实例上的一条触发绑定。
@@ -217,14 +209,14 @@ type pageWidgetInfo struct {
 	Widget    string
 	Group     string
 	Variants  map[string]string
-	Datas     []pageDataBinding
+	Binds     []pageDataBinding
 	Triggers  []pageTrigger
 	States    map[string]pageWidgetState
 	Visible   bool
 	Animation string
-	// Fields 是 datas 中 role=field/x/series 的字段名，按声明顺序。
+	// Fields 是 binds 的字段名，按声明顺序。
 	Fields []string
-	// Source 是 table/detail/timeline/pagination/chart 的运行时数据 key（return output id）。
+	// Source 是 table/detail/timeline/pagination/chart 的运行时数据 key（sources.data key）。
 	Source string
 	Nested bool
 	Depth  int
@@ -256,15 +248,14 @@ type pageInfo struct {
 	ID                  string
 	Name                string
 	Summary             string
-	Container           string // page / dialog / drawer；由 route 挂载或 open_page.container 推导
+	Container           string // page / dialog / drawer；由 route 挂载或 views.open_page.container 推导
 	ContainerRef        string
 	IsRoute             bool
 	InfoDoc             map[string]any
 	WidgetDepthExceeded bool
 	Sources             map[string]pageSourceInfo
 	Actions             map[string]pageActionInfo
-	Init                []pageStepInfo
-	InitEffects         []pageEffectInfo
+	Init                []string
 	Widgets             map[string]pageWidgetInfo
 	WidgetOrder         []string
 	Fields              map[string]pageFieldInfo
@@ -280,6 +271,7 @@ type pageInfo struct {
 	FormFields             map[string]bool
 	SourceUsed             map[string]bool
 	Topics                 map[string]pageTopicInfo
+	Receivers              map[string]pageReceiverInfo
 	HostActions            []string
 	TopicPublishes         map[string][]pageTopicEmit
 	TopicSubscribedActions map[string]bool
@@ -536,71 +528,6 @@ type widgetSpec struct {
 	Triggers     map[string]bool
 }
 
-func (c *Checker) checkFeaturePages() {
-	schema, err := c.loadSchemaByType("feature.pages")
-	if err != nil {
-		c.rulef("schema.load", "load feature.pages schema: %v", err)
-		return
-	}
-	c.checkTargets(schema)
-	c.checkRules(schema)
-	c.loadWidgetRegistry()
-	if c.widgetRegistryErr {
-		return
-	}
-	c.loadPageIndex()
-	c.checkPageRouteMounts()
-	c.resolvePageContext()
-	lifecycleIDs, lifecycleActions, lifecycleStates := c.pageLifecycleIndex()
-	serviceIDs := c.pageServiceIndex()
-	routeIDs := c.pageRouteIndex()
-	c.pageParamTypes = c.buildPageParamTypes()
-	c.pageTypeFamilies = c.loadPageTypeFamilies()
-	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
-		if err != nil {
-			c.rulef("schema.load", "%s: %v", relPath(c.root, file), err)
-			continue
-		}
-		rel := relPath(c.root, file)
-		c.validateDoc(doc, schema.Fields, rel)
-		c.checkFieldOrder(rel, schema.Fields, orderRules{})
-		c.checkTargetFileName(schema, filepath.Base(file), rel)
-		c.checkStability(doc, rel)
-		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
-		id, _ := doc["id"].(string)
-		if want := schema.Targets.FileID(filepath.Base(file)); id != want {
-			c.rulef("page-structure", "%s: id %q must be %q", rel, id, want)
-		}
-		infoDoc, _ := asMap(doc["info"])
-		if pageName := stringValue(infoDoc["name"]); pageName != stem {
-			c.rulef("page-structure", "%s: info.name %q must be %q", rel, pageName, stem)
-		}
-		pi := c.pages[id]
-		if pi == nil {
-			continue
-		}
-		lifecycleID := pageLifecycleID(doc)
-		c.checkPagePageParams(rel, doc, pi)
-		c.checkPageRefs(rel, pi)
-		c.checkPageLimits(rel, doc)
-		c.checkPageActionLifecycle(rel, doc)
-		c.checkPageDatas(rel, doc, pi)
-		c.checkPageSlots(rel, doc)
-		c.checkPageWidgets(rel, doc, pi)
-		c.checkPageRendererCoverage(rel, pi)
-		c.checkPageActionSteps(rel, pi)
-		c.checkPageTopics(rel, pi)
-		c.checkPageActionEffects(rel, doc, pi, routeIDs)
-		c.checkPageProtocol(rel, pi)
-		c.checkPageNode(rel, doc, lifecycleID, lifecycleIDs, lifecycleActions, lifecycleStates, serviceIDs, routeIDs)
-	}
-	c.checkTopicClosure()
-	c.checkTopicRefreshOverlap()
-	c.checkOpenPageClosure()
-}
-
-// loadWidgetRegistry 解析 _meta/_widgets.yaml；注册表不进入 contract 实例扫描。
 func (c *Checker) loadWidgetRegistry() {
 	if c.widgetRegistryLoaded {
 		return
@@ -773,81 +700,231 @@ func (c *Checker) loadWidgetRegistry() {
 	c.checkWidgetKeyOrder(filepath.Join(c.root, "contracts/_meta/_widgets.yaml"))
 }
 
-// checkPageRendererCoverage 约束所有页面：每个实例 widget 必须有 gen_pages renderer，容器不能当实例。
-func (c *Checker) checkPageRendererCoverage(rel string, pi *pageInfo) {
-	for _, id := range pi.WidgetOrder {
-		widget := pi.Widgets[id]
-		if c.pageContainer(widget.Widget) {
-			c.rulef("page-renderer", "%s: widget %s (%s) is a presentation container, not a page widget", rel, id, widget.Widget)
-			continue
-		}
-		if !pages.IsRenderable(widget.Widget) || pages.IsLayoutManaged(widget.Widget) {
-			c.rulef("page-renderer", "%s: widget %s (%s) has no gen_pages renderer", rel, id, widget.Widget)
-		}
-	}
+// pageFlowOp 是 feature.flows operation 的页面视图。
+type pageFlowOp struct {
+	ID              string
+	Params          map[string]string
+	ParamRequired   map[string]bool
+	Returns         map[string]string
+	BusinessReturns []string
+	Fields          map[string]string // 返回类型的扁平字段 → sensitivity
+	Errors          map[string]bool
+	Protocols       []string
+	ImplementedBy   []string
 }
 
-// checkPageSlots 校验页面骨架：只允许五个固定槽位，body 必须非空。
-func (c *Checker) checkPageSlots(rel string, doc map[string]any) {
-	ui, _ := asMap(doc["ui"])
-	if len(asList(ui["body"])) == 0 {
-		c.rulef("page-structure", "%s: ui.body must be non-empty", rel)
-	}
-	for _, slot := range pageSlotOrder {
-		raw, ok := ui[slot]
-		if !ok {
-			continue
-		}
-		if _, ok := raw.([]any); !ok {
-			c.rulef("page-structure", "%s: ui.%s must be a list", rel, slot)
-		}
-	}
-}
-
-// notFoundPageID 返回 feature.routes 的 not_found.page；该页面是唯一允许 route 为空的路由页。
-func (c *Checker) notFoundPageID() string {
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/features/routes.yaml"))
-	if err != nil {
-		return ""
-	}
-	notFound, _ := asMap(doc["not_found"])
-	return stringValue(notFound["page"])
-}
-
-// checkOpenPageClosure 要求每个非路由页面至少被一个 open_page 打开，且容器一致。
-func (c *Checker) checkOpenPageClosure() {
-	for id, pi := range c.pages {
-		if pi.IsRoute {
-			continue
-		}
-		if pi.ContainerRef == "" {
-			c.rulef("page-container", "%s: non-route page must be opened by an open_page step with a container", id)
-		}
-	}
-}
-
-// loadPageIndex 解析全部页面为索引；幂等，供 flows/scenario 复用。
-func (c *Checker) loadPageIndex() map[string]*pageInfo {
-	if c.pages != nil {
-		return c.pages
-	}
-	c.pages = map[string]*pageInfo{}
+// checkFeaturePages 校验 feature.pages 的结构、动作编排、来源绑定与广播闭包。
+func (c *Checker) checkFeaturePages() {
 	schema, err := c.loadSchemaByType("feature.pages")
 	if err != nil {
-		return c.pages
+		c.rulef("schema.load", "load feature.pages schema: %v", err)
+		return
+	}
+	c.checkTargets(schema)
+	c.checkRules(schema)
+	c.loadWidgetRegistry()
+	if c.widgetRegistryErr {
+		return
+	}
+	c.pageFlowOps = c.loadPageFlowOps()
+	c.pageParamTypes = c.buildPageParamTypes()
+	c.pageTypeFamilies = c.loadPageTypeFamilies()
+	c.loadPageIndex()
+	c.checkPageRouteMounts()
+	c.resolvePageContext()
+	routeIDs := c.pageRouteIndex()
+	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+		doc, err := loadYAML(file)
+		if err != nil {
+			c.rulef("schema.load", "%s: %v", relPath(c.root, file), err)
+			continue
+		}
+		rel := relPath(c.root, file)
+		c.validateDoc(doc, schema.Fields, rel)
+		c.checkFieldOrder(rel, schema.Fields, orderRules{})
+		c.checkTargetFileName(schema, filepath.Base(file), rel)
+		c.checkStability(doc, rel)
+		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
+		id, _ := doc["id"].(string)
+		if want := schema.Targets.FileID(filepath.Base(file)); id != want {
+			c.rulef("page-structure", "%s: id %q must be %q", rel, id, want)
+		}
+		infoDoc, _ := asMap(doc["info"])
+		if pageName := stringValue(infoDoc["name"]); pageName != stem {
+			c.rulef("page-structure", "%s: info.name %q must be %q", rel, pageName, stem)
+		}
+		pi := c.pages[id]
+		if pi == nil {
+			continue
+		}
+		c.checkPagePageParams(rel, doc, pi)
+		c.checkPageRefs(rel, pi)
+		c.checkPageLimits(rel, doc)
+		c.checkPageEnumRefs(rel, doc)
+		c.checkPageWidgets(rel, doc, pi)
+		c.checkPageBinds(rel, doc, pi)
+		c.checkPageRendererCoverage(rel, pi)
+		c.checkPageActionSteps(rel, pi)
+		c.checkPageActionFlow(rel, pi)
+		c.checkPageTopics(rel, pi)
+		c.checkPageActionEffects(rel, pi, routeIDs)
+	}
+	c.checkTopicGlobal()
+	c.checkTopicRefreshOverlap()
+	c.checkOpenPageClosure()
+}
+
+// loadPageFlowOps 读取 feature.flows，建立页面可引用的 operation 索引。
+func (c *Checker) loadPageFlowOps() map[string]pageFlowOp {
+	out := map[string]pageFlowOp{}
+	schema, err := c.loadSchemaByType("feature.flows")
+	if err != nil {
+		return out
 	}
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
 		doc, err := loadYAML(file)
 		if err != nil {
 			continue
 		}
-		id, _ := doc["id"].(string)
-		if id == "" {
+		flowID, _ := doc["id"].(string)
+		for _, raw := range asList(doc["operations"]) {
+			item, _ := asMap(raw)
+			id := stringValue(item["id"])
+			if flowID == "" || id == "" {
+				continue
+			}
+			opID := flowID + ".operations." + id
+			op := pageFlowOp{
+				ID:            opID,
+				Params:        map[string]string{},
+				ParamRequired: map[string]bool{},
+				Returns:       map[string]string{},
+				Fields:        map[string]string{},
+				Errors:        map[string]bool{},
+				ImplementedBy: stringList(item["implemented_by"]),
+			}
+			for _, rawParam := range asList(item["params"]) {
+				param, _ := asMap(rawParam)
+				name := stringValue(param["id"])
+				if name == "" {
+					continue
+				}
+				op.Params[name] = stringValue(param["type"])
+				op.ParamRequired[name], _ = param["required"].(bool)
+			}
+			for _, rawReturn := range asList(item["returns"]) {
+				ret, _ := asMap(rawReturn)
+				name := stringValue(ret["id"])
+				if name == "" || name == "err" {
+					continue
+				}
+				typ := stringValue(ret["type"])
+				op.Returns[name] = typ
+				op.BusinessReturns = append(op.BusinessReturns, name)
+				fields := map[string]string{}
+				c.collectTypeFields(typ, fields, map[string]bool{})
+				for field, sensitivity := range fields {
+					if existing, ok := op.Fields[field]; !ok || existing == "" {
+						op.Fields[field] = sensitivity
+					}
+				}
+			}
+			for _, rawStep := range asList(item["steps"]) {
+				step, _ := asMap(rawStep)
+				if protocol := stringValue(step["protocols"]); protocol != "" {
+					op.Protocols = append(op.Protocols, protocol)
+				}
+				for _, rawErr := range asList(step["errors"]) {
+					e, _ := asMap(rawErr)
+					if code := stringValue(e["error"]); code != "" {
+						op.Errors[code] = true
+					}
+				}
+			}
+			out[opID] = op
+		}
+	}
+	return out
+}
+
+// pageWidgetStateValues 解析 states.values 的状态效果。
+func pageWidgetStateValues(raw any) map[string]pageWidgetStateEffect {
+	out := map[string]pageWidgetStateEffect{}
+	for name, rawEffect := range asMapValue(raw) {
+		effect := pageWidgetStateEffect{}
+		node, _ := asMap(rawEffect)
+		if node != nil {
+			if visible, ok := node["visible"].(bool); ok {
+				effect.Visible = &visible
+			}
+			if disabled, ok := node["disabled"].(bool); ok {
+				effect.Disabled = &disabled
+			}
+			if copyNode, ok := asMap(node["copy"]); ok {
+				effect.Copy = pageStateCopy{Title: stringValue(copyNode["title"]), Description: stringValue(copyNode["description"])}
+			}
+		}
+		out[name] = effect
+	}
+	return out
+}
+
+// parsePageWidgetInfo 解析一个 widget 实例；嵌套 widgets 由 collectNestedPageWidgets 展平。
+func parsePageWidgetInfo(item map[string]any) pageWidgetInfo {
+	w := pageWidgetInfo{
+		ID:        stringValue(item["id"]),
+		Ref:       stringValue(item["widget"]),
+		Widget:    stringValue(item["widget"]),
+		Variants:  map[string]string{},
+		Binds:     nil,
+		States:    map[string]pageWidgetState{},
+		Visible:   true,
+		Animation: "none",
+	}
+	if group, name, variants, ok := splitWidgetRef(w.Widget); ok {
+		w.Group = group
+		w.Widget = name
+		for _, variant := range variants {
+			w.Variants[variant] = variant
+		}
+	}
+	for _, rawBind := range asList(item["binds"]) {
+		bind, _ := asMap(rawBind)
+		if bind == nil {
 			continue
 		}
-		c.pages[id] = buildPageInfo(id, doc)
+		binding := pageDataBinding{Field: stringValue(bind["field"]), Value: stringValue(bind["value"])}
+		w.Binds = append(w.Binds, binding)
+		if binding.Field != "" {
+			w.Fields = append(w.Fields, binding.Field)
+		}
 	}
-	return c.pages
+	for key, rawState := range asMapValue(item["states"]) {
+		state, _ := asMap(rawState)
+		if state == nil {
+			continue
+		}
+		w.States[key] = pageWidgetState{Initial: stringValue(state["initial"]), Values: pageWidgetStateValues(state["values"])}
+	}
+	if visible, ok := item["visible"].(bool); ok {
+		w.Visible = visible
+	}
+	if animation := stringValue(item["animation"]); animation != "" {
+		w.Animation = animation
+	}
+	for _, rawTrigger := range asList(item["triggers"]) {
+		trigger, _ := asMap(rawTrigger)
+		if trigger == nil {
+			continue
+		}
+		on := stringValue(trigger["on"])
+		action := stringValue(trigger["action"])
+		if on != "" && action != "" {
+			w.Triggers = append(w.Triggers, pageTrigger{On: on, Action: action, Summary: stringValue(trigger["summary"])})
+		}
+	}
+	w.Nested = len(asList(item["widgets"])) > 0
+	return w
 }
 
 // collectNestedPageWidgets 递归展平嵌套 widget；超过深度上限时停止并标记，避免恶意树耗尽栈。
@@ -871,77 +948,6 @@ func collectNestedPageWidgets(pi *pageInfo, parent map[string]any, depth int) {
 	}
 }
 
-// parsePageWidgetInfo 解析一个 widget 实例；嵌套 widgets 由 collectNestedPageWidgets 展平。
-func parsePageWidgetInfo(item map[string]any) pageWidgetInfo {
-	w := pageWidgetInfo{
-		ID:        stringValue(item["id"]),
-		Ref:       stringValue(item["widget"]),
-		Widget:    stringValue(item["widget"]),
-		Variants:  map[string]string{},
-		Datas:     nil,
-		States:    map[string]pageWidgetState{},
-		Visible:   true,
-		Animation: "none",
-	}
-	if group, name, variants, ok := splitWidgetRef(w.Widget); ok {
-		w.Group = group
-		w.Widget = name
-		for _, variant := range variants {
-			w.Variants[variant] = variant
-		}
-	}
-	for _, rawData := range asList(item["datas"]) {
-		data, _ := asMap(rawData)
-		if data == nil {
-			continue
-		}
-		binding := pageDataBinding{
-			Field: stringValue(data["field"]),
-			Value: stringValue(data["value"]),
-			Role:  stringValue(data["role"]),
-		}
-		if binding.Role == "" {
-			binding.Role = "field"
-		}
-		w.Datas = append(w.Datas, binding)
-		if binding.Role == "field" || binding.Role == "x" || binding.Role == "series" {
-			w.Fields = append(w.Fields, binding.Field)
-		}
-	}
-	for key, rawState := range asMapValue(item["states"]) {
-		state, _ := asMap(rawState)
-		if state == nil {
-			continue
-		}
-		entry := pageWidgetState{Initial: stringValue(state["initial"]), Values: map[string]bool{}}
-		for _, rawValue := range asList(state["values"]) {
-			if value := stringValue(rawValue); value != "" {
-				entry.Values[value] = true
-			}
-		}
-		w.States[key] = entry
-	}
-	if visible, ok := item["visible"].(bool); ok {
-		w.Visible = visible
-	}
-	if animation := stringValue(item["animation"]); animation != "" {
-		w.Animation = animation
-	}
-	for _, rawTrigger := range asList(item["triggers"]) {
-		trigger, _ := asMap(rawTrigger)
-		if trigger == nil {
-			continue
-		}
-		on := stringValue(trigger["on"])
-		action := stringValue(trigger["action"])
-		if on != "" && action != "" {
-			w.Triggers = append(w.Triggers, pageTrigger{On: on, Action: action, Summary: stringValue(trigger["summary"])})
-		}
-	}
-	w.Nested = len(asList(item["widgets"])) > 0
-	return w
-}
-
 func buildPageInfo(id string, doc map[string]any) *pageInfo {
 	infoDoc, _ := asMap(doc["info"])
 	pi := &pageInfo{
@@ -961,6 +967,7 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 		FormFields:             map[string]bool{},
 		SourceUsed:             map[string]bool{},
 		Topics:                 map[string]pageTopicInfo{},
+		Receivers:              map[string]pageReceiverInfo{},
 		TopicPublishes:         map[string][]pageTopicEmit{},
 		TopicSubscribedActions: map[string]bool{},
 	}
@@ -1001,7 +1008,26 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 		}
 	}
 	for _, raw := range asList(infoDoc["init"]) {
-		pi.Init = append(pi.Init, parsePageStep(raw))
+		if name := stringValue(raw); name != "" {
+			pi.Init = append(pi.Init, name)
+		}
+	}
+	for key, raw := range asMapValue(infoDoc["topics"]) {
+		item, _ := asMap(raw)
+		if item == nil {
+			continue
+		}
+		topic := pageTopicInfo{Summary: stringValue(item["summary"]), Payload: map[string]pageTopicPayload{}}
+		for _, rawPayload := range asList(item["payload"]) {
+			payload, _ := asMap(rawPayload)
+			name := stringValue(payload["id"])
+			if name == "" {
+				continue
+			}
+			required, _ := payload["required"].(bool)
+			topic.Payload[name] = pageTopicPayload{Type: stringValue(payload["type"]), Required: required}
+		}
+		pi.Topics[key] = topic
 	}
 	sourcesDoc, _ := asMap(doc["sources"])
 	for key, raw := range asMapValue(sourcesDoc["data"]) {
@@ -1009,11 +1035,7 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 		if item == nil {
 			continue
 		}
-		pi.Sources[key] = pageSourceInfo{
-			Capability: stringValue(item["capability"]),
-			Operation:  stringValue(item["operation"]),
-			Params:     asMapValue(item["params"]),
-		}
+		pi.Sources[key] = pageSourceInfo{Operation: stringValue(item["operation"]), Params: asMapValue(item["params"])}
 	}
 	for _, raw := range asList(sourcesDoc["fields"]) {
 		item, _ := asMap(raw)
@@ -1042,31 +1064,16 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 			pi.Filters[name] = true
 		}
 	}
-	for key, raw := range asMapValue(doc["topics"]) {
+	for key, raw := range asMapValue(doc["receivers"]) {
 		item, _ := asMap(raw)
 		if item == nil {
 			continue
 		}
-		topic := pageTopicInfo{Summary: stringValue(item["summary"]), Payload: map[string]pageTopicPayload{}}
-		for _, rawPayload := range asList(item["payload"]) {
-			payload, _ := asMap(rawPayload)
-			name := stringValue(payload["id"])
-			if name == "" {
-				continue
-			}
-			required, _ := payload["required"].(bool)
-			topic.Payload[name] = pageTopicPayload{Type: stringValue(payload["type"]), Required: required}
-		}
-		for _, rawSub := range asList(item["subscribe"]) {
-			sub, _ := asMap(rawSub)
-			action := stringValue(sub["action"])
-			if action == "" {
-				continue
-			}
-			topic.Subscribe = append(topic.Subscribe, action)
+		receiver := pageReceiverInfo{EmittedBy: stringList(item["emitted_by"]), Actions: stringList(item["actions"])}
+		pi.Receivers[key] = receiver
+		for _, action := range receiver.Actions {
 			pi.TopicSubscribedActions[action] = true
 		}
-		pi.Topics[key] = topic
 	}
 	ui, _ := asMap(doc["ui"])
 	for _, slot := range pageSlotOrder {
@@ -1088,108 +1095,47 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 		if item == nil {
 			continue
 		}
-		info := pageActionInfo{
-			Operation: stringValue(item["operation"]),
-		}
-		if guard, _ := asMap(item["available_when"]); guard != nil {
-			info.Guards = stringList(guard["rules"])
-		}
-		for _, rawError := range asList(item["errors"]) {
-			err, _ := asMap(rawError)
-			if code := stringValue(err["error"]); code != "" {
-				info.Errors = append(info.Errors, pageErrorInfo{Code: code, Show: stringValue(err["show"]), Field: stringValue(err["field"])})
-			}
-		}
+		info := pageActionInfo{}
 		for _, rawStep := range asList(item["steps"]) {
 			step := parsePageStep(rawStep)
 			info.Steps = append(info.Steps, step)
-			info.OnError = append(info.OnError, step.Errors...)
-			info.Rules = append(info.Rules, step.Rules...)
-			c := pageCallForStep(pi, step)
-			switch step.Kind {
-			case "backend":
-				if c != nil {
-					info.Calls = append(info.Calls, *c)
-				}
-			case "navigate":
-				info.Effects = append(info.Effects, pageEffectInfo{Effect: "navigate", Route: step.Route})
-			case "open_page":
-				info.Effects = append(info.Effects, pageEffectInfo{Effect: "open_page", Page: step.Page, RefreshOnClose: step.RefreshOnClose})
-			case "close_page":
-				info.Effects = append(info.Effects, pageEffectInfo{Effect: "close_page"})
-			case "refresh":
-				info.Effects = append(info.Effects, pageEffectInfo{Effect: "refresh", Sources: step.Sources})
-			}
-		}
-		for _, step := range info.Steps {
-			if step.Kind == "emit" {
-				pi.TopicPublishes[step.Topic] = append(pi.TopicPublishes[step.Topic], pageTopicEmit{
+			if step.Kind == "broadcasts" && step.Broadcast != "" {
+				pi.TopicPublishes[step.Broadcast] = append(pi.TopicPublishes[step.Broadcast], pageTopicEmit{
 					Page: id, Action: name, Step: step.ID, Inputs: step.Input,
 				})
 			}
 		}
 		pi.Actions[name] = info
 	}
-	for _, step := range pi.Init {
-		switch step.Kind {
-		case "navigate":
-			pi.InitEffects = append(pi.InitEffects, pageEffectInfo{Effect: "navigate", Route: step.Route})
-		case "open_page":
-			pi.InitEffects = append(pi.InitEffects, pageEffectInfo{Effect: "open_page", Page: step.Page, RefreshOnClose: step.RefreshOnClose})
-		case "close_page":
-			pi.InitEffects = append(pi.InitEffects, pageEffectInfo{Effect: "close_page"})
-		case "refresh":
-			pi.InitEffects = append(pi.InitEffects, pageEffectInfo{Effect: "refresh", Sources: step.Sources})
-		case "emit":
-			pi.TopicPublishes[step.Topic] = append(pi.TopicPublishes[step.Topic], pageTopicEmit{
-				Page: id, Action: "init", Step: step.ID, Inputs: step.Input,
-			})
-		}
-	}
 	return pi
-}
-
-// pageCallForStep 把 backend step 归一化为一次调用；source step 从 sources.data 取 capability/operation。
-func pageCallForStep(pi *pageInfo, step pageStepInfo) *pageCallInfo {
-	if step.Kind != "backend" {
-		return nil
-	}
-	capability, operation := step.Capability, step.Operation
-	if step.Source != "" {
-		if source, ok := pi.Sources[step.Source]; ok {
-			capability, operation = source.Capability, source.Operation
-		}
-	}
-	if capability == "" && operation == "" {
-		return nil
-	}
-	return &pageCallInfo{Capability: capability, Operation: operation, Params: stepInputParams(step)}
 }
 
 // parsePageStep 解析一个 action step；不做校验。
 func parsePageStep(raw any) pageStepInfo {
 	item, _ := asMap(raw)
 	step := pageStepInfo{
-		ID:             stringValue(item["id"]),
-		Kind:           stringValue(item["kind"]),
-		Summary:        stringValue(item["summary"]),
-		Capability:     stringValue(item["capability"]),
-		Operation:      stringValue(item["operation"]),
-		Source:         stringValue(item["source"]),
-		Route:          stringValue(item["route"]),
-		Page:           stringValue(item["page"]),
-		Params:         stringValue(item["params"]),
-		Returns:        stringValue(item["returns"]),
-		Container:      stringValue(item["container"]),
-		Topic:          stringValue(item["topic"]),
-		Widget:         stringValue(item["widget"]),
-		State:          stringValue(item["state"]),
-		Value:          stringValue(item["value"]),
-		Sources:        stringList(item["sources"]),
-		RefreshOnClose: stringList(item["refresh_on_close"]),
-		Errors:         stringList(item["errors"]),
-		Rules:          stringList(item["rules"]),
-		Goto:           stringValue(item["goto"]),
+		ID:        stringValue(item["id"]),
+		Kind:      stringValue(item["kind"]),
+		Summary:   stringValue(item["summary"]),
+		Operation: stringValue(item["operation"]),
+		Source:    stringValue(item["source"]),
+		Broadcast: stringValue(item["broadcast"]),
+		Goto:      stringValue(item["goto"]),
+	}
+	if views, ok := asMap(item["views"]); ok {
+		step.Views = pageStepView{
+			Type:           stringValue(views["type"]),
+			Route:          stringValue(views["route"]),
+			Page:           stringValue(views["page"]),
+			Params:         stringValue(views["params"]),
+			Returns:        stringValue(views["returns"]),
+			Container:      stringValue(views["container"]),
+			Sources:        stringList(views["sources"]),
+			RefreshOnClose: stringList(views["refresh_on_close"]),
+			Widget:         stringValue(views["widget"]),
+			State:          stringValue(views["state"]),
+			Value:          stringValue(views["value"]),
+		}
 	}
 	for _, rawInput := range asList(item["input"]) {
 		in, _ := asMap(rawInput)
@@ -1213,6 +1159,13 @@ func parsePageStep(raw any) pageStepInfo {
 			continue
 		}
 		step.Output = append(step.Output, pageStepOutput{ID: stringValue(out["id"]), Type: stringValue(out["type"])})
+	}
+	for _, rawError := range asList(item["errors"]) {
+		err, _ := asMap(rawError)
+		if err == nil {
+			continue
+		}
+		step.Errors = append(step.Errors, pageErrorInfo{Code: stringValue(err["error"]), Show: stringValue(err["show"]), Field: stringValue(err["field"])})
 	}
 	for _, rawWhen := range asList(item["when"]) {
 		branch, _ := asMap(rawWhen)
@@ -1252,11 +1205,6 @@ func stepInputParams(step pageStepInfo) map[string]any {
 	return out
 }
 
-func boolValue(raw any) bool {
-	value, _ := raw.(bool)
-	return value
-}
-
 // checkPageWidgets 校验 widget 注册、完整引用、字段/数据/状态/动作绑定。
 func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo) {
 	if len(pi.WidgetOrder) == 0 {
@@ -1280,11 +1228,36 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 	filterCount := 0
 	paginationCount := 0
 
+	initActions := map[string]bool{}
+	for _, name := range pi.Init {
+		if _, ok := pi.Actions[name]; !ok {
+			c.rulef("page-structure", "%s: info.init action %s is not declared", rel, name)
+			continue
+		}
+		if initActions[name] {
+			c.rulef("page-structure", "%s: info.init repeats action %s", rel, name)
+		}
+		initActions[name] = true
+	}
+	receiverActions := map[string]string{}
+	for topic, receiver := range pi.Receivers {
+		for _, name := range receiver.Actions {
+			if _, ok := pi.Actions[name]; !ok {
+				c.rulef("page-topics", "%s: receivers.%s action %s is not a page action", rel, topic, name)
+				continue
+			}
+			if prev := receiverActions[name]; prev != "" && prev != topic {
+				c.rulef("page-topics", "%s: action %s is bound to receivers %s and %s", rel, name, prev, topic)
+			}
+			receiverActions[name] = topic
+		}
+	}
+
 	for _, id := range pi.WidgetOrder {
 		w := pi.Widgets[id]
 		where := fmt.Sprintf("%s.ui.%s", rel, id)
 		ref := piWidgetRef(id, w)
-		spec, name, variants, ok := c.resolveWidgetSelection(ref)
+		_, name, variants, ok := c.resolveWidgetSelection(ref)
 		if !ok {
 			c.rulef("page-widget-ref", "%s: widget %s is not a valid full reference", where, id)
 		} else if !strings.HasPrefix(ref, "_widgets.") {
@@ -1297,13 +1270,12 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 			if !c.pageWidgetUsable(name) {
 				c.rulef("page-renderer", "%s: widget %s is not a renderable page widget", where, name)
 			}
-			_ = spec
 		}
 		if w.Nested && w.Widget != "flex" {
 			c.rulef("page-structure", "%s: widget %s declares widgets but %s is not a container", where, id, w.Widget)
 		}
 		for stateName, state := range w.States {
-			if !state.Values[state.Initial] {
+			if _, ok := state.Values[state.Initial]; !ok {
 				c.rulef("page-structure", "%s: widget %s.states.%s.initial %s is not in values", where, id, stateName, state.Initial)
 			}
 		}
@@ -1333,7 +1305,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 				c.rulef("page-widget-shape", "%s: form requires submit trigger", where)
 			}
 			if len(w.Fields) == 0 {
-				c.rulef("page-widget-shape", "%s: form requires datas fields", where)
+				c.rulef("page-widget-shape", "%s: form requires binds fields", where)
 			}
 			for _, field := range w.Fields {
 				if _, ok := pi.Fields[field]; !ok {
@@ -1345,7 +1317,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 			}
 		case "table":
 			if len(w.Fields) == 0 {
-				c.rulef("page-widget-shape", "%s: table requires datas fields", where)
+				c.rulef("page-widget-shape", "%s: table requires binds fields", where)
 			}
 			for _, field := range w.Fields {
 				if _, ok := pi.Fields[field]; !ok {
@@ -1362,7 +1334,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 			}
 		case "detail", "timeline":
 			if len(w.Fields) == 0 {
-				c.rulef("page-widget-shape", "%s: %s requires datas fields", where, w.Widget)
+				c.rulef("page-widget-shape", "%s: %s requires binds fields", where, w.Widget)
 			}
 			for _, field := range w.Fields {
 				if _, ok := pi.Fields[field]; !ok {
@@ -1372,52 +1344,31 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 				fieldPlaced[field] = true
 			}
 		case "chart":
-			if len(w.Datas) == 0 {
-				c.rulef("page-widget-shape", "%s: chart requires datas x and series", where)
-			}
-			xCount, seriesCount := 0, 0
-			for _, data := range w.Datas {
-				switch data.Role {
-				case "x":
-					xCount++
-				case "series":
-					seriesCount++
-				}
-			}
-			if xCount != 1 {
-				c.rulef("page-widget-shape", "%s: chart requires exactly one x datas entry", where)
-			}
-			if seriesCount == 0 {
-				c.rulef("page-widget-shape", "%s: chart requires at least one series datas entry", where)
+			if len(w.Binds) < 2 {
+				c.rulef("page-widget-shape", "%s: chart requires at least two binds (x then series)", where)
 			}
 			for _, field := range w.Fields {
 				fieldPlaced[field] = true
 			}
 		case "pagination":
 			paginationCount++
-			items := 0
-			for _, data := range w.Datas {
-				if data.Role == "items" {
-					items++
-				}
-			}
-			if items != 1 {
-				c.rulef("page-widget-shape", "%s: pagination requires exactly one items datas entry", where)
+			if len(w.Binds) != 1 {
+				c.rulef("page-widget-shape", "%s: pagination requires exactly one binds entry", where)
 			}
 		case "field":
-			if len(w.Datas) != 1 || w.Datas[0].Role != "field" {
-				c.rulef("page-widget-shape", "%s: field widget requires exactly one field datas entry", where)
+			if len(w.Binds) != 1 {
+				c.rulef("page-widget-shape", "%s: field widget requires exactly one binds entry", where)
 				continue
 			}
-			field := w.Datas[0].Field
+			field := w.Binds[0].Field
 			if _, ok := pi.Fields[field]; !ok {
 				c.rulef("page-widget-shape", "%s: unknown field %s", where, field)
 				continue
 			}
 			fieldPlaced[field] = true
 		case "text":
-			if len(w.Datas) != 1 || w.Datas[0].Role != "field" {
-				c.rulef("page-widget-shape", "%s: text widget requires exactly one field datas entry", where)
+			if len(w.Binds) != 1 {
+				c.rulef("page-widget-shape", "%s: text widget requires exactly one binds entry", where)
 			}
 		case "filters":
 			filterCount++
@@ -1429,14 +1380,32 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 	}
 
 	for name := range pi.Actions {
-		if pi.TopicSubscribedActions[name] {
-			if actionBind[name] != 0 {
-				c.rulef("page-widget-binding", "%s: action %s is subscribed by a topic; it must not also have a trigger", rel, name)
-			}
-			continue
+		triggerBound := actionBind[name]
+		initBound := initActions[name]
+		receiverBound := receiverActions[name] != ""
+		bindings := 0
+		if triggerBound > 1 {
+			c.rulef("page-widget-binding", "%s: action %s must be bound by at most one trigger, got %d", rel, name, triggerBound)
 		}
-		if actionBind[name] != 1 {
-			c.rulef("page-widget-binding", "%s: action %s must be bound by exactly one trigger, got %d", rel, name, actionBind[name])
+		if triggerBound > 0 {
+			bindings++
+		}
+		if initBound {
+			bindings++
+		}
+		if receiverBound {
+			bindings++
+		}
+		if bindings == 0 {
+			c.rulef("page-widget-binding", "%s: action %s must be bound by exactly one trigger, info.init or receivers action", rel, name)
+		} else if bindings > 1 {
+			c.rulef("page-widget-binding", "%s: action %s is bound by more than one of trigger/info.init/receivers", rel, name)
+		}
+		if receiverBound && triggerBound > 0 {
+			c.rulef("page-widget-binding", "%s: receiver action %s must not also have a trigger", rel, name)
+		}
+		if initBound && triggerBound > 0 {
+			c.rulef("page-widget-binding", "%s: init action %s must not also have a trigger", rel, name)
 		}
 	}
 	for name := range pi.Fields {
@@ -1469,7 +1438,7 @@ func (c *Checker) checkPageWidgets(rel string, doc map[string]any, pi *pageInfo)
 	}
 	for field := range pi.FormFields {
 		if !actionConsumesFormField(pi, field) {
-			c.rulef("page-field-binding", "%s: form field %s is not consumed by any backend step", rel, field)
+			c.rulef("page-field-binding", "%s: form field %s is not consumed by any operations step", rel, field)
 		}
 	}
 }
@@ -1498,90 +1467,93 @@ func piWidgetRef(id string, w pageWidgetInfo) string {
 	return ref
 }
 
-// checkPageDatas 校验 widget.datas 的来源、字段、敏感级别与 form 消费。
-func (c *Checker) checkPageDatas(rel string, doc map[string]any, pi *pageInfo) {
-	returns := c.pageReturnFields(pi)
+// checkPageBinds 校验 widget.binds 的来源、字段、敏感级别与 form 消费。
+func (c *Checker) checkPageBinds(rel string, doc map[string]any, pi *pageInfo) {
 	for _, id := range pi.WidgetOrder {
 		w := pi.Widgets[id]
 		where := fmt.Sprintf("%s.ui.%s", rel, id)
 		seenField := map[string]bool{}
-		for _, data := range w.Datas {
-			if data.Field == "" || data.Value == "" {
-				c.rulef("page-widget-datas", "%s: datas requires field and value", where)
+		for _, bind := range w.Binds {
+			if bind.Field == "" || bind.Value == "" {
+				c.rulef("page-widget-binds", "%s: binds requires field and value", where)
 				continue
 			}
-			if data.Role == "field" && seenField[data.Field] {
-				c.rulef("page-widget-datas", "%s: duplicate datas field %s", where, data.Field)
+			if seenField[bind.Field] {
+				c.rulef("page-widget-binds", "%s: duplicate binds field %s", where, bind.Field)
 			}
-			seenField[data.Field] = true
+			seenField[bind.Field] = true
 			switch {
-			case strings.HasPrefix(data.Value, "form."):
-				field := strings.TrimPrefix(data.Value, "form.")
-				if data.Role != "field" {
-					c.rulef("page-widget-datas", "%s: form.%s is only allowed on role=field", where, field)
-					continue
-				}
-				if w.Widget != "form" {
-					c.rulef("page-widget-datas", "%s: form.%s is only allowed on a form widget", where, field)
-					continue
-				}
-				if _, ok := pi.Fields[field]; !ok {
-					c.rulef("page-widget-datas", "%s: form.%s is not declared in sources.fields", where, field)
-					continue
-				}
-				pi.FieldUsed[field] = true
-				pi.FormFields[field] = true
-			case strings.HasPrefix(data.Value, "info."):
-				if w.Widget != "text" {
-					c.rulef("page-widget-datas", "%s: %s is only allowed on a text widget", where, data.Value)
-				}
-			default:
-				ref, ok := c.resolvePageReturn(pi, returns, data.Value)
+			case strings.HasPrefix(bind.Value, "sources.data."):
+				key := strings.TrimPrefix(bind.Value, "sources.data.")
+				source, ok := pi.Sources[key]
 				if !ok {
-					c.rulef("page-widget-datas", "%s: datas value %s is not a declared return", where, data.Value)
+					c.rulef("page-widget-binds", "%s: source %s is not declared in sources.data", where, key)
 					continue
 				}
-				if data.Role == "items" {
+				if w.Widget == "pagination" {
 					if w.Source == "" {
-						w.Source = ref
+						w.Source = key
 					}
 					continue
 				}
-				field := data.Field
-				if _, ok := pi.Fields[field]; !ok {
-					c.rulef("page-widget-datas", "%s: field %s is not declared in sources.fields", where, field)
+				field, ok := pi.Fields[bind.Field]
+				if !ok {
+					c.rulef("page-widget-binds", "%s: field %s is not declared in sources.fields", where, bind.Field)
 					continue
+				}
+				op := c.pageFlowOps[source.Operation]
+				if len(op.Fields) > 0 {
+					sensitivity, returned := op.Fields[bind.Field]
+					if !returned {
+						c.rulef("page-widget-binds", "%s: field %s is not returned by %s", where, bind.Field, source.Operation)
+					} else if sensitivity == sensitivitySecret {
+						if w.Widget != "form" {
+							c.rulef("page-field-sensitivity", "%s: display widget must not bind secret field %s", where, bind.Field)
+						}
+						if !field.Secret {
+							c.rulef("page-field-sensitivity", "%s: secret field %s must declare secret: true", where, bind.Field)
+						}
+					}
 				}
 				if w.Widget == "form" {
-					pi.FormFields[field] = true
+					pi.FormFields[bind.Field] = true
 				}
-				if pi.Fields[field].Secret && w.Widget != "form" {
-					c.rulef("page-field-sensitivity", "%s: display widget must not bind secret field %s", where, field)
+				pi.FieldUsed[bind.Field] = true
+				if w.Source == "" && (w.Widget == "table" || w.Widget == "detail" || w.Widget == "timeline" || w.Widget == "chart" || w.Widget == "pagination") {
+					w.Source = key
 				}
-				fields := returns[ref]
-				if len(fields) > 0 {
-					if _, ok := fields[field]; !ok {
-						c.rulef("page-widget-datas", "%s: field %s is not returned by %s", where, field, data.Value)
-					} else if fields[field] == "secret" {
-						if !pi.Fields[field].Secret {
-							c.rulef("page-field-sensitivity", "%s: secret field %s must declare secret: true", where, field)
-						}
-						if w.Widget != "form" {
-							c.rulef("page-field-sensitivity", "%s: display widget must not bind secret field %s", where, field)
-						}
-					}
+			case strings.HasPrefix(bind.Value, "sources.fields."):
+				fieldID := strings.TrimPrefix(bind.Value, "sources.fields.")
+				if w.Widget != "form" {
+					c.rulef("page-widget-binds", "%s: sources.fields.%s is only allowed on a form widget", where, fieldID)
+					continue
 				}
-				pi.FieldUsed[field] = true
-				if w.Source == "" && (w.Widget == "table" || w.Widget == "detail" || w.Widget == "timeline" || w.Widget == "chart") {
-					w.Source = ref
+				if bind.Field != fieldID {
+					c.rulef("page-widget-binds", "%s: binds field %s must equal sources.fields id %s", where, bind.Field, fieldID)
 				}
+				if _, ok := pi.Fields[fieldID]; !ok {
+					c.rulef("page-widget-binds", "%s: sources.fields.%s is not declared", where, fieldID)
+					continue
+				}
+				pi.FieldUsed[bind.Field] = true
+				pi.FormFields[bind.Field] = true
+			case bind.Value == "sources.info.name" || bind.Value == "sources.info.summary":
+				if w.Widget != "text" {
+					c.rulef("page-widget-binds", "%s: %s is only allowed on a text widget", where, bind.Value)
+				}
+				want := strings.TrimPrefix(bind.Value, "sources.info.")
+				if bind.Field != want {
+					c.rulef("page-widget-binds", "%s: text bind field %s must equal %s", where, bind.Field, want)
+				}
+			default:
+				c.rulef("page-widget-binds", "%s: binds value %s must be a sources.* reference", where, bind.Value)
 			}
 		}
 		pi.Widgets[id] = w
 	}
 	for field, meta := range pi.Fields {
 		if !pi.FieldUsed[field] {
-			c.rulef("page-field-binding", "%s: field %s is not consumed by any widget datas", rel, field)
+			c.rulef("page-field-binding", "%s: field %s is not consumed by any widget binds", rel, field)
 		}
 		if meta.Required && meta.Optional {
 			c.rulef("page-field-refs", "%s: field %s cannot be both required and optional", rel, field)
@@ -1605,106 +1577,19 @@ func (c *Checker) checkPageDatas(rel string, doc map[string]any, pi *pageInfo) {
 		}
 	}
 	for actionName, action := range pi.Actions {
-		for i, entry := range action.Errors {
-			if entry.Show != "field" {
-				continue
-			}
-			if entry.Field == "" {
-				c.rulef("page-field-refs", "%s: actions.%s.errors[%d] show=field requires field", rel, actionName, i)
-			} else if _, ok := pi.Fields[entry.Field]; !ok {
-				c.rulef("page-field-refs", "%s: actions.%s.errors[%d] field %s is not declared in sources.fields", rel, actionName, i, entry.Field)
-			}
-		}
-	}
-}
-
-// pageReturnFields 返回 actions/init 中 backend step 的 return output → 字段集合。
-// source step 的 return id 是 source key，字段来自 source capability 的 service 返回。
-func (c *Checker) pageReturnFields(pi *pageInfo) map[string]map[string]string {
-	out := map[string]map[string]string{}
-	addStep := func(step pageStepInfo) {
-		if step.Kind != "backend" {
-			return
-		}
-		fields := map[string]string{}
-		capability := step.Capability
-		if step.Source != "" {
-			if source, ok := pi.Sources[step.Source]; ok {
-				capability = source.Capability
-				fields = c.serviceResponseFields(capability)
-				out[step.Source] = fields
-			}
-			return
-		}
-		for _, output := range step.Output {
-			fieldSet := map[string]string{}
-			if output.Type != "" {
-				c.collectTypeFields(output.Type, fieldSet, map[string]bool{})
-			}
-			if len(fieldSet) == 0 && capability != "" {
-				fieldSet = c.serviceResponseFields(capability)
-			}
-			out[output.ID] = fieldSet
-		}
-	}
-	for _, step := range pi.Init {
-		addStep(step)
-	}
-	for _, action := range pi.Actions {
-		for _, step := range action.Steps {
-			addStep(step)
-		}
-	}
-	return out
-}
-
-// resolvePageReturn 解析 actions.<action>.returns.<output> 或 init.returns.<output>。
-func (c *Checker) resolvePageReturn(pi *pageInfo, _ map[string]map[string]string, value string) (string, bool) {
-	head, tail, ok := strings.Cut(value, ".returns.")
-	if !ok {
-		return "", false
-	}
-	output := strings.SplitN(tail, ".", 2)[0]
-	output = strings.SplitN(output, "[", 2)[0]
-	switch head {
-	case "init":
-		for _, step := range pi.Init {
-			if step.Kind != "backend" {
-				continue
-			}
-			if step.Source != "" && step.Source == output {
-				return output, true
-			}
-			for _, item := range step.Output {
-				if item.ID == output {
-					return output, true
+		for i, step := range action.Steps {
+			for j, entry := range step.Errors {
+				if entry.Show != "field" {
+					continue
 				}
-			}
-		}
-	default:
-		actionName, ok := strings.CutPrefix(head, "actions.")
-		if !ok {
-			return "", false
-		}
-		action, ok := pi.Actions[actionName]
-		if !ok {
-			return "", false
-		}
-		for _, step := range action.Steps {
-			if step.Kind != "backend" {
-				continue
-			}
-			if step.Source != "" && step.Source == output {
-				return output, true
-			}
-			for _, item := range step.Output {
-				if item.ID == output {
-					return output, true
+				if entry.Field == "" {
+					c.rulef("page-field-refs", "%s: actions.%s.steps[%d].errors[%d] show=field requires field", rel, actionName, i, j)
+				} else if _, ok := pi.Fields[entry.Field]; !ok {
+					c.rulef("page-field-refs", "%s: actions.%s.steps[%d].errors[%d] field %s is not declared in sources.fields", rel, actionName, i, j, entry.Field)
 				}
 			}
 		}
 	}
-	return "", false
 }
 
 // checkPagePageParams 校验 route 页 params 与路由参数一致，非 route 页签名必须被实际使用。
@@ -1751,7 +1636,7 @@ func (c *Checker) checkPagePageParams(rel string, doc map[string]any, pi *pageIn
 		produced := map[string]bool{}
 		for _, action := range pi.Actions {
 			for _, step := range action.Steps {
-				if step.Kind != "close_page" {
+				if step.Kind != "views" || step.Views.Type != "close_page" {
 					continue
 				}
 				for _, output := range step.Output {
@@ -1794,12 +1679,13 @@ func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 		found := false
 		selected := ""
 		for _, step := range action.Steps {
-			match := (step.Kind == "open_page" && step.Page == pi.ID) || (step.Kind == "navigate" && c.pageForRoute(step.Route) == pi)
+			match := (step.Kind == "views" && step.Views.Type == "open_page" && step.Views.Page == pi.ID) ||
+				(step.Kind == "views" && step.Views.Type == "navigate" && c.pageForRoute(step.Views.Route) == pi)
 			if !match {
 				continue
 			}
 			found = true
-			selected = step.Params
+			selected = step.Views.Params
 			break
 		}
 		if !found {
@@ -1836,7 +1722,7 @@ func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 		}
 		hosted := false
 		for _, step := range action.Steps {
-			if step.Kind == "open_page" && step.Page == pi.ID {
+			if step.Kind == "views" && step.Views.Type == "open_page" && step.Views.Page == pi.ID {
 				hosted = true
 				break
 			}
@@ -1852,7 +1738,7 @@ func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 		found := false
 		for _, action := range pi.Actions {
 			for _, step := range action.Steps {
-				if step.Kind == "close_page" && step.Returns == value {
+				if step.Kind == "views" && step.Views.Type == "close_page" && step.Views.Returns == value {
 					found = true
 				}
 			}
@@ -1904,123 +1790,1072 @@ func (c *Checker) checkPageLimits(rel string, doc map[string]any) {
 	}
 }
 
-func (c *Checker) checkSourceColumns(where string, pi *pageInfo, sourceKey string, columns []string, placed map[string]bool) {
-	source, ok := pi.Sources[sourceKey]
+// checkPageEnumRefs 校验页面中 enum 引用的存在性。
+func (c *Checker) checkPageEnumRefs(rel string, doc map[string]any) {
+	var walk func(any)
+	walk = func(node any) {
+		switch v := node.(type) {
+		case map[string]any:
+			for key, child := range v {
+				if key == "enum" {
+					s, _ := child.(string)
+					if s != "" {
+						switch {
+						case strings.HasPrefix(s, "cap.lifecycles."):
+							if !c.lifecycleStatesRefExists(s) {
+								c.rulef("page-refs", "%s: unknown lifecycle states reference %s", rel, s)
+							}
+						case strings.HasPrefix(s, "data.enums."):
+							if !c.enumDeclared(s) {
+								c.rulef("page-refs", "%s: unknown enum %s", rel, s)
+							}
+						default:
+							c.rulef("page-refs", "%s: enum %q must be a data.enums.* or cap.lifecycles.* reference", rel, s)
+						}
+					}
+				}
+				walk(child)
+			}
+		case []any:
+			for _, child := range v {
+				walk(child)
+			}
+		}
+	}
+	walk(doc)
+}
+
+// lifecycleStatesRefExists 校验 cap.lifecycles.<name>[.states[.values]] 引用。
+func (c *Checker) lifecycleStatesRefExists(ref string) bool {
+	id, action, ok := contractid.SplitLifecycle(ref)
 	if !ok {
-		c.rulef("page-widget-shape", "%s: unknown source %s", where, sourceKey)
-		return
+		return false
 	}
-	allowed := c.serviceResponseFields(source.Capability)
-	for _, column := range columns {
-		if _, ok := pi.Fields[column]; !ok {
-			c.rulef("page-widget-shape", "%s: unknown field %s", where, column)
-		}
-		if len(allowed) > 0 {
-			if _, ok := allowed[column]; !ok {
-				c.rulef("page-widget-shape", "%s: column %s is not returned by %s", where, column, source.Capability)
-			}
-		}
-		placed[column] = true
+	lifecycleIDs, _, _ := c.pageLifecycleIndex()
+	if !lifecycleIDs[id] {
+		return false
 	}
+	parts := strings.Split(action, ".")
+	switch {
+	case action == "":
+		return true
+	case len(parts) == 1 && parts[0] == "states":
+		return true
+	case len(parts) == 2 && parts[0] == "states" && parts[1] == "values":
+		return true
+	}
+	return false
 }
 
-func actionHasSource(action pageActionInfo, prefix string) bool {
-	return len(sourceLeafSet(action, prefix)) > 0
-}
-
-// checkPageProtocol 校验页面与 HTTP operation 的双向绑定。
-func (c *Checker) checkPageProtocol(rel string, pi *pageInfo) {
-	sourceOps := map[string]string{}
-	actionOps := map[string]string{}
-	actionCodes := map[string]map[string]bool{}
-	for key, source := range pi.Sources {
-		if source.Operation == "" {
-			c.rulef("page-protocol", "%s: sources.%s requires operation", rel, key)
-			continue
-		}
-		c.checkPageOperation(rel, "sources."+key, source.Operation, source.Capability, pi.ID)
-		sourceOps[source.Operation] = key
-		if !pi.SourceUsed[key] {
-			c.rulef("page-field-binding", "%s: source %s is not consumed by any init.source step", rel, key)
-		}
-	}
-	for i, step := range pi.Init {
-		if step.Kind != "backend" {
-			continue
-		}
-		where := fmt.Sprintf("init[%d]", i)
-		operation, capability := step.Operation, step.Capability
-		if step.Source != "" {
-			source, ok := pi.Sources[step.Source]
-			if !ok {
-				c.rulef("page-protocol", "%s: %s source %s is not declared", rel, where, step.Source)
-				continue
-			}
-			operation, capability = source.Operation, source.Capability
-		}
-		if operation == "" {
-			c.rulef("page-protocol", "%s: %s requires operation or source", rel, where)
-			continue
-		}
-		c.checkPageOperation(rel, where, operation, capability, pi.ID)
-		if operation != "" && step.Source == "" {
-			actionOps[operation] = "init"
-		}
-	}
+// checkPageActionSteps 校验 actions.steps 的结构、控制流与输入引用。
+func (c *Checker) checkPageActionSteps(rel string, pi *pageInfo) {
 	for name, action := range pi.Actions {
-		codes := map[string]bool{}
-		for i, call := range action.Calls {
-			where := fmt.Sprintf("actions.%s.calls[%d]", name, i)
-			if call.Operation == "" {
-				c.rulef("page-protocol", "%s: %s requires operation", rel, where)
+		if len(action.Steps) == 0 {
+			c.rulef("page-action-steps", "%s: actions.%s.steps must not be empty", rel, name)
+			continue
+		}
+		c.checkPageStepList(rel, "actions."+name+".steps", action.Steps, pi, name)
+	}
+}
+
+// checkPageStepList 校验一个有序 step 列表。
+func (c *Checker) checkPageStepList(rel, prefix string, steps []pageStepInfo, pi *pageInfo, actionName string) {
+	index := map[string]int{}
+	for i, step := range steps {
+		if step.ID == "" {
+			c.rulef("page-action-steps", "%s: %s[%d] requires id", rel, prefix, i)
+			continue
+		}
+		if _, exists := index[step.ID]; exists {
+			c.rulef("page-action-steps", "%s: %s duplicate step id %s", rel, prefix, step.ID)
+		}
+		index[step.ID] = i
+	}
+	for i, step := range steps {
+		where := fmt.Sprintf("%s.%s.%s", rel, prefix, step.ID)
+		if step.Goto == "" {
+			c.rulef("page-action-steps", "%s: goto is required", where)
+		} else {
+			c.checkStepGoto(where, index, i, step.ID, step.Goto)
+		}
+		switch step.Kind {
+		case "operations":
+			c.checkPageOperationsStep(where, step, pi)
+		case "broadcasts":
+			c.checkPageBroadcastStep(where, step, pi)
+		case "views":
+			c.checkPageViewStep(where, step, pi)
+		case "when":
+			c.checkPageWhenStep(where, step, index, i)
+		default:
+			c.rulef("page-action-steps", "%s: kind must be operations/broadcasts/views/when", where)
+			continue
+		}
+		for _, in := range step.Input {
+			if in.ID == "" || in.Value == "" {
+				c.rulef("page-action-steps", "%s: input requires id and value", where)
 				continue
 			}
-			c.checkPageOperation(rel, where, call.Operation, call.Capability, pi.ID)
-			actionOps[call.Operation] = name
-			if op, ok := c.httpOps[call.Operation]; ok {
-				for code := range op.Codes {
-					codes[code] = true
+			if strings.HasPrefix(in.Value, "step.") {
+				parts := strings.Split(strings.TrimPrefix(in.Value, "step."), ".")
+				if len(parts) < 3 || parts[1] != "output" {
+					c.rulef("page-action-steps", "%s: input %s value %s must be step.<id>.output.<name>[.<path>]", where, in.ID, in.Value)
+					continue
+				}
+				producer, ok := index[parts[0]]
+				if !ok || producer >= i {
+					c.rulef("page-action-steps", "%s: input %s references step %s which is not an earlier step", where, in.ID, parts[0])
+					continue
+				}
+				found := false
+				for _, out := range steps[producer].Output {
+					if out.ID == parts[2] {
+						found = true
+						break
+					}
+				}
+				if !found {
+					c.rulef("page-action-steps", "%s: input %s references unknown output %s of step %s", where, in.ID, parts[2], parts[0])
+				}
+			}
+			if strings.HasPrefix(in.Value, "topic.") {
+				channel := receiverChannelForAction(pi, actionName)
+				if channel == "" {
+					c.rulef("page-action-steps", "%s: input %s reads topic.* outside a receiver action", where, in.ID)
+					continue
+				}
+				field := strings.TrimPrefix(in.Value, "topic.")
+				if _, ok := pi.Topics[channel].Payload[field]; !ok {
+					c.rulef("page-action-steps", "%s: input %s reads unknown topic payload %s", where, in.ID, field)
 				}
 			}
 		}
-		actionCodes[name] = codes
 	}
-	for opID, op := range c.httpOps {
-		if !containsString(op.UsedBy, pi.ID) {
+	c.checkStepReachability(rel, prefix, steps, index)
+}
+
+// checkPageOperationsStep 校验 kind=operations 的 operation/source、input/output/errors。
+func (c *Checker) checkPageOperationsStep(where string, step pageStepInfo, pi *pageInfo) {
+	if step.Views.Type != "" || step.Broadcast != "" || len(step.When) > 0 {
+		c.rulef("page-action-steps", "%s: operations step must not declare views/broadcast/when", where)
+	}
+	if step.Source != "" && step.Operation != "" {
+		c.rulef("page-action-steps", "%s: operations step must declare exactly one of operation/source", where)
+		return
+	}
+	operation := step.Operation
+	if step.Source != "" {
+		source, ok := pi.Sources[step.Source]
+		if !ok {
+			c.rulef("page-action-steps", "%s: source %s is not declared in sources.data", where, step.Source)
+			return
+		}
+		operation = source.Operation
+		pi.SourceUsed[step.Source] = true
+		if op := c.pageFlowOps[operation]; op.ID != "" {
+			for name, required := range op.ParamRequired {
+				if required {
+					// access_token 由 auth 注入 Authorization 头，页面不重复声明。
+					if name == "access_token" {
+						continue
+					}
+					if _, ok := source.Params[name]; !ok {
+						c.rulef("page-action-steps", "%s: source %s is missing required param %s", where, step.Source, name)
+					}
+				}
+			}
+		}
+	}
+	if operation == "" {
+		c.rulef("page-action-steps", "%s: operations step requires operation or source", where)
+		return
+	}
+	op, ok := c.pageFlowOps[operation]
+	if !ok {
+		c.rulef("page-protocol", "%s: unknown flow operation %s", where, operation)
+		return
+	}
+	if len(op.Protocols) != 1 {
+		c.rulef("page-protocol", "%s: operation %s must expose exactly one HTTP protocol", where, operation)
+	}
+	for _, input := range step.Input {
+		typ, ok := op.Params[input.ID]
+		if !ok {
+			c.rulef("page-params", "%s: input %s is not a parameter of %s", where, input.ID, operation)
 			continue
 		}
-		if strings.EqualFold(op.Method, "GET") {
-			if sourceOps[opID] == "" {
-				c.rulef("page-protocol", "%s: GET operation %s must be bound by a sources.data entry", rel, opID)
+		if input.Type != "" && typ != "" && !c.pageTypeCompatible(input.Type, typ) {
+			c.rulef("page-params", "%s: input %s type %s does not match operation type %s", where, input.ID, input.Type, typ)
+		}
+	}
+	for name, required := range op.ParamRequired {
+		if !required || step.Source != "" {
+			continue
+		}
+		found := false
+		for _, input := range step.Input {
+			if input.ID == name {
+				found = true
+				break
+			}
+		}
+		if !found {
+			c.rulef("page-action-steps", "%s: operations step is missing required input %s", where, name)
+		}
+	}
+	for _, output := range step.Output {
+		typ, ok := op.Returns[output.ID]
+		if !ok {
+			c.rulef("page-protocol", "%s: output %s is not a return of %s", where, output.ID, operation)
+			continue
+		}
+		if output.Type != "" && typ != "" && !c.pageTypeCompatible(output.Type, typ) {
+			c.rulef("page-protocol", "%s: output %s type %s does not match return type %s", where, output.ID, output.Type, typ)
+		}
+	}
+	for _, entry := range step.Errors {
+		if !op.Errors[entry.Code] {
+			c.rulef("page-lifecycle", "%s: error %s is not in operation %s error closure", where, entry.Code, operation)
+		}
+		if !c.errorCodeDeclared(entry.Code) {
+			c.rulef("page-lifecycle", "%s: error %s is not declared in platform.errors", where, entry.Code)
+		}
+	}
+}
+
+// checkPageBroadcastStep 校验 kind=broadcasts 的频道与载荷。
+func (c *Checker) checkPageBroadcastStep(where string, step pageStepInfo, pi *pageInfo) {
+	if step.Operation != "" || step.Source != "" || step.Views.Type != "" || len(step.When) > 0 {
+		c.rulef("page-action-steps", "%s: broadcasts step must not declare operation/source/views/when", where)
+	}
+	if len(step.Output) > 0 || len(step.Errors) > 0 {
+		c.rulef("page-action-steps", "%s: broadcasts step must not declare output/errors", where)
+	}
+	topic, ok := pi.Topics[step.Broadcast]
+	if step.Broadcast == "" || !ok {
+		c.rulef("page-topics", "%s: broadcast %q is not declared in info.topics", where, step.Broadcast)
+		return
+	}
+	inputs := map[string]pageStepInput{}
+	for _, input := range step.Input {
+		inputs[input.ID] = input
+	}
+	for payload, spec := range topic.Payload {
+		input, ok := inputs[payload]
+		if !ok {
+			if spec.Required {
+				c.rulef("page-topics", "%s: broadcasts %s requires payload %s", where, step.Broadcast, payload)
 			}
 			continue
 		}
-		if actionOps[opID] == "" {
-			c.rulef("page-protocol", "%s: operation %s must be bound by an action call", rel, opID)
+		if input.Type == "" {
+			c.rulef("page-topics", "%s: payload %s must declare type", where, payload)
+		} else if spec.Type != "" && !c.pageTypeCompatible(input.Type, spec.Type) {
+			c.rulef("page-topics", "%s: payload %s type %s does not match topic type %s", where, payload, input.Type, spec.Type)
+		}
+		if spec.Required && !input.Required {
+			c.rulef("page-topics", "%s: payload %s is required and broadcasts input must set required: true", where, payload)
+		}
+	}
+	for input := range inputs {
+		if _, ok := topic.Payload[input]; !ok {
+			c.rulef("page-topics", "%s: broadcast payload %s is not declared by topic %s", where, input, step.Broadcast)
+		}
+	}
+}
+
+// checkPageViewStep 校验 kind=views 的 type 与配套字段。
+func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInfo) {
+	if step.Operation != "" || step.Source != "" || step.Broadcast != "" || len(step.When) > 0 {
+		c.rulef("page-action-steps", "%s: views step must not declare operation/source/broadcast/when", where)
+	}
+	if step.Views.Type == "" {
+		c.rulef("page-action-steps", "%s: views.type is required", where)
+		return
+	}
+	if len(step.Errors) > 0 {
+		c.rulef("page-lifecycle", "%s: views step must not declare errors", where)
+	}
+	allowedInput := step.Views.Type == "navigate" || step.Views.Type == "open_page" || step.Views.Type == "close_page"
+	if len(step.Input) > 0 && !allowedInput {
+		c.rulef("page-action-steps", "%s: views type %s must not declare input", where, step.Views.Type)
+	}
+	if len(step.Output) > 0 && step.Views.Type != "close_page" {
+		c.rulef("page-action-steps", "%s: views type %s must not declare output", where, step.Views.Type)
+	}
+	view := step.Views
+	switch view.Type {
+	case "navigate":
+		if view.Route == "" {
+			c.rulef("page-action-effects", "%s: views.navigate requires route", where)
+		}
+		if view.Page != "" || view.Returns != "" || view.Container != "" || view.Widget != "" || view.State != "" || view.Value != "" || len(view.Sources) > 0 || len(view.RefreshOnClose) > 0 {
+			c.rulef("page-action-effects", "%s: views.navigate has fields for another view type", where)
+		}
+		c.checkStepTargetParams(where, step, c.pageForRoute(view.Route))
+	case "open_page":
+		if view.Page == "" {
+			c.rulef("page-action-effects", "%s: views.open_page requires page", where)
+		}
+		if view.Route != "" || view.Widget != "" || view.State != "" || view.Value != "" || len(view.Sources) > 0 {
+			c.rulef("page-action-effects", "%s: views.open_page has fields for another view type", where)
+		}
+		if view.Container == "" {
+			c.rulef("page-container", "%s: views.open_page requires container", where)
+		} else if _, name, _, ok := c.resolveWidgetSelection(view.Container); !ok || (!strings.HasPrefix(view.Container, "_widgets.feedback.dialog.") && !strings.HasPrefix(view.Container, "_widgets.feedback.drawer.")) {
+			c.rulef("page-container", "%s: open_page container %s must be a _widgets.feedback.dialog or _widgets.feedback.drawer full reference", where, view.Container)
+			_ = name
+		}
+		target := c.pages[view.Page]
+		if target != nil && target.IsRoute {
+			c.rulef("page-container", "%s: open_page target %s must not be route-mounted", where, view.Page)
+		}
+		c.checkStepTargetParams(where, step, target)
+	case "close_page":
+		if pi.IsRoute {
+			c.rulef("page-container", "%s: close_page is only allowed in non-route pages", where)
+		}
+		if view.Page != "" || view.Route != "" || view.Container != "" || view.Widget != "" || view.State != "" || view.Value != "" || len(view.Sources) > 0 || len(view.RefreshOnClose) > 0 {
+			c.rulef("page-action-effects", "%s: views.close_page has fields for another view type", where)
+		}
+		c.checkStepReturns(where, pi, view.Returns, step.Input, step.Output, true)
+	case "refresh":
+		if view.Route != "" || view.Page != "" || view.Returns != "" || view.Container != "" || view.Widget != "" || view.State != "" || view.Value != "" || len(view.RefreshOnClose) > 0 {
+			c.rulef("page-action-effects", "%s: views.refresh has fields for another view type", where)
+		}
+		if len(view.Sources) == 0 {
+			c.rulef("page-action-effects", "%s: views.refresh requires sources", where)
+		}
+		for _, key := range view.Sources {
+			if _, ok := pi.Sources[key]; !ok {
+				c.rulef("page-action-effects", "%s: unknown source %s", where, key)
+			}
+		}
+	case "set_state":
+		if view.Route != "" || view.Page != "" || view.Returns != "" || view.Container != "" || len(view.Sources) > 0 || len(view.RefreshOnClose) > 0 {
+			c.rulef("page-action-effects", "%s: views.set_state has fields for another view type", where)
+		}
+		w, ok := pi.Widgets[view.Widget]
+		if !ok {
+			c.rulef("page-action-steps", "%s: set_state widget %s is not a page widget", where, view.Widget)
+		} else if state, ok := w.States[view.State]; !ok {
+			c.rulef("page-action-steps", "%s: set_state.state %s is not a states group of widget %s", where, view.State, view.Widget)
+		} else if _, ok := state.Values[view.Value]; !ok {
+			c.rulef("page-action-steps", "%s: set_state.value %s is not in %s.values", where, view.Value, view.State)
+		}
+	default:
+		c.rulef("page-action-effects", "%s: unknown views.type %s", where, view.Type)
+	}
+}
+
+// checkPageWhenStep 校验 kind=when 的分支与输入引用。
+func (c *Checker) checkPageWhenStep(where string, step pageStepInfo, index map[string]int, from int) {
+	if step.Operation != "" || step.Source != "" || step.Broadcast != "" || step.Views.Type != "" {
+		c.rulef("page-action-steps", "%s: when step must not declare operation/source/broadcast/views", where)
+	}
+	if len(step.Output) > 0 || len(step.Errors) > 0 {
+		c.rulef("page-action-steps", "%s: when step must not declare output/errors", where)
+	}
+	if len(step.When) == 0 {
+		c.rulef("page-action-steps", "%s: when step requires when branches", where)
+	}
+	checked := map[string]bool{}
+	for _, branch := range step.When {
+		if branch.Input == "" || branch.Expr == "" || branch.Goto == "" {
+			c.rulef("page-action-steps", "%s: when requires input, expr and goto", where)
+			continue
+		}
+		checked[branch.Input] = true
+		found := false
+		for _, in := range step.Input {
+			if in.ID == branch.Input {
+				found = true
+				break
+			}
+		}
+		if !found {
+			c.rulef("page-action-steps", "%s: when.input %s is not declared in step.input", where, branch.Input)
+		}
+		if err := validateWhenExpr(branch.Expr); err != nil {
+			c.rulef("page-action-steps", "%s: when.expr %q %s", where, branch.Expr, err)
+		}
+		c.checkStepGoto(where, index, from, step.ID, branch.Goto)
+	}
+	for _, in := range step.Input {
+		if !checked[in.ID] {
+			c.rulef("page-action-steps", "%s: when.input %s is not referenced by any branch", where, in.ID)
+		}
+	}
+}
+
+// receiverChannelForAction 返回动作所属的 receiver 频道；没有返回空串。
+func receiverChannelForAction(pi *pageInfo, action string) string {
+	for topic, receiver := range pi.Receivers {
+		for _, name := range receiver.Actions {
+			if name == action {
+				return topic
+			}
+		}
+	}
+	return ""
+}
+
+// checkPageActionFlow 校验页面与 flow operation 的双向引用。
+func (c *Checker) checkPageActionFlow(rel string, pi *pageInfo) {
+	referenced := map[string]bool{}
+	for key, source := range pi.Sources {
+		op, ok := c.pageFlowOps[source.Operation]
+		if !ok {
+			c.rulef("page-protocol", "%s: sources.data.%s references unknown operation %s", rel, key, source.Operation)
+			continue
+		}
+		referenced[source.Operation] = true
+		c.checkPageParams(rel, source.Operation, source.Params)
+		if len(op.Protocols) != 1 {
+			c.rulef("page-protocol", "%s: sources.data.%s operation %s must expose exactly one HTTP protocol", rel, key, source.Operation)
+		}
+		if !containsString(op.ImplementedBy, pi.ID) {
+			c.rulef("page-action-flow", "%s: sources.data.%s operation %s does not declare implemented_by %s", rel, key, source.Operation, pi.ID)
+		}
+		if !pi.SourceUsed[key] {
+			c.rulef("page-field-binding", "%s: source %s is not consumed by any init action operations step", rel, key)
 		}
 	}
 	for name, action := range pi.Actions {
-		codes := actionCodes[name]
-		for _, code := range action.OnError {
-			if !codes[code] {
-				c.rulef("page-protocol", "%s: actions.%s.on_error %s is not a business error of its operations", rel, name, code)
+		for _, step := range action.Steps {
+			if step.Kind != "operations" {
+				continue
+			}
+			operation := step.Operation
+			if step.Source != "" {
+				if source, ok := pi.Sources[step.Source]; ok {
+					operation = source.Operation
+				}
+			}
+			if operation == "" {
+				continue
+			}
+			op, ok := c.pageFlowOps[operation]
+			if !ok {
+				continue
+			}
+			referenced[operation] = true
+			if !containsString(op.ImplementedBy, pi.ID) {
+				c.rulef("page-action-flow", "%s: action %s operation %s does not declare implemented_by %s", rel, name, operation, pi.ID)
+			}
+		}
+	}
+	for operation, op := range c.pageFlowOps {
+		if containsString(op.ImplementedBy, pi.ID) && !referenced[operation] {
+			c.rulef("page-action-flow", "%s: operation %s declares implemented_by %s but is not referenced by the page", rel, operation, pi.ID)
+		}
+	}
+}
+
+// checkPageParams 校验 sources.data.params 的 key 与类型来自 flow operation 参数。
+func (c *Checker) checkPageParams(rel, operation string, params map[string]any) {
+	if len(params) == 0 {
+		return
+	}
+	op, ok := c.pageFlowOps[operation]
+	if !ok {
+		return
+	}
+	for key, raw := range params {
+		p, _ := asMap(raw)
+		fieldType, ok := op.Params[key]
+		if !ok {
+			c.rulef("page-params", "%s: %s.%s is not a parameter of %s", rel, operation, key, operation)
+			continue
+		}
+		pageType, _ := p["type"].(string)
+		if pageType != "" && fieldType != "" && !c.pageTypeCompatible(pageType, fieldType) {
+			c.rulef("page-params", "%s: %s.%s type %s does not match operation type %s", rel, operation, key, pageType, fieldType)
+		}
+		if rawEnum, ok := p["enum"]; ok {
+			switch v := rawEnum.(type) {
+			case string:
+				if v == "" {
+					c.rulef("page-params", "%s: %s.%s enum must not be empty", rel, operation, key)
+				}
+			case []any:
+				if len(v) == 0 {
+					c.rulef("page-params", "%s: %s.%s enum list must not be empty", rel, operation, key)
+				}
+				for _, item := range v {
+					if s, _ := item.(string); s == "" {
+						c.rulef("page-params", "%s: %s.%s enum list items must be non-empty strings", rel, operation, key)
+						break
+					}
+				}
+			default:
+				c.rulef("page-params", "%s: %s.%s enum must be a reference string or string list", rel, operation, key)
+			}
+		}
+		if _, hasRequired := p["required"]; hasRequired {
+			if _, hasOptional := p["optional"]; hasOptional {
+				c.rulef("page-params", "%s: %s.%s must not declare both required and optional", rel, operation, key)
+			}
+		}
+		if op.ParamRequired[key] && p["optional"] == true {
+			c.rulef("page-params", "%s: %s.%s is required by the operation and cannot be optional", rel, operation, key)
+		}
+	}
+}
+
+// checkPageTopics 校验本页 topic 声明、broadcasts 载荷与 receivers 动作。
+func (c *Checker) checkPageTopics(rel string, pi *pageInfo) {
+	for name := range pi.Topics {
+		if len(pi.TopicPublishes[name]) == 0 {
+			c.rulef("page-topics", "%s: topic %s has no broadcasts step", rel, name)
+		}
+	}
+	for topic, receiver := range pi.Receivers {
+		if _, ok := pi.Topics[topic]; ok {
+			if len(receiver.Actions) == 0 {
+				c.rulef("page-topics", "%s: receivers.%s requires actions", rel, topic)
+			}
+			continue
+		}
+		declared := false
+		for _, other := range c.pages {
+			if _, ok := other.Topics[topic]; ok {
+				declared = true
+				break
+			}
+		}
+		if !declared {
+			c.rulef("page-topics", "%s: receivers.%s channel is not declared in any info.topics", rel, topic)
+		}
+	}
+}
+
+// checkTopicGlobal 校验频道全局唯一、receiver/emitter 精确对应与动作绑定。
+func (c *Checker) checkTopicGlobal() {
+	type owner struct {
+		page  string
+		topic pageTopicInfo
+	}
+	owners := map[string]owner{}
+	channelSenders := map[string]map[string]bool{}
+	for id, pi := range c.pages {
+		for name, topic := range pi.Topics {
+			if prev, ok := owners[name]; ok {
+				c.rulef("page-topics", "%s: topic %s is already declared by %s", id, name, prev.page)
+				continue
+			}
+			owners[name] = owner{page: id, topic: topic}
+		}
+		for name := range pi.TopicPublishes {
+			if channelSenders[name] == nil {
+				channelSenders[name] = map[string]bool{}
+			}
+			for _, publish := range pi.TopicPublishes[name] {
+				channelSenders[name][id+".actions."+publish.Action] = true
+			}
+		}
+	}
+	receiverSenders := map[string]map[string]bool{}
+	for id, pi := range c.pages {
+		for channel, receiver := range pi.Receivers {
+			if receiverSenders[channel] == nil {
+				receiverSenders[channel] = map[string]bool{}
+			}
+			for _, sender := range receiver.EmittedBy {
+				receiverSenders[channel][sender] = true
+			}
+			for _, action := range receiver.Actions {
+				if pi.TopicSubscribedActions[action] {
+					continue
+				}
+				c.rulef("page-topics", "%s: receivers.%s action %s is not declared as a receiver action", id, channel, action)
+			}
+		}
+	}
+	for name, entry := range owners {
+		if len(channelSenders[name]) == 0 {
+			c.rulef("page-topics", "%s: topic %s is not broadcast by its owner", entry.page, name)
+		}
+		if len(receiverSenders[name]) == 0 {
+			c.rulef("page-topics", "%s: topic %s has no receivers entry", entry.page, name)
+		}
+		if !sameStringSet(sortedSetKeys(channelSenders[name]), sortedSetKeys(receiverSenders[name])) {
+			c.rulef("page-topics", "%s: topic %s receivers.emitted_by %v must equal broadcast senders %v", entry.page, name, sortedSetKeys(receiverSenders[name]), sortedSetKeys(channelSenders[name]))
+		}
+	}
+	for channel := range receiverSenders {
+		if _, ok := owners[channel]; !ok {
+			c.rulef("page-topics", "receivers reference undeclared topic %s", channel)
+		}
+	}
+}
+
+// checkTopicRefreshOverlap 禁止同一宿主对同一弹窗同时使用 refresh_on_close 与订阅其 topic。
+func (c *Checker) checkTopicRefreshOverlap() {
+	for hostID, host := range c.pages {
+		for _, action := range host.Actions {
+			for _, step := range action.Steps {
+				if step.Kind != "views" || step.Views.Type != "open_page" || len(step.Views.RefreshOnClose) == 0 {
+					continue
+				}
+				target := c.pages[step.Views.Page]
+				if target == nil {
+					continue
+				}
+				for topic := range target.TopicPublishes {
+					if _, ok := host.Receivers[topic]; ok {
+						c.rulef("page-topics", "%s: open_page %s has refresh_on_close and host receives topic %s", hostID, step.Views.Page, topic)
+					}
+				}
 			}
 		}
 	}
 }
 
-func (c *Checker) checkPageOperation(rel, where, operation, capability, pageID string) {
-	op, ok := c.httpOps[operation]
-	if !ok {
-		c.rulef("page-protocol", "%s: %s references unknown operation %s", rel, where, operation)
+// checkPageActionEffects 校验 views 的引用、必需字段与页面联动。
+func (c *Checker) checkPageActionEffects(rel string, pi *pageInfo, routeIDs map[string]bool) {
+	for name, action := range pi.Actions {
+		for i, step := range action.Steps {
+			if step.Kind != "views" {
+				continue
+			}
+			where := fmt.Sprintf("%s.actions.%s.steps[%d]", rel, name, i)
+			if step.Views.Type == "navigate" && step.Views.Route != "" && routeIDs != nil && !routeIDs[step.Views.Route] {
+				c.rulef("page-action-effects", "%s: unknown route %s", where, step.Views.Route)
+			}
+			if step.Views.Type == "open_page" {
+				target, ok := c.pages[step.Views.Page]
+				if !ok {
+					c.rulef("page-action-effects", "%s: unknown page %s", where, step.Views.Page)
+				} else if target.IsRoute {
+					c.rulef("page-action-effects", "%s: open_page target %s must not be route-mounted", where, step.Views.Page)
+				}
+				for _, key := range step.Views.RefreshOnClose {
+					if _, ok := pi.Sources[key]; !ok {
+						c.rulef("page-action-effects", "%s: refresh_on_close source %s is not a source of %s", where, key, pi.ID)
+					}
+				}
+			}
+		}
+	}
+}
+
+// checkStepReturns 校验 close_page 的 output 声明与 input 覆盖目标页 returns 签名。
+func (c *Checker) checkStepReturns(where string, target *pageInfo, signature string, inputs []pageStepInput, outputs []pageStepOutput, requireInputs bool) {
+	if target == nil || signature == "" {
 		return
 	}
-	if capability != "" && op.Service != capability {
-		c.rulef("page-protocol", "%s: %s operation %s serves %s, not %s", rel, where, operation, op.Service, capability)
+	returns, ok := target.Returns[signature]
+	if !ok {
+		return
 	}
-	if !containsString(op.UsedBy, pageID) {
-		c.rulef("page-protocol", "%s: %s operation %s does not declare used_by %s", rel, where, operation, pageID)
+	declared := map[string]bool{}
+	for _, output := range outputs {
+		declared[output.ID] = true
+		ret, ok := returns[output.ID]
+		if !ok {
+			c.rulef("page-returns", "%s: output %s is not a return of %s for %s", where, output.ID, target.ID, signature)
+			continue
+		}
+		if output.Type != "" && ret.Type != "" && !c.pageTypeCompatible(output.Type, ret.Type) {
+			c.rulef("page-returns", "%s: output %s type %s does not match return type %s", where, output.ID, output.Type, ret.Type)
+		}
 	}
+	for name, ret := range returns {
+		if !ret.Required {
+			continue
+		}
+		if !declared[name] {
+			c.rulef("page-returns", "%s: %s requires output %s for %s", where, target.ID, name, signature)
+		}
+		if !requireInputs {
+			continue
+		}
+		found := false
+		for _, input := range inputs {
+			if input.ID == name {
+				found = true
+				if input.Type != "" && ret.Type != "" && !c.pageTypeCompatible(input.Type, ret.Type) {
+					c.rulef("page-returns", "%s: input %s type %s does not match return type %s", where, name, input.Type, ret.Type)
+				}
+				break
+			}
+		}
+		if !found {
+			c.rulef("page-returns", "%s: %s requires input %s for %s", where, target.ID, name, signature)
+		}
+	}
+}
+
+// checkStepTargetParams 校验导航/打开页面的 step.input 覆盖目标页对应 params 签名的必填参数。
+func (c *Checker) checkStepTargetParams(where string, step pageStepInfo, target *pageInfo) {
+	if target == nil {
+		return
+	}
+	key := step.Views.Params
+	if key == "" {
+		return
+	}
+	required := target.ParamRequired[key]
+	provided := map[string]bool{}
+	for _, input := range step.Input {
+		provided[input.ID] = true
+	}
+	for name, isRequired := range required {
+		if isRequired && !provided[name] {
+			c.rulef("page-action-effects", "%s: %s target %s requires input %s for %s", where, step.Views.Type, target.ID, name, key)
+		}
+	}
+}
+
+// pageForRoute 返回 route 挂载的页面；路由不存在或未被页面索引时返回 nil。
+func (c *Checker) pageForRoute(routeID string) *pageInfo {
+	for pageID, mounted := range c.pageRouteByPage {
+		if mounted == routeID {
+			return c.pages[pageID]
+		}
+	}
+	doc, err := loadYAML(filepath.Join(c.root, "contracts/features/routes.yaml"))
+	if err != nil {
+		return nil
+	}
+	for _, raw := range asList(doc["routes"]) {
+		item, _ := asMap(raw)
+		if contractid.RouteID(stringValue(item["id"])) != routeID {
+			continue
+		}
+		return c.pages[stringValue(item["page"])]
+	}
+	return nil
+}
+
+// checkStepGoto 校验 goto 目标存在且位于当前 step 之后。
+func (c *Checker) checkStepGoto(where string, index map[string]int, from int, stepID, target string) {
+	if target == "$end" {
+		return
+	}
+	to, ok := index[target]
+	if !ok {
+		c.rulef("page-action-steps", "%s: goto target %s does not exist", where, target)
+		return
+	}
+	if to <= from {
+		c.rulef("page-action-steps", "%s: goto target %s must be later than %s", where, target, stepID)
+	}
+}
+
+// whenInputRe 与 whenLiteralRe 限定 when.expr 的合法操作数与字面量。
+var (
+	whenInputRe   = regexp.MustCompile(`^input\.[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)*$`)
+	whenLiteralRe = regexp.MustCompile(`^(-?[0-9]+(\.[0-9]+)?|true|false|null|"[^"]*"|'[^']*')$`)
+)
+
+// validateWhenExpr 校验 when 表达式的语法：input.<name> 与字面量，用 &&/|| 连接。
+func validateWhenExpr(expr string) error {
+	for _, group := range strings.Split(expr, "||") {
+		for _, term := range strings.Split(group, "&&") {
+			if err := validateWhenTerm(term); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func validateWhenTerm(term string) error {
+	term = strings.TrimSpace(term)
+	for strings.HasPrefix(term, "!") {
+		term = strings.TrimSpace(term[1:])
+	}
+	if term == "" {
+		return fmt.Errorf("must not be empty")
+	}
+	for _, operator := range []string{"==", "!=", ">=", "<=", ">", "<"} {
+		if idx := strings.Index(term, operator); idx >= 0 {
+			left := strings.TrimSpace(term[:idx])
+			right := strings.TrimSpace(term[idx+len(operator):])
+			if !whenInputRe.MatchString(left) {
+				return fmt.Errorf("left operand %q must be input.<name>", left)
+			}
+			if !whenLiteralRe.MatchString(right) {
+				return fmt.Errorf("right operand %q must be a literal", right)
+			}
+			return nil
+		}
+	}
+	if !whenInputRe.MatchString(term) {
+		return fmt.Errorf("term %q must be input.<name> or input.<name> <op> <literal>", term)
+	}
+	return nil
+}
+
+// checkStepReachability 校验所有 step 都能从第一步到达。
+func (c *Checker) checkStepReachability(rel, action string, steps []pageStepInfo, index map[string]int) {
+	if len(steps) == 0 {
+		return
+	}
+	reached := make([]bool, len(steps))
+	var walk func(int)
+	walk = func(i int) {
+		if i < 0 || i >= len(steps) || reached[i] {
+			return
+		}
+		reached[i] = true
+		step := steps[i]
+		next := i + 1
+		if step.Goto == "$end" {
+			next = -1
+		} else if step.Goto != "" {
+			next = index[step.Goto]
+		}
+		walk(next)
+		for _, branch := range step.When {
+			if branch.Goto == "$end" {
+				continue
+			}
+			walk(index[branch.Goto])
+		}
+	}
+	walk(0)
+	for i, step := range steps {
+		if !reached[i] {
+			c.rulef("page-action-steps", "%s: %s.%s is unreachable", rel, action, step.ID)
+		}
+	}
+}
+
+// actionConsumesFormField 判断是否有 step 读取 form.<field>。
+func actionConsumesFormField(pi *pageInfo, field string) bool {
+	for _, action := range pi.Actions {
+		for _, step := range action.Steps {
+			for _, input := range step.Input {
+				if input.Value == "form."+field {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// boolValue 读取布尔值；非布尔按 false。
+func boolValue(raw any) bool {
+	value, _ := raw.(bool)
+	return value
+}
+
+// loadPageIndex 解析全部页面为索引；幂等，供 flows/scenario 复用。
+func (c *Checker) loadPageIndex() map[string]*pageInfo {
+	if c.pages != nil {
+		return c.pages
+	}
+	c.pages = map[string]*pageInfo{}
+	schema, err := c.loadSchemaByType("feature.pages")
+	if err != nil {
+		return c.pages
+	}
+	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		id, _ := doc["id"].(string)
+		if id == "" {
+			continue
+		}
+		c.pages[id] = buildPageInfo(id, doc)
+	}
+	return c.pages
+}
+
+// checkPageSlots 校验页面骨架：只允许五个固定槽位，body 必须非空。
+func (c *Checker) checkPageSlots(rel string, doc map[string]any) {
+	ui, _ := asMap(doc["ui"])
+	if len(asList(ui["body"])) == 0 {
+		c.rulef("page-structure", "%s: ui.body must be non-empty", rel)
+	}
+	for _, slot := range pageSlotOrder {
+		raw, ok := ui[slot]
+		if !ok {
+			continue
+		}
+		if _, ok := raw.([]any); !ok {
+			c.rulef("page-structure", "%s: ui.%s must be a list", rel, slot)
+		}
+	}
+}
+
+// notFoundPageID 返回 feature.routes 的 not_found.page；该页面是唯一允许 route 为空的路由页。
+func (c *Checker) notFoundPageID() string {
+	doc, err := loadYAML(filepath.Join(c.root, "contracts/features/routes.yaml"))
+	if err != nil {
+		return ""
+	}
+	notFound, _ := asMap(doc["not_found"])
+	return stringValue(notFound["page"])
+}
+
+// checkOpenPageClosure 要求每个非路由页面至少被一个 open_page 打开，且容器一致。
+func (c *Checker) checkOpenPageClosure() {
+	for id, pi := range c.pages {
+		if pi.IsRoute {
+			continue
+		}
+		if pi.ContainerRef == "" {
+			c.rulef("page-container", "%s: non-route page must be opened by an open_page step with a container", id)
+		}
+	}
+}
+
+// checkPageRendererCoverage 约束所有页面：每个实例 widget 必须有 gen_pages renderer，容器不能当实例。
+func (c *Checker) checkPageRendererCoverage(rel string, pi *pageInfo) {
+	for _, id := range pi.WidgetOrder {
+		widget := pi.Widgets[id]
+		if c.pageContainer(widget.Widget) {
+			c.rulef("page-renderer", "%s: widget %s (%s) is a presentation container, not a page widget", rel, id, widget.Widget)
+			continue
+		}
+		if !pages.IsRenderable(widget.Widget) || pages.IsLayoutManaged(widget.Widget) {
+			c.rulef("page-renderer", "%s: widget %s (%s) has no gen_pages renderer", rel, id, widget.Widget)
+		}
+	}
+}
+
+// checkPageRouteMounts 校验 feature.routes 是唯一挂载源；route 只能指向存在页面。
+func (c *Checker) checkPageRouteMounts() {
+	if c.pages == nil {
+		c.loadPageIndex()
+	}
+	routesDoc, err := loadYAML(filepath.Join(c.root, "contracts/features/routes.yaml"))
+	if err != nil {
+		return
+	}
+	c.pageRouteByPage = map[string]string{}
+	notFound := c.notFoundPageID()
+	mounts := map[string][]string{}
+	for _, raw := range asList(routesDoc["routes"]) {
+		item, _ := asMap(raw)
+		id, _ := item["id"].(string)
+		page, _ := item["page"].(string)
+		if id == "" || page == "" {
+			continue
+		}
+		route := contractid.RouteID(id)
+		if page == notFound {
+			c.rulef("route-structure", "contracts/features/routes.yaml: route %s must not mount not_found page %s", route, page)
+			continue
+		}
+		if _, ok := c.pages[page]; !ok {
+			continue
+		}
+		mounts[page] = append(mounts[page], route)
+	}
+	for page, routes := range mounts {
+		if len(routes) != 1 {
+			c.rulef("page-container", "%s: route page must be mounted by exactly one feature.routes route, got %d", page, len(routes))
+			continue
+		}
+		c.pageRouteByPage[page] = routes[0]
+	}
+}
+
+// resolvePageContext 推导页面容器、选择 params/returns 签名并记录 usage。
+func (c *Checker) resolvePageContext() {
+	if c.pages == nil {
+		c.loadPageIndex()
+	}
+	notFound := c.notFoundPageID()
+	for id, pi := range c.pages {
+		if _, ok := c.pageRouteByPage[id]; ok || id == notFound {
+			pi.IsRoute = true
+			pi.Container = "page"
+			pi.ContainerRef = ""
+		}
+	}
+	for _, pi := range c.pages {
+		for name, action := range pi.Actions {
+			for i := range action.Steps {
+				c.resolvePageStep(pi, &action.Steps[i])
+			}
+			pi.Actions[name] = action
+		}
+	}
+}
+
+// resolvePageStep 为 views.navigate/open_page/close_page 选择签名，并推导 open_page 容器。
+func (c *Checker) resolvePageStep(pi *pageInfo, step *pageStepInfo) {
+	if step.Kind != "views" {
+		return
+	}
+	switch step.Views.Type {
+	case "navigate":
+		target := c.pageForRoute(step.Views.Route)
+		if target == nil {
+			return
+		}
+		if key, ok := selectPageSignature(target.Params, step.Views.Params); ok {
+			step.Views.Params = key
+			if key != "" {
+				target.ParamsUsed[key] = true
+			}
+		}
+	case "open_page":
+		target := c.pages[step.Views.Page]
+		if target == nil {
+			return
+		}
+		if key, ok := selectPageSignature(target.Params, step.Views.Params); ok {
+			step.Views.Params = key
+			if key != "" {
+				target.ParamsUsed[key] = true
+			}
+		}
+		if key, ok := selectPageSignature(target.Returns, step.Views.Returns); ok {
+			step.Views.Returns = key
+			if key != "" {
+				target.ReturnsUsed[key] = true
+			}
+		}
+		if step.Views.Container != "" {
+			if _, _, _, ok := c.resolveWidgetSelection(step.Views.Container); !ok {
+				return
+			}
+			if target.ContainerRef == "" {
+				target.ContainerRef = step.Views.Container
+				if _, name, _, ok := splitWidgetRef(step.Views.Container); ok {
+					target.Container = name
+				}
+			} else if target.ContainerRef != step.Views.Container {
+				c.rulef("page-container", "%s: open_page target %s uses container %s, want %s", pi.ID, target.ID, step.Views.Container, target.ContainerRef)
+			}
+		}
+	case "close_page":
+		if key, ok := selectPageSignature(pi.Returns, step.Views.Returns); ok {
+			step.Views.Returns = key
+			if key != "" {
+				pi.ReturnsUsed[key] = true
+			}
+		}
+	}
+}
+
+// selectPageSignature 选择签名 key：显式 key 必须存在；省略时只允许 0 或 1 个签名。
+func selectPageSignature[T any](signatures map[string]T, want string) (string, bool) {
+	if want != "" {
+		if _, ok := signatures[want]; !ok {
+			return want, false
+		}
+		return want, true
+	}
+	if len(signatures) == 0 {
+		return "", true
+	}
+	if len(signatures) == 1 {
+		for key := range signatures {
+			return key, true
+		}
+	}
+	return "", false
 }
 
 // pageLifecycleIndex 建立 lifecycle 的 states 与动作索引。
@@ -2064,113 +2899,20 @@ func (c *Checker) pageLifecycleIndex() (map[string]bool, map[string]bool, map[st
 	return ids, actions, states
 }
 
-// pageServiceIndex 建立 cap.services.<file>.<service> 索引。
-func (c *Checker) pageServiceIndex() map[string]bool {
-	ids := map[string]bool{}
-	schema, err := c.loadSchemaByType("cap.services")
-	if err != nil {
-		return nil
-	}
-	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
-		if err != nil {
+func pageLifecycleStateValues(raw any) []string {
+	var out []string
+	for _, item := range asList(raw) {
+		if s, ok := item.(string); ok && s != "" {
+			out = append(out, s)
 			continue
 		}
-		fileID, _ := doc["id"].(string)
-		for _, raw := range asList(doc["services"]) {
-			item, _ := asMap(raw)
-			if name, _ := item["id"].(string); fileID != "" && name != "" {
-				ids[contractid.ServiceID(fileID, name)] = true
+		if m, ok := asMap(item); ok {
+			if v, _ := m["value"].(string); v != "" {
+				out = append(out, v)
 			}
 		}
 	}
-	return ids
-}
-
-// pageRouteIndex 建立 feature.routes.* 索引；路由文件路径从 contracts/index.yaml 的 feature.routes 条目读取。
-func (c *Checker) pageRouteIndex() map[string]bool {
-	ids := map[string]bool{}
-	index, err := loadYAML(filepath.Join(c.root, "contracts/index.yaml"))
-	if err != nil {
-		return nil
-	}
-	routePath := ""
-	for _, raw := range asList(index["entries"]) {
-		item, _ := asMap(raw)
-		if id, _ := item["id"].(string); id == "feature.routes" {
-			routePath, _ = item["path"].(string)
-			break
-		}
-	}
-	if routePath == "" {
-		return nil
-	}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts", routePath))
-	if err != nil {
-		return nil
-	}
-	for _, raw := range asList(doc["routes"]) {
-		item, _ := asMap(raw)
-		if id, _ := item["id"].(string); id != "" {
-			ids[contractid.RouteID(id)] = true
-		}
-	}
-	return ids
-}
-
-// checkPageParams 校验 data/actions.calls.params 的 key 与类型来自 service 参数或对象字段。
-func (c *Checker) checkPageParams(rel, service string, node map[string]any) {
-	params, _ := asMap(node["params"])
-	if params == nil {
-		params = map[string]any{}
-		for _, raw := range asList(node["input"]) {
-			item, _ := asMap(raw)
-			if name := stringValue(item["id"]); name != "" {
-				params[name] = item
-			}
-		}
-	}
-	if len(params) == 0 {
-		return
-	}
-	fields := c.pageParamTypes[service]
-	for key, raw := range params {
-		p, _ := asMap(raw)
-		fieldType, ok := fields[key]
-		if !ok {
-			c.rulef("page-params", "%s: %s.%s is not a parameter or field of %s", rel, service, key, service)
-			continue
-		}
-		pageType, _ := p["type"].(string)
-		if pageType != "" && fieldType != "" && !c.pageTypeCompatible(pageType, fieldType) {
-			c.rulef("page-params", "%s: %s.%s type %s does not match service type %s", rel, service, key, pageType, fieldType)
-		}
-		if rawEnum, ok := p["enum"]; ok {
-			switch v := rawEnum.(type) {
-			case string:
-				if v == "" {
-					c.rulef("page-params", "%s: %s.%s enum must not be empty", rel, service, key)
-				}
-			case []any:
-				if len(v) == 0 {
-					c.rulef("page-params", "%s: %s.%s enum list must not be empty", rel, service, key)
-				}
-				for _, item := range v {
-					if s, _ := item.(string); s == "" {
-						c.rulef("page-params", "%s: %s.%s enum list items must be non-empty strings", rel, service, key)
-						break
-					}
-				}
-			default:
-				c.rulef("page-params", "%s: %s.%s enum must be a reference string or string list", rel, service, key)
-			}
-		}
-		if _, hasRequired := p["required"]; hasRequired {
-			if _, hasOptional := p["optional"]; hasOptional {
-				c.rulef("page-params", "%s: %s.%s must not declare both required and optional", rel, service, key)
-			}
-		}
-	}
+	return out
 }
 
 func (c *Checker) pageTypeCompatible(pageType, serviceType string) bool {
@@ -2182,7 +2924,10 @@ func (c *Checker) pageTypeCompatible(pageType, serviceType string) bool {
 		}
 		return true
 	}
-	if strings.HasPrefix(sbase, "data.enums.") && pbase == "_types.basics.string" {
+	if pbase == "_types.basics.string" && strings.HasPrefix(sbase, "data.enums.") {
+		return true
+	}
+	if strings.HasPrefix(pbase, "data.enums.") && sbase == "_types.basics.string" {
 		return true
 	}
 	return false
@@ -2306,936 +3051,37 @@ func objectFields(schemas map[string]any, typ string) map[string]string {
 	return out
 }
 
-// pageLifecycleID 取页面唯一的状态机上下文，供 state_not 校验。
-func pageLifecycleID(doc map[string]any) string {
-	found := ""
-	var walk func(any)
-	walk = func(node any) {
-		if found != "" {
-			return
-		}
-		switch v := node.(type) {
-		case map[string]any:
-			for key, child := range v {
-				if key == "enum" || key == "transition" {
-					if s, ok := child.(string); ok {
-						if id := lifecycleRefID(s); id != "" {
-							found = id
-							return
-						}
-					}
-				}
-				walk(child)
-			}
-		case []any:
-			for _, child := range v {
-				walk(child)
-			}
-		}
-	}
-	walk(doc)
-	return found
+func actionHasSource(action pageActionInfo, prefix string) bool {
+	return len(sourceLeafSet(action, prefix)) > 0
 }
 
-// lifecycleRefID 从 cap.lifecycles.<name>[.*] 取 cap.lifecycles.<name>。
-func lifecycleRefID(ref string) string {
-	id, _, ok := contractid.SplitLifecycle(ref)
-	if !ok {
-		return ""
-	}
-	return id
-}
-
-func (c *Checker) checkPageNode(rel string, node any, lifecycleID string, lifecycleIDs, lifecycleActions map[string]bool, lifecycleStates map[string]map[string]bool, serviceIDs map[string]bool, routeIDs map[string]bool) {
-	switch v := node.(type) {
-	case map[string]any:
-		for key, child := range v {
-			switch key {
-			case "capability":
-				if s, ok := child.(string); ok && s != "" {
-					if serviceIDs != nil && !serviceIDs[s] {
-						c.rulef("page-refs", "%s: unknown capability %s", rel, s)
-					}
-					c.checkPageParams(rel, s, v)
-				}
-			case "operation":
-				if s, ok := child.(string); ok && strings.HasPrefix(s, "cap.protocols.http.") {
-					if _, exists := c.httpOps[s]; !exists {
-						c.rulef("page-refs", "%s: unknown operation %s", rel, s)
-					}
-				}
-			case "permission":
-				if s, ok := child.(string); ok && s != "" && !c.permissionExists(s) {
-					c.rulef("page-refs", "%s: unknown permission %s", rel, s)
-				}
-			case "enum":
-				if s, ok := child.(string); ok {
-					switch {
-					case strings.HasPrefix(s, "cap.lifecycles."):
-						c.checkLifecycleStatesRef(rel, s, lifecycleIDs)
-					case strings.HasPrefix(s, "data.enums."):
-						if !c.enumDeclared(s) {
-							c.rulef("page-refs", "%s: unknown enum %s", rel, s)
-						}
-					default:
-						c.rulef("page-refs", "%s: enum %q must be a data.enums.* or cap.lifecycles.* reference", rel, s)
-					}
-				}
-			case "transition":
-				if s, ok := child.(string); ok && strings.HasPrefix(s, "cap.lifecycles.") {
-					c.checkLifecycleActionRef(rel, s, lifecycleActions)
-				}
-			case "transitions":
-				for _, raw := range asList(child) {
-					if s, ok := raw.(string); ok && strings.HasPrefix(s, "cap.lifecycles.") {
-						c.checkLifecycleActionRef(rel, s, lifecycleActions)
-					}
-				}
-			case "state_not":
-				for _, raw := range asList(child) {
-					s, _ := raw.(string)
-					if s == "" {
-						continue
-					}
-					if lifecycleID == "" {
-						c.rulef("page-refs", "%s: state_not %s has no lifecycle context", rel, s)
-						continue
-					}
-					if !lifecycleStates[lifecycleID][s] {
-						c.rulef("page-refs", "%s: unknown state %s of %s", rel, s, lifecycleID)
-					}
-				}
-			}
-			c.checkPageNode(rel, child, lifecycleID, lifecycleIDs, lifecycleActions, lifecycleStates, serviceIDs, routeIDs)
-		}
-	case []any:
-		for _, child := range v {
-			c.checkPageNode(rel, child, lifecycleID, lifecycleIDs, lifecycleActions, lifecycleStates, serviceIDs, routeIDs)
-		}
-	}
-}
-
-func pageLifecycleStateValues(raw any) []string {
-	var out []string
-	for _, item := range asList(raw) {
-		if s, ok := item.(string); ok && s != "" {
-			out = append(out, s)
-			continue
-		}
-		if m, ok := asMap(item); ok {
-			if v, _ := m["value"].(string); v != "" {
-				out = append(out, v)
-			}
-		}
-	}
-	return out
-}
-
-func (c *Checker) checkLifecycleStatesRef(rel, ref string, lifecycleIDs map[string]bool) {
-	lifecycleID, action, ok := contractid.SplitLifecycle(ref)
-	if !ok || !lifecycleIDs[lifecycleID] {
-		c.rulef("page-refs", "%s: unknown lifecycle %s", rel, lifecycleID)
-		return
-	}
-	parts := strings.Split(action, ".")
-	switch {
-	case action == "":
-	case len(parts) == 1 && parts[0] == "states":
-	case len(parts) == 2 && parts[0] == "states" && parts[1] == "values":
-	default:
-		c.rulef("page-refs", "%s: invalid lifecycle states reference %s", rel, ref)
-	}
-}
-
-func (c *Checker) checkLifecycleActionRef(rel, ref string, lifecycleActions map[string]bool) {
-	if !lifecycleActions[ref] {
-		c.rulef("page-refs", "%s: unknown lifecycle action %s", rel, ref)
-	}
-}
-
-// checkPageRouteMounts 校验 feature.routes 是唯一挂载源；route 只能指向存在页面。
-func (c *Checker) checkPageRouteMounts() {
-	if c.pages == nil {
-		c.loadPageIndex()
-	}
-	routesDoc, err := loadYAML(filepath.Join(c.root, "contracts/features/routes.yaml"))
+// pageRouteIndex 建立 feature.routes.* 索引；路由文件路径从 contracts/index.yaml 的 feature.routes 条目读取。
+func (c *Checker) pageRouteIndex() map[string]bool {
+	ids := map[string]bool{}
+	index, err := loadYAML(filepath.Join(c.root, "contracts/index.yaml"))
 	if err != nil {
-		return
+		return nil
 	}
-	c.pageRouteByPage = map[string]string{}
-	notFound := c.notFoundPageID()
-	mounts := map[string][]string{}
-	for _, raw := range asList(routesDoc["routes"]) {
+	routePath := ""
+	for _, raw := range asList(index["entries"]) {
 		item, _ := asMap(raw)
-		id, _ := item["id"].(string)
-		page, _ := item["page"].(string)
-		if id == "" || page == "" {
-			continue
-		}
-		route := contractid.RouteID(id)
-		if page == notFound {
-			c.rulef("route-structure", "contracts/features/routes.yaml: route %s must not mount not_found page %s", route, page)
-			continue
-		}
-		if _, ok := c.pages[page]; !ok {
-			continue
-		}
-		mounts[page] = append(mounts[page], route)
-	}
-	for page, routes := range mounts {
-		if len(routes) != 1 {
-			c.rulef("page-container", "%s: route page must be mounted by exactly one feature.routes route, got %d", page, len(routes))
-			continue
-		}
-		c.pageRouteByPage[page] = routes[0]
-	}
-}
-
-// resolvePageContext 推导页面容器、选择 params/returns 签名并记录 usage。
-func (c *Checker) resolvePageContext() {
-	if c.pages == nil {
-		c.loadPageIndex()
-	}
-	notFound := c.notFoundPageID()
-	for id, pi := range c.pages {
-		if _, ok := c.pageRouteByPage[id]; ok || id == notFound {
-			pi.IsRoute = true
-			pi.Container = "page"
-			pi.ContainerRef = ""
+		if id, _ := item["id"].(string); id == "feature.routes" {
+			routePath, _ = item["path"].(string)
+			break
 		}
 	}
-	for _, pi := range c.pages {
-		for name, action := range pi.Actions {
-			for i := range action.Steps {
-				c.resolvePageStep(pi, &action.Steps[i])
-			}
-			pi.Actions[name] = action
-		}
-		for i := range pi.Init {
-			c.resolvePageStep(pi, &pi.Init[i])
-		}
+	if routePath == "" {
+		return nil
 	}
-}
-
-// resolvePageStep 为 navigate/open_page/close_page 选择签名，并推导 open_page 容器。
-func (c *Checker) resolvePageStep(pi *pageInfo, step *pageStepInfo) {
-	switch step.Kind {
-	case "navigate":
-		target := c.pageForRoute(step.Route)
-		if target == nil {
-			return
-		}
-		if key, ok := selectPageSignature(target.Params, step.Params); ok {
-			step.Params = key
-			if key != "" {
-				target.ParamsUsed[key] = true
-			}
-		}
-	case "open_page":
-		target := c.pages[step.Page]
-		if target == nil {
-			return
-		}
-		if key, ok := selectPageSignature(target.Params, step.Params); ok {
-			step.Params = key
-			if key != "" {
-				target.ParamsUsed[key] = true
-			}
-		}
-		if key, ok := selectPageSignature(target.Returns, step.Returns); ok {
-			step.Returns = key
-			if key != "" {
-				target.ReturnsUsed[key] = true
-			}
-		}
-		if step.Container != "" {
-			if _, _, _, ok := c.resolveWidgetSelection(step.Container); !ok {
-				return
-			}
-			if target.ContainerRef == "" {
-				target.ContainerRef = step.Container
-				if _, name, _, ok := splitWidgetRef(step.Container); ok {
-					target.Container = name
-				}
-			} else if target.ContainerRef != step.Container {
-				c.rulef("page-container", "%s: open_page target %s uses container %s, want %s", pi.ID, target.ID, step.Container, target.ContainerRef)
-			}
-		}
-	case "close_page":
-		if key, ok := selectPageSignature(pi.Returns, step.Returns); ok {
-			step.Returns = key
-			if key != "" {
-				pi.ReturnsUsed[key] = true
-			}
-		}
-	}
-}
-
-// selectPageSignature 选择签名 key：显式 key 必须存在；省略时只允许 0 或 1 个签名。
-func selectPageSignature[T any](signatures map[string]T, want string) (string, bool) {
-	if want != "" {
-		if _, ok := signatures[want]; !ok {
-			return want, false
-		}
-		return want, true
-	}
-	if len(signatures) == 0 {
-		return "", true
-	}
-	if len(signatures) == 1 {
-		for key := range signatures {
-			return key, true
-		}
-	}
-	return "", false
-}
-
-// checkPageActionSteps 校验 actions.steps 的结构、控制流与输入引用。
-func (c *Checker) checkPageActionSteps(rel string, pi *pageInfo) {
-	for name, action := range pi.Actions {
-		if len(action.Steps) == 0 {
-			c.rulef("page-action-steps", "%s: actions.%s.steps must not be empty", rel, name)
-			continue
-		}
-		c.checkPageStepList(rel, "actions."+name+".steps", action.Steps, pi)
-		stepCodes := map[string]bool{}
-		for _, step := range action.Steps {
-			for _, code := range step.Errors {
-				stepCodes[code] = true
-			}
-		}
-		for _, entry := range action.Errors {
-			if !stepCodes[entry.Code] {
-				c.rulef("page-action-steps", "%s: actions.%s.errors %s is not a business error of any step", rel, name, entry.Code)
-			}
-		}
-	}
-	c.checkPageStepList(rel, "info.init", pi.Init, pi)
-}
-
-// checkPageStepList 校验一个有序 step 列表；actions.steps 与 info.init 共用。
-func (c *Checker) checkPageStepList(rel, prefix string, steps []pageStepInfo, pi *pageInfo) {
-	index := map[string]int{}
-	for i, step := range steps {
-		if step.ID == "" {
-			c.rulef("page-action-steps", "%s: %s[%d] requires id", rel, prefix, i)
-			continue
-		}
-		if _, exists := index[step.ID]; exists {
-			c.rulef("page-action-steps", "%s: %s duplicate step id %s", rel, prefix, step.ID)
-		}
-		index[step.ID] = i
-	}
-	for i, step := range steps {
-		where := fmt.Sprintf("%s.%s.%s", rel, prefix, step.ID)
-		switch step.Kind {
-		case "backend":
-			if step.Source != "" {
-				if step.Capability != "" || step.Operation != "" {
-					c.rulef("page-action-steps", "%s: backend source step must not declare capability/operation", where)
-				}
-				source, ok := pi.Sources[step.Source]
-				if !ok {
-					c.rulef("page-action-steps", "%s: backend source %s is not declared", where, step.Source)
-					break
-				}
-				pi.SourceUsed[step.Source] = true
-				c.checkPageParams(where, source.Capability, map[string]any{"input": stepsInputAny(step.Input)})
-			} else if step.Capability == "" || step.Operation == "" {
-				c.rulef("page-action-steps", "%s: backend requires source or capability+operation", where)
-			}
-			capability := step.Capability
-			if step.Source != "" {
-				if source, ok := pi.Sources[step.Source]; ok {
-					capability = source.Capability
-				}
-			}
-			for _, out := range step.Output {
-				allowed := c.serviceResponseFields(capability)
-				if _, ok := allowed[out.ID]; !ok && capability != "" {
-					c.rulef("page-action-steps", "%s: output %s is not returned by %s", where, out.ID, capability)
-				}
-			}
-		case "navigate":
-			if step.Route == "" {
-				c.rulef("page-action-steps", "%s: navigate requires route", where)
-				break
-			}
-			target := c.pageForRoute(step.Route)
-			c.checkStepTargetParams(where, step, target, pi)
-		case "open_page":
-			if step.Page == "" {
-				c.rulef("page-action-steps", "%s: open_page requires page", where)
-				break
-			}
-			if step.Container == "" {
-				c.rulef("page-container", "%s: open_page requires container", where)
-			} else if _, name, _, ok := c.resolveWidgetSelection(step.Container); !ok || (!strings.HasPrefix(step.Container, "_widgets.feedback.dialog.") && !strings.HasPrefix(step.Container, "_widgets.feedback.drawer.")) {
-				c.rulef("page-container", "%s: open_page container %s must be a _widgets.feedback.dialog or _widgets.feedback.drawer full reference", where, step.Container)
-				_ = name
-			}
-			target := c.pages[step.Page]
-			if target != nil && target.IsRoute {
-				c.rulef("page-container", "%s: open_page target %s must not be route-mounted", where, step.Page)
-			}
-			c.checkStepTargetParams(where, step, target, pi)
-			c.checkStepReturns(where, target, step.Returns, step.Input, step.Output, false)
-		case "close_page":
-			if pi.IsRoute {
-				c.rulef("page-container", "%s: close_page is only allowed in non-route pages", where)
-			}
-			c.checkStepReturns(where, pi, step.Returns, step.Input, step.Output, true)
-		case "set_state":
-			w, ok := pi.Widgets[step.Widget]
-			if !ok {
-				c.rulef("page-action-steps", "%s: set_state widget %s is not a page widget", where, step.Widget)
-			} else if state, ok := w.States[step.State]; !ok {
-				c.rulef("page-action-steps", "%s: set_state.state %s is not a states group of widget %s", where, step.State, step.Widget)
-			} else if !state.Values[step.Value] {
-				c.rulef("page-action-steps", "%s: set_state.value %s is not in %s.values", where, step.Value, step.State)
-			}
-		case "frontend", "refresh", "emit":
-		default:
-			continue
-		}
-		for _, in := range step.Input {
-			if in.ID == "" || in.Value == "" {
-				c.rulef("page-action-steps", "%s: input requires id and value", where)
-				continue
-			}
-			if strings.HasPrefix(in.Value, "step.") {
-				parts := strings.Split(strings.TrimPrefix(in.Value, "step."), ".")
-				if len(parts) < 3 || parts[1] != "output" {
-					c.rulef("page-action-steps", "%s: input %s value %s must be step.<id>.output.<name>[.<path>]", where, in.ID, in.Value)
-					continue
-				}
-				producer, ok := index[parts[0]]
-				if !ok || producer >= i {
-					c.rulef("page-action-steps", "%s: input %s references step %s which is not an earlier step", where, in.ID, parts[0])
-					continue
-				}
-				found := false
-				for _, out := range steps[producer].Output {
-					if out.ID == parts[2] {
-						found = true
-						break
-					}
-				}
-				if !found {
-					c.rulef("page-action-steps", "%s: input %s references unknown output %s of step %s", where, in.ID, parts[2], parts[0])
-				}
-			}
-		}
-		if step.Goto != "" {
-			c.checkStepGoto(where, index, i, step.ID, step.Goto)
-		}
-		for _, branch := range step.When {
-			if branch.Input == "" || branch.Expr == "" || branch.Goto == "" {
-				c.rulef("page-action-steps", "%s: when requires input, expr and goto", where)
-				continue
-			}
-			found := false
-			for _, in := range step.Input {
-				if in.ID == branch.Input {
-					found = true
-					break
-				}
-			}
-			if !found {
-				c.rulef("page-action-steps", "%s: when.input %s is not declared in step.input", where, branch.Input)
-			}
-			if err := validateWhenExpr(branch.Expr); err != nil {
-				c.rulef("page-action-steps", "%s: when.expr %q %s", where, branch.Expr, err)
-			}
-			c.checkStepGoto(where, index, i, step.ID, branch.Goto)
-		}
-		if len(step.Rules) > 0 && step.Kind != "frontend" {
-			c.rulef("page-action-lifecycle", "%s: rules are only allowed on frontend steps", where)
-		}
-		if len(step.Errors) > 0 && step.Kind != "backend" && step.Kind != "frontend" {
-			c.rulef("page-action-steps", "%s: errors are only allowed on backend or frontend steps", where)
-		}
-	}
-	c.checkStepReachability(rel, prefix, steps, index)
-}
-
-// stepsInputAny 把 step.input 转成 checkPageParams 需要的 any 列表。
-func stepsInputAny(inputs []pageStepInput) []any {
-	out := make([]any, 0, len(inputs))
-	for _, in := range inputs {
-		out = append(out, map[string]any{"id": in.ID, "type": in.Type})
-	}
-	return out
-}
-
-// checkStepReturns 校验 open_page/close_page 的 output 声明与 input 覆盖目标页对应 returns 签名。
-func (c *Checker) checkStepReturns(where string, target *pageInfo, signature string, inputs []pageStepInput, outputs []pageStepOutput, requireInputs bool) {
-	if target == nil || signature == "" {
-		return
-	}
-	returns, ok := target.Returns[signature]
-	if !ok {
-		return
-	}
-	declared := map[string]bool{}
-	for _, output := range outputs {
-		declared[output.ID] = true
-		ret, ok := returns[output.ID]
-		if !ok {
-			c.rulef("page-returns", "%s: output %s is not a return of %s for %s", where, output.ID, target.ID, signature)
-			continue
-		}
-		if output.Type != "" && ret.Type != "" && !c.pageTypeCompatible(output.Type, ret.Type) {
-			c.rulef("page-returns", "%s: output %s type %s does not match return type %s", where, output.ID, output.Type, ret.Type)
-		}
-	}
-	for name, ret := range returns {
-		if !ret.Required {
-			continue
-		}
-		if !declared[name] {
-			c.rulef("page-returns", "%s: %s requires output %s for %s", where, target.ID, name, signature)
-		}
-		if !requireInputs {
-			continue
-		}
-		found := false
-		for _, input := range inputs {
-			if input.ID == name {
-				found = true
-				if input.Type != "" && ret.Type != "" && !c.pageTypeCompatible(input.Type, ret.Type) {
-					c.rulef("page-returns", "%s: input %s type %s does not match return type %s", where, name, input.Type, ret.Type)
-				}
-				break
-			}
-		}
-		if !found {
-			c.rulef("page-returns", "%s: %s requires input %s for %s", where, target.ID, name, signature)
-		}
-	}
-}
-
-// checkStepTargetParams 校验导航/打开页面的 step.input 覆盖目标页对应 params 签名的必填参数。
-func (c *Checker) checkStepTargetParams(where string, step pageStepInfo, target, source *pageInfo) {
-	if target == nil {
-		return
-	}
-	key := step.Params
-	if key == "" {
-		return
-	}
-	required := target.ParamRequired[key]
-	provided := map[string]bool{}
-	for _, input := range step.Input {
-		provided[input.ID] = true
-	}
-	for name, isRequired := range required {
-		if isRequired && !provided[name] {
-			c.rulef("page-action-effects", "%s: %s target %s requires input %s for %s", where, step.Kind, target.ID, name, key)
-		}
-	}
-}
-
-// pageForRoute 返回 route 挂载的页面；路由不存在或未被页面索引时返回 nil。
-func (c *Checker) pageForRoute(routeID string) *pageInfo {
-	for pageID, mounted := range c.pageRouteByPage {
-		if mounted == routeID {
-			return c.pages[pageID]
-		}
-	}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/features/routes.yaml"))
+	doc, err := loadYAML(filepath.Join(c.root, "contracts", routePath))
 	if err != nil {
 		return nil
 	}
 	for _, raw := range asList(doc["routes"]) {
 		item, _ := asMap(raw)
-		if contractid.RouteID(stringValue(item["id"])) != routeID {
-			continue
-		}
-		return c.pages[stringValue(item["page"])]
-	}
-	return nil
-}
-
-// checkStepGoto 校验 goto 目标存在且位于当前 step 之后。
-func (c *Checker) checkStepGoto(where string, index map[string]int, from int, stepID, target string) {
-	if target == "$end" {
-		return
-	}
-	to, ok := index[target]
-	if !ok {
-		c.rulef("page-action-steps", "%s: goto target %s does not exist", where, target)
-		return
-	}
-	if to <= from {
-		c.rulef("page-action-steps", "%s: goto target %s must be later than %s", where, target, stepID)
-	}
-}
-
-// whenInputRe 与 whenLiteralRe 限定 when.expr 的合法操作数与字面量。
-var (
-	whenInputRe   = regexp.MustCompile(`^input\.[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)*$`)
-	whenLiteralRe = regexp.MustCompile(`^(-?[0-9]+(\.[0-9]+)?|true|false|null|"[^"]*"|'[^']*')$`)
-)
-
-// validateWhenExpr 校验 when 表达式的语法：input.<name> 与字面量，用 &&/|| 连接。
-func validateWhenExpr(expr string) error {
-	for _, group := range strings.Split(expr, "||") {
-		for _, term := range strings.Split(group, "&&") {
-			if err := validateWhenTerm(term); err != nil {
-				return err
-			}
+		if id, _ := item["id"].(string); id != "" {
+			ids[contractid.RouteID(id)] = true
 		}
 	}
-	return nil
-}
-
-func validateWhenTerm(term string) error {
-	term = strings.TrimSpace(term)
-	for strings.HasPrefix(term, "!") {
-		term = strings.TrimSpace(term[1:])
-	}
-	if term == "" {
-		return fmt.Errorf("must not be empty")
-	}
-	for _, operator := range []string{"==", "!=", ">=", "<=", ">", "<"} {
-		if idx := strings.Index(term, operator); idx >= 0 {
-			left := strings.TrimSpace(term[:idx])
-			right := strings.TrimSpace(term[idx+len(operator):])
-			if !whenInputRe.MatchString(left) {
-				return fmt.Errorf("left operand %q must be input.<name>", left)
-			}
-			if !whenLiteralRe.MatchString(right) {
-				return fmt.Errorf("right operand %q must be a literal", right)
-			}
-			return nil
-		}
-	}
-	if !whenInputRe.MatchString(term) {
-		return fmt.Errorf("term %q must be input.<name> or input.<name> <op> <literal>", term)
-	}
-	return nil
-}
-
-// checkStepReachability 校验所有 step 都能从第一步到达。
-func (c *Checker) checkStepReachability(rel, action string, steps []pageStepInfo, index map[string]int) {
-	if len(steps) == 0 {
-		return
-	}
-	reached := make([]bool, len(steps))
-	var walk func(int)
-	walk = func(i int) {
-		if i < 0 || i >= len(steps) || reached[i] {
-			return
-		}
-		reached[i] = true
-		step := steps[i]
-		next := i + 1
-		if step.Goto == "$end" {
-			next = -1
-		} else if step.Goto != "" {
-			next = index[step.Goto]
-		}
-		walk(next)
-		for _, branch := range step.When {
-			if branch.Goto == "$end" {
-				continue
-			}
-			walk(index[branch.Goto])
-		}
-	}
-	walk(0)
-	for i, step := range steps {
-		if !reached[i] {
-			c.rulef("page-action-steps", "%s: actions.%s.steps.%s is unreachable", rel, action, step.ID)
-		}
-	}
-}
-
-// checkPageTopics 校验本页 topic 声明、emit 载荷与订阅动作。
-func (c *Checker) checkPageTopics(rel string, pi *pageInfo) {
-	for name, topic := range pi.Topics {
-		for _, action := range topic.Subscribe {
-			if _, ok := pi.Actions[action]; !ok {
-				c.rulef("page-topics", "%s: topics.%s.subscribe action %s is not a page action", rel, name, action)
-			}
-		}
-	}
-	for name, action := range pi.Actions {
-		for _, step := range action.Steps {
-			if step.Kind != "emit" {
-				continue
-			}
-			where := fmt.Sprintf("%s.actions.%s.steps.%s", rel, name, step.ID)
-			topic, ok := pi.Topics[step.Topic]
-			if step.Topic == "" || !ok {
-				c.rulef("page-topics", "%s: emit topic %q is not declared in topics", where, step.Topic)
-				continue
-			}
-			inputs := map[string]pageStepInput{}
-			for _, input := range step.Input {
-				inputs[input.ID] = input
-			}
-			for payload, spec := range topic.Payload {
-				input, ok := inputs[payload]
-				if !ok {
-					if spec.Required {
-						c.rulef("page-topics", "%s: emit %s requires payload %s", where, step.Topic, payload)
-					}
-					continue
-				}
-				if input.Type == "" {
-					c.rulef("page-topics", "%s: payload %s must declare type", where, payload)
-				} else if spec.Type != "" && !c.pageTypeCompatible(input.Type, spec.Type) {
-					c.rulef("page-topics", "%s: payload %s type %s does not match topic type %s", where, payload, input.Type, spec.Type)
-				}
-				if spec.Required && !input.Required {
-					c.rulef("page-topics", "%s: payload %s is required and emit input must set required: true", where, payload)
-				}
-			}
-			for input := range inputs {
-				if _, ok := topic.Payload[input]; !ok {
-					c.rulef("page-topics", "%s: emit payload %s is not declared by topic %s", where, input, step.Topic)
-				}
-			}
-		}
-	}
-}
-
-// checkTopicClosure 校验 topic 跨页面至少有一个发布者与订阅者，且载荷一致。
-func (c *Checker) checkTopicClosure() {
-	type closure struct {
-		publishers  map[string]bool
-		subscribers map[string]bool
-		payload     map[string]pageTopicPayload
-		where       string
-	}
-	topics := map[string]*closure{}
-	for _, pi := range c.pages {
-		for name, topic := range pi.Topics {
-			entry := topics[name]
-			if entry == nil {
-				entry = &closure{publishers: map[string]bool{}, subscribers: map[string]bool{}, payload: map[string]pageTopicPayload{}, where: pi.ID}
-				topics[name] = entry
-			}
-			if len(topic.Subscribe) > 0 {
-				entry.subscribers[pi.ID] = true
-			}
-			for payload, spec := range topic.Payload {
-				if existing, ok := entry.payload[payload]; ok && (existing.Type != spec.Type || existing.Required != spec.Required) {
-					c.rulef("page-topics", "%s: topic %s payload %s drifts from %s", pi.ID, name, payload, entry.where)
-				} else if !ok {
-					entry.payload[payload] = spec
-				}
-			}
-		}
-		for name, publishes := range pi.TopicPublishes {
-			if name == "" || len(publishes) == 0 {
-				continue
-			}
-			entry := topics[name]
-			if entry == nil {
-				entry = &closure{publishers: map[string]bool{}, subscribers: map[string]bool{}, payload: map[string]pageTopicPayload{}, where: pi.ID}
-				topics[name] = entry
-			}
-			entry.publishers[pi.ID] = true
-		}
-	}
-	for name, entry := range topics {
-		if len(entry.publishers) == 0 {
-			c.rulef("page-topics", "%s: topic %s has no emit publisher", entry.where, name)
-		}
-		if len(entry.subscribers) == 0 {
-			c.rulef("page-topics", "%s: topic %s has no subscribe action", entry.where, name)
-		}
-		for publisher := range entry.publishers {
-			for subscriber := range entry.subscribers {
-				if publisher == subscriber {
-					continue
-				}
-				if !c.pageOpensPage(publisher, subscriber) && !c.pageOpensPage(subscriber, publisher) {
-					c.rulef("page-topics", "%s: topic %s publisher %s and subscriber %s are not in a host/dialog relationship", entry.where, name, publisher, subscriber)
-				}
-			}
-		}
-	}
-}
-
-// pageOpensPage 判断 from 的动作是否直接 open_page 到 to。
-func (c *Checker) pageOpensPage(from, to string) bool {
-	pi := c.pages[from]
-	if pi == nil {
-		return false
-	}
-	for _, action := range pi.Actions {
-		for _, step := range action.Steps {
-			if step.Kind == "open_page" && step.Page == to {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// checkTopicRefreshOverlap 禁止同一宿主对同一弹窗同时使用 refresh_on_close 与订阅其 topic。
-func (c *Checker) checkTopicRefreshOverlap() {
-	for hostID, host := range c.pages {
-		for _, action := range host.Actions {
-			for _, step := range action.Steps {
-				if step.Kind != "open_page" || len(step.RefreshOnClose) == 0 {
-					continue
-				}
-				target := c.pages[step.Page]
-				if target == nil {
-					continue
-				}
-				for topic := range target.TopicPublishes {
-					if topic == "" {
-						continue
-					}
-					if subscription, ok := host.Topics[topic]; ok && len(subscription.Subscribe) > 0 {
-						c.rulef("page-topics", "%s: open_page %s has refresh_on_close and host subscribes to topic %s", hostID, step.Page, topic)
-					}
-				}
-			}
-		}
-	}
-}
-
-// checkPageActionEffects 校验动作 effect 的引用、必需字段与页面联动。
-func (c *Checker) checkPageActionEffects(rel string, doc map[string]any, pi *pageInfo, routeIDs map[string]bool) {
-	for i, effect := range pi.InitEffects {
-		c.checkPageEffect(rel, fmt.Sprintf("%s.info.init.effects[%d]", rel, i), effect, pi, routeIDs)
-	}
-	for name, action := range pi.Actions {
-		if len(action.Calls) > 0 && action.Operation == "" {
-			c.rulef("page-action-flow", "%s: actions.%s has a backend step but does not declare operation", rel, name)
-		}
-		if len(action.Calls) == 0 && action.Operation != "" {
-			c.rulef("page-action-flow", "%s: actions.%s declares operation but has no backend step", rel, name)
-		}
-		for i, effect := range action.Effects {
-			c.checkPageEffect(rel, fmt.Sprintf("%s.actions.%s.effects[%d]", rel, name, i), effect, pi, routeIDs)
-		}
-	}
-}
-
-func (c *Checker) checkPageEffect(rel, where string, effect pageEffectInfo, pi *pageInfo, routeIDs map[string]bool) {
-	sourceKeys := map[string]bool{}
-	for key := range pi.Sources {
-		sourceKeys[key] = true
-	}
-	switch effect.Effect {
-	case "navigate":
-		if effect.Route == "" {
-			c.rulef("page-action-effects", "%s: effect navigate requires route", where)
-		} else if routeIDs != nil && !routeIDs[effect.Route] {
-			c.rulef("page-action-effects", "%s: unknown route %s", where, effect.Route)
-		}
-	case "open_page":
-		if effect.Page == "" {
-			c.rulef("page-action-effects", "%s: effect open_page requires page", where)
-		} else if target, ok := c.pages[effect.Page]; !ok {
-			c.rulef("page-action-effects", "%s: unknown page %s", where, effect.Page)
-		} else if target.IsRoute {
-			c.rulef("page-action-effects", "%s: open_page target %s must not be route-mounted", where, effect.Page)
-		}
-		for _, key := range effect.RefreshOnClose {
-			if !sourceKeys[key] {
-				c.rulef("page-action-effects", "%s: refresh_on_close source %s is not a source of %s", where, key, pi.ID)
-			}
-		}
-	case "close_page":
-		if pi.IsRoute {
-			c.rulef("page-action-effects", "%s: close_page is only allowed in non-route pages", where)
-		}
-		if effect.Page != "" {
-			c.rulef("page-action-effects", "%s: close_page must not declare page", where)
-		}
-	case "refresh":
-		if len(effect.Sources) == 0 {
-			c.rulef("page-action-effects", "%s: effect refresh requires sources", where)
-		}
-		for _, key := range effect.Sources {
-			if !sourceKeys[key] {
-				c.rulef("page-action-effects", "%s: unknown source %s", where, key)
-			}
-		}
-	}
-}
-
-// checkPageActionLifecycle 校验动作的错误码与规则引用存在性。
-func (c *Checker) checkPageActionLifecycle(rel string, doc map[string]any) {
-	actions, _ := asMap(doc["actions"])
-	for name, raw := range actions {
-		action, _ := asMap(raw)
-		guard, _ := asMap(action["available_when"])
-		for _, rawRule := range asList(guard["rules"]) {
-			ruleID, _ := rawRule.(string)
-			if ruleID != "" && !c.ruleIDSet[ruleID] {
-				c.rulef("page-action-lifecycle", "%s: actions.%s available_when.rules %s does not exist", rel, name, ruleID)
-			}
-		}
-		for _, rawStep := range asList(action["steps"]) {
-			step, _ := asMap(rawStep)
-			stepID := stringValue(step["id"])
-			for _, rawCode := range asList(step["errors"]) {
-				code, _ := rawCode.(string)
-				if code != "" && !c.errorCodeDeclared(code) {
-					c.rulef("page-action-lifecycle", "%s: actions.%s.steps.%s errors references unknown error %s", rel, name, stepID, code)
-				}
-			}
-			for _, rawRule := range asList(step["rules"]) {
-				ruleID, _ := rawRule.(string)
-				if ruleID != "" && !c.ruleIDSet[ruleID] {
-					c.rulef("page-action-lifecycle", "%s: actions.%s.steps.%s rules %s does not exist", rel, name, stepID, ruleID)
-				}
-			}
-		}
-		for _, rawError := range asList(action["errors"]) {
-			err, _ := asMap(rawError)
-			code := stringValue(err["error"])
-			if code != "" && !c.errorCodeDeclared(code) {
-				c.rulef("page-action-lifecycle", "%s: actions.%s.errors references unknown error %s", rel, name, code)
-			}
-		}
-	}
-	info, _ := asMap(doc["info"])
-	for _, rawStep := range asList(info["init"]) {
-		step, _ := asMap(rawStep)
-		stepID := stringValue(step["id"])
-		for _, rawCode := range asList(step["errors"]) {
-			code, _ := rawCode.(string)
-			if code != "" && !c.errorCodeDeclared(code) {
-				c.rulef("page-action-lifecycle", "%s: info.init.%s errors references unknown error %s", rel, stepID, code)
-			}
-		}
-		for _, rawRule := range asList(step["rules"]) {
-			ruleID, _ := rawRule.(string)
-			if ruleID != "" && !c.ruleIDSet[ruleID] {
-				c.rulef("page-action-lifecycle", "%s: info.init.%s rules %s does not exist", rel, stepID, ruleID)
-			}
-		}
-	}
-}
-
-// actionConsumesFormField 判断是否有 step 读取 form.<field>。
-func actionConsumesFormField(pi *pageInfo, field string) bool {
-	for _, action := range pi.Actions {
-		for _, step := range action.Steps {
-			for _, input := range step.Input {
-				if input.Value == "form."+field {
-					return true
-				}
-			}
-		}
-	}
-	for _, step := range pi.Init {
-		for _, input := range step.Input {
-			if input.Value == "form."+field {
-				return true
-			}
-		}
-	}
-	return false
+	return ids
 }

@@ -22,44 +22,48 @@ export type PageStepWhen = {
   goto: string
 }
 
-export type PageStep = {
-  id: string
-  kind: string
-  summary: string
-  capability?: string
-  operation?: string
-  source?: string
+export type PageStepViews = {
+  type: 'navigate' | 'open_page' | 'close_page' | 'refresh' | 'set_state'
   route?: string
   page?: string
   params?: string
   returns?: string
   container?: string
-  topic?: string
+  sources?: readonly string[]
+  refreshOnClose?: readonly string[]
   widget?: string
   state?: string
   value?: string
-  sources?: readonly string[]
-  refreshOnClose?: readonly string[]
+}
+
+export type PageError = {
+  error: string
+  show: string
+  field?: string
+}
+
+export type PageStep = {
+  id: string
+  kind: 'operations' | 'broadcasts' | 'views' | 'when'
+  summary: string
+  operation?: string
+  source?: string
+  broadcast?: string
+  views?: PageStepViews
   input?: readonly PageStepInput[]
   output?: readonly PageStepOutput[]
-  errors?: readonly string[]
-  rules?: readonly string[]
+  errors?: readonly PageError[]
   when?: readonly PageStepWhen[]
-  goto?: string
+  goto: string
 }
 
 export type PageAction = {
   name: string
   summary: string
-  operation?: string
-  permission?: string
-  availableWhen?: Readonly<Record<string, unknown>>
   steps: readonly PageStep[]
-  errors?: readonly PageError[]
 }
 
 export type PageSource = {
-  capability: string
   operation: string
   params?: Record<string, unknown>
 }
@@ -70,14 +74,20 @@ export type PageTopicPayload = {
   required: boolean
 }
 
-export type PageTopicSubscribe = {
-  action: string
-}
-
 export type PageTopic = {
   summary: string
   payload?: readonly PageTopicPayload[]
-  subscribe?: readonly PageTopicSubscribe[]
+}
+
+export type PageReceiver = {
+  emittedBy: readonly string[]
+  actions: readonly string[]
+}
+
+export type PageOperationBinding = {
+  http?: string
+  returns?: readonly string[]
+  permissions?: readonly string[]
 }
 
 export type PageCopy = {
@@ -85,16 +95,15 @@ export type PageCopy = {
   description: string
 }
 
-export type PageViewState = {
-  actions?: readonly string[]
-  note?: string
+export type PageWidgetStateEffect = {
+  visible?: boolean
+  disabled?: boolean
   copy?: PageCopy
 }
 
-export type PageError = {
-  error: string
-  show: string
-  field?: string
+export type PageWidgetState = {
+  initial: string
+  values: Readonly<Record<string, PageWidgetStateEffect>>
 }
 
 export type PageReturn = {
@@ -103,19 +112,15 @@ export type PageReturn = {
   required: boolean
 }
 
-export type PageWidgetState = {
-  initial: string
-  values: readonly string[]
-}
-
 export type PageMeta = {
   id: string
   presentation: string
-  init?: readonly PageStep[]
+  init: readonly string[]
   returns?: Readonly<Record<string, readonly PageReturn[]>>
-  widgetStates?: Readonly<Record<string, PageWidgetState>>
   sources?: Readonly<Record<string, PageSource>>
   topics?: Readonly<Record<string, PageTopic>>
-  viewStates: Readonly<Record<string, PageViewState>>
+  receivers?: Readonly<Record<string, PageReceiver>>
+  operations?: Readonly<Record<string, PageOperationBinding>>
+  widgetStates?: Readonly<Record<string, Readonly<Record<string, PageWidgetState>>>>
   actions: readonly PageAction[]
 }

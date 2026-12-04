@@ -22,7 +22,7 @@ targets: [opencode, claude, cursor]
 | 表格行 | `page.<page>.row.<tableElementId>.<keyValue>` |
 | 视图状态 | `page.<page>.state.<stateKey>` |
 
-- `page` 取 `feature.pages.<name>` 的 `page.name`；`widgetId` 取 `ui.header/footer/nav/aside/body` 中 widget 的 `id`。
+- `page` 取 `feature.pages.<name>` 的 `info.name`；`widgetId` 取 `ui.header/footer/nav/aside/body` 中 widget 的 `id`。
 - 每个顶层 widget 都必须在根节点渲染 `page.<page>.element.<widgetId>`；`visible`/`hidden` 断言直接使用 widget ID。动作/字段可在其上再叠加 action/field testid。
 - `row` 步骤用 `row.table`（table widget ID）与 `row.key` 定位；`keyValue` 优先取 `key.id`。
 - 标记 `pending: true` 的页面场景默认跳过；设置 `E2E_INCLUDE_PENDING=1` 才执行。

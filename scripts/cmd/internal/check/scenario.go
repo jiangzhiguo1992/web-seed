@@ -545,8 +545,8 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 		if !ok {
 			continue
 		}
-		for _, call := range info.Calls {
-			targets, _ := c.scenarioTables(c.serviceQueryClosure[call.Capability])
+		for service := range c.pageActionServiceClosure(page, info) {
+			targets, _ := c.scenarioTables(c.serviceQueryClosure[service])
 			for table := range targets {
 				allTargets[table] = true
 			}
@@ -556,8 +556,8 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			dialogActionName := stringValue(dialog["action"])
 			if dialogPage := c.pages[dialogPageID]; dialogPage != nil {
 				if dialogAction, ok := dialogPage.Actions[dialogActionName]; ok {
-					for _, call := range dialogAction.Calls {
-						targets, _ := c.scenarioTables(c.serviceQueryClosure[call.Capability])
+					for service := range c.pageActionServiceClosure(dialogPage, dialogAction) {
+						targets, _ := c.scenarioTables(c.serviceQueryClosure[service])
 						for table := range targets {
 							allTargets[table] = true
 						}
@@ -608,6 +608,7 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 		}
 		dialog, _ := asMap(step["dialog"])
 		effectiveAction := action
+		effectivePage := page
 		var dialogPage *pageInfo
 		dialogActionName := ""
 		if dialog != nil {
@@ -624,11 +625,13 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 				effectiveAction, okDialog = dialogPage.Actions[dialogActionName]
 				if !okDialog {
 					c.rulef("page-scenario-refs", "%s: dialog action %s is not declared on %s", whereStep, dialogActionName, dialogPageID)
+				} else {
+					effectivePage = dialogPage
 				}
 			}
 			opened := false
 			for _, stepInfo := range action.Steps {
-				if stepInfo.Kind == "open_page" && stepInfo.Page == dialogPageID {
+				if stepInfo.Kind == "views" && stepInfo.Views.Type == "open_page" && stepInfo.Views.Page == dialogPageID {
 					opened = true
 				}
 			}
@@ -637,8 +640,8 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			}
 		}
 		owner := flowID + ".operations." + operationID
-		if effectiveAction.Operation != owner {
-			c.rulef("page-scenario-refs", "%s: page action %s.%s is bound to %s, not %s", whereStep, pageID, actionName, effectiveAction.Operation, owner)
+		if !c.actionHasOperation(effectivePage, effectiveAction, owner) {
+			c.rulef("page-scenario-refs", "%s: page action %s.%s does not invoke %s", whereStep, effectivePage.ID, actionName, owner)
 		}
 		if dialog != nil && dialogPage != nil {
 			if input, _ := asMap(dialog["input"]); input != nil {
@@ -651,7 +654,7 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			if len(effectiveAction.Steps) > 0 {
 				hasClose := false
 				for _, stepInfo := range effectiveAction.Steps {
-					if stepInfo.Kind == "close_page" {
+					if stepInfo.Kind == "views" && stepInfo.Views.Type == "close_page" {
 						hasClose = true
 					}
 				}
@@ -665,17 +668,10 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 				c.rulef("page-scenario-refs", "%s: rule %s is not declared in operation %s", whereStep, ruleID, operationID)
 			}
 		}
-		// 协议层引用必须覆盖动作的全部 call operation。
-		actionOps := map[string]bool{}
-		for _, call := range action.Calls {
-			if call.Operation != "" {
-				actionOps[call.Operation] = true
-			}
-		}
-		for _, call := range effectiveAction.Calls {
-			if call.Operation != "" {
-				actionOps[call.Operation] = true
-			}
+		// 协议层引用必须覆盖动作的全部 operation protocol。
+		actionOps := c.pageActionProtocols(page, action)
+		for opID := range c.pageActionProtocols(effectivePage, effectiveAction) {
+			actionOps[opID] = true
 		}
 		coveredOps := map[string]bool{}
 		for _, ref := range stringList(step["protocols"]) {
@@ -706,14 +702,14 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			}
 		}
 		stepWrites := map[string]bool{}
-		for _, call := range action.Calls {
-			_, writes := c.scenarioTables(c.serviceQueryClosure[call.Capability])
+		for service := range c.pageActionServiceClosure(page, action) {
+			_, writes := c.scenarioTables(c.serviceQueryClosure[service])
 			for table := range writes {
 				stepWrites[table] = true
 			}
 		}
-		for _, call := range effectiveAction.Calls {
-			_, writes := c.scenarioTables(c.serviceQueryClosure[call.Capability])
+		for service := range c.pageActionServiceClosure(effectivePage, effectiveAction) {
+			_, writes := c.scenarioTables(c.serviceQueryClosure[service])
 			for table := range writes {
 				stepWrites[table] = true
 			}
@@ -745,11 +741,11 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			if !ok || w.Widget != "table" {
 				c.rulef("page-scenario-refs", "%s: row.table %s is not a table widget of %s", whereStep, tableID, pageID)
 			} else if data, ok := page.Sources[w.Source]; ok {
-				allowed := c.serviceResponseFields(data.Capability)
+				allowed := c.flowOpReturnFields(data.Operation)
 				for key := range asMapValue(row["key"]) {
 					if len(allowed) > 0 {
 						if _, ok := allowed[key]; !ok {
-							c.rulef("page-scenario-refs", "%s: row.key %s is not returned by %s", whereStep, key, data.Capability)
+							c.rulef("page-scenario-refs", "%s: row.key %s is not returned by %s", whereStep, key, data.Operation)
 						}
 					}
 				}
@@ -783,17 +779,8 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 		if dimension == "negative" {
 			if code == "" {
 				c.rulef("page-scenario-dimension", "%s: negative step requires then.error", whereStep)
-			} else if !containsStringValue(action.OnError, code) && !containsStringValue(effectiveAction.OnError, code) {
-				declared := false
-				for _, call := range append(action.Calls, effectiveAction.Calls...) {
-					if op, ok := c.httpOps[call.Operation]; ok && op.Codes[code] {
-						declared = true
-						break
-					}
-				}
-				if !declared {
-					c.rulef("page-scenario-dimension", "%s: then.error %s is not declared by action %s or its operations", whereStep, code, actionName)
-				}
+			} else if !c.pageActionErrorCodes(page, action)[code] && !c.pageActionErrorCodes(effectivePage, effectiveAction)[code] {
+				c.rulef("page-scenario-dimension", "%s: then.error %s is not declared by action %s or its operations", whereStep, code, actionName)
 			}
 		}
 		for key := range asMapValue(then["sources"]) {
