@@ -2,14 +2,17 @@ id: feature.pages.account_create
 summary: "新建账号页"
 schema_version: 1
 stability: draft
-do_not: ["不要在本页收集密码/手机号/邮箱；认证信息由 auth 模块单独创建", "不要硬编码编号格式，引用 feature.flows.account.rules.number_format"]
+do_not:
+  - "不要在本页收集密码/手机号/邮箱；认证信息由 auth 模块单独创建"
+  - "不要硬编码编号格式，引用 feature.flows.account.rules.number_format"
 info:
   name: account_create
   summary: "新建账号页"
   params: {}
   returns: {}
   refs:
-    inbound: [{from: feature.pages.account_list.actions.create}]
+    inbound:
+      - {from: feature.pages.account_list.actions.create}
     outbound: []
   init: []
 ui:
@@ -18,89 +21,62 @@ ui:
   nav: []
   aside: []
   body:
-  - id: create_form
-    widget: _widgets.input.form.variants.default
-    datas:
-    - field: number
-      value: form.number
-    - field: nickname
-      value: form.nickname
-    - field: user_id
-      value: form.user_id
-    triggers:
-    - 'on': submit
-      action: submit
-      summary: "创建账号"
+    - id: create_form
+      widget: _widgets.input.form.variants.default
+      datas:
+        - {field: number, value: form.number}
+        - {field: nickname, value: form.nickname}
+        - {field: user_id, value: form.user_id}
+      triggers:
+        - {"on": submit, action: submit, summary: "创建账号"}
 sources:
   fields:
-  - {id: number, widget: string, required: true, minLength: 4, maxLength: 64, label: "账号编号"}
-  - {id: nickname, widget: string, required: true, maxLength: 100, label: "昵称"}
-  - {id: user_id, widget: integer, optional: true, label: "关联用户"}
+    - {id: number, widget: string, required: true, minLength: 4, maxLength: 64, label: "账号编号"}
+    - {id: nickname, widget: string, required: true, maxLength: 100, label: "昵称"}
+    - {id: user_id, widget: integer, optional: true, label: "关联用户"}
 actions:
   submit:
     summary: "创建账号"
     operation: feature.flows.account.operations.create
     permission: platform.security.permissions.permissions.account_write
     steps:
-    - id: validate
-      kind: frontend
-      summary: "校验编号格式与昵称长度"
-      input:
-      - id: number
-        value: form.number
-      - id: nickname
-        value: form.nickname
-      output: []
-      errors: []
-      rules:
-      - feature.flows.account.rules.number_format
-      - feature.flows.account.rules.nickname_length
-      goto: call
-    - id: call
-      kind: backend
-      summary: "调用创建接口"
-      capability: cap.services.account.services.create
-      operation: cap.protocols.http.account.paths./admin.post
-      input:
-      - id: number
-        value: form.number
-        type: _types.customs.account_number
-        required: true
-      - id: nickname
-        value: form.nickname
-        type: _types.customs.account_nickname
-        required: true
-      - id: user_id
-        value: form.user_id
-        type: _types.customs.id
-        optional: true
-      output:
-      - id: id
-        type: _types.customs.id
-        description: "创建后的账号 ID"
-      errors:
-      - platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
-      - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
-      - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
-      goto: navigate
-    - id: navigate
-      kind: navigate
-      summary: "进入账号详情"
-      route: feature.routes.routes.account_detail
-      params: default
-      input:
-      - id: id
-        value: step.call.output.id
-        type: _types.customs.id
-        required: true
-      goto: $end
+      - id: validate
+        kind: frontend
+        summary: "校验编号格式与昵称长度"
+        input:
+          - {id: number, value: form.number}
+          - {id: nickname, value: form.nickname}
+        output: []
+        errors: []
+        rules:
+          - feature.flows.account.rules.number_format
+          - feature.flows.account.rules.nickname_length
+        goto: call
+      - id: call
+        kind: backend
+        summary: "调用创建接口"
+        capability: cap.services.account.services.create
+        operation: cap.protocols.http.account.paths./admin.post
+        input:
+          - {id: number, value: form.number, type: _types.customs.account_number, required: true}
+          - {id: nickname, value: form.nickname, type: _types.customs.account_nickname, required: true}
+          - {id: user_id, value: form.user_id, type: _types.customs.id, optional: true}
+        output:
+          - {id: id, type: _types.customs.id, description: "创建后的账号 ID"}
+        errors:
+          - platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+          - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+          - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+        goto: navigate
+      - id: navigate
+        kind: navigate
+        summary: "进入账号详情"
+        route: feature.routes.routes.account_detail
+        params: default
+        input:
+          - {id: id, value: step.call.output.id, type: _types.customs.id, required: true}
+        goto: $end
     errors:
-    - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
-      show: field
-      field: number
-    - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
-      show: field
-      field: number
-    - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
-      show: field
-      field: nickname
+      - {error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID, show: field, field: number}
+      - {error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, show: field, field: number}
+      - {error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, show: field, field: nickname}

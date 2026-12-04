@@ -2,14 +2,16 @@ id: feature.pages.dictionary_import
 summary: "批量导入字典弹窗"
 schema_version: 1
 stability: draft
-do_not: ["导入是整批事务；不要在页面逐条提交"]
+do_not:
+  - "导入是整批事务；不要在页面逐条提交"
 info:
   name: dictionary_import
   summary: "批量导入字典弹窗"
   params: {}
   returns: {}
   refs:
-    inbound: [{from: feature.pages.dictionary_list.actions.open_import}]
+    inbound:
+      - {from: feature.pages.dictionary_list.actions.open_import}
     outbound: []
   init: []
 ui:
@@ -17,39 +19,37 @@ ui:
   footer: []
   nav: []
   aside: []
-  body: [{id: import_form, widget: _widgets.input.form.variants.default, datas: [{field: input, value: form.input}], triggers: [{'on': submit, action: submit, summary: "批量导入字典"}]}]
+  body:
+    - id: import_form
+      widget: _widgets.input.form.variants.default
+      datas:
+        - {field: input, value: form.input}
+      triggers:
+        - {"on": submit, action: submit, summary: "批量导入字典"}
 sources:
-  fields: [{id: input, widget: textarea, required: true, label: "导入内容"}]
+  fields:
+    - {id: input, widget: textarea, required: true, label: "导入内容"}
 actions:
   submit:
     summary: "批量导入字典"
     operation: feature.flows.dictionary.operations.import
     permission: platform.security.permissions.permissions.dictionary_write
     steps:
-    - id: call
-      kind: backend
-      summary: "调用导入接口"
-      capability: cap.services.dictionary.services.import
-      operation: cap.protocols.http.dictionary.paths./admin/import.post
-      input:
-      - id: input
-        value: form.input
-        type: cap.services.dictionary.schemas.DictionaryImportInput
-        required: true
-      output: []
-      errors:
-      - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
-      - platform.errors.dictionary.errors.DICTIONARY_INVALID
-      - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
-      goto: close
-    - id: close
-      kind: close_page
-      summary: "关闭导入弹窗"
-      goto: $end
+      - id: call
+        kind: backend
+        summary: "调用导入接口"
+        capability: cap.services.dictionary.services.import
+        operation: cap.protocols.http.dictionary.paths./admin/import.post
+        input:
+          - {id: input, value: form.input, type: cap.services.dictionary.schemas.DictionaryImportInput, required: true}
+        output: []
+        errors:
+          - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
+          - platform.errors.dictionary.errors.DICTIONARY_INVALID
+          - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+        goto: close
+      - {id: close, kind: close_page, summary: "关闭导入弹窗", goto: $end}
     errors:
-    - error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
-      show: inline
-    - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
-      show: inline
-    - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
-      show: inline
+      - {error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, show: inline}
+      - {error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: inline}
+      - {error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: inline}
