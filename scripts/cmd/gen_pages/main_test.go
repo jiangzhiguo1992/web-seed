@@ -369,7 +369,6 @@ func TestPageTypesMatchGeneratorStructs(t *testing.T) {
 		"PageStep":             pageStep{},
 		"PageAction":           pageMetaAction{},
 		"PageSource":           pageSource{},
-		"PageTopic":            pageTopic{},
 		"PageReceiver":         pageReceiver{},
 		"PageOperationBinding": pageOperationBinding{},
 		"PageWidgetState":      pageWidgetState{},

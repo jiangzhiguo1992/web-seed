@@ -84,35 +84,30 @@ actions:
 	mustContainRule(t, c.errs, "page-action-effects")
 }
 
-func TestPageBroadcastRequiresDeclaredTopicAndPayload(t *testing.T) {
+func TestPageBroadcastRequiresDeclaredTopic(t *testing.T) {
 	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
 info:
   name: x
-  topics:
-    changed:
-      summary: "changed"
-      payload: [{id: id, type: _types.customs.id, required: true, description: "id"}]
+  topics: [changed]
 actions:
   go:
     summary: "go"
     steps:
-      - {id: notify, kind: broadcasts, summary: "notify", broadcast: changed, input: [{id: id, value: route.params.id}], goto: $end}
+      - {id: notify, kind: broadcasts, summary: "notify", broadcast: missing, input: [{id: id, value: route.params.id}], goto: $end}
 `))
 	c := &Checker{}
 	c.checkPageActionSteps("x.yaml", pi)
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "must declare type") || !strings.Contains(got, "must set required: true") {
-		t.Fatalf("typed required payload not enforced: %v", c.errs)
+	mustContainRule(t, c.errs, "page-topics")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared in info.topics") {
+		t.Fatalf("undeclared broadcast not reported: %v", c.errs)
 	}
 }
 
 func TestPageTopicGlobalRequiresReceiverAndSender(t *testing.T) {
 	c := &Checker{pages: map[string]*pageInfo{
 		"feature.pages.dialog": {
-			ID: "feature.pages.dialog",
-			Topics: map[string]pageTopicInfo{
-				"account_deleted": {Payload: map[string]pageTopicPayload{"id": {Type: "_types.customs.id", Required: true}}},
-			},
+			ID:             "feature.pages.dialog",
+			Topics:         map[string]bool{"account_deleted": true},
 			TopicPublishes: map[string][]pageTopicEmit{"account_deleted": {{Page: "feature.pages.dialog", Action: "confirm", Step: "notify"}}},
 		},
 	}}

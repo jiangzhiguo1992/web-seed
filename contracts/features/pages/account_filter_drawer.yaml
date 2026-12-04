@@ -30,14 +30,15 @@ ui:
   body:
     - id: title_copy
       widget: _widgets.display.text.variants.body
-      datas:
-        - {field: summary, value: info.summary}
+      binds:
+        - {field: summary, value: sources.info.summary}
+receivers: {}
 actions:
   cancel:
     summary: "取消筛选"
     steps:
-      - {id: close, kind: close_page, summary: "关闭筛选抽屉", goto: $end}
+      - {id: close, kind: views, summary: "关闭筛选抽屉", views: {type: close_page}, goto: $end}
   apply:
     summary: "应用筛选"
     steps:
-      - {id: close, kind: close_page, summary: "关闭筛选抽屉", goto: $end}
+      - {id: close, kind: views, summary: "关闭筛选抽屉", views: {type: close_page}, goto: $end}

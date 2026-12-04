@@ -1,6 +1,6 @@
-# 页面契约：info 决定身份、入参/出参与初始化，ui 决定骨架，datas 决定数据绑定，actions.steps 决定交互。
+# 页面契约：info 决定身份、签名、广播频道与初始化动作，ui 决定骨架，sources 决定读写来源，receivers 决定广播接收，actions.steps 决定交互。
 # widget 引用是 _widgets.yaml 的完整路径（_widgets.<group>.<widget>.variants.<variant>...），页面不得发明组件或变体。
-# 字段级绑定写在 widget.datas；页面联动写在 actions.steps 的 navigate/open_page/close_page。
+# 页面只通过 feature.flows 的 operation 触达后端，不直接引用 cap.services / cap.protocols.http / data.*。
 
 id: meta.feature.pages
 title: "页面契约"
@@ -44,7 +44,7 @@ fields:
   - name: info
     type: _types.structures.object
     required: true
-    description: "页面身份、入参/出参签名、引用索引与初始化步骤"
+    description: "页面身份、入参/出参签名、跨页引用索引、广播频道与初始化动作"
     fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "页面名；必须等于文件 stem" }
       - { name: summary, type: _types.basics.string, required: true, description: "页面标题；用于生成页面标题与文案" }
@@ -62,7 +62,7 @@ fields:
         type: _types.structures.map<_types.structures.list<_types.structures.object>>
         required: true
         key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-        description: "出参签名，按业务场景命名；route 页必须为空；弹窗/抽屉用 close_page.returns 选择签名"
+        description: "出参签名，按业务场景命名；route 页必须为空；弹窗/抽屉用 views.close_page.returns 选择签名"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "结果名" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "结果值类型" }
@@ -89,11 +89,18 @@ fields:
             item_fields:
               - { name: to, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "接收返回值的宿主动作 ID" }
               - { name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "本页 returns 签名 key；页面没有 returns 时省略" }
+      - name: topics
+        type: _types.structures.list<_types.basics.string>
+        required: false
+        unique: true
+        pattern: '^[a-z][a-z0-9_]*$'
+        description: "本页拥有并发布的广播频道名列表"
       - name: init
-        type: _types.structures.list<_types.structures.object>
+        type: _types.structures.list<_types.basics.string>
         required: true
-        node_ref: page_step
-        description: "挂载时按顺序执行的初始化步骤；与 actions.steps 共用 step 结构，可加载 source、调用后端、校验、广播"
+        unique: true
+        pattern: '^[a-z][a-z0-9_]*$'
+        description: "挂载时按顺序执行的本页动作名；动作必须存在且不得再被 trigger 或 receiver 绑定；可为空"
 
   - name: ui
     type: _types.structures.object
@@ -134,23 +141,22 @@ fields:
   - name: sources
     type: _types.structures.object
     required: false
-    description: "读侧端点与字段元数据：data 是读侧来源，fields 是字段控件/校验/展示元数据，filters 是筛选控件"
+    description: "读侧来源、字段元数据与筛选控件；widget.binds 只能引用这里声明的来源"
     fields:
       - name: data
         type: _types.structures.map<_types.structures.object>
         required: false
         key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-        description: "读侧来源；每个 key 必须被一个 init.source 步骤消费"
+        description: "读侧来源；operation 是 feature.flows operation；每个 key 必须被一个 info.init 动作的 operations 步骤以 source 消费"
         item_fields:
-          - { name: capability, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "数据源 service ID" }
-          - { name: operation, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}-]+\.[a-z]+$', description: "读取该来源的 HTTP operation；service 必须一致且本页必须在 used_by 中" }
+          - { name: operation, type: _types.basics.string, required: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$', description: "读取该来源的 flow operation；页面不得直接引用 service/http" }
           - name: params
             type: _types.structures.map<_types.structures.object>
             required: false
             key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-            description: "参数映射"
+            description: "参数映射；key 必须等于 operation 参数名"
             item_fields: &page_param
-              - { name: from, type: _types.basics.string, required: true, pattern: '^(query|route\.params|form|row|device|user|page|auth)\.[a-z][a-zA-Z0-9_.]*$', description: "取值来源；只允许 query/route.params/form/row/device/user/page/auth 前缀" }
+              - { name: from, type: _types.basics.string, required: true, pattern: '^(query|route\.params|device|user|page|auth)\.[a-z][a-zA-Z0-9_.]*$', description: "取值来源；source 参数只允许 query/route.params/device/user/page/auth 前缀" }
               - { name: type, type: _types.basics.string, required: false, description: "值类型；必须是契约类型引用" }
               - { name: enum, type: _types.basics.any, required: false, description: "枚举来源或字面量列表" }
               - { name: required, type: _types.basics.boolean, required: false, description: "是否必填" }
@@ -162,7 +168,7 @@ fields:
         type: _types.structures.list<_types.structures.object>
         required: false
         min_items: 1
-        description: "字段元数据；字段的数据来源由 widget.datas 声明"
+        description: "字段元数据；字段由 widget.binds 的 value=sources.fields.* 或 sources.data.* 消费"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "字段名" }
           - { name: widget, type: _types.basics.string, required: false, enum: [ text, string, integer, email, password, number, tel, url, date, datetime-local, time, search, textarea, select, combobox, autocomplete, cascader, tree-select, checkbox, checkbox-group, radio, radio-group, slider, rate, color, otp, transfer, upload, switch, hidden ], description: "输入控件类型" }
@@ -187,98 +193,162 @@ fields:
           - { name: multiple, type: _types.basics.boolean, required: false, description: "是否多选" }
           - { name: label, type: _types.basics.string, required: false, description: "展示名" }
 
-  - name: topics
+  - name: receivers
     type: _types.structures.map<_types.structures.object>
-    required: false
+    required: true
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-    description: "页面事件主题；publish 由 actions.steps[].kind=emit 派生，subscribe 为手写订阅动作"
+    description: "广播接收者；key 是 topic 频道，emitted_by 关联发送动作，actions 是收到广播后按顺序执行的本页动作"
     item_fields:
-      - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - name: payload
-        type: _types.structures.list<_types.structures.object>
-        required: false
-        unique_key: id
-        description: "事件载荷字段；emit 的 input 必须覆盖 required 字段"
-        item_fields:
-          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "载荷字段名" }
-          - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "载荷值类型" }
-          - { name: required, type: _types.basics.boolean, required: true, description: "emit 是否必须提供" }
-          - { name: description, type: _types.basics.string, required: true, description: "载荷说明" }
-      - name: subscribe
-        type: _types.structures.list<_types.structures.object>
-        required: false
-        unique_key: action
-        description: "订阅动作；动作不要求 widget trigger"
-        item_fields:
-          - { name: action, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "本页动作名" }
+      - name: emitted_by
+        type: _types.structures.list<_types.basics.string>
+        required: true
+        unique: true
+        min_items: 1
+        pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$'
+        description: "发送该频道的页面动作 ID；必须与该频道全部 broadcasts 步骤精确一致"
+      - name: actions
+        type: _types.structures.list<_types.basics.string>
+        required: true
+        unique: true
+        min_items: 1
+        pattern: '^[a-z][a-z0-9_]*$'
+        description: "收到广播后执行的本页动作名；动作不得再被 trigger 或 init 绑定"
 
   - name: actions
     type: _types.structures.map<_types.structures.object>
-    required: false
+    required: true
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-    description: "页面动作映射；每个动作必须被恰好一个 trigger、topics.*.subscribe.action 或 info.init 绑定"
+    description: "页面动作映射；每个动作必须被恰好一个 trigger、info.init 或 receivers.*.actions 绑定"
     item_fields:
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: operation, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$', description: "该动作解释为哪个业务 operation；有 backend step 时必填" }
-      - { name: permission, type: _types.basics.string, required: false, pattern: '^platform\.security\.permissions\.permissions\.[a-z][a-z0-9_]*$', description: "权限 ID" }
-      - name: available_when
-        type: _types.structures.object
-        required: false
-        description: "可用条件"
-        fields:
-          - { name: transition, type: _types.basics.string, required: false, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)$', description: "单个 lifecycle 动作引用" }
-          - { name: transitions, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)$', description: "多个 lifecycle 动作引用" }
-          - { name: state_not, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "排除的状态" }
-          - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*$', description: "动作可用性依赖的流程规则；必须属于动作绑定的 operation" }
       - name: steps
         type: _types.structures.list<_types.structures.object>
         required: true
         min_items: 1
-        node_ref: page_step
-        description: "按顺序执行的页面编排步骤；kind 区分本地逻辑、后端调用、导航与刷新"
-      - name: errors
-        type: _types.structures.list<_types.structures.object>
-        required: false
-        unique_key: error
-        description: "该动作的错误码到界面呈现映射；错误码必须属于该动作某个 step 的业务错误"
+        description: "按顺序执行的页面编排步骤；kind 区分调用 flow operation、发送广播、界面效果与流程控制"
         item_fields:
-          - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "错误码" }
-          - { name: show, type: _types.basics.string, required: true, enum: [ inline, toast, field, alert, page ], description: "错误呈现方式" }
-          - { name: field, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "show=field 时的字段名" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "步骤 ID；本动作内唯一" }
+          - { name: kind, type: _types.basics.string, required: true, enum: [ operations, broadcasts, views, when ], description: "步骤类型：operations=调用 feature.flows operation、broadcasts=发送广播、views=界面效果、when=流程控制" }
+          - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
+          - { name: operation, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$', description: "kind=operations 调用的 flow operation；使用 source 时可省略，两者必须且只能有一个" }
+          - { name: source, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "kind=operations 读取的 sources.data key；operation 从 source 解析" }
+          - { name: broadcast, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "kind=broadcasts 发送的频道；必须在本页 info.topics 声明" }
+          - name: views
+            type: _types.structures.object
+            required: false
+            description: "kind=views 的界面效果；type 决定使用哪些字段"
+            fields:
+              - { name: type, type: _types.basics.string, required: true, enum: [ navigate, open_page, close_page, refresh, set_state ], description: "界面效果类型" }
+              - { name: route, type: _types.basics.string, required: false, pattern: '^feature\.routes\.routes\.[a-z][a-z0-9_]*$', description: "navigate 的目标路由" }
+              - { name: page, type: _types.basics.string, required: false, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "open_page 的目标页面；目标页不得被 route 挂载" }
+              - { name: params, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "navigate/open_page 选择的目标页 params 签名 key；目标页只有一个签名时可省略" }
+              - { name: returns, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "open_page/close_page 选择的 returns 签名 key；目标页/本页只有一个签名时可省略" }
+              - { name: container, type: _types.basics.string, required: false, pattern: '^_widgets\.(feedback\.(dialog|drawer)\.variants\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*)$', description: "open_page 的容器 widget 完整引用；必须是 _widgets.feedback.dialog 或 _widgets.feedback.drawer 的具体变体" }
+              - { name: sources, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "refresh 要刷新的本页 sources.data key" }
+              - { name: refresh_on_close, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "open_page 在带 operations 步骤的动作成功关闭后要刷新的宿主 sources.data key；取消/遮罩关闭不触发" }
+              - { name: widget, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "set_state 的 widget 实例 ID" }
+              - { name: state, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "set_state 的 widget 状态组名" }
+              - { name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "set_state 的目标值；必须在该组 values 中" }
+          - name: input
+            type: _types.structures.list<_types.structures.object>
+            required: false
+            min_items: 1
+            unique_key: id
+            description: "步骤输入；operations 按 operation 参数名映射，broadcasts 传广播载荷，views 按目标页 params/returns 映射"
+            item_fields:
+              - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输入名；operations 必须等于 operation 参数，views 必须等于目标页签名项" }
+              - { name: value, type: _types.basics.string, required: true, pattern: '^(form|route\.params|row|query|device|user|page|auth|topic)\.[a-z][a-zA-Z0-9_.]*$|^step\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][a-zA-Z0-9_]*|\[[0-9]+\])*$', description: "取值来源：表单/路由/行/query/上下文/广播载荷，或前序 step 输出" }
+              - { name: type, type: _types.basics.string, required: false, description: "值类型；必须是契约类型引用" }
+              - { name: enum, type: _types.basics.any, required: false, description: "枚举来源或字面量列表" }
+              - { name: required, type: _types.basics.boolean, required: false, description: "是否必填" }
+              - { name: optional, type: _types.basics.boolean, required: false, description: "是否可选" }
+              - { name: default, type: _types.basics.any, required: false, description: "默认值" }
+              - { name: secret, type: _types.basics.boolean, required: false, description: "是否敏感" }
+          - name: output
+            type: _types.structures.list<_types.structures.object>
+            required: false
+            unique_key: id
+            description: "步骤产出；operations 必须是 operation returns 的子集，close_page 必须是本页 returns 的子集"
+            item_fields:
+              - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输出名；必须是 operation return 或页面 return" }
+              - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
+              - { name: description, type: _types.basics.string, required: false, description: "这项产出的业务含义" }
+          - name: errors
+            type: _types.structures.list<_types.structures.object>
+            required: false
+            unique_key: error
+            description: "本步错误码到界面呈现的映射；错误码必须属于 operation 的错误闭包"
+            item_fields:
+              - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "错误码" }
+              - { name: show, type: _types.basics.string, required: true, enum: [ inline, toast, field, alert, page ], description: "错误呈现方式" }
+              - { name: field, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "show=field 时的字段名；必须在 sources.fields 中声明" }
+          - name: when
+            type: _types.structures.list<_types.structures.object>
+            required: false
+            min_items: 1
+            description: "kind=when 的条件分支；按顺序匹配，expr 首次为真的分支生效；step.goto 是无分支命中时的落点"
+            item_fields:
+              - { name: input, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "条件主体；必须是本步 input 中声明的名字" }
+              - { name: expr, type: _types.basics.string, required: true, description: "布尔表达式；只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !" }
+              - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "条件成立时的跳转目标；$end 直接结束" }
+          - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "执行后的跳转目标；$end 结束；只能指向本动作更靠后的 step，保证控制流无环" }
 
 nodes:
   page_widget:
     - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "widget 实例 ID；本页唯一，供布局、场景与 testid 定位" }
     - { name: summary, type: _types.basics.string, required: false, description: "实例用途说明；供人和 AI 阅读" }
     - { name: widget, type: _types.basics.string, required: true, pattern: '^_widgets\.(page|layout|navigation|input|display|feedback|action)\.[a-z][a-z0-9_]*\.variants\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "widget 完整引用：_widgets.<group>.<widget>.variants.<variant>[.<variant>...]；变体必须由 _widgets.yaml 声明" }
-    - name: datas
+    - { name: animation, type: _types.basics.string, required: false, enum: [ none, fade, slide, scale ], default: none, description: "进入动画；紧跟在 widget 引用之后" }
+    - { name: visible, type: _types.basics.boolean, required: false, default: true, description: "是否静态渲染；false 表示无条件隐藏；动态效果由 states 表达" }
+    - name: binds
       type: _types.structures.list<_types.structures.object>
       required: false
       unique_key: field
-      description: "数据绑定：每条声明一个字段及其来源；来源必须指向 actions/init 的 return、form 字段或页面 info"
+      description: "数据绑定：每条声明一个字段及来源；value 只能引用 sources；chart 的第一个 bind 是 x 轴，其余是 series"
       item_fields:
-        - { name: field, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "字段名；role=field 时必须是 sources.fields 的 id" }
-        - { name: value, type: _types.basics.string, required: true, pattern: '^(actions\.[a-z][a-z0-9_]*\.returns\.[a-z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*|\[[0-9]+\])*|init\.returns\.[a-z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*|\[[0-9]+\])*|form\.[a-z][a-zA-Z0-9_]*|info\.(name|summary))$', description: "数据来源：actions/init 的 return、form 字段或 info.name/info.summary" }
-        - { name: role, type: _types.basics.string, required: false, enum: [ field, items, x, series ], default: field, description: "数据角色：field=字段列，items=集合来源，x/series=图表轴" }
+        - { name: field, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "字段名；sources.data/sources.fields 绑定时必须是 sources.fields 的 id" }
+        - { name: value, type: _types.basics.string, required: true, pattern: '^sources\.(data\.[a-z][a-z0-9_]*|fields\.[a-z][a-zA-Z0-9_]*|info\.(name|summary))$', description: "数据来源：sources.data.<source> 读侧集合/对象、sources.fields.<id> 表单字段、sources.info.name/summary 页面文案" }
     - name: triggers
       type: _types.structures.list<_types.structures.object>
       required: false
       min_items: 1
-      description: "触发绑定；on 是全局事件枚举，且必须是该 widget 声明的 trigger 通道；action 必须是本页动作"
+      description: "触发绑定；on 必须是该 widget 声明的 trigger 通道；action 必须是本页动作"
       item_fields:
-        - { name: on, type: _types.basics.string, required: true, enum: [ click, double_click, press, long_press, drag, drop, scroll, hover, input, change, focus, blur, submit, reset, open, close, select, toggle, keydown, keyup, aux, row ], description: "触发通道" }
+        - { name: on, type: _types.basics.string, required: true, enum: [ click, row, submit, aux ], description: "触发通道；只保留 _widgets.yaml 实际注册的通道" }
         - { name: action, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "页面动作名" }
         - { name: summary, type: _types.basics.string, required: true, description: "触发点的界面文案或用途说明" }
+    - name: items
+      type: _types.structures.list<_types.structures.object>
+      required: false
+      unique_key: value
+      description: "静态选项；tabs/command_palette 等组件的数据源，不参与数据绑定"
+      item_fields:
+        - { name: value, type: _types.basics.string, required: true, description: "选项值" }
+        - { name: label, type: _types.basics.string, required: true, description: "展示文案" }
+        - { name: keywords, type: _types.basics.string, required: false, description: "搜索关键词" }
     - name: states
       type: _types.structures.map<_types.structures.object>
       required: false
       key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-      description: "widget 自己的状态组；initial 必须在 values 中，set_state 只在本 widget 内解析"
+      description: "widget 自己的状态组；values 的每个状态值定义一组界面效果；initial 必须在 values 中"
       item_fields:
         - { name: initial, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "初始值；必须在 values 中" }
-        - { name: values, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "可选值列表" }
-    - { name: visible, type: _types.basics.boolean, required: false, default: true, description: "是否渲染；false 表示静态隐藏" }
-    - { name: animation, type: _types.basics.string, required: false, enum: [ none, fade, slide, scale ], default: none, description: "进入动画" }
+        - name: values
+          type: _types.structures.map<_types.structures.object>
+          required: true
+          key_patterns: [ '^[a-z][a-z0-9_]*$' ]
+          min_items: 1
+          description: "状态值到界面效果的映射"
+          item_fields:
+            - { name: visible, type: _types.basics.boolean, required: false, description: "该状态下 widget 是否渲染；省略沿用静态 visible" }
+            - { name: disabled, type: _types.basics.boolean, required: false, description: "该状态下 widget 是否禁用交互；省略表示不禁用" }
+            - name: copy
+              type: _types.structures.object
+              required: false
+              description: "该状态下的文案覆盖"
+              fields:
+                - { name: title, type: _types.basics.string, required: false, description: "标题文案" }
+                - { name: description, type: _types.basics.string, required: false, description: "描述文案" }
     - name: widgets
       type: _types.structures.list<_types.structures.object>
       required: false
@@ -286,80 +356,25 @@ nodes:
       node_ref: page_widget
       description: "嵌套 widget 列表；仅容器 widget（如 flex）使用"
 
-  page_step:
-    - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "步骤 ID；本 action/init 内唯一" }
-    - { name: kind, type: _types.basics.string, required: true, enum: [ frontend, backend, navigate, open_page, close_page, refresh, emit, set_state ], description: "步骤类型：frontend=本地校验，backend=后端调用；条件分支是 step.when 字段，不是独立步骤" }
-    - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-    - { name: capability, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*$', description: "backend 步骤调用的 service ID；使用 source 时可省略" }
-    - { name: operation, type: _types.basics.string, required: false, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}-]+\.[a-z]+$', description: "backend 步骤对应的 HTTP operation；使用 source 时可省略" }
-    - { name: source, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "backend 步骤读取的 sources.data key；capability/operation 从 source 解析" }
-    - { name: route, type: _types.basics.string, required: false, pattern: '^feature\.routes\.routes\.[a-z][a-z0-9_]*$', description: "navigate 的目标路由" }
-    - { name: page, type: _types.basics.string, required: false, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "open_page 的目标页面；目标页不得被 route 挂载" }
-    - { name: params, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "navigate/open_page 选择的目标页 params 签名 key；目标页只有一个签名时可省略" }
-    - { name: returns, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "open_page/close_page 选择的 returns 签名 key；目标页/本页只有一个签名时可省略" }
-    - { name: container, type: _types.basics.string, required: false, pattern: '^_widgets\.(feedback\.(dialog|drawer)\.variants\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*)$', description: "open_page 的容器 widget 完整引用；必须是 _widgets.feedback.dialog 或 _widgets.feedback.drawer 的具体变体" }
-    - { name: topic, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "emit 步骤的主题名；必须在 topics 中声明" }
-    - { name: widget, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "set_state 的 widget 实例 ID" }
-    - { name: state, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "set_state 的 widget 状态组名" }
-    - { name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "set_state 的目标值；必须在该组 values 中" }
-    - { name: sources, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "refresh 要刷新的本页 sources.data key" }
-    - { name: refresh_on_close, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "open_page 在带 backend step 的动作成功关闭后要刷新的宿主 sources.data key；取消/遮罩关闭不触发" }
-    - name: input
-      type: _types.structures.list<_types.structures.object>
-      required: false
-      min_items: 1
-      unique_key: id
-      description: "步骤输入；backend 按 service 参数名映射，navigation/emit 按页面参数或 topic payload 映射"
-      item_fields:
-        - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输入名；backend 必须是 service 参数或对象字段" }
-        - { name: value, type: _types.basics.string, required: true, pattern: '^(form|route\.params|row|query|device|user|page|auth|topic)\.[a-z][a-zA-Z0-9_.]*$|^step\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][a-zA-Z0-9_]*|\[[0-9]+\])*$', description: "取值来源：表单/路由/行/query/上下文，或前序 step 输出" }
-        - { name: type, type: _types.basics.string, required: false, description: "值类型；必须是契约类型引用" }
-        - { name: enum, type: _types.basics.any, required: false, description: "枚举来源或字面量列表" }
-        - { name: required, type: _types.basics.boolean, required: false, description: "是否必填" }
-        - { name: optional, type: _types.basics.boolean, required: false, description: "是否可选" }
-        - { name: default, type: _types.basics.any, required: false, description: "默认值" }
-        - { name: secret, type: _types.basics.boolean, required: false, description: "是否敏感" }
-    - name: output
-      type: _types.structures.list<_types.structures.object>
-      required: false
-      unique_key: id
-      description: "backend 步骤暴露的产出；供后续 step.input 或 widget.datas 消费"
-      item_fields:
-        - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输出名；必须是 service 返回字段" }
-        - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
-        - { name: description, type: _types.basics.string, required: false, description: "这项产出的业务含义" }
-    - { name: errors, type: _types.structures.list<_types.basics.string>, required: false, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "本步可返回的错误码；必须是 backend operation 的业务错误" }
-    - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*$', description: "frontend 步骤执行或提示的业务规则；必须属于 operation 的 frontend step" }
-    - name: when
-      type: _types.structures.list<_types.structures.object>
-      required: false
-      min_items: 1
-      description: "条件分支；按顺序匹配，expr 首次为真的分支生效"
-      item_fields:
-        - { name: input, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "条件主体；必须是本步 input 中声明的名字" }
-        - { name: expr, type: _types.basics.string, required: true, description: "布尔表达式；只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !" }
-        - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "条件成立时的跳转目标；$end 直接结束" }
-    - { name: goto, type: _types.basics.string, required: false, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "执行后的跳转目标；省略表示下一步，$end 结束" }
-
 rules:
-  - { id: page-structure, text: "id 必须由 targets 派生；info.name 必须等于文件 stem；ui 固定为 header/footer/nav/aside/body 五个槽位且全部必填，只有 body 非空；渲染顺序固定为 header/footer/nav/aside/body；每个槽位的 widget id 全页唯一；嵌套 widgets 只允许出现在 flex 容器，嵌套深度不得超过脚本固定的 pageMaxWidgetDepth（100）；page.init 必填且可为空", implemented_by: [ page-structure ] }
-  - { id: page-container, text: "route 页由 feature.routes 唯一挂载（not_found 例外）；非 route 页必须被至少一个 open_page 打开，所有 open_page 的 container 必须是同一个 feedback.dialog / feedback.drawer 完整引用；close_page 只能出现在非 route 页；route 页不得被 open_page 打开", implemented_by: [ page-container ] }
+  - { id: page-structure, text: "id 必须由 targets 派生；info.name 必须等于文件 stem；ui 固定为 header/footer/nav/aside/body 五个槽位且全部必填，只有 body 非空；渲染顺序固定为 header/footer/nav/aside/body；每个槽位的 widget id 全页唯一；嵌套 widgets 只允许出现在 flex 容器，嵌套深度不得超过脚本固定的 pageMaxWidgetDepth（100）；info.init 必填且可为空，init 动作必须存在且不得重复", implemented_by: [ page-structure ] }
+  - { id: page-container, text: "route 页由 feature.routes 唯一挂载（not_found 例外）；非 route 页必须被至少一个 views.open_page 打开，所有 open_page 的 container 必须是同一个 feedback.dialog / feedback.drawer 完整引用；close_page 只能出现在非 route 页；route 页不得被 open_page 打开", implemented_by: [ page-container ] }
   - { id: page-widget-registry, text: "每个 widget 必须在 _widgets.yaml 的固定一级分组中恰好注册一次，且 placements 含 page；条目字段必须被对应 placements 的生成器分节支持；widget/variant/part 的 key 顺序固定；focus/disabled/loading 共享块必须至少有一个 variant；variants 的 key 是页面可选名，value 必须有 $description；非 page widget 的 variants 必须含 default；effect 只能是 style 或 behavior；axis 省略按 style，default 所在轴是主轴；behavior 变体只能用于已登记组件行为（chart/empty_state）；页面实例引用的 widget 必须是完整路径且已注册，未注册直接报错", implemented_by: [ page-widget-registry ] }
   - { id: page-renderer, text: "页面实例只能使用 gen_pages 可渲染的 widget；容器（page/dialog/drawer）不得作为页面实例；每个页面 widget 必须有 render function", implemented_by: [ page-renderer ] }
   - { id: page-widget-ref, text: "页面 widget 引用必须是 _widgets.<group>.<widget>.variants.<variant>[.<variant>...]；group 必须等于 _widgets 的分组，widget 必须已注册，每个 variant 必须由该 widget 声明，同一轴只能选择一个变体", implemented_by: [ page-widget-ref ] }
-  - { id: page-widget-shape, text: "form 需要 datas 字段与 submit trigger；table/detail/timeline 需要 datas 字段；chart 需要 x 与至少一个 series；pagination 需要一个 items datas；field/text 需要一个 field datas；button/toggle 至少绑定一个 trigger；filters 需要 sources.filters；每个 source key 必须被 init.source 消费；每个字段必须被至少一个 widget datas 放置", implemented_by: [ page-widget-shape ] }
-  - { id: page-widget-datas, text: "datas 的 field 在 role=field 时必须是 sources.fields 的 id；value 必须解析到 actions/init 的 return、form 字段或 info；return 的字段集合必须包含该 field；secret 字段不得出现在展示型 widget；同一 widget 内 role=field 的 field 唯一；datas 不得引用未声明的 action/return/form 字段", implemented_by: [ page-widget-datas ] }
-  - { id: page-widget-binding, text: "每个 action 必须被恰好一个 trigger 或 topics.*.subscribe.action 绑定；trigger.on 必须是全局事件枚举且由该 widget 的 triggers 声明；form.* 参数必须由绑定 form 的 datas 覆盖；row.* 参数必须来自 table 的 row trigger；set_state 只能指向本页 widget 的 states 且 value 在 values 中", implemented_by: [ page-widget-binding ] }
-  - { id: page-field-binding, text: "每个 sources.fields[] 必须被至少一个 widget datas 消费；每个 return 字段必须能在对应 field 上解析；每个 form datas 字段必须被至少一个 step 的 input 以 form.<field> 消费；每个 source 至少被一个 init.source 步骤消费", implemented_by: [ page-field-binding ] }
-  - { id: page-action-flow, text: "有 backend step 的动作必须声明 operation，且 operation 存在；动作的 backend.operation 集合必须等于该 operation 的 protocols 集合；无 backend step 的动作不得声明 operation；同一页面动作只能绑定一个 operation", implemented_by: [ page-action-flow ] }
-  - { id: page-action-steps, text: "actions.steps 非空、info.init 可为空；两者各自的 step id 在本列表内唯一；kind 只能是 frontend/backend/navigate/open_page/close_page/refresh/emit/set_state；条件分支是 step.when 字段，不是独立步骤；set_state 必须有 widget/state/value 且 state 在该 widget 的 states、value 在 values 中；backend 必须有 source 或 capability+operation；navigate 必须有 route；open_page 必须有 page 与 container；refresh 必须有 sources；close_page 只能出现在非 route 页面；goto 只能指向本动作更靠后的 step 或 $end；when 分支的 goto 必填且只能向后；每个 step 必须从第一个 step 可达；when.expr 只能引用本步 input、字面量与 == != > >= < <= && || !；step.input.value 只能引用 form/route.params/row/query/device/user/page/auth/topic 或前序 step 输出；每个 backend 的 input 必须覆盖 service 必填参数；output 必须是 service returns 子集；emit 必须声明 topic，input 必须覆盖声明的 payload required 字段，且每个 topic 全局至少有一个 emit 与一个 subscribe；actions.*.errors 的错误码必须属于该动作某个 step 的 errors", implemented_by: [ page-action-steps ] }
-  - { id: page-returns, text: "route 页不得声明 info.returns；open_page/close_page 的 output 必须是目标页对应 returns 签名的子集且类型兼容；目标页的 required returns 必须出现在 open_page 的 output 与 close_page 的 input/output 中，input 类型必须兼容；dialog/drawer 的每个 return 至少被一个 close_page output 产生", implemented_by: [ page-returns ] }
-  - { id: page-topics, text: "topics.*.subscribe.action 必须是本页动作；emit 的 topic 必须在本页 topics 声明；emit 的 input 必须覆盖 payload.required 字段、required 载荷必须写 required: true 且每项必须声明 type，不得包含未声明载荷；同一 topic 跨页至少有一个 emit 与一个 subscribe；同名 topic 的 payload 类型与 required 必须一致；同名 topic 的发布者与订阅者必须属于同一宿主↔弹窗簇（跨簇请使用不同 topic 名），发布者与订阅者之间必须存在 open_page 关系，禁止全局广播；同一宿主对同一弹窗不得同时使用 refresh_on_close 与订阅其 topic", implemented_by: [ page-topics ] }
-  - { id: page-action-effects, text: "actions.steps 与 info.init 的 navigate/open_page 的 route/page 必须存在；open_page 的目标必须是未被 route 挂载的页面，且 container 必须是 feedback.dialog/feedback.drawer 完整引用；所有打开同一页面的 open_page 必须使用相同 container；close_page 只能出现在非 route 页面；refresh 的 sources 与 open_page 的 refresh_on_close 必须是本页 sources.data key；navigate/open_page 的 input 必须覆盖目标页对应 params 签名的必填项", implemented_by: [ page-action-effects ] }
-  - { id: page-params, text: "sources.data.*.params 与 actions.steps[].input、info.init[].input 的 key 必须是 capability 的 service 参数或对象字段；声明了 type 时必须与 service 字段类型一致；enum 必须是引用字符串或非空字符串列表；required 与 optional 不得同时声明", implemented_by: [ page-params ] }
-  - { id: page-protocol, text: "sources.data.*.operation 与 actions.steps[].operation、info.init[].operation 必须是存在的 cap.protocols.http.*，service 必须与 capability 一致且本页必须在 operation.used_by 中；本页在 used_by 中的每个 GET operation 必须被某个 sources.data.* 绑定，每个非 GET operation 必须被某个 backend step 绑定；backend step 的 errors 必须是该 call operation 的业务错误码", implemented_by: [ page-protocol ] }
+  - { id: page-widget-shape, text: "form 需要 binds 字段与 submit trigger；table/detail/timeline 需要 binds 字段；chart 需要至少两个 binds（第一个是 x，其余是 series）；pagination 需要恰好一个 bind；field/text 需要一个 bind；button/toggle 至少绑定一个 trigger；filters 需要 sources.filters；每个 source key 必须被 init 动作的 operations 步骤消费；每个字段必须被至少一个 widget binds 放置", implemented_by: [ page-widget-shape ] }
+  - { id: page-widget-binds, text: "binds.value 只能是 sources.data.<key>、sources.fields.<id> 或 sources.info.name/summary；sources.data key 必须存在且 field 必须被该 operation 的返回类型覆盖；sources.fields 只允许出现在 form widget，field 必须等于字段 id 且在 sources.fields 中声明；sources.info 只允许出现在 text widget，field 必须等于 name/summary；同一 widget 内 bind field 唯一；display widget 不得绑定 secret 字段", implemented_by: [ page-widget-binds ] }
+  - { id: page-widget-binding, text: "每个 action 必须被恰好一个 trigger、info.init 或 receivers.*.actions 绑定；trigger.on 必须是全局事件枚举且由该 widget 的 triggers 声明；form.* 参数必须由绑定 form 的 binds 覆盖；row.* 参数必须来自 table 的 row trigger；set_state 只能指向本页 widget 的 states 且 value 在 values 中；reserved 动作用法不得同时出现在两类绑定中", implemented_by: [ page-widget-binding ] }
+  - { id: page-field-binding, text: "每个 sources.fields[] 必须被至少一个 widget binds 消费；每个 form 字段必须被至少一个 action step input 以 form.<field> 消费；每个 sources.data key 必须被至少一个 info.init 动作的 operations 步骤以 source 消费", implemented_by: [ page-field-binding ] }
+  - { id: page-action-flow, text: "actions.steps 只能通过 kind=operations 的 operation/source 引用已存在的 feature.flows operation；页面不得引用 cap.services/cap.protocols.http/data.*；每个被页面引用的 operation 必须把本页写入 implemented_by", implemented_by: [ page-action-flow ] }
+  - { id: page-action-steps, text: "actions.steps 非空、info.init 引用的动作存在；两者各自的 step id 在本列表内唯一；kind 只能是 operations/broadcasts/views/when；goto 必填且只能指向本动作更靠后的 step 或 $end；每个 step 必须从第一个 step 可达；when 只允许 kind=when，branch 必须 input/expr/goto 且 input 在本步 input 中声明、expr 只引用本步 input.<name>、字面量与 == != > >= < <= && || !，每个 input 必须被至少一个分支引用；step.input.value 只能引用 form/route.params/row/query/device/user/page/auth/topic 或前序 step 输出；operations 必须有且只有一个 operation/source，input 参数名必须等于 operation 参数且覆盖 required，output 必须是 operation returns 子集，errors 必须属于 operation 错误闭包；broadcasts 必须声明本页 info.topics 中的频道；views 必须与 type 配套；kind=when 不得声明 output/errors", implemented_by: [ page-action-steps ] }
+  - { id: page-returns, text: "route 页不得声明 info.returns；views.open_page/close_page 的 output 必须是目标页对应 returns 签名的子集且类型兼容；目标页的 required returns 必须出现在 close_page 的 output 与 input 中，input 类型必须兼容；dialog/drawer 的每个 return 至少被一个 close_page output 产生", implemented_by: [ page-returns ] }
+  - { id: page-topics, text: "info.topics 的频道名全局唯一；每个频道必须在本页至少有一个 broadcasts 步骤；broadcasts 步骤的频道必须在本页 info.topics 声明；每个频道必须至少有一个 receivers 条目；receivers.emitted_by 必须精确等于该频道全部 broadcasts 步骤的发送动作；receivers.actions 必须存在且不得再被 trigger/init 绑定；同一动作只能属于一个 receivers 频道；同一宿主对同一弹窗不得同时使用 refresh_on_close 与订阅其 topic", implemented_by: [ page-topics ] }
+  - { id: page-action-effects, text: "views.navigate/open_page 的 route/page 必须存在；open_page 的目标必须是未被 route 挂载的页面，且 container 必须是 feedback.dialog/feedback.drawer 完整引用；所有打开同一页面的 open_page 必须使用相同 container；close_page 只能出现在非 route 页面；refresh 的 sources 与 open_page 的 refresh_on_close 必须是本页 sources.data key；navigate/open_page 的 input 必须覆盖目标页对应 params 签名的必填项", implemented_by: [ page-action-effects ] }
+  - { id: page-params, text: "sources.data.*.params 与 actions.steps[].input 的 key 必须是 flow operation 参数；声明了 type 时必须与 operation 参数类型一致；enum 必须是引用字符串或非空字符串列表；required 与 optional 不得同时声明；operation 要求必填的参数不得标 optional", implemented_by: [ page-params ] }
+  - { id: page-protocol, text: "sources.data.*.operation 与 actions.steps[].operation、step.source 解析出的 operation 必须是存在的 feature.flows operation；本页引用的每个 operation 必须在 operation.implemented_by 中；页面在 implemented_by 中出现的每个 operation 必须被某个 sources.data 或 operations 步骤引用；页面引用的 operation 必须有且只有一个 HTTP protocol；operation 的 errors 闭包必须覆盖 step.errors", implemented_by: [ page-protocol ] }
   - { id: page-limits, text: "sources.fields.minLength <= maxLength", implemented_by: [ page-limits ] }
-  - { id: page-refs, text: "capability/permission/enum 与 available_when 内的 transition/transitions/state_not 引用必须存在；info.refs.inbound 的 from 必须是实际打开/跳转到本页的页面动作，value 必须命中本页 params key；info.refs.outbound 的 to 必须是打开本页的宿主动作，value 必须命中本页 returns key；actions.*.errors 的 field 必须是 sources.fields 的 id", implemented_by: [ page-refs ] }
-  - { id: page-action-lifecycle, text: "actions.steps[].errors 与 info.init[].errors 必须是存在的 platform.errors.*；available_when.rules 必须属于动作 operation 的 step.rules 并集；actions.steps[].rules 必须属于 operation 的 frontend step", implemented_by: [ page-action-lifecycle ] }
+  - { id: page-refs, text: "sources.fields.enum 与 sources.filters.enum 的 data.enums.* / cap.lifecycles.* 引用必须存在；info.refs.inbound 的 from 必须是实际打开/跳转到本页的页面动作，value 必须命中本页 params key；info.refs.outbound 的 to 必须是打开本页的宿主动作，value 必须命中本页 returns key；actions.*.errors 的 field 必须是 sources.fields 的 id", implemented_by: [ page-refs ] }
+  - { id: page-lifecycle, text: "actions.steps[].errors 的 error 必须是存在的 platform.errors.*；kind=operations 的 errors 必须属于 operation 错误闭包；kind=broadcasts/views/when 不得声明 errors", implemented_by: [ page-lifecycle ] }
   - { id: page-field-refs, text: "sources.filters[].id 必须是 sources.data.*.params 中的 query 参数；form.* 参数引用的字段必须在本页 sources.fields 中声明；actions.*.errors 的 show=field 的 field 必须在本页 sources.fields 中声明；required 与 optional 不得同时为 true", implemented_by: [ page-field-refs ] }
-  - { id: page-field-sensitivity, text: "解析到 data.entities.* 的 secret 字段时，页面字段必须声明 secret: true（仅允许作为输入）；展示型 secret 字段直接报错；secret 字段不得出现在展示型 widget datas", implemented_by: [ page-field-sensitivity ] }
+  - { id: page-field-sensitivity, text: "解析到 data.entities.* 的 secret 字段时，页面字段必须声明 secret: true（仅允许作为输入）；展示型 secret 字段直接报错；secret 字段不得出现在展示型 widget binds", implemented_by: [ page-field-sensitivity ] }

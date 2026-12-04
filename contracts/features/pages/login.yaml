@@ -25,20 +25,20 @@ ui:
   body:
     - id: password_form
       widget: _widgets.input.form.variants.default
-      datas:
-        - {field: auth_type, value: form.auth_type}
-        - {field: identifier, value: form.identifier}
-        - {field: password, value: form.password}
+      binds:
+        - {field: auth_type, value: sources.fields.auth_type}
+        - {field: identifier, value: sources.fields.identifier}
+        - {field: password, value: sources.fields.password}
       triggers:
         - {"on": submit, action: submit, summary: "登录"}
     - id: code_form
       widget: _widgets.input.form.variants.default
-      datas:
-        - {field: auth_type, value: form.auth_type}
-        - {field: identifier, value: form.identifier}
-        - {field: purpose, value: form.purpose}
-        - {field: account_id, value: form.account_id}
-        - {field: code, value: form.code}
+      binds:
+        - {field: auth_type, value: sources.fields.auth_type}
+        - {field: identifier, value: sources.fields.identifier}
+        - {field: purpose, value: sources.fields.purpose}
+        - {field: account_id, value: sources.fields.account_id}
+        - {field: code, value: sources.fields.code}
       triggers:
         - {"on": submit, action: verify_code, summary: "校验验证码"}
         - {"on": aux, action: send_code, summary: "发送验证码"}
@@ -50,82 +50,66 @@ sources:
     - {id: code, widget: string, optional: true, maxLength: 6, label: "验证码", autocomplete: one-time-code, secret: true}
     - {id: purpose, widget: select, optional: true, label: "验证用途", enum: data.enums.account.enums.verification_purpose}
     - {id: account_id, widget: integer, optional: true, label: "账号 ID"}
+receivers: {}
 actions:
   submit:
     summary: "登录"
-    operation: feature.flows.auth.operations.login
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用登录接口"
-        capability: cap.services.auth.services.login
-        operation: cap.protocols.http.auth.paths./login.post
+        operation: feature.flows.auth.operations.login
         input:
           - {id: auth_type, value: form.auth_type, type: data.enums.account.enums.auth_type, required: true}
           - {id: identifier, value: form.identifier, type: _types.customs.auth_identifier, required: true}
           - {id: password, value: form.password, type: _types.basics.string, required: true, secret: true}
           - {id: device_id, value: device.id, type: _types.customs.device_id}
-        output: []
+        output:
+          - {id: result, type: cap.services.auth.schemas.AuthResult, description: "登录结果"}
         errors:
-          - platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
-          - platform.errors.account.errors.ACCOUNT_SUSPENDED
-          - platform.errors.auth.errors.AUTH_LOCKED
-          - platform.errors.token.errors.AUTH_TOKEN_INVALID
+          - {error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, show: inline}
+          - {error: platform.errors.account.errors.ACCOUNT_SUSPENDED, show: inline}
+          - {error: platform.errors.auth.errors.AUTH_LOCKED, show: inline}
+          - {error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: inline}
         goto: navigate
-      - {id: navigate, kind: navigate, summary: "进入账号列表", route: feature.routes.routes.account_list, goto: $end}
-    errors:
-      - {error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, show: inline}
-      - {error: platform.errors.account.errors.ACCOUNT_SUSPENDED, show: inline}
-      - {error: platform.errors.auth.errors.AUTH_LOCKED, show: inline}
-      - {error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: inline}
+      - {id: navigate, kind: views, summary: "进入账号列表", views: {type: navigate, route: feature.routes.routes.account_list}, goto: $end}
   send_code:
     summary: "发送验证码"
-    operation: feature.flows.auth.operations.send_code
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用发送验证码接口"
-        capability: cap.services.verification.services.send
-        operation: cap.protocols.http.auth.paths./verification/send.post
+        operation: feature.flows.auth.operations.send_code
         input:
           - {id: auth_type, value: form.auth_type, type: data.enums.account.enums.auth_type, required: true}
           - {id: target, value: form.identifier, type: _types.customs.verification_target, required: true}
           - {id: purpose, value: form.purpose, type: data.enums.account.enums.verification_purpose, required: true}
           - {id: account_id, value: form.account_id, type: _types.customs.id, optional: true}
-        output: []
+        output:
+          - {id: verification, type: cap.services.verification.schemas.VerificationSent, description: "验证码票据"}
         errors:
-          - platform.errors.auth.errors.AUTH_EMAIL_INVALID
-          - platform.errors.auth.errors.AUTH_PHONE_INVALID
-          - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
-          - platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - {error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, show: field, field: identifier}
+          - {error: platform.errors.auth.errors.AUTH_PHONE_INVALID, show: field, field: identifier}
+          - {error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, show: inline}
+          - {error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, show: field, field: identifier}
         goto: $end
-    errors:
-      - {error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, show: field, field: identifier}
-      - {error: platform.errors.auth.errors.AUTH_PHONE_INVALID, show: field, field: identifier}
-      - {error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, show: inline}
-      - {error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, show: field, field: identifier}
   verify_code:
     summary: "校验验证码"
-    operation: feature.flows.auth.operations.verify_code
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用校验验证码接口"
-        capability: cap.services.verification.services.verify
-        operation: cap.protocols.http.auth.paths./verification/verify.post
+        operation: feature.flows.auth.operations.verify_code
         input:
           - {id: auth_type, value: form.auth_type, type: data.enums.account.enums.auth_type, required: true}
           - {id: target, value: form.identifier, type: _types.customs.verification_target, required: true}
           - {id: purpose, value: form.purpose, type: data.enums.account.enums.verification_purpose, required: true}
           - {id: code, value: form.code, type: _types.customs.verification_code, required: true, secret: true}
           - {id: account_id, value: form.account_id, type: _types.customs.id, optional: true}
-        output: []
+        output:
+          - {id: result, type: cap.services.verification.schemas.VerificationResult, description: "校验结果"}
         errors:
-          - platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED
-          - platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
-          - platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+          - {error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED, show: inline}
+          - {error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, show: inline}
+          - {error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, show: inline}
         goto: $end
-    errors:
-      - {error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED, show: inline}
-      - {error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, show: inline}
-      - {error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, show: inline}

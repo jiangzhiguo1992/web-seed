@@ -138,18 +138,6 @@ type pageErrorInfo struct {
 	Field string
 }
 
-// pageTopicPayload 是 topic payload 字段。
-type pageTopicPayload struct {
-	Type     string
-	Required bool
-}
-
-// pageTopicInfo 是页面拥有的广播频道声明。
-type pageTopicInfo struct {
-	Summary string
-	Payload map[string]pageTopicPayload
-}
-
 // pageTopicEmit 是一次 topic 发布。
 type pageTopicEmit struct {
 	Page   string
@@ -270,7 +258,7 @@ type pageInfo struct {
 	FieldUsed              map[string]bool
 	FormFields             map[string]bool
 	SourceUsed             map[string]bool
-	Topics                 map[string]pageTopicInfo
+	Topics                 map[string]bool
 	Receivers              map[string]pageReceiverInfo
 	HostActions            []string
 	TopicPublishes         map[string][]pageTopicEmit
@@ -966,7 +954,7 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 		FieldUsed:              map[string]bool{},
 		FormFields:             map[string]bool{},
 		SourceUsed:             map[string]bool{},
-		Topics:                 map[string]pageTopicInfo{},
+		Topics:                 map[string]bool{},
 		Receivers:              map[string]pageReceiverInfo{},
 		TopicPublishes:         map[string][]pageTopicEmit{},
 		TopicSubscribedActions: map[string]bool{},
@@ -1012,22 +1000,10 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 			pi.Init = append(pi.Init, name)
 		}
 	}
-	for key, raw := range asMapValue(infoDoc["topics"]) {
-		item, _ := asMap(raw)
-		if item == nil {
-			continue
+	for _, raw := range asList(infoDoc["topics"]) {
+		if name := stringValue(raw); name != "" {
+			pi.Topics[name] = true
 		}
-		topic := pageTopicInfo{Summary: stringValue(item["summary"]), Payload: map[string]pageTopicPayload{}}
-		for _, rawPayload := range asList(item["payload"]) {
-			payload, _ := asMap(rawPayload)
-			name := stringValue(payload["id"])
-			if name == "" {
-				continue
-			}
-			required, _ := payload["required"].(bool)
-			topic.Payload[name] = pageTopicPayload{Type: stringValue(payload["type"]), Required: required}
-		}
-		pi.Topics[key] = topic
 	}
 	sourcesDoc, _ := asMap(doc["sources"])
 	for key, raw := range asMapValue(sourcesDoc["data"]) {
@@ -1924,10 +1900,7 @@ func (c *Checker) checkPageStepList(rel, prefix string, steps []pageStepInfo, pi
 					c.rulef("page-action-steps", "%s: input %s reads topic.* outside a receiver action", where, in.ID)
 					continue
 				}
-				field := strings.TrimPrefix(in.Value, "topic.")
-				if _, ok := pi.Topics[channel].Payload[field]; !ok {
-					c.rulef("page-action-steps", "%s: input %s reads unknown topic payload %s", where, in.ID, field)
-				}
+				_ = strings.TrimPrefix(in.Value, "topic.")
 			}
 		}
 	}
@@ -2031,36 +2004,9 @@ func (c *Checker) checkPageBroadcastStep(where string, step pageStepInfo, pi *pa
 	if len(step.Output) > 0 || len(step.Errors) > 0 {
 		c.rulef("page-action-steps", "%s: broadcasts step must not declare output/errors", where)
 	}
-	topic, ok := pi.Topics[step.Broadcast]
-	if step.Broadcast == "" || !ok {
+	if step.Broadcast == "" || !pi.Topics[step.Broadcast] {
 		c.rulef("page-topics", "%s: broadcast %q is not declared in info.topics", where, step.Broadcast)
 		return
-	}
-	inputs := map[string]pageStepInput{}
-	for _, input := range step.Input {
-		inputs[input.ID] = input
-	}
-	for payload, spec := range topic.Payload {
-		input, ok := inputs[payload]
-		if !ok {
-			if spec.Required {
-				c.rulef("page-topics", "%s: broadcasts %s requires payload %s", where, step.Broadcast, payload)
-			}
-			continue
-		}
-		if input.Type == "" {
-			c.rulef("page-topics", "%s: payload %s must declare type", where, payload)
-		} else if spec.Type != "" && !c.pageTypeCompatible(input.Type, spec.Type) {
-			c.rulef("page-topics", "%s: payload %s type %s does not match topic type %s", where, payload, input.Type, spec.Type)
-		}
-		if spec.Required && !input.Required {
-			c.rulef("page-topics", "%s: payload %s is required and broadcasts input must set required: true", where, payload)
-		}
-	}
-	for input := range inputs {
-		if _, ok := topic.Payload[input]; !ok {
-			c.rulef("page-topics", "%s: broadcast payload %s is not declared by topic %s", where, input, step.Broadcast)
-		}
 	}
 }
 
@@ -2333,18 +2279,17 @@ func (c *Checker) checkPageTopics(rel string, pi *pageInfo) {
 // checkTopicGlobal 校验频道全局唯一、receiver/emitter 精确对应与动作绑定。
 func (c *Checker) checkTopicGlobal() {
 	type owner struct {
-		page  string
-		topic pageTopicInfo
+		page string
 	}
 	owners := map[string]owner{}
 	channelSenders := map[string]map[string]bool{}
 	for id, pi := range c.pages {
-		for name, topic := range pi.Topics {
+		for name := range pi.Topics {
 			if prev, ok := owners[name]; ok {
 				c.rulef("page-topics", "%s: topic %s is already declared by %s", id, name, prev.page)
 				continue
 			}
-			owners[name] = owner{page: id, topic: topic}
+			owners[name] = owner{page: id}
 		}
 		for name := range pi.TopicPublishes {
 			if channelSenders[name] == nil {

@@ -68,17 +68,6 @@ export type PageSource = {
   params?: Record<string, unknown>
 }
 
-export type PageTopicPayload = {
-  id: string
-  type: string
-  required: boolean
-}
-
-export type PageTopic = {
-  summary: string
-  payload?: readonly PageTopicPayload[]
-}
-
 export type PageReceiver = {
   emittedBy: readonly string[]
   actions: readonly string[]
@@ -118,7 +107,7 @@ export type PageMeta = {
   init: readonly string[]
   returns?: Readonly<Record<string, readonly PageReturn[]>>
   sources?: Readonly<Record<string, PageSource>>
-  topics?: Readonly<Record<string, PageTopic>>
+  topics?: readonly string[]
   receivers?: Readonly<Record<string, PageReceiver>>
   operations?: Readonly<Record<string, PageOperationBinding>>
   widgetStates?: Readonly<Record<string, Readonly<Record<string, PageWidgetState>>>>

@@ -220,7 +220,7 @@
 | feature.pages | page-action-flow | page-action-flow | 1 | 0 | 0 |
 | feature.pages | page-action-steps | page-action-steps | 3 | 0 | 0 |
 | feature.pages | page-returns | page-returns | 1 | 0 | 0 |
-| feature.pages | page-topics | page-topics | 2 | 0 | 0 |
+| feature.pages | page-topics | page-topics | 3 | 0 | 0 |
 | feature.pages | page-action-effects | page-action-effects | 1 | 0 | 0 |
 | feature.pages | page-params | page-params | 4 | 0 | 0 |
 | feature.pages | page-protocol | page-protocol | 1 | 0 | 0 |

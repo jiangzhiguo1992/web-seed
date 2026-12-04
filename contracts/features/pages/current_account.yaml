@@ -3,7 +3,7 @@ summary: "当前账号页"
 schema_version: 1
 stability: draft
 do_not:
-  - "认证状态只能通过 cap.services.token.services.verify 获取，不要解析 JWT"
+  - "认证状态只能通过 feature.flows.auth.operations.profile 获取，不要解析 JWT"
   - "access JWT 只存内存，不写 localStorage/sessionStorage"
   - "refresh JWT 只由 auth 层存储（browser localStorage / mobile Keychain），不进入页面组件状态或 URL"
 info:
@@ -15,7 +15,7 @@ info:
     inbound: []
     outbound: []
   init:
-    - {id: load_current, kind: backend, summary: "加载 current", source: current}
+    - load_current
 ui:
   header: []
   footer:
@@ -36,54 +36,65 @@ ui:
   body:
     - id: account_info
       widget: _widgets.display.detail.variants.default
-      datas:
-        - {field: number, value: init.returns.current}
-        - {field: status, value: init.returns.current}
+      binds:
+        - {field: number, value: sources.data.current}
+        - {field: status, value: sources.data.current}
+    - id: account_tabs
+      widget: _widgets.navigation.tabs.variants.default
+      items:
+        - {value: overview, label: "概览"}
+        - {value: security, label: "安全"}
+    - id: account_since
+      widget: _widgets.input.date_picker.variants.default
+    - id: profile_progress
+      widget: _widgets.feedback.progress.variants.default
+    - id: account_commands
+      widget: _widgets.navigation.command_palette.variants.default
+      items:
+        - {value: refresh, label: "刷新 JWT", keywords: token}
+        - {value: logout, label: "退出登录", keywords: auth}
 sources:
   data:
-    current: {capability: cap.services.token.services.verify, operation: cap.protocols.http.auth.paths./me.get}
+    current:
+      operation: feature.flows.auth.operations.profile
   fields:
     - {id: number, render: code}
     - {id: status, enum: cap.lifecycles.account.states.values, render: badge}
+receivers: {}
 actions:
+  load_current:
+    summary: "加载当前账号"
+    steps:
+      - {id: load, kind: operations, summary: "加载当前账号", source: current, goto: $end}
   refresh:
     summary: "刷新 JWT"
-    operation: feature.flows.auth.operations.refresh
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用刷新令牌接口"
-        capability: cap.services.token.services.refresh
-        operation: cap.protocols.http.auth.paths./refresh.post
+        operation: feature.flows.auth.operations.refresh
         input:
           - {id: refresh_token, value: auth.refresh_token, type: _types.basics.string, required: true}
-        output: []
+        output:
+          - {id: result, type: cap.services.token.schemas.RefreshResult, description: "刷新后的令牌"}
         errors:
-          - platform.errors.token.errors.AUTH_TOKEN_EXPIRED
-          - platform.errors.token.errors.AUTH_TOKEN_INVALID
+          - {error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, show: toast}
+          - {error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: toast}
         goto: $end
-    errors:
-      - {error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: toast}
-      - {error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, show: toast}
   logout:
     summary: "退出登录"
-    operation: feature.flows.auth.operations.logout
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用退出接口"
-        capability: cap.services.token.services.logout
-        operation: cap.protocols.http.auth.paths./logout.post
+        operation: feature.flows.auth.operations.logout
         input:
           - {id: refresh_token, value: auth.refresh_token, type: _types.basics.string, required: true}
-        output: []
         errors:
-          - platform.errors.token.errors.AUTH_TOKEN_INVALID
+          - {error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: toast}
         goto: navigate
-      - {id: navigate, kind: navigate, summary: "返回登录页", route: feature.routes.routes.login, goto: $end}
-    errors:
-      - {error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: toast}
+      - {id: navigate, kind: views, summary: "返回登录页", views: {type: navigate, route: feature.routes.routes.login}, goto: $end}
   back_to_login:
     summary: "返回登录"
     steps:
-      - {id: navigate, kind: navigate, summary: "返回登录页", route: feature.routes.routes.login, goto: $end}
+      - {id: navigate, kind: views, summary: "返回登录页", views: {type: navigate, route: feature.routes.routes.login}, goto: $end}

@@ -26,14 +26,14 @@ ui:
   body:
     - id: create_form
       widget: _widgets.input.form.variants.default
-      datas:
-        - {field: parent_id, value: form.parent_id}
-        - {field: code, value: form.code}
-        - {field: name, value: form.name}
-        - {field: color, value: form.color}
-        - {field: sort, value: form.sort}
-        - {field: remark, value: form.remark}
-        - {field: extra, value: form.extra}
+      binds:
+        - {field: parent_id, value: sources.fields.parent_id}
+        - {field: code, value: sources.fields.code}
+        - {field: name, value: sources.fields.name}
+        - {field: color, value: sources.fields.color}
+        - {field: sort, value: sources.fields.sort}
+        - {field: remark, value: sources.fields.remark}
+        - {field: extra, value: sources.fields.extra}
       triggers:
         - {"on": submit, action: submit, summary: "创建字典"}
 sources:
@@ -45,17 +45,15 @@ sources:
     - {id: sort, widget: integer, required: true, label: "排序"}
     - {id: remark, widget: textarea, optional: true, maxLength: 500, label: "备注"}
     - {id: extra, widget: textarea, optional: true, label: "扩展元数据"}
+receivers: {}
 actions:
   submit:
     summary: "创建字典"
-    operation: feature.flows.dictionary.operations.create
-    permission: platform.security.permissions.permissions.dictionary_write
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用创建接口"
-        capability: cap.services.dictionary.services.create
-        operation: cap.protocols.http.dictionary.paths./admin.post
+        operation: feature.flows.dictionary.operations.create
         input:
           - {id: parent_id, value: form.parent_id, type: _types.customs.id, optional: true}
           - {id: code, value: form.code, type: _types.basics.string, required: true}
@@ -65,24 +63,20 @@ actions:
           - {id: remark, value: form.remark, type: _types.basics.string, optional: true}
           - {id: extra, value: form.extra, type: _types.basics.json, optional: true}
         output:
-          - {id: id, type: _types.customs.id, description: "新建字典节点 ID"}
+          - {id: dictionary, type: data.entities.dictionary, description: "新建字典节点"}
         errors:
-          - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
-          - platform.errors.dictionary.errors.DICTIONARY_INVALID
-          - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+          - {error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, show: field, field: code}
+          - {error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: field, field: name}
+          - {error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: field, field: parent_id}
         goto: close
       - id: close
-        kind: close_page
+        kind: views
         summary: "关闭创建弹窗"
-        returns: default
+        views: {type: close_page, returns: default}
         input:
-          - {id: id, value: step.call.output.id, type: _types.customs.id, required: true}
+          - {id: id, value: step.call.output.dictionary.id, type: _types.customs.id, required: true}
           - {id: code, value: form.code, type: _types.basics.string, optional: true}
         output:
           - {id: id, type: _types.customs.id}
           - {id: code, type: _types.basics.string}
         goto: $end
-    errors:
-      - {error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, show: field, field: code}
-      - {error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: field, field: name}
-      - {error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: field, field: parent_id}

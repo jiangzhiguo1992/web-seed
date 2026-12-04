@@ -29,10 +29,11 @@ ui:
       widgets:
         - id: title_copy
           widget: _widgets.display.text.variants.body
-          datas:
-            - {field: summary, value: info.summary}
+          binds:
+            - {field: summary, value: sources.info.summary}
+receivers: {}
 actions:
   back_home:
     summary: "返回首页"
     steps:
-      - {id: navigate, kind: navigate, summary: "返回账号列表", route: feature.routes.routes.account_list, goto: $end}
+      - {id: navigate, kind: views, summary: "返回账号列表", views: {type: navigate, route: feature.routes.routes.account_list}, goto: $end}

@@ -17,7 +17,7 @@ info:
       - {from: feature.pages.not_found.actions.back_home}
     outbound: []
   init:
-    - {id: load_list, kind: backend, summary: "加载 list", source: list}
+    - load_list
 ui:
   header:
     - {id: filters, widget: _widgets.input.filters.variants.default}
@@ -32,26 +32,25 @@ ui:
   footer:
     - id: pager
       widget: _widgets.navigation.pagination.variants.default
-      datas:
-        - {field: items, value: init.returns.list, role: items}
+      binds:
+        - {field: items, value: sources.data.list}
   nav: []
   aside: []
   body:
     - id: account_table
       widget: _widgets.display.table.variants.default
-      datas:
-        - {field: number, value: init.returns.list}
-        - {field: nickname, value: init.returns.list}
-        - {field: status, value: init.returns.list}
-        - {field: created_at, value: init.returns.list}
+      binds:
+        - {field: number, value: sources.data.list}
+        - {field: nickname, value: sources.data.list}
+        - {field: status, value: sources.data.list}
+        - {field: created_at, value: sources.data.list}
       triggers:
         - {"on": row, action: activate, summary: "激活"}
         - {"on": row, action: delete, summary: "删除"}
 sources:
   data:
     list:
-      capability: cap.services.account.services.list
-      operation: cap.protocols.http.account.paths./admin.get
+      operation: feature.flows.account.operations.browse
       params:
         status: {from: query.status, enum: cap.lifecycles.account.states.values, optional: true}
         offset: {from: query.offset, type: _types.basics.integer.32, default: 0}
@@ -63,62 +62,57 @@ sources:
     - {id: created_at, render: relative_time}
   filters:
     - {id: status, enum: cap.lifecycles.account.states.values, multiple: false, label: "状态"}
+receivers: {}
 actions:
+  load_list:
+    summary: "加载账号列表"
+    steps:
+      - {id: load, kind: operations, summary: "加载账号列表", source: list, goto: $end}
   open_filters_drawer:
     summary: "打开筛选抽屉"
     steps:
-      - {id: open, kind: open_page, summary: "打开筛选抽屉", page: feature.pages.account_filter_drawer, container: _widgets.feedback.drawer.variants.right, goto: $end}
+      - id: open
+        kind: views
+        summary: "打开筛选抽屉"
+        views: {type: open_page, page: feature.pages.account_filter_drawer, container: _widgets.feedback.drawer.variants.right}
+        goto: $end
   create:
     summary: "新建账号"
-    permission: platform.security.permissions.permissions.account_write
     steps:
-      - {id: navigate, kind: navigate, summary: "进入新建账号页", route: feature.routes.routes.account_create, goto: $end}
+      - {id: navigate, kind: views, summary: "进入新建账号页", views: {type: navigate, route: feature.routes.routes.account_create}, goto: $end}
   activate:
     summary: "激活账号"
-    operation: feature.flows.account.operations.activate
-    permission: platform.security.permissions.permissions.account_write
-    available_when:
-      transitions:
-        - cap.lifecycles.account.transitions.activate
-        - cap.lifecycles.account.transitions.reactivate
     steps:
+      - id: check
+        kind: when
+        summary: "仅待激活账号执行激活"
+        input:
+          - {id: status, value: row.status, type: _types.basics.string}
+        when:
+          - {input: status, expr: "input.status != \"pending\"", goto: $end}
+        goto: call
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用激活接口"
-        capability: cap.services.account.services.activate
-        operation: cap.protocols.http.account.paths./admin/{id}/activate.post
+        operation: feature.flows.account.operations.activate
         input:
           - {id: id, value: row.id, type: _types.customs.id, required: true}
-        output: []
         errors:
-          - platform.errors.account.errors.ACCOUNT_NOT_FOUND
-          - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-          - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: toast}
+          - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: toast}
+          - {error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast}
         goto: $end
-    errors:
-      - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: toast}
-      - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: toast}
-      - {error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast}
   delete:
     summary: "删除账号"
-    operation: feature.flows.account.operations.delete
-    permission: platform.security.permissions.permissions.account_delete
-    available_when: {transition: cap.lifecycles.account.destroy}
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用删除接口"
-        capability: cap.services.account.services.delete
-        operation: cap.protocols.http.account.paths./admin/{id}.delete
+        operation: feature.flows.account.operations.delete
         input:
           - {id: id, value: row.id, type: _types.customs.id, required: true}
-        output: []
         errors:
-          - platform.errors.account.errors.ACCOUNT_NOT_FOUND
-          - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-          - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: toast}
+          - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: toast}
+          - {error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast}
         goto: $end
-    errors:
-      - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: toast}
-      - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: toast}
-      - {error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast}

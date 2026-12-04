@@ -28,20 +28,9 @@ type pageFile struct {
 	Action    map[string]pageAction   `yaml:"actions"`
 }
 
-type pageTopic struct {
-	Summary string             `yaml:"summary" json:"summary"`
-	Payload []pageTopicPayload `yaml:"payload" json:"payload,omitempty"`
-}
-
 type pageReceiver struct {
 	EmittedBy []string `yaml:"emitted_by" json:"emittedBy"`
 	Actions   []string `yaml:"actions" json:"actions"`
-}
-
-type pageTopicPayload struct {
-	ID       string `yaml:"id" json:"id"`
-	Type     string `yaml:"type" json:"type"`
-	Required bool   `yaml:"required" json:"required"`
 }
 
 type pageInfo struct {
@@ -49,7 +38,7 @@ type pageInfo struct {
 	Summary string                  `yaml:"summary"`
 	Params  map[string][]pageParam  `yaml:"params"`
 	Returns map[string][]pageReturn `yaml:"returns"`
-	Topics  map[string]pageTopic    `yaml:"topics"`
+	Topics  []string                `yaml:"topics"`
 	Init    []string                `yaml:"init"`
 }
 

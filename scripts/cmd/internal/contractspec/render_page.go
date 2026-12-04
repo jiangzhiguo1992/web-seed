@@ -20,18 +20,13 @@ type pageFileScaffold struct {
 }
 
 type pageInfoScaffold struct {
-	Name    string                       `yaml:"name"`
-	Summary string                       `yaml:"summary"`
-	Params  map[string][]any             `yaml:"params"`
-	Returns map[string][]any             `yaml:"returns"`
-	Refs    pageRefsScaffold             `yaml:"refs"`
-	Topics  map[string]pageTopicScaffold `yaml:"topics,omitempty"`
-	Init    []string                     `yaml:"init"`
-}
-
-type pageTopicScaffold struct {
-	Summary string `yaml:"summary"`
-	Payload []any  `yaml:"payload,omitempty"`
+	Name    string           `yaml:"name"`
+	Summary string           `yaml:"summary"`
+	Params  map[string][]any `yaml:"params"`
+	Returns map[string][]any `yaml:"returns"`
+	Refs    pageRefsScaffold `yaml:"refs"`
+	Topics  []string         `yaml:"topics,omitempty"`
+	Init    []string         `yaml:"init"`
 }
 
 type pageReceiverScaffold struct {
@@ -187,11 +182,6 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 	if err := requireSupportedAt(s, []string{"info", "refs"}, map[string]bool{
 		"inbound": true, "outbound": true,
 	}, "feature.pages.info.refs"); err != nil {
-		return err
-	}
-	if err := requireSupportedAt(s, []string{"info", "topics"}, map[string]bool{
-		"summary": true, "payload": true,
-	}, "feature.pages.info.topics"); err != nil {
 		return err
 	}
 	if err := requireSupportedAt(s, []string{"ui"}, map[string]bool{
@@ -377,7 +367,7 @@ type pageScaffoldContent struct {
 	Fields  []pageFieldScaffold
 	Sources map[string]any
 	Actions map[string]pageActionScaffold
-	Topics  map[string]pageTopicScaffold
+	Topics  []string
 	Init    []string
 }
 
@@ -389,7 +379,7 @@ func pageScaffold(preset string) (*pageScaffoldContent, error) {
 		Nav:     []pageWidgetScaffold{},
 		Aside:   []pageWidgetScaffold{},
 		Body:    []pageWidgetScaffold{},
-		Topics:  map[string]pageTopicScaffold{},
+		Topics:  []string{},
 		Actions: map[string]pageActionScaffold{},
 	}
 	add := func(slot string, widget pageWidgetScaffold) {

@@ -22,17 +22,17 @@ ui:
   body:
     - id: upload_form
       widget: _widgets.input.form.variants.default
-      datas:
-        - {field: owner_table_name, value: form.owner_table_name}
-        - {field: owner_id, value: form.owner_id}
-        - {field: purpose, value: form.purpose}
-        - {field: sort, value: form.sort}
-        - {field: original_name, value: form.original_name}
-        - {field: content_type, value: form.content_type}
-        - {field: size_bytes, value: form.size_bytes}
-        - {field: sha256, value: form.sha256}
-        - {field: visibility, value: form.visibility}
-        - {field: replaces_id, value: form.replaces_id}
+      binds:
+        - {field: owner_table_name, value: sources.fields.owner_table_name}
+        - {field: owner_id, value: sources.fields.owner_id}
+        - {field: purpose, value: sources.fields.purpose}
+        - {field: sort, value: sources.fields.sort}
+        - {field: original_name, value: sources.fields.original_name}
+        - {field: content_type, value: sources.fields.content_type}
+        - {field: size_bytes, value: sources.fields.size_bytes}
+        - {field: sha256, value: sources.fields.sha256}
+        - {field: visibility, value: sources.fields.visibility}
+        - {field: replaces_id, value: sources.fields.replaces_id}
       triggers:
         - {"on": submit, action: submit, summary: "创建附件上传"}
 sources:
@@ -47,17 +47,15 @@ sources:
     - {id: sha256, widget: string, optional: true, label: "SHA-256"}
     - {id: visibility, widget: select, required: true, label: "访问级别", enum: data.enums.system.enums.attachment_visibility}
     - {id: replaces_id, widget: integer, optional: true, label: "替换附件 ID"}
+receivers: {}
 actions:
   submit:
     summary: "创建附件上传"
-    operation: feature.flows.attachment.operations.create_upload
-    permission: platform.security.permissions.permissions.attachment_write
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用创建上传接口"
-        capability: cap.services.attachment.services.create_upload
-        operation: cap.protocols.http.attachment.paths./admin.post
+        operation: feature.flows.attachment.operations.create_upload
         input:
           - {id: owner_table_name, value: form.owner_table_name, type: _types.basics.string, required: true}
           - {id: owner_id, value: form.owner_id, type: _types.customs.id, required: true}
@@ -69,14 +67,11 @@ actions:
           - {id: sha256, value: form.sha256, type: _types.basics.string, optional: true}
           - {id: visibility, value: form.visibility, type: data.enums.system.enums.attachment_visibility, required: true}
           - {id: replaces_id, value: form.replaces_id, type: _types.customs.id, optional: true}
-        output: []
+        output:
+          - {id: ticket, type: cap.services.attachment.schemas.UploadTicket, description: "上传票据"}
         errors:
-          - platform.errors.attachment.errors.ATTACHMENT_INVALID
-          - platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
-          - platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
+          - {error: platform.errors.attachment.errors.ATTACHMENT_INVALID, show: field, field: original_name}
+          - {error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, show: inline}
+          - {error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, show: field, field: owner_id}
         goto: close
-      - {id: close, kind: close_page, summary: "关闭上传弹窗", goto: $end}
-    errors:
-      - {error: platform.errors.attachment.errors.ATTACHMENT_INVALID, show: field, field: original_name}
-      - {error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, show: inline}
-      - {error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, show: field, field: owner_id}
+      - {id: close, kind: views, summary: "关闭上传弹窗", views: {type: close_page}, goto: $end}

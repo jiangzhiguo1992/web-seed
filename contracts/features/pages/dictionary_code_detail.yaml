@@ -15,7 +15,7 @@ info:
     inbound: []
     outbound: []
   init:
-    - {id: load_detail, kind: backend, summary: "加载 detail", source: detail}
+    - load_detail
 ui:
   header: []
   footer: []
@@ -24,19 +24,18 @@ ui:
   body:
     - id: detail_widget
       widget: _widgets.display.detail.variants.default
-      datas:
-        - {field: code, value: init.returns.detail}
-        - {field: name, value: init.returns.detail}
-        - {field: status, value: init.returns.detail}
-        - {field: color, value: init.returns.detail}
-        - {field: sort, value: init.returns.detail}
-        - {field: remark, value: init.returns.detail}
-        - {field: created_at, value: init.returns.detail}
+      binds:
+        - {field: code, value: sources.data.detail}
+        - {field: name, value: sources.data.detail}
+        - {field: status, value: sources.data.detail}
+        - {field: color, value: sources.data.detail}
+        - {field: sort, value: sources.data.detail}
+        - {field: remark, value: sources.data.detail}
+        - {field: created_at, value: sources.data.detail}
 sources:
   data:
     detail:
-      capability: cap.services.dictionary.services.get
-      operation: cap.protocols.http.dictionary.paths./admin/code/{code}.get
+      operation: feature.flows.dictionary.operations.get_by_code
       params:
         code: {from: route.params.code, type: _types.basics.string, required: true}
   fields:
@@ -47,3 +46,9 @@ sources:
     - {id: sort, label: "排序", render: text}
     - {id: remark, label: "备注", render: text}
     - {id: created_at, label: "创建时间", render: relative_time}
+receivers: {}
+actions:
+  load_detail:
+    summary: "加载字典详情"
+    steps:
+      - {id: load, kind: operations, summary: "加载字典详情", source: detail, goto: $end}

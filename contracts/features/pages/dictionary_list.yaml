@@ -14,7 +14,7 @@ info:
       - {from: feature.pages.dictionary_detail.actions.delete}
     outbound: []
   init:
-    - {id: load_list, kind: backend, summary: "加载 list", source: list}
+    - load_list
 ui:
   header:
     - id: create_btn
@@ -28,24 +28,23 @@ ui:
   footer:
     - id: pager
       widget: _widgets.navigation.pagination.variants.default
-      datas:
-        - {field: items, value: init.returns.list, role: items}
+      binds:
+        - {field: items, value: sources.data.list}
   nav: []
   aside: []
   body:
     - id: dictionary_table
       widget: _widgets.display.table.variants.default
-      datas:
-        - {field: code, value: init.returns.list}
-        - {field: name, value: init.returns.list}
-        - {field: status, value: init.returns.list}
-        - {field: sort, value: init.returns.list}
-        - {field: created_at, value: init.returns.list}
+      binds:
+        - {field: code, value: sources.data.list}
+        - {field: name, value: sources.data.list}
+        - {field: status, value: sources.data.list}
+        - {field: sort, value: sources.data.list}
+        - {field: created_at, value: sources.data.list}
 sources:
   data:
     list:
-      capability: cap.services.dictionary.services.list_roots
-      operation: cap.protocols.http.dictionary.paths./admin.get
+      operation: feature.flows.dictionary.operations.list
       params:
         offset: {from: query.offset, type: _types.basics.integer.32, default: 0}
         limit: {from: query.limit, type: _types.basics.integer.32, default: 20}
@@ -55,34 +54,25 @@ sources:
     - {id: status, label: "状态", render: badge}
     - {id: sort, label: "排序", render: text}
     - {id: created_at, label: "创建时间", render: relative_time}
+receivers: {}
 actions:
+  load_list:
+    summary: "加载字典列表"
+    steps:
+      - {id: load, kind: operations, summary: "加载字典列表", source: list, goto: $end}
   open_create:
     summary: "新建字典"
     steps:
       - id: open
-        kind: open_page
+        kind: views
         summary: "打开新建字典弹窗"
-        page: feature.pages.dictionary_create
-        returns: default
-        container: _widgets.feedback.dialog.variants.default
-        output:
-          - {id: id, type: _types.customs.id}
-          - {id: code, type: _types.basics.string}
-        goto: refresh
-      - id: refresh
-        kind: refresh
-        summary: "刷新字典列表"
-        sources:
-          - list
+        views: {type: open_page, page: feature.pages.dictionary_create, returns: default, container: _widgets.feedback.dialog.variants.default, refresh_on_close: [list]}
         goto: $end
   open_import:
     summary: "批量导入字典"
     steps:
       - id: open
-        kind: open_page
+        kind: views
         summary: "打开批量导入弹窗"
-        page: feature.pages.dictionary_import
-        container: _widgets.feedback.dialog.variants.default
-        refresh_on_close:
-          - list
+        views: {type: open_page, page: feature.pages.dictionary_import, container: _widgets.feedback.dialog.variants.default, refresh_on_close: [list]}
         goto: $end

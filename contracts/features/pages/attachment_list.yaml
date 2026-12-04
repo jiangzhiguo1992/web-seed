@@ -16,7 +16,7 @@ info:
       - {from: feature.pages.attachment_detail.actions.delete, value: default}
     outbound: []
   init:
-    - {id: load_list, kind: backend, summary: "加载 list", source: list}
+    - load_list
 ui:
   header:
     - id: upload_btn
@@ -26,27 +26,26 @@ ui:
   footer:
     - id: pager
       widget: _widgets.navigation.pagination.variants.default
-      datas:
-        - {field: items, value: init.returns.list, role: items}
+      binds:
+        - {field: items, value: sources.data.list}
   nav: []
   aside: []
   body:
     - id: attachment_table
       widget: _widgets.display.table.variants.default
-      datas:
-        - {field: original_name, value: init.returns.list}
-        - {field: content_type, value: init.returns.list}
-        - {field: size_bytes, value: init.returns.list}
-        - {field: status, value: init.returns.list}
-        - {field: visibility, value: init.returns.list}
-        - {field: created_at, value: init.returns.list}
+      binds:
+        - {field: original_name, value: sources.data.list}
+        - {field: content_type, value: sources.data.list}
+        - {field: size_bytes, value: sources.data.list}
+        - {field: status, value: sources.data.list}
+        - {field: visibility, value: sources.data.list}
+        - {field: created_at, value: sources.data.list}
       triggers:
         - {"on": row, action: delete, summary: "删除"}
 sources:
   data:
     list:
-      capability: cap.services.attachment.services.list
-      operation: cap.protocols.http.attachment.paths./admin.get
+      operation: feature.flows.attachment.operations.list
       params:
         owner_table_name: {from: query.owner_table_name, type: _types.basics.string, required: true, default: account}
         owner_id: {from: route.params.id, type: _types.customs.id, required: true}
@@ -60,42 +59,35 @@ sources:
     - {id: status, label: "状态", render: badge}
     - {id: visibility, label: "访问级别", render: badge}
     - {id: created_at, label: "创建时间", render: relative_time}
+receivers: {}
 actions:
+  load_list:
+    summary: "加载附件列表"
+    steps:
+      - {id: load, kind: operations, summary: "加载附件列表", source: list, goto: $end}
   open_upload:
     summary: "上传附件"
     steps:
       - id: open
-        kind: open_page
+        kind: views
         summary: "打开上传弹窗"
-        page: feature.pages.attachment_upload
-        container: _widgets.feedback.dialog.variants.default
-        refresh_on_close:
-          - list
+        views: {type: open_page, page: feature.pages.attachment_upload, container: _widgets.feedback.dialog.variants.default, refresh_on_close: [list]}
         goto: $end
   delete:
     summary: "删除附件"
-    operation: feature.flows.attachment.operations.delete
-    permission: platform.security.permissions.permissions.attachment_delete
-    available_when: {transition: cap.lifecycles.attachment.destroy}
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用删除接口"
-        capability: cap.services.attachment.services.delete
-        operation: cap.protocols.http.attachment.paths./admin/{id}.delete
+        operation: feature.flows.attachment.operations.delete
         input:
           - {id: id, value: row.id, type: _types.customs.id, required: true}
-        output: []
         errors:
-          - platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-          - platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - {error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: toast}
+          - {error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: toast}
         goto: refresh
       - id: refresh
-        kind: refresh
+        kind: views
         summary: "刷新附件列表"
-        sources:
-          - list
+        views: {type: refresh, sources: [list]}
         goto: $end
-    errors:
-      - {error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: toast}
-      - {error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: toast}

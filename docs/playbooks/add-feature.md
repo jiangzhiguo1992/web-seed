@@ -133,26 +133,26 @@ dialog/drawer 返回：
 ### 2.1.1 topics（页面内与宿主↔弹窗）
 
 ```yaml
-topics:
+info:
+  topics: [account_deleted]
+
+receivers:
   account_deleted:
-    summary: "账号已删除"
-    payload:
-      - { id: id, type: _types.customs.id, required: true, description: "已删除账号 ID" }
-    subscribe:
-      - { action: refresh_after_delete }
+    emitted_by: [feature.pages.account_delete_confirm.actions.confirm]
+    actions: [refresh_after_delete]
 
 actions:
   refresh_after_delete:
     summary: "删除后刷新详情"
     steps:
-      - { id: refresh, kind: refresh, summary: "刷新账号详情", sources: [ detail ], goto: $end }
+      - { id: refresh, kind: views, summary: "刷新账号详情", views: { type: refresh, sources: [ detail ] }, goto: $end }
 ```
 
-- `topics` 在顶层，与 `sources`/`actions` 平级；`publish` 不手写，由 `actions.steps[].kind=emit` 派生。
-- `emit` 步骤必须声明 `topic`，`input` 必须覆盖 topic payload 的 `required` 字段且不得包含未声明载荷；类型必须与 payload 声明一致。
-- `subscribe.action` 必须是本页动作；订阅动作不要求 widget trigger，也不能同时被 trigger 或 `info.init` 绑定。
-- 同一个 topic 全局至少有一个 emit 与一个 subscribe；同名 topic 的 payload 字段类型与 required 必须一致。
-- 运行时 `PageShell` 维护当前宿主与弹窗页面：emit 会把 payload 分发给已加载页面的订阅动作；订阅动作通过 `topic.*` 读取载荷，可执行 refresh/navigate 等普通步骤。当前只支持宿主↔弹窗与同页订阅，不提供跨路由全局总线。
+- `info.topics` 是本页发布的频道名列表，不声明 payload 结构；频道名全局唯一。
+- `broadcasts` 步骤必须声明本页 `info.topics` 中的频道；`input` 是广播载荷，按需传值。
+- `receivers` 必填；key 是频道名，`emitted_by` 精确等于该频道全部 broadcasts 发送动作，`actions` 是接收后执行的本页动作。
+- 接收动作不要求 widget trigger，也不能同时被 trigger 或 `info.init` 绑定。
+- 运行时 `PageShell` 维护当前宿主与弹窗页面：broadcasts 会把载荷分发给已加载页面的接收动作；接收动作通过 `topic.*` 读取载荷。
 
 ### 2.2 flow 结构
 
@@ -318,7 +318,7 @@ make gen-check
 - [ ] 每个 flow operation 至少出现在一条 pipelines path；每个 operation 的 steps 非空
 - [ ] 每个 actions.steps[kind=operations] 都被 flow operation 认领，operation 集合完全一致
 - [ ] 每个页面 `ui.body` 非空，widget ID 全页唯一，字段 bind/source/状态/动作都被绑定
-- [ ] 使用 `info.topics` 时，每个频道有 broadcasts 步骤与 receivers 条目，payload 跨页一致，接收动作未被 trigger/init 重复绑定
+- [ ] 使用 `info.topics` 时，每个频道有 broadcasts 步骤与 receivers 条目，接收动作未被 trigger/init 重复绑定
 - [ ] 新增/修改的 query 有 tables 场景；协议层引用 tables；页面层引用 protocols
 - [ ] 正向与反向维度均有覆盖；negative 有明确错误码
 - [ ] `make gen-flow-closure-check` 通过；新增 operation 的调用闭包已更新

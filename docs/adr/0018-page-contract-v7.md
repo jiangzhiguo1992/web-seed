@@ -19,11 +19,7 @@ v6 仍有三类结构性问题：
 
 ```yaml
 info:
-  topics:
-    account_deleted:
-      summary: "账号已删除"
-      payload:
-        - { id: id, type: _types.customs.id, required: true, description: "已删除账号 ID" }
+  topics: [account_deleted]
 receivers:
   account_deleted:
     emitted_by: [feature.pages.account_delete_confirm.actions.confirm]
@@ -100,7 +96,7 @@ actions:
 
 - `kind` 仅 `operations | broadcasts | views | when`；步骤内联展开，不再引用 `nodes`。
 - `operations` 必须且只能有一个 `operation` 或 `source`，`input/output/errors` 与 flow operation 签名对齐。
-- `broadcasts` 的频道必须在本页 `info.topics` 声明，`input` 精确覆盖 payload 的 required 字段。
+- `broadcasts` 的频道必须在本页 `info.topics` 声明，`input` 是该频道的广播载荷；频道不额外声明 payload 结构。
 - `views` 的 `type` 为 `navigate | open_page | close_page | refresh | set_state`，按类型声明 `route/page/params/returns/container/sources/widget/state/value`。
 - `when` 只允许条件步骤，分支 `input/expr/goto`；`goto` 必填且只能指向本动作更靠后的 step 或 `$end`，保证无环。
 - `permission`、`available_when`、`operation`（动作级）删除；动作权限由 operation 的 access 绑定表达。

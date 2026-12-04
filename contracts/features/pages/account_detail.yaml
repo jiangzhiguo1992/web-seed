@@ -18,18 +18,18 @@ info:
       - {from: feature.pages.account_create.actions.submit, value: default}
     outbound: []
   init:
-    - {id: load_detail, kind: backend, summary: "加载 detail", source: detail}
+    - load_detail
 
 ui:
   header:
     - id: number_title
       widget: _widgets.input.field.variants.default
-      datas:
-        - {field: number, value: init.returns.detail}
+      binds:
+        - {field: number, value: sources.data.detail}
     - id: status_badge
       widget: _widgets.input.field.variants.default
-      datas:
-        - {field: status, value: init.returns.detail}
+      binds:
+        - {field: status, value: sources.data.detail}
   footer:
     - id: activate_btn
       widget: _widgets.action.button.variants.secondary
@@ -43,33 +43,76 @@ ui:
       widget: _widgets.action.button.variants.danger
       triggers:
         - {"on": click, action: open_delete_confirm, summary: "删除（弹窗确认）"}
+    - id: hint_btn
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {"on": click, action: show_hint, summary: "显示删除提示"}
   nav: []
   aside: []
   body:
+    - id: hint_copy
+      widget: _widgets.display.text.variants.body
+      binds:
+        - {field: summary, value: sources.info.summary}
+      states:
+        delete_hint:
+          initial: hidden
+          values:
+            hidden: {visible: false}
+            shown: {visible: true, copy: {title: "删除后账号与认证信息都会被吊销，且不可恢复。"}}
+    - id: detail_error
+      widget: _widgets.feedback.alert.variants.error
+      states:
+        page:
+          initial: idle
+          values:
+            idle: {visible: false}
+            loading: {visible: false}
+            error: {visible: true}
+            forbidden: {visible: false}
+    - id: detail_forbidden
+      widget: _widgets.feedback.alert.variants.forbidden
+      states:
+        page:
+          initial: idle
+          values:
+            idle: {visible: false}
+            loading: {visible: false}
+            error: {visible: false}
+            forbidden: {visible: true}
+    - id: loading_skeleton
+      widget: _widgets.feedback.skeleton.variants.detail
+      states:
+        page:
+          initial: idle
+          values:
+            idle: {visible: false}
+            loading: {visible: true}
+            error: {visible: false}
+            forbidden: {visible: false}
     - id: detail_fields
       widget: _widgets.display.detail.variants.default
-      datas:
-        - {field: nickname, value: init.returns.detail}
-        - {field: user_id, value: init.returns.detail}
-        - {field: created_at, value: init.returns.detail}
-        - {field: updated_at, value: init.returns.detail}
+      binds:
+        - {field: nickname, value: sources.data.detail}
+        - {field: user_id, value: sources.data.detail}
+        - {field: created_at, value: sources.data.detail}
+        - {field: updated_at, value: sources.data.detail}
     - id: edit_form
       widget: _widgets.input.form.variants.default
-      datas:
-        - {field: nickname, value: init.returns.detail}
+      binds:
+        - {field: nickname, value: sources.data.detail}
       triggers:
         - {"on": submit, action: edit, summary: "保存账号资料"}
     - id: suspend_form
       widget: _widgets.input.form.variants.default
-      datas:
-        - {field: reason, value: form.reason}
+      binds:
+        - {field: reason, value: sources.fields.reason}
       triggers:
         - {"on": submit, action: suspend, summary: "封禁账号"}
 sources:
   data:
     detail:
-      capability: cap.services.account.services.get
-      operation: cap.protocols.http.account.paths./admin/{id}.get
+      operation: feature.flows.account.operations.view
       params:
         id: {from: route.params.id, type: _types.customs.id, required: true}
   fields:
@@ -81,145 +124,106 @@ sources:
     - {id: updated_at, render: relative_time}
     - {id: reason, widget: textarea, required: true, maxLength: 200, label: "封禁原因"}
 
-topics:
+receivers:
   account_deleted:
-    summary: "账号已删除"
-    payload:
-      - {id: id, type: _types.customs.id, required: true, description: "已删除账号 ID"}
-    subscribe:
-      - {action: refresh_after_delete}
+    emitted_by:
+      - feature.pages.account_delete_confirm.actions.confirm
+    actions:
+      - refresh_after_delete
 
 actions:
+  load_detail:
+    summary: "加载账号详情"
+    steps:
+      - {id: load, kind: operations, summary: "加载账号详情", source: detail, goto: $end}
   edit:
     summary: "保存账号资料"
-    operation: feature.flows.account.operations.update
-    permission: platform.security.permissions.permissions.account_write
-    available_when:
-      state_not:
-        - deleted
-      rules:
-        - feature.flows.account.rules.self_only
     steps:
-      - id: validate
-        kind: frontend
-        summary: "校验昵称长度"
-        input:
-          - {id: nickname, value: form.nickname}
-        output: []
-        errors: []
-        rules:
-          - feature.flows.account.rules.nickname_length
-        goto: call
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用更新接口"
-        capability: cap.services.account.services.update
-        operation: cap.protocols.http.account.paths./admin/{id}.patch
+        operation: feature.flows.account.operations.update
         input:
           - {id: id, value: route.params.id, type: _types.customs.id, required: true}
           - {id: nickname, value: form.nickname, type: _types.customs.account_nickname, required: true}
-        output: []
+        output:
+          - {id: account, type: data.entities.account, description: "更新后的账号"}
         errors:
-          - platform.errors.account.errors.ACCOUNT_NOT_FOUND
-          - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-          - platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+          - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: alert}
+          - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert}
+          - {error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, show: field, field: nickname}
         goto: $end
-    errors:
-      - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: alert}
-      - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert}
-      - {error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID, show: field, field: nickname}
   activate:
     summary: "激活账号"
-    operation: feature.flows.account.operations.activate
-    permission: platform.security.permissions.permissions.account_write
-    available_when:
-      transitions:
-        - cap.lifecycles.account.transitions.activate
-        - cap.lifecycles.account.transitions.reactivate
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用激活接口"
-        capability: cap.services.account.services.activate
-        operation: cap.protocols.http.account.paths./admin/{id}/activate.post
+        operation: feature.flows.account.operations.activate
         input:
           - {id: id, value: route.params.id, type: _types.customs.id, required: true}
-        output: []
+        output:
+          - {id: account, type: data.entities.account, description: "激活后的账号"}
         errors:
-          - platform.errors.account.errors.ACCOUNT_NOT_FOUND
-          - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-          - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: alert}
+          - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert}
+          - {error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast}
         goto: $end
-    errors:
-      - {error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast}
-      - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: alert}
-      - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert}
   suspend:
     summary: "封禁账号"
-    operation: feature.flows.account.operations.suspend
-    permission: platform.security.permissions.permissions.account_write
-    available_when: {transition: cap.lifecycles.account.transitions.suspend}
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用封禁接口"
-        capability: cap.services.account.services.suspend
-        operation: cap.protocols.http.account.paths./admin/{id}/suspend.post
+        operation: feature.flows.account.operations.suspend
         input:
           - {id: id, value: route.params.id, type: _types.customs.id, required: true}
           - {id: reason, value: form.reason, type: _types.customs.account_suspend_reason, required: true}
-        output: []
+        output:
+          - {id: account, type: data.entities.account, description: "封禁后的账号"}
         errors:
-          - platform.errors.account.errors.ACCOUNT_NOT_FOUND
-          - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-          - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: alert}
+          - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert}
+          - {error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast}
         goto: $end
-    errors:
-      - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: alert}
-      - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert}
-      - {error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast}
+  show_hint:
+    summary: "显示删除提示"
+    steps:
+      - {id: show, kind: views, summary: "展开删除提示", views: {type: set_state, widget: hint_copy, state: delete_hint, value: shown}, goto: $end}
   refresh_after_delete:
     summary: "删除后刷新详情"
     steps:
       - id: refresh
-        kind: refresh
+        kind: views
         summary: "刷新账号详情"
-        sources:
-          - detail
+        views: {type: refresh, sources: [detail]}
         goto: $end
   open_delete_confirm:
     summary: "打开删除确认弹窗"
     steps:
       - id: open
-        kind: open_page
+        kind: views
         summary: "打开删除确认弹窗"
-        page: feature.pages.account_delete_confirm
-        params: default
-        container: _widgets.feedback.dialog.variants.default
+        views: {type: open_page, page: feature.pages.account_delete_confirm, params: default, container: _widgets.feedback.dialog.variants.default}
         input:
           - {id: id, value: route.params.id, type: _types.customs.id, required: true}
         goto: $end
   delete:
     summary: "删除账号"
-    operation: feature.flows.account.operations.delete
-    permission: platform.security.permissions.permissions.account_delete
-    available_when: {transition: cap.lifecycles.account.destroy}
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用删除接口"
-        capability: cap.services.account.services.delete
-        operation: cap.protocols.http.account.paths./admin/{id}.delete
+        operation: feature.flows.account.operations.delete
         input:
           - {id: id, value: route.params.id, type: _types.customs.id, required: true}
-        output: []
         errors:
-          - platform.errors.account.errors.ACCOUNT_NOT_FOUND
-          - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-          - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - {error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast}
+          - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: alert}
+          - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert}
         goto: navigate
-      - {id: navigate, kind: navigate, summary: "返回账号列表", route: feature.routes.routes.account_list, goto: $end}
-    errors:
-      - {error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: toast}
-      - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: alert}
-      - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert}
+      - id: navigate
+        kind: views
+        summary: "返回账号列表"
+        views: {type: navigate, route: feature.routes.routes.account_list}
+        goto: $end

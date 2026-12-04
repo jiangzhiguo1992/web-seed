@@ -27,18 +27,9 @@ export const pageMeta = {
   "id": "feature.pages.account_delete_confirm",
   "presentation": "dialog",
   "init": [],
-  "topics": {
-    "account_deleted": {
-      "summary": "账号已删除",
-      "payload": [
-        {
-          "id": "id",
-          "type": "_types.customs.id",
-          "required": true
-        }
-      ]
-    }
-  },
+  "topics": [
+    "account_deleted"
+  ],
   "operations": {
     "feature.flows.account.operations.delete": {
       "http": "cap.protocols.http.account.paths./admin/{id}.delete",

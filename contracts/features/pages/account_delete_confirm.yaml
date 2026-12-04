@@ -16,6 +16,7 @@ info:
     inbound:
       - {from: feature.pages.account_detail.actions.open_delete_confirm, value: default}
     outbound: []
+  topics: [account_deleted]
   init: []
 ui:
   header: []
@@ -33,45 +34,57 @@ ui:
   body:
     - id: title_copy
       widget: _widgets.display.text.variants.body
-      datas:
-        - {field: summary, value: info.summary}
-topics:
-  account_deleted:
-    summary: "账号已删除"
-    payload:
-      - {id: id, type: _types.customs.id, required: true, description: "已删除账号 ID"}
+      binds:
+        - {field: summary, value: sources.info.summary}
+    - id: description_copy
+      widget: _widgets.display.text.variants.body
+      binds:
+        - {field: summary, value: sources.info.summary}
+    - id: dialog_error
+      widget: _widgets.feedback.alert.variants.error
+      states:
+        page:
+          initial: idle
+          values:
+            idle: {visible: false}
+            loading: {visible: false}
+            error: {visible: true}
+            forbidden: {visible: false}
+    - id: dialog_forbidden
+      widget: _widgets.feedback.alert.variants.forbidden
+      states:
+        page:
+          initial: idle
+          values:
+            idle: {visible: false}
+            loading: {visible: false}
+            error: {visible: false}
+            forbidden: {visible: true}
+receivers: {}
 actions:
   cancel:
     summary: "取消删除"
     steps:
-      - {id: close, kind: close_page, summary: "关闭确认弹窗", goto: $end}
+      - {id: close, kind: views, summary: "关闭确认弹窗", views: {type: close_page}, goto: $end}
   confirm:
     summary: "确认删除账号"
-    operation: feature.flows.account.operations.delete
-    permission: platform.security.permissions.permissions.account_delete
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用删除接口"
-        capability: cap.services.account.services.delete
-        operation: cap.protocols.http.account.paths./admin/{id}.delete
+        operation: feature.flows.account.operations.delete
         input:
           - {id: id, value: route.params.id, type: _types.customs.id, required: true}
-        output: []
         errors:
-          - platform.errors.account.errors.ACCOUNT_NOT_FOUND
-          - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-          - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-        goto: emit
-      - id: emit
-        kind: emit
+          - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: alert}
+          - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert}
+          - {error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: alert}
+        goto: notify
+      - id: notify
+        kind: broadcasts
         summary: "广播账号删除"
-        topic: account_deleted
+        broadcast: account_deleted
         input:
           - {id: id, value: route.params.id, type: _types.customs.id, required: true}
         goto: close
-      - {id: close, kind: close_page, summary: "关闭确认弹窗", goto: $end}
-    errors:
-      - {error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: alert}
-      - {error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: alert}
-      - {error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: alert}
+      - {id: close, kind: views, summary: "关闭确认弹窗", views: {type: close_page}, goto: $end}

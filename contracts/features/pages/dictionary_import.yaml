@@ -22,34 +22,29 @@ ui:
   body:
     - id: import_form
       widget: _widgets.input.form.variants.default
-      datas:
-        - {field: input, value: form.input}
+      binds:
+        - {field: input, value: sources.fields.input}
       triggers:
         - {"on": submit, action: submit, summary: "批量导入字典"}
 sources:
   fields:
     - {id: input, widget: textarea, required: true, label: "导入内容"}
+receivers: {}
 actions:
   submit:
     summary: "批量导入字典"
-    operation: feature.flows.dictionary.operations.import
-    permission: platform.security.permissions.permissions.dictionary_write
     steps:
       - id: call
-        kind: backend
+        kind: operations
         summary: "调用导入接口"
-        capability: cap.services.dictionary.services.import
-        operation: cap.protocols.http.dictionary.paths./admin/import.post
+        operation: feature.flows.dictionary.operations.import
         input:
           - {id: input, value: form.input, type: cap.services.dictionary.schemas.DictionaryImportInput, required: true}
-        output: []
+        output:
+          - {id: result, type: cap.services.dictionary.schemas.ImportResult, description: "导入结果"}
         errors:
-          - platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN
-          - platform.errors.dictionary.errors.DICTIONARY_INVALID
-          - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+          - {error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, show: inline}
+          - {error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: inline}
+          - {error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: inline}
         goto: close
-      - {id: close, kind: close_page, summary: "关闭导入弹窗", goto: $end}
-    errors:
-      - {error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, show: inline}
-      - {error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: inline}
-      - {error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: inline}
+      - {id: close, kind: views, summary: "关闭导入弹窗", views: {type: close_page}, goto: $end}
