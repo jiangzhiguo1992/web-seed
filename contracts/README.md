@@ -125,7 +125,7 @@ contracts/
 │   ├── http_conventions.yaml #   信封、分页、header、状态码、平台组件
 │   ├── quality.yaml          #   测试策略与门槛
 │   ├── config/env.json  architecture/{go_arch.yaml,web_deps.json}
-│   ├── observability/{log_fields,metrics}.yaml  analytics/events.yaml
+│   ├── observability/{log_fields,metrics}.yaml
 │   └── security/{permissions,roles,auth_policy}.yaml
 │
 └── generated/                # 机器产物（见 4.7；禁止手改）
@@ -163,7 +163,7 @@ contracts/
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
 | capabilities | `cap.services.account.services.get`、`cap.lifecycles.account`、`cap.events.verification.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.events.token.topics.issued`、`cap.protocols.http.account.paths./admin.post` |
 | features | `feature.routes.account_list`、`feature.pages.account_list` |
-| platform | `platform.errors.account.errors.ACCOUNT_NOT_FOUND`、`platform.security.permissions.permissions.account_read`、`platform.security.roles.roles.admin`、`platform.analytics.events.events.page.account_list_viewed` |
+| platform | `platform.errors.account.errors.ACCOUNT_NOT_FOUND`、`platform.security.permissions.permissions.account_read`、`platform.security.roles.roles.admin`、`platform.observability.metrics.<metric>` |
 
 规则：
 

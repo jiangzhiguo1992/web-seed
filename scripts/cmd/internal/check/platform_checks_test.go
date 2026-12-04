@@ -108,21 +108,6 @@ exporter: { default: none, options: [none] }
 	}
 }
 
-func TestPageViewEvents(t *testing.T) {
-	root := t.TempDir()
-	meta := mustRead(t, filepath.Join("..", "..", "..", "..", "contracts", "_meta", "feature.pages.yaml"))
-	writeCapFile(t, root, "contracts/_meta/feature.pages.yaml", string(meta))
-	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
-page: x
-analytics:
-  page_view: platform.analytics.events.events.page.x_viewed
-`)
-	c := &Checker{root: root}
-	if got := c.pageViewEvents()["feature.pages.x"]; got != "platform.analytics.events.events.page.x_viewed" {
-		t.Fatalf("page view event = %q", got)
-	}
-}
-
 func TestProjectContractRejectsUnknownField(t *testing.T) {
 	root := t.TempDir()
 	for _, rel := range []string{
@@ -216,28 +201,6 @@ deprecation:
 	}
 }
 
-func TestAnalyticsPageViewMismatch(t *testing.T) {
-	root := t.TempDir()
-	meta := mustRead(t, filepath.Join("..", "..", "..", "..", "contracts", "_meta", "feature.pages.yaml"))
-	writeCapFile(t, root, "contracts/_meta/feature.pages.yaml", string(meta))
-	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
-page: x
-analytics:
-  page_view: platform.analytics.events.events.page.other
-`)
-	writeCapFile(t, root, "contracts/platform/analytics/events.yaml", `events:
-  - id: page.x_viewed
-    trigger: mount
-    page: feature.pages.x
-    properties: []
-`)
-	c := &Checker{root: root}
-	c.checkAnalytics()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "analytics.page_view must be platform.analytics.events.events.page.x_viewed") {
-		t.Fatalf("page view mismatch not reported: %v", c.errs)
-	}
-}
-
 func TestMetricNaming(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/observability/metrics.yaml", `naming: { pattern: "x", unit_suffixes: [_total, _seconds] }
@@ -292,23 +255,5 @@ gates: []
 	}
 	if strings.Contains(got, "planned_missing") {
 		t.Fatalf("planned test reported: %v", c.errs)
-	}
-}
-
-func TestAnalyticsPageViewMissing(t *testing.T) {
-	root := t.TempDir()
-	meta := mustRead(t, filepath.Join("..", "..", "..", "..", "contracts", "_meta", "feature.pages.yaml"))
-	writeCapFile(t, root, "contracts/_meta/feature.pages.yaml", string(meta))
-	writeCapFile(t, root, "contracts/features/pages/x.yaml", "id: feature.pages.x\npage: x\n")
-	writeCapFile(t, root, "contracts/platform/analytics/events.yaml", `events:
-  - id: page.x_viewed
-    trigger: mount
-    page: feature.pages.x
-    properties: []
-`)
-	c := &Checker{root: root}
-	c.checkAnalytics()
-	if !strings.Contains(strings.Join(c.errs, "\n"), `analytics.page_view must be platform.analytics.events.events.page.x_viewed, got ""`) {
-		t.Fatalf("missing page view not reported: %v", c.errs)
 	}
 }

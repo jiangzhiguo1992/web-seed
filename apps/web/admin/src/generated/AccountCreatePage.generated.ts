@@ -16,16 +16,12 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const actionLabels: Record<string, string> = {
-  "submit": "创建",
-}
-
-const viewStates: Record<string, { note?: string }> = {
-  "empty": { note: "表单页无空态" },
-  "error": { note: "" },
-  "forbidden": { note: "" },
-  "idle": { note: "" },
-  "loading": { note: "" },
+const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+  "empty": { actions: undefined, note: "表单页无空态" },
+  "error": { actions: undefined, note: "" },
+  "forbidden": { actions: undefined, note: "" },
+  "idle": { actions: undefined, note: "" },
+  "loading": { actions: ["submit"], note: "" },
 }
 
 const widgetStates: Record<string, string[]> = {
@@ -34,58 +30,125 @@ const widgetStates: Record<string, string[]> = {
   "form_forbidden": ["forbidden"],
 }
 
+const widgetWhen: Record<string, [string, string][]> = {
+}
+
+const widgetDefaults: Record<string, string> = {
+}
+
 export const pageMeta = {
   "id": "feature.pages.account_create",
   "presentation": "route",
+  "viewStates": {
+    "empty": {
+      "note": "表单页无空态"
+    },
+    "error": {},
+    "forbidden": {},
+    "idle": {},
+    "loading": {
+      "actions": [
+        "submit"
+      ]
+    }
+  },
+  "errors": [
+    {
+      "error": "platform.errors.account.errors.ACCOUNT_NUMBER_INVALID",
+      "show": "field",
+      "field": "number"
+    },
+    {
+      "error": "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN",
+      "show": "field",
+      "field": "number"
+    },
+    {
+      "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
+      "show": "field",
+      "field": "nickname"
+    }
+  ],
   "actions": [
     {
       "name": "submit",
-      "label": "创建",
-      "confirm": false,
-      "danger": false,
-      "pending": "disable",
+      "summary": "创建账号",
+      "operation": "feature.flows.account.operations.create",
       "permission": "platform.security.permissions.permissions.account_write",
-      "effects": [
+      "steps": [
         {
-          "effect": "navigate",
-          "route": "feature.routes.routes.account_detail"
-        }
-      ],
-      "onError": [
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_NUMBER_INVALID",
-          "ui": "field"
+          "id": "validate",
+          "kind": "frontend",
+          "summary": "校验编号格式与昵称长度",
+          "input": [
+            {
+              "id": "number",
+              "value": "form.number"
+            },
+            {
+              "id": "nickname",
+              "value": "form.nickname"
+            }
+          ],
+          "rules": [
+            "feature.flows.account.rules.number_format",
+            "feature.flows.account.rules.nickname_length"
+          ],
+          "goto": "call"
         },
         {
-          "error": "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN",
-          "ui": "field"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
-          "ui": "field"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用创建接口",
           "capability": "cap.services.account.services.create",
           "operation": "cap.protocols.http.account.paths./admin.post",
-          "params": {
-            "nickname": {
-              "from": "form.nickname",
-              "required": true,
-              "type": "_types.customs.account_nickname"
+          "input": [
+            {
+              "id": "number",
+              "value": "form.number",
+              "type": "_types.customs.account_number",
+              "required": true
             },
-            "number": {
-              "from": "form.number",
-              "required": true,
-              "type": "_types.customs.account_number"
+            {
+              "id": "nickname",
+              "value": "form.nickname",
+              "type": "_types.customs.account_nickname",
+              "required": true
             },
-            "user_id": {
-              "from": "form.user_id",
-              "optional": true,
+            {
+              "id": "user_id",
+              "value": "form.user_id",
+              "type": "_types.customs.id",
+              "optional": true
+            }
+          ],
+          "output": [
+            {
+              "id": "id",
               "type": "_types.customs.id"
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.account.errors.ACCOUNT_NUMBER_INVALID",
+            "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN",
+            "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID"
+          ],
+          "goto": "navigate"
+        },
+        {
+          "id": "navigate",
+          "kind": "navigate",
+          "summary": "进入账号详情",
+          "route": "feature.routes.routes.account_detail",
+          "input": [
+            {
+              "id": "id",
+              "value": "step.call.output.id",
+              "type": "_types.customs.id",
+              "required": true
+            }
+          ],
+          "goto": "$end"
         }
       ]
     }
@@ -93,11 +156,14 @@ export const pageMeta = {
 } as const
 
 
+const PAGE_NAME = "account_create"
+
 export default defineComponent({
   name: "AccountCreatePage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
+    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -112,11 +178,12 @@ export default defineComponent({
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
-      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value })
+      const testId = `page.${PAGE_NAME}.field.${name}`
+      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
+      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
+      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
       const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
-      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField }
+      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
       if (spec?.minLength) attrs.minlength = spec.minLength
       if (spec?.maxLength) attrs.maxlength = spec.maxLength
@@ -124,10 +191,13 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const actionLabel = (name: string) => actionLabels[name] || name
     const isVisible = (id: string) => {
       const states = widgetStates[id] ?? []
-      return states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const conditions = widgetWhen[id] ?? []
+      const local = props.localState ?? {}
+      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
       const state = props.state ? viewStates[props.state] : undefined
@@ -137,6 +207,7 @@ export default defineComponent({
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
+    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -145,15 +216,16 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_create_form = () => isVisible("create_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("user_id")]) : null
+    const render_create_form = () => isVisible("create_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("user_id"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_create.action.submit" }, () => '提交')]) : null
     const render_form_error = () => isVisible("form_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_form_forbidden = () => isVisible("form_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    return () => h("main", { class: "ui-page", 'data-page': "account_create", 'data-presentation': "route" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "account_create", 'data-presentation': "route", 'data-testid': "page.account_create" }, [
       h('section', { 'data-region': "body" }, [
-        render_create_form(),
-        render_form_error(),
-        render_form_forbidden(),
+        h('div', { 'data-testid': "page.account_create.element.create_form" }, [render_create_form()]),
+        h('div', { 'data-testid': "page.account_create.element.form_error" }, [render_form_error()]),
+        h('div', { 'data-testid': "page.account_create.element.form_forbidden" }, [render_form_forbidden()]),
       ]),
+      ...stateMarkers(),
       h(Toast),
     ])
   },

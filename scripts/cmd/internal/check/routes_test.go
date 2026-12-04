@@ -65,14 +65,14 @@ permissions: []
 func TestPageActionEffects(t *testing.T) {
 	c := &Checker{pages: map[string]*pageInfo{}}
 	doc := map[string]any{
-		"presentation": "route",
+		"page": map[string]any{"name": "x", "presentation": "route"},
 		"actions": map[string]any{
 			"go": map[string]any{
-				"effects": []any{
-					map[string]any{"effect": "navigate", "route": "feature.routes.routes.missing"},
-					map[string]any{"effect": "open_page", "page": "feature.pages.missing"},
-					map[string]any{"effect": "refresh", "sources": []any{"missing"}},
-					map[string]any{"effect": "close_page"},
+				"steps": []any{
+					map[string]any{"id": "nav", "kind": "navigate", "route": "feature.routes.routes.missing"},
+					map[string]any{"id": "open", "kind": "open_page", "page": "feature.pages.missing"},
+					map[string]any{"id": "refresh", "kind": "refresh", "sources": []any{"missing"}},
+					map[string]any{"id": "close", "kind": "close_page"},
 				},
 			},
 		},
@@ -199,35 +199,6 @@ gates:
 	c.checkQuality()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "at least one blocking gate") {
 		t.Fatalf("missing blocking gate not reported: %v", c.errs)
-	}
-}
-
-func TestAnalyticsRefs(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/analytics/events.yaml", `schema_version: 1
-id: platform.analytics.events
-summary: "x"
-stability: draft
-do_not: []
-naming: { pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', property_case: snake_case, id_policy: x }
-common_properties: []
-events:
-  - id: BadName
-    description: "x"
-    trigger: api_success
-    ref: cap.protocols.http.x.missing
-    properties:
-      - { name: email, type: _types.basics.string, pii: false }
-forbidden_properties: [email]
-provider: { default: ghost, options: [noop] }
-`)
-	c := &Checker{root: root}
-	c.checkAnalytics()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"does not match naming.pattern", "not an HTTP operation", "forbidden", "provider.default ghost", "[analytics-refs]"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
 	}
 }
 
@@ -427,152 +398,6 @@ func TestWebDepsInvalid(t *testing.T) {
 	}
 }
 
-func TestAnalyticsExtra(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/analytics/events.yaml", `schema_version: 1
-id: platform.analytics.events
-summary: "x"
-stability: draft
-do_not: []
-naming: { pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', property_case: snake_case, id_policy: x }
-common_properties:
-  - { name: email, type: _types.basics.string, pii: false }
-  - { name: email, type: _types.basics.string, pii: false }
-events:
-  - { id: page.x_viewed, description: "x", trigger: mount, properties: [] }
-  - { id: auth.login_succeeded, description: "x", trigger: api_success, properties: [ { name: x, type: _types.basics.string, pii: false }, { name: x, type: _types.basics.string, pii: false } ] }
-forbidden_properties: [email]
-provider: { default: noop, options: [noop] }
-`)
-	c := &Checker{root: root}
-	c.checkAnalytics()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"common property email is forbidden", "requires page", "requires ref", "duplicate common property", "duplicate property x"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
-	}
-}
-
-func TestAnalyticsTypes(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/_meta/_types.yaml", `basics:
-  string: { description: "x" }
-  integer: { description: "x" }
-`)
-	writeCapFile(t, root, "contracts/data/types.yaml", `id: _types
-summary: "x"
-schema_version: 1
-stability: draft
-do_not: ["x"]
-customs:
-  account_number: { type: _types.basics.string, description: "x" }
-`)
-	writeCapFile(t, root, "contracts/data/enums/account.yaml", `id: data.enums.account
-enums:
-  - id: account_status
-    values: [ { value: active, code: 1 } ]
-`)
-	writeCapFile(t, root, "contracts/platform/analytics/events.yaml", `schema_version: 1
-id: platform.analytics.events
-summary: "x"
-stability: draft
-do_not: []
-naming: { pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', property_case: snake_case, id_policy: x }
-common_properties: []
-events:
-  - id: auth.login_clicked
-    description: "x"
-    trigger: click
-    properties:
-      - { name: a, type: _types.basics.string, pii: false }
-      - { name: b, type: _types.customs.account_number, pii: false }
-      - { name: c, type: data.enums.account.enums.account_status, pii: false }
-      - { name: d, type: _types.basics.ghost, pii: false }
-      - { name: e, type: _types.customs.ghost, pii: false }
-forbidden_properties: []
-provider: { default: noop, options: [noop] }
-`)
-	c := &Checker{root: root}
-	c.checkAnalytics()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"_types.basics.ghost", "_types.customs.ghost"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
-	}
-	if strings.Count(got, "[analytics-types]") != 2 {
-		t.Fatalf("analytics type errors = %v", c.errs)
-	}
-}
-
-func TestAnalyticsAnyJSON(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/_meta/_types.yaml", `basics:
-  string: { description: "x" }
-  any: { description: "x" }
-  json: { description: "x" }
-`)
-	writeCapFile(t, root, "contracts/platform/analytics/events.yaml", `schema_version: 1
-id: platform.analytics.events
-summary: "x"
-stability: draft
-do_not: []
-naming: { pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', property_case: snake_case, id_policy: x }
-common_properties: []
-events:
-  - id: auth.login_clicked
-    description: "x"
-    trigger: click
-    properties:
-      - { name: a, type: _types.basics.any, pii: false }
-      - { name: b, type: _types.basics.json, pii: false }
-forbidden_properties: []
-provider: { default: noop, options: [noop] }
-`)
-	c := &Checker{root: root}
-	c.checkAnalytics()
-	got := strings.Join(c.errs, "\n")
-	if strings.Count(got, "[analytics-types]") != 2 {
-		t.Fatalf("any/json not rejected: %v", c.errs)
-	}
-}
-
-func TestAnalyticsPII(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/_meta/_types.yaml", `basics:
-  string: { description: "x" }
-`)
-	writeCapFile(t, root, "contracts/platform/analytics/events.yaml", `schema_version: 1
-id: platform.analytics.events
-summary: "x"
-stability: draft
-do_not: []
-naming: { pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', property_case: snake_case, id_policy: x }
-common_properties:
-  - { name: email, type: _types.basics.string, pii: true }
-events:
-  - id: auth.login_clicked
-    description: "x"
-    trigger: click
-    properties:
-      - { name: email, type: _types.basics.string, pii: false }
-forbidden_properties: [email, "Email Address"]
-provider: { default: noop, options: [noop] }
-`)
-	c := &Checker{root: root}
-	c.checkAnalytics()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"cannot be pii: true", "pii false conflicts", "must be snake_case"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
-	}
-	if !strings.Contains(got, "[analytics-pii]") {
-		t.Fatalf("missing analytics-pii rule: %v", c.errs)
-	}
-}
-
 func TestLogFieldsNeverLog(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/observability/log_fields.yaml", `fields:
@@ -588,41 +413,6 @@ columns:
 	c.checkLogFields()
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{"request_ip", "not covered", "must be snake_case", "pii=false but is covered by never_log"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
-	}
-}
-
-func TestAnalyticsNeverLog(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/_meta/_types.yaml", `basics:
-  string: { description: "x" }
-`)
-	writeCapFile(t, root, "contracts/platform/observability/log_fields.yaml", `never_log: [secret_code]
-`)
-	writeCapFile(t, root, "contracts/platform/analytics/events.yaml", `schema_version: 1
-id: platform.analytics.events
-summary: "x"
-stability: draft
-do_not: []
-naming: { pattern: '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', property_case: snake_case, id_policy: x }
-common_properties:
-  - { name: secret_code, type: _types.basics.string, pii: true }
-events:
-  - id: auth.login_clicked
-    description: "x"
-    trigger: click
-    properties:
-      - { name: other_pii, type: _types.basics.string, pii: true }
-      - { name: secret_code, type: _types.basics.string, pii: false }
-forbidden_properties: []
-provider: { default: noop, options: [noop] }
-`)
-	c := &Checker{root: root}
-	c.checkAnalytics()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"other_pii must be listed", "secret_code is in log_fields.never_log"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
@@ -800,15 +590,13 @@ func TestOpenPageDialogEffects(t *testing.T) {
 		},
 	}
 	host := map[string]any{
-		"presentation": "route",
-		"ui": map[string]any{
-			"sources": map[string]any{
-				"detail": map[string]any{"capability": "cap.services.x.services.get"},
-			},
+		"page": map[string]any{"name": "host", "presentation": "route"},
+		"sources": map[string]any{
+			"detail": map[string]any{"capability": "cap.services.x.services.get"},
 		},
 		"actions": map[string]any{
-			"open": map[string]any{"effects": []any{
-				map[string]any{"effect": "open_page", "page": "feature.pages.dialog", "refresh_on_close": []any{"detail"}},
+			"open": map[string]any{"steps": []any{
+				map[string]any{"id": "open", "kind": "open_page", "page": "feature.pages.dialog", "refresh_on_close": []any{"detail"}},
 			}},
 		},
 	}
@@ -822,9 +610,9 @@ func TestOpenPageDialogEffects(t *testing.T) {
 	}
 
 	dialog := map[string]any{
-		"presentation": "dialog",
+		"page": map[string]any{"name": "dialog", "presentation": "dialog"},
 		"actions": map[string]any{
-			"cancel": map[string]any{"effects": []any{map[string]any{"effect": "close_page"}}},
+			"cancel": map[string]any{"steps": []any{map[string]any{"id": "close", "kind": "close_page"}}},
 		},
 	}
 	c.errs = nil

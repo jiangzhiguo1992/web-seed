@@ -45,12 +45,32 @@ rules:
 func validFlowPageYAML() string {
 	return `id: feature.pages.x
 summary: "x"
+page: { name: x, presentation: route }
+ui:
+  body:
+    - { id: submit_form, widget: form, props: { fields: [ id ] }, triggers: [ { on: submit, action: submit } ] }
+  fields:
+    - id: id
+      widget: string
+      bind:
+        write: form.id
+        mode: write
+        to: [ { widget: submit_form, prop: fields } ]
 actions:
   submit:
+    summary: "提交"
     operation: feature.flows.x.operations.create
-    calls:
-      - capability: cap.services.x.services.create
+    steps:
+      - id: call
+        kind: call
+        summary: "调用创建接口"
+        capability: cap.services.x.services.create
         operation: cap.protocols.http.x.paths./x.post
+        input:
+          - { id: id, value: form.id, type: _types.customs.id, required: true }
+        output: [ ]
+        errors: [ ]
+        goto: $end
 `
 }
 
@@ -279,13 +299,31 @@ rules:
 func validFrontendPageYAML() string {
 	return `id: feature.pages.x
 summary: "x"
+page: { name: x, presentation: route }
 actions:
   submit:
+    summary: "提交"
     operation: feature.flows.x.operations.create
-    calls:
-      - capability: cap.services.x.services.create
+    steps:
+      - id: validate
+        kind: frontend
+        summary: "前端校验"
+        input:
+          - { id: name, value: form.name }
+        output: [ ]
+        errors: [ ]
+        rules: [ feature.flows.x.rules.r1 ]
+        goto: call
+      - id: call
+        kind: call
+        summary: "调用创建接口"
+        capability: cap.services.x.services.create
         operation: cap.protocols.http.x.paths./x.post
-    rules: [ feature.flows.x.rules.r1 ]
+        input:
+          - { id: name, value: form.name, type: _types.basics.string, required: true }
+        output: [ ]
+        errors: [ ]
+        goto: $end
 `
 }
 
@@ -355,7 +393,10 @@ func TestPageActionAndFieldRules(t *testing.T) {
 			"submit": map[string]any{
 				"rules":          []any{"feature.flows.x.rules.missing"},
 				"available_when": map[string]any{"rules": []any{"feature.flows.x.rules.missing"}},
-				"on_error":       []any{map[string]any{"error": "platform.errors.common.errors.NOPE", "ui": "toast"}},
+				"steps": []any{map[string]any{
+					"id": "call", "kind": "call", "errors": []any{"platform.errors.common.errors.NOPE"},
+					"rules": []any{"feature.flows.x.rules.missing"},
+				}},
 			},
 		},
 	})
@@ -372,33 +413,54 @@ func TestPageActionAndFieldRules(t *testing.T) {
 			"cap.services.x.services.get": {"x": {typ: "data.entities.x"}},
 		},
 	}
-	c.checkPageFieldRefs("x.yaml", map[string]any{
+	ghostDoc := map[string]any{
+		"sources": map[string]any{"detail": map[string]any{"capability": "cap.services.x.services.get"}},
 		"ui": map[string]any{
-			"sources": map[string]any{"detail": map[string]any{"capability": "cap.services.x.services.get"}},
-			"fields":  []any{map[string]any{"id": "ghost"}},
+			"body": []any{map[string]any{"id": "detail", "widget": "detail", "props": map[string]any{"source": "detail", "fields": []any{"ghost"}}}},
+			"fields": []any{map[string]any{
+				"id": "ghost",
+				"bind": map[string]any{
+					"read": []any{map[string]any{"source": "detail", "field": "ghost"}},
+					"mode": "read",
+					"to":   []any{map[string]any{"widget": "detail", "prop": "fields"}},
+				},
+			}},
 		},
-	})
-	mustContainRule(t, c.errs, "page-field-refs")
+	}
+	c.checkPageFieldBind("x.yaml", ghostDoc, buildPageInfo("feature.pages.x", ghostDoc))
+	mustContainRule(t, c.errs, "page-field-bind")
 
 	c.errs = nil
-	c.checkPageFieldRefs("x.yaml", map[string]any{
+	secretDoc := map[string]any{
+		"sources": map[string]any{"detail": map[string]any{"capability": "cap.services.x.services.get"}},
 		"ui": map[string]any{
-			"sources": map[string]any{"detail": map[string]any{"capability": "cap.services.x.services.get"}},
-			"fields":  []any{map[string]any{"id": "password"}},
+			"body": []any{map[string]any{"id": "detail", "widget": "detail", "props": map[string]any{"source": "detail", "fields": []any{"password"}}}},
+			"fields": []any{map[string]any{
+				"id": "password",
+				"bind": map[string]any{
+					"read": []any{map[string]any{"source": "detail", "field": "password"}},
+					"mode": "read",
+					"to":   []any{map[string]any{"widget": "detail", "prop": "fields"}},
+				},
+			}},
 		},
-	})
+	}
+	c.checkPageFieldBind("x.yaml", secretDoc, buildPageInfo("feature.pages.x", secretDoc))
 	mustContainRule(t, c.errs, "page-field-sensitivity")
 
 	c.errs = nil
-	c.checkPageFieldRefs("x.yaml", map[string]any{
+	filterDoc := map[string]any{
+		"sources": map[string]any{"detail": map[string]any{
+			"capability": "cap.services.x.services.get",
+			"params":     map[string]any{"q": map[string]any{"from": "form.q"}},
+		}},
 		"ui": map[string]any{
-			"sources": map[string]any{"detail": map[string]any{
-				"capability": "cap.services.x.services.get",
-				"params":     map[string]any{"q": map[string]any{"from": "form.q"}},
-			}},
+			"body":    []any{map[string]any{"id": "filters", "widget": "filters"}},
+			"fields":  []any{},
 			"filters": []any{map[string]any{"id": "q"}},
 		},
-	})
+	}
+	c.checkPageFieldBind("x.yaml", filterDoc, buildPageInfo("feature.pages.x", filterDoc))
 	mustContainRule(t, c.errs, "page-field-refs")
 
 	if got := strings.Join(c.errs, "\n"); strings.Contains(got, "known") {

@@ -8,25 +8,25 @@ stability: draft
 do_not:
   - "筛选条件必须最终写入 source query，不要只保存在抽屉组件里"
 
-page: account_filter_drawer
-presentation: drawer
+page:
+  name: account_filter_drawer
+  presentation: drawer
 
 ui:
-  slots:
-    body:
-      - id: title_copy
-        widget: text
-        variant: body
-        props: { field: title }
-        states: [ idle ]
-      - id: description_copy
-        widget: text
-        variant: body_muted
-        props: { field: description }
-        states: [ idle ]
-    footer:
-      - { id: cancel_btn, widget: button, variant: secondary, triggers: [ { on: click, action: cancel } ] }
-      - { id: apply_btn, widget: button, variant: primary, triggers: [ { on: click, action: apply } ] }
+  body:
+    - id: title_copy
+      widget: text
+      variant: body
+      props: { field: title }
+      states: [ idle ]
+    - id: description_copy
+      widget: text
+      variant: body_muted
+      props: { field: description }
+      states: [ idle ]
+  footer:
+    - { id: cancel_btn, widget: button, variant: secondary, props: { label: "取消" }, triggers: [ { on: click, action: cancel } ] }
+    - { id: apply_btn, widget: button, variant: primary, props: { label: "应用筛选" }, triggers: [ { on: click, action: apply } ] }
   view_states:
     idle: { }
     loading: { enabled: false }
@@ -39,11 +39,16 @@ ui:
 
 actions:
   cancel:
-    label: "取消"
-    effects:
-      - { effect: close_page }
+    summary: "取消筛选"
+    steps:
+      - id: close
+        kind: close_page
+        summary: "关闭筛选抽屉"
+        goto: $end
   apply:
-    label: "应用筛选"
-    effects:
-      - { effect: close_page }
-      - { effect: toast }
+    summary: "应用筛选"
+    steps:
+      - id: close
+        kind: close_page
+        summary: "关闭筛选抽屉"
+        goto: $end

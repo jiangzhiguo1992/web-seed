@@ -159,7 +159,20 @@ function loadTableNames(): Record<string, string> {
       out[doc.id] = doc.table.name
     }
   }
-  return out
+  const storageFile = path.join(repoRoot, 'contracts/data/storage.yaml')
+  const storage = parse(fs.readFileSync(storageFile, 'utf8')) as {
+    tables?: Record<string, Record<string, { table?: string }>>
+  }
+  const storageOut: Record<string, string> = {}
+  for (const [engine, entries] of Object.entries(storage.tables ?? {})) {
+    for (const [name, entry] of Object.entries(entries)) {
+      if (entry.table && out[entry.table]) {
+        storageOut[`data.storage.tables.${engine}.${name}`] = out[entry.table]
+      }
+    }
+  }
+  // 页面场景统一使用 storage ID；只有没有 storage 映射时才回退到 table ID。
+  return Object.keys(storageOut).length > 0 ? storageOut : out
 }
 
 function encodeValue(value: unknown): unknown {

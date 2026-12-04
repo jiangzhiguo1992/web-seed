@@ -233,6 +233,60 @@ scenarios:
           events:
             - cap.events.account.dispatches.notify_deleted
 
+  - id: delete_via_dialog
+    summary: "详情页打开确认弹窗后软删账号"
+    flow: feature.flows.account
+    actor:
+      anonymous: false
+      permissions:
+        - platform.security.permissions.permissions.account_delete
+    given:
+      clock: "2026-01-01T00:00:00Z"
+      id_seq: [ 1 ]
+      db:
+        data.storage.tables.postgres.account:
+          - id: 1001
+            status: 1
+            number: "P-008"
+            nickname: "Grace"
+            user_id: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+            deleted_at: null
+        data.storage.tables.postgres.auth_pwd: [ ]
+        data.storage.tables.postgres.auth_phone: [ ]
+        data.storage.tables.postgres.auth_email: [ ]
+        data.storage.tables.postgres.token: [ ]
+        data.storage.tables.postgres.verification_body: [ ]
+    steps:
+      - id: delete
+        dimension: positive
+        operation: delete
+        page: feature.pages.account_detail
+        action: open_delete_confirm
+        rules:
+          - feature.flows.account.rules.deleted_cannot_modify
+          - feature.flows.account.rules.delete_revokes_auth
+          - feature.flows.account.rules.deleted_status_consistent
+        protocols: [ scenario.protocols.http.account.scenarios.delete_success ]
+        path_params: { id: 1001 }
+        dialog:
+          page: feature.pages.account_delete_confirm
+          action: confirm
+        then:
+          db:
+            added: { }
+            changed:
+              data.storage.tables.postgres.account:
+                - key: { id: 1001 }
+                  set:
+                    status: 3
+                    deleted_at: "2026-01-01T00:00:00Z"
+            removed: { }
+            unchanged: strict
+          events:
+            - cap.events.account.dispatches.notify_deleted
+
   - id: list_activate_success
     summary: "列表行动作激活账号"
     flow: feature.flows.account

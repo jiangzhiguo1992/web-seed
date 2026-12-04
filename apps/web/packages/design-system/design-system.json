@@ -5601,7 +5601,7 @@
         "variants": {
           "$description": "section 配方的变体集合。",
           "aside": {
-            "$description": "侧边栏。",
+            "$description": "右侧边栏。",
             "properties": {
               "$description": "aside 变体的默认属性。",
               "background": "{semantics.color.surface.default}",
@@ -5646,6 +5646,17 @@
               "border-bottom-color": "{semantics.color.border.default}",
               "border-bottom-width": "{primitives.border.width.1}",
               "padding-y": "{primitives.space.3}"
+            }
+          },
+          "nav": {
+            "$description": "左侧导航栏。",
+            "properties": {
+              "$description": "nav 变体的默认属性。",
+              "background": "{semantics.color.surface.default}",
+              "border-right-color": "{semantics.color.border.default}",
+              "border-right-width": "{primitives.border.width.1}",
+              "padding-x": "{primitives.space.4}",
+              "width": "{primitives.size.sidebar}"
             }
           },
           "toolbar": {

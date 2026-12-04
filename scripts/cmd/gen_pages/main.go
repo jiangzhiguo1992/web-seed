@@ -16,24 +16,79 @@ import (
 )
 
 // pageSlotOrder 是页面槽位的固定渲染顺序。
-var pageSlotOrder = []string{"header", "toolbar", "body", "aside", "footer"}
+var pageSlotOrder = []string{"header", "nav", "body", "aside", "footer"}
 
 type pageFile struct {
-	ID           string                `yaml:"id"`
-	Page         string                `yaml:"page"`
-	Presentation string                `yaml:"presentation"`
-	UI           pageUI                `yaml:"ui"`
-	Action       map[string]pageAction `yaml:"actions"`
+	ID      string                `yaml:"id"`
+	Page    pageIdentity          `yaml:"page"`
+	Sources map[string]pageSource `yaml:"sources"`
+	Topics  map[string]pageTopic  `yaml:"topics"`
+	UI      pageUI                `yaml:"ui"`
+	Action  map[string]pageAction `yaml:"actions"`
+}
+
+type pageTopic struct {
+	Summary   string               `yaml:"summary" json:"summary"`
+	Payload   []pageTopicPayload   `yaml:"payload" json:"payload,omitempty"`
+	Subscribe []pageTopicSubscribe `yaml:"subscribe" json:"subscribe,omitempty"`
+}
+
+type pageTopicPayload struct {
+	ID       string `yaml:"id" json:"id"`
+	Type     string `yaml:"type" json:"type"`
+	Required bool   `yaml:"required" json:"required"`
+}
+
+type pageTopicSubscribe struct {
+	Action string `yaml:"action" json:"action"`
+}
+
+type pageIdentity struct {
+	Name         string       `yaml:"name"`
+	Presentation string       `yaml:"presentation"`
+	Returns      []pageReturn `yaml:"returns"`
+	OnInit       []string     `yaml:"on_init"`
+}
+
+type pageReturn struct {
+	ID       string `yaml:"id" json:"id"`
+	Type     string `yaml:"type" json:"type"`
+	Required bool   `yaml:"required" json:"required"`
 }
 
 type pageUI struct {
-	Sources    map[string]pageSource   `yaml:"sources"`
-	Slots      map[string][]pageWidget `yaml:"slots"`
-	Fields     []pageField             `yaml:"fields"`
-	ViewStates map[string]pageState    `yaml:"view_states"`
-	Filters    []pageFilter            `yaml:"filters"`
-	Copy       map[string]string       `yaml:"copy"`
-	EmptyCopy  *pageEmptyCopy          `yaml:"empty_copy"`
+	Header       []pageWidget               `yaml:"header"`
+	Nav          []pageWidget               `yaml:"nav"`
+	Body         []pageWidget               `yaml:"body"`
+	Aside        []pageWidget               `yaml:"aside"`
+	Footer       []pageWidget               `yaml:"footer"`
+	Fields       []pageField                `yaml:"fields"`
+	ViewStates   map[string]pageState       `yaml:"view_states"`
+	WidgetStates map[string]pageWidgetState `yaml:"widget_states"`
+	Filters      []pageFilter               `yaml:"filters"`
+	Copy         map[string]string          `yaml:"copy"`
+	EmptyCopy    *pageEmptyCopy             `yaml:"empty_copy"`
+	Errors       []pageError                `yaml:"errors"`
+}
+
+func (ui pageUI) slots() map[string][]pageWidget {
+	return map[string][]pageWidget{
+		"header": ui.Header,
+		"nav":    ui.Nav,
+		"body":   ui.Body,
+		"aside":  ui.Aside,
+		"footer": ui.Footer,
+	}
+}
+
+type pageWidgetState struct {
+	Initial string   `yaml:"initial" json:"initial"`
+	Values  []string `yaml:"values" json:"values"`
+}
+
+type pageWidgetWhen struct {
+	State string `yaml:"state" json:"state"`
+	Value string `yaml:"value" json:"value"`
 }
 
 type pageSource struct {
@@ -44,65 +99,122 @@ type pageSource struct {
 
 type pageWidget struct {
 	ID       string            `yaml:"id"`
+	Page     string            `yaml:"-" json:"-"`
+	Summary  string            `yaml:"summary"`
 	Widget   string            `yaml:"widget"`
 	Variant  string            `yaml:"variant"`
 	Variants map[string]string `yaml:"variants"`
 	Props    map[string]any    `yaml:"props"`
 	Triggers []pageTrigger     `yaml:"triggers"`
 	States   []string          `yaml:"states"`
+	When     []pageWidgetWhen  `yaml:"when"`
+	Widgets  []pageWidget      `yaml:"widgets"`
 }
 
 type pageTrigger struct {
-	On     string `yaml:"on"`
-	Action string `yaml:"action"`
+	On      string       `yaml:"on"`
+	Action  string       `yaml:"action"`
+	Label   string       `yaml:"label"`
+	Confirm *pageConfirm `yaml:"confirm"`
+}
+
+type pageConfirm struct {
+	Title string `yaml:"title"`
+	Body  string `yaml:"body"`
 }
 
 type pageField struct {
-	Name         string `yaml:"id"`
-	Render       string `yaml:"render"`
-	Widget       string `yaml:"widget"`
-	Label        string `yaml:"label"`
-	Enum         string `yaml:"enum"`
-	Required     bool   `yaml:"required"`
-	Optional     bool   `yaml:"optional"`
-	MinLength    int    `yaml:"minLength"`
-	MaxLength    int    `yaml:"maxLength"`
-	Autocomplete string `yaml:"autocomplete"`
-	Secret       bool   `yaml:"secret"`
+	Name         string        `yaml:"id"`
+	Render       string        `yaml:"render"`
+	Widget       string        `yaml:"widget"`
+	Label        string        `yaml:"label"`
+	Enum         string        `yaml:"enum"`
+	Required     bool          `yaml:"required"`
+	Optional     bool          `yaml:"optional"`
+	MinLength    int           `yaml:"minLength"`
+	MaxLength    int           `yaml:"maxLength"`
+	Autocomplete string        `yaml:"autocomplete"`
+	Secret       bool          `yaml:"secret"`
+	Bind         pageFieldBind `yaml:"bind"`
+}
+
+type pageFieldBind struct {
+	Read  []pageReadSource `yaml:"read"`
+	Write string           `yaml:"write"`
+	Mode  string           `yaml:"mode"`
+	To    []pageBindTarget `yaml:"to"`
+}
+
+type pageReadSource struct {
+	Source string `yaml:"source"`
+	Field  string `yaml:"field"`
+}
+
+type pageBindTarget struct {
+	Widget string `yaml:"widget"`
+	Prop   string `yaml:"prop"`
 }
 
 type pageState struct {
-	Note string `yaml:"note"`
+	Actions []string `yaml:"actions" json:"actions,omitempty"`
+	Note    string   `yaml:"note" json:"note,omitempty"`
 }
 
 type pageAction struct {
-	Label      string       `yaml:"label"`
-	Confirm    bool         `yaml:"confirm"`
-	Danger     bool         `yaml:"danger"`
-	Pending    string       `yaml:"pending"`
-	Permission string       `yaml:"permission"`
-	Effects    []pageEffect `yaml:"effects"`
-	OnError    []pageError  `yaml:"on_error"`
-	Calls      []pageCall   `yaml:"calls"`
+	Summary       string         `yaml:"summary"`
+	Operation     string         `yaml:"operation"`
+	Permission    string         `yaml:"permission"`
+	AvailableWhen map[string]any `yaml:"available_when"`
+	Steps         []pageStep     `yaml:"steps"`
 }
 
-type pageCall struct {
-	Capability string         `yaml:"capability" json:"capability"`
-	Operation  string         `yaml:"operation" json:"operation"`
-	Params     map[string]any `yaml:"params" json:"params,omitempty"`
+type pageStep struct {
+	ID             string           `yaml:"id" json:"id"`
+	Kind           string           `yaml:"kind" json:"kind"`
+	Summary        string           `yaml:"summary" json:"summary"`
+	Capability     string           `yaml:"capability" json:"capability,omitempty"`
+	Operation      string           `yaml:"operation" json:"operation,omitempty"`
+	Route          string           `yaml:"route" json:"route,omitempty"`
+	Page           string           `yaml:"page" json:"page,omitempty"`
+	Topic          string           `yaml:"topic" json:"topic,omitempty"`
+	State          string           `yaml:"state" json:"state,omitempty"`
+	Value          string           `yaml:"value" json:"value,omitempty"`
+	Sources        []string         `yaml:"sources" json:"sources,omitempty"`
+	RefreshOnClose []string         `yaml:"refresh_on_close" json:"refreshOnClose,omitempty"`
+	Input          []pageStepInput  `yaml:"input" json:"input,omitempty"`
+	Output         []pageStepOutput `yaml:"output" json:"output,omitempty"`
+	Errors         []string         `yaml:"errors" json:"errors,omitempty"`
+	Rules          []string         `yaml:"rules" json:"rules,omitempty"`
+	When           []pageWhenBranch `yaml:"when" json:"when,omitempty"`
+	Goto           string           `yaml:"goto" json:"goto,omitempty"`
+}
+
+type pageStepInput struct {
+	ID       string `yaml:"id" json:"id"`
+	Value    string `yaml:"value" json:"value"`
+	Type     string `yaml:"type" json:"type,omitempty"`
+	Enum     any    `yaml:"enum" json:"enum,omitempty"`
+	Required bool   `yaml:"required" json:"required,omitempty"`
+	Optional bool   `yaml:"optional" json:"optional,omitempty"`
+	Default  any    `yaml:"default" json:"default,omitempty"`
+	Secret   bool   `yaml:"secret" json:"secret,omitempty"`
+}
+
+type pageStepOutput struct {
+	ID   string `yaml:"id" json:"id"`
+	Type string `yaml:"type" json:"type,omitempty"`
+}
+
+type pageWhenBranch struct {
+	Input string `yaml:"input" json:"input"`
+	Expr  string `yaml:"expr" json:"expr"`
+	Goto  string `yaml:"goto" json:"goto"`
 }
 
 type pageError struct {
 	Error string `yaml:"error" json:"error"`
-	UI    string `yaml:"ui" json:"ui"`
-}
-
-type pageEffect struct {
-	Effect         string   `yaml:"effect" json:"effect"`
-	Route          string   `yaml:"route" json:"route,omitempty"`
-	Page           string   `yaml:"page" json:"page,omitempty"`
-	Sources        []string `yaml:"sources" json:"sources,omitempty"`
-	RefreshOnClose []string `yaml:"refresh_on_close" json:"refreshOnClose,omitempty"`
+	Show  string `yaml:"show" json:"show"`
+	Field string `yaml:"field" json:"field,omitempty"`
 }
 
 type pageFilter struct {
@@ -117,8 +229,13 @@ type pageEmptyCopy struct {
 	Description string `yaml:"description"`
 }
 
-// loadPageRoutes 返回 page ID -> route ID；feature.routes 是唯一挂载源。
-func loadPageRoutes(root string) (map[string]string, error) {
+type pageRouteInfo struct {
+	ID   string
+	Path string
+}
+
+// loadPageRoutes 返回 page ID -> route；feature.routes 是唯一挂载源。
+func loadPageRoutes(root string) (map[string]pageRouteInfo, error) {
 	raw, err := os.ReadFile(filepath.Join(root, "contracts/features/routes.yaml"))
 	if err != nil {
 		return nil, err
@@ -126,18 +243,19 @@ func loadPageRoutes(root string) (map[string]string, error) {
 	var doc struct {
 		Routes []struct {
 			ID   string `yaml:"id"`
+			Path string `yaml:"path"`
 			Page string `yaml:"page"`
 		} `yaml:"routes"`
 	}
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
 		return nil, err
 	}
-	out := map[string]string{}
+	out := map[string]pageRouteInfo{}
 	for _, route := range doc.Routes {
 		if route.ID == "" || route.Page == "" {
 			continue
 		}
-		out[route.Page] = "feature.routes.routes." + route.ID
+		out[route.Page] = pageRouteInfo{ID: "feature.routes.routes." + route.ID, Path: route.Path}
 	}
 	return out, nil
 }

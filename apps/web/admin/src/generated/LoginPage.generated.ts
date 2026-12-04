@@ -19,17 +19,11 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const actionLabels: Record<string, string> = {
-  "send_code": "发送验证码",
-  "submit": "登录",
-  "verify_code": "校验验证码",
-}
-
-const viewStates: Record<string, { note?: string }> = {
-  "error": { note: "" },
-  "forbidden": { note: "" },
-  "idle": { note: "" },
-  "loading": { note: "" },
+const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+  "error": { actions: undefined, note: "" },
+  "forbidden": { actions: undefined, note: "" },
+  "idle": { actions: undefined, note: "" },
+  "loading": { actions: ["submit"], note: "" },
 }
 
 const widgetStates: Record<string, string[]> = {
@@ -38,179 +32,222 @@ const widgetStates: Record<string, string[]> = {
   "password_form": ["idle","loading"],
 }
 
+const widgetWhen: Record<string, [string, string][]> = {
+}
+
+const widgetDefaults: Record<string, string> = {
+}
+
 export const pageMeta = {
   "id": "feature.pages.login",
   "presentation": "route",
+  "viewStates": {
+    "error": {},
+    "forbidden": {},
+    "idle": {},
+    "loading": {
+      "actions": [
+        "submit"
+      ]
+    }
+  },
+  "errors": [
+    {
+      "error": "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
+      "show": "inline"
+    },
+    {
+      "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+      "show": "inline"
+    },
+    {
+      "error": "platform.errors.auth.errors.AUTH_LOCKED",
+      "show": "inline"
+    },
+    {
+      "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
+      "show": "inline"
+    },
+    {
+      "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
+      "show": "field",
+      "field": "identifier"
+    },
+    {
+      "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
+      "show": "field",
+      "field": "identifier"
+    },
+    {
+      "error": "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
+      "show": "inline"
+    },
+    {
+      "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
+      "show": "field",
+      "field": "identifier"
+    },
+    {
+      "error": "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED",
+      "show": "inline"
+    },
+    {
+      "error": "platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
+      "show": "inline"
+    }
+  ],
   "actions": [
     {
       "name": "send_code",
-      "label": "发送验证码",
-      "confirm": false,
-      "danger": false,
-      "pending": "",
-      "permission": "",
-      "effects": [],
-      "onError": [
+      "summary": "发送验证码",
+      "operation": "feature.flows.auth.operations.send_code",
+      "steps": [
         {
-          "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
-          "ui": "field"
-        },
-        {
-          "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
-          "ui": "field"
-        },
-        {
-          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
-          "ui": "inline"
-        },
-        {
-          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID",
-          "ui": "field"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用发送验证码接口",
           "capability": "cap.services.verification.services.send",
           "operation": "cap.protocols.http.auth.paths./verification/send.post",
-          "params": {
-            "account_id": {
-              "from": "form.account_id",
-              "optional": true,
-              "type": "_types.customs.id"
+          "input": [
+            {
+              "id": "auth_type",
+              "value": "form.auth_type",
+              "type": "data.enums.account.enums.auth_type",
+              "required": true
             },
-            "auth_type": {
-              "from": "form.auth_type",
-              "required": true,
-              "type": "data.enums.account.enums.auth_type"
+            {
+              "id": "target",
+              "value": "form.identifier",
+              "type": "_types.customs.verification_target",
+              "required": true
             },
-            "purpose": {
-              "from": "form.purpose",
-              "required": true,
-              "type": "data.enums.account.enums.verification_purpose"
+            {
+              "id": "purpose",
+              "value": "form.purpose",
+              "type": "data.enums.account.enums.verification_purpose",
+              "required": true
             },
-            "target": {
-              "from": "form.identifier",
-              "required": true,
-              "type": "_types.customs.verification_target"
+            {
+              "id": "account_id",
+              "value": "form.account_id",
+              "type": "_types.customs.id",
+              "optional": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
+            "platform.errors.auth.errors.AUTH_PHONE_INVALID",
+            "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
+            "platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
+          ],
+          "goto": "$end"
         }
       ]
     },
     {
       "name": "submit",
-      "label": "登录",
-      "confirm": false,
-      "danger": false,
-      "pending": "disable",
-      "permission": "",
-      "effects": [
+      "summary": "登录",
+      "operation": "feature.flows.auth.operations.login",
+      "steps": [
         {
-          "effect": "navigate",
-          "route": "feature.routes.routes.account_list"
-        }
-      ],
-      "onError": [
-        {
-          "error": "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
-          "ui": "inline"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-          "ui": "inline"
-        },
-        {
-          "error": "platform.errors.auth.errors.AUTH_LOCKED",
-          "ui": "inline"
-        },
-        {
-          "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
-          "ui": "inline"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用登录接口",
           "capability": "cap.services.auth.services.login",
           "operation": "cap.protocols.http.auth.paths./login.post",
-          "params": {
-            "auth_type": {
-              "from": "form.auth_type",
-              "required": true,
-              "type": "data.enums.account.enums.auth_type"
+          "input": [
+            {
+              "id": "auth_type",
+              "value": "form.auth_type",
+              "type": "data.enums.account.enums.auth_type",
+              "required": true
             },
-            "device_id": {
-              "from": "device.id",
+            {
+              "id": "identifier",
+              "value": "form.identifier",
+              "type": "_types.customs.auth_identifier",
+              "required": true
+            },
+            {
+              "id": "password",
+              "value": "form.password",
+              "type": "_types.basics.string",
+              "required": true,
+              "secret": true
+            },
+            {
+              "id": "device_id",
+              "value": "device.id",
               "type": "_types.customs.device_id"
-            },
-            "identifier": {
-              "from": "form.identifier",
-              "required": true,
-              "type": "_types.customs.auth_identifier"
-            },
-            "password": {
-              "from": "form.password",
-              "required": true,
-              "secret": true,
-              "type": "_types.basics.string"
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS",
+            "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+            "platform.errors.auth.errors.AUTH_LOCKED",
+            "platform.errors.token.errors.AUTH_TOKEN_INVALID"
+          ],
+          "goto": "navigate"
+        },
+        {
+          "id": "navigate",
+          "kind": "navigate",
+          "summary": "进入账号列表",
+          "route": "feature.routes.routes.account_list",
+          "goto": "$end"
         }
       ]
     },
     {
       "name": "verify_code",
-      "label": "校验验证码",
-      "confirm": false,
-      "danger": false,
-      "pending": "",
-      "permission": "",
-      "effects": [],
-      "onError": [
+      "summary": "校验验证码",
+      "operation": "feature.flows.auth.operations.verify_code",
+      "steps": [
         {
-          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED",
-          "ui": "inline"
-        },
-        {
-          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
-          "ui": "inline"
-        },
-        {
-          "error": "platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
-          "ui": "inline"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用校验验证码接口",
           "capability": "cap.services.verification.services.verify",
           "operation": "cap.protocols.http.auth.paths./verification/verify.post",
-          "params": {
-            "account_id": {
-              "from": "form.account_id",
-              "optional": true,
-              "type": "_types.customs.id"
+          "input": [
+            {
+              "id": "auth_type",
+              "value": "form.auth_type",
+              "type": "data.enums.account.enums.auth_type",
+              "required": true
             },
-            "auth_type": {
-              "from": "form.auth_type",
-              "required": true,
-              "type": "data.enums.account.enums.auth_type"
+            {
+              "id": "target",
+              "value": "form.identifier",
+              "type": "_types.customs.verification_target",
+              "required": true
             },
-            "code": {
-              "from": "form.code",
-              "required": true,
-              "secret": true,
-              "type": "_types.customs.verification_code"
+            {
+              "id": "purpose",
+              "value": "form.purpose",
+              "type": "data.enums.account.enums.verification_purpose",
+              "required": true
             },
-            "purpose": {
-              "from": "form.purpose",
+            {
+              "id": "code",
+              "value": "form.code",
+              "type": "_types.customs.verification_code",
               "required": true,
-              "type": "data.enums.account.enums.verification_purpose"
+              "secret": true
             },
-            "target": {
-              "from": "form.identifier",
-              "required": true,
-              "type": "_types.customs.verification_target"
+            {
+              "id": "account_id",
+              "value": "form.account_id",
+              "type": "_types.customs.id",
+              "optional": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED",
+            "platform.errors.verification.errors.AUTH_VERIFICATION_INVALID",
+            "platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED"
+          ],
+          "goto": "$end"
         }
       ]
     }
@@ -218,11 +255,14 @@ export const pageMeta = {
 } as const
 
 
+const PAGE_NAME = "login"
+
 export default defineComponent({
   name: "LoginPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
+    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -237,11 +277,12 @@ export default defineComponent({
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
-      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value })
+      const testId = `page.${PAGE_NAME}.field.${name}`
+      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
+      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
+      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
       const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
-      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField }
+      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
       if (spec?.minLength) attrs.minlength = spec.minLength
       if (spec?.maxLength) attrs.maxlength = spec.maxLength
@@ -249,10 +290,13 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const actionLabel = (name: string) => actionLabels[name] || name
     const isVisible = (id: string) => {
       const states = widgetStates[id] ?? []
-      return states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const conditions = widgetWhen[id] ?? []
+      const local = props.localState ?? {}
+      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
       const state = props.state ? viewStates[props.state] : undefined
@@ -262,6 +306,7 @@ export default defineComponent({
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
+    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -270,17 +315,18 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_code_form = () => isVisible("code_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "verify_code") } }, [fieldBlock("auth_type"), fieldBlock("identifier"), fieldBlock("purpose"), fieldBlock("account_id"), fieldBlock("code"), h('button', { class: 'ui-button ui-button--secondary ui-button--md', type: 'button', onClick: () => emit('action', "send_code") }, () => actionLabel("send_code"))]) : null
+    const render_code_form = () => isVisible("code_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "verify_code") } }, [fieldBlock("auth_type"), fieldBlock("identifier"), fieldBlock("purpose"), fieldBlock("account_id"), fieldBlock("code"), h('button', { class: 'ui-button ui-button--secondary ui-button--md', type: 'button', onClick: () => emit('action', "send_code") }, () => "发送验证码"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.login.action.verify_code" }, () => '提交')]) : null
     const render_login_error = () => isVisible("login_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_login_forbidden = () => isVisible("login_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    const render_password_form = () => isVisible("password_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("auth_type"), fieldBlock("identifier"), fieldBlock("password")]) : null
-    return () => h("main", { class: "ui-page", 'data-page': "login", 'data-presentation': "route" }, [
+    const render_password_form = () => isVisible("password_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("auth_type"), fieldBlock("identifier"), fieldBlock("password"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.login.action.submit" }, () => '提交')]) : null
+    return () => h("main", { class: "ui-page", 'data-page': "login", 'data-presentation': "route", 'data-testid': "page.login" }, [
       h('section', { 'data-region': "body" }, [
-        render_password_form(),
-        render_code_form(),
-        render_login_error(),
-        render_login_forbidden(),
+        h('div', { 'data-testid': "page.login.element.password_form" }, [render_password_form()]),
+        h('div', { 'data-testid': "page.login.element.code_form" }, [render_code_form()]),
+        h('div', { 'data-testid': "page.login.element.login_error" }, [render_login_error()]),
+        h('div', { 'data-testid': "page.login.element.login_forbidden" }, [render_login_forbidden()]),
       ]),
+      ...stateMarkers(),
       h(Toast),
     ])
   },

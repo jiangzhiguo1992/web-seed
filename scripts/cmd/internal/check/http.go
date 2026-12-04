@@ -97,8 +97,7 @@ func (c *Checker) pageServices() map[string]map[string]bool {
 			}
 			out[service][pageID] = true
 		}
-		ui, _ := asMap(doc["ui"])
-		data, _ := asMap(ui["sources"])
+		data, _ := asMap(doc["sources"])
 		for _, raw := range data {
 			item, _ := asMap(raw)
 			service, _ := item["capability"].(string)
@@ -107,9 +106,9 @@ func (c *Checker) pageServices() map[string]map[string]bool {
 		actions, _ := asMap(doc["actions"])
 		for _, raw := range actions {
 			item, _ := asMap(raw)
-			for _, rawCall := range asList(item["calls"]) {
-				call, _ := asMap(rawCall)
-				service, _ := call["capability"].(string)
+			for _, rawStep := range asList(item["steps"]) {
+				step, _ := asMap(rawStep)
+				service, _ := step["capability"].(string)
 				add(service)
 			}
 		}

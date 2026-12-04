@@ -26,7 +26,7 @@ groups:
     layers: [ tables, protocols, pages ]
   platform:
     description: "平台约定：环境、错误、架构、观测、安全等。"
-    layers: [ environments, versioning, errors, http_conventions, quality, config, architecture, observability, analytics, security, modules ]
+    layers: [ environments, versioning, errors, http_conventions, quality, config, architecture, observability, security, modules ]
 
 # enforcement: generated | generated+tested | tested | review-only
 # stability: stable | draft | deprecated
@@ -212,7 +212,6 @@ entries:
   - { id: platform.architecture.web_deps, path: platform/architecture/web_deps.json, summary: "前端依赖方向约束", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: platform.observability.log_fields, path: platform/observability/log_fields.yaml, summary: "日志字段与 PII 规则", consumers: [ api, ops ], enforcement: tested, stability: draft }
   - { id: platform.observability.metrics, path: platform/observability/metrics.yaml, summary: "指标名与标签", consumers: [ api, ops ], enforcement: tested, stability: draft }
-  - { id: platform.analytics.events, path: platform/analytics/events.yaml, summary: "埋点事件与属性", consumers: [ web/admin, api ], enforcement: tested, stability: draft }
   - { id: platform.modules, path: platform/modules.yaml, summary: "模块清单", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
   - { id: platform.security.access, path: platform/security/access.yaml, summary: "入口访问策略（权限与审计）", consumers: [ api, worker ], enforcement: tested, stability: draft }
   - { id: platform.security.permissions, path: platform/security/permissions.yaml, summary: "权限点", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
@@ -294,7 +293,6 @@ enforcement_gates:
     platform.architecture.web_deps: [ scripts/cmd/internal/check/routes_test.go ]
     platform.observability.log_fields: [ scripts/cmd/internal/check/routes_test.go ]
     platform.observability.metrics: [ scripts/cmd/internal/check/routes_test.go ]
-    platform.analytics.events: [ scripts/cmd/internal/check/routes_test.go ]
     platform.modules: [ scripts/cmd/internal/check/routes_test.go ]
     platform.security.access: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
     platform.security.auth_policy: [ scripts/cmd/internal/check/routes_test.go ]

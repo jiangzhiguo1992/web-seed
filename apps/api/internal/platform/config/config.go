@@ -28,6 +28,7 @@ import (
 type Config struct {
 	AppEnv                string
 	HTTPAddr              string
+	DatabaseURL           string
 	AccountNotifyEndpoint string
 	AccountNotifyTimeout  time.Duration
 }
@@ -37,6 +38,7 @@ func Load() (Config, error) {
 	cfg := Config{
 		AppEnv:                getenv("APP_ENV", "dev"),
 		HTTPAddr:              getenv("HTTP_ADDR", ":8080"),
+		DatabaseURL:           getenv("DATABASE_URL", ""),
 		AccountNotifyEndpoint: getenv("ACCOUNT_NOTIFY_ENDPOINT", ""),
 	}
 	switch cfg.AppEnv {

@@ -152,28 +152,33 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-page: scaffold
-presentation: route
+page:
+  name: scaffold
+  presentation: route
 ui:
-  sources:
-    detail:
-      capability: cap.services.scaffold.services.get
-      operation: cap.protocols.http.scaffold.paths./admin.get
-      params:
-        input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
-  slots:
-    body:
-      - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
-      - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-      - { id: detail_error, widget: alert, variant: error, states: [ error ] }
-      - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  body:
+    - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
+    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
-    - { id: value, render: text }
+    - id: value
+      render: text
+      bind:
+        read: [ { source: detail, field: value } ]
+        mode: read
+        to: [ { widget: detail_widget, prop: fields } ]
   view_states:
     loading: {}
     empty: { enabled: false }
     error: {}
     forbidden: {}
+sources:
+  detail:
+    capability: cap.services.scaffold.services.get
+    operation: cap.protocols.http.scaffold.paths./admin.get
+    params:
+      input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
@@ -285,28 +290,33 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-page: scaffold
-presentation: route
+page:
+  name: scaffold
+  presentation: route
 ui:
-  sources:
-    detail:
-      capability: cap.services.scaffold.services.get
-      operation: cap.protocols.http.scaffold.paths./admin.get
-      params:
-        input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
-  slots:
-    body:
-      - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
-      - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-      - { id: detail_error, widget: alert, variant: error, states: [ error ] }
-      - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  body:
+    - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
+    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
-    - { id: value, render: text }
+    - id: value
+      render: text
+      bind:
+        read: [ { source: detail, field: value } ]
+        mode: read
+        to: [ { widget: detail_widget, prop: fields } ]
   view_states:
     loading: {}
     empty: { enabled: false }
     error: {}
     forbidden: {}
+sources:
+  detail:
+    capability: cap.services.scaffold.services.get
+    operation: cap.protocols.http.scaffold.paths./admin.get
+    params:
+      input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
@@ -457,7 +467,7 @@ func TestTypeVocabularyCrossFileCheckRun(t *testing.T) {
 	}
 	tmp := t.TempDir()
 	copyContracts(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
-	dir := filepath.Join(tmp, "contracts/platform/analytics")
+	dir := filepath.Join(tmp, "contracts/platform/observability")
 	for _, name := range []string{"zz_probe_a.yaml", "zz_probe_b.yaml"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte("probe:\n  type: string\n"), 0o644); err != nil {
 			t.Fatal(err)
@@ -558,8 +568,9 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 		if tc.preset == "dialog" {
 			wantPresentation = "dialog"
 		}
-		if scaffold["presentation"] != wantPresentation {
-			t.Fatalf("%s: presentation = %v, want %s", tc.preset, scaffold["presentation"], wantPresentation)
+		pageDoc, _ := scaffold["page"].(map[string]any)
+		if pageDoc["presentation"] != wantPresentation {
+			t.Fatalf("%s: presentation = %v, want %s", tc.preset, pageDoc["presentation"], wantPresentation)
 		}
 		b = []byte(strings.ReplaceAll(string(b), "TODO", "说明"))
 		path := filepath.Join(tmp, "contracts/features/pages", tc.name+".yaml")
@@ -582,7 +593,10 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	var unexpected []string
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
 		// 骨架故意保留 TODO capability/operation 占位；跨引用解析留给人工替换。
-		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") {
+		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
+			strings.Contains(err, "is not returned by cap.services.todo") || strings.Contains(err, "is not returned by") ||
+			strings.Contains(err, "is not consumed by any call step") ||
+			strings.Contains(err, "is not consumed by any ui.fields[].bind.read") {
 			continue
 		}
 		unexpected = append(unexpected, err)

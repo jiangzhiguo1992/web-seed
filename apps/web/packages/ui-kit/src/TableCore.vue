@@ -15,8 +15,9 @@ const props = withDefaults(
     density?: 'sm' | 'md' | 'lg'
     caption?: string
     emptyText?: string
+    rowTestId?: string
   }>(),
-  { rowKey: '', variant: 'default', size: 'default', density: 'md', caption: '', emptyText: '暂无数据' },
+  { rowKey: '', variant: 'default', size: 'default', density: 'md', caption: '', emptyText: '暂无数据', rowTestId: '' },
 )
 
 const tableClass = computed(() =>
@@ -39,7 +40,9 @@ function cellClass(column: TableColumn) {
 }
 
 function rowId(row: TableRow, index: number) {
-  if (!props.rowKey) return index
+  if (!props.rowKey) {
+    return row.id == null ? index : String(row.id)
+  }
   const value = row[props.rowKey]
   return value == null ? index : String(value)
 }
@@ -129,7 +132,7 @@ function format(value: unknown) {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="entry in renderRows" :key="entry.key" data-part="row" :data-depth="entry.depth">
+        <tr v-for="entry in renderRows" :key="entry.key" data-part="row" :data-depth="entry.depth" :data-testid="props.rowTestId ? `${props.rowTestId}.${entry.key}` : undefined">
           <td
             v-for="(column, columnIndex) in props.columns"
             :key="column.key"

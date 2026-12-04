@@ -20,20 +20,23 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const actionLabels: Record<string, string> = {
-}
-
-const viewStates: Record<string, { note?: string }> = {
-  "empty": { note: "" },
-  "error": { note: "" },
-  "forbidden": { note: "" },
-  "loading": { note: "" },
+const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+  "empty": { actions: undefined, note: "" },
+  "error": { actions: undefined, note: "" },
+  "forbidden": { actions: undefined, note: "" },
+  "loading": { actions: undefined, note: "" },
 }
 
 const widgetStates: Record<string, string[]> = {
   "detail_error": ["error"],
   "detail_forbidden": ["forbidden"],
   "loading_skeleton": ["loading"],
+}
+
+const widgetWhen: Record<string, [string, string][]> = {
+}
+
+const widgetDefaults: Record<string, string> = {
 }
 
 export const pageMeta = {
@@ -52,15 +55,24 @@ export const pageMeta = {
       }
     }
   },
+  "viewStates": {
+    "empty": {},
+    "error": {},
+    "forbidden": {},
+    "loading": {}
+  },
   "actions": []
 } as const
 
+
+const PAGE_NAME = "dictionary_code_detail"
 
 export default defineComponent({
   name: "DictionaryCodeDetailPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
+    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -75,11 +87,12 @@ export default defineComponent({
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
-      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value })
+      const testId = `page.${PAGE_NAME}.field.${name}`
+      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
+      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
+      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
       const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
-      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField }
+      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
       if (spec?.minLength) attrs.minlength = spec.minLength
       if (spec?.maxLength) attrs.maxlength = spec.maxLength
@@ -87,10 +100,13 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const actionLabel = (name: string) => actionLabels[name] || name
     const isVisible = (id: string) => {
       const states = widgetStates[id] ?? []
-      return states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const conditions = widgetWhen[id] ?? []
+      const local = props.localState ?? {}
+      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
       const state = props.state ? viewStates[props.state] : undefined
@@ -100,6 +116,7 @@ export default defineComponent({
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
+    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -112,13 +129,14 @@ export default defineComponent({
     const render_detail_forbidden = () => isVisible("detail_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldRender("code") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("code", "detail"))) : h('div', { class: `ui-render-${fieldRender("code")}` }, String(fieldValue("code", "detail")))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldRender("name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("name", "detail"))) : h('div', { class: `ui-render-${fieldRender("name")}` }, String(fieldValue("name", "detail")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "detail"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldRender("color") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("color", "detail"))) : h('div', { class: `ui-render-${fieldRender("color")}` }, String(fieldValue("color", "detail")))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldRender("sort") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sort", "detail"))) : h('div', { class: `ui-render-${fieldRender("sort")}` }, String(fieldValue("sort", "detail")))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldRender("remark") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("remark", "detail"))) : h('div', { class: `ui-render-${fieldRender("remark")}` }, String(fieldValue("remark", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),]) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
-    return () => h("main", { class: "ui-page", 'data-page': "dictionary_code_detail", 'data-presentation': "route" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "dictionary_code_detail", 'data-presentation': "route", 'data-testid': "page.dictionary_code_detail" }, [
       h('section', { 'data-region': "body" }, [
-        render_detail_widget(),
-        render_loading_skeleton(),
-        render_detail_error(),
-        render_detail_forbidden(),
+        h('div', { 'data-testid': "page.dictionary_code_detail.element.detail_widget" }, [render_detail_widget()]),
+        h('div', { 'data-testid': "page.dictionary_code_detail.element.loading_skeleton" }, [render_loading_skeleton()]),
+        h('div', { 'data-testid': "page.dictionary_code_detail.element.detail_error" }, [render_detail_error()]),
+        h('div', { 'data-testid': "page.dictionary_code_detail.element.detail_forbidden" }, [render_detail_forbidden()]),
       ]),
+      ...stateMarkers(),
       h(Toast),
     ])
   },

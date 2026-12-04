@@ -148,7 +148,7 @@ func TestTypeVocabularyGeneratedExempt(t *testing.T) {
 	for _, item := range []struct{ path, body string }{
 		{"contracts/capabilities/protocols/http/x.yaml", "type: object\n"},
 		{"contracts/generated/x.yaml", "type: object\n"},
-		{"contracts/platform/analytics/y.yaml", "type: object\n"},
+		{"contracts/platform/observability/y.yaml", "type: object\n"},
 	} {
 		dir := filepath.Dir(filepath.Join(root, item.path))
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -167,7 +167,7 @@ func TestTypeVocabularyGeneratedExempt(t *testing.T) {
 	if strings.Contains(joined, "generated") {
 		t.Fatalf("generated exception reported: %v", c.errs)
 	}
-	if !strings.Contains(joined, "contracts/platform/analytics/y.yaml") {
+	if !strings.Contains(joined, "contracts/platform/observability/y.yaml") {
 		t.Fatalf("non-exempt bare object not reported: %v", c.errs)
 	}
 }

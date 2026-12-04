@@ -112,9 +112,6 @@ func PermissionID(id string) string {
 // RoleID 是角色 ID：platform.security.roles.roles.<id>。
 func RoleID(id string) string { return PathID("platform.security.roles", "roles", id) }
 
-// AnalyticsEventID 是埋点事件 ID：platform.analytics.events.events.<id>。
-func AnalyticsEventID(id string) string { return PathID("platform.analytics.events", "events", id) }
-
 // RouteID 是路由 ID：feature.routes.routes.<id>。
 func RouteID(id string) string { return PathID("feature.routes", "routes", id) }
 

@@ -11,6 +11,7 @@ import {
   stepRow,
   stepClock,
   stepThen,
+  stepDialog,
   type DBExpect,
 } from './manifest'
 import { pageTestId } from '../src/shared/testing/testid'
@@ -35,6 +36,7 @@ if (!enabled || !databaseURL) {
   for (const scenario of manifest.scenarios) {
     if (scenario.pending && !includePending) continue
     test(scenario.id, async ({ page }) => {
+    page.on('dialog', (dialog) => dialog.accept())
     const db = new PageDB(databaseURL)
     await db.connect()
     try {
@@ -63,6 +65,17 @@ if (!enabled || !databaseURL) {
           await fill(locator, value)
         }
         await scope.getByTestId(actionTestId(name, step.action)).click()
+        const dialog = stepDialog(step)
+        if (dialog) {
+          const dialogName = pageName(dialog.page)
+          const dialogRoot = page.locator(`[data-page="${dialogName}"]`)
+          await expect(dialogRoot).toBeVisible()
+          for (const [field, value] of Object.entries(dialog.input ?? {})) {
+            await fill(dialogRoot.getByTestId(fieldTestId(dialogName, field)), value)
+          }
+          await dialogRoot.getByTestId(actionTestId(dialogName, dialog.action)).click()
+          await expect(dialogRoot).toHaveCount(0)
+        }
         await page.waitForLoadState('networkidle')
 
         if (then.route) {

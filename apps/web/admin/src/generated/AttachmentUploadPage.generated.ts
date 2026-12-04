@@ -23,15 +23,11 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const actionLabels: Record<string, string> = {
-  "submit": "上传",
-}
-
-const viewStates: Record<string, { note?: string }> = {
-  "error": { note: "" },
-  "forbidden": { note: "" },
-  "idle": { note: "" },
-  "loading": { note: "" },
+const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+  "error": { actions: undefined, note: "" },
+  "forbidden": { actions: undefined, note: "" },
+  "idle": { actions: undefined, note: "" },
+  "loading": { actions: ["submit"], note: "" },
 }
 
 const widgetStates: Record<string, string[]> = {
@@ -40,92 +36,128 @@ const widgetStates: Record<string, string[]> = {
   "upload_form": ["idle","loading"],
 }
 
+const widgetWhen: Record<string, [string, string][]> = {
+}
+
+const widgetDefaults: Record<string, string> = {
+}
+
 export const pageMeta = {
   "id": "feature.pages.attachment_upload",
   "presentation": "dialog",
+  "viewStates": {
+    "error": {},
+    "forbidden": {},
+    "idle": {},
+    "loading": {
+      "actions": [
+        "submit"
+      ]
+    }
+  },
+  "errors": [
+    {
+      "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
+      "show": "field",
+      "field": "original_name"
+    },
+    {
+      "error": "platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN",
+      "show": "inline"
+    },
+    {
+      "error": "platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID",
+      "show": "field",
+      "field": "owner_id"
+    }
+  ],
   "actions": [
     {
       "name": "submit",
-      "label": "上传",
-      "confirm": false,
-      "danger": false,
-      "pending": "disable",
+      "summary": "创建附件上传",
+      "operation": "feature.flows.attachment.operations.create_upload",
       "permission": "platform.security.permissions.permissions.attachment_write",
-      "effects": [
+      "steps": [
         {
-          "effect": "close_page"
-        }
-      ],
-      "onError": [
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
-          "ui": "field"
-        },
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN",
-          "ui": "inline"
-        },
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID",
-          "ui": "field"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用创建上传接口",
           "capability": "cap.services.attachment.services.create_upload",
           "operation": "cap.protocols.http.attachment.paths./admin.post",
-          "params": {
-            "content_type": {
-              "from": "form.content_type",
-              "required": true,
-              "type": "_types.basics.string"
+          "input": [
+            {
+              "id": "owner_table_name",
+              "value": "form.owner_table_name",
+              "type": "_types.basics.string",
+              "required": true
             },
-            "original_name": {
-              "from": "form.original_name",
-              "required": true,
-              "type": "_types.basics.string"
+            {
+              "id": "owner_id",
+              "value": "form.owner_id",
+              "type": "_types.customs.id",
+              "required": true
             },
-            "owner_id": {
-              "from": "form.owner_id",
-              "required": true,
-              "type": "_types.customs.id"
+            {
+              "id": "purpose",
+              "value": "form.purpose",
+              "type": "_types.basics.string",
+              "required": true
             },
-            "owner_table_name": {
-              "from": "form.owner_table_name",
-              "required": true,
-              "type": "_types.basics.string"
+            {
+              "id": "sort",
+              "value": "form.sort",
+              "type": "_types.basics.integer.32",
+              "required": true
             },
-            "purpose": {
-              "from": "form.purpose",
-              "required": true,
-              "type": "_types.basics.string"
+            {
+              "id": "original_name",
+              "value": "form.original_name",
+              "type": "_types.basics.string",
+              "required": true
             },
-            "replaces_id": {
-              "from": "form.replaces_id",
-              "optional": true,
-              "type": "_types.customs.id"
+            {
+              "id": "content_type",
+              "value": "form.content_type",
+              "type": "_types.basics.string",
+              "required": true
             },
-            "sha256": {
-              "from": "form.sha256",
-              "optional": true,
-              "type": "_types.basics.string"
+            {
+              "id": "size_bytes",
+              "value": "form.size_bytes",
+              "type": "_types.customs.byte_size",
+              "required": true
             },
-            "size_bytes": {
-              "from": "form.size_bytes",
-              "required": true,
-              "type": "_types.customs.byte_size"
+            {
+              "id": "sha256",
+              "value": "form.sha256",
+              "type": "_types.basics.string",
+              "optional": true
             },
-            "sort": {
-              "from": "form.sort",
-              "required": true,
-              "type": "_types.basics.integer.32"
+            {
+              "id": "visibility",
+              "value": "form.visibility",
+              "type": "data.enums.system.enums.attachment_visibility",
+              "required": true
             },
-            "visibility": {
-              "from": "form.visibility",
-              "required": true,
-              "type": "data.enums.system.enums.attachment_visibility"
+            {
+              "id": "replaces_id",
+              "value": "form.replaces_id",
+              "type": "_types.customs.id",
+              "optional": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.attachment.errors.ATTACHMENT_INVALID",
+            "platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN",
+            "platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID"
+          ],
+          "goto": "close"
+        },
+        {
+          "id": "close",
+          "kind": "close_page",
+          "summary": "关闭上传弹窗",
+          "goto": "$end"
         }
       ]
     }
@@ -133,11 +165,14 @@ export const pageMeta = {
 } as const
 
 
+const PAGE_NAME = "attachment_upload"
+
 export default defineComponent({
   name: "AttachmentUploadPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
+    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -152,11 +187,12 @@ export default defineComponent({
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
-      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value })
+      const testId = `page.${PAGE_NAME}.field.${name}`
+      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
+      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
+      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
       const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
-      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField }
+      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
       if (spec?.minLength) attrs.minlength = spec.minLength
       if (spec?.maxLength) attrs.maxlength = spec.maxLength
@@ -164,10 +200,13 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const actionLabel = (name: string) => actionLabels[name] || name
     const isVisible = (id: string) => {
       const states = widgetStates[id] ?? []
-      return states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const conditions = widgetWhen[id] ?? []
+      const local = props.localState ?? {}
+      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
       const state = props.state ? viewStates[props.state] : undefined
@@ -177,6 +216,7 @@ export default defineComponent({
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
+    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -187,13 +227,14 @@ export default defineComponent({
 
     const render_upload_error = () => isVisible("upload_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_upload_forbidden = () => isVisible("upload_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    const render_upload_form = () => isVisible("upload_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("owner_table_name"), fieldBlock("owner_id"), fieldBlock("purpose"), fieldBlock("sort"), fieldBlock("original_name"), fieldBlock("content_type"), fieldBlock("size_bytes"), fieldBlock("sha256"), fieldBlock("visibility"), fieldBlock("replaces_id")]) : null
-    return () => h("div", { class: "ui-dialog", 'data-page': "attachment_upload", 'data-presentation': "dialog" }, [
+    const render_upload_form = () => isVisible("upload_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("owner_table_name"), fieldBlock("owner_id"), fieldBlock("purpose"), fieldBlock("sort"), fieldBlock("original_name"), fieldBlock("content_type"), fieldBlock("size_bytes"), fieldBlock("sha256"), fieldBlock("visibility"), fieldBlock("replaces_id"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.attachment_upload.action.submit" }, () => '提交')]) : null
+    return () => h("div", { class: "ui-dialog", 'data-page': "attachment_upload", 'data-presentation': "dialog", 'data-testid': "page.attachment_upload" }, [
       h('section', { 'data-region': "body" }, [
-        render_upload_form(),
-        render_upload_error(),
-        render_upload_forbidden(),
+        h('div', { 'data-testid': "page.attachment_upload.element.upload_form" }, [render_upload_form()]),
+        h('div', { 'data-testid': "page.attachment_upload.element.upload_error" }, [render_upload_error()]),
+        h('div', { 'data-testid': "page.attachment_upload.element.upload_forbidden" }, [render_upload_forbidden()]),
       ]),
+      ...stateMarkers(),
       h(Toast),
     ])
   },

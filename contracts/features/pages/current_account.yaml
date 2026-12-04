@@ -9,56 +9,59 @@ do_not:
   - "access JWT 只存内存，不写 localStorage/sessionStorage"
   - "refresh JWT 只由 auth 层存储（browser localStorage / mobile Keychain），不进入页面组件状态或 URL"
 
-page: current_account
-presentation: route
+page:
+  name: current_account
+  presentation: route
 
 ui:
-  sources:
-    current:
-      capability: cap.services.token.services.verify
-      operation: cap.protocols.http.auth.paths./me.get
-
-  slots:
-    body:
-      - id: account_info
-        widget: detail
-        props:
-          source: current
-          fields: [ number, status ]
-      - id: account_tabs
-        widget: tabs
-        variant: default
-        props:
-          tabs:
-            - { value: overview, label: "概览" }
-            - { value: security, label: "安全" }
-      - id: account_commands
-        widget: command_palette
-        props:
-          commands:
-            - { value: refresh, label: "刷新 JWT", keywords: "token" }
-            - { value: logout, label: "退出登录", keywords: "auth" }
-      - id: account_since
-        widget: date_picker
-        props:
-          min: "2020-01-01"
-          max: "2030-12-31"
-      - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-      - { id: loading_spinner, widget: spinner, states: [ loading ] }
-      - { id: notify_switch, widget: switch }
-      - { id: profile_progress, widget: progress, variant: default }
-      - { id: account_error, widget: alert, variant: error, states: [ error ] }
-      - { id: account_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
-    footer:
-      - { id: refresh_btn, widget: button, variant: secondary, triggers: [ { on: click, action: refresh } ] }
-      - { id: logout_btn, widget: button, variant: danger, triggers: [ { on: click, action: logout } ] }
-      - { id: login_btn, widget: button, variant: ghost, triggers: [ { on: click, action: back_to_login } ] }
+  body:
+    - id: account_info
+      widget: detail
+      props:
+        source: current
+        fields: [ number, status ]
+    - id: account_tabs
+      widget: tabs
+      variant: default
+      props:
+        tabs:
+          - { value: overview, label: "概览" }
+          - { value: security, label: "安全" }
+    - id: account_commands
+      widget: command_palette
+      props:
+        commands:
+          - { value: refresh, label: "刷新 JWT", keywords: "token" }
+          - { value: logout, label: "退出登录", keywords: "auth" }
+    - id: account_since
+      widget: date_picker
+      props:
+        min: "2020-01-01"
+        max: "2030-12-31"
+    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - { id: loading_spinner, widget: spinner, states: [ loading ] }
+    - { id: notify_switch, widget: switch }
+    - { id: profile_progress, widget: progress, variant: default }
+    - { id: account_error, widget: alert, variant: error, states: [ error ] }
+    - { id: account_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  footer:
+    - { id: refresh_btn, widget: button, variant: secondary, props: { label: "刷新 JWT" }, triggers: [ { on: click, action: refresh } ] }
+    - { id: logout_btn, widget: button, variant: danger, props: { label: "退出登录" }, triggers: [ { on: click, action: logout, confirm: { title: "退出登录", body: "确认退出当前账号？" } } ] }
+    - { id: login_btn, widget: button, variant: ghost, props: { label: "返回登录" }, triggers: [ { on: click, action: back_to_login } ] }
   fields:
     - id: number
       render: code
+      bind:
+        read: [ { source: current, field: number } ]
+        mode: read
+        to: [ { widget: account_info, prop: fields } ]
     - id: status
       enum: cap.lifecycles.account.states.values
       render: badge
+      bind:
+        read: [ { source: current, field: status } ]
+        mode: read
+        to: [ { widget: account_info, prop: fields } ]
   view_states:
     loading: { }
     empty:
@@ -67,36 +70,57 @@ ui:
     error: { }
     forbidden:
       action: "back_to_login"
+  errors:
+    - { error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, show: "toast" }
+    - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: "toast" }
+
+sources:
+  current:
+    capability: cap.services.token.services.verify
+    operation: cap.protocols.http.auth.paths./me.get
 
 actions:
   refresh:
+    summary: "刷新 JWT"
     operation: feature.flows.auth.operations.refresh
-    calls:
-      - capability: cap.services.token.services.refresh
+    steps:
+      - id: call
+        kind: call
+        summary: "调用刷新令牌接口"
+        capability: cap.services.token.services.refresh
         operation: cap.protocols.http.auth.paths./refresh.post
-        params:
-          refresh_token: { from: auth.refresh_token, type: _types.basics.string, required: true }
-    label: "刷新 JWT"
-    on_error:
-      - { error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, ui: "toast" }
-      - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, ui: "toast" }
+        input:
+          - { id: refresh_token, value: auth.refresh_token, type: _types.basics.string, required: true }
+        output: [ ]
+        errors:
+          - platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+          - platform.errors.token.errors.AUTH_TOKEN_INVALID
+        goto: $end
   logout:
+    summary: "退出登录"
     operation: feature.flows.auth.operations.logout
-    calls:
-      - capability: cap.services.token.services.logout
+    steps:
+      - id: call
+        kind: call
+        summary: "调用退出接口"
+        capability: cap.services.token.services.logout
         operation: cap.protocols.http.auth.paths./logout.post
-        params:
-          refresh_token: { from: auth.refresh_token, type: _types.basics.string, required: true }
-    label: "退出登录"
-    confirm: true
-    effects:
-      - { effect: navigate, route: feature.routes.routes.login }
-    on_error:
-      - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, ui: "toast" }
+        input:
+          - { id: refresh_token, value: auth.refresh_token, type: _types.basics.string, required: true }
+        output: [ ]
+        errors:
+          - platform.errors.token.errors.AUTH_TOKEN_INVALID
+        goto: navigate
+      - id: navigate
+        kind: navigate
+        summary: "返回登录页"
+        route: feature.routes.routes.login
+        goto: $end
   back_to_login:
-    label: "返回登录"
-    effects:
-      - { effect: navigate, route: feature.routes.routes.login }
-
-analytics:
-  page_view: platform.analytics.events.events.page.current_account_viewed
+    summary: "返回登录"
+    steps:
+      - id: navigate
+        kind: navigate
+        summary: "返回登录页"
+        route: feature.routes.routes.login
+        goto: $end

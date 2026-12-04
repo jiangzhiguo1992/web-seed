@@ -8,98 +8,153 @@ do_not:
   - "字典编码创建后不可变；详情页不提供编码输入"
   - "移动目标不能是自身或其后代"
 
-page: dictionary_detail
-presentation: route
+page:
+  name: dictionary_detail
+  presentation: route
+  params:
+    - { id: id, type: _types.customs.id, required: true, description: "字典节点 ID" }
 
 ui:
-  sources:
-    detail:
-      capability: cap.services.dictionary.services.get_by_id
-      operation: cap.protocols.http.dictionary.paths./admin/{id}.get
-      params:
-        id: { from: route.params.id, type: _types.customs.id, required: true }
-    children:
-      capability: cap.services.dictionary.services.list_children
-      operation: cap.protocols.http.dictionary.paths./admin/{id}/children.get
-      params:
-        parent_id: { from: route.params.id, type: _types.customs.id, required: true }
-        offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
-        limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
-
-  slots:
-    body:
-      - id: detail_widget
-        widget: detail
-        props:
-          source: detail
-          fields: [ code, name, status, color, sort, remark, parent_id, created_at ]
-      - id: children_table
-        widget: table
-        props:
-          source: children
-          fields: [ code, name, status, sort ]
-      - id: update_form
-        widget: form
-        props:
-          fields: [ name, color, sort, remark, extra ]
-        triggers:
-          - { on: submit, action: update }
-      - id: move_form
-        widget: form
-        props:
-          fields: [ parent_id ]
-        triggers:
-          - { on: submit, action: move }
-      - id: status_form
-        widget: form
-        props:
-          fields: [ status ]
-        triggers:
-          - { on: submit, action: set_status }
-      - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-      - { id: detail_error, widget: alert, variant: error, states: [ error ] }
-      - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
-    footer:
-      - { id: children_pager, widget: pagination, props: { source: children } }
-      - { id: delete_btn, widget: button, variant: danger, triggers: [ { on: click, action: delete } ] }
+  body:
+    - id: detail_widget
+      widget: detail
+      props:
+        source: detail
+        fields: [ code, name, status, color, sort, remark, parent_id, created_at ]
+    - id: children_table
+      widget: table
+      props:
+        source: children
+        fields: [ code, name, status, sort ]
+    - id: update_form
+      widget: form
+      props:
+        fields: [ name, color, sort, remark, extra ]
+      triggers:
+        - { on: submit, action: update }
+    - id: move_form
+      widget: form
+      props:
+        fields: [ parent_id ]
+      triggers:
+        - { on: submit, action: move }
+    - id: status_form
+      widget: form
+      props:
+        fields: [ status ]
+      triggers:
+        - { on: submit, action: set_status }
+    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  footer:
+    - { id: children_pager, widget: pagination, props: { source: children } }
+    - { id: delete_btn, widget: button, variant: danger, props: { label: "删除" }, triggers: [ { on: click, action: delete, confirm: { title: "删除字典", body: "删除后不可恢复；有子节点时不允许删除。" } } ] }
   fields:
     - id: code
       label: "编码"
       render: code
+      bind:
+        read:
+          - { source: detail, field: code }
+          - { source: children, field: code }
+        mode: read
+        to:
+          - { widget: detail_widget, prop: fields }
+          - { widget: children_table, prop: fields }
     - id: name
       widget: string
       required: true
       label: "名称"
       render: text
+      bind:
+        read:
+          - { source: detail, field: name }
+          - { source: children, field: name }
+        write: form.name
+        mode: two_way
+        to:
+          - { widget: detail_widget, prop: fields }
+          - { widget: children_table, prop: fields }
+          - { widget: update_form, prop: fields }
     - id: status
       widget: select
       label: "状态"
       enum: data.enums.system.enums.dictionary_status
       render: badge
+      bind:
+        read:
+          - { source: detail, field: status }
+          - { source: children, field: status }
+        write: form.status
+        mode: two_way
+        to:
+          - { widget: detail_widget, prop: fields }
+          - { widget: children_table, prop: fields }
+          - { widget: status_form, prop: fields }
     - id: color
       widget: color
       label: "颜色"
       render: text
+      bind:
+        read: [ { source: detail, field: color } ]
+        write: form.color
+        mode: two_way
+        to:
+          - { widget: detail_widget, prop: fields }
+          - { widget: update_form, prop: fields }
     - id: sort
       widget: integer
       label: "排序"
       render: text
+      bind:
+        read:
+          - { source: detail, field: sort }
+          - { source: children, field: sort }
+        write: form.sort
+        mode: two_way
+        to:
+          - { widget: detail_widget, prop: fields }
+          - { widget: children_table, prop: fields }
+          - { widget: update_form, prop: fields }
     - id: remark
       widget: textarea
       label: "备注"
       render: text
+      bind:
+        read: [ { source: detail, field: remark } ]
+        write: form.remark
+        mode: two_way
+        to:
+          - { widget: detail_widget, prop: fields }
+          - { widget: update_form, prop: fields }
     - id: parent_id
       widget: integer
       optional: true
       label: "父节点 ID"
       render: code
+      bind:
+        read: [ { source: detail, field: parent_id } ]
+        write: form.parent_id
+        mode: two_way
+        to:
+          - { widget: detail_widget, prop: fields }
+          - { widget: move_form, prop: fields }
     - id: extra
       widget: textarea
       optional: true
       label: "扩展元数据"
+      bind:
+        write: form.extra
+        mode: write
+        to: [ { widget: update_form, prop: fields } ]
     - id: created_at
       label: "创建时间"
       render: relative_time
+      bind:
+        read: [ { source: detail, field: created_at } ]
+        mode: read
+        to: [ { widget: detail_widget, prop: fields } ]
   pagination:
     limit_default: 20
     limit_max: 100
@@ -108,76 +163,126 @@ ui:
     empty: { enabled: false }
     error: { }
     forbidden: { }
+  errors:
+    - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, show: "alert" }
+    - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: "field", field: name }
+    - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: "field", field: parent_id }
+    - { error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION, show: "inline" }
+    - { error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN, show: "inline" }
+
+sources:
+  detail:
+    capability: cap.services.dictionary.services.get_by_id
+    operation: cap.protocols.http.dictionary.paths./admin/{id}.get
+    params:
+      id: { from: route.params.id, type: _types.customs.id, required: true }
+  children:
+    capability: cap.services.dictionary.services.list_children
+    operation: cap.protocols.http.dictionary.paths./admin/{id}/children.get
+    params:
+      parent_id: { from: route.params.id, type: _types.customs.id, required: true }
+      offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
+      limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
 
 actions:
   update:
+    summary: "更新字典节点"
     operation: feature.flows.dictionary.operations.update
-    calls:
-      - capability: cap.services.dictionary.services.update
+    permission: platform.security.permissions.permissions.dictionary_write
+    steps:
+      - id: call
+        kind: call
+        summary: "调用更新接口"
+        capability: cap.services.dictionary.services.update
         operation: cap.protocols.http.dictionary.paths./admin/{id}.patch
-        params:
-          id: { from: route.params.id, type: _types.customs.id, required: true }
-          name: { from: form.name, type: _types.basics.string, required: true }
-          color: { from: form.color, type: _types.basics.string, optional: true }
-          sort: { from: form.sort, type: _types.basics.integer.32, required: true }
-          remark: { from: form.remark, type: _types.basics.string, optional: true }
-          extra: { from: form.extra, type: _types.basics.json, optional: true }
-    permission: platform.security.permissions.permissions.dictionary_write
-    label: "保存"
-    effects:
-      - { effect: refresh, sources: [ detail, children ] }
-    on_error:
-      - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, ui: "panel" }
-      - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, ui: "field" }
+        input:
+          - { id: id, value: route.params.id, type: _types.customs.id, required: true }
+          - { id: name, value: form.name, type: _types.basics.string, required: true }
+          - { id: color, value: form.color, type: _types.basics.string, optional: true }
+          - { id: sort, value: form.sort, type: _types.basics.integer.32, required: true }
+          - { id: remark, value: form.remark, type: _types.basics.string, optional: true }
+          - { id: extra, value: form.extra, type: _types.basics.json, optional: true }
+        output: [ ]
+        errors:
+          - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+          - platform.errors.dictionary.errors.DICTIONARY_INVALID
+        goto: refresh
+      - id: refresh
+        kind: refresh
+        summary: "刷新字典与子节点"
+        sources: [ detail, children ]
+        goto: $end
   move:
+    summary: "移动字典节点"
     operation: feature.flows.dictionary.operations.move
-    calls:
-      - capability: cap.services.dictionary.services.move
-        operation: cap.protocols.http.dictionary.paths./admin/{id}/move.post
-        params:
-          id: { from: route.params.id, type: _types.customs.id, required: true }
-          parent_id: { from: form.parent_id, type: _types.customs.id, optional: true }
     permission: platform.security.permissions.permissions.dictionary_write
-    label: "移动"
-    effects:
-      - { effect: refresh, sources: [ detail, children ] }
-    on_error:
-      - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, ui: "panel" }
-      - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, ui: "field" }
+    steps:
+      - id: call
+        kind: call
+        summary: "调用移动接口"
+        capability: cap.services.dictionary.services.move
+        operation: cap.protocols.http.dictionary.paths./admin/{id}/move.post
+        input:
+          - { id: id, value: route.params.id, type: _types.customs.id, required: true }
+          - { id: parent_id, value: form.parent_id, type: _types.customs.id, optional: true }
+        output: [ ]
+        errors:
+          - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+          - platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
+        goto: refresh
+      - id: refresh
+        kind: refresh
+        summary: "刷新字典与子节点"
+        sources: [ detail, children ]
+        goto: $end
   set_status:
+    summary: "切换字典状态"
     operation: feature.flows.dictionary.operations.set_status
-    calls:
-      - capability: cap.services.dictionary.services.set_status
-        operation: cap.protocols.http.dictionary.paths./admin/{id}/status.post
-        params:
-          id: { from: route.params.id, type: _types.customs.id, required: true }
-          status: { from: form.status, type: data.enums.system.enums.dictionary_status, required: true }
     permission: platform.security.permissions.permissions.dictionary_write
     available_when:
       transitions:
         - cap.lifecycles.dictionary.transitions.enable
         - cap.lifecycles.dictionary.transitions.disable
-    label: "切换状态"
-    effects:
-      - { effect: refresh, sources: [ detail, children ] }
-    on_error:
-      - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, ui: "panel" }
-      - { error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION, ui: "inline" }
+    steps:
+      - id: call
+        kind: call
+        summary: "调用状态切换接口"
+        capability: cap.services.dictionary.services.set_status
+        operation: cap.protocols.http.dictionary.paths./admin/{id}/status.post
+        input:
+          - { id: id, value: route.params.id, type: _types.customs.id, required: true }
+          - { id: status, value: form.status, type: data.enums.system.enums.dictionary_status, required: true }
+        output: [ ]
+        errors:
+          - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+          - platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
+        goto: refresh
+      - id: refresh
+        kind: refresh
+        summary: "刷新字典与子节点"
+        sources: [ detail, children ]
+        goto: $end
   delete:
+    summary: "删除字典节点"
     operation: feature.flows.dictionary.operations.delete
-    calls:
-      - capability: cap.services.dictionary.services.delete
-        operation: cap.protocols.http.dictionary.paths./admin/{id}.delete
-        params:
-          id: { from: route.params.id, type: _types.customs.id, required: true }
     permission: platform.security.permissions.permissions.dictionary_delete
     available_when:
       transition: cap.lifecycles.dictionary.destroy
-    label: "删除"
-    confirm: true
-    danger: true
-    effects:
-      - { effect: navigate, route: feature.routes.routes.dictionary_list }
-    on_error:
-      - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, ui: "panel" }
-      - { error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN, ui: "inline" }
+    steps:
+      - id: call
+        kind: call
+        summary: "调用删除接口"
+        capability: cap.services.dictionary.services.delete
+        operation: cap.protocols.http.dictionary.paths./admin/{id}.delete
+        input:
+          - { id: id, value: route.params.id, type: _types.customs.id, required: true }
+        output: [ ]
+        errors:
+          - platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+          - platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
+        goto: navigate
+      - id: navigate
+        kind: navigate
+        summary: "返回字典列表"
+        route: feature.routes.routes.dictionary_list
+        goto: $end

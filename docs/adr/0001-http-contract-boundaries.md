@@ -5,6 +5,8 @@
 - 日期：2026-11-23
 - 关联：`contracts/capabilities/protocols/http/*.yaml`、`contracts/platform/http_conventions.yaml`、`contracts/_meta/cap.protocols.http.yaml`、`contracts/_meta/scenario.protocols.http.yaml`
 
+> 2026-12-04 修订：`platform.analytics.events` 能力已删除，`analytics-refs` / `analytics-types` / `analytics-pii` 规则不再存在；本文相关段落仅保留历史。
+
 > 2026-12-01 修订：`feature.pages.actions.effects` 已收敛为 `navigate`/`open_page`/`close_page`/`refresh`/`toast`，`close_and_redirect` 与 `open_dialog` 等已删除；详见 ADR 0013。
 >
 > 2026-11-27 修订：场景已拆为 `scenario.tables` / `scenario.protocols.http` / `scenario.pages` 三层，生成清单为 `contracts/generated/scenarios/{tables.yaml,protocols/http/manifest.yaml,pages.yaml}`。本文关于场景形状与单文件清单的描述已被 `docs/adr/0005-feature-contract-layers.md` 取代。

@@ -90,7 +90,11 @@ export function createApiClient(options: ApiOptions = {}): ApiClient {
     }
 
     if (response.status === 204) return undefined
-    return await response.json().catch(() => undefined)
+    const payload = await response.json().catch(() => undefined)
+    if (payload && typeof payload === 'object' && 'code' in payload && 'data' in payload) {
+      return (payload as { data: unknown }).data
+    }
+    return payload
   }
 
   return { call: call as ApiClient['call'], operations }

@@ -551,6 +551,20 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 				allTargets[table] = true
 			}
 		}
+		if dialog, _ := asMap(step["dialog"]); dialog != nil {
+			dialogPageID := stringValue(dialog["page"])
+			dialogActionName := stringValue(dialog["action"])
+			if dialogPage := c.pages[dialogPageID]; dialogPage != nil {
+				if dialogAction, ok := dialogPage.Actions[dialogActionName]; ok {
+					for _, call := range dialogAction.Calls {
+						targets, _ := c.scenarioTables(c.serviceQueryClosure[call.Capability])
+						for table := range targets {
+							allTargets[table] = true
+						}
+					}
+				}
+			}
+		}
 	}
 	given, _ := asMap(sc["given"])
 	givenDB := asMapValue(given["db"])
@@ -592,9 +606,59 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			c.rulef("page-scenario-refs", "%s: action %s is not declared on page %s", whereStep, actionName, pageID)
 			continue
 		}
+		dialog, _ := asMap(step["dialog"])
+		effectiveAction := action
+		var dialogPage *pageInfo
+		dialogActionName := ""
+		if dialog != nil {
+			dialogPageID := stringValue(dialog["page"])
+			dialogActionName = stringValue(dialog["action"])
+			dialogPage = c.pages[dialogPageID]
+			if dialogPage == nil {
+				c.rulef("page-scenario-refs", "%s: unknown dialog page %s", whereStep, dialogPageID)
+			} else {
+				if dialogPage.Presentation != "dialog" && dialogPage.Presentation != "drawer" {
+					c.rulef("page-scenario-refs", "%s: dialog page %s is %s", whereStep, dialogPageID, dialogPage.Presentation)
+				}
+				var okDialog bool
+				effectiveAction, okDialog = dialogPage.Actions[dialogActionName]
+				if !okDialog {
+					c.rulef("page-scenario-refs", "%s: dialog action %s is not declared on %s", whereStep, dialogActionName, dialogPageID)
+				}
+			}
+			opened := false
+			for _, stepInfo := range action.Steps {
+				if stepInfo.Kind == "open_page" && stepInfo.Page == dialogPageID {
+					opened = true
+				}
+			}
+			if !opened {
+				c.rulef("page-scenario-refs", "%s: host action %s.%s does not open %s", whereStep, pageID, actionName, dialogPageID)
+			}
+		}
 		owner := flowID + ".operations." + operationID
-		if action.Operation != owner {
-			c.rulef("page-scenario-refs", "%s: page action %s.%s is bound to %s, not %s", whereStep, pageID, actionName, action.Operation, owner)
+		if effectiveAction.Operation != owner {
+			c.rulef("page-scenario-refs", "%s: page action %s.%s is bound to %s, not %s", whereStep, pageID, actionName, effectiveAction.Operation, owner)
+		}
+		if dialog != nil && dialogPage != nil {
+			if input, _ := asMap(dialog["input"]); input != nil {
+				for key := range input {
+					if !dialogPage.Fields[key] {
+						c.rulef("page-scenario-refs", "%s: dialog.input %s is not a field of page %s", whereStep, key, dialogPage.ID)
+					}
+				}
+			}
+			if len(effectiveAction.Steps) > 0 {
+				hasClose := false
+				for _, stepInfo := range effectiveAction.Steps {
+					if stepInfo.Kind == "close_page" {
+						hasClose = true
+					}
+				}
+				if !hasClose {
+					c.rulef("page-scenario-refs", "%s: dialog action %s.%s must close the dialog", whereStep, dialogPage.ID, dialogActionName)
+				}
+			}
 		}
 		for _, ruleID := range stringList(step["rules"]) {
 			if ruleID != "" && flowID != "" && !c.flowOperationRules[flowID][operationID][ruleID] {
@@ -604,6 +668,11 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 		// 协议层引用必须覆盖动作的全部 call operation。
 		actionOps := map[string]bool{}
 		for _, call := range action.Calls {
+			if call.Operation != "" {
+				actionOps[call.Operation] = true
+			}
+		}
+		for _, call := range effectiveAction.Calls {
 			if call.Operation != "" {
 				actionOps[call.Operation] = true
 			}
@@ -638,6 +707,12 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 		}
 		stepWrites := map[string]bool{}
 		for _, call := range action.Calls {
+			_, writes := c.scenarioTables(c.serviceQueryClosure[call.Capability])
+			for table := range writes {
+				stepWrites[table] = true
+			}
+		}
+		for _, call := range effectiveAction.Calls {
 			_, writes := c.scenarioTables(c.serviceQueryClosure[call.Capability])
 			for table := range writes {
 				stepWrites[table] = true
@@ -711,9 +786,9 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 		if dimension == "negative" {
 			if code == "" {
 				c.rulef("page-scenario-dimension", "%s: negative step requires then.error", whereStep)
-			} else if !containsStringValue(action.OnError, code) {
+			} else if !containsStringValue(action.OnError, code) && !containsStringValue(effectiveAction.OnError, code) {
 				declared := false
-				for _, call := range action.Calls {
+				for _, call := range append(action.Calls, effectiveAction.Calls...) {
 					if op, ok := c.httpOps[call.Operation]; ok && op.Codes[code] {
 						declared = true
 						break

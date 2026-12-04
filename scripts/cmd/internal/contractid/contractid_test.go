@@ -24,7 +24,6 @@ func TestStrictIDs(t *testing.T) {
 		ErrorID("platform.errors.account", "ACCOUNT_NOT_FOUND"):             "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
 		PermissionID("account_read"):                                        "platform.security.permissions.permissions.account_read",
 		RoleID("admin"):                                                     "platform.security.roles.roles.admin",
-		AnalyticsEventID("page_view"):                                       "platform.analytics.events.events.page_view",
 		RouteID("account_list"):                                             "feature.routes.routes.account_list",
 		ScenarioID("scenario.tables.account", "get_account"):                "scenario.tables.account.scenarios.get_account",
 		StorageTableID("postgres", "token_archive"):                         "data.storage.tables.postgres.token_archive",

@@ -7,92 +7,143 @@ stability: draft
 do_not:
   - "上传弹窗只提交元数据；对象字节由预签名 URL 直传"
 
-page: attachment_upload
-presentation: dialog
+page:
+  name: attachment_upload
+  presentation: dialog
 
 ui:
-  slots:
-    body:
-      - id: upload_form
-        widget: form
-        props:
-          fields: [ owner_table_name, owner_id, purpose, sort, original_name, content_type, size_bytes, sha256, visibility, replaces_id ]
-        triggers:
-          - { on: submit, action: submit }
-        states: [ idle, loading ]
-      - { id: upload_error, widget: alert, variant: error, states: [ error ] }
-      - { id: upload_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  body:
+    - id: upload_form
+      widget: form
+      props:
+        fields: [ owner_table_name, owner_id, purpose, sort, original_name, content_type, size_bytes, sha256, visibility, replaces_id ]
+      triggers:
+        - { on: submit, action: submit }
+      states: [ idle, loading ]
+    - { id: upload_error, widget: alert, variant: error, states: [ error ] }
+    - { id: upload_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - id: owner_table_name
       widget: string
       required: true
       label: "所有者表名"
+      bind:
+        write: form.owner_table_name
+        mode: write
+        to: [ { widget: upload_form, prop: fields } ]
     - id: owner_id
       widget: integer
       required: true
       label: "所有者 ID"
+      bind:
+        write: form.owner_id
+        mode: write
+        to: [ { widget: upload_form, prop: fields } ]
     - id: purpose
       widget: string
       required: true
       label: "用途"
+      bind:
+        write: form.purpose
+        mode: write
+        to: [ { widget: upload_form, prop: fields } ]
     - id: sort
       widget: integer
       required: true
       label: "排序"
+      bind:
+        write: form.sort
+        mode: write
+        to: [ { widget: upload_form, prop: fields } ]
     - id: original_name
       widget: string
       required: true
       label: "原始文件名"
+      bind:
+        write: form.original_name
+        mode: write
+        to: [ { widget: upload_form, prop: fields } ]
     - id: content_type
       widget: string
       required: true
       label: "MIME 类型"
+      bind:
+        write: form.content_type
+        mode: write
+        to: [ { widget: upload_form, prop: fields } ]
     - id: size_bytes
       widget: integer
       required: true
       label: "大小（字节）"
+      bind:
+        write: form.size_bytes
+        mode: write
+        to: [ { widget: upload_form, prop: fields } ]
     - id: sha256
       widget: string
       optional: true
       label: "SHA-256"
+      bind:
+        write: form.sha256
+        mode: write
+        to: [ { widget: upload_form, prop: fields } ]
     - id: visibility
       widget: select
       required: true
       label: "访问级别"
       enum: data.enums.system.enums.attachment_visibility
+      bind:
+        write: form.visibility
+        mode: write
+        to: [ { widget: upload_form, prop: fields } ]
     - id: replaces_id
       widget: integer
       optional: true
       label: "替换附件 ID"
+      bind:
+        write: form.replaces_id
+        mode: write
+        to: [ { widget: upload_form, prop: fields } ]
   view_states:
     idle: { }
-    loading: { }
+    loading:
+      actions: [ submit ]
     error: { }
     forbidden: { enabled: false }
+  errors:
+    - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, show: "field", field: original_name }
+    - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, show: "inline" }
+    - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, show: "field", field: owner_id }
 
 actions:
   submit:
+    summary: "创建附件上传"
     operation: feature.flows.attachment.operations.create_upload
-    calls:
-      - capability: cap.services.attachment.services.create_upload
-        operation: cap.protocols.http.attachment.paths./admin.post
-        params:
-          owner_table_name: { from: form.owner_table_name, type: _types.basics.string, required: true }
-          owner_id: { from: form.owner_id, type: _types.customs.id, required: true }
-          purpose: { from: form.purpose, type: _types.basics.string, required: true }
-          sort: { from: form.sort, type: _types.basics.integer.32, required: true }
-          original_name: { from: form.original_name, type: _types.basics.string, required: true }
-          content_type: { from: form.content_type, type: _types.basics.string, required: true }
-          size_bytes: { from: form.size_bytes, type: _types.customs.byte_size, required: true }
-          sha256: { from: form.sha256, type: _types.basics.string, optional: true }
-          visibility: { from: form.visibility, type: data.enums.system.enums.attachment_visibility, required: true }
-          replaces_id: { from: form.replaces_id, type: _types.customs.id, optional: true }
     permission: platform.security.permissions.permissions.attachment_write
-    label: "上传"
-    effects:
-      - { effect: close_page }
-    on_error:
-      - { error: platform.errors.attachment.errors.ATTACHMENT_INVALID, ui: "field" }
-      - { error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, ui: "inline" }
-      - { error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, ui: "field" }
-    pending: disable
+    steps:
+      - id: call
+        kind: call
+        summary: "调用创建上传接口"
+        capability: cap.services.attachment.services.create_upload
+        operation: cap.protocols.http.attachment.paths./admin.post
+        input:
+          - { id: owner_table_name, value: form.owner_table_name, type: _types.basics.string, required: true }
+          - { id: owner_id, value: form.owner_id, type: _types.customs.id, required: true }
+          - { id: purpose, value: form.purpose, type: _types.basics.string, required: true }
+          - { id: sort, value: form.sort, type: _types.basics.integer.32, required: true }
+          - { id: original_name, value: form.original_name, type: _types.basics.string, required: true }
+          - { id: content_type, value: form.content_type, type: _types.basics.string, required: true }
+          - { id: size_bytes, value: form.size_bytes, type: _types.customs.byte_size, required: true }
+          - { id: sha256, value: form.sha256, type: _types.basics.string, optional: true }
+          - { id: visibility, value: form.visibility, type: data.enums.system.enums.attachment_visibility, required: true }
+          - { id: replaces_id, value: form.replaces_id, type: _types.customs.id, optional: true }
+        output: [ ]
+        errors:
+          - platform.errors.attachment.errors.ATTACHMENT_INVALID
+          - platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN
+          - platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID
+        goto: close
+      - id: close
+        kind: close_page
+        summary: "关闭上传弹窗"
+        goto: $end

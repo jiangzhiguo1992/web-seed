@@ -4487,6 +4487,14 @@
     border-bottom-style: solid;
     padding-block: var(--primitive-space-3);
   }
+  .ui-section--nav {
+    background-color: var(--color-surface-default);
+    border-right-color: var(--color-border-default);
+    border-right-width: var(--primitive-border-width-1);
+    border-right-style: solid;
+    padding-inline: var(--primitive-space-4);
+    width: var(--primitive-size-sidebar);
+  }
   .ui-section--toolbar {
     align-items: center;
     background-color: var(--color-surface-default);

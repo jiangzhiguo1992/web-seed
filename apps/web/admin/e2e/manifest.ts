@@ -29,6 +29,12 @@ export interface Given {
   request?: { ip?: string; device_id?: string; location?: string; operator?: string }
 }
 
+export interface DialogStep {
+  page: string
+  action: string
+  input?: Record<string, unknown>
+}
+
 export interface PageStep {
   id: string
   dimension?: 'positive' | 'negative'
@@ -38,6 +44,7 @@ export interface PageStep {
   rules?: string[]
   protocols?: string[]
   scenario: Record<string, unknown>
+  dialog?: DialogStep
 }
 
 export interface Then {
@@ -71,7 +78,7 @@ export function loadRoutes(): Record<string, string> {
   const doc = parse(fs.readFileSync(file, 'utf8')) as { routes: Array<{ id: string; path: string; page: string }> }
   const out: Record<string, string> = {}
   for (const route of doc.routes) {
-    out[route.id] = route.path
+    out[`feature.routes.routes.${route.id}`] = route.path
   }
   return out
 }
@@ -81,7 +88,7 @@ export function loadPageRoutes(): Record<string, string> {
   const doc = parse(fs.readFileSync(file, 'utf8')) as { routes: Array<{ id: string; path: string; page: string }> }
   const out: Record<string, string> = {}
   for (const route of doc.routes) {
-    out[route.page] = route.id
+    out[route.page] = `feature.routes.routes.${route.id}`
   }
   return out
 }
@@ -100,6 +107,10 @@ export function stepRow(step: PageStep): { table: string; key: Record<string, un
 
 export function stepClock(step: PageStep): string | undefined {
   return step.scenario.clock as string | undefined
+}
+
+export function stepDialog(step: PageStep): DialogStep | undefined {
+  return step.dialog ?? (step.scenario.dialog as DialogStep | undefined)
 }
 
 export function stepThen(step: PageStep): Then {

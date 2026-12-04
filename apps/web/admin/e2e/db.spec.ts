@@ -11,7 +11,7 @@ test('page db reset/seed/snapshot/diff against real PostgreSQL', async () => {
   try {
     await db.reset('2026-01-01T00:00:00Z')
     await db.seed({
-      'data.tables.account': [
+      'data.storage.tables.postgres.account': [
         {
           id: 1001,
           status: 1,
@@ -25,11 +25,11 @@ test('page db reset/seed/snapshot/diff against real PostgreSQL', async () => {
       ],
     })
     const before = await db.snapshot(db.allTables())
-    expect(before['data.tables.account']).toHaveLength(1)
-    expect(before['data.tables.account'][0].number).toBe('DB-001')
+    expect(before['data.storage.tables.postgres.account']).toHaveLength(1)
+    expect(before['data.storage.tables.postgres.account'][0].number).toBe('DB-001')
 
     await db.seed({
-      'data.tables.account': [
+      'data.storage.tables.postgres.account': [
         {
           id: 1002,
           status: 0,
@@ -44,11 +44,11 @@ test('page db reset/seed/snapshot/diff against real PostgreSQL', async () => {
     })
     const after = await db.snapshot(db.allTables())
     const diff = await db.diff(before, after)
-    expect(diff.added['data.tables.account']).toHaveLength(1)
-    expect(diff.added['data.tables.account'][0].number).toBe('DB-002')
+    expect(diff.added['data.storage.tables.postgres.account']).toHaveLength(1)
+    expect(diff.added['data.storage.tables.postgres.account'][0].number).toBe('DB-002')
     expect(db.assertDB(diff, {
       added: {
-        'data.tables.account': [
+        'data.storage.tables.postgres.account': [
           {
             id: 1002,
             status: 0,

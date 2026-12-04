@@ -694,9 +694,12 @@ func loadPageActionCalls(root string) map[string][]string {
 		page, _ := doc["id"].(string)
 		for action, raw := range asMap(doc["actions"]) {
 			item := asMap(raw)
-			for _, rawCall := range asList(item["calls"]) {
-				call := asMap(rawCall)
-				service, _ := call["capability"].(string)
+			for _, rawStep := range asList(item["steps"]) {
+				step := asMap(rawStep)
+				if stringValue(step["kind"]) != "call" {
+					continue
+				}
+				service, _ := step["capability"].(string)
 				if page != "" && action != "" && service != "" {
 					out[page+"."+action] = append(out[page+"."+action], service)
 				}

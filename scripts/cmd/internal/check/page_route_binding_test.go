@@ -15,11 +15,11 @@ routes:
   - { id: r4, page: feature.pages.p5 }
   - { id: r5, page: feature.pages.p4 }
 `)
-	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\npage: p1\npresentation: route\n")
-	writeCapFile(t, root, "contracts/features/pages/p2.yaml", "id: feature.pages.p2\npage: p2\npresentation: route\n")
-	writeCapFile(t, root, "contracts/features/pages/p3.yaml", "id: feature.pages.p3\npage: p3\npresentation: dialog\n")
-	writeCapFile(t, root, "contracts/features/pages/p4.yaml", "id: feature.pages.p4\npage: p4\npresentation: drawer\n")
-	writeCapFile(t, root, "contracts/features/pages/p5.yaml", "id: feature.pages.p5\npage: p5\npresentation: dialog\n")
+	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\npage:\n  name: p1\n  presentation: route\n")
+	writeCapFile(t, root, "contracts/features/pages/p2.yaml", "id: feature.pages.p2\npage:\n  name: p2\n  presentation: route\n")
+	writeCapFile(t, root, "contracts/features/pages/p3.yaml", "id: feature.pages.p3\npage:\n  name: p3\n  presentation: dialog\n")
+	writeCapFile(t, root, "contracts/features/pages/p4.yaml", "id: feature.pages.p4\npage:\n  name: p4\n  presentation: drawer\n")
+	writeCapFile(t, root, "contracts/features/pages/p5.yaml", "id: feature.pages.p5\npage:\n  name: p5\n  presentation: dialog\n")
 	c := &Checker{root: root}
 	c.checkPageRouteBindings()
 	mustContainRule(t, c.errs, "page-presentation")
@@ -47,7 +47,7 @@ routes:
   - { id: r1, page: feature.pages.p1 }
   - { id: r2, page: feature.pages.p1 }
 `)
-	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\npage: p1\npresentation: route\n")
+	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\npage:\n  name: p1\n  presentation: route\n")
 	c := &Checker{root: root}
 	c.checkPageRouteBindings()
 	errs := strings.Join(c.errs, "\n")
@@ -65,7 +65,7 @@ routes:
   - { id: r1, page: feature.pages.p1 }
 not_found: { page: feature.pages.p1 }
 `)
-	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\npage: p1\npresentation: route\n")
+	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\npage:\n  name: p1\n  presentation: route\n")
 	c := &Checker{root: root}
 	c.checkPageRouteBindings()
 	errs := strings.Join(c.errs, "\n")
@@ -81,7 +81,7 @@ func TestPageRouteBindingsRejectsNotFoundNonRoutePage(t *testing.T) {
 	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
 not_found: { page: feature.pages.p1 }
 `)
-	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\npage: p1\npresentation: dialog\n")
+	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\npage:\n  name: p1\n  presentation: dialog\n")
 	c := &Checker{root: root}
 	c.checkPageRouteBindings()
 	errs := strings.Join(c.errs, "\n")

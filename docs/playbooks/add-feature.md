@@ -1,6 +1,6 @@
 ---
 name: add-feature
-description: 新增或修改用户功能（路由 / 页面 presentation 与 ui.slots / 业务 operation / 三层验收）的完整流程
+description: 新增或修改用户功能（路由 / 页面 page、ui 五槽位与 actions.steps / 业务 operation / 三层验收）的完整流程
 targets: [opencode, claude, cursor]
 ---
 
@@ -34,7 +34,7 @@ grep -n "<关键词>" contracts/features/flows/*.yaml contracts/features/pages/*
 | 要改什么 | 改哪里 |
 |---|---|
 | 入口/菜单/布局 | `features/routes.yaml` |
-| 页面 ui.slots/字段/四态/动作 | `features/pages/<page>.yaml` |
+| 页面 page/ui/字段绑定/sources/动作步骤 | `features/pages/<page>.yaml` |
 | 业务 operation 路径/输入输出/规则/步骤 | `features/flows/<feature>.yaml` |
 | query 层验收 | `scenarios/tables/<file>.yaml` |
 | protocol 层验收 | `scenarios/protocols/http/<file>.yaml` |
@@ -44,54 +44,118 @@ grep -n "<关键词>" contracts/features/flows/*.yaml contracts/features/pages/*
 
 ```yaml
 id: feature.pages.<page>
-page: <page>
-presentation: route              # route | dialog | drawer；容器映射固定
+page:
+  name: <page>
+  presentation: route              # route | dialog | drawer；容器映射固定
+  params:                          # route 页必须与 feature.routes 的 :param 完全一致
+    - { id: id, type: _types.customs.id, required: true, description: "..." }
+  returns:                         # 仅 dialog/drawer；调用方用 open_page.output 接收
+    - { id: id, type: _types.customs.id, required: true, description: "..." }
 
 ui:
-  sources:
-    list:
-      capability: cap.services.<service>.<method>
-      operation: cap.protocols.http.<file>.<operation>
-      params: { ... }
-  slots:
-    toolbar:
-      - { id: create_btn, widget: button, variant: primary, triggers: [ { on: click, action: create } ] }
-    body:
-      - id: <widget>
-        widget: <registered widget>
-        props: { ... }
-        triggers:
-          - { on: <channel>, action: <action> }
-    footer:
-      - { id: pager, widget: pagination, props: { source: list } }
-  fields: [ ... ]
+  header:
+    - { id: create_btn, widget: button, variant: primary, props: { label: "新建" }, triggers: [ { on: click, action: create } ] }
+  body:
+    - id: <widget>
+      widget: <registered widget>
+      props: { ... }
+      triggers:
+        - { on: <channel>, action: <action>, label: "...", confirm: { title: "...", body: "..." } }
+  footer:
+    - { id: pager, widget: pagination, props: { source: list } }
+  fields:
+    - id: nickname
+      widget: string
+      label: "昵称"
+      bind:
+        read: [ { source: detail, field: nickname } ]
+        write: form.nickname
+        mode: two_way
+        to:
+          - { widget: detail_fields, prop: fields }
+          - { widget: edit_form, prop: fields }
   view_states: { ... }
+  errors:
+    - { error: platform.errors.<domain>.errors.<CODE>, show: field, field: nickname }
+
+sources:
+  list:
+    capability: cap.services.<service>.<method>
+    operation: cap.protocols.http.<file>.<operation>
+    params: { ... }
 
 actions:
   <action>:
-    operation: feature.flows.<feature>.operations.<operation>   # 有 calls 时必填
-    calls:
-      - capability: cap.services.<service>.<method>
-        operation: cap.protocols.http.<file>.<operation>
-    rules: [ feature.flows.<feature>.rules.<frontend rule> ]
-    effects:
-      - { effect: navigate, route: feature.routes.routes.<page> }
+    summary: "..."
+    operation: feature.flows.<feature>.operations.<operation>   # 有 call step 时必填
+    permission: platform.security.permissions.permissions.<permission>
+    available_when: { ... }
+    steps:
+      - { id: validate, kind: frontend, summary: "...", rules: [ feature.flows.<feature>.rules.<rule> ], goto: call }
+      - { id: call, kind: call, summary: "...", capability: cap.services.<service>.<method>, operation: cap.protocols.http.<file>.<operation>, input: [ { id: nickname, value: form.nickname, type: _types.customs.account_nickname, required: true } ], output: [ ], errors: [ platform.errors.<domain>.errors.<CODE> ], goto: navigate }
+      - { id: navigate, kind: navigate, summary: "...", route: feature.routes.routes.<page>, input: [ { id: id, value: step.call.output.account.id, type: _types.customs.id, required: true } ], goto: $end }
 ```
 
-- `presentation` 只有 `route` / `dialog` / `drawer` 三个值；容器映射固定为 `route→page`、`dialog→dialog`、`drawer→drawer`。
-- `feature.routes` 是唯一挂载源：`route` 页必须被恰好一个 route 挂载；`feature.routes.not_found.page` 是唯一不挂载的 route 页；dialog/drawer 不得被 route 挂载，且必须被至少一个 `open_page` 打开。
-- `ui.slots` 是唯一的界面结构源；槽位固定为 `header`/`toolbar`/`body`/`aside`/`footer`，`body` 必须非空；每个槽位是有序的 widget 实例列表。
-- `ui.slots[].widget` 必须来自 `_meta/_widgets.yaml` 且 `placements` 含 `page`；未注册、不可页面放置或没有 gen_pages renderer 的 widget 直接报错。
-- widget 实例 ID 全页唯一；没有 `page` 哨兵根节点，widget 不支持嵌套。
-- `props` 与 `triggers` 的 key 必须是该 widget 在 `_widgets.yaml` 声明；`props` 值必须匹配声明的 kind；未声明直接报错。
-- `triggers` 的 `on` 必须由该 widget 的 `triggers` 声明；一个 action 必须被恰好一个 trigger 绑定。
-- `ui.sources` 的每个 key 必须被至少一个 table/detail/timeline/chart/pagination 消费；本页 `used_by` 中的每个 GET operation 必须被一个 source 认领。
-- 每个字段必须被至少一个 widget 放置；form 通过 `props.fields`，table/detail/timeline 通过 `props.fields` + `props.source`。
+dialog/drawer 返回：
+
+```yaml
+# 调用方
+- id: open
+  kind: open_page
+  summary: "打开创建弹窗"
+  page: feature.pages.dictionary_create
+  output: [ { id: id, type: _types.customs.id } ]
+  goto: refresh
+- { id: refresh, kind: refresh, summary: "刷新列表", sources: [ list ], goto: $end }
+
+# 弹窗内
+- id: close
+  kind: close_page
+  summary: "关闭弹窗"
+  input: [ { id: id, value: step.call.output.id, type: _types.customs.id, required: true } ]
+  output: [ { id: id, type: _types.customs.id } ]
+  goto: $end
+```
+
+- `page.name` 必须等于文件 stem；`presentation` 只有 `route` / `dialog` / `drawer`；容器映射固定为 `route→page`、`dialog→dialog`、`drawer→drawer`。
+- `feature.routes` 是唯一挂载源：`route` 页必须被恰好一个 route 挂载；`not_found` 是唯一不挂载的 route 页；dialog/drawer 不得被 route 挂载，且必须被至少一个 `open_page` 打开。
+- `ui` 只允许 `header`/`nav`/`body`/`aside`/`footer` 五个槽位；`body` 必须非空；工具条放在 `header`（`section` 的 `toolbar` 变体），不再有 `toolbar` 槽位。
+- 槽位内是扁平、有序的 widget 实例列表；`flex` 容器可以用 `widgets` 嵌套子 widget，`_meta/feature.pages.yaml` 的 `nodes.page_widget` 自引用保证递归结构。per-widget 状态子树仍未进入契约（已支持 `widget_states + when + set_state` 最小面）；嵌套深度上限由 `contracts/_meta/feature.pages.yaml` 的 `limits.max_widget_depth` 提供（当前 32），checker 与 gen_pages 共用。`widget` 必须来自 `_meta/_widgets.yaml` 且 `placements` 含 `page`；未注册、不可页面放置或没有 gen_pages renderer 的 widget 直接报错。
+- widget 实例 ID 全页唯一；`props` 与 `triggers` 的 key 必须是该 widget 在 `_widgets.yaml` 声明；`props` 值必须匹配声明的 kind；未声明直接报错。
+- `triggers.on` 必须由该 widget 的 `triggers` 声明；一个 action 必须被恰好一个 trigger 或 `page.on_init` 绑定。确认、按钮文案属于触发点（`triggers[].confirm` / `props.label`），不属于 action。
+- `sources` 在顶层，不在 `ui` 内；每个 source key 必须被至少一个 `ui.fields[].bind.read` 消费；本页 `used_by` 中的每个 GET operation 必须被一个 `source.operation` 认领。
+- 每个字段必须有 `bind`：`read` 是 `{source, field}` 列表，字段必须由该 source 的 service 返回且不得是 `secret`；`write` 必须是 `form.<field>` 且被至少一个 call step 消费；`mode` 为 `read`/`write`/`two_way`；`to` 指向本页 widget 的 `fields`/`field`/`x`/`series`。
+- table/detail/timeline/form 的 `props.fields` 是显示顺序，集合必须与 `bind.to` 完全一致；form 字段必须被绑定。
 - `view_states` 必须有 loading/error/forbidden + empty 或 idle；每个 `enabled: true`（默认）状态必须被一个 widget 的 `states` 承载；`enabled: false` 表示当前页面没有对应 UI。
-- 每个 action 的 `calls[].operation` 集合必须等于其 operation 的 `steps[].protocols` 集合。
-- `effects` 只允许 `navigate` / `open_page` / `close_page` / `refresh` / `toast`；route/page/source 引用必须存在；`close_page` 只能出现在非路由页。
-- 运行时 `PageShell` 把 `refresh` 与成功关闭的 `open_page.refresh_on_close` 转成 `refresh` 事件，payload 为 `{ page, sources }`；默认按 `pageMeta.sources` 调 `api.call` 并合并数据；挂载后也会加载初始 sources，传入 `refresh` prop 可覆盖 refresh 行为。`data` 仍用于注入静态上下文。`refresh_on_close` 只在带 `calls` 的动作成功后关闭弹窗时触发；取消、遮罩关闭不触发。`PageShell` 监听 `props.page`：切页会关闭弹窗并清空旧页面的 data/state，再重新加载目标页 sources。
-- `PageShell` 的 `routeParams` 用于解析 `route.params.*`；`resolveFrom` 支持点路径与 param `default`，宿主可注入 `query/user/device/page/auth` 上下文。
+- `ui.widget_states` 是页面级局部状态组：`{ initial, values }`；每个组必须被至少一个 widget 的 `when: [{ state, value }]` 引用。`when` 全部条件 AND，并与页面 `state` 同时生效。
+- action step 可用 `kind: set_state` + `state`/`value` 切换局部状态；`value` 必须在该组 `values` 中。局部状态只影响本页 widget 可见性，不参与路由或持久化。
+- `actions.steps` 是权威形状；`kind` 只能是 `frontend`/`call`/`navigate`/`open_page`/`close_page`/`refresh`/`emit`/`set_state`/`when`。有 call step 的动作必须声明 `operation`，其 call operation 集合必须等于该 operation 的 `steps[].protocols` 集合。
+- `goto` 只能向后或 `$end`；每个 step 必须可达；`when` 的 `goto` 必填且只能向后；`step.<id>.output.<name>` 只能引用前序 step。
+- `errors` 写在 `ui.errors`（错误码 → `inline`/`toast`/`field`/`alert`/`page`）；step 的 `errors` 是该 call operation 的业务错误码。
+- 运行时 `PageShell` 顺序执行 `steps`：`call` 调 API client，`navigate` 切路由，`open_page` 开弹窗/抽屉，`close_page` 关闭，`refresh` 触发 `{ page, sources }`；`open_page.output` 会挂起宿主动作，`close_page.output` 返回值后从下一步恢复。`route.params.*` 来自 `page.params` 与宿主注入的 `routeParams`。
+### 2.1.1 topics（页面内与宿主↔弹窗）
+
+```yaml
+topics:
+  account_deleted:
+    summary: "账号已删除"
+    payload:
+      - { id: id, type: _types.customs.id, required: true, description: "已删除账号 ID" }
+    subscribe:
+      - { action: refresh_after_delete }
+
+actions:
+  refresh_after_delete:
+    summary: "删除后刷新详情"
+    steps:
+      - { id: refresh, kind: refresh, summary: "刷新账号详情", sources: [ detail ], goto: $end }
+```
+
+- `topics` 在顶层，与 `sources`/`actions` 平级；`publish` 不手写，由 `actions.steps[].kind=emit` 派生。
+- `emit` 步骤必须声明 `topic`，`input` 必须覆盖 topic payload 的 `required` 字段且不得包含未声明载荷；类型必须与 payload 声明一致。
+- `subscribe.action` 必须是本页动作；订阅动作不要求 widget trigger，也不能同时被 trigger 或 `page.on_init` 绑定。
+- 同一个 topic 全局至少有一个 emit 与一个 subscribe；同名 topic 的 payload 字段类型与 required 必须一致。
+- 运行时 `PageShell` 维护当前宿主与弹窗页面：emit 会把 payload 分发给已加载页面的订阅动作；订阅动作通过 `topic.*` 读取载荷，可执行 refresh/navigate 等普通步骤。当前只支持宿主↔弹窗与同页订阅，不提供跨路由全局总线。
 
 ### 2.2 flow 结构
 
@@ -213,7 +277,7 @@ scenarios:
 ```
 
 - 协议场景从 operation 出发，不引用页面/flow operation；`steps[].tables` 必须覆盖该步写表。
-- 页面场景的 `page.action` 必须绑定 `flow.operation`；动作有 `calls` 时 `protocols` 必填且覆盖全部 call operation，纯导航动作可省略。
+- 页面场景的 `page.action` 必须绑定 `flow.operation`；动作有 call step 时 `protocols` 必填且覆盖全部 call operation，纯导航动作可省略。
 - tables 的 positive 场景必须用 `expect.returns` 断言全部非 err 返回；negative 不得声明 returns。
 - 页面尚未实现时，页面场景标 `pending: true`；Playwright 默认跳过，`E2E_INCLUDE_PENDING=1` 才执行。
 - 每层 `dimension=negative` 必须有 `expect.error`/`then.error`，positive 禁止。
@@ -226,7 +290,7 @@ make gen-graph
 make contract-check
 ```
 
-`contract-check` 会校验：widget/props/trigger 注册表、presentation/ui.slots、字段-source-状态-动作绑定、flow pipelines/operation I/O/规则组装/step 数据流、三层场景引用/维度/表覆盖、features 数据边界。
+`contract-check` 会校验：widget/props/trigger 注册表、page/ui 五槽位、字段 bind/read/write/to、sources、actions.steps 控制流、flow pipelines/operation I/O/规则组装/step 数据流、三层场景引用/维度/表覆盖、features 数据边界。
 
 ## 4. 生成
 
@@ -242,11 +306,11 @@ make gen-check
 
 ## 5. 实现
 
-- 页面只能通过生成的 API client 调用 `calls[].capability`；禁止直接写 URL 或引用 `data.*`。
+- 页面只能通过生成的 API client 调用 `steps[].capability`；禁止直接写 URL 或引用 `data.*`。
 - 错误码、字段、枚举、权限必须来自契约；不要自造字符串。
-- 四态、actions 的 pending/error/effects 按 `features/pages` 实现；`view_states.enabled: false` 表示该状态没有 UI。
-- 生成页可由 `/pages/<page>` 挂载；`PageShell` 消费 `pageMeta` 的 `confirm` 与 `open_page`/`close_page`/`navigate`/`toast` effects。
-- 页面场景由 Playwright runner 执行；元素定位使用 `ui.slots[].id`，实现侧映射为稳定 `data-testid`，禁止在契约里写 CSS 选择器。
+- 四态、actions 的 loading/error 与 steps 按 `features/pages` 实现；`view_states.enabled: false` 表示该状态没有 UI。
+- 生成页优先按 `feature.routes` 的 path 挂载（`:param` 自动解析为 route.params）；`/pages/<page>` 保留为调试入口。`PageShell` 消费 `pageMeta.actions[].steps` 的 call/navigate/open_page/close_page/refresh/set_state，以及触发点携带的 confirm 文案。
+- 页面场景由 Playwright runner 执行；元素定位使用槽位内 widget 的 `id`，实现侧映射为稳定 `data-testid`，禁止在契约里写 CSS 选择器。
 - 实现完成后按 `acceptance-protocols` / `acceptance-pages` 运行：`make test-acceptance`（需 `ACCEPTANCE_*`）与 `make test-e2e`（需 `E2E_PAGES_READY=1` + `ACCEPTANCE_DATABASE_URL`）。
 
 ## 6. 完成定义（DoD）
@@ -255,8 +319,9 @@ make gen-check
 - [ ] `make gen` 幂等，`make gen-check` 通过
 - [ ] `make test-tools` 通过
 - [ ] 每个 flow operation 至少出现在一条 pipelines path；每个 operation 的 steps 非空
-- [ ] 每个带 `calls` 的页面动作都被 flow operation 认领，operation 集合完全一致
-- [ ] 每个页面 `ui.slots.body` 非空，widget ID 全页唯一，字段/source/状态/动作都被绑定
+- [ ] 每个带 call step 的页面动作都被 flow operation 认领，operation 集合完全一致
+- [ ] 每个页面 `ui.body` 非空，widget ID 全页唯一，字段 bind/source/状态/动作都被绑定
+- [ ] 使用 `topics` 时，每个 topic 有 emit 与 subscribe，payload 跨页一致，订阅动作未被 trigger/on_init 重复绑定
 - [ ] 新增/修改的 query 有 tables 场景；协议层引用 tables；页面层引用 protocols
 - [ ] 正向与反向维度均有覆盖；negative 有明确错误码
 - [ ] `make gen-flow-closure-check` 通过；新增 operation 的调用闭包已更新

@@ -33,3 +33,17 @@ export const pageRoutes = {
   "feature.routes.routes.dictionary_list": "feature.pages.dictionary_list",
   "feature.routes.routes.login": "feature.pages.login",
 } as const
+
+export const pageRoutePaths = {
+  "feature.routes.routes.account_create": "/account/new",
+  "feature.routes.routes.account_detail": "/account/:id",
+  "feature.routes.routes.account_list": "/account",
+  "feature.routes.routes.account_security": "/account/:id/security",
+  "feature.routes.routes.attachment_detail": "/attachment/:id",
+  "feature.routes.routes.attachment_list": "/account/:id/attachments",
+  "feature.routes.routes.current_account": "/me",
+  "feature.routes.routes.dictionary_code_detail": "/dictionary/code/:code",
+  "feature.routes.routes.dictionary_detail": "/dictionary/:id",
+  "feature.routes.routes.dictionary_list": "/dictionary",
+  "feature.routes.routes.login": "/login",
+} as const

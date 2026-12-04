@@ -15,6 +15,10 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+type Limits struct {
+	MaxWidgetDepth int `yaml:"max_widget_depth"`
+}
+
 type Schema struct {
 	ID         string                `yaml:"id"`
 	Contract   string                `yaml:"-"`
@@ -23,9 +27,11 @@ type Schema struct {
 	ValueTypes ValueTypes            `yaml:"-"`
 	NodeKinds  map[string]SchemaKind `yaml:"-"`
 	// PropertyKeys 是 object.properties[] 条目的键规范；槽位键只允许出现在这里。
-	PropertyKeys []Field `yaml:"-"`
-	Fields       []Field `yaml:"fields"`
-	Rules        []Rule  `yaml:"rules"`
+	PropertyKeys []Field            `yaml:"-"`
+	Fields       []Field            `yaml:"fields"`
+	Nodes        map[string][]Field `yaml:"nodes"`
+	Limits       Limits             `yaml:"limits"`
+	Rules        []Rule             `yaml:"rules"`
 }
 
 // SharedTypes 是 _meta/_types.yaml 的严格解析结果：类型族是元层词汇，
@@ -272,6 +278,9 @@ type Field struct {
 	UniqueKey  string  `yaml:"unique_key"`
 	Fields     []Field `yaml:"fields"`
 	ItemFields []Field `yaml:"item_fields"`
+	// NodeRef 引用 Schema.Nodes 中的命名节点；NodeFields 是加载后解析出的目标字段树。
+	NodeRef    string  `yaml:"node_ref"`
+	NodeFields []Field `yaml:"-"`
 	// Unordered 标记运行时注入的字段（如类型族参数），不参与模板顺序校验。
 	Unordered bool `yaml:"-"`
 }
@@ -774,8 +783,130 @@ func LoadSchema(path string) (*Schema, error) {
 	if err := validateFieldPatterns(s.Fields, "fields"); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+	for name, fields := range s.Nodes {
+		if err := validateMetaFieldTypes(fields); err != nil {
+			return nil, fmt.Errorf("%s: nodes.%s: %w", path, name, err)
+		}
+		if err := validateFieldPatterns(fields, "nodes."+name); err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+	}
+	if err := resolveNodeRefs(&s); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if err := validateNodeTermination(s.Nodes); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
 	injectFamilyParams(&s)
 	return &s, nil
+}
+
+// resolveNodeRefs 把 node_ref 解析成 NodeFields；节点自身也递归解析。
+func resolveNodeRefs(s *Schema) error {
+	for name, fields := range s.Nodes {
+		if err := resolveFieldNodes(fields, s.Nodes); err != nil {
+			return fmt.Errorf("nodes.%s: %w", name, err)
+		}
+	}
+	if err := resolveFieldNodes(s.Fields, s.Nodes); err != nil {
+		return err
+	}
+	return nil
+}
+
+func resolveFieldNodes(fields []Field, nodes map[string][]Field) error {
+	for i := range fields {
+		f := &fields[i]
+		if f.NodeRef != "" {
+			node, ok := nodes[f.NodeRef]
+			if !ok {
+				return fmt.Errorf("field %s: unknown node_ref %s", f.Name, f.NodeRef)
+			}
+			f.NodeFields = node
+		}
+		if err := resolveFieldNodes(f.Fields, nodes); err != nil {
+			return err
+		}
+		if err := resolveFieldNodes(f.ItemFields, nodes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateNodeTermination 拒绝“必填单对象”引用形成的无界递归；经过可空/可空列表的递归是合法树。
+func validateNodeTermination(nodes map[string][]Field) error {
+	for name := range nodes {
+		if err := walkNodeTermination(name, map[string]bool{}, nodes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func walkNodeTermination(name string, stack map[string]bool, nodes map[string][]Field) error {
+	if stack[name] {
+		return fmt.Errorf("node_ref cycle through required object/container fields: %s", name)
+	}
+	stack[name] = true
+	defer delete(stack, name)
+	for _, f := range nodes[name] {
+		if err := walkFieldTermination(f, stack, nodes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func walkFieldTermination(f Field, stack map[string]bool, nodes map[string][]Field) error {
+	if mandatoryNodeRef(f) {
+		if err := walkNodeTermination(f.NodeRef, stack, nodes); err != nil {
+			return err
+		}
+	}
+	for _, nested := range f.Fields {
+		if err := walkFieldTermination(nested, stack, nodes); err != nil {
+			return err
+		}
+	}
+	for _, nested := range f.ItemFields {
+		if err := walkFieldTermination(nested, stack, nodes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// mandatoryNodeRef 判断 node_ref 是否形成必须存在的递归边：
+// 必填 object，或必填且至少一个元素的 list/set/array/map。
+func mandatoryNodeRef(f Field) bool {
+	if f.NodeRef == "" || !f.Required {
+		return false
+	}
+	if f.Type == "_types.structures.object" {
+		return true
+	}
+	switch {
+	case strings.HasPrefix(f.Type, "_types.structures.list<"), strings.HasPrefix(f.Type, "_types.structures.set<"):
+		return positiveInt(f.MinItems)
+	case strings.HasPrefix(f.Type, "_types.structures.array<"):
+		return positiveInt(f.Len) || positiveInt(f.MinItems)
+	case strings.HasPrefix(f.Type, "_types.structures.map<"):
+		return positiveInt(f.MinItems)
+	}
+	return false
+}
+
+func positiveInt(v any) bool {
+	switch n := v.(type) {
+	case int:
+		return n > 0
+	case int64:
+		return n > 0
+	case float64:
+		return n > 0
+	}
+	return false
 }
 
 // validateFieldPatterns 校验字段规范与实例共用的正则约束：必须能编译且整体锚定。

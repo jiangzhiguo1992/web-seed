@@ -22,12 +22,12 @@
 | `cap.events.yaml` | 异步 topic（publish/subscribe）与 crons/dispatches |
 | `cap.lifecycles.yaml` | 实体状态机 |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定 |
-| `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（仅 `page`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `applies_to` 保持原样；widget 嵌套/slot composition 已移除。页面只能从这里声明的 props/triggers/variants 中选择；越界直接报错。 |
+| `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（仅 `page`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `applies_to` 保持原样；嵌套只允许 flex 容器的 `widgets`，slot composition 不进入 widget 词汇。页面只能从这里声明的 props/triggers/variants 中选择；越界直接报错。 |
 | `_styles.yaml` | 前端全局样式契约：内部原始值（`primitives`）、语义角色（`semantics`）、品牌配色（`brands`）、主题（`themes`）、配方属性词汇（`vocabularies`）与无障碍；`primitives`/`semantics` 可被 `_widgets` 的组件/字段配方引用；`themes` 只做解析上下文；外部实现只能引用 `semantics` 与 `ui-*`。组件与字段配方全部在 `_widgets.yaml` |
 | `scenario.tables.yaml` | 数据层验收：query 入参 → 返回 → 表数据变化 |
 | `scenario.protocols.http.yaml` | 协议层验收：operation → 请求/响应 → 表数据变化，并引用 tables 场景 |
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/sources → 表数据，并引用 protocols 场景 |
-| `feature.pages.yaml` | 页面契约：presentation（挂载形态与容器策略）、ui.sources（读侧来源）、ui.slots（槽位骨架与内联 widget 实例）、ui.fields/view_states、actions（交互/协议/效果） |
+| `feature.pages.yaml` | 页面契约：page（名称、挂载形态、入参/出参、on_init）、五槽位 ui（header/nav/body/aside/footer）、顶层 sources（读侧来源）、ui.fields/view_states、actions.steps（交互/协议/效果）；widget 递归节点定义在 `nodes.page_widget` |
 | `feature.routes.yaml` | 路由与菜单；route/page/permission/layout 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径、operation 的 input/output/steps（每步 rules）、分层规则；页面动作通过 operation 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |
@@ -40,12 +40,11 @@
 | `platform.environments.yaml` | 环境清单、差异项与安全开关 |
 | `platform.versioning.yaml` | API 版本、兼容检测与弃用头 |
 | `platform.quality.yaml` | 测试门槛、必测项与 CI gates |
-| `platform.analytics.events.yaml` | 埋点事件、属性与 HTTP/页面引用 |
 | `platform.observability.log_fields.yaml` | 日志字段与 PII 规则 |
 | `platform.observability.metrics.yaml` | 指标名、标签与导出 |
 | `platform.architecture.go_arch.yaml` | Go 分层与模块依赖 |
 
-**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.events.<file>.topics.<id>`、`cap.events.<file>.crons.<id>`、`cap.events.<file>.dispatches.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.routes.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<file>.errors.<CODE>`、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`platform.analytics.events.events.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
+**引用规则**：引用 = 文件头 ID + YAML 字段名序列 + 终点项 `id`；只有这一种规则，不得使用缩写、别名、大小写或 SnakeCase 派生。所有可被外部引用的项都写本地 `id`，全限定 ID 由文件 ID 派生：`_types.customs.<id>`、`_types.structures.<id>`、`_types.schemas.<id>`、`_types.basics.<name>`、`data.tables.<file>.columns.<id>`、`data.tables.<file>.constraints.<id>`、`data.tables.<file>.indexes.<id>`、`data.enums.<file>.enums.<id>`、`data.queries.<file>.queries.<id>`、`cap.services.<file>.services.<id>`、`cap.services.<file>.services.<id>.steps.<id>`、`cap.events.<file>.topics.<id>`、`cap.events.<file>.crons.<id>`、`cap.events.<file>.dispatches.<id>`、`cap.lifecycles.<file>.transitions.<id>`、`cap.protocols.http.<file>.paths.<path>.<method>`、`feature.flows.<file>.rules.<id>`、`feature.flows.<file>.operations.<id>`、`feature.routes.routes.<id>`、`scenario.*.<file>.scenarios.<id>`、`platform.errors.<file>.errors.<CODE>`、`platform.security.permissions.permissions.<id>`、`platform.security.roles.roles.<id>`、`data.storage.tables.<engine>.<id>`、`data.storage.caches.<engine>.<id>`。
 
 所有 ID 的构造与拆解只在 `scripts/cmd/internal/contractid` 维护一份；字段能放哪些 ID、允许哪些格式，由 `_meta/<type>.yaml` 的 `pattern` / `enum` / `item_fields` 声明，checker 只读取这些约束并校验，不再在脚本里另写白名单或重复正则。
 
@@ -63,7 +62,7 @@
 - `contracts/data/types.yaml` 的文件 ID 是 `_types`，`customs` 的 key 是终点 ID；外部只写 `_types.customs.<id>`，不写文件路径。`customs` 的 `type` 固定一个具体 basics 类型（如 `_types.basics.integer.64` / `_types.basics.string`）并附加固定参数，供表列与 schema 标量复用；这是 data 层词汇，随项目开发增长；
 - **所有契约**（含 `_meta` 字段规范）的 `type` 必须写具体类型：多变体族写 `_types.basics.integer.32` / `_types.basics.float.64`，单变体族写 `_types.basics.string`，自定义类型写 `_types.customs.id`；裸写多变体族（`_types.basics.integer`）和给单变体族加冗余 variant（`_types.basics.string.string`）都报 `schema.type-concrete`。`Field.type` 统一写 `_types.basics.*` 或 `_types.structures.*`，泛型写 `_types.structures.list<_types.structures.object>` / `_types.structures.map<_types.basics.string>`，可嵌套到 `_types.structures.list<_types.structures.map<_types.structures.object>>`；`data.queries.params[].fields` 用字段树描述对象批量参数的元素结构（仅 `_types.structures.object` / `_types.structures.list<_types.structures.object>`，非空），不要用 `_types.basics.json` 代替；`list<map<object>>` 的 `item_fields` 描述 map value 的字段；`list<map>` 不合法，`map` 必须显式给出 value 类型；`map` 的 key 默认 `string`，可写 `_types.structures.map<_types.basics.integer.32, _types.structures.object>` 指定 `integer` key；`key_patterns` 是 string key 的正则列表，全部匹配；`_types.yaml` 自身也必须使用全限定名；
 - `structures.list` / `set` / `array` 声明 `fields.item`，`map` 声明 `fields.key` / `value`（均为 `type: "*"`、`required: true`），生成器与实现层统一使用这些名字；checker 按 `Field.type` 递归校验，不再为每个容器组合维护独立分支；`key_patterns` 是 AND 语义，多个正则必须同时匹配，且只允许 string key；
-- `list<object>` / `set<object>` / `array<object>` 必须声明 `item_fields`；空对象列表用 `list<any>`，不要用无字段的 `list<object>`；
+- `list<object>` / `set<object>` / `array<object>` 必须声明 `item_fields` 或 `node_ref`；空对象列表用 `list<any>`，不要用无字段的 `list<object>`；`limits.max_widget_depth` 是页面 widget 树深度上限，checker 与 gen_pages 共用；`nodes.<name>` 定义可被 `node_ref` 引用的命名字段树，节点可自引用；经过列表/可空字段的递归合法，纯必填 object 或必填且最少元素数大于 0 的 list/set/array/map 引用成环会被拒绝；
 - `columns[].type` 必须是 `_types.basics.<name>`、`_types.customs.<name>` 或 `data.tables.<t>.columns.<id>`；表列不引用 `data.enums.*`；
 - schema 的 `scalar.type` 必须是 `_types.basics.<name>` 或 `_types.customs.<name>`；entity 字段的 `type` 与表列共用 `_types.basics.*` / `_types.customs.*` 值类型，可带一层 `*` 表示指针（等价 `nullable`），不写 Go 类型名；Go/TS 具体类型由类型族的 lowering 规则决定；
 - `normalize` 由 `gen_openapi` 输出为 `x-normalize`，runtime 在写入前执行 lower/upper；`min_len`/`max_len`/`pattern`/`min`/`max`/`default` 由 OpenAPI 输出。

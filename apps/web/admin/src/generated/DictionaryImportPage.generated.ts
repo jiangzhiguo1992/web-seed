@@ -14,15 +14,11 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const actionLabels: Record<string, string> = {
-  "submit": "导入",
-}
-
-const viewStates: Record<string, { note?: string }> = {
-  "error": { note: "" },
-  "forbidden": { note: "" },
-  "idle": { note: "" },
-  "loading": { note: "" },
+const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+  "error": { actions: undefined, note: "" },
+  "forbidden": { actions: undefined, note: "" },
+  "idle": { actions: undefined, note: "" },
+  "loading": { actions: ["submit"], note: "" },
 }
 
 const widgetStates: Record<string, string[]> = {
@@ -31,47 +27,72 @@ const widgetStates: Record<string, string[]> = {
   "import_form": ["idle","loading"],
 }
 
+const widgetWhen: Record<string, [string, string][]> = {
+}
+
+const widgetDefaults: Record<string, string> = {
+}
+
 export const pageMeta = {
   "id": "feature.pages.dictionary_import",
   "presentation": "dialog",
+  "viewStates": {
+    "error": {},
+    "forbidden": {},
+    "idle": {},
+    "loading": {
+      "actions": [
+        "submit"
+      ]
+    }
+  },
+  "errors": [
+    {
+      "error": "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN",
+      "show": "inline"
+    },
+    {
+      "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
+      "show": "inline"
+    },
+    {
+      "error": "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
+      "show": "inline"
+    }
+  ],
   "actions": [
     {
       "name": "submit",
-      "label": "导入",
-      "confirm": false,
-      "danger": false,
-      "pending": "disable",
+      "summary": "批量导入字典",
+      "operation": "feature.flows.dictionary.operations.import",
       "permission": "platform.security.permissions.permissions.dictionary_write",
-      "effects": [
+      "steps": [
         {
-          "effect": "close_page"
-        }
-      ],
-      "onError": [
-        {
-          "error": "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN",
-          "ui": "inline"
-        },
-        {
-          "error": "platform.errors.dictionary.errors.DICTIONARY_INVALID",
-          "ui": "inline"
-        },
-        {
-          "error": "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID",
-          "ui": "inline"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用导入接口",
           "capability": "cap.services.dictionary.services.import",
           "operation": "cap.protocols.http.dictionary.paths./admin/import.post",
-          "params": {
-            "input": {
-              "from": "form.input",
-              "required": true,
-              "type": "cap.services.dictionary.schemas.DictionaryImportInput"
+          "input": [
+            {
+              "id": "input",
+              "value": "form.input",
+              "type": "cap.services.dictionary.schemas.DictionaryImportInput",
+              "required": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN",
+            "platform.errors.dictionary.errors.DICTIONARY_INVALID",
+            "platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID"
+          ],
+          "goto": "close"
+        },
+        {
+          "id": "close",
+          "kind": "close_page",
+          "summary": "关闭导入弹窗",
+          "goto": "$end"
         }
       ]
     }
@@ -79,11 +100,14 @@ export const pageMeta = {
 } as const
 
 
+const PAGE_NAME = "dictionary_import"
+
 export default defineComponent({
   name: "DictionaryImportPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
+    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -98,11 +122,12 @@ export default defineComponent({
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
-      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value })
+      const testId = `page.${PAGE_NAME}.field.${name}`
+      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
+      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
+      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
       const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
-      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField }
+      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
       if (spec?.minLength) attrs.minlength = spec.minLength
       if (spec?.maxLength) attrs.maxlength = spec.maxLength
@@ -110,10 +135,13 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const actionLabel = (name: string) => actionLabels[name] || name
     const isVisible = (id: string) => {
       const states = widgetStates[id] ?? []
-      return states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const conditions = widgetWhen[id] ?? []
+      const local = props.localState ?? {}
+      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
       const state = props.state ? viewStates[props.state] : undefined
@@ -123,6 +151,7 @@ export default defineComponent({
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
+    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -133,13 +162,14 @@ export default defineComponent({
 
     const render_import_error = () => isVisible("import_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_import_forbidden = () => isVisible("import_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    const render_import_form = () => isVisible("import_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("input")]) : null
-    return () => h("div", { class: "ui-dialog", 'data-page': "dictionary_import", 'data-presentation': "dialog" }, [
+    const render_import_form = () => isVisible("import_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("input"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.dictionary_import.action.submit" }, () => '提交')]) : null
+    return () => h("div", { class: "ui-dialog", 'data-page': "dictionary_import", 'data-presentation': "dialog", 'data-testid': "page.dictionary_import" }, [
       h('section', { 'data-region': "body" }, [
-        render_import_form(),
-        render_import_error(),
-        render_import_forbidden(),
+        h('div', { 'data-testid': "page.dictionary_import.element.import_form" }, [render_import_form()]),
+        h('div', { 'data-testid': "page.dictionary_import.element.import_error" }, [render_import_error()]),
+        h('div', { 'data-testid': "page.dictionary_import.element.import_forbidden" }, [render_import_forbidden()]),
       ]),
+      ...stateMarkers(),
       h(Toast),
     ])
   },

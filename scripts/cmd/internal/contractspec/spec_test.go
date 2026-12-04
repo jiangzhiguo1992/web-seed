@@ -529,3 +529,175 @@ func TestLoadSharedTypesRequiresDataTypesTarget(t *testing.T) {
 		t.Fatalf("wrong targets.dir accepted: %v", err)
 	}
 }
+
+func TestLoadSchemaResolvesNodeRef(t *testing.T) {
+	root := t.TempDir()
+	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeMeta(t, root, "_types.yaml", string(shared))
+	writeMeta(t, root, "feature.pages.yaml", `
+id: meta.feature.pages
+fields:
+  - name: body
+    type: _types.structures.list<_types.structures.object>
+    node_ref: page_widget
+nodes:
+  page_widget:
+    - { name: id, type: _types.basics.string, required: true }
+    - name: widgets
+      type: _types.structures.list<_types.structures.object>
+      node_ref: page_widget
+`)
+	s, _, err := LoadSchemaByType(root, "feature.pages")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Fields[0].NodeFields) != 2 || s.Fields[0].NodeFields[1].NodeRef != "page_widget" {
+		t.Fatalf("node_ref was not resolved: %#v", s.Fields[0])
+	}
+}
+
+func TestLoadSchemaRejectsUnknownNodeRef(t *testing.T) {
+	root := t.TempDir()
+	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeMeta(t, root, "_types.yaml", string(shared))
+	writeMeta(t, root, "feature.pages.yaml", `
+id: meta.feature.pages
+fields:
+  - name: body
+    type: _types.structures.list<_types.structures.object>
+    node_ref: missing
+`)
+	if _, _, err := LoadSchemaByType(root, "feature.pages"); err == nil || !strings.Contains(err.Error(), "unknown node_ref") {
+		t.Fatalf("unknown node_ref must fail, got %v", err)
+	}
+}
+
+func TestLoadSchemaRejectsUnboundedNodeCycle(t *testing.T) {
+	root := t.TempDir()
+	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeMeta(t, root, "_types.yaml", string(shared))
+	writeMeta(t, root, "feature.pages.yaml", `
+id: meta.feature.pages
+fields:
+  - { name: id, type: _types.basics.string }
+nodes:
+  loop:
+    - { name: child, type: _types.structures.object, required: true, node_ref: loop }
+`)
+	if _, _, err := LoadSchemaByType(root, "feature.pages"); err == nil || !strings.Contains(err.Error(), "node_ref cycle") {
+		t.Fatalf("unbounded required node cycle must fail, got %v", err)
+	}
+}
+
+func TestLoadSchemaRejectsRequiredListCycle(t *testing.T) {
+	root := t.TempDir()
+	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeMeta(t, root, "_types.yaml", string(shared))
+	writeMeta(t, root, "feature.pages.yaml", `
+id: meta.feature.pages
+fields:
+  - { name: id, type: _types.basics.string }
+nodes:
+  loop:
+    - { name: children, type: "_types.structures.list<_types.structures.object>", required: true, min_items: 1, node_ref: loop }
+`)
+	if _, _, err := LoadSchemaByType(root, "feature.pages"); err == nil || !strings.Contains(err.Error(), "node_ref cycle") {
+		t.Fatalf("required recursive list must fail, got %v", err)
+	}
+}
+
+func TestLoadSchemaAllowsOptionalListCycle(t *testing.T) {
+	root := t.TempDir()
+	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeMeta(t, root, "_types.yaml", string(shared))
+	writeMeta(t, root, "feature.pages.yaml", `
+id: meta.feature.pages
+fields:
+  - { name: id, type: _types.basics.string }
+nodes:
+  tree:
+    - { name: children, type: "_types.structures.list<_types.structures.object>", required: false, node_ref: tree }
+`)
+	if _, _, err := LoadSchemaByType(root, "feature.pages"); err != nil {
+		t.Fatalf("optional recursive list must be allowed, got %v", err)
+	}
+}
+
+func TestLoadSchemaReadsLimits(t *testing.T) {
+	root := t.TempDir()
+	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeMeta(t, root, "_types.yaml", string(shared))
+	writeMeta(t, root, "feature.pages.yaml", `
+id: meta.feature.pages
+limits: { max_widget_depth: 7 }
+fields:
+  - { name: id, type: _types.basics.string }
+`)
+	s, _, err := LoadSchemaByType(root, "feature.pages")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Limits.MaxWidgetDepth != 7 {
+		t.Fatalf("limits not read: %#v", s.Limits)
+	}
+}
+
+func TestLoadSchemaRejectsRequiredMapCycle(t *testing.T) {
+	root := t.TempDir()
+	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeMeta(t, root, "_types.yaml", string(shared))
+	writeMeta(t, root, "feature.pages.yaml", `
+id: meta.feature.pages
+limits: { max_widget_depth: 32 }
+fields:
+  - { name: id, type: _types.basics.string }
+nodes:
+  loop:
+    - { name: entries, type: "_types.structures.map<_types.structures.object>", required: true, min_items: 1, node_ref: loop }
+`)
+	if _, _, err := LoadSchemaByType(root, "feature.pages"); err == nil || !strings.Contains(err.Error(), "node_ref cycle") {
+		t.Fatalf("required recursive map must fail, got %v", err)
+	}
+}
+
+func TestLoadSchemaRejectsRequiredArrayCycle(t *testing.T) {
+	root := t.TempDir()
+	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeMeta(t, root, "_types.yaml", string(shared))
+	writeMeta(t, root, "feature.pages.yaml", `
+id: meta.feature.pages
+limits: { max_widget_depth: 32 }
+fields:
+  - { name: id, type: _types.basics.string }
+nodes:
+  loop:
+    - { name: entries, type: "_types.structures.array<_types.structures.object>", required: true, len: 1, node_ref: loop }
+`)
+	if _, _, err := LoadSchemaByType(root, "feature.pages"); err == nil || !strings.Contains(err.Error(), "node_ref cycle") {
+		t.Fatalf("required recursive array must fail, got %v", err)
+	}
+}

@@ -4,7 +4,7 @@
 - 日期：2026-12-01
 - 修订：ADR 0005 决策 1（页面结构）、ADR 0008（render function 的输入形状）、ADR 0011（`_pages.yaml` 与 widget 注册表）
 - 关联：`contracts/_meta/_pages.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/_meta/feature.pages.yaml`、`contracts/_meta/feature.flows.yaml`、`contracts/_meta/scenario.pages.yaml`、`scripts/cmd/gen_pages`、`scripts/cmd/internal/check`
-> 后续修订（2026-12-03）：`_pages.yaml` 已删除，`layout`/`regions` 由 `ui.slots` 取代，`sources` 移入 `ui.sources`，见 ADR 0016。
+> 后续修订（2026-12-03）：`_pages.yaml` 已删除，`layout`/`regions` 由 `ui.slots` 取代，随后又由 ADR 0017 改为 `page` 对象 + `ui` 五槽位 + 顶层 `sources`；本文保留为历史决策记录。
 
 ## 背景
 

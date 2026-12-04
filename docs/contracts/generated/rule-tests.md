@@ -213,14 +213,18 @@
 | feature.pages | page-widget-shape | page-widget-shape | 0 | 1 | 0 |
 | feature.pages | page-widget-props | page-widget-props | 1 | 1 | 0 |
 | feature.pages | page-widget-binding | page-widget-binding | 1 | 1 | 0 |
+| feature.pages | page-field-bind | page-field-bind | 2 | 1 | 0 |
 | feature.pages | page-action-flow | page-action-flow | 0 | 1 | 0 |
-| feature.pages | page-action-effects | page-action-effects | 1 | 1 | 0 |
+| feature.pages | page-action-steps | page-action-steps | 3 | 1 | 0 |
+| feature.pages | page-returns | page-returns | 2 | 1 | 0 |
+| feature.pages | page-topics | page-topics | 3 | 1 | 0 |
+| feature.pages | page-action-effects | page-action-effects | 2 | 1 | 0 |
 | feature.pages | page-params | page-params | 3 | 0 | 0 |
 | feature.pages | page-protocol | page-protocol | 1 | 1 | 0 |
 | feature.pages | page-limits | page-limits | 0 | 1 | 0 |
-| feature.pages | page-refs | page-refs | 1 | 1 | 0 |
+| feature.pages | page-refs | page-refs | 0 | 1 | 0 |
 | feature.pages | page-action-lifecycle | page-action-lifecycle | 1 | 0 | 0 |
-| feature.pages | page-field-refs | page-field-refs | 2 | 0 | 0 |
+| feature.pages | page-field-refs | page-field-refs | 1 | 0 | 0 |
 | feature.pages | page-field-sensitivity | page-field-sensitivity | 1 | 0 | 0 |
 | feature.pages | page-commands | page-commands | 3 | 1 | 0 |
 | feature.pages | page-tabs | page-tabs | 3 | 1 | 0 |
@@ -228,9 +232,6 @@
 | feature.pages | page-menu | page-menu, page-widget-shape | 3 | 1 | 0 |
 | feature.routes | route-structure | route-structure | 2 | 0 | 0 |
 | feature.routes | route-redirect | route-redirect | 1 | 0 | 0 |
-| platform.analytics.events | analytics-pii | analytics-pii | 1 | 0 | 0 |
-| platform.analytics.events | analytics-types | analytics-types | 2 | 0 | 0 |
-| platform.analytics.events | analytics-refs | analytics-refs, analytics-types | 1 | 0 | 0 |
 | platform.architecture.go_arch | architecture-refs | architecture-refs | 1 | 0 | 0 |
 | platform.environments | environment-shape | environment-shape | 1 | 0 | 0 |
 | platform.errors | error-file-placement | error-file-placement | 1 | 0 | 0 |
@@ -272,9 +273,9 @@
 | feature.flows | feature.flows.account.rules.number_unique | feature.flows.account.operations.create | 0 | 0 | 2 |
 | feature.flows | feature.flows.account.rules.nickname_length | feature.flows.account.operations.create, feature.flows.account.operations.update | 0 | 0 | 5 |
 | feature.flows | feature.flows.account.rules.self_only | feature.flows.account.operations.update, feature.flows.account.operations.view | 0 | 0 | 1 |
-| feature.flows | feature.flows.account.rules.deleted_cannot_modify | feature.flows.account.operations.delete, feature.flows.account.operations.update | 0 | 0 | 5 |
-| feature.flows | feature.flows.account.rules.delete_revokes_auth | feature.flows.account.operations.delete | 0 | 0 | 3 |
-| feature.flows | feature.flows.account.rules.deleted_status_consistent | feature.flows.account.operations.delete | 0 | 0 | 3 |
+| feature.flows | feature.flows.account.rules.deleted_cannot_modify | feature.flows.account.operations.delete, feature.flows.account.operations.update | 0 | 0 | 6 |
+| feature.flows | feature.flows.account.rules.delete_revokes_auth | feature.flows.account.operations.delete | 0 | 0 | 4 |
+| feature.flows | feature.flows.account.rules.deleted_status_consistent | feature.flows.account.operations.delete | 0 | 0 | 4 |
 | feature.flows | feature.flows.account.rules.activate_requires_pending_or_suspended | feature.flows.account.operations.activate | 0 | 0 | 3 |
 | feature.flows | feature.flows.account.rules.suspend_requires_active | feature.flows.account.operations.suspend | 0 | 0 | 3 |
 | feature.flows | feature.flows.account.rules.visible_only | feature.flows.account.operations.browse | 0 | 0 | 0 |

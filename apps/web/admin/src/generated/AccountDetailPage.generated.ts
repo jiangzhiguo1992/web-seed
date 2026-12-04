@@ -18,27 +18,29 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
+  "description": "再次确认后再执行删除。",
+  "title": "删除后账号与认证信息都会被吊销，且不可恢复。",
 }
 
-const actionLabels: Record<string, string> = {
-  "activate": "激活",
-  "delete": "删除",
-  "edit": "保存",
-  "open_delete_confirm": "删除（弹窗确认）",
-  "suspend": "封禁",
-}
-
-const viewStates: Record<string, { note?: string }> = {
-  "empty": { note: "详情页无空态，不存在时进入 error/not_found" },
-  "error": { note: "" },
-  "forbidden": { note: "" },
-  "loading": { note: "" },
+const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+  "empty": { actions: undefined, note: "详情页无空态，不存在时进入 error/not_found" },
+  "error": { actions: undefined, note: "" },
+  "forbidden": { actions: undefined, note: "" },
+  "loading": { actions: ["edit"], note: "" },
 }
 
 const widgetStates: Record<string, string[]> = {
   "detail_error": ["error"],
   "detail_forbidden": ["forbidden"],
   "loading_skeleton": ["loading"],
+}
+
+const widgetWhen: Record<string, [string, string][]> = {
+  "hint_copy": [["delete_hint","shown"]],
+}
+
+const widgetDefaults: Record<string, string> = {
+  "delete_hint": "hidden",
 }
 
 export const pageMeta = {
@@ -57,182 +59,281 @@ export const pageMeta = {
       }
     }
   },
+  "topics": {
+    "account_deleted": {
+      "summary": "账号已删除",
+      "payload": [
+        {
+          "id": "id",
+          "type": "_types.customs.id",
+          "required": true
+        }
+      ],
+      "subscribe": [
+        {
+          "action": "refresh_after_delete"
+        }
+      ]
+    }
+  },
+  "viewStates": {
+    "empty": {
+      "note": "详情页无空态，不存在时进入 error/not_found"
+    },
+    "error": {},
+    "forbidden": {},
+    "loading": {
+      "actions": [
+        "edit"
+      ]
+    }
+  },
+  "widgetStates": {
+    "delete_hint": {
+      "initial": "hidden",
+      "values": [
+        "hidden",
+        "shown"
+      ]
+    }
+  },
+  "errors": [
+    {
+      "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+      "show": "alert"
+    },
+    {
+      "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+      "show": "alert"
+    },
+    {
+      "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
+      "show": "field",
+      "field": "nickname"
+    },
+    {
+      "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+      "show": "toast"
+    }
+  ],
   "actions": [
     {
       "name": "activate",
-      "label": "激活",
-      "confirm": false,
-      "danger": false,
-      "pending": "",
+      "summary": "激活账号",
+      "operation": "feature.flows.account.operations.activate",
       "permission": "platform.security.permissions.permissions.account_write",
-      "effects": [],
-      "onError": [
+      "availableWhen": {
+        "transitions": [
+          "cap.lifecycles.account.transitions.activate",
+          "cap.lifecycles.account.transitions.reactivate"
+        ]
+      },
+      "steps": [
         {
-          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-          "ui": "toast"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用激活接口",
           "capability": "cap.services.account.services.activate",
           "operation": "cap.protocols.http.account.paths./admin/{id}/activate.post",
-          "params": {
-            "id": {
-              "from": "route.params.id",
-              "required": true,
-              "type": "_types.customs.id"
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+            "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+            "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+          ],
+          "goto": "$end"
         }
       ]
     },
     {
       "name": "delete",
-      "label": "删除",
-      "confirm": true,
-      "danger": true,
-      "pending": "",
+      "summary": "删除账号",
+      "operation": "feature.flows.account.operations.delete",
       "permission": "platform.security.permissions.permissions.account_delete",
-      "effects": [
+      "availableWhen": {
+        "transition": "cap.lifecycles.account.destroy"
+      },
+      "steps": [
         {
-          "effect": "navigate",
-          "route": "feature.routes.routes.account_list"
-        }
-      ],
-      "onError": [
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-          "ui": "toast"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用删除接口",
           "capability": "cap.services.account.services.delete",
           "operation": "cap.protocols.http.account.paths./admin/{id}.delete",
-          "params": {
-            "id": {
-              "from": "route.params.id",
-              "required": true,
-              "type": "_types.customs.id"
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+            "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+            "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+          ],
+          "goto": "navigate"
+        },
+        {
+          "id": "navigate",
+          "kind": "navigate",
+          "summary": "返回账号列表",
+          "route": "feature.routes.routes.account_list",
+          "goto": "$end"
         }
       ]
     },
     {
       "name": "edit",
-      "label": "保存",
-      "confirm": false,
-      "danger": false,
-      "pending": "disable",
+      "summary": "保存账号资料",
+      "operation": "feature.flows.account.operations.update",
       "permission": "platform.security.permissions.permissions.account_write",
-      "effects": [],
-      "onError": [
+      "availableWhen": {
+        "rules": [
+          "feature.flows.account.rules.self_only"
+        ],
+        "state_not": [
+          "deleted"
+        ]
+      },
+      "steps": [
         {
-          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-          "ui": "panel"
+          "id": "validate",
+          "kind": "frontend",
+          "summary": "校验昵称长度",
+          "input": [
+            {
+              "id": "nickname",
+              "value": "form.nickname"
+            }
+          ],
+          "rules": [
+            "feature.flows.account.rules.nickname_length"
+          ],
+          "goto": "call"
         },
         {
-          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
-          "ui": "field"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用更新接口",
           "capability": "cap.services.account.services.update",
           "operation": "cap.protocols.http.account.paths./admin/{id}.patch",
-          "params": {
-            "id": {
-              "from": "route.params.id",
-              "required": true,
-              "type": "_types.customs.id"
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
             },
-            "nickname": {
-              "from": "form.nickname",
-              "required": true,
-              "type": "_types.customs.account_nickname"
+            {
+              "id": "nickname",
+              "value": "form.nickname",
+              "type": "_types.customs.account_nickname",
+              "required": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+            "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+            "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID"
+          ],
+          "goto": "$end"
         }
       ]
     },
     {
       "name": "open_delete_confirm",
-      "label": "删除（弹窗确认）",
-      "confirm": false,
-      "danger": false,
-      "pending": "",
-      "permission": "",
-      "effects": [
+      "summary": "打开删除确认弹窗",
+      "steps": [
         {
-          "effect": "open_page",
+          "id": "open",
+          "kind": "open_page",
+          "summary": "打开删除确认弹窗",
           "page": "feature.pages.account_delete_confirm",
-          "refreshOnClose": [
-            "detail"
-          ]
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
+            }
+          ],
+          "goto": "$end"
         }
-      ],
-      "onError": null,
-      "calls": []
+      ]
+    },
+    {
+      "name": "refresh_after_delete",
+      "summary": "删除后刷新详情",
+      "steps": [
+        {
+          "id": "refresh",
+          "kind": "refresh",
+          "summary": "刷新账号详情",
+          "sources": [
+            "detail"
+          ],
+          "goto": "$end"
+        }
+      ]
+    },
+    {
+      "name": "show_hint",
+      "summary": "显示删除提示",
+      "steps": [
+        {
+          "id": "show",
+          "kind": "set_state",
+          "summary": "展开删除提示",
+          "state": "delete_hint",
+          "value": "shown",
+          "goto": "$end"
+        }
+      ]
     },
     {
       "name": "suspend",
-      "label": "封禁",
-      "confirm": true,
-      "danger": false,
-      "pending": "",
+      "summary": "封禁账号",
+      "operation": "feature.flows.account.operations.suspend",
       "permission": "platform.security.permissions.permissions.account_write",
-      "effects": [],
-      "onError": [
+      "availableWhen": {
+        "transition": "cap.lifecycles.account.transitions.suspend"
+      },
+      "steps": [
         {
-          "error": "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
-          "ui": "toast"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用封禁接口",
           "capability": "cap.services.account.services.suspend",
           "operation": "cap.protocols.http.account.paths./admin/{id}/suspend.post",
-          "params": {
-            "id": {
-              "from": "route.params.id",
-              "required": true,
-              "type": "_types.customs.id"
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
             },
-            "reason": {
-              "from": "form.reason",
-              "required": true,
-              "type": "_types.customs.account_suspend_reason"
+            {
+              "id": "reason",
+              "value": "form.reason",
+              "type": "_types.customs.account_suspend_reason",
+              "required": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
+            "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+            "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION"
+          ],
+          "goto": "$end"
         }
       ]
     }
@@ -240,11 +341,14 @@ export const pageMeta = {
 } as const
 
 
+const PAGE_NAME = "account_detail"
+
 export default defineComponent({
   name: "AccountDetailPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
+    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -259,11 +363,12 @@ export default defineComponent({
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
-      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value })
+      const testId = `page.${PAGE_NAME}.field.${name}`
+      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
+      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
+      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
       const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
-      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField }
+      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
       if (spec?.minLength) attrs.minlength = spec.minLength
       if (spec?.maxLength) attrs.maxlength = spec.maxLength
@@ -271,10 +376,13 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const actionLabel = (name: string) => actionLabels[name] || name
     const isVisible = (id: string) => {
       const states = widgetStates[id] ?? []
-      return states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const conditions = widgetWhen[id] ?? []
+      const local = props.localState ?? {}
+      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
       const state = props.state ? viewStates[props.state] : undefined
@@ -284,6 +392,7 @@ export default defineComponent({
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
+    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -292,35 +401,40 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_activate_btn = () => isVisible("activate_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", onClick: () => emit('action', "activate") }, () => actionLabel("activate")) : null
-    const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", onClick: () => emit('action', "delete") }, () => actionLabel("delete")) : null
-    const render_delete_confirm_btn = () => isVisible("delete_confirm_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", onClick: () => emit('action', "open_delete_confirm") }, () => actionLabel("open_delete_confirm")) : null
+    const render_activate_btn = () => isVisible("activate_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.activate", onClick: () => emit('action', "activate") }, () => "激活") : null
+    const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.delete", onClick: () => emit('action', "delete", "删除账号\n删除后账号与认证信息都会被吊销，且不可恢复。") }, () => "删除") : null
+    const render_delete_confirm_btn = () => isVisible("delete_confirm_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.open_delete_confirm", onClick: () => emit('action', "open_delete_confirm") }, () => "删除（弹窗确认）") : null
     const render_detail_error = () => isVisible("detail_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_detail_fields = () => isVisible("detail_fields") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "nickname" }, [h('span', { class: 'ui-text-label' }, fieldLabel("nickname")), fieldRender("nickname") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("nickname", "detail"))) : h('div', { class: `ui-render-${fieldRender("nickname")}` }, String(fieldValue("nickname", "detail")))]),h('div', { key: "user_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("user_id")), fieldRender("user_id") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("user_id", "detail"))) : h('div', { class: `ui-render-${fieldRender("user_id")}` }, String(fieldValue("user_id", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),h('div', { key: "updated_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("updated_at")), fieldRender("updated_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("updated_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("updated_at")}` }, String(fieldValue("updated_at", "detail")))]),]) : null
     const render_detail_forbidden = () => isVisible("detail_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    const render_edit_form = () => isVisible("edit_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "edit") } }, [fieldBlock("nickname")]) : null
+    const render_edit_form = () => isVisible("edit_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "edit") } }, [fieldBlock("nickname"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_detail.action.edit" }, () => '提交')]) : null
+    const render_hint_btn = () => isVisible("hint_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.show_hint", onClick: () => emit('action', "show_hint") }, () => "显示删除提示") : null
+    const render_hint_copy = () => isVisible("hint_copy") ? h('p', { class: "ui-text--body_muted" }, copyTexts["title"] ?? '') : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
     const render_number_title = () => isVisible("number_title") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number")))]) : null
     const render_status_badge = () => isVisible("status_badge") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status")))]) : null
-    const render_suspend_form = () => isVisible("suspend_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "suspend") } }, [fieldBlock("reason")]) : null
-    return () => h("main", { class: "ui-page", 'data-page': "account_detail", 'data-presentation': "route" }, [
+    const render_suspend_form = () => isVisible("suspend_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "suspend", "封禁账号\n确认封禁该账号？") } }, [fieldBlock("reason"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_detail.action.suspend" }, () => '提交')]) : null
+    return () => h("main", { class: "ui-page", 'data-page': "account_detail", 'data-presentation': "route", 'data-testid': "page.account_detail" }, [
       h('section', { 'data-region': "header" }, [
-        render_number_title(),
-        render_status_badge(),
+        h('div', { 'data-testid': "page.account_detail.element.number_title" }, [render_number_title()]),
+        h('div', { 'data-testid': "page.account_detail.element.status_badge" }, [render_status_badge()]),
       ]),
       h('section', { 'data-region': "body" }, [
-        render_detail_fields(),
-        render_edit_form(),
-        render_suspend_form(),
-        render_loading_skeleton(),
-        render_detail_error(),
-        render_detail_forbidden(),
+        h('div', { 'data-testid': "page.account_detail.element.detail_fields" }, [render_detail_fields()]),
+        h('div', { 'data-testid': "page.account_detail.element.edit_form" }, [render_edit_form()]),
+        h('div', { 'data-testid': "page.account_detail.element.suspend_form" }, [render_suspend_form()]),
+        h('div', { 'data-testid': "page.account_detail.element.loading_skeleton" }, [render_loading_skeleton()]),
+        h('div', { 'data-testid': "page.account_detail.element.detail_error" }, [render_detail_error()]),
+        h('div', { 'data-testid': "page.account_detail.element.detail_forbidden" }, [render_detail_forbidden()]),
+        h('div', { 'data-testid': "page.account_detail.element.hint_copy" }, [render_hint_copy()]),
       ]),
       h('section', { 'data-region': "footer" }, [
-        render_activate_btn(),
-        render_delete_btn(),
-        render_delete_confirm_btn(),
+        h('div', { 'data-testid': "page.account_detail.element.activate_btn" }, [render_activate_btn()]),
+        h('div', { 'data-testid': "page.account_detail.element.delete_btn" }, [render_delete_btn()]),
+        h('div', { 'data-testid': "page.account_detail.element.delete_confirm_btn" }, [render_delete_confirm_btn()]),
+        h('div', { 'data-testid': "page.account_detail.element.hint_btn" }, [render_hint_btn()]),
       ]),
+      ...stateMarkers(),
       h(Toast),
     ])
   },

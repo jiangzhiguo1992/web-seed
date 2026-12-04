@@ -494,22 +494,22 @@ func TestRenderPage(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatal(err)
 	}
-	if doc["id"] != "feature.pages.note_list" || doc["page"] != "note_list" {
-		t.Fatalf("id/page = %v/%v", doc["id"], doc["page"])
+	if doc["id"] != "feature.pages.note_list" {
+		t.Fatalf("id = %v", doc["id"])
 	}
-	if doc["presentation"] != "route" {
-		t.Fatalf("presentation = %v, want route", doc["presentation"])
+	page, _ := doc["page"].(map[string]any)
+	if page["name"] != "note_list" || page["presentation"] != "route" {
+		t.Fatalf("page = %#v, want note_list/route", page)
 	}
-	for _, legacy := range []string{"route", "layout", "regions", "sources", "style"} {
+	for _, legacy := range []string{"route", "layout", "regions", "style"} {
 		if _, ok := doc[legacy]; ok {
 			t.Fatalf("scaffold must not emit top-level %s", legacy)
 		}
 	}
 	ui, _ := doc["ui"].(map[string]any)
-	slots, _ := ui["slots"].(map[string]any)
-	body, _ := slots["body"].([]any)
+	body, _ := ui["body"].([]any)
 	if len(body) == 0 {
-		t.Fatalf("ui.slots.body missing")
+		t.Fatalf("ui.body missing")
 	}
 	found := false
 	for _, raw := range body {
@@ -546,15 +546,13 @@ func TestRenderPagePresetList(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatal(err)
 	}
-	ui, _ := doc["ui"].(map[string]any)
-	sources, _ := ui["sources"].(map[string]any)
+	sources, _ := doc["sources"].(map[string]any)
 	if _, ok := sources["items"]; !ok {
-		t.Fatalf("list scaffold missing ui.sources.items: %#v", ui["sources"])
+		t.Fatalf("list scaffold missing sources.items: %#v", doc["sources"])
 	}
-	slots, _ := ui["slots"].(map[string]any)
 	found := map[string]bool{}
-	for _, rawList := range slots {
-		items, _ := rawList.([]any)
+	for _, slot := range []string{"header", "nav", "body", "aside", "footer"} {
+		items, _ := doc["ui"].(map[string]any)[slot].([]any)
 		for _, raw := range items {
 			widget, _ := raw.(map[string]any)
 			if name, _ := widget["widget"].(string); name != "" {
@@ -571,7 +569,7 @@ func TestRenderPagePresetList(t *testing.T) {
 
 func TestRenderPagePresetScaffoldShape(t *testing.T) {
 	s := loadSchemaByType(t, "feature.pages")
-	allowedSlots := map[string]bool{"header": true, "toolbar": true, "body": true, "aside": true, "footer": true}
+	allowedSlots := map[string]bool{"header": true, "nav": true, "body": true, "aside": true, "footer": true}
 	for _, preset := range []string{"list", "detail", "form", "dashboard", "activity", "auth", "dialog", "empty"} {
 		t.Run(preset, func(t *testing.T) {
 			b, err := RenderPagePreset(s, preset, "probe_"+preset, "probe")
@@ -582,7 +580,7 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 			if err := yaml.Unmarshal(b, &doc); err != nil {
 				t.Fatalf("preset %s: %v", preset, err)
 			}
-			for _, legacy := range []string{"route", "layout", "regions", "sources", "style"} {
+			for _, legacy := range []string{"route", "layout", "regions", "style"} {
 				if _, ok := doc[legacy]; ok {
 					t.Fatalf("preset %s: scaffold must not emit top-level %s", preset, legacy)
 				}
@@ -591,19 +589,24 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 			if preset == "dialog" {
 				wantPresentation = "dialog"
 			}
-			if got, _ := doc["presentation"].(string); got != wantPresentation {
+			page, _ := doc["page"].(map[string]any)
+			if got, _ := page["presentation"].(string); got != wantPresentation {
 				t.Fatalf("preset %s: presentation = %q, want %q", preset, got, wantPresentation)
 			}
 			ui, _ := doc["ui"].(map[string]any)
-			slots, _ := ui["slots"].(map[string]any)
-			if len(slots) == 0 {
-				t.Fatalf("preset %s: ui.slots missing", preset)
-			}
-			for slot, rawList := range slots {
+			slots := map[string][]any{}
+			for slot, raw := range ui {
 				if !allowedSlots[slot] {
-					t.Fatalf("preset %s: invalid slot %s", preset, slot)
+					continue
 				}
-				items, _ := rawList.([]any)
+				if items, ok := raw.([]any); ok {
+					slots[slot] = items
+				}
+			}
+			if len(slots) == 0 {
+				t.Fatalf("preset %s: ui slots missing", preset)
+			}
+			for slot, items := range slots {
 				if len(items) == 0 {
 					t.Fatalf("preset %s: slot %s is empty", preset, slot)
 				}
@@ -614,7 +617,7 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 					}
 				}
 			}
-			body, _ := slots["body"].([]any)
+			body := slots["body"]
 			if len(body) == 0 {
 				t.Fatalf("preset %s: body must be non-empty", preset)
 			}
@@ -624,9 +627,9 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 				if cancel == nil {
 					t.Fatalf("dialog scaffold must declare cancel action")
 				}
-				effects, _ := cancel["effects"].([]any)
-				if len(effects) != 1 || effects[0].(map[string]any)["effect"] != "close_page" {
-					t.Fatalf("dialog cancel must close the dialog: %#v", effects)
+				steps, _ := cancel["steps"].([]any)
+				if len(steps) != 1 || steps[0].(map[string]any)["kind"] != "close_page" {
+					t.Fatalf("dialog cancel must close the dialog: %#v", steps)
 				}
 			}
 		})

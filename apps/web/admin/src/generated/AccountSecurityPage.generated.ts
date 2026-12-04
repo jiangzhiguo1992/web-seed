@@ -21,23 +21,23 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const actionLabels: Record<string, string> = {
-  "bind_email": "绑定邮箱",
-  "bind_password": "设置密码",
-  "bind_phone": "绑定手机号",
-}
-
-const viewStates: Record<string, { note?: string }> = {
-  "empty": { note: "安全页无空态" },
-  "error": { note: "" },
-  "forbidden": { note: "" },
-  "loading": { note: "" },
+const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+  "empty": { actions: undefined, note: "安全页无空态" },
+  "error": { actions: undefined, note: "" },
+  "forbidden": { actions: undefined, note: "" },
+  "loading": { actions: undefined, note: "" },
 }
 
 const widgetStates: Record<string, string[]> = {
   "loading_skeleton": ["loading"],
   "security_error": ["error"],
   "security_forbidden": ["forbidden"],
+}
+
+const widgetWhen: Record<string, [string, string][]> = {
+}
+
+const widgetDefaults: Record<string, string> = {
 }
 
 export const pageMeta = {
@@ -56,170 +56,213 @@ export const pageMeta = {
       }
     }
   },
+  "viewStates": {
+    "empty": {
+      "note": "安全页无空态"
+    },
+    "error": {},
+    "forbidden": {},
+    "loading": {}
+  },
+  "errors": [
+    {
+      "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+      "show": "alert"
+    },
+    {
+      "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+      "show": "alert"
+    },
+    {
+      "error": "platform.errors.auth.errors.AUTH_WEAK_PASSWORD",
+      "show": "field",
+      "field": "password"
+    },
+    {
+      "error": "platform.errors.auth.errors.AUTH_USERNAME_TAKEN",
+      "show": "field",
+      "field": "username"
+    },
+    {
+      "error": "platform.errors.auth.errors.AUTH_PHONE_TAKEN",
+      "show": "field",
+      "field": "phone"
+    },
+    {
+      "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
+      "show": "field",
+      "field": "phone"
+    },
+    {
+      "error": "platform.errors.auth.errors.AUTH_EMAIL_TAKEN",
+      "show": "field",
+      "field": "email"
+    },
+    {
+      "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
+      "show": "field",
+      "field": "email"
+    }
+  ],
   "actions": [
     {
       "name": "bind_email",
-      "label": "绑定邮箱",
-      "confirm": false,
-      "danger": false,
-      "pending": "",
+      "summary": "绑定邮箱",
+      "operation": "feature.flows.auth.operations.bind_email",
       "permission": "platform.security.permissions.permissions.account_write",
-      "effects": [],
-      "onError": [
+      "steps": [
         {
-          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.auth.errors.AUTH_EMAIL_TAKEN",
-          "ui": "field"
-        },
-        {
-          "error": "platform.errors.auth.errors.AUTH_EMAIL_INVALID",
-          "ui": "field"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用邮箱绑定接口",
           "capability": "cap.services.auth.services.bind_email",
           "operation": "cap.protocols.http.auth.paths./bind/email.post",
-          "params": {
-            "account_id": {
-              "from": "route.params.id",
-              "required": true,
-              "type": "_types.customs.id"
+          "input": [
+            {
+              "id": "account_id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
             },
-            "action": {
-              "from": "form.action",
-              "required": true,
-              "type": "data.enums.account.enums.auth_bind_action"
+            {
+              "id": "action",
+              "value": "form.action",
+              "type": "data.enums.account.enums.auth_bind_action",
+              "required": true
             },
-            "domain": {
-              "from": "form.email",
-              "optional": true,
-              "type": "_types.customs.email_domain"
+            {
+              "id": "username",
+              "value": "form.username",
+              "type": "_types.customs.email_username",
+              "optional": true
             },
-            "username": {
-              "from": "form.username",
-              "optional": true,
-              "type": "_types.customs.email_username"
+            {
+              "id": "domain",
+              "value": "form.email",
+              "type": "_types.customs.email_domain",
+              "optional": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+            "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+            "platform.errors.auth.errors.AUTH_EMAIL_TAKEN",
+            "platform.errors.auth.errors.AUTH_EMAIL_INVALID"
+          ],
+          "goto": "$end"
         }
       ]
     },
     {
       "name": "bind_password",
-      "label": "设置密码",
-      "confirm": false,
-      "danger": false,
-      "pending": "",
+      "summary": "设置密码",
+      "operation": "feature.flows.auth.operations.bind_password",
       "permission": "platform.security.permissions.permissions.account_write",
-      "effects": [],
-      "onError": [
+      "steps": [
         {
-          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-          "ui": "panel"
+          "id": "validate",
+          "kind": "frontend",
+          "summary": "校验密码强度",
+          "input": [
+            {
+              "id": "password",
+              "value": "form.password",
+              "secret": true
+            }
+          ],
+          "rules": [
+            "feature.flows.auth.rules.password_strength"
+          ],
+          "goto": "call"
         },
         {
-          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.auth.errors.AUTH_WEAK_PASSWORD",
-          "ui": "field"
-        },
-        {
-          "error": "platform.errors.auth.errors.AUTH_USERNAME_TAKEN",
-          "ui": "field"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用密码绑定接口",
           "capability": "cap.services.auth.services.bind_password",
           "operation": "cap.protocols.http.auth.paths./bind/password.post",
-          "params": {
-            "account_id": {
-              "from": "route.params.id",
-              "required": true,
-              "type": "_types.customs.id"
+          "input": [
+            {
+              "id": "account_id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
             },
-            "action": {
-              "from": "form.action",
-              "required": true,
-              "type": "data.enums.account.enums.auth_password_action"
+            {
+              "id": "action",
+              "value": "form.action",
+              "type": "data.enums.account.enums.auth_password_action",
+              "required": true
             },
-            "password": {
-              "from": "form.password",
+            {
+              "id": "username",
+              "value": "form.username",
+              "type": "_types.customs.auth_username",
+              "optional": true
+            },
+            {
+              "id": "password",
+              "value": "form.password",
+              "type": "_types.basics.string",
               "optional": true,
-              "secret": true,
-              "type": "_types.basics.string"
-            },
-            "username": {
-              "from": "form.username",
-              "optional": true,
-              "type": "_types.customs.auth_username"
+              "secret": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+            "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+            "platform.errors.auth.errors.AUTH_WEAK_PASSWORD",
+            "platform.errors.auth.errors.AUTH_USERNAME_TAKEN"
+          ],
+          "goto": "$end"
         }
       ]
     },
     {
       "name": "bind_phone",
-      "label": "绑定手机号",
-      "confirm": false,
-      "danger": false,
-      "pending": "",
+      "summary": "绑定手机号",
+      "operation": "feature.flows.auth.operations.bind_phone",
       "permission": "platform.security.permissions.permissions.account_write",
-      "effects": [],
-      "onError": [
+      "steps": [
         {
-          "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.auth.errors.AUTH_PHONE_TAKEN",
-          "ui": "field"
-        },
-        {
-          "error": "platform.errors.auth.errors.AUTH_PHONE_INVALID",
-          "ui": "field"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用手机号绑定接口",
           "capability": "cap.services.auth.services.bind_phone",
           "operation": "cap.protocols.http.auth.paths./bind/phone.post",
-          "params": {
-            "account_id": {
-              "from": "route.params.id",
-              "required": true,
-              "type": "_types.customs.id"
+          "input": [
+            {
+              "id": "account_id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
             },
-            "action": {
-              "from": "form.action",
-              "required": true,
-              "type": "data.enums.account.enums.auth_bind_action"
+            {
+              "id": "action",
+              "value": "form.action",
+              "type": "data.enums.account.enums.auth_bind_action",
+              "required": true
             },
-            "code": {
-              "from": "form.code",
-              "optional": true,
-              "type": "_types.customs.phone_code"
+            {
+              "id": "code",
+              "value": "form.code",
+              "type": "_types.customs.phone_code",
+              "optional": true
             },
-            "number": {
-              "from": "form.phone",
-              "optional": true,
-              "type": "_types.customs.phone_number"
+            {
+              "id": "number",
+              "value": "form.phone",
+              "type": "_types.customs.phone_number",
+              "optional": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+            "platform.errors.account.errors.ACCOUNT_ALREADY_DELETED",
+            "platform.errors.auth.errors.AUTH_PHONE_TAKEN",
+            "platform.errors.auth.errors.AUTH_PHONE_INVALID"
+          ],
+          "goto": "$end"
         }
       ]
     }
@@ -227,11 +270,14 @@ export const pageMeta = {
 } as const
 
 
+const PAGE_NAME = "account_security"
+
 export default defineComponent({
   name: "AccountSecurityPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
+    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -246,11 +292,12 @@ export default defineComponent({
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
-      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value })
+      const testId = `page.${PAGE_NAME}.field.${name}`
+      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
+      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
+      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
       const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
-      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField }
+      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
       if (spec?.minLength) attrs.minlength = spec.minLength
       if (spec?.maxLength) attrs.maxlength = spec.maxLength
@@ -258,10 +305,13 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const actionLabel = (name: string) => actionLabels[name] || name
     const isVisible = (id: string) => {
       const states = widgetStates[id] ?? []
-      return states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const conditions = widgetWhen[id] ?? []
+      const local = props.localState ?? {}
+      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
       const state = props.state ? viewStates[props.state] : undefined
@@ -271,6 +321,7 @@ export default defineComponent({
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
+    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -280,24 +331,25 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_account_info = () => isVisible("account_info") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldRender("number") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("number", "account"))) : h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "account")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "account"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "account")))]),]) : null
-    const render_email_form = () => isVisible("email_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "bind_email") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("email")]) : null
+    const render_email_form = () => isVisible("email_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "bind_email") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("email"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_security.action.bind_email" }, () => '提交')]) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
-    const render_password_form = () => isVisible("password_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "bind_password") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("password")]) : null
-    const render_phone_form = () => isVisible("phone_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "bind_phone") } }, [fieldBlock("action"), fieldBlock("code"), fieldBlock("phone")]) : null
+    const render_password_form = () => isVisible("password_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "bind_password") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("password"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_security.action.bind_password" }, () => '提交')]) : null
+    const render_phone_form = () => isVisible("phone_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "bind_phone") } }, [fieldBlock("action"), fieldBlock("code"), fieldBlock("phone"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_security.action.bind_phone" }, () => '提交')]) : null
     const render_security_error = () => isVisible("security_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_security_forbidden = () => isVisible("security_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    return () => h("main", { class: "ui-page", 'data-page': "account_security", 'data-presentation': "route" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "account_security", 'data-presentation': "route", 'data-testid': "page.account_security" }, [
       h('section', { 'data-region': "header" }, [
-        render_account_info(),
+        h('div', { 'data-testid': "page.account_security.element.account_info" }, [render_account_info()]),
       ]),
       h('section', { 'data-region': "body" }, [
-        render_password_form(),
-        render_phone_form(),
-        render_email_form(),
-        render_loading_skeleton(),
-        render_security_error(),
-        render_security_forbidden(),
+        h('div', { 'data-testid': "page.account_security.element.password_form" }, [render_password_form()]),
+        h('div', { 'data-testid': "page.account_security.element.phone_form" }, [render_phone_form()]),
+        h('div', { 'data-testid': "page.account_security.element.email_form" }, [render_email_form()]),
+        h('div', { 'data-testid': "page.account_security.element.loading_skeleton" }, [render_loading_skeleton()]),
+        h('div', { 'data-testid': "page.account_security.element.security_error" }, [render_security_error()]),
+        h('div', { 'data-testid': "page.account_security.element.security_forbidden" }, [render_security_forbidden()]),
       ]),
+      ...stateMarkers(),
       h(Toast),
     ])
   },

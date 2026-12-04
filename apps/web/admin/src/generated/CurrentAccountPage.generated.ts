@@ -15,17 +15,11 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const actionLabels: Record<string, string> = {
-  "back_to_login": "返回登录",
-  "logout": "退出登录",
-  "refresh": "刷新 JWT",
-}
-
-const viewStates: Record<string, { note?: string }> = {
-  "empty": { note: "认证页无空态" },
-  "error": { note: "" },
-  "forbidden": { note: "" },
-  "loading": { note: "" },
+const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+  "empty": { actions: undefined, note: "认证页无空态" },
+  "error": { actions: undefined, note: "" },
+  "forbidden": { actions: undefined, note: "" },
+  "loading": { actions: undefined, note: "" },
 }
 
 const widgetStates: Record<string, string[]> = {
@@ -33,6 +27,12 @@ const widgetStates: Record<string, string[]> = {
   "account_forbidden": ["forbidden"],
   "loading_skeleton": ["loading"],
   "loading_spinner": ["loading"],
+}
+
+const widgetWhen: Record<string, [string, string][]> = {
+}
+
+const widgetDefaults: Record<string, string> = {
 }
 
 const commands_account_commands: CommandItem[] = [{"value":"refresh","label":"刷新 JWT","keywords":"token"},{"value":"logout","label":"退出登录","keywords":"auth"}]
@@ -46,85 +46,95 @@ export const pageMeta = {
       "operation": "cap.protocols.http.auth.paths./me.get"
     }
   },
+  "viewStates": {
+    "empty": {
+      "note": "认证页无空态"
+    },
+    "error": {},
+    "forbidden": {},
+    "loading": {}
+  },
+  "errors": [
+    {
+      "error": "platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
+      "show": "toast"
+    },
+    {
+      "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
+      "show": "toast"
+    }
+  ],
   "actions": [
     {
       "name": "back_to_login",
-      "label": "返回登录",
-      "confirm": false,
-      "danger": false,
-      "pending": "",
-      "permission": "",
-      "effects": [
+      "summary": "返回登录",
+      "steps": [
         {
-          "effect": "navigate",
-          "route": "feature.routes.routes.login"
+          "id": "navigate",
+          "kind": "navigate",
+          "summary": "返回登录页",
+          "route": "feature.routes.routes.login",
+          "goto": "$end"
         }
-      ],
-      "onError": null,
-      "calls": []
+      ]
     },
     {
       "name": "logout",
-      "label": "退出登录",
-      "confirm": true,
-      "danger": false,
-      "pending": "",
-      "permission": "",
-      "effects": [
+      "summary": "退出登录",
+      "operation": "feature.flows.auth.operations.logout",
+      "steps": [
         {
-          "effect": "navigate",
-          "route": "feature.routes.routes.login"
-        }
-      ],
-      "onError": [
-        {
-          "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
-          "ui": "toast"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用退出接口",
           "capability": "cap.services.token.services.logout",
           "operation": "cap.protocols.http.auth.paths./logout.post",
-          "params": {
-            "refresh_token": {
-              "from": "auth.refresh_token",
-              "required": true,
-              "type": "_types.basics.string"
+          "input": [
+            {
+              "id": "refresh_token",
+              "value": "auth.refresh_token",
+              "type": "_types.basics.string",
+              "required": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.token.errors.AUTH_TOKEN_INVALID"
+          ],
+          "goto": "navigate"
+        },
+        {
+          "id": "navigate",
+          "kind": "navigate",
+          "summary": "返回登录页",
+          "route": "feature.routes.routes.login",
+          "goto": "$end"
         }
       ]
     },
     {
       "name": "refresh",
-      "label": "刷新 JWT",
-      "confirm": false,
-      "danger": false,
-      "pending": "",
-      "permission": "",
-      "effects": [],
-      "onError": [
+      "summary": "刷新 JWT",
+      "operation": "feature.flows.auth.operations.refresh",
+      "steps": [
         {
-          "error": "platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
-          "ui": "toast"
-        },
-        {
-          "error": "platform.errors.token.errors.AUTH_TOKEN_INVALID",
-          "ui": "toast"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用刷新令牌接口",
           "capability": "cap.services.token.services.refresh",
           "operation": "cap.protocols.http.auth.paths./refresh.post",
-          "params": {
-            "refresh_token": {
-              "from": "auth.refresh_token",
-              "required": true,
-              "type": "_types.basics.string"
+          "input": [
+            {
+              "id": "refresh_token",
+              "value": "auth.refresh_token",
+              "type": "_types.basics.string",
+              "required": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.token.errors.AUTH_TOKEN_EXPIRED",
+            "platform.errors.token.errors.AUTH_TOKEN_INVALID"
+          ],
+          "goto": "$end"
         }
       ]
     }
@@ -132,11 +142,14 @@ export const pageMeta = {
 } as const
 
 
+const PAGE_NAME = "current_account"
+
 export default defineComponent({
   name: "CurrentAccountPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
+    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -151,11 +164,12 @@ export default defineComponent({
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
-      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value })
+      const testId = `page.${PAGE_NAME}.field.${name}`
+      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
+      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
+      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
       const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
-      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField }
+      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
       if (spec?.minLength) attrs.minlength = spec.minLength
       if (spec?.maxLength) attrs.maxlength = spec.maxLength
@@ -163,10 +177,13 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const actionLabel = (name: string) => actionLabels[name] || name
     const isVisible = (id: string) => {
       const states = widgetStates[id] ?? []
-      return states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const conditions = widgetWhen[id] ?? []
+      const local = props.localState ?? {}
+      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
       const state = props.state ? viewStates[props.state] : undefined
@@ -176,6 +193,7 @@ export default defineComponent({
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
+    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     const open_account_commands = ref(false)
     const date_account_since = ref(String(props.data["account_since_value"] ?? ''))
     const tab_account_tabs = ref('')
@@ -197,29 +215,30 @@ export default defineComponent({
     const render_account_tabs = () => isVisible("account_tabs") ? h('div', null, [h(Tabs, { modelValue: tab_account_tabs.value, 'onUpdate:modelValue': (value: string) => { tab_account_tabs.value = value }, tabs: tabs_account_tabs, variant: "default" }), h('p', { class: 'ui-text-body-sm' }, `当前视图：${tab_account_tabs.value}`)]) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
     const render_loading_spinner = () => isVisible("loading_spinner") ? h(Spinner) : null
-    const render_login_btn = () => isVisible("login_btn") ? h(ButtonWidget, { intent: "ghost", shape: "default", width: "default", onClick: () => emit('action', "back_to_login") }, () => actionLabel("back_to_login")) : null
-    const render_logout_btn = () => isVisible("logout_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", onClick: () => emit('action', "logout") }, () => actionLabel("logout")) : null
+    const render_login_btn = () => isVisible("login_btn") ? h(ButtonWidget, { intent: "ghost", shape: "default", width: "default", 'data-testid': "page.current_account.action.back_to_login", onClick: () => emit('action', "back_to_login") }, () => "返回登录") : null
+    const render_logout_btn = () => isVisible("logout_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.current_account.action.logout", onClick: () => emit('action', "logout", "退出登录\n确认退出当前账号？") }, () => "退出登录") : null
     const render_notify_switch = () => isVisible("notify_switch") ? h(Switch, { modelValue: enabled_notify_switch.value, 'onUpdate:modelValue': (value: boolean) => { enabled_notify_switch.value = value }, label: "通知" }) : null
     const render_profile_progress = () => isVisible("profile_progress") ? h(Progress, { value: 0, variant: "default" }) : null
-    const render_refresh_btn = () => isVisible("refresh_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", onClick: () => emit('action', "refresh") }, () => actionLabel("refresh")) : null
-    return () => h("main", { class: "ui-page", 'data-page': "current_account", 'data-presentation': "route" }, [
+    const render_refresh_btn = () => isVisible("refresh_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.refresh", onClick: () => emit('action', "refresh") }, () => "刷新 JWT") : null
+    return () => h("main", { class: "ui-page", 'data-page': "current_account", 'data-presentation': "route", 'data-testid': "page.current_account" }, [
       h('section', { 'data-region': "body" }, [
-        render_account_info(),
-        render_account_tabs(),
-        render_account_commands(),
-        render_account_since(),
-        render_loading_skeleton(),
-        render_loading_spinner(),
-        render_notify_switch(),
-        render_profile_progress(),
-        render_account_error(),
-        render_account_forbidden(),
+        h('div', { 'data-testid': "page.current_account.element.account_info" }, [render_account_info()]),
+        h('div', { 'data-testid': "page.current_account.element.account_tabs" }, [render_account_tabs()]),
+        h('div', { 'data-testid': "page.current_account.element.account_commands" }, [render_account_commands()]),
+        h('div', { 'data-testid': "page.current_account.element.account_since" }, [render_account_since()]),
+        h('div', { 'data-testid': "page.current_account.element.loading_skeleton" }, [render_loading_skeleton()]),
+        h('div', { 'data-testid': "page.current_account.element.loading_spinner" }, [render_loading_spinner()]),
+        h('div', { 'data-testid': "page.current_account.element.notify_switch" }, [render_notify_switch()]),
+        h('div', { 'data-testid': "page.current_account.element.profile_progress" }, [render_profile_progress()]),
+        h('div', { 'data-testid': "page.current_account.element.account_error" }, [render_account_error()]),
+        h('div', { 'data-testid': "page.current_account.element.account_forbidden" }, [render_account_forbidden()]),
       ]),
       h('section', { 'data-region': "footer" }, [
-        render_refresh_btn(),
-        render_logout_btn(),
-        render_login_btn(),
+        h('div', { 'data-testid': "page.current_account.element.refresh_btn" }, [render_refresh_btn()]),
+        h('div', { 'data-testid': "page.current_account.element.logout_btn" }, [render_logout_btn()]),
+        h('div', { 'data-testid': "page.current_account.element.login_btn" }, [render_login_btn()]),
       ]),
+      ...stateMarkers(),
       h(Toast),
     ])
   },

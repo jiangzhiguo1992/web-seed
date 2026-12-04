@@ -9,58 +9,84 @@ do_not:
   - "删除动作不可撤销；确认按钮必须是 danger"
   - "不要从列表页直接删除，必须先打开本弹窗"
 
-page: account_delete_confirm
-presentation: dialog
+page:
+  name: account_delete_confirm
+  presentation: dialog
+  params:
+    - { id: id, type: _types.customs.id, required: true, description: "账号 ID" }
 
 ui:
-  slots:
-    body:
-      - id: title_copy
-        widget: text
-        variant: body
-        props: { field: title }
-        states: [ idle, loading ]
-      - id: description_copy
-        widget: text
-        variant: body_muted
-        props: { field: description }
-        states: [ idle, loading ]
-      - { id: dialog_error, widget: alert, variant: error, states: [ error ] }
-      - { id: dialog_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
-    footer:
-      - { id: cancel_btn, widget: button, variant: secondary, triggers: [ { on: click, action: cancel } ] }
-      - { id: confirm_btn, widget: button, variant: danger, triggers: [ { on: click, action: confirm } ] }
+  body:
+    - id: title_copy
+      widget: text
+      variant: body
+      props: { field: title }
+      states: [ idle, loading ]
+    - id: description_copy
+      widget: text
+      variant: body_muted
+      props: { field: description }
+      states: [ idle, loading ]
+    - { id: dialog_error, widget: alert, variant: error, states: [ error ] }
+    - { id: dialog_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  footer:
+    - { id: cancel_btn, widget: button, variant: secondary, props: { label: "取消" }, triggers: [ { on: click, action: cancel } ] }
+    - { id: confirm_btn, widget: button, variant: danger, props: { label: "确认删除" }, triggers: [ { on: click, action: confirm } ] }
   view_states:
     idle: { }
-    loading: { }
+    loading:
+      actions: [ confirm ]
     empty: { enabled: false }
     error: { }
     forbidden: { }
   copy:
     title: "删除账号"
     description: "删除后账号与认证信息都会被吊销，且不可恢复。"
+  errors:
+    - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: "alert" }
+    - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: "alert" }
+    - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: "alert" }
+
+topics:
+  account_deleted:
+    summary: "账号已删除"
+    payload:
+      - { id: id, type: _types.customs.id, required: true, description: "已删除账号 ID" }
 
 actions:
   cancel:
-    label: "取消"
-    effects:
-      - { effect: close_page }
+    summary: "取消删除"
+    steps:
+      - id: close
+        kind: close_page
+        summary: "关闭确认弹窗"
+        goto: $end
   confirm:
+    summary: "确认删除账号"
     operation: feature.flows.account.operations.delete
-    calls:
-      - capability: cap.services.account.services.delete
-        operation: cap.protocols.http.account.paths./admin/{id}.delete
-        params:
-          id: { from: route.params.id, type: _types.customs.id, required: true }
     permission: platform.security.permissions.permissions.account_delete
-    label: "确认删除"
-    confirm: true
-    danger: true
-    effects:
-      - { effect: close_page }
-      - { effect: toast }
-    on_error:
-      - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, ui: "panel" }
-      - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, ui: "panel" }
-      - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, ui: "panel" }
-    pending: disable
+    steps:
+      - id: call
+        kind: call
+        summary: "调用删除接口"
+        capability: cap.services.account.services.delete
+        operation: cap.protocols.http.account.paths./admin/{id}.delete
+        input:
+          - { id: id, value: route.params.id, type: _types.customs.id, required: true }
+        output: [ ]
+        errors:
+          - platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+        goto: emit
+      - id: emit
+        kind: emit
+        summary: "广播账号删除"
+        topic: account_deleted
+        input:
+          - { id: id, value: route.params.id, type: _types.customs.id, required: true }
+        goto: close
+      - id: close
+        kind: close_page
+        summary: "关闭确认弹窗"
+        goto: $end

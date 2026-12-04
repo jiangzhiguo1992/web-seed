@@ -1,7 +1,7 @@
 # ADR 0011：组件配方并入 `_widgets`，契约只保留硬约束
 
 - 状态：已采纳；2026-12-01 五次修订：`_pages.yaml` 拆为 presentations/layouts，widget 注册表新增 props/triggers，详见 ADR 0013；2026-11-30 二次修订：移除 `groups`/`recipes` 包装层，一级分组直接承载 widget 条目；页面类型移入 `_pages.yaml`；2026-12-01 三次修订：`_pages.yaml` 的页面类型升级为槽位级组件约束；2026-12-01 四次修订：页面引用的 widget 必须已注册且可页面放置，未注册重新成为契约错误
-> 状态说明：本 ADR 第 2 条中的 `commons` 已由 ADR 0012 移除；字段控件/展示现在位于 `_widgets.yaml` 的 `input`/`display` 分组。页面类型与 `_pages.yaml` 已由 ADR 0016 删除，页面骨架改由 `feature.pages.ui.slots` 承载。
+> 状态说明：本 ADR 第 2 条中的 `commons` 已由 ADR 0012 移除；字段控件/展示现在位于 `_widgets.yaml` 的 `input`/`display` 分组。页面类型与 `_pages.yaml` 已由 ADR 0016 删除，页面骨架现由 ADR 0017 的 `feature.pages.page` + `ui` 五槽位承载。
 - 日期：2026-11-30
 - 关联：`contracts/_meta/_widgets.yaml`、`contracts/_meta/_styles.yaml`、`contracts/_meta/feature.pages.yaml`、`docs/adr/0006-style-contract.md`、`docs/adr/0009-recipe-namespaces.md`
 

@@ -447,7 +447,7 @@ src/
 └── shared/
     ├── ui/          primitives + 四态组件（loading/empty/error/forbidden）
     ├── api/         api-client 封装、拦截器、错误码→文案映射
-    ├── lib/         datetime / money / id / storage / analytics
+    ├── lib/         datetime / money / id / storage
     ├── composables/ usePermission / useQueryState
     ├── config/      运行时配置（zod 校验）
     └── locales/     文案集中管理（预留 i18n）
@@ -469,7 +469,7 @@ src/
 
 | 层 | 载体 | 默认 |
 |---|---|---|
-| 前端行为 | `platform/analytics/events.yaml` → TS 类型；`track()` provider 可插拔 | noop |
+
 | 后端指标 | `platform/observability/metrics.yaml` | 注册不导出 |
 | 审计 | `audit` 模块 | 开启 |
 
@@ -692,7 +692,7 @@ description: 新增 API 端点的完整流程
 | 权限点 | 生成常量 + lint 禁止裸字符串 |
 | design styles | `_meta/_styles.yaml` 生成 CSS 变量与组件类；checker 校验 token/引用/主题/配方/覆盖率/对比度；`make lint-web-styles` 禁止实现层裸色值与任意 Tailwind 值 |
 | 埋点事件 | 生成 TS 类型，未登记事件编译失败 |
-| 页面契约 | widget 必须来自注册表；动作/字段/数据/状态绑定与 ui.slots 放置；四态缺一即校验失败 |
+| 页面契约 | widget 必须来自注册表；page/ui 五槽位、字段 bind、顶层 sources、actions.steps 控制流；四态缺一即校验失败 |
 | 架构分层 | linter 本身 |
 | 数据库 | 迁移由 `data/tables` 生成；空库重放后 dump 必须等于契约目标态 |
 | 锚点关系 | 图校验：ID 唯一、引用可解析、分层合法、无孤儿 |

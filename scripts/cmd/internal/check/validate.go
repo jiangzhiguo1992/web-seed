@@ -360,10 +360,10 @@ func validateFieldTypes(fields []Field, vt ValueTypes, bootstrap bool) error {
 					}
 				}
 				if len(expr.Args) == 1 && (expr.Base == "list" || expr.Base == "set" || expr.Base == "array") {
-					if containsObject(expr.Args[0]) && len(f.ItemFields) == 0 {
-						return fmt.Errorf("field %s: %s requires item_fields for object elements", f.Name, expr.Base)
+					if containsObject(expr.Args[0]) && len(f.ItemFields) == 0 && len(f.NodeFields) == 0 && f.NodeRef == "" {
+						return fmt.Errorf("field %s: %s requires item_fields or node_ref for object elements", f.Name, expr.Base)
 					}
-					if !containsObject(expr.Args[0]) && len(f.ItemFields) > 0 {
+					if !containsObject(expr.Args[0]) && (len(f.ItemFields) > 0 || f.NodeRef != "") {
 						return fmt.Errorf("field %s: item_fields only allowed when element is object", f.Name)
 					}
 				}
@@ -772,7 +772,10 @@ func (c *Checker) validateObject(v any, f Field, path string) {
 		c.rulef("schema.type", "%s: must be object", path)
 		return
 	}
-	fields := f.Fields
+	fields := f.NodeFields
+	if len(fields) == 0 {
+		fields = f.Fields
+	}
 	if len(fields) == 0 {
 		fields = f.ItemFields
 	}

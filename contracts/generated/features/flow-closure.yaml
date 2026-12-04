@@ -345,9 +345,9 @@ flows:
                     type: _types.customs.account_nickname
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-                ui: panel
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-                ui: panel
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
                 ui: field
         apis:
@@ -517,9 +517,9 @@ flows:
                     type: _types.customs.id
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-                ui: panel
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-                ui: panel
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 ui: toast
           - page: feature.pages.account_list
@@ -669,9 +669,9 @@ flows:
                     type: _types.customs.account_suspend_reason
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-                ui: panel
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-                ui: panel
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 ui: toast
         apis:
@@ -798,14 +798,13 @@ flows:
                     type: _types.customs.id
             effects:
               - effect: close_page
-              - effect: toast
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-                ui: panel
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-                ui: panel
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
-                ui: panel
+                ui: alert
           - page: feature.pages.account_detail
             action: delete
             calls:
@@ -821,9 +820,9 @@ flows:
                 route: feature.routes.routes.account_list
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
-                ui: panel
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-                ui: panel
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 ui: toast
           - page: feature.pages.account_list
@@ -1501,7 +1500,7 @@ flows:
                   - download
             on_error:
               - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-                ui: panel
+                ui: alert
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                 ui: inline
               - error: platform.errors.attachment.errors.ATTACHMENT_INVALID
@@ -1716,7 +1715,7 @@ flows:
                 route: feature.routes.routes.attachment_list
             on_error:
               - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-                ui: panel
+                ui: alert
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                 ui: inline
           - page: feature.pages.attachment_list
@@ -1842,7 +1841,7 @@ flows:
                   - download
             on_error:
               - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
-                ui: panel
+                ui: alert
               - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
                 ui: inline
         apis:
@@ -3539,9 +3538,9 @@ flows:
                     type: _types.customs.auth_username
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
-                ui: panel
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-                ui: panel
+                ui: alert
               - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
                 ui: field
               - error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN
@@ -3917,9 +3916,9 @@ flows:
                     type: _types.customs.phone_number
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
-                ui: panel
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-                ui: panel
+                ui: alert
               - error: platform.errors.auth.errors.AUTH_PHONE_TAKEN
                 ui: field
               - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
@@ -4332,9 +4331,9 @@ flows:
                     type: _types.customs.email_username
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
-                ui: panel
+                ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
-                ui: panel
+                ui: alert
               - error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN
                 ui: field
               - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
@@ -5308,7 +5307,7 @@ flows:
                   - children
             on_error:
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-                ui: panel
+                ui: alert
               - error: platform.errors.dictionary.errors.DICTIONARY_INVALID
                 ui: field
         apis:
@@ -5451,7 +5450,7 @@ flows:
                   - children
             on_error:
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-                ui: panel
+                ui: alert
               - error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID
                 ui: field
         apis:
@@ -5566,7 +5565,7 @@ flows:
                   - children
             on_error:
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-                ui: panel
+                ui: alert
               - error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION
                 ui: inline
         apis:
@@ -5675,7 +5674,7 @@ flows:
                 route: feature.routes.routes.dictionary_list
             on_error:
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
-                ui: panel
+                ui: alert
               - error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN
                 ui: inline
         apis:

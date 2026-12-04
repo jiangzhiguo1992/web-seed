@@ -86,6 +86,7 @@ type Param struct {
 type Effect struct {
 	Effect  string   `yaml:"effect"`
 	Route   string   `yaml:"route,omitempty"`
+	Page    string   `yaml:"page,omitempty"`
 	Widget  string   `yaml:"widget,omitempty"`
 	Sources []string `yaml:"sources,omitempty"`
 }
@@ -282,29 +283,63 @@ func Build(root string) (*Doc, error) {
 						continue
 					}
 					trigger := Trigger{Page: pageID, Action: actionName}
-					for _, rawCall := range asList(action["calls"]) {
-						callDoc := asMap(rawCall)
-						trigger.Calls = append(trigger.Calls, Call{
-							Capability: stringValue(callDoc["capability"]),
-							Operation:  stringValue(callDoc["operation"]),
-							Params:     paramList(callDoc["params"]),
-						})
-					}
-					for _, rawEffect := range asList(action["effects"]) {
-						e := asMap(rawEffect)
-						trigger.Effects = append(trigger.Effects, Effect{
-							Effect:  stringValue(e["effect"]),
-							Route:   stringValue(e["route"]),
-							Widget:  stringValue(e["widget"]),
-							Sources: stringList(e["sources"]),
-						})
-					}
-					for _, rawErr := range asList(action["on_error"]) {
+					errorUI := map[string]string{}
+					for _, rawErr := range asList(asMap(idx.pages[pageID]["ui"])["errors"]) {
 						e := asMap(rawErr)
-						trigger.OnError = append(trigger.OnError, ErrorUI{
-							Error: stringValue(e["error"]),
-							UI:    stringValue(e["ui"]),
-						})
+						errorUI[stringValue(e["error"])] = stringValue(e["show"])
+					}
+					steps := asList(action["steps"])
+					if len(steps) > 0 {
+						for _, rawStep := range steps {
+							step := asMap(rawStep)
+							switch stringValue(step["kind"]) {
+							case "call":
+								trigger.Calls = append(trigger.Calls, Call{
+									Capability: stringValue(step["capability"]),
+									Operation:  stringValue(step["operation"]),
+									Params:     stepInputList(step["input"]),
+								})
+								for _, rawErr := range asList(step["errors"]) {
+									code := stringValue(rawErr)
+									if code != "" {
+										trigger.OnError = append(trigger.OnError, ErrorUI{Error: code, UI: errorUI[code]})
+									}
+								}
+							case "navigate":
+								trigger.Effects = append(trigger.Effects, Effect{Effect: "navigate", Route: stringValue(step["route"])})
+							case "open_page":
+								trigger.Effects = append(trigger.Effects, Effect{Effect: "open_page", Page: stringValue(step["page"])})
+							case "close_page":
+								trigger.Effects = append(trigger.Effects, Effect{Effect: "close_page"})
+							case "refresh":
+								trigger.Effects = append(trigger.Effects, Effect{Effect: "refresh", Sources: stringList(step["sources"])})
+							}
+						}
+					} else {
+						for _, rawCall := range asList(action["calls"]) {
+							callDoc := asMap(rawCall)
+							trigger.Calls = append(trigger.Calls, Call{
+								Capability: stringValue(callDoc["capability"]),
+								Operation:  stringValue(callDoc["operation"]),
+								Params:     paramList(callDoc["params"]),
+							})
+						}
+						for _, rawEffect := range asList(action["effects"]) {
+							e := asMap(rawEffect)
+							trigger.Effects = append(trigger.Effects, Effect{
+								Effect:  stringValue(e["effect"]),
+								Route:   stringValue(e["route"]),
+								Widget:  stringValue(e["widget"]),
+								Sources: stringList(e["sources"]),
+							})
+						}
+						for _, rawErr := range asList(action["on_error"]) {
+							e := asMap(rawErr)
+							trigger.OnError = append(trigger.OnError, ErrorUI{
+								Error: stringValue(e["error"]),
+								UI:    stringValue(e["ui"]),
+							})
+						}
 					}
 					kind.Triggers = append(kind.Triggers, trigger)
 				}
@@ -543,6 +578,26 @@ func serviceClosure(idx *index, apis []API) []Service {
 		svc.Calls = uniqueSorted(svc.Calls)
 		out = append(out, svc)
 	}
+	return out
+}
+
+func stepInputList(raw any) []Param {
+	var out []Param
+	for _, rawInput := range asList(raw) {
+		input := asMap(rawInput)
+		name := stringValue(input["id"])
+		if name == "" {
+			continue
+		}
+		out = append(out, Param{
+			Name:     name,
+			From:     stringValue(input["value"]),
+			Required: boolValue(input["required"]),
+			Optional: boolValue(input["optional"]),
+			Type:     stringValue(input["type"]),
+		})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
 }
 

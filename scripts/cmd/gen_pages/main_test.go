@@ -86,10 +86,9 @@ func TestRenderDeleteConfirmComponent(t *testing.T) {
 		`'data-presentation': "dialog"`,
 		`render_cancel_btn`,
 		`render_confirm_btn`,
-		`actionLabel("confirm")`,
-		`"confirm": true`,
-		`"effect": "close_page"`,
-		`"onError"`,
+		`"确认删除"`,
+		`"kind": "close_page"`,
+		`"errors"`,
 		`ACCOUNT_NOT_FOUND`,
 	} {
 		if !strings.Contains(body, want) {
@@ -175,7 +174,7 @@ func TestRenderWidgetFunctionConsumesButtonSecondaryVariants(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`intent: "primary"`, `shape: "icon"`, `width: "block"`, `size: "lg"`, `() => "✓"`, `'aria-label': actionLabel("save")`} {
+	for _, want := range []string{`intent: "primary"`, `shape: "icon"`, `width: "block"`, `size: "lg"`, `() => "✓"`, `'aria-label': "save"`} {
 		if !strings.Contains(source, want) {
 			t.Errorf("generated button is missing %q: %s", want, source)
 		}
@@ -224,7 +223,7 @@ func TestRenderWidgetFunctionConsumesTableSecondaryVariants(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`view: "list"`, `size: "sm"`, `props.data["items"]`, `emit('action', "delete")`} {
+	for _, want := range []string{`view: "list"`, `size: "sm"`, `props.data["items"]`, `emit('action', "delete", undefined, row)`} {
 		if !strings.Contains(source, want) {
 			t.Errorf("generated table is missing %q: %s", want, source)
 		}
@@ -246,6 +245,21 @@ func TestRenderWidgetFunctionConsumesDrawerSide(t *testing.T) {
 	}
 }
 
+func TestTableSlotsPassRowToAction(t *testing.T) {
+	widget := pageWidget{
+		ID:     "table",
+		Widget: "table",
+		Props:  map[string]any{"source": "list", "fields": []any{"id"}},
+		Triggers: []pageTrigger{
+			{On: "row", Action: "delete", Label: "删除"},
+		},
+	}
+	got := tableSlots(widget)
+	if !strings.Contains(got, `emit('action', "delete", undefined, row)`) {
+		t.Fatalf("row action must receive the current row: %s", got)
+	}
+}
+
 func TestRenderWidgetFunctionRejectsUnknownVariantAxis(t *testing.T) {
 	_, err := renderWidgetFunction(pageWidget{
 		ID:       "save_btn",
@@ -259,13 +273,10 @@ func TestRenderWidgetFunctionRejectsUnknownVariantAxis(t *testing.T) {
 
 func TestPageComponentTextUsesPageCopy(t *testing.T) {
 	source, err := pageComponentSource(pageFile{
-		Page:         "not_found",
-		Presentation: "route",
+		Page: pageIdentity{Name: "not_found", Presentation: "route"},
 		UI: pageUI{
-			Slots: map[string][]pageWidget{
-				"body": {
-					{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}},
-				},
+			Body: []pageWidget{
+				{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}},
 			},
 			ViewStates: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
 			Copy:       map[string]string{"title": "页面不存在"},
@@ -291,17 +302,14 @@ func TestEveryLayoutManagedPageWidgetIsExcluded(t *testing.T) {
 
 func TestPageComponentUsesSlotOrder(t *testing.T) {
 	source, err := pageComponentSource(pageFile{
-		Page:         "x",
-		Presentation: "route",
+		Page: pageIdentity{Name: "x", Presentation: "route"},
 		UI: pageUI{
-			Slots: map[string][]pageWidget{
-				"footer": {{ID: "back", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
-				"header": {{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}}},
-				"body":   {{ID: "copy", Widget: "text", Variant: "body", Props: map[string]any{"field": "description"}}},
-			},
+			Footer:     []pageWidget{{ID: "back", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
+			Header:     []pageWidget{{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}}},
+			Body:       []pageWidget{{ID: "copy", Widget: "text", Variant: "body", Props: map[string]any{"field": "description"}}},
 			ViewStates: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
 		},
-		Action: map[string]pageAction{"go": {Label: "返回"}},
+		Action: map[string]pageAction{"go": {Summary: "返回"}},
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -315,13 +323,10 @@ func TestPageComponentUsesSlotOrder(t *testing.T) {
 
 func TestPageComponentRejectsDuplicateWidgetID(t *testing.T) {
 	_, err := pageComponentSource(pageFile{
-		Page:         "x",
-		Presentation: "route",
+		Page: pageIdentity{Name: "x", Presentation: "route"},
 		UI: pageUI{
-			Slots: map[string][]pageWidget{
-				"body":   {{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}}},
-				"footer": {{ID: "title", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
-			},
+			Body:       []pageWidget{{ID: "title", Widget: "text", Variant: "body", Props: map[string]any{"field": "title"}}},
+			Footer:     []pageWidget{{ID: "title", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
 			ViewStates: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
 		},
 	}, nil)
@@ -332,16 +337,13 @@ func TestPageComponentRejectsDuplicateWidgetID(t *testing.T) {
 
 func TestPageComponentRequiresBody(t *testing.T) {
 	_, err := pageComponentSource(pageFile{
-		Page:         "x",
-		Presentation: "route",
+		Page: pageIdentity{Name: "x", Presentation: "route"},
 		UI: pageUI{
-			Slots: map[string][]pageWidget{
-				"footer": {{ID: "back", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
-			},
+			Footer:     []pageWidget{{ID: "back", Widget: "button", Variant: "secondary", Triggers: []pageTrigger{{On: "click", Action: "go"}}}},
 			ViewStates: map[string]pageState{"empty": {}, "loading": {}, "error": {}, "forbidden": {}},
 		},
 	}, nil)
-	if err == nil || !strings.Contains(err.Error(), "ui.slots.body must be non-empty") {
+	if err == nil || !strings.Contains(err.Error(), "ui.body must be non-empty") {
 		t.Fatalf("empty body must fail generation, got %v", err)
 	}
 }
@@ -351,17 +353,21 @@ var _ = os.ReadFile
 
 func TestPageMetaOmitsEmptyCallParams(t *testing.T) {
 	file := pageFile{
-		ID:           "feature.pages.probe",
-		Presentation: "route",
-		UI: pageUI{
-			Sources: map[string]pageSource{
-				"list": {Capability: "cap.services.x.services.list", Operation: "cap.protocols.http.x.paths./list.get"},
-			},
+		ID:   "feature.pages.probe",
+		Page: pageIdentity{Name: "probe", Presentation: "route"},
+		Sources: map[string]pageSource{
+			"list": {Capability: "cap.services.x.services.list", Operation: "cap.protocols.http.x.paths./list.get"},
 		},
 		Action: map[string]pageAction{
 			"go": {
-				Label: "go",
-				Calls: []pageCall{{Capability: "cap.services.x.services.go", Operation: "cap.protocols.http.x.paths./go.post"}},
+				Summary: "go",
+				Steps: []pageStep{{
+					ID:         "call",
+					Kind:       "call",
+					Summary:    "go",
+					Capability: "cap.services.x.services.go",
+					Operation:  "cap.protocols.http.x.paths./go.post",
+				}},
 			},
 		},
 	}
@@ -383,12 +389,15 @@ func TestPageMetaOmitsEmptyCallParams(t *testing.T) {
 func TestPageTypesMatchGeneratorStructs(t *testing.T) {
 	body := string(renderPageTypes().Body)
 	expected := map[string]any{
-		"PageEffect": pageEffect{},
-		"PageCall":   pageCall{},
-		"PageError":  pageError{},
-		"PageAction": pageMetaAction{},
-		"PageSource": pageSource{},
-		"PageMeta":   pageMetaDoc{},
+		"PageStepInput":  pageStepInput{},
+		"PageStepOutput": pageStepOutput{},
+		"PageStepWhen":   pageWhenBranch{},
+		"PageStep":       pageStep{},
+		"PageAction":     pageMetaAction{},
+		"PageSource":     pageSource{},
+		"PageViewState":  pageState{},
+		"PageError":      pageError{},
+		"PageMeta":       pageMetaDoc{},
 	}
 	for name, sample := range expected {
 		want := jsonFieldNames(t, sample)
@@ -446,4 +455,52 @@ func tsTypeFields(t *testing.T, body, name string) []string {
 	}
 	sort.Strings(fields)
 	return fields
+}
+
+func TestRenderWidgetFunctionRendersNestedWidgets(t *testing.T) {
+	source, err := renderWidgetFunction(pageWidget{
+		ID:      "body_layout",
+		Widget:  "flex",
+		Variant: "column",
+		Widgets: []pageWidget{{ID: "title_copy", Widget: "text"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(source, `h(FlexWidget, { variant: "column" }, [render_title_copy()])`) {
+		t.Fatalf("generated flex is missing nested children: %s", source)
+	}
+}
+
+func TestLoadPageMaxDepth(t *testing.T) {
+	root := t.TempDir()
+	metaDir := filepath.Join(root, "contracts/_meta")
+	if err := os.MkdirAll(metaDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "contracts/_meta/_types.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(metaDir, "_types.yaml"), shared, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	write := func(limits string) {
+		body := "id: meta.feature.pages\n" + limits + "fields:\n  - { name: id, type: _types.basics.string }\n"
+		if err := os.WriteFile(filepath.Join(metaDir, "feature.pages.yaml"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("limits: { max_widget_depth: 7 }\n")
+	if depth, err := loadPageMaxDepth(root); err != nil || depth != 7 {
+		t.Fatalf("max depth = %d, err = %v", depth, err)
+	}
+	write("limits: { max_widget_depth: 0 }\n")
+	if _, err := loadPageMaxDepth(root); err == nil || !strings.Contains(err.Error(), "max_widget_depth") {
+		t.Fatalf("zero max depth must fail, got %v", err)
+	}
+	write("")
+	if _, err := loadPageMaxDepth(root); err == nil || !strings.Contains(err.Error(), "max_widget_depth") {
+		t.Fatalf("missing max depth must fail, got %v", err)
+	}
 }

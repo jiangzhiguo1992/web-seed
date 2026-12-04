@@ -678,7 +678,7 @@
 | `input` | `radio` | field_control | false |  |  | hover, focus-visible, disabled, checked |  |
 | `input` | `rate` | field_control | false |  |  | hover, focus-visible, disabled, selected |  |
 | `display` | `relative_time` | field_render | false |  |  |  |  |
-| `layout` | `section` | page | false | aside, card, default, footer, header, toolbar |  |  |  |
+| `layout` | `section` | page | false | aside, card, default, footer, header, nav, toolbar |  |  |  |
 | `input` | `select` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
 | `navigation` | `sidebar` | page | false | default |  |  |  |
 | `feedback` | `skeleton` | page | false | button, default, detail, table |  |  |  |

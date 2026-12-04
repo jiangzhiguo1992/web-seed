@@ -14,6 +14,7 @@ const fieldSpecs: Record<string, { label: string; render: string; widget: string
   "created_at": { label: "创建时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
   "url": { label: "下载地址", render: "link", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
   "expires_at": { label: "过期时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "owner_id": { label: "所有者 ID", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -22,23 +23,23 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 const copyTexts: Record<string, string> = {
 }
 
-const actionLabels: Record<string, string> = {
-  "complete": "完成上传",
-  "delete": "删除",
-  "fail": "标记失败",
-}
-
-const viewStates: Record<string, { note?: string }> = {
-  "empty": { note: "" },
-  "error": { note: "" },
-  "forbidden": { note: "" },
-  "loading": { note: "" },
+const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+  "empty": { actions: undefined, note: "" },
+  "error": { actions: undefined, note: "" },
+  "forbidden": { actions: undefined, note: "" },
+  "loading": { actions: undefined, note: "" },
 }
 
 const widgetStates: Record<string, string[]> = {
   "detail_error": ["error"],
   "detail_forbidden": ["forbidden"],
   "loading_skeleton": ["loading"],
+}
+
+const widgetWhen: Record<string, [string, string][]> = {
+}
+
+const widgetDefaults: Record<string, string> = {
 }
 
 export const pageMeta = {
@@ -68,125 +69,153 @@ export const pageMeta = {
       }
     }
   },
+  "viewStates": {
+    "empty": {},
+    "error": {},
+    "forbidden": {},
+    "loading": {}
+  },
+  "errors": [
+    {
+      "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+      "show": "alert"
+    },
+    {
+      "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+      "show": "inline"
+    },
+    {
+      "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
+      "show": "inline"
+    }
+  ],
   "actions": [
     {
       "name": "complete",
-      "label": "完成上传",
-      "confirm": false,
-      "danger": false,
-      "pending": "",
+      "summary": "完成上传",
+      "operation": "feature.flows.attachment.operations.complete",
       "permission": "platform.security.permissions.permissions.attachment_write",
-      "effects": [
+      "availableWhen": {
+        "transition": "cap.lifecycles.attachment.transitions.complete"
+      },
+      "steps": [
         {
-          "effect": "refresh",
+          "id": "call",
+          "kind": "call",
+          "summary": "调用完成上传接口",
+          "capability": "cap.services.attachment.services.complete_upload",
+          "operation": "cap.protocols.http.attachment.paths./admin/{id}/complete.post",
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
+            }
+          ],
+          "errors": [
+            "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+            "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+            "platform.errors.attachment.errors.ATTACHMENT_INVALID"
+          ],
+          "goto": "refresh"
+        },
+        {
+          "id": "refresh",
+          "kind": "refresh",
+          "summary": "刷新附件与下载地址",
           "sources": [
             "detail",
             "download"
-          ]
-        }
-      ],
-      "onError": [
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-          "ui": "inline"
-        },
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_INVALID",
-          "ui": "inline"
-        }
-      ],
-      "calls": [
-        {
-          "capability": "cap.services.attachment.services.complete_upload",
-          "operation": "cap.protocols.http.attachment.paths./admin/{id}/complete.post",
-          "params": {
-            "id": {
-              "from": "route.params.id",
-              "required": true,
-              "type": "_types.customs.id"
-            }
-          }
+          ],
+          "goto": "$end"
         }
       ]
     },
     {
       "name": "delete",
-      "label": "删除",
-      "confirm": true,
-      "danger": true,
-      "pending": "",
+      "summary": "删除附件",
+      "operation": "feature.flows.attachment.operations.delete",
       "permission": "platform.security.permissions.permissions.attachment_delete",
-      "effects": [
+      "availableWhen": {
+        "transition": "cap.lifecycles.attachment.destroy"
+      },
+      "steps": [
         {
-          "effect": "navigate",
-          "route": "feature.routes.routes.attachment_list"
-        }
-      ],
-      "onError": [
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-          "ui": "inline"
-        }
-      ],
-      "calls": [
-        {
+          "id": "call",
+          "kind": "call",
+          "summary": "调用删除接口",
           "capability": "cap.services.attachment.services.delete",
           "operation": "cap.protocols.http.attachment.paths./admin/{id}.delete",
-          "params": {
-            "id": {
-              "from": "route.params.id",
-              "required": true,
-              "type": "_types.customs.id"
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
             }
-          }
+          ],
+          "errors": [
+            "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+            "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+          ],
+          "goto": "navigate"
+        },
+        {
+          "id": "navigate",
+          "kind": "navigate",
+          "summary": "返回附件列表",
+          "route": "feature.routes.routes.attachment_list",
+          "input": [
+            {
+              "id": "id",
+              "value": "page.detail.owner_id",
+              "type": "_types.customs.id",
+              "required": true
+            }
+          ],
+          "goto": "$end"
         }
       ]
     },
     {
       "name": "fail",
-      "label": "标记失败",
-      "confirm": false,
-      "danger": false,
-      "pending": "",
+      "summary": "标记失败",
+      "operation": "feature.flows.attachment.operations.fail",
       "permission": "platform.security.permissions.permissions.attachment_write",
-      "effects": [
+      "availableWhen": {
+        "transition": "cap.lifecycles.attachment.transitions.fail"
+      },
+      "steps": [
         {
-          "effect": "refresh",
+          "id": "call",
+          "kind": "call",
+          "summary": "调用失败标记接口",
+          "capability": "cap.services.attachment.services.fail_upload",
+          "operation": "cap.protocols.http.attachment.paths./admin/{id}/fail.post",
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
+            }
+          ],
+          "errors": [
+            "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
+            "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION"
+          ],
+          "goto": "refresh"
+        },
+        {
+          "id": "refresh",
+          "kind": "refresh",
+          "summary": "刷新附件与下载地址",
           "sources": [
             "detail",
             "download"
-          ]
-        }
-      ],
-      "onError": [
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND",
-          "ui": "panel"
-        },
-        {
-          "error": "platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION",
-          "ui": "inline"
-        }
-      ],
-      "calls": [
-        {
-          "capability": "cap.services.attachment.services.fail_upload",
-          "operation": "cap.protocols.http.attachment.paths./admin/{id}/fail.post",
-          "params": {
-            "id": {
-              "from": "route.params.id",
-              "required": true,
-              "type": "_types.customs.id"
-            }
-          }
+          ],
+          "goto": "$end"
         }
       ]
     }
@@ -194,11 +223,14 @@ export const pageMeta = {
 } as const
 
 
+const PAGE_NAME = "attachment_detail"
+
 export default defineComponent({
   name: "AttachmentDetailPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
+    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -213,11 +245,12 @@ export default defineComponent({
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
-      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value })
+      const testId = `page.${PAGE_NAME}.field.${name}`
+      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
+      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
+      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
       const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
-      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField }
+      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
       if (spec?.minLength) attrs.minlength = spec.minLength
       if (spec?.maxLength) attrs.maxlength = spec.maxLength
@@ -225,10 +258,13 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const actionLabel = (name: string) => actionLabels[name] || name
     const isVisible = (id: string) => {
       const states = widgetStates[id] ?? []
-      return states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const conditions = widgetWhen[id] ?? []
+      const local = props.localState ?? {}
+      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
       const state = props.state ? viewStates[props.state] : undefined
@@ -238,6 +274,7 @@ export default defineComponent({
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
+    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -246,27 +283,28 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_complete_btn = () => isVisible("complete_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", onClick: () => emit('action', "complete") }, () => actionLabel("complete")) : null
-    const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", onClick: () => emit('action', "delete") }, () => actionLabel("delete")) : null
+    const render_complete_btn = () => isVisible("complete_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.complete", onClick: () => emit('action', "complete") }, () => "完成上传") : null
+    const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.delete", onClick: () => emit('action', "delete", "删除附件\n删除后不可恢复。") }, () => "删除") : null
     const render_detail_error = () => isVisible("detail_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_detail_forbidden = () => isVisible("detail_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "original_name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("original_name")), fieldRender("original_name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("original_name", "detail"))) : h('div', { class: `ui-render-${fieldRender("original_name")}` }, String(fieldValue("original_name", "detail")))]),h('div', { key: "content_type" }, [h('span', { class: 'ui-text-label' }, fieldLabel("content_type")), fieldRender("content_type") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("content_type", "detail"))) : h('div', { class: `ui-render-${fieldRender("content_type")}` }, String(fieldValue("content_type", "detail")))]),h('div', { key: "size_bytes" }, [h('span', { class: 'ui-text-label' }, fieldLabel("size_bytes")), fieldRender("size_bytes") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("size_bytes", "detail"))) : h('div', { class: `ui-render-${fieldRender("size_bytes")}` }, String(fieldValue("size_bytes", "detail")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "detail"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]),h('div', { key: "visibility" }, [h('span', { class: 'ui-text-label' }, fieldLabel("visibility")), fieldRender("visibility") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("visibility", "detail"))) : h('div', { class: `ui-render-${fieldRender("visibility")}` }, String(fieldValue("visibility", "detail")))]),h('div', { key: "sha256" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sha256")), fieldRender("sha256") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sha256", "detail"))) : h('div', { class: `ui-render-${fieldRender("sha256")}` }, String(fieldValue("sha256", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),]) : null
+    const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "original_name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("original_name")), fieldRender("original_name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("original_name", "detail"))) : h('div', { class: `ui-render-${fieldRender("original_name")}` }, String(fieldValue("original_name", "detail")))]),h('div', { key: "content_type" }, [h('span', { class: 'ui-text-label' }, fieldLabel("content_type")), fieldRender("content_type") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("content_type", "detail"))) : h('div', { class: `ui-render-${fieldRender("content_type")}` }, String(fieldValue("content_type", "detail")))]),h('div', { key: "size_bytes" }, [h('span', { class: 'ui-text-label' }, fieldLabel("size_bytes")), fieldRender("size_bytes") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("size_bytes", "detail"))) : h('div', { class: `ui-render-${fieldRender("size_bytes")}` }, String(fieldValue("size_bytes", "detail")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "detail"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]),h('div', { key: "visibility" }, [h('span', { class: 'ui-text-label' }, fieldLabel("visibility")), fieldRender("visibility") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("visibility", "detail"))) : h('div', { class: `ui-render-${fieldRender("visibility")}` }, String(fieldValue("visibility", "detail")))]),h('div', { key: "sha256" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sha256")), fieldRender("sha256") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sha256", "detail"))) : h('div', { class: `ui-render-${fieldRender("sha256")}` }, String(fieldValue("sha256", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),h('div', { key: "owner_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("owner_id")), fieldRender("owner_id") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("owner_id", "detail"))) : h('div', { class: `ui-render-${fieldRender("owner_id")}` }, String(fieldValue("owner_id", "detail")))]),]) : null
     const render_download_widget = () => isVisible("download_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "url" }, [h('span', { class: 'ui-text-label' }, fieldLabel("url")), fieldRender("url") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("url", "download"))) : h('div', { class: `ui-render-${fieldRender("url")}` }, String(fieldValue("url", "download")))]),h('div', { key: "expires_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("expires_at")), fieldRender("expires_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("expires_at", "download"))) : h('div', { class: `ui-render-${fieldRender("expires_at")}` }, String(fieldValue("expires_at", "download")))]),]) : null
-    const render_fail_btn = () => isVisible("fail_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", onClick: () => emit('action', "fail") }, () => actionLabel("fail")) : null
+    const render_fail_btn = () => isVisible("fail_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.fail", onClick: () => emit('action', "fail") }, () => "标记失败") : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
-    return () => h("main", { class: "ui-page", 'data-page': "attachment_detail", 'data-presentation': "route" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "attachment_detail", 'data-presentation': "route", 'data-testid': "page.attachment_detail" }, [
       h('section', { 'data-region': "body" }, [
-        render_detail_widget(),
-        render_download_widget(),
-        render_loading_skeleton(),
-        render_detail_error(),
-        render_detail_forbidden(),
+        h('div', { 'data-testid': "page.attachment_detail.element.detail_widget" }, [render_detail_widget()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.download_widget" }, [render_download_widget()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.loading_skeleton" }, [render_loading_skeleton()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.detail_error" }, [render_detail_error()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.detail_forbidden" }, [render_detail_forbidden()]),
       ]),
       h('section', { 'data-region': "footer" }, [
-        render_complete_btn(),
-        render_fail_btn(),
-        render_delete_btn(),
+        h('div', { 'data-testid': "page.attachment_detail.element.complete_btn" }, [render_complete_btn()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.fail_btn" }, [render_fail_btn()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.delete_btn" }, [render_delete_btn()]),
       ]),
+      ...stateMarkers(),
       h(Toast),
     ])
   },

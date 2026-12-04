@@ -1,6 +1,6 @@
 ---
 name: acceptance-pages
-description: 用 Playwright 执行 scenario.pages，按 ui.slots[].id 稳定定位页面元素并断言页面/数据库变化
+description: 用 Playwright 执行 scenario.pages，按页面槽位 widget id 稳定定位元素并断言页面/数据库变化
 targets: [opencode, claude, cursor]
 ---
 
@@ -22,7 +22,7 @@ targets: [opencode, claude, cursor]
 | 表格行 | `page.<page>.row.<tableElementId>.<keyValue>` |
 | 视图状态 | `page.<page>.state.<stateKey>` |
 
-- `page` 取 `feature.pages.<name>` 的 `<name>`；`widgetId` 取 `ui.slots[].id`。
+- `page` 取 `feature.pages.<name>` 的 `page.name`；`widgetId` 取 `ui.header/nav/body/aside/footer` 中 widget 的 `id`。
 - 每个顶层 widget 都必须在根节点渲染 `page.<page>.element.<widgetId>`；`visible`/`hidden` 断言直接使用 widget ID。动作/字段可在其上再叠加 action/field testid。
 - `row` 步骤用 `row.table`（table widget ID）与 `row.key` 定位；`keyValue` 优先取 `key.id`。
 - 标记 `pending: true` 的页面场景默认跳过；设置 `E2E_INCLUDE_PENDING=1` 才执行。
@@ -66,6 +66,7 @@ make test-e2e
    - 若有 `row`，先定位行；所有字段/动作在该行范围内查找。
    - 按 `input` 填表单字段（select/checkbox 自动识别）。
    - 点击 `page.<page>.action.<action>`。
+   - 若 step 声明 `dialog`，等待弹窗、按 `dialog.input` 填写弹窗字段、点击 `dialog.action`，再继续宿主动作。
    - 断言 `then.route`、`then.state`、`then.visible`、`then.hidden`；`dimension=negative` 时断言 `then.error`。
    - 轮询数据库直到 diff 与 `then.db` 一致；超过 15s 失败。
 3. `then.events` 当前标记为 unverified warning（没有事件 sink）。
@@ -77,5 +78,6 @@ make test-e2e
 ## 3. 当前覆盖与缺口
 
 - 已覆盖账号详情/列表的 update/activate/suspend/delete、新建账号。
+- dialog/drawer 的 `open_page` → `close_page` 返回链（含多返回值、可选返回值、取消）由 `apps/web/admin/e2e/page-runtime.spec.ts` 覆盖；`scenario.pages` 的 `dialog` step 已支持宿主打开弹窗后填写并执行弹窗动作，返回链效果通过 `then` 的 route/state/db/sources 断言。
 - 认证页（login / account_security / current_account）暂未覆盖：密码哈希、JWT、验证码等是非确定值；需要先给 `then.db` 增加 `ignore_columns` 或正则断言，不能靠猜哈希/令牌。
 - 页面实现前 runner 只验证配置与清单，不启动浏览器；页面落地后设置 `E2E_PAGES_READY=1` 即开始真实回归。

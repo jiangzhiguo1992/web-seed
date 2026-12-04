@@ -69,6 +69,8 @@ import { useAccountActions } from '../shared/useAccountActions'
 - 2026-12-01 修订：`gen_pages` 为所有 `feature.pages` 生成 render function，不再以本地 Vue 入口为开关；本地入口只负责挂载。
 - `gen_pages` 遇到尚未支持的 widget 会直接失败，而不是生成空分支；新增页面类型时需要扩展生成器并补生成测试。
 - widget 不支持嵌套；所有 widget 都是 layout region 的顶层实例，`gen_pages` 不再生成 child slot。
+
+> 2026-12-04 修订：ADR 0017 通过 `contractspec` 的 `node_ref` 与 flex 的 `widgets` 恢复了受限递归嵌套；其余 widget 仍不嵌套。
 - 页面 schema 不再声明 `parent`/`slot`；所有 widget 都是顶层 layout 实例。
 - `gen_widgets` 当前覆盖 flex、button、table、drawer 的结构性轴；其他 widget 没有本地组件时不生成，避免死代码。
 

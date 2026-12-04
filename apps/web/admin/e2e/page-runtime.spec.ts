@@ -57,7 +57,7 @@ test('navigate effect updates the page and URL, and browser back restores it', a
   await page.goto('/e2e/pages.html?page=feature.pages.account_detail')
   await page.getByRole('button', { name: '删除', exact: true }).click()
   await expect(page.locator('[data-page="account_list"]')).toBeVisible()
-  expect(page.url()).toContain('/pages/account_list')
+  expect(page.url()).toContain('/account')
 
   await page.goBack()
   await expect(page.locator('[data-page="account_detail"]')).toBeVisible()
@@ -75,6 +75,8 @@ test('form input feeds action params', async ({ page }) => {
     operation: 'cap.protocols.http.account.paths./admin.post',
     params: { number: 'A-101', nickname: 'Carol' },
   })
+  await expect(page.locator('[data-page="account_detail"]')).toBeVisible()
+  expect(page.url()).toContain('/account/')
 })
 
 test('refresh effect requests the current page sources', async ({ page }) => {
@@ -139,4 +141,50 @@ test('page prop switches page and clears old host data', async ({ page }) => {
   await expect(page.locator('[data-page="attachment_list"]')).toBeVisible()
   await expect(page.locator('[data-page="account_list"]')).toHaveCount(0)
   await expect(page.getByText('旧页面数据')).toHaveCount(0)
+})
+
+test('dialog returns resume the host action with returned values', async ({ page }) => {
+  await page.goto('/e2e/pages.html?page=feature.pages.dictionary_list')
+  await page.getByRole('button', { name: '新建字典' }).click()
+  const dialog = page.locator('[data-page="dictionary_create"]')
+  await expect(dialog).toBeVisible()
+  await dialog.getByLabel('字典编码').fill('demo')
+  await dialog.getByLabel('展示名').fill('Demo')
+  await dialog.getByLabel('排序').fill('1')
+  await dialog.locator('form').evaluate((form) => (form as HTMLFormElement).requestSubmit())
+  await expect(dialog).toHaveCount(0)
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __refreshes: { page: string; sources: string[] }[] }).__refreshes))
+    .toContainEqual({ page: 'feature.pages.dictionary_list', sources: ['list'] })
+})
+
+test('widget local state controls visibility', async ({ page }) => {
+  await page.goto('/e2e/pages.html?page=feature.pages.account_detail')
+  const hint = page.getByText('删除后账号与认证信息都会被吊销，且不可恢复。')
+  await expect(hint).toHaveCount(0)
+  await page.getByRole('button', { name: '显示删除提示' }).click()
+  await expect(hint).toBeVisible()
+})
+
+test('feature routes resolve to generated pages', async ({ page }) => {
+  await page.goto('/account/1001')
+  await expect(page.locator('[data-page="account_detail"]')).toBeVisible()
+  expect(page.url()).toContain('/account/1001')
+})
+
+test('route matcher handles encoded params and trailing slash', async ({ page }) => {
+  await page.goto('/account/ABC%2F123/')
+  await expect(page.locator('[data-page="account_detail"]')).toBeVisible()
+  expect(page.url()).toContain('/account/ABC%2F123/')
+})
+
+test('pages fallback still resolves generated pages', async ({ page }) => {
+  await page.goto('/pages/account_detail')
+  await expect(page.locator('[data-page="account_detail"]')).toBeVisible()
+})
+
+test('unmatched route keeps the demo shell', async ({ page }) => {
+  await page.goto('/not-a-contract-route')
+  await expect(page.locator('[data-page]')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'web-seed admin' })).toBeVisible()
 })

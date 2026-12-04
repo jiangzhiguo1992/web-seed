@@ -1,6 +1,8 @@
 # ADR 0016：页面契约 v4——ui.slots 作为唯一页面骨架
 
-- 状态：已采纳
+> 后续修订（2026-12-03）：本 ADR 的 `ui.slots` / `ui.sources` 已由 ADR 0017 改为 `page` 对象 + `ui` 五槽位 + 顶层 `sources`；本文保留为历史决策记录。
+
+- 状态：已被 ADR 0017 取代
 - 日期：2026-12-03
 - 修订：ADR 0005 决策 1（页面结构）、ADR 0011（`_pages.yaml` 与 widget 注册表）、ADR 0013（presentation/layout 两轴与 regions）
 - 关联：`contracts/_meta/feature.pages.yaml`、`contracts/features/pages/*.yaml`、`scripts/cmd/internal/check/pages.go`、`scripts/cmd/gen_pages`、`scripts/cmd/contract_new`

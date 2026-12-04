@@ -15,51 +15,60 @@ const copyTexts: Record<string, string> = {
   "title": "页面不存在",
 }
 
-const actionLabels: Record<string, string> = {
-  "back_home": "返回首页",
-}
-
-const viewStates: Record<string, { note?: string }> = {
-  "empty": { note: "" },
-  "error": { note: "" },
-  "forbidden": { note: "" },
-  "idle": { note: "" },
-  "loading": { note: "" },
+const viewStates: Record<string, { actions?: string[]; note?: string }> = {
+  "empty": { actions: undefined, note: "" },
+  "error": { actions: undefined, note: "" },
+  "forbidden": { actions: undefined, note: "" },
+  "idle": { actions: undefined, note: "" },
+  "loading": { actions: undefined, note: "" },
 }
 
 const widgetStates: Record<string, string[]> = {
   "not_found_state": ["idle","empty"],
 }
 
+const widgetWhen: Record<string, [string, string][]> = {
+}
+
+const widgetDefaults: Record<string, string> = {
+}
+
 export const pageMeta = {
   "id": "feature.pages.not_found",
   "presentation": "route",
+  "viewStates": {
+    "empty": {},
+    "error": {},
+    "forbidden": {},
+    "idle": {},
+    "loading": {}
+  },
   "actions": [
     {
       "name": "back_home",
-      "label": "返回首页",
-      "confirm": false,
-      "danger": false,
-      "pending": "",
-      "permission": "",
-      "effects": [
+      "summary": "返回首页",
+      "steps": [
         {
-          "effect": "navigate",
-          "route": "feature.routes.routes.account_list"
+          "id": "navigate",
+          "kind": "navigate",
+          "summary": "返回账号列表",
+          "route": "feature.routes.routes.account_list",
+          "goto": "$end"
         }
-      ],
-      "onError": null,
-      "calls": []
+      ]
     }
   ]
 } as const
 
+
+const PAGE_NAME = "not_found"
 
 export default defineComponent({
   name: "NotFoundPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
+    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -74,11 +83,12 @@ export default defineComponent({
       const spec = fieldSpecs[name]
       const value = String(props.data[name] ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
-      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField })
-      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
-      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value })
+      const testId = `page.${PAGE_NAME}.field.${name}`
+      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })
+      if (spec?.widget === 'select') return h('select', { class: 'ui-select', value, onChange: onField, 'data-testid': testId }, (spec.options ?? []).map((option) => h('option', { value: option.value }, option.label)))
+      if (spec?.widget === 'hidden') return h('input', { type: 'hidden', value, 'data-testid': testId })
       const type = spec?.widget === 'password' ? 'password' : spec?.widget === 'email' ? 'email' : spec?.widget === 'tel' ? 'tel' : spec?.widget === 'integer' ? 'number' : 'text'
-      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField }
+      const attrs: Record<string, unknown> = { class: 'ui-input', type, value, onInput: onField, 'data-testid': testId }
       if (spec?.required) attrs.required = true
       if (spec?.minLength) attrs.minlength = spec.minLength
       if (spec?.maxLength) attrs.maxlength = spec.maxLength
@@ -86,10 +96,13 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const actionLabel = (name: string) => actionLabels[name] || name
     const isVisible = (id: string) => {
       const states = widgetStates[id] ?? []
-      return states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
+      const conditions = widgetWhen[id] ?? []
+      const local = props.localState ?? {}
+      const localVisible = conditions.every(([state, value]) => (local[state] ?? widgetDefaults[state]) === value)
+      return pageVisible && localVisible
     }
     const stateMessage = (variant: string) => {
       const state = props.state ? viewStates[props.state] : undefined
@@ -99,6 +112,7 @@ export default defineComponent({
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
+    const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -107,19 +121,20 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_back_home_btn = () => isVisible("back_home_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", onClick: () => emit('action', "back_home") }, () => actionLabel("back_home")) : null
+    const render_back_home_btn = () => isVisible("back_home_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.back_home", onClick: () => emit('action', "back_home") }, () => "返回首页") : null
+    const render_body_layout = () => isVisible("body_layout") ? h(FlexWidget, { variant: "column" }, [render_title_copy(), render_description_copy()]) : null
     const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body_muted" }, copyTexts["description"] ?? '') : null
     const render_not_found_state = () => isVisible("not_found_state") ? h('div', { class: "ui-empty_state ui-empty_state--not_found" }, [h('p', { class: 'ui-text-heading-3' }, "not_found_state"), h('p', { class: 'ui-text-body-sm' }, "")]) : null
     const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyTexts["title"] ?? '') : null
-    return () => h("main", { class: "ui-page", 'data-page': "not_found", 'data-presentation': "route" }, [
+    return () => h("main", { class: "ui-page", 'data-page': "not_found", 'data-presentation': "route", 'data-testid': "page.not_found" }, [
       h('section', { 'data-region': "body" }, [
-        render_title_copy(),
-        render_description_copy(),
-        render_not_found_state(),
+        h('div', { 'data-testid': "page.not_found.element.body_layout" }, [render_body_layout()]),
+        h('div', { 'data-testid': "page.not_found.element.not_found_state" }, [render_not_found_state()]),
       ]),
       h('section', { 'data-region': "footer" }, [
-        render_back_home_btn(),
+        h('div', { 'data-testid': "page.not_found.element.back_home_btn" }, [render_back_home_btn()]),
       ]),
+      ...stateMarkers(),
       h(Toast),
     ])
   },

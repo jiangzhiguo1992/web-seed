@@ -19,7 +19,6 @@
 | `architecture/web_deps.json` | 前端依赖方向 | tested（字段类型、层引用与未知字段校验） |
 | `observability/log_fields.yaml` | 日志字段、PII 规则 | tested（log-field-refs） |
 | `observability/metrics.yaml` | 指标名与标签 | tested（metric-shape） |
-| `analytics/events.yaml` | 埋点事件、属性、PII | tested（analytics-refs） |
 | `security/permissions.yaml` | 权限点 | tested |
 | `security/roles.yaml` | 角色 → 权限映射 | tested |
 | `security/auth_policy.yaml` | JWT、MFA 策略 | tested |
@@ -59,6 +58,6 @@
 
 `index.yaml` 的 `enforcement` 必须与实际校验一致。当前：
 
-- `tested`：`platform.environments`（schema + environment-shape）、`platform.versioning`（schema + versioning-refs）、`platform.quality`（schema + quality-refs）、`platform.analytics.events`（schema + analytics-refs）、`platform.observability.log_fields`（schema + log-field-refs）、`platform.observability.metrics`（schema + metric-shape）、`platform.architecture.go_arch`（schema + architecture-refs）、`platform.security.access`（schema + access-coverage）、`platform.security.roles`（schema + role-inheritance/role-permissions）、`platform.security.auth_policy`（schema + auth-policy-jwt/audience/password/storage/mfa）、`platform.security.permissions`（schema + permission-code-shape）、`feature.routes`（schema + route-structure/route-redirect）。
+- `tested`：`platform.environments`（schema + environment-shape）、`platform.versioning`（schema + versioning-refs）、`platform.quality`（schema + quality-refs）、`platform.observability.log_fields`（schema + log-field-refs）、`platform.observability.metrics`（schema + metric-shape）、`platform.architecture.go_arch`（schema + architecture-refs）、`platform.security.access`（schema + access-coverage）、`platform.security.roles`（schema + role-inheritance/role-permissions）、`platform.security.auth_policy`（schema + auth-policy-jwt/audience/password/storage/mfa）、`platform.security.permissions`（schema + permission-code-shape）、`feature.routes`（schema + route-structure/route-redirect）。
 - `generated`：`platform.errors`（gen_errors）、`platform.http_conventions`（gen_openapi）。
 - `review-only`：当前无。`_meta/_styles.yaml` 是元层词汇，不登记 `index.yaml`；由 `contract-check` 与 `make gen-styles-check` 校验。

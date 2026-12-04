@@ -7,51 +7,81 @@ stability: draft
 do_not:
   - "按 code 查询只返回单个节点，不展开子节点"
 
-page: dictionary_code_detail
-presentation: route
+page:
+  name: dictionary_code_detail
+  presentation: route
+  params:
+    - { id: code, type: _types.basics.string, required: true, description: "字典编码" }
 
 ui:
-  sources:
-    detail:
-      capability: cap.services.dictionary.services.get
-      operation: cap.protocols.http.dictionary.paths./admin/code/{code}.get
-      params:
-        code: { from: route.params.code, type: _types.basics.string, required: true }
-
-  slots:
-    body:
-      - id: detail_widget
-        widget: detail
-        props:
-          source: detail
-          fields: [ code, name, status, color, sort, remark, created_at ]
-      - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-      - { id: detail_error, widget: alert, variant: error, states: [ error ] }
-      - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+  body:
+    - id: detail_widget
+      widget: detail
+      props:
+        source: detail
+        fields: [ code, name, status, color, sort, remark, created_at ]
+    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
+    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
+    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
   fields:
     - id: code
       label: "编码"
       render: code
+      bind:
+        read: [ { source: detail, field: code } ]
+        mode: read
+        to: [ { widget: detail_widget, prop: fields } ]
     - id: name
       label: "名称"
       render: text
+      bind:
+        read: [ { source: detail, field: name } ]
+        mode: read
+        to: [ { widget: detail_widget, prop: fields } ]
     - id: status
       label: "状态"
       render: badge
+      bind:
+        read: [ { source: detail, field: status } ]
+        mode: read
+        to: [ { widget: detail_widget, prop: fields } ]
     - id: color
       label: "颜色"
       render: text
+      bind:
+        read: [ { source: detail, field: color } ]
+        mode: read
+        to: [ { widget: detail_widget, prop: fields } ]
     - id: sort
       label: "排序"
       render: text
+      bind:
+        read: [ { source: detail, field: sort } ]
+        mode: read
+        to: [ { widget: detail_widget, prop: fields } ]
     - id: remark
       label: "备注"
       render: text
+      bind:
+        read: [ { source: detail, field: remark } ]
+        mode: read
+        to: [ { widget: detail_widget, prop: fields } ]
     - id: created_at
       label: "创建时间"
       render: relative_time
+      bind:
+        read: [ { source: detail, field: created_at } ]
+        mode: read
+        to: [ { widget: detail_widget, prop: fields } ]
   view_states:
     loading: { }
     empty: { enabled: false }
     error: { }
     forbidden: { }
+
+sources:
+  detail:
+    capability: cap.services.dictionary.services.get
+    operation: cap.protocols.http.dictionary.paths./admin/code/{code}.get
+    params:
+      code: { from: route.params.code, type: _types.basics.string, required: true }

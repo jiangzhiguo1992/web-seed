@@ -15,6 +15,7 @@ const commonProps = {
   density: { type: String as PropType<'sm' | 'md' | 'lg'>, default: 'md' },
   caption: { type: String, default: '' },
   emptyText: { type: String, default: '暂无数据' },
+  rowTestId: { type: String, default: '' },
 }
 
 function createTable(name: string, view: TableView, rows: any) {
@@ -45,6 +46,6 @@ export const TableWidget = defineComponent({
     view: { type: String as PropType<TableView>, default: 'default' },
   },
   setup(props, { slots, attrs }) {
-    return () => h(components[props.view] as Component, { ...attrs, columns: props.columns, rows: props.rows, rowKey: props.rowKey, size: props.size, density: props.density, caption: props.caption, emptyText: props.emptyText }, slots)
+    return () => h(components[props.view] as Component, { ...attrs, columns: props.columns, rows: props.rows, rowKey: props.rowKey, size: props.size, density: props.density, caption: props.caption, emptyText: props.emptyText, rowTestId: props.rowTestId }, slots)
   },
 })

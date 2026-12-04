@@ -472,12 +472,12 @@ func TestPagePresentationRoutePolicy(t *testing.T) {
 		t.Fatalf("fixture failed:\n%s", errs)
 	}
 	pi := &pageInfo{ID: "feature.pages.x"}
-	c.checkPagePresentation("x.yaml", map[string]any{"presentation": "route"}, pi)
+	c.checkPagePresentation("x.yaml", map[string]any{"page": map[string]any{"name": "x", "presentation": "route"}}, pi)
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
 		t.Fatalf("valid route presentation rejected:\n%s", errs)
 	}
 	c.errs = nil
-	c.checkPagePresentation("x.yaml", map[string]any{"presentation": "missing"}, pi)
+	c.checkPagePresentation("x.yaml", map[string]any{"page": map[string]any{"name": "x", "presentation": "missing"}}, pi)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "must be route, dialog or drawer") {
 		t.Fatalf("unknown presentation not reported:\n%s", strings.Join(c.errs, "\n"))
 	}
@@ -485,46 +485,43 @@ func TestPagePresentationRoutePolicy(t *testing.T) {
 
 func TestCheckPageSlotsRequiresBody(t *testing.T) {
 	c := &Checker{}
-	doc := map[string]any{"ui": map[string]any{"slots": map[string]any{
+	doc := map[string]any{"ui": map[string]any{
 		"footer": []any{map[string]any{"id": "back", "widget": "button"}},
-	}}}
+	}}
 	c.checkPageSlots("x.yaml", doc)
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "ui.slots.body must be non-empty") {
+	if !strings.Contains(errs, "ui.body must be non-empty") {
 		t.Fatalf("missing body not reported:\n%s", errs)
 	}
 }
 
 func TestCheckPageSlotsRejectsEmptyBody(t *testing.T) {
 	c := &Checker{}
-	doc := map[string]any{"ui": map[string]any{"slots": map[string]any{
+	doc := map[string]any{"ui": map[string]any{
 		"body": []any{},
-	}}}
+	}}
 	c.checkPageSlots("x.yaml", doc)
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "ui.slots.body must be non-empty") {
+	if !strings.Contains(errs, "ui.body must be non-empty") {
 		t.Fatalf("empty body not reported:\n%s", errs)
 	}
 }
 
 func TestBuildPageInfoReadsSlotsAndSources(t *testing.T) {
 	doc := map[string]any{
-		"presentation": "route",
-		"route":        "feature.routes.routes.x",
-		"ui": map[string]any{
-			"sources": map[string]any{
-				"detail": map[string]any{
-					"capability": "cap.services.x.services.get",
-					"operation":  "cap.protocols.http.x.paths./x.get",
-				},
+		"page": map[string]any{"name": "x", "presentation": "route"},
+		"sources": map[string]any{
+			"detail": map[string]any{
+				"capability": "cap.services.x.services.get",
+				"operation":  "cap.protocols.http.x.paths./x.get",
 			},
-			"slots": map[string]any{
-				"body": []any{
-					map[string]any{"id": "detail", "widget": "detail", "props": map[string]any{"source": "detail", "fields": []any{"id"}}},
-				},
-				"footer": []any{
-					map[string]any{"id": "back", "widget": "button", "triggers": []any{map[string]any{"on": "click", "action": "go"}}},
-				},
+		},
+		"ui": map[string]any{
+			"body": []any{
+				map[string]any{"id": "detail", "widget": "detail", "props": map[string]any{"source": "detail", "fields": []any{"id"}}},
+			},
+			"footer": []any{
+				map[string]any{"id": "back", "widget": "button", "triggers": []any{map[string]any{"on": "click", "action": "go"}}},
 			},
 		},
 	}

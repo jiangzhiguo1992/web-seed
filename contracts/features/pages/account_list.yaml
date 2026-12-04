@@ -1,4 +1,4 @@
-# 账号列表页。表格、筛选、分页与行级状态动作都由 ui.slots、triggers 与 ui.sources 绑定。
+# 账号列表页。表格、筛选、分页与行级状态动作由 ui、triggers 与 sources 绑定。
 
 id: feature.pages.account_list
 summary: "账号列表页"
@@ -8,49 +8,56 @@ do_not:
   - "状态筛选的取值必须来自 cap.lifecycles.account.states.values，不要硬编码"
   - "forbidden 态依赖 platform.security.permissions.permissions.account_read，不可省略"
 
-page: account_list
-presentation: route
+page:
+  name: account_list
+  presentation: route
 
 ui:
-  sources:
-    list:
-      capability: cap.services.account.services.list
-      operation: cap.protocols.http.account.paths./admin.get
-      params:
-        status: { from: query.status, enum: cap.lifecycles.account.states.values, optional: true }
-        offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
-        limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
-
-  slots:
-    toolbar:
-      - { id: filters, widget: filters }
-      - { id: filter_drawer_btn, widget: button, variant: secondary, triggers: [ { on: click, action: open_filters_drawer } ] }
-      - { id: create_btn, widget: button, variant: primary, triggers: [ { on: click, action: create } ] }
-    body:
-      - id: account_table
-        widget: table
-        props:
-          source: list
-          fields: [ number, nickname, status, created_at ]
-        triggers:
-          - { on: row, action: activate }
-          - { on: row, action: delete }
-      - { id: loading_skeleton, widget: skeleton, variant: table, states: [ loading ] }
-      - { id: empty_state, widget: empty_state, states: [ empty ] }
-      - { id: error_panel, widget: alert, variant: error, states: [ error ] }
-      - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
-    footer:
-      - { id: pager, widget: pagination, props: { source: list } }
+  header:
+    - { id: filters, widget: filters }
+    - { id: filter_drawer_btn, widget: button, variant: secondary, props: { label: "筛选（抽屉）" }, triggers: [ { on: click, action: open_filters_drawer } ] }
+    - { id: create_btn, widget: button, variant: primary, props: { label: "新建账号" }, triggers: [ { on: click, action: create } ] }
+  body:
+    - id: account_table
+      widget: table
+      props:
+        source: list
+        fields: [ number, nickname, status, created_at ]
+      triggers:
+        - { on: row, action: activate, label: "激活" }
+        - { on: row, action: delete, label: "删除", confirm: { title: "删除账号", body: "删除后账号与认证信息都会被吊销，且不可恢复。" } }
+    - { id: loading_skeleton, widget: skeleton, variant: table, states: [ loading ] }
+    - { id: empty_state, widget: empty_state, states: [ empty ] }
+    - { id: error_panel, widget: alert, variant: error, states: [ error ] }
+    - { id: forbidden_panel, widget: alert, variant: forbidden, states: [ forbidden ] }
+  footer:
+    - { id: pager, widget: pagination, props: { source: list } }
   fields:
     - id: number
       render: text
+      bind:
+        read: [ { source: list, field: number } ]
+        mode: read
+        to: [ { widget: account_table, prop: fields } ]
     - id: nickname
       render: text
+      bind:
+        read: [ { source: list, field: nickname } ]
+        mode: read
+        to: [ { widget: account_table, prop: fields } ]
     - id: status
       enum: cap.lifecycles.account.states.values
       render: badge
+      bind:
+        read: [ { source: list, field: status } ]
+        mode: read
+        to: [ { widget: account_table, prop: fields } ]
     - id: created_at
       render: relative_time
+      bind:
+        read: [ { source: list, field: created_at } ]
+        mode: read
+        to: [ { widget: account_table, prop: fields } ]
   filters:
     - { id: status, enum: cap.lifecycles.account.states.values, multiple: false, label: "状态" }
   pagination:
@@ -65,49 +72,73 @@ ui:
   empty_copy:
     title: "还没有账号"
     description: "创建第一个账号开始使用"
+  errors:
+    - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, show: "toast" }
+    - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, show: "toast" }
+    - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, show: "toast" }
+
+sources:
+  list:
+    capability: cap.services.account.services.list
+    operation: cap.protocols.http.account.paths./admin.get
+    params:
+      status: { from: query.status, enum: cap.lifecycles.account.states.values, optional: true }
+      offset: { from: query.offset, type: _types.basics.integer.32, default: 0 }
+      limit: { from: query.limit, type: _types.basics.integer.32, default: 20 }
 
 actions:
   open_filters_drawer:
-    label: "筛选（抽屉）"
-    effects:
-      - { effect: open_page, page: feature.pages.account_filter_drawer }
+    summary: "打开筛选抽屉"
+    steps:
+      - id: open
+        kind: open_page
+        summary: "打开筛选抽屉"
+        page: feature.pages.account_filter_drawer
+        goto: $end
   create:
+    summary: "新建账号"
     permission: platform.security.permissions.permissions.account_write
-    label: "新建账号"
-    effects:
-      - { effect: navigate, route: feature.routes.routes.account_create }
+    steps:
+      - id: navigate
+        kind: navigate
+        summary: "进入新建账号页"
+        route: feature.routes.routes.account_create
+        goto: $end
   activate:
+    summary: "激活账号"
     operation: feature.flows.account.operations.activate
-    calls:
-      - capability: cap.services.account.services.activate
-        operation: cap.protocols.http.account.paths./admin/{id}/activate.post
-        params:
-          id: { from: row.id, type: _types.customs.id, required: true }
     permission: platform.security.permissions.permissions.account_write
     available_when: { transitions: [ cap.lifecycles.account.transitions.activate, cap.lifecycles.account.transitions.reactivate ] }
-    label: "激活"
-    on_error:
-      - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, ui: "toast" }
-      - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, ui: "toast" }
-      - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, ui: "toast" }
+    steps:
+      - id: call
+        kind: call
+        summary: "调用激活接口"
+        capability: cap.services.account.services.activate
+        operation: cap.protocols.http.account.paths./admin/{id}/activate.post
+        input:
+          - { id: id, value: row.id, type: _types.customs.id, required: true }
+        output: [ ]
+        errors:
+          - platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+        goto: $end
   delete:
+    summary: "删除账号"
     operation: feature.flows.account.operations.delete
-    calls:
-      - capability: cap.services.account.services.delete
-        operation: cap.protocols.http.account.paths./admin/{id}.delete
-        params:
-          id: { from: row.id, type: _types.customs.id, required: true }
     permission: platform.security.permissions.permissions.account_delete
     available_when: { transition: cap.lifecycles.account.destroy }
-    label: "删除"
-    confirm: true
-    danger: true
-    on_error:
-      - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, ui: "toast" }
-      - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, ui: "toast" }
-      - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, ui: "toast" }
-
-analytics:
-  page_view: platform.analytics.events.events.page.account_list_viewed
-  actions:
-    create: platform.analytics.events.events.account.create_clicked
+    steps:
+      - id: call
+        kind: call
+        summary: "调用删除接口"
+        capability: cap.services.account.services.delete
+        operation: cap.protocols.http.account.paths./admin/{id}.delete
+        input:
+          - { id: id, value: row.id, type: _types.customs.id, required: true }
+        output: [ ]
+        errors:
+          - platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+        goto: $end
