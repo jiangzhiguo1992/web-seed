@@ -11,39 +11,21 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
-  "title": "筛选账号",
-  "description": "抽屉中的筛选条件会在确认后写回列表 query。",
+  "name": "account_filter_drawer",
+  "summary": "账号筛选抽屉",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
-  "empty": { actions: undefined, note: "" },
-  "error": { actions: undefined, note: "" },
-  "forbidden": { actions: undefined, note: "" },
-  "idle": { actions: undefined, note: "" },
-  "loading": { actions: undefined, note: "" },
-}
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
 
-const widgetStates: Record<string, string[]> = {
-  "description_copy": ["idle"],
-  "title_copy": ["idle"],
-}
+const widgetStates: Record<string, string[]> = {}
 
-const widgetWhen: Record<string, [string, string][]> = {
-}
-
-const widgetDefaults: Record<string, string> = {
+const widgetVisible: Record<string, boolean> = {
 }
 
 export const pageMeta = {
   "id": "feature.pages.account_filter_drawer",
   "presentation": "drawer",
-  "viewStates": {
-    "empty": {},
-    "error": {},
-    "forbidden": {},
-    "idle": {},
-    "loading": {}
-  },
+  "viewStates": {},
   "actions": [
     {
       "name": "apply",
@@ -109,17 +91,8 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => {
-      const states = widgetStates[id] ?? []
-      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
-      const conditions = widgetWhen[id] ?? []
-      const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
-      return pageVisible && localVisible
-    }
+    const isVisible = (id: string) => widgetVisible[id] !== false
     const stateMessage = (variant: string) => {
-      const state = props.state ? viewStates[props.state] : undefined
-      if (state?.note) return state.note
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
@@ -136,8 +109,7 @@ export default defineComponent({
 
     const render_apply_btn = () => isVisible("apply_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.apply", onClick: () => emit('action', "apply") }, () => "应用筛选") : null
     const render_cancel_btn = () => isVisible("cancel_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.cancel", onClick: () => emit('action', "cancel") }, () => "取消") : null
-    const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body_muted" }, copyText("description")) : null
-    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyText("title")) : null
+    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyText("summary")) : null
     return () => h("div", { class: "ui-drawer", 'data-page': "account_filter_drawer", 'data-presentation': "drawer", 'data-testid': "page.account_filter_drawer" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.account_filter_drawer.element.cancel_btn" }, [render_cancel_btn()]),
@@ -145,7 +117,6 @@ export default defineComponent({
       ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_filter_drawer.element.title_copy" }, [render_title_copy()]),
-        h('div', { 'data-testid': "page.account_filter_drawer.element.description_copy" }, [render_description_copy()]),
       ]),
       ...stateMarkers(),
       h(Toast),

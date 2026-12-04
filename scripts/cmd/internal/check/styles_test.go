@@ -581,9 +581,11 @@ func TestCheckStylesVocabularyValueVarsResolve(t *testing.T) {
 }
 
 func TestFieldRecipeCannotBePlacedAsPageWidget(t *testing.T) {
-	c := &Checker{}
-	c.checkWidgetVariantSelection("p.ui.slots.x", pageWidgetInfo{ID: "x", Widget: "input"}, widgetSpec{FieldControl: true})
-	if len(c.errs) == 0 || !strings.Contains(strings.Join(c.errs, "\n"), "not page-placeable") {
+	c := &Checker{root: filepath.Join("..", "..", "..", "..")}
+	c.loadWidgetRegistry()
+	doc := map[string]any{"ui": map[string]any{"body": []any{map[string]any{"id": "x", "widget": "input"}}}}
+	c.checkPageWidgets("p.ui", doc, buildPageInfo("feature.pages.x", doc))
+	if len(c.errs) == 0 || !strings.Contains(strings.Join(c.errs, "\n"), "not a valid full reference") {
 		t.Fatalf("field recipe placement not rejected: %v", c.errs)
 	}
 }

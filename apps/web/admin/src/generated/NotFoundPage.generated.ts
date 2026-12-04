@@ -11,38 +11,21 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
-  "title": "页面不存在",
-  "description": "链接可能已失效，或你没有访问权限",
+  "name": "not_found",
+  "summary": "404 页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
-  "empty": { actions: undefined, note: "" },
-  "error": { actions: undefined, note: "" },
-  "forbidden": { actions: undefined, note: "" },
-  "idle": { actions: undefined, note: "" },
-  "loading": { actions: undefined, note: "" },
-}
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
 
-const widgetStates: Record<string, string[]> = {
-  "not_found_state": ["idle","empty"],
-}
+const widgetStates: Record<string, string[]> = {}
 
-const widgetWhen: Record<string, [string, string][]> = {
-}
-
-const widgetDefaults: Record<string, string> = {
+const widgetVisible: Record<string, boolean> = {
 }
 
 export const pageMeta = {
   "id": "feature.pages.not_found",
   "presentation": "route",
-  "viewStates": {
-    "empty": {},
-    "error": {},
-    "forbidden": {},
-    "idle": {},
-    "loading": {}
-  },
+  "viewStates": {},
   "actions": [
     {
       "name": "back_home",
@@ -97,17 +80,8 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => {
-      const states = widgetStates[id] ?? []
-      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
-      const conditions = widgetWhen[id] ?? []
-      const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
-      return pageVisible && localVisible
-    }
+    const isVisible = (id: string) => widgetVisible[id] !== false
     const stateMessage = (variant: string) => {
-      const state = props.state ? viewStates[props.state] : undefined
-      if (state?.note) return state.note
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
@@ -123,17 +97,14 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_back_home_btn = () => isVisible("back_home_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.back_home", onClick: () => emit('action', "back_home") }, () => "返回首页") : null
-    const render_body_layout = () => isVisible("body_layout") ? h(FlexWidget, { variant: "column" }, [render_title_copy(), render_description_copy()]) : null
-    const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body_muted" }, copyText("description")) : null
-    const render_not_found_state = () => isVisible("not_found_state") ? h('div', { class: "ui-empty_state ui-empty_state--not_found" }, [h('p', { class: 'ui-text-heading-3' }, "not_found_state"), h('p', { class: 'ui-text-body-sm' }, "")]) : null
-    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyText("title")) : null
+    const render_body_layout = () => isVisible("body_layout") ? h(FlexWidget, { variant: "column" }, [render_title_copy()]) : null
+    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyText("summary")) : null
     return () => h("main", { class: "ui-page", 'data-page': "not_found", 'data-presentation': "route", 'data-testid': "page.not_found" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.not_found.element.back_home_btn" }, [render_back_home_btn()]),
       ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.not_found.element.body_layout" }, [render_body_layout()]),
-        h('div', { 'data-testid': "page.not_found.element.not_found_state" }, [render_not_found_state()]),
       ]),
       ...stateMarkers(),
       h(Toast),

@@ -20,25 +20,15 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
+  "name": "dictionary_detail",
+  "summary": "字典详情页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
-  "empty": { actions: undefined, note: "" },
-  "error": { actions: undefined, note: "" },
-  "forbidden": { actions: undefined, note: "" },
-  "loading": { actions: undefined, note: "" },
-}
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
 
-const widgetStates: Record<string, string[]> = {
-  "detail_error": ["error"],
-  "detail_forbidden": ["forbidden"],
-  "loading_skeleton": ["loading"],
-}
+const widgetStates: Record<string, string[]> = {}
 
-const widgetWhen: Record<string, [string, string][]> = {
-}
-
-const widgetDefaults: Record<string, string> = {
+const widgetVisible: Record<string, boolean> = {
 }
 
 const columns_children_table: TableColumn[] = [
@@ -50,6 +40,20 @@ const columns_children_table: TableColumn[] = [
 export const pageMeta = {
   "id": "feature.pages.dictionary_detail",
   "presentation": "route",
+  "init": [
+    {
+      "id": "load_detail",
+      "kind": "backend",
+      "summary": "加载 detail",
+      "source": "detail"
+    },
+    {
+      "id": "load_children",
+      "kind": "backend",
+      "summary": "加载 children",
+      "source": "children"
+    }
+  ],
   "sources": {
     "children": {
       "capability": "cap.services.dictionary.services.list_children",
@@ -84,12 +88,7 @@ export const pageMeta = {
       }
     }
   },
-  "viewStates": {
-    "empty": {},
-    "error": {},
-    "forbidden": {},
-    "loading": {}
-  },
+  "viewStates": {},
   "actions": [
     {
       "name": "delete",
@@ -373,17 +372,8 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => {
-      const states = widgetStates[id] ?? []
-      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
-      const conditions = widgetWhen[id] ?? []
-      const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
-      return pageVisible && localVisible
-    }
+    const isVisible = (id: string) => widgetVisible[id] !== false
     const stateMessage = (variant: string) => {
-      const state = props.state ? viewStates[props.state] : undefined
-      if (state?.note) return state.note
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
@@ -400,11 +390,8 @@ export default defineComponent({
 
     const render_children_pager = () => isVisible("children_pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["children"]) ? (props.data["children"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     const render_children_table = () => isVisible("children_table") ? h(TableWidget, { columns: columns_children_table, rows: (Array.isArray(props.data["children"]) ? (props.data["children"] as TableRow[]) : ((props.data["children"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.dictionary_detail.row.children_table" }) : null
-    const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.dictionary_detail.action.delete", onClick: () => emit('action', "delete", "删除字典\n删除后不可恢复；有子节点时不允许删除。") }, () => "删除") : null
-    const render_detail_error = () => isVisible("detail_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
-    const render_detail_forbidden = () => isVisible("detail_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
+    const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.dictionary_detail.action.delete", onClick: () => emit('action', "delete") }, () => "删除") : null
     const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldRender("code") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("code", "detail"))) : h('div', { class: `ui-render-${fieldRender("code")}` }, String(fieldValue("code", "detail")))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldRender("name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("name", "detail"))) : h('div', { class: `ui-render-${fieldRender("name")}` }, String(fieldValue("name", "detail")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "detail"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldRender("color") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("color", "detail"))) : h('div', { class: `ui-render-${fieldRender("color")}` }, String(fieldValue("color", "detail")))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldRender("sort") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sort", "detail"))) : h('div', { class: `ui-render-${fieldRender("sort")}` }, String(fieldValue("sort", "detail")))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldRender("remark") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("remark", "detail"))) : h('div', { class: `ui-render-${fieldRender("remark")}` }, String(fieldValue("remark", "detail")))]),h('div', { key: "parent_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("parent_id")), fieldRender("parent_id") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("parent_id", "detail"))) : h('div', { class: `ui-render-${fieldRender("parent_id")}` }, String(fieldValue("parent_id", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),]) : null
-    const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
     const render_move_form = () => isVisible("move_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "move") } }, [fieldBlock("parent_id"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.dictionary_detail.action.move" }, () => '提交')]) : null
     const render_status_form = () => isVisible("status_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "set_status") } }, [fieldBlock("status"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.dictionary_detail.action.set_status" }, () => '提交')]) : null
     const render_update_form = () => isVisible("update_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "update") } }, [fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.dictionary_detail.action.update" }, () => '提交')]) : null
@@ -419,9 +406,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.dictionary_detail.element.update_form" }, [render_update_form()]),
         h('div', { 'data-testid': "page.dictionary_detail.element.move_form" }, [render_move_form()]),
         h('div', { 'data-testid': "page.dictionary_detail.element.status_form" }, [render_status_form()]),
-        h('div', { 'data-testid': "page.dictionary_detail.element.loading_skeleton" }, [render_loading_skeleton()]),
-        h('div', { 'data-testid': "page.dictionary_detail.element.detail_error" }, [render_detail_error()]),
-        h('div', { 'data-testid': "page.dictionary_detail.element.detail_forbidden" }, [render_detail_forbidden()]),
       ]),
       ...stateMarkers(),
       h(Toast),

@@ -16,26 +16,15 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
+  "name": "dictionary_list",
+  "summary": "字典列表页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
-  "empty": { actions: undefined, note: "" },
-  "error": { actions: undefined, note: "" },
-  "forbidden": { actions: undefined, note: "" },
-  "loading": { actions: undefined, note: "" },
-}
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
 
-const widgetStates: Record<string, string[]> = {
-  "empty_state": ["empty"],
-  "error_panel": ["error"],
-  "forbidden_panel": ["forbidden"],
-  "loading_skeleton": ["loading"],
-}
+const widgetStates: Record<string, string[]> = {}
 
-const widgetWhen: Record<string, [string, string][]> = {
-}
-
-const widgetDefaults: Record<string, string> = {
+const widgetVisible: Record<string, boolean> = {
 }
 
 const columns_dictionary_table: TableColumn[] = [
@@ -48,6 +37,14 @@ const columns_dictionary_table: TableColumn[] = [
 export const pageMeta = {
   "id": "feature.pages.dictionary_list",
   "presentation": "route",
+  "init": [
+    {
+      "id": "load_list",
+      "kind": "backend",
+      "summary": "加载 list",
+      "source": "list"
+    }
+  ],
   "sources": {
     "list": {
       "capability": "cap.services.dictionary.services.list_roots",
@@ -66,12 +63,7 @@ export const pageMeta = {
       }
     }
   },
-  "viewStates": {
-    "empty": {},
-    "error": {},
-    "forbidden": {},
-    "loading": {}
-  },
+  "viewStates": {},
   "actions": [
     {
       "name": "open_create",
@@ -82,6 +74,8 @@ export const pageMeta = {
           "kind": "open_page",
           "summary": "打开新建字典弹窗",
           "page": "feature.pages.dictionary_create",
+          "returns": "default",
+          "container": "feedback.dialog.variants.default",
           "output": [
             {
               "id": "id",
@@ -114,6 +108,7 @@ export const pageMeta = {
           "kind": "open_page",
           "summary": "打开批量导入弹窗",
           "page": "feature.pages.dictionary_import",
+          "container": "feedback.dialog.variants.default",
           "refreshOnClose": [
             "list"
           ],
@@ -161,17 +156,8 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => {
-      const states = widgetStates[id] ?? []
-      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
-      const conditions = widgetWhen[id] ?? []
-      const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
-      return pageVisible && localVisible
-    }
+    const isVisible = (id: string) => widgetVisible[id] !== false
     const stateMessage = (variant: string) => {
-      const state = props.state ? viewStates[props.state] : undefined
-      if (state?.note) return state.note
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
@@ -188,11 +174,7 @@ export default defineComponent({
 
     const render_create_btn = () => isVisible("create_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.open_create", onClick: () => emit('action', "open_create") }, () => "新建字典") : null
     const render_dictionary_table = () => isVisible("dictionary_table") ? h(TableWidget, { columns: columns_dictionary_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.dictionary_list.row.dictionary_table" }) : null
-    const render_empty_state = () => isVisible("empty_state") ? h('div', { class: "ui-empty_state ui-empty_state--default" }, [h('p', { class: 'ui-text-heading-3' }, "empty_state"), h('p', { class: 'ui-text-body-sm' }, "")]) : null
-    const render_error_panel = () => isVisible("error_panel") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
-    const render_forbidden_panel = () => isVisible("forbidden_panel") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_import_btn = () => isVisible("import_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.open_import", onClick: () => emit('action', "open_import") }, () => "批量导入") : null
-    const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--table" }) : null
     const render_pager = () => isVisible("pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "dictionary_list", 'data-presentation': "route", 'data-testid': "page.dictionary_list" }, [
       h('section', { 'data-region': "header" }, [
@@ -204,10 +186,6 @@ export default defineComponent({
       ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_list.element.dictionary_table" }, [render_dictionary_table()]),
-        h('div', { 'data-testid': "page.dictionary_list.element.loading_skeleton" }, [render_loading_skeleton()]),
-        h('div', { 'data-testid': "page.dictionary_list.element.empty_state" }, [render_empty_state()]),
-        h('div', { 'data-testid': "page.dictionary_list.element.error_panel" }, [render_error_panel()]),
-        h('div', { 'data-testid': "page.dictionary_list.element.forbidden_panel" }, [render_forbidden_panel()]),
       ]),
       ...stateMarkers(),
       h(Toast),

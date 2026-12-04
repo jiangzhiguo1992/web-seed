@@ -11,29 +11,15 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
-  "title": "删除账号",
-  "description": "删除后账号与认证信息都会被吊销，且不可恢复。",
+  "name": "account_delete_confirm",
+  "summary": "删除账号确认弹窗",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
-  "empty": { actions: undefined, note: "" },
-  "error": { actions: undefined, note: "" },
-  "forbidden": { actions: undefined, note: "" },
-  "idle": { actions: undefined, note: "" },
-  "loading": { actions: ["confirm"], note: "" },
-}
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
 
-const widgetStates: Record<string, string[]> = {
-  "description_copy": ["idle","loading"],
-  "dialog_error": ["error"],
-  "dialog_forbidden": ["forbidden"],
-  "title_copy": ["idle","loading"],
-}
+const widgetStates: Record<string, string[]> = {}
 
-const widgetWhen: Record<string, [string, string][]> = {
-}
-
-const widgetDefaults: Record<string, string> = {
+const widgetVisible: Record<string, boolean> = {
 }
 
 export const pageMeta = {
@@ -51,17 +37,7 @@ export const pageMeta = {
       ]
     }
   },
-  "viewStates": {
-    "empty": {},
-    "error": {},
-    "forbidden": {},
-    "idle": {},
-    "loading": {
-      "actions": [
-        "confirm"
-      ]
-    }
-  },
+  "viewStates": {},
   "actions": [
     {
       "name": "cancel",
@@ -179,17 +155,8 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => {
-      const states = widgetStates[id] ?? []
-      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
-      const conditions = widgetWhen[id] ?? []
-      const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
-      return pageVisible && localVisible
-    }
+    const isVisible = (id: string) => widgetVisible[id] !== false
     const stateMessage = (variant: string) => {
-      const state = props.state ? viewStates[props.state] : undefined
-      if (state?.note) return state.note
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
@@ -206,10 +173,7 @@ export default defineComponent({
 
     const render_cancel_btn = () => isVisible("cancel_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.cancel", onClick: () => emit('action', "cancel") }, () => "取消") : null
     const render_confirm_btn = () => isVisible("confirm_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.confirm", onClick: () => emit('action', "confirm") }, () => "确认删除") : null
-    const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body_muted" }, copyText("description")) : null
-    const render_dialog_error = () => isVisible("dialog_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
-    const render_dialog_forbidden = () => isVisible("dialog_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyText("title")) : null
+    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyText("summary")) : null
     return () => h("div", { class: "ui-dialog", 'data-page': "account_delete_confirm", 'data-presentation': "dialog", 'data-testid': "page.account_delete_confirm" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.account_delete_confirm.element.cancel_btn" }, [render_cancel_btn()]),
@@ -217,9 +181,6 @@ export default defineComponent({
       ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_delete_confirm.element.title_copy" }, [render_title_copy()]),
-        h('div', { 'data-testid': "page.account_delete_confirm.element.description_copy" }, [render_description_copy()]),
-        h('div', { 'data-testid': "page.account_delete_confirm.element.dialog_error" }, [render_dialog_error()]),
-        h('div', { 'data-testid': "page.account_delete_confirm.element.dialog_forbidden" }, [render_dialog_forbidden()]),
       ]),
       ...stateMarkers(),
       h(Toast),

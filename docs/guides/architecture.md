@@ -215,7 +215,7 @@
 |---|---|---|
 | `data/` | 物理表（含 `_base` 基类）、逻辑实体、查询、存储约束、冗余关系、逻辑外键、迁移规则（不感知业务） | `data/tables/*.yaml`（migrations 由此生成）+ `data/storage.yaml` |
 | `capabilities/` | 能力层：`services` 服务、`events` 异步事件与任务、`protocols` 协议绑定 | `capabilities/**` |
-| `features/` | 功能定义：路由、页面（presentation/ui/actions）、流程（pipelines/operations/rules/steps） | `features/**` |
+| `features/` | 功能定义：路由、页面（info/ui/datas/actions）、流程（pipelines/operations/rules/steps） | `features/**` |
 | `scenarios/` | 验收证据：query、HTTP 协议、页面动作三层场景 | `scenarios/**` |
 | `platform/` | 横切：环境、版本、错误、枚举、HTTP 约定、质量、配置、架构、设计、观测、埋点、安全 | `platform/**` |
 

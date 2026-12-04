@@ -14,44 +14,21 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
+  "name": "account_create",
+  "summary": "新建账号页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
-  "empty": { actions: undefined, note: "表单页无空态" },
-  "error": { actions: undefined, note: "" },
-  "forbidden": { actions: undefined, note: "" },
-  "idle": { actions: undefined, note: "" },
-  "loading": { actions: ["submit"], note: "" },
-}
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
 
-const widgetStates: Record<string, string[]> = {
-  "create_form": ["idle","loading"],
-  "form_error": ["error"],
-  "form_forbidden": ["forbidden"],
-}
+const widgetStates: Record<string, string[]> = {}
 
-const widgetWhen: Record<string, [string, string][]> = {
-}
-
-const widgetDefaults: Record<string, string> = {
+const widgetVisible: Record<string, boolean> = {
 }
 
 export const pageMeta = {
   "id": "feature.pages.account_create",
   "presentation": "route",
-  "viewStates": {
-    "empty": {
-      "note": "表单页无空态"
-    },
-    "error": {},
-    "forbidden": {},
-    "idle": {},
-    "loading": {
-      "actions": [
-        "submit"
-      ]
-    }
-  },
+  "viewStates": {},
   "actions": [
     {
       "name": "submit",
@@ -123,6 +100,7 @@ export const pageMeta = {
           "kind": "navigate",
           "summary": "进入账号详情",
           "route": "feature.routes.routes.account_detail",
+          "params": "default",
           "input": [
             {
               "id": "id",
@@ -192,17 +170,8 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => {
-      const states = widgetStates[id] ?? []
-      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
-      const conditions = widgetWhen[id] ?? []
-      const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
-      return pageVisible && localVisible
-    }
+    const isVisible = (id: string) => widgetVisible[id] !== false
     const stateMessage = (variant: string) => {
-      const state = props.state ? viewStates[props.state] : undefined
-      if (state?.note) return state.note
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
@@ -218,13 +187,9 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_create_form = () => isVisible("create_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("user_id"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_create.action.submit" }, () => '提交')]) : null
-    const render_form_error = () => isVisible("form_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
-    const render_form_forbidden = () => isVisible("form_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     return () => h("main", { class: "ui-page", 'data-page': "account_create", 'data-presentation': "route", 'data-testid': "page.account_create" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_create.element.create_form" }, [render_create_form()]),
-        h('div', { 'data-testid': "page.account_create.element.form_error" }, [render_form_error()]),
-        h('div', { 'data-testid': "page.account_create.element.form_forbidden" }, [render_form_forbidden()]),
       ]),
       ...stateMarkers(),
       h(Toast),

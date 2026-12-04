@@ -30,33 +30,38 @@ routes:
   - { id: host, page: feature.pages.host }
 `)
 	writeGraphFile(t, root, "contracts/features/pages/host.yaml", `id: feature.pages.host
-page:
+info:
   name: host
-  presentation: route
-topics:
-  changed:
-    subscribe:
-      - { action: refresh }
+  summary: "x"
+  params: {}
+  returns: {}
+  refs: { inbound: [], outbound: [] }
+  init: []
 actions:
   open:
+    summary: "open"
     steps:
-      - { id: open, kind: open_page, page: feature.pages.dialog }
-  refresh:
+      - { id: open, kind: open_page, summary: "open", page: feature.pages.dialog, container: feedback.dialog.variants.default }
+  back:
+    summary: "back"
     steps:
-      - { id: done, kind: close_page }
+      - { id: back, kind: close_page, summary: "back", returns: default }
 `)
 	writeGraphFile(t, root, "contracts/features/pages/dialog.yaml", `id: feature.pages.dialog
-page:
+info:
   name: dialog
-  presentation: dialog
-topics:
-  changed:
-    payload:
-      - { id: id, type: _types.customs.id, required: true }
+  summary: "x"
+  params: {}
+  returns:
+    default:
+      - { id: id, type: _types.customs.id, required: true, description: "x" }
+  refs: { inbound: [], outbound: [] }
+  init: []
 actions:
   save:
+    summary: "save"
     steps:
-      - { id: emit, kind: emit, topic: changed }
+      - { id: close, kind: close_page, summary: "save", returns: default, output: [ { id: id, type: _types.customs.id } ] }
 `)
 
 	refs, files, err := computePageRefs(root)
@@ -67,51 +72,48 @@ actions:
 		t.Fatalf("missing page file: %v", files)
 	}
 	host := refs["feature.pages.host"]
-	if !samePageRefs(host.Inbound, []PageRef{
-		{Target: "feature.routes.routes.host", Kind: "route", Value: "route"},
-		{Target: "feature.pages.dialog", Kind: "topic", Value: "changed"},
-	}) {
+	if len(host.Inbound) != 0 {
 		t.Fatalf("host inbound = %v", formatPageRefs(host.Inbound))
 	}
-	if !samePageRefs(host.Outbound, []PageRef{
-		{Target: "feature.pages.dialog", Kind: "dialog"},
-	}) {
+	if len(host.Outbound) != 0 {
 		t.Fatalf("host outbound = %v", formatPageRefs(host.Outbound))
 	}
 	dialog := refs["feature.pages.dialog"]
-	if !samePageRefs(dialog.Inbound, []PageRef{
-		{Target: "feature.pages.host", Kind: "dialog"},
-	}) {
+	if !samePageRefs(dialog.Inbound, []PageRef{{Target: "feature.pages.host.actions.open", Value: ""}}) {
 		t.Fatalf("dialog inbound = %v", formatPageRefs(dialog.Inbound))
 	}
-	if !samePageRefs(dialog.Outbound, []PageRef{{Target: "feature.pages.host", Kind: "topic", Value: "changed"}}) {
+	if !samePageRefs(dialog.Outbound, []PageRef{{Target: "feature.pages.host.actions.open", Value: "default"}}) {
 		t.Fatalf("dialog outbound = %v", formatPageRefs(dialog.Outbound))
 	}
 }
 
-func TestApplyPageRefsPreservesPageOrder(t *testing.T) {
-	src := []byte(`page:
+func TestApplyPageRefsPreservesInfoOrder(t *testing.T) {
+	src := []byte(`info:
   name: host
-  presentation: route
+  summary: "x"
+  params: {}
+  returns: {}
 
 ui:
   body: []
 `)
 	out, err := applyPageRefs(src, PageRefs{
-		Inbound:  []PageRef{{Target: "feature.routes.routes.host", Kind: "route", Value: "route"}},
-		Outbound: []PageRef{{Target: "feature.pages.dialog", Kind: "dialog", Value: "feature.pages.host"}},
+		Inbound:  []PageRef{{Target: "feature.pages.host.actions.open", Value: "default"}},
+		Outbound: []PageRef{{Target: "feature.pages.dialog.actions.save", Value: "default"}},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `page:
+	want := `info:
   name: host
-  presentation: route
+  summary: "x"
+  params: {}
+  returns: {}
   refs:
     inbound:
-      - { from: feature.routes.routes.host, kind: route, value: route }
+      - { from: feature.pages.host.actions.open, value: default }
     outbound:
-      - { to: feature.pages.dialog, kind: dialog, value: feature.pages.host }
+      - { to: feature.pages.dialog.actions.save, value: default }
 
 ui:
   body: []

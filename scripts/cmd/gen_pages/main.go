@@ -20,7 +20,8 @@ var pageSlotOrder = []string{"header", "footer", "nav", "aside", "body"}
 
 type pageFile struct {
 	ID      string                `yaml:"id"`
-	Page    pageIdentity          `yaml:"page"`
+	Summary string                `yaml:"summary"`
+	Info    pageInfo              `yaml:"info"`
 	Sources pageSources           `yaml:"sources"`
 	Topics  map[string]pageTopic  `yaml:"topics"`
 	UI      pageUI                `yaml:"ui"`
@@ -43,13 +44,12 @@ type pageTopicSubscribe struct {
 	Action string `yaml:"action" json:"action"`
 }
 
-type pageIdentity struct {
-	Name         string                  `yaml:"name"`
-	Presentation string                  `yaml:"presentation"`
-	Params       map[string][]pageParam  `yaml:"params"`
-	Returns      map[string][]pageReturn `yaml:"returns"`
-	Init         []pageStep              `yaml:"init"`
-	ViewStates   pageViewStates          `yaml:"view_states"`
+type pageInfo struct {
+	Name    string                  `yaml:"name"`
+	Summary string                  `yaml:"summary"`
+	Params  map[string][]pageParam  `yaml:"params"`
+	Returns map[string][]pageReturn `yaml:"returns"`
+	Init    []pageStep              `yaml:"init"`
 }
 
 type pageParam struct {
@@ -115,62 +115,45 @@ type pageSource struct {
 }
 
 type pageWidget struct {
-	ID           string                     `yaml:"id"`
-	Page         string                     `yaml:"-" json:"-"`
-	Summary      string                     `yaml:"summary"`
-	Widget       string                     `yaml:"widget"`
-	Variant      string                     `yaml:"variant"`
-	Variants     map[string]string          `yaml:"variants"`
-	Props        map[string]any             `yaml:"props"`
-	Triggers     []pageTrigger              `yaml:"triggers"`
-	States       []string                   `yaml:"states"`
-	WidgetStates map[string]pageWidgetState `yaml:"widget_states"`
-	When         []pageWidgetWhen           `yaml:"when"`
-	Widgets      []pageWidget               `yaml:"widgets"`
+	ID        string                     `yaml:"id"`
+	Page      string                     `yaml:"-" json:"-"`
+	Summary   string                     `yaml:"summary"`
+	Widget    string                     `yaml:"widget"`
+	Group     string                     `yaml:"-" json:"-"`
+	Variant   string                     `yaml:"-" json:"-"`
+	Variants  map[string]string          `yaml:"-" json:"-"`
+	Datas     []pageData                 `yaml:"datas"`
+	Triggers  []pageTrigger              `yaml:"triggers"`
+	States    map[string]pageWidgetState `yaml:"states"`
+	Visible   *bool                      `yaml:"visible"`
+	Animation string                     `yaml:"animation"`
+	Widgets   []pageWidget               `yaml:"widgets"`
+}
+
+type pageData struct {
+	Field string `yaml:"field"`
+	Value string `yaml:"value"`
+	Role  string `yaml:"role"`
 }
 
 type pageTrigger struct {
-	On      string       `yaml:"on"`
-	Action  string       `yaml:"action"`
-	Label   string       `yaml:"label"`
-	Confirm *pageConfirm `yaml:"confirm"`
-}
-
-type pageConfirm struct {
-	Title string `yaml:"title"`
-	Body  string `yaml:"body"`
+	On      string `yaml:"on"`
+	Action  string `yaml:"action"`
+	Summary string `yaml:"summary"`
 }
 
 type pageField struct {
-	Name         string        `yaml:"id"`
-	Render       string        `yaml:"render"`
-	Widget       string        `yaml:"widget"`
-	Label        string        `yaml:"label"`
-	Enum         string        `yaml:"enum"`
-	Required     bool          `yaml:"required"`
-	Optional     bool          `yaml:"optional"`
-	MinLength    int           `yaml:"minLength"`
-	MaxLength    int           `yaml:"maxLength"`
-	Autocomplete string        `yaml:"autocomplete"`
-	Secret       bool          `yaml:"secret"`
-	Bind         pageFieldBind `yaml:"bind"`
-}
-
-type pageFieldBind struct {
-	Read  []pageReadSource `yaml:"read"`
-	Write string           `yaml:"write"`
-	Mode  string           `yaml:"mode"`
-	To    []pageBindTarget `yaml:"to"`
-}
-
-type pageReadSource struct {
-	Source string `yaml:"source"`
-	Field  string `yaml:"field"`
-}
-
-type pageBindTarget struct {
-	Widget string `yaml:"widget"`
-	Prop   string `yaml:"prop"`
+	Name         string `yaml:"id"`
+	Render       string `yaml:"render"`
+	Widget       string `yaml:"widget"`
+	Label        string `yaml:"label"`
+	Enum         string `yaml:"enum"`
+	Required     bool   `yaml:"required"`
+	Optional     bool   `yaml:"optional"`
+	MinLength    int    `yaml:"minLength"`
+	MaxLength    int    `yaml:"maxLength"`
+	Autocomplete string `yaml:"autocomplete"`
+	Secret       bool   `yaml:"secret"`
 }
 
 type pageState struct {
@@ -194,10 +177,13 @@ type pageStep struct {
 	Summary        string           `yaml:"summary" json:"summary"`
 	Capability     string           `yaml:"capability" json:"capability,omitempty"`
 	Operation      string           `yaml:"operation" json:"operation,omitempty"`
+	Source         string           `yaml:"source" json:"source,omitempty"`
 	Route          string           `yaml:"route" json:"route,omitempty"`
 	Page           string           `yaml:"page" json:"page,omitempty"`
+	Params         string           `yaml:"params" json:"params,omitempty"`
+	Returns        string           `yaml:"returns" json:"returns,omitempty"`
+	Container      string           `yaml:"container" json:"container,omitempty"`
 	Topic          string           `yaml:"topic" json:"topic,omitempty"`
-	Target         string           `yaml:"target" json:"target,omitempty"`
 	Widget         string           `yaml:"widget" json:"widget,omitempty"`
 	State          string           `yaml:"state" json:"state,omitempty"`
 	Value          string           `yaml:"value" json:"value,omitempty"`

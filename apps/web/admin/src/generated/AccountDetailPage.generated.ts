@@ -18,34 +18,28 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
-  "title": "删除后账号与认证信息都会被吊销，且不可恢复。",
-  "description": "再次确认后再执行删除。",
+  "name": "account_detail",
+  "summary": "账号详情页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
-  "empty": { actions: undefined, note: "详情页无空态，不存在时进入 error/not_found" },
-  "error": { actions: undefined, note: "" },
-  "forbidden": { actions: undefined, note: "" },
-  "loading": { actions: ["edit"], note: "" },
-}
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
 
-const widgetStates: Record<string, string[]> = {
-  "detail_error": ["error"],
-  "detail_forbidden": ["forbidden"],
-  "loading_skeleton": ["loading"],
-}
+const widgetStates: Record<string, string[]> = {}
 
-const widgetWhen: Record<string, [string, string][]> = {
-  "hint_copy": [["delete_hint","shown"]],
-}
-
-const widgetDefaults: Record<string, string> = {
-  "hint_copy.delete_hint": "hidden",
+const widgetVisible: Record<string, boolean> = {
 }
 
 export const pageMeta = {
   "id": "feature.pages.account_detail",
   "presentation": "route",
+  "init": [
+    {
+      "id": "load_detail",
+      "kind": "backend",
+      "summary": "加载 detail",
+      "source": "detail"
+    }
+  ],
   "sources": {
     "detail": {
       "capability": "cap.services.account.services.get",
@@ -76,27 +70,7 @@ export const pageMeta = {
       ]
     }
   },
-  "viewStates": {
-    "empty": {
-      "note": "详情页无空态，不存在时进入 error/not_found"
-    },
-    "error": {},
-    "forbidden": {},
-    "loading": {
-      "actions": [
-        "edit"
-      ]
-    }
-  },
-  "widgetStates": {
-    "hint_copy.delete_hint": {
-      "initial": "hidden",
-      "values": [
-        "hidden",
-        "shown"
-      ]
-    }
-  },
+  "viewStates": {},
   "actions": [
     {
       "name": "activate",
@@ -282,6 +256,8 @@ export const pageMeta = {
           "kind": "open_page",
           "summary": "打开删除确认弹窗",
           "page": "feature.pages.account_delete_confirm",
+          "params": "default",
+          "container": "feedback.dialog.variants.default",
           "input": [
             {
               "id": "id",
@@ -305,22 +281,6 @@ export const pageMeta = {
           "sources": [
             "detail"
           ],
-          "goto": "$end"
-        }
-      ]
-    },
-    {
-      "name": "show_hint",
-      "summary": "显示删除提示",
-      "steps": [
-        {
-          "id": "show",
-          "kind": "set_state",
-          "summary": "展开删除提示",
-          "target": "widget",
-          "widget": "hint_copy",
-          "state": "delete_hint",
-          "value": "shown",
           "goto": "$end"
         }
       ]
@@ -417,17 +377,8 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => {
-      const states = widgetStates[id] ?? []
-      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
-      const conditions = widgetWhen[id] ?? []
-      const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
-      return pageVisible && localVisible
-    }
+    const isVisible = (id: string) => widgetVisible[id] !== false
     const stateMessage = (variant: string) => {
-      const state = props.state ? viewStates[props.state] : undefined
-      if (state?.note) return state.note
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
@@ -443,18 +394,13 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_activate_btn = () => isVisible("activate_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.activate", onClick: () => emit('action', "activate") }, () => "激活") : null
-    const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.delete", onClick: () => emit('action', "delete", "删除账号\n删除后账号与认证信息都会被吊销，且不可恢复。") }, () => "删除") : null
+    const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.delete", onClick: () => emit('action', "delete") }, () => "删除") : null
     const render_delete_confirm_btn = () => isVisible("delete_confirm_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.open_delete_confirm", onClick: () => emit('action', "open_delete_confirm") }, () => "删除（弹窗确认）") : null
-    const render_detail_error = () => isVisible("detail_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_detail_fields = () => isVisible("detail_fields") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "nickname" }, [h('span', { class: 'ui-text-label' }, fieldLabel("nickname")), fieldRender("nickname") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("nickname", "detail"))) : h('div', { class: `ui-render-${fieldRender("nickname")}` }, String(fieldValue("nickname", "detail")))]),h('div', { key: "user_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("user_id")), fieldRender("user_id") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("user_id", "detail"))) : h('div', { class: `ui-render-${fieldRender("user_id")}` }, String(fieldValue("user_id", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),h('div', { key: "updated_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("updated_at")), fieldRender("updated_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("updated_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("updated_at")}` }, String(fieldValue("updated_at", "detail")))]),]) : null
-    const render_detail_forbidden = () => isVisible("detail_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_edit_form = () => isVisible("edit_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "edit") } }, [fieldBlock("nickname"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_detail.action.edit" }, () => '提交')]) : null
-    const render_hint_btn = () => isVisible("hint_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.show_hint", onClick: () => emit('action', "show_hint") }, () => "显示删除提示") : null
-    const render_hint_copy = () => isVisible("hint_copy") ? h('p', { class: "ui-text--body_muted" }, copyText("title")) : null
-    const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
-    const render_number_title = () => isVisible("number_title") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number")))]) : null
-    const render_status_badge = () => isVisible("status_badge") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status")))]) : null
-    const render_suspend_form = () => isVisible("suspend_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "suspend", "封禁账号\n确认封禁该账号？") } }, [fieldBlock("reason"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_detail.action.suspend" }, () => '提交')]) : null
+    const render_number_title = () => isVisible("number_title") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "detail")))]) : null
+    const render_status_badge = () => isVisible("status_badge") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]) : null
+    const render_suspend_form = () => isVisible("suspend_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "suspend") } }, [fieldBlock("reason"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_detail.action.suspend" }, () => '提交')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "account_detail", 'data-presentation': "route", 'data-testid': "page.account_detail" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.account_detail.element.number_title" }, [render_number_title()]),
@@ -464,16 +410,11 @@ export default defineComponent({
         h('div', { 'data-testid': "page.account_detail.element.activate_btn" }, [render_activate_btn()]),
         h('div', { 'data-testid': "page.account_detail.element.delete_btn" }, [render_delete_btn()]),
         h('div', { 'data-testid': "page.account_detail.element.delete_confirm_btn" }, [render_delete_confirm_btn()]),
-        h('div', { 'data-testid': "page.account_detail.element.hint_btn" }, [render_hint_btn()]),
       ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_detail.element.detail_fields" }, [render_detail_fields()]),
         h('div', { 'data-testid': "page.account_detail.element.edit_form" }, [render_edit_form()]),
         h('div', { 'data-testid': "page.account_detail.element.suspend_form" }, [render_suspend_form()]),
-        h('div', { 'data-testid': "page.account_detail.element.loading_skeleton" }, [render_loading_skeleton()]),
-        h('div', { 'data-testid': "page.account_detail.element.detail_error" }, [render_detail_error()]),
-        h('div', { 'data-testid': "page.account_detail.element.detail_forbidden" }, [render_detail_forbidden()]),
-        h('div', { 'data-testid': "page.account_detail.element.hint_copy" }, [render_hint_copy()]),
       ]),
       ...stateMarkers(),
       h(Toast),

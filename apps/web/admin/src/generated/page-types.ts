@@ -28,10 +28,13 @@ export type PageStep = {
   summary: string
   capability?: string
   operation?: string
+  source?: string
   route?: string
   page?: string
+  params?: string
+  returns?: string
+  container?: string
   topic?: string
-  target?: string
   widget?: string
   state?: string
   value?: string

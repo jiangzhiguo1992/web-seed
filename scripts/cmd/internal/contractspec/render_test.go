@@ -497,18 +497,27 @@ func TestRenderPage(t *testing.T) {
 	if doc["id"] != "feature.pages.note_list" {
 		t.Fatalf("id = %v", doc["id"])
 	}
-	page, _ := doc["page"].(map[string]any)
-	if page["name"] != "note_list" || page["presentation"] != "route" {
-		t.Fatalf("page = %#v, want note_list/route", page)
+	info, _ := doc["info"].(map[string]any)
+	if info["name"] != "note_list" || info["summary"] != "备注列表页" {
+		t.Fatalf("info = %#v, want note_list/备注列表页", info)
 	}
-	refs, _ := page["refs"].(map[string]any)
+	refs, _ := info["refs"].(map[string]any)
 	if _, ok := refs["inbound"].([]any); !ok {
-		t.Fatalf("page.refs.inbound missing: %#v", page["refs"])
+		t.Fatalf("info.refs.inbound missing: %#v", info["refs"])
 	}
 	if _, ok := refs["outbound"].([]any); !ok {
-		t.Fatalf("page.refs.outbound missing: %#v", page["refs"])
+		t.Fatalf("info.refs.outbound missing: %#v", info["refs"])
 	}
-	for _, legacy := range []string{"route", "layout", "regions", "style"} {
+	if params, ok := info["params"].(map[string]any); !ok || len(params) != 0 {
+		t.Fatalf("info.params must be an empty map: %#v", info["params"])
+	}
+	if returns, ok := info["returns"].(map[string]any); !ok || len(returns) != 0 {
+		t.Fatalf("info.returns must be an empty map: %#v", info["returns"])
+	}
+	if init, ok := info["init"].([]any); !ok || len(init) != 0 {
+		t.Fatalf("info.init must be an empty list: %#v", info["init"])
+	}
+	for _, legacy := range []string{"page", "route", "layout", "regions", "style"} {
 		if _, ok := doc[legacy]; ok {
 			t.Fatalf("scaffold must not emit top-level %s", legacy)
 		}
@@ -521,7 +530,7 @@ func TestRenderPage(t *testing.T) {
 	found := false
 	for _, raw := range body {
 		widget, _ := raw.(map[string]any)
-		if widget["widget"] == "empty_state" {
+		if widget["widget"] == "display.text.variants.body" {
 			found = true
 		}
 		if widget["widget"] == "copy" {
@@ -529,18 +538,10 @@ func TestRenderPage(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Fatalf("empty scaffold must include empty_state in body")
+		t.Fatalf("empty scaffold must include a text widget in body")
 	}
-	if !strings.Contains(string(b), `enabled: false`) {
-		t.Fatalf("empty scaffold must disable unbound view states:\n%s", b)
-	}
-	pageStates, _ := page["view_states"].(map[string]any)
-	states, _ := pageStates["states"].(map[string]any)
-	for _, key := range []string{"loading", "empty", "error", "forbidden"} {
-		state, _ := states[key].(map[string]any)
-		if _, ok := state["enabled"].(bool); !ok {
-			t.Fatalf("page.view_states.states.%s.enabled missing: %#v", key, states[key])
-		}
+	if _, ok := info["view_states"]; ok {
+		t.Fatalf("scaffold must not emit view_states: %#v", info)
 	}
 }
 
@@ -569,7 +570,7 @@ func TestRenderPagePresetList(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{"table", "button", "pagination", "skeleton", "alert", "empty_state"} {
+	for _, want := range []string{"display.table.variants.default", "action.button.variants.primary", "navigation.pagination.variants.default", "display.text.variants.body"} {
 		if !found[want] {
 			t.Errorf("list scaffold missing widget %s: %#v", want, found)
 		}
@@ -594,13 +595,14 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 					t.Fatalf("preset %s: scaffold must not emit top-level %s", preset, legacy)
 				}
 			}
-			wantPresentation := "route"
-			if preset == "dialog" {
-				wantPresentation = "dialog"
+			info, _ := doc["info"].(map[string]any)
+			if info["name"] != "probe_"+preset || info["summary"] != "probe" {
+				t.Fatalf("preset %s: info = %#v", preset, info)
 			}
-			page, _ := doc["page"].(map[string]any)
-			if got, _ := page["presentation"].(string); got != wantPresentation {
-				t.Fatalf("preset %s: presentation = %q, want %q", preset, got, wantPresentation)
+			for _, key := range []string{"params", "returns", "refs", "init"} {
+				if _, ok := info[key]; !ok {
+					t.Fatalf("preset %s: info.%s missing: %#v", preset, key, info)
+				}
 			}
 			ui, _ := doc["ui"].(map[string]any)
 			slots := map[string][]any{}
@@ -620,6 +622,9 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 					widget, _ := raw.(map[string]any)
 					if widget["id"] == "" || widget["widget"] == "" {
 						t.Fatalf("preset %s: slot %s has incomplete widget %#v", preset, slot, widget)
+					}
+					if ref, _ := widget["widget"].(string); !strings.Contains(ref, ".variants.") {
+						t.Fatalf("preset %s: widget %q is not a full reference", preset, ref)
 					}
 				}
 			}

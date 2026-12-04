@@ -180,9 +180,8 @@ func TestProtocolScenarioRules(t *testing.T) {
 
 func TestPageScenarioRules(t *testing.T) {
 	page := &pageInfo{
-		ID:         "feature.pages.x",
-		Fields:     map[string]bool{"name": true},
-		ViewStates: map[string]bool{"idle": true},
+		ID:     "feature.pages.x",
+		Fields: map[string]pageFieldInfo{"name": {}},
 		Widgets: map[string]pageWidgetInfo{
 			"form":  {ID: "form", Widget: "form"},
 			"table": {ID: "table", Widget: "table", Source: "list"},
@@ -269,9 +268,8 @@ func TestPageScenarioRules(t *testing.T) {
 
 func TestPageScenarioProtocolsOptionalWithoutCalls(t *testing.T) {
 	page := &pageInfo{
-		ID:         "feature.pages.x",
-		Fields:     map[string]bool{},
-		ViewStates: map[string]bool{"idle": true},
+		ID:     "feature.pages.x",
+		Fields: map[string]pageFieldInfo{},
 		Widgets: map[string]pageWidgetInfo{
 			"btn": {ID: "btn", Widget: "button"},
 		},

@@ -13,47 +13,35 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
+  "name": "current_account",
+  "summary": "当前账号页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
-  "empty": { actions: undefined, note: "认证页无空态" },
-  "error": { actions: undefined, note: "" },
-  "forbidden": { actions: undefined, note: "" },
-  "loading": { actions: undefined, note: "" },
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
+
+const widgetStates: Record<string, string[]> = {}
+
+const widgetVisible: Record<string, boolean> = {
 }
 
-const widgetStates: Record<string, string[]> = {
-  "account_error": ["error"],
-  "account_forbidden": ["forbidden"],
-  "loading_skeleton": ["loading"],
-  "loading_spinner": ["loading"],
-}
-
-const widgetWhen: Record<string, [string, string][]> = {
-}
-
-const widgetDefaults: Record<string, string> = {
-}
-
-const commands_account_commands: CommandItem[] = [{"value":"refresh","label":"刷新 JWT","keywords":"token"},{"value":"logout","label":"退出登录","keywords":"auth"}]
-const tabs_account_tabs: TabItem[] = [{"value":"overview","label":"概览"},{"value":"security","label":"安全"}]
 export const pageMeta = {
   "id": "feature.pages.current_account",
   "presentation": "route",
+  "init": [
+    {
+      "id": "load_current",
+      "kind": "backend",
+      "summary": "加载 current",
+      "source": "current"
+    }
+  ],
   "sources": {
     "current": {
       "capability": "cap.services.token.services.verify",
       "operation": "cap.protocols.http.auth.paths./me.get"
     }
   },
-  "viewStates": {
-    "empty": {
-      "note": "认证页无空态"
-    },
-    "error": {},
-    "forbidden": {},
-    "loading": {}
-  },
+  "viewStates": {},
   "actions": [
     {
       "name": "back_to_login",
@@ -184,48 +172,25 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => {
-      const states = widgetStates[id] ?? []
-      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
-      const conditions = widgetWhen[id] ?? []
-      const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
-      return pageVisible && localVisible
-    }
+    const isVisible = (id: string) => widgetVisible[id] !== false
     const stateMessage = (variant: string) => {
-      const state = props.state ? viewStates[props.state] : undefined
-      if (state?.note) return state.note
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
     }
     const alertClass = (variant: string) => variant === 'default' ? 'ui-alert' : `ui-alert ui-alert--${variant}`
     const stateMarkers = () => Object.keys(viewStates).map((state) => h('div', { key: `state-${state}`, hidden: props.state !== state, 'data-testid': `page.${PAGE_NAME}.state.${state}` }))
-    const open_account_commands = ref(false)
-    const date_account_since = ref(String(props.data["account_since_value"] ?? ''))
-    const tab_account_tabs = ref('')
-    const enabled_notify_switch = ref(false)
     function onKeydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        open_account_commands.value = true
       }
     }
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_account_commands = () => isVisible("account_commands") ? h('div', null, [h(Button, { intent: 'secondary', onClick: () => { open_account_commands.value = true } }, () => '命令面板'), h(CommandPalette, { open: open_account_commands.value, 'onUpdate:open': (value: boolean) => { open_account_commands.value = value }, items: commands_account_commands, onSelect: (value: string) => emit('action', value) })]) : null
-    const render_account_error = () => isVisible("account_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
-    const render_account_forbidden = () => isVisible("account_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_account_info = () => isVisible("account_info") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldRender("number") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("number", "current"))) : h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "current")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "current"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "current")))]),]) : null
-    const render_account_since = () => isVisible("account_since") ? h(DatePicker, { modelValue: date_account_since.value, 'onUpdate:modelValue': (value: string) => { date_account_since.value = value }, label: '日期', min: "2020-01-01", max: "2030-12-31" }) : null
-    const render_account_tabs = () => isVisible("account_tabs") ? h('div', null, [h(Tabs, { modelValue: tab_account_tabs.value, 'onUpdate:modelValue': (value: string) => { tab_account_tabs.value = value }, tabs: tabs_account_tabs, variant: "default" }), h('p', { class: 'ui-text-body-sm' }, `当前视图：${tab_account_tabs.value}`)]) : null
-    const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
-    const render_loading_spinner = () => isVisible("loading_spinner") ? h(Spinner) : null
     const render_login_btn = () => isVisible("login_btn") ? h(ButtonWidget, { intent: "ghost", shape: "default", width: "default", 'data-testid': "page.current_account.action.back_to_login", onClick: () => emit('action', "back_to_login") }, () => "返回登录") : null
-    const render_logout_btn = () => isVisible("logout_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.current_account.action.logout", onClick: () => emit('action', "logout", "退出登录\n确认退出当前账号？") }, () => "退出登录") : null
-    const render_notify_switch = () => isVisible("notify_switch") ? h(Switch, { modelValue: enabled_notify_switch.value, 'onUpdate:modelValue': (value: boolean) => { enabled_notify_switch.value = value }, label: "通知" }) : null
-    const render_profile_progress = () => isVisible("profile_progress") ? h(Progress, { value: 0, variant: "default" }) : null
+    const render_logout_btn = () => isVisible("logout_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.current_account.action.logout", onClick: () => emit('action', "logout") }, () => "退出登录") : null
     const render_refresh_btn = () => isVisible("refresh_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.refresh", onClick: () => emit('action', "refresh") }, () => "刷新 JWT") : null
     return () => h("main", { class: "ui-page", 'data-page': "current_account", 'data-presentation': "route", 'data-testid': "page.current_account" }, [
       h('section', { 'data-region': "footer" }, [
@@ -235,15 +200,6 @@ export default defineComponent({
       ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.current_account.element.account_info" }, [render_account_info()]),
-        h('div', { 'data-testid': "page.current_account.element.account_tabs" }, [render_account_tabs()]),
-        h('div', { 'data-testid': "page.current_account.element.account_commands" }, [render_account_commands()]),
-        h('div', { 'data-testid': "page.current_account.element.account_since" }, [render_account_since()]),
-        h('div', { 'data-testid': "page.current_account.element.loading_skeleton" }, [render_loading_skeleton()]),
-        h('div', { 'data-testid': "page.current_account.element.loading_spinner" }, [render_loading_spinner()]),
-        h('div', { 'data-testid': "page.current_account.element.notify_switch" }, [render_notify_switch()]),
-        h('div', { 'data-testid': "page.current_account.element.profile_progress" }, [render_profile_progress()]),
-        h('div', { 'data-testid': "page.current_account.element.account_error" }, [render_account_error()]),
-        h('div', { 'data-testid': "page.current_account.element.account_forbidden" }, [render_account_forbidden()]),
       ]),
       ...stateMarkers(),
       h(Toast),

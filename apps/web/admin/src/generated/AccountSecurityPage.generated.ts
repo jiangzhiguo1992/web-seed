@@ -19,30 +19,28 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
+  "name": "account_security",
+  "summary": "账号认证安全页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
-  "empty": { actions: undefined, note: "安全页无空态" },
-  "error": { actions: undefined, note: "" },
-  "forbidden": { actions: undefined, note: "" },
-  "loading": { actions: undefined, note: "" },
-}
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
 
-const widgetStates: Record<string, string[]> = {
-  "loading_skeleton": ["loading"],
-  "security_error": ["error"],
-  "security_forbidden": ["forbidden"],
-}
+const widgetStates: Record<string, string[]> = {}
 
-const widgetWhen: Record<string, [string, string][]> = {
-}
-
-const widgetDefaults: Record<string, string> = {
+const widgetVisible: Record<string, boolean> = {
 }
 
 export const pageMeta = {
   "id": "feature.pages.account_security",
   "presentation": "route",
+  "init": [
+    {
+      "id": "load_account",
+      "kind": "backend",
+      "summary": "加载 account",
+      "source": "account"
+    }
+  ],
   "sources": {
     "account": {
       "capability": "cap.services.account.services.get",
@@ -56,14 +54,7 @@ export const pageMeta = {
       }
     }
   },
-  "viewStates": {
-    "empty": {
-      "note": "安全页无空态"
-    },
-    "error": {},
-    "forbidden": {},
-    "loading": {}
-  },
+  "viewStates": {},
   "actions": [
     {
       "name": "bind_email",
@@ -326,17 +317,8 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => {
-      const states = widgetStates[id] ?? []
-      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
-      const conditions = widgetWhen[id] ?? []
-      const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
-      return pageVisible && localVisible
-    }
+    const isVisible = (id: string) => widgetVisible[id] !== false
     const stateMessage = (variant: string) => {
-      const state = props.state ? viewStates[props.state] : undefined
-      if (state?.note) return state.note
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
@@ -353,11 +335,8 @@ export default defineComponent({
 
     const render_account_info = () => isVisible("account_info") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldRender("number") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("number", "account"))) : h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "account")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "account"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "account")))]),]) : null
     const render_email_form = () => isVisible("email_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "bind_email") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("email"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_security.action.bind_email" }, () => '提交')]) : null
-    const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
     const render_password_form = () => isVisible("password_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "bind_password") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("password"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_security.action.bind_password" }, () => '提交')]) : null
     const render_phone_form = () => isVisible("phone_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "bind_phone") } }, [fieldBlock("action"), fieldBlock("code"), fieldBlock("phone"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_security.action.bind_phone" }, () => '提交')]) : null
-    const render_security_error = () => isVisible("security_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
-    const render_security_forbidden = () => isVisible("security_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     return () => h("main", { class: "ui-page", 'data-page': "account_security", 'data-presentation': "route", 'data-testid': "page.account_security" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.account_security.element.account_info" }, [render_account_info()]),
@@ -366,9 +345,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.account_security.element.password_form" }, [render_password_form()]),
         h('div', { 'data-testid': "page.account_security.element.phone_form" }, [render_phone_form()]),
         h('div', { 'data-testid': "page.account_security.element.email_form" }, [render_email_form()]),
-        h('div', { 'data-testid': "page.account_security.element.loading_skeleton" }, [render_loading_skeleton()]),
-        h('div', { 'data-testid': "page.account_security.element.security_error" }, [render_security_error()]),
-        h('div', { 'data-testid': "page.account_security.element.security_forbidden" }, [render_security_forbidden()]),
       ]),
       ...stateMarkers(),
       h(Toast),

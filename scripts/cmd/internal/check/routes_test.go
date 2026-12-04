@@ -65,7 +65,7 @@ permissions: []
 func TestPageActionEffects(t *testing.T) {
 	c := &Checker{pages: map[string]*pageInfo{}}
 	doc := map[string]any{
-		"page": map[string]any{"name": "x", "presentation": "route"},
+		"info": map[string]any{"name": "x", "summary": "x"},
 		"actions": map[string]any{
 			"go": map[string]any{
 				"steps": []any{
@@ -78,7 +78,8 @@ func TestPageActionEffects(t *testing.T) {
 		},
 	}
 	pi := buildPageInfo("feature.pages.x", doc)
-	c.checkPageActionEffects("x.yaml", doc, pi, map[string]bool{"feature.routes.routes.account_list": true}, map[string]bool{})
+	pi.IsRoute = true
+	c.checkPageActionEffects("x.yaml", doc, pi, map[string]bool{"feature.routes.routes.account_list": true})
 	got := strings.Join(c.errs, "\n")
 	if strings.Count(got, "[page-action-effects]") != 4 {
 		t.Fatalf("page action effect errors = %v", c.errs)
@@ -569,15 +570,16 @@ func TestWebDepsNullAndEmpty(t *testing.T) {
 func TestOpenPageClosure(t *testing.T) {
 	c := &Checker{
 		pages: map[string]*pageInfo{
-			"feature.pages.dialog": {ID: "feature.pages.dialog", Presentation: "dialog"},
+			"feature.pages.dialog": {ID: "feature.pages.dialog"},
 		},
 	}
-	c.checkOpenPageClosure(map[string]bool{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "non-route page must be opened by an open_page effect") {
+	c.checkOpenPageClosure()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "non-route page must be opened by an open_page step with a container") {
 		t.Fatalf("orphan dialog page not reported: %v", c.errs)
 	}
 	c.errs = nil
-	c.checkOpenPageClosure(map[string]bool{"feature.pages.dialog": true})
+	c.pages["feature.pages.dialog"].ContainerRef = "feedback.dialog.variants.default"
+	c.checkOpenPageClosure()
 	if len(c.errs) != 0 {
 		t.Fatalf("opened dialog page reported: %v", c.errs)
 	}
@@ -586,37 +588,36 @@ func TestOpenPageClosure(t *testing.T) {
 func TestOpenPageDialogEffects(t *testing.T) {
 	c := &Checker{
 		pages: map[string]*pageInfo{
-			"feature.pages.dialog": {ID: "feature.pages.dialog", Presentation: "dialog"},
+			"feature.pages.dialog": {ID: "feature.pages.dialog", ContainerRef: "feedback.dialog.variants.default", Container: "dialog"},
 		},
 	}
 	host := map[string]any{
-		"page": map[string]any{"name": "host", "presentation": "route"},
+		"info": map[string]any{"name": "host", "summary": "host"},
 		"sources": map[string]any{
 			"data": map[string]any{"detail": map[string]any{"capability": "cap.services.x.services.get"}},
 		},
 		"actions": map[string]any{
 			"open": map[string]any{"steps": []any{
-				map[string]any{"id": "open", "kind": "open_page", "page": "feature.pages.dialog", "refresh_on_close": []any{"detail"}},
+				map[string]any{"id": "open", "kind": "open_page", "page": "feature.pages.dialog", "container": "feedback.dialog.variants.default", "refresh_on_close": []any{"detail"}},
 			}},
 		},
 	}
-	opened := map[string]bool{}
-	c.checkPageActionEffects("host.yaml", host, buildPageInfo("feature.pages.host", host), nil, opened)
-	if !opened["feature.pages.dialog"] {
-		t.Fatalf("open_page target not recorded: %v", c.errs)
-	}
+	c.checkPageActionEffects("host.yaml", host, buildPageInfo("feature.pages.host", host), nil)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid open_page reported: %v", c.errs)
 	}
 
 	dialog := map[string]any{
-		"page": map[string]any{"name": "dialog", "presentation": "dialog"},
+		"info": map[string]any{"name": "dialog", "summary": "dialog"},
 		"actions": map[string]any{
 			"cancel": map[string]any{"steps": []any{map[string]any{"id": "close", "kind": "close_page"}}},
 		},
 	}
 	c.errs = nil
-	c.checkPageActionEffects("dialog.yaml", dialog, buildPageInfo("feature.pages.dialog", dialog), nil, map[string]bool{})
+	pi := buildPageInfo("feature.pages.dialog", dialog)
+	pi.ContainerRef = "feedback.dialog.variants.default"
+	pi.Container = "dialog"
+	c.checkPageActionEffects("dialog.yaml", dialog, pi, nil)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid close_page reported: %v", c.errs)
 	}

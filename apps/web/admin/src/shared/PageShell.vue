@@ -488,9 +488,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
       } else if (step.kind === 'emit' && step.topic) {
         await dispatchTopic(step.topic, values)
       } else if (step.kind === 'set_state' && step.value) {
-        if (step.target === 'page') {
-          setState(pageID, step.value)
-        } else if (step.widget && step.state) {
+        if (step.widget && step.state) {
           setLocalState(pageID, `${step.widget}.${step.state}`, step.value)
         }
       }

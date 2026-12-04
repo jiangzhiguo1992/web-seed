@@ -617,8 +617,8 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			if dialogPage == nil {
 				c.rulef("page-scenario-refs", "%s: unknown dialog page %s", whereStep, dialogPageID)
 			} else {
-				if dialogPage.Presentation != "dialog" && dialogPage.Presentation != "drawer" {
-					c.rulef("page-scenario-refs", "%s: dialog page %s is %s", whereStep, dialogPageID, dialogPage.Presentation)
+				if dialogPage.IsRoute {
+					c.rulef("page-scenario-refs", "%s: dialog page %s is route-mounted", whereStep, dialogPageID)
 				}
 				var okDialog bool
 				effectiveAction, okDialog = dialogPage.Actions[dialogActionName]
@@ -643,7 +643,7 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 		if dialog != nil && dialogPage != nil {
 			if input, _ := asMap(dialog["input"]); input != nil {
 				for key := range input {
-					if !dialogPage.Fields[key] {
+					if _, ok := dialogPage.Fields[key]; !ok {
 						c.rulef("page-scenario-refs", "%s: dialog.input %s is not a field of page %s", whereStep, key, dialogPage.ID)
 					}
 				}
@@ -701,7 +701,7 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			}
 		}
 		for key := range asMapValue(step["input"]) {
-			if !page.Fields[key] {
+			if _, ok := page.Fields[key]; !ok {
 				c.rulef("page-scenario-refs", "%s: input %s is not a field of page %s", whereStep, key, pageID)
 			}
 		}
@@ -758,9 +758,6 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 		then, _ := asMap(step["then"])
 		if route := stringValue(then["route"]); route != "" && !c.routeExists(route) {
 			c.rulef("page-scenario-refs", "%s: unknown route %s", whereStep, route)
-		}
-		if state := stringValue(then["state"]); state != "" && !page.ViewStates[state] {
-			c.rulef("page-scenario-refs", "%s: state %s is not a view_state of %s", whereStep, state, pageID)
 		}
 		for _, rawVisible := range asList(then["visible"]) {
 			id, _ := rawVisible.(string)

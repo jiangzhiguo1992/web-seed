@@ -16,26 +16,15 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
+  "name": "account_list",
+  "summary": "账号列表页",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
-  "empty": { actions: undefined, note: "", copy: {"description":"创建第一个账号开始使用","title":"还没有账号"} },
-  "error": { actions: undefined, note: "" },
-  "forbidden": { actions: undefined, note: "" },
-  "loading": { actions: undefined, note: "" },
-}
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
 
-const widgetStates: Record<string, string[]> = {
-  "empty_state": ["empty"],
-  "error_panel": ["error"],
-  "forbidden_panel": ["forbidden"],
-  "loading_skeleton": ["loading"],
-}
+const widgetStates: Record<string, string[]> = {}
 
-const widgetWhen: Record<string, [string, string][]> = {
-}
-
-const widgetDefaults: Record<string, string> = {
+const widgetVisible: Record<string, boolean> = {
 }
 
 const columns_account_table: TableColumn[] = [
@@ -48,6 +37,14 @@ const columns_account_table: TableColumn[] = [
 export const pageMeta = {
   "id": "feature.pages.account_list",
   "presentation": "route",
+  "init": [
+    {
+      "id": "load_list",
+      "kind": "backend",
+      "summary": "加载 list",
+      "source": "list"
+    }
+  ],
   "sources": {
     "list": {
       "capability": "cap.services.account.services.list",
@@ -71,17 +68,7 @@ export const pageMeta = {
       }
     }
   },
-  "viewStates": {
-    "empty": {
-      "copy": {
-        "title": "还没有账号",
-        "description": "创建第一个账号开始使用"
-      }
-    },
-    "error": {},
-    "forbidden": {},
-    "loading": {}
-  },
+  "viewStates": {},
   "actions": [
     {
       "name": "activate",
@@ -201,6 +188,7 @@ export const pageMeta = {
           "kind": "open_page",
           "summary": "打开筛选抽屉",
           "page": "feature.pages.account_filter_drawer",
+          "container": "feedback.drawer.variants.right",
           "goto": "$end"
         }
       ]
@@ -245,17 +233,8 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => {
-      const states = widgetStates[id] ?? []
-      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
-      const conditions = widgetWhen[id] ?? []
-      const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
-      return pageVisible && localVisible
-    }
+    const isVisible = (id: string) => widgetVisible[id] !== false
     const stateMessage = (variant: string) => {
-      const state = props.state ? viewStates[props.state] : undefined
-      if (state?.note) return state.note
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
@@ -270,14 +249,10 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_account_table = () => isVisible("account_table") ? h(TableWidget, { columns: columns_account_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.account_list.row.account_table" }, { 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.activate", onClick: () => emit('action', "activate", undefined, row) }, () => "激活"), h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.delete", onClick: () => emit('action', "delete", "删除账号\n删除后账号与认证信息都会被吊销，且不可恢复。", row) }, () => "删除")]) }) : null
+    const render_account_table = () => isVisible("account_table") ? h(TableWidget, { columns: columns_account_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.account_list.row.account_table" }, { 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.activate", onClick: () => emit('action', "activate", undefined, row) }, () => "激活"), h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.delete", onClick: () => emit('action', "delete", undefined, row) }, () => "删除")]) }) : null
     const render_create_btn = () => isVisible("create_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_list.action.create", onClick: () => emit('action', "create") }, () => "新建账号") : null
-    const render_empty_state = () => isVisible("empty_state") ? h('div', { class: "ui-empty_state ui-empty_state--default" }, [h('p', { class: 'ui-text-heading-3' }, "还没有账号"), h('p', { class: 'ui-text-body-sm' }, "创建第一个账号开始使用")]) : null
-    const render_error_panel = () => isVisible("error_panel") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_filter_drawer_btn = () => isVisible("filter_drawer_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.open_filters_drawer", onClick: () => emit('action', "open_filters_drawer") }, () => "筛选（抽屉）") : null
     const render_filters = () => isVisible("filters") ? h('div', { class: 'ui-filters' }, filterSpecs.map((filter) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, filter.label || filter.name), h('select', { class: 'ui-select' }, filter.options.map((option) => h('option', { value: option.value }, option.label)))]))) : null
-    const render_forbidden_panel = () => isVisible("forbidden_panel") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--table" }) : null
     const render_pager = () => isVisible("pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "account_list", 'data-presentation': "route", 'data-testid': "page.account_list" }, [
       h('section', { 'data-region': "header" }, [
@@ -290,10 +265,6 @@ export default defineComponent({
       ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_list.element.account_table" }, [render_account_table()]),
-        h('div', { 'data-testid': "page.account_list.element.loading_skeleton" }, [render_loading_skeleton()]),
-        h('div', { 'data-testid': "page.account_list.element.empty_state" }, [render_empty_state()]),
-        h('div', { 'data-testid': "page.account_list.element.error_panel" }, [render_error_panel()]),
-        h('div', { 'data-testid': "page.account_list.element.forbidden_panel" }, [render_forbidden_panel()]),
       ]),
       ...stateMarkers(),
       h(Toast),

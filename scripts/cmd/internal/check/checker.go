@@ -247,7 +247,6 @@ func (c *Checker) run() {
 	c.checkWebDeps()
 	c.checkFeaturePages()
 	c.checkStyles()
-	c.checkPageRouteBindings()
 	c.checkFeatureFlows()
 	c.checkFeatureDataBoundary()
 	c.checkScenarioContracts()

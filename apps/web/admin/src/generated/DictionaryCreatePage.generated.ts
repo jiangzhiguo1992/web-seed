@@ -18,32 +18,22 @@ const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = 
 ]
 
 const copyTexts: Record<string, string> = {
+  "name": "dictionary_create",
+  "summary": "新建字典弹窗",
 }
 
-const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {
-  "error": { actions: undefined, note: "" },
-  "forbidden": { actions: undefined, note: "" },
-  "idle": { actions: undefined, note: "" },
-  "loading": { actions: ["submit"], note: "" },
-}
+const viewStates: Record<string, { actions?: string[]; note?: string; copy?: Record<string, string> }> = {}
 
-const widgetStates: Record<string, string[]> = {
-  "create_error": ["error"],
-  "create_forbidden": ["forbidden"],
-  "create_form": ["idle","loading"],
-}
+const widgetStates: Record<string, string[]> = {}
 
-const widgetWhen: Record<string, [string, string][]> = {
-}
-
-const widgetDefaults: Record<string, string> = {
+const widgetVisible: Record<string, boolean> = {
 }
 
 export const pageMeta = {
   "id": "feature.pages.dictionary_create",
   "presentation": "dialog",
   "returns": {
-    "feature.pages.dictionary_list": [
+    "default": [
       {
         "id": "id",
         "type": "_types.customs.id",
@@ -56,16 +46,7 @@ export const pageMeta = {
       }
     ]
   },
-  "viewStates": {
-    "error": {},
-    "forbidden": {},
-    "idle": {},
-    "loading": {
-      "actions": [
-        "submit"
-      ]
-    }
-  },
+  "viewStates": {},
   "actions": [
     {
       "name": "submit",
@@ -140,6 +121,7 @@ export const pageMeta = {
           "id": "close",
           "kind": "close_page",
           "summary": "关闭创建弹窗",
+          "returns": "default",
           "input": [
             {
               "id": "id",
@@ -225,17 +207,8 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const isVisible = (id: string) => {
-      const states = widgetStates[id] ?? []
-      const pageVisible = states.length === 0 || Boolean(props.state && states.includes(props.state))
-      const conditions = widgetWhen[id] ?? []
-      const local = props.localState ?? {}
-      const localVisible = conditions.every(([state, value]) => (local[id + "." + state] ?? widgetDefaults[id + "." + state]) === value)
-      return pageVisible && localVisible
-    }
+    const isVisible = (id: string) => widgetVisible[id] !== false
     const stateMessage = (variant: string) => {
-      const state = props.state ? viewStates[props.state] : undefined
-      if (state?.note) return state.note
       if (variant === 'forbidden') return '无权限执行该操作'
       if (variant === 'error') return '操作失败，请重试'
       return '提示'
@@ -250,14 +223,10 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_create_error = () => isVisible("create_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
-    const render_create_forbidden = () => isVisible("create_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_create_form = () => isVisible("create_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("parent_id"), fieldBlock("code"), fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.dictionary_create.action.submit" }, () => '提交')]) : null
     return () => h("div", { class: "ui-dialog", 'data-page': "dictionary_create", 'data-presentation': "dialog", 'data-testid': "page.dictionary_create" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_create.element.create_form" }, [render_create_form()]),
-        h('div', { 'data-testid': "page.dictionary_create.element.create_error" }, [render_create_error()]),
-        h('div', { 'data-testid': "page.dictionary_create.element.create_forbidden" }, [render_create_forbidden()]),
       ]),
       ...stateMarkers(),
       h(Toast),

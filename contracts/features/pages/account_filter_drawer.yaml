@@ -3,59 +3,52 @@ summary: "账号筛选抽屉"
 schema_version: 1
 stability: draft
 do_not:
-  - "筛选条件必须最终写入 source query，不要只保存在抽屉组件里"
-page:
+- "筛选条件必须最终写入 source query，不要只保存在抽屉组件里"
+info:
   name: account_filter_drawer
-  presentation: drawer
+  summary: "账号筛选抽屉"
+  params: {}
+  returns: {}
   refs:
     inbound:
-      - from: feature.pages.account_list
-        kind: drawer
+      - { from: feature.pages.account_list.actions.open_filters_drawer }
     outbound: []
-  view_states:
-    copy:
-      title: "筛选账号"
-      description: "抽屉中的筛选条件会在确认后写回列表 query。"
-    states:
-      idle: {}
-      loading:
-        enabled: false
-      empty:
-        enabled: false
-      error:
-        enabled: false
-      forbidden:
-        enabled: false
+  init: []
 ui:
   header: []
   footer:
-    - {id: cancel_btn, widget: button, variant: secondary, props: {label: "取消"}, triggers: [{on: click, action: cancel}]}
-    - {id: apply_btn, widget: button, variant: primary, props: {label: "应用筛选"}, triggers: [{on: click, action: apply}]}
+  - id: cancel_btn
+    widget: action.button.variants.secondary
+    triggers:
+    - 'on': click
+      action: cancel
+      summary: "取消"
+  - id: apply_btn
+    widget: action.button.variants.primary
+    triggers:
+    - 'on': click
+      action: apply
+      summary: "应用筛选"
   nav: []
   aside: []
   body:
-    - id: title_copy
-      widget: text
-      variant: body
-      props: {field: title}
-      states: [idle]
-    - id: description_copy
-      widget: text
-      variant: body_muted
-      props: {field: description}
-      states: [idle]
+  - id: title_copy
+    widget: display.text.variants.body
+    datas:
+    - field: summary
+      value: info.summary
 actions:
   cancel:
     summary: "取消筛选"
     steps:
-      - id: close
-        kind: close_page
-        summary: "关闭筛选抽屉"
-        goto: $end
+    - id: close
+      kind: close_page
+      summary: "关闭筛选抽屉"
+      goto: $end
   apply:
     summary: "应用筛选"
     steps:
-      - id: close
-        kind: close_page
-        summary: "关闭筛选抽屉"
-        goto: $end
+    - id: close
+      kind: close_page
+      summary: "关闭筛选抽屉"
+      goto: $end

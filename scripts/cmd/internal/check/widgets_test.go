@@ -316,32 +316,21 @@ func TestWidgetVariantMultiAxisSelection(t *testing.T) {
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
 		t.Fatalf("registry failed:\n%s", errs)
 	}
-	c.checkWidgetVariantSelection("x", pageWidgetInfo{
-		Widget:  "flex",
-		Variant: "row",
-		Variants: map[string]string{
-			"align": "between",
-			"wrap":  "wrap",
-		},
-	}, c.widgetRegistry["flex"])
-	if errs := strings.Join(c.errs, "\n"); errs != "" {
-		t.Fatalf("valid secondary axes rejected:\n%s", errs)
+	spec, name, variants, ok := c.resolveWidgetSelection("layout.flex.variants.row.between.wrap")
+	if !ok || name != "flex" {
+		t.Fatalf("valid secondary axes rejected: %q %v", name, ok)
+	}
+	_ = spec
+	if variants["direction"] != "row" || variants["align"] != "between" || variants["wrap"] != "wrap" {
+		t.Fatalf("variants = %#v", variants)
 	}
 }
 
 func TestWidgetVariantsRejectEmptyValue(t *testing.T) {
 	c := &Checker{root: filepath.Join("..", "..", "..", "..")}
 	c.loadWidgetRegistry()
-	c.checkWidgetVariantSelection("x", pageWidgetInfo{
-		Widget:  "flex",
-		Variant: "row",
-		Variants: map[string]string{
-			"align": "",
-		},
-		VariantsRaw: map[string]any{"align": ""},
-	}, c.widgetRegistry["flex"])
-	if errs := strings.Join(c.errs, "\n"); !strings.Contains(errs, "variants.align value must be a non-empty string") {
-		t.Fatalf("empty variant value not reported:\n%s", errs)
+	if _, _, _, ok := c.resolveWidgetSelection("layout.flex.variants.row.align."); ok {
+		t.Fatal("empty variant value must not resolve")
 	}
 }
 
@@ -465,24 +454,6 @@ func TestWidgetMixedKeyOrderFollowsControlOrder(t *testing.T) {
 	}
 }
 
-func TestPagePresentationRoutePolicy(t *testing.T) {
-	c := widgetTestRoot(t, widgetRegistryFixture)
-	c.loadWidgetRegistry()
-	if errs := strings.Join(c.errs, "\n"); errs != "" {
-		t.Fatalf("fixture failed:\n%s", errs)
-	}
-	pi := &pageInfo{ID: "feature.pages.x"}
-	c.checkPagePresentation("x.yaml", map[string]any{"page": map[string]any{"name": "x", "presentation": "route"}}, pi)
-	if errs := strings.Join(c.errs, "\n"); errs != "" {
-		t.Fatalf("valid route presentation rejected:\n%s", errs)
-	}
-	c.errs = nil
-	c.checkPagePresentation("x.yaml", map[string]any{"page": map[string]any{"name": "x", "presentation": "missing"}}, pi)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must be route, dialog or drawer") {
-		t.Fatalf("unknown presentation not reported:\n%s", strings.Join(c.errs, "\n"))
-	}
-}
-
 func TestCheckPageSlotsRequiresBody(t *testing.T) {
 	c := &Checker{}
 	doc := map[string]any{"ui": map[string]any{
@@ -516,9 +487,13 @@ func TestBuildPageInfoReadsSlotsAndSources(t *testing.T) {
 				"operation":  "cap.protocols.http.x.paths./x.get",
 			}},
 		},
+		"info": map[string]any{
+			"name": "x", "summary": "x",
+			"init": []any{map[string]any{"id": "load", "kind": "backend", "summary": "加载", "source": "detail"}},
+		},
 		"ui": map[string]any{
 			"body": []any{
-				map[string]any{"id": "detail", "widget": "detail", "props": map[string]any{"source": "detail", "fields": []any{"id"}}},
+				map[string]any{"id": "detail", "widget": "display.detail.variants.default", "datas": []any{map[string]any{"field": "id", "value": "init.returns.detail"}}},
 			},
 			"footer": []any{
 				map[string]any{"id": "back", "widget": "button", "triggers": []any{map[string]any{"on": "click", "action": "go"}}},
@@ -532,8 +507,9 @@ func TestBuildPageInfoReadsSlotsAndSources(t *testing.T) {
 	if len(pi.WidgetOrder) != 2 || pi.WidgetOrder[0] != "back" || pi.WidgetOrder[1] != "detail" {
 		t.Fatalf("slot order not indexed: %#v", pi.WidgetOrder)
 	}
-	if pi.Widgets["detail"].Source != "detail" {
-		t.Fatalf("widget source not indexed: %#v", pi.Widgets["detail"])
+	datas := pi.Widgets["detail"].Datas
+	if len(datas) != 1 || datas[0].Value != "init.returns.detail" {
+		t.Fatalf("widget datas not indexed: %#v", pi.Widgets["detail"])
 	}
 }
 

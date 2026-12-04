@@ -152,25 +152,23 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-page:
+info:
   name: scaffold
-  presentation: route
-  view_states:
-    states:
-      loading: {}
-      empty: { enabled: false }
-      error: {}
-      forbidden: {}
+  summary: "x"
+  params: {}
+  returns: {}
+  refs:
+    inbound: []
+    outbound: []
+  init:
+    - { id: load, kind: backend, summary: "加载", source: detail }
 ui:
   header: []
   footer: []
   nav: []
   aside: []
   body:
-    - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
-    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
-    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+    - { id: detail_widget, widget: display.detail.variants.default, datas: [ { field: value, value: init.returns.detail } ] }
 
 sources:
   data:
@@ -182,10 +180,6 @@ sources:
   fields:
     - id: value
       render: text
-      bind:
-        read: [ { source: detail, field: value } ]
-        mode: read
-        to: [ { widget: detail_widget, prop: fields } ]
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
@@ -297,25 +291,23 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-page:
+info:
   name: scaffold
-  presentation: route
-  view_states:
-    states:
-      loading: {}
-      empty: { enabled: false }
-      error: {}
-      forbidden: {}
+  summary: "x"
+  params: {}
+  returns: {}
+  refs:
+    inbound: []
+    outbound: []
+  init:
+    - { id: load, kind: backend, summary: "加载", source: detail }
 ui:
   header: []
   footer: []
   nav: []
   aside: []
   body:
-    - { id: detail_widget, widget: detail, props: { source: detail, fields: [ value ] } }
-    - { id: loading_skeleton, widget: skeleton, variant: detail, states: [ loading ] }
-    - { id: detail_error, widget: alert, variant: error, states: [ error ] }
-    - { id: detail_forbidden, widget: alert, variant: forbidden, states: [ forbidden ] }
+    - { id: detail_widget, widget: display.detail.variants.default, datas: [ { field: value, value: init.returns.detail } ] }
 
 sources:
   data:
@@ -327,10 +319,6 @@ sources:
   fields:
     - id: value
       render: text
-      bind:
-        read: [ { source: detail, field: value } ]
-        mode: read
-        to: [ { widget: detail_widget, prop: fields } ]
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
@@ -535,7 +523,7 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 
 	var unexpected []string
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
-		if strings.Contains(err, "route page must be mounted") {
+		if strings.Contains(err, "[page-container]") {
 			continue
 		}
 		unexpected = append(unexpected, err)
@@ -578,13 +566,9 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 		if err := yaml.Unmarshal(b, &scaffold); err != nil {
 			t.Fatalf("%s: %v", tc.preset, err)
 		}
-		wantPresentation := "route"
-		if tc.preset == "dialog" {
-			wantPresentation = "dialog"
-		}
-		pageDoc, _ := scaffold["page"].(map[string]any)
-		if pageDoc["presentation"] != wantPresentation {
-			t.Fatalf("%s: presentation = %v, want %s", tc.preset, pageDoc["presentation"], wantPresentation)
+		info, _ := scaffold["info"].(map[string]any)
+		if info["name"] != tc.name || info["summary"] != "临时页面" {
+			t.Fatalf("%s: info = %#v", tc.preset, info)
 		}
 		b = []byte(strings.ReplaceAll(string(b), "TODO", "说明"))
 		path := filepath.Join(tmp, "contracts/features/pages", tc.name+".yaml")
