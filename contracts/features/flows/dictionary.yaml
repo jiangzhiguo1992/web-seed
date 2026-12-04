@@ -412,6 +412,7 @@ operations:
           - { rule: feature.flows.dictionary.rules.import_codes_unique, implemented_by: [ cap.services.dictionary.services.import.steps.validate_import ] }
     implemented_by:
       - feature.pages.dictionary_import
+
 rules:
   - id: code_format
     summary: "code 只允许小写字母、数字和下划线，且以字母开头"

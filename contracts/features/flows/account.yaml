@@ -357,6 +357,7 @@ operations:
       - feature.pages.account_delete_confirm
       - feature.pages.account_detail
       - feature.pages.account_list
+
 rules:
   - id: number_format
     summary: "账号编号只允许字母、数字、下划线和短横线，长度 4–64"

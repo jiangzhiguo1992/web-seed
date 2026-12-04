@@ -297,6 +297,7 @@ operations:
           - { rule: feature.flows.attachment.rules.fail_requires_uploading, implemented_by: [ cap.services.attachment.services.fail_upload.steps.check_status ] }
     implemented_by:
       - feature.pages.attachment_detail
+
 rules:
   - id: owner_table_format
     summary: "owner_table_name 只允许物理表名格式"

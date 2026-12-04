@@ -5,6 +5,7 @@ stability: draft
 do_not:
   - "不要在前端判断状态合法性，使用 cap.lifecycles.account 的动作表"
   - "认证信息只能通过认证接口获取，不要在本页拼装"
+
 page:
   name: account_detail
   presentation: route
@@ -31,6 +32,7 @@ page:
         note: "详情页无空态，不存在时进入 error/not_found"
       error: {}
       forbidden: {}
+
 ui:
   header:
     - {id: number_title, widget: field, props: {field: number}}
@@ -122,6 +124,7 @@ sources:
         write: form.reason
         mode: write
         to: [{widget: suspend_form, prop: fields}]
+
 topics:
   account_deleted:
     summary: "账号已删除"
@@ -129,6 +132,7 @@ topics:
       - {id: id, type: _types.customs.id, required: true, description: "已删除账号 ID"}
     subscribe:
       - {action: refresh_after_delete}
+
 actions:
   edit:
     summary: "保存账号资料"

@@ -518,6 +518,7 @@ operations:
           - { rule: feature.flows.auth.rules.logout_revokes_refresh, implemented_by: [ cap.services.token.services.logout.steps.validate ] }
     implemented_by:
       - feature.pages.current_account
+
 rules:
   - id: verification_one_time
     summary: "验证码只能消费一次"
