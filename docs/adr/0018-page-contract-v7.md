@@ -1,6 +1,6 @@
 # 0018. 页面契约 v7：广播接收、动作编排与硬约束
 
-- 状态：accepted
+- 状态：superseded by 0019
 - 日期：2026-12-04
 - 替代：0017 中 `page` 身份块、`datas`、`actions.<name>.operation` 与 `subscribe` 的旧位置
 

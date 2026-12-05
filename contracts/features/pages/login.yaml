@@ -16,6 +16,7 @@ info:
       - {from: feature.pages.current_account.actions.back_to_login}
       - {from: feature.pages.current_account.actions.logout}
     outbound: []
+  topics: []
   init: []
 ui:
   header: []
@@ -24,36 +25,55 @@ ui:
   aside: []
   body:
     - id: password_form
+      summary: "登录"
       widget: _widgets.input.form.variants.default
-      binds:
-        - {field: auth_type, value: sources.fields.auth_type}
-        - {field: identifier, value: sources.fields.identifier}
-        - {field: password, value: sources.fields.password}
+      props:
+        - bind: form
+          type: _types.structures.object
+          fields:
+            - {name: auth_type, type: data.enums.account.enums.auth_type, nullable: false, edit: true, label: "认证方式", widget: select, enum: data.enums.account.enums.auth_type}
+            - {name: identifier, type: _types.customs.auth_identifier, nullable: false, edit: true, label: "账号标识", widget: string, autocomplete: username, maxLength: 254}
+            - {name: password, type: _types.basics.string, nullable: false, edit: true, label: "密码", widget: password, autocomplete: current-password, secret: true, minLength: 12}
       triggers:
-        - {"on": submit, action: submit, summary: "登录"}
+        - {"on": submit, action: feature.pages.login.actions.submit, summary: "登录"}
     - id: code_form
+      summary: "校验验证码"
       widget: _widgets.input.form.variants.default
-      binds:
-        - {field: auth_type, value: sources.fields.auth_type}
-        - {field: identifier, value: sources.fields.identifier}
-        - {field: purpose, value: sources.fields.purpose}
-        - {field: account_id, value: sources.fields.account_id}
-        - {field: code, value: sources.fields.code}
+      props:
+        - bind: verify_code_form
+          type: _types.structures.object
+          fields:
+            - {name: auth_type, type: data.enums.account.enums.auth_type, nullable: false, edit: true, label: "认证方式", widget: select, enum: data.enums.account.enums.auth_type}
+            - {name: identifier, type: _types.customs.verification_target, nullable: false, edit: true, label: "账号标识", widget: string, autocomplete: username, maxLength: 254}
+            - {name: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, edit: true, label: "验证用途", widget: select, enum: data.enums.account.enums.verification_purpose}
+            - {name: account_id, type: _types.customs.id, nullable: true, edit: true, label: "账号 ID", widget: integer}
+            - {name: code, type: _types.customs.verification_code, nullable: false, edit: true, label: "验证码", widget: string, autocomplete: one-time-code, secret: true, maxLength: 6}
       triggers:
-        - {"on": submit, action: verify_code, summary: "校验验证码"}
-        - {"on": aux, action: send_code, summary: "发送验证码"}
+        - {"on": submit, action: feature.pages.login.actions.verify_code, summary: "校验验证码"}
+    - id: send_code_btn
+      summary: "发送验证码按钮"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {"on": click, action: feature.pages.login.actions.send_code, summary: "发送验证码"}
 sources:
-  fields:
-    - {id: auth_type, widget: select, required: true, label: "认证方式", enum: data.enums.account.enums.auth_type}
-    - {id: identifier, widget: string, required: true, maxLength: 254, label: "账号标识", autocomplete: username}
-    - {id: password, widget: password, required: true, minLength: 12, label: "密码", autocomplete: current-password, secret: true}
-    - {id: code, widget: string, optional: true, maxLength: 6, label: "验证码", autocomplete: one-time-code, secret: true}
-    - {id: purpose, widget: select, optional: true, label: "验证用途", enum: data.enums.account.enums.verification_purpose}
-    - {id: account_id, widget: integer, optional: true, label: "账号 ID"}
+  form:
+    actions:
+      - {action: feature.pages.login.actions.submit, from: params}
+    widgets: [password_form]
+  verify_code_form:
+    actions:
+      - {action: feature.pages.login.actions.verify_code, from: params}
+    widgets: [code_form]
 receivers: {}
 actions:
   submit:
     summary: "登录"
+    params:
+      - {id: auth_type, type: data.enums.account.enums.auth_type, required: true, description: "表单字段 auth_type"}
+      - {id: identifier, type: _types.customs.auth_identifier, required: true, description: "表单字段 identifier"}
+      - {id: password, type: _types.basics.string, required: true, description: "表单字段 password"}
+    returns:
+      - {id: result, type: cap.services.auth.schemas.AuthResult, description: "动作产出 result"}
     steps:
       - id: call
         kind: operations
@@ -72,9 +92,20 @@ actions:
           - {error: platform.errors.auth.errors.AUTH_LOCKED, show: inline}
           - {error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: inline}
         goto: navigate
-      - {id: navigate, kind: views, summary: "进入账号列表", views: {type: navigate, route: feature.routes.routes.account_list}, goto: $end}
+      - id: navigate
+        kind: views
+        summary: "进入账号列表"
+        views: {kind: navigate, target: feature.routes.routes.account_list}
+        goto: $end
   send_code:
     summary: "发送验证码"
+    params:
+      - {id: auth_type, type: data.enums.account.enums.auth_type, required: true, description: "表单字段 auth_type"}
+      - {id: identifier, type: _types.customs.verification_target, required: true, description: "表单字段 identifier"}
+      - {id: purpose, type: data.enums.account.enums.verification_purpose, required: true, description: "表单字段 purpose"}
+      - {id: account_id, type: _types.customs.id, required: false, description: "表单字段 account_id"}
+    returns:
+      - {id: verification, type: cap.services.verification.schemas.VerificationSent, description: "动作产出 verification"}
     steps:
       - id: call
         kind: operations
@@ -95,6 +126,14 @@ actions:
         goto: $end
   verify_code:
     summary: "校验验证码"
+    params:
+      - {id: auth_type, type: data.enums.account.enums.auth_type, required: true, description: "表单字段 auth_type"}
+      - {id: identifier, type: _types.customs.verification_target, required: true, description: "表单字段 identifier"}
+      - {id: purpose, type: data.enums.account.enums.verification_purpose, required: true, description: "表单字段 purpose"}
+      - {id: code, type: _types.customs.verification_code, required: true, description: "表单字段 code"}
+      - {id: account_id, type: _types.customs.id, required: false, description: "表单字段 account_id"}
+    returns:
+      - {id: result, type: cap.services.verification.schemas.VerificationResult, description: "动作产出 result"}
     steps:
       - id: call
         kind: operations

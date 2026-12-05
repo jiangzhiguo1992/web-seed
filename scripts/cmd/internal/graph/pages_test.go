@@ -41,11 +41,11 @@ actions:
   open:
     summary: "open"
     steps:
-      - { id: open, kind: views, summary: "open", views: { type: open_page, page: feature.pages.dialog, container: _widgets.feedback.dialog.variants.default }, goto: $end }
+      - { id: open, kind: views, summary: "open", views: { kind: open_page, target: feature.pages.dialog }, goto: $end }
   back:
     summary: "back"
     steps:
-      - { id: back, kind: views, summary: "back", views: { type: close_page, returns: default }, goto: $end }
+      - { id: back, kind: views, summary: "back", views: { kind: close_page }, goto: $end }
 `)
 	writeGraphFile(t, root, "contracts/features/pages/dialog.yaml", `id: feature.pages.dialog
 info:
@@ -61,7 +61,7 @@ actions:
   save:
     summary: "save"
     steps:
-      - { id: close, kind: views, summary: "save", views: { type: close_page, returns: default }, input: [ { id: id, value: route.params.id, type: _types.customs.id, required: true } ], output: [ { id: id, type: _types.customs.id } ], goto: $end }
+      - { id: close, kind: views, summary: "save", views: { kind: close_page }, input: [ { id: id, value: route.params.id, type: _types.customs.id, required: true } ], output: [ { id: id, type: _types.customs.id } ], goto: $end }
 `)
 
 	refs, files, err := computePageRefs(root)

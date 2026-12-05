@@ -556,9 +556,9 @@ func TestRenderPagePresetList(t *testing.T) {
 		t.Fatal(err)
 	}
 	sources, _ := doc["sources"].(map[string]any)
-	data, _ := sources["data"].(map[string]any)
-	if _, ok := data["items"]; !ok {
-		t.Fatalf("list scaffold missing sources.data.items: %#v", doc["sources"])
+	itemSource, _ := sources["items"].(map[string]any)
+	if _, ok := itemSource["actions"]; !ok {
+		t.Fatalf("list scaffold missing sources.items.actions: %#v", doc["sources"])
 	}
 	found := map[string]bool{}
 	for _, slot := range []string{"header", "nav", "body", "aside", "footer"} {
@@ -644,7 +644,7 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 				}
 				step := steps[0].(map[string]any)
 				views, _ := step["views"].(map[string]any)
-				if step["kind"] != "views" || views["type"] != "close_page" {
+				if step["kind"] != "views" || views["kind"] != "close_page" {
 					t.Fatalf("dialog cancel must close the dialog: %#v", steps)
 				}
 			}

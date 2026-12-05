@@ -5,16 +5,16 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "original_name": { label: "原始文件名", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "content_type": { label: "MIME 类型", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "size_bytes": { label: "大小（字节）", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "状态", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "visibility": { label: "访问级别", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "sha256": { label: "SHA-256", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "created_at": { label: "创建时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "url": { label: "下载地址", render: "link", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "expires_at": { label: "过期时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "owner_id": { label: "所有者 ID", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "content_type": { label: "MIME 类型", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "created_at": { label: "创建时间", render: "relative_time", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "expires_at": { label: "过期时间", render: "relative_time", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "original_name": { label: "原始文件名", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "owner_id": { label: "所有者 ID", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "sha256": { label: "SHA-256", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "size_bytes": { label: "大小（字节）", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "status": { label: "状态", render: "badge", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "url": { label: "下载地址", render: "link", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "visibility": { label: "访问级别", render: "badge", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -25,11 +25,15 @@ const copyTexts: Record<string, string> = {
   "summary": "附件详情页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
+
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.pages.attachment_detail",
@@ -40,24 +44,28 @@ export const pageMeta = {
   ],
   "sources": {
     "detail": {
-      "operation": "feature.flows.attachment.operations.get",
-      "params": {
-        "id": {
-          "from": "route.params.id",
-          "required": true,
-          "type": "_types.customs.id"
+      "actions": [
+        {
+          "action": "feature.pages.attachment_detail.actions.load_detail",
+          "from": "returns",
+          "field": "attachment"
         }
-      }
+      ],
+      "widgets": [
+        "detail_widget"
+      ]
     },
     "download": {
-      "operation": "feature.flows.attachment.operations.download",
-      "params": {
-        "id": {
-          "from": "route.params.id",
-          "required": true,
-          "type": "_types.customs.id"
+      "actions": [
+        {
+          "action": "feature.pages.attachment_detail.actions.load_download",
+          "from": "returns",
+          "field": "signed"
         }
-      }
+      ],
+      "widgets": [
+        "download_widget"
+      ]
     }
   },
   "operations": {
@@ -108,6 +116,13 @@ export const pageMeta = {
     {
       "name": "complete",
       "summary": "完成上传",
+      "returns": [
+        {
+          "id": "attachment",
+          "type": "data.entities.attachment",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -142,18 +157,25 @@ export const pageMeta = {
               "show": "inline"
             }
           ],
-          "goto": "refresh"
+          "goto": "refresh_detail"
         },
         {
-          "id": "refresh",
+          "id": "refresh_detail",
           "kind": "views",
           "summary": "刷新附件与下载地址",
           "views": {
-            "type": "refresh",
-            "sources": [
-              "detail",
-              "download"
-            ]
+            "kind": "refresh",
+            "target": "detail"
+          },
+          "goto": "refresh_download"
+        },
+        {
+          "id": "refresh_download",
+          "kind": "views",
+          "summary": "刷新附件与下载地址",
+          "views": {
+            "kind": "refresh",
+            "target": "download"
           },
           "goto": "$end"
         }
@@ -193,9 +215,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回附件列表",
           "views": {
-            "type": "navigate",
-            "route": "feature.routes.routes.attachment_list",
-            "params": "default"
+            "kind": "navigate",
+            "target": "feature.routes.routes.attachment_list"
           },
           "input": [
             {
@@ -212,6 +233,13 @@ export const pageMeta = {
     {
       "name": "fail",
       "summary": "标记失败",
+      "returns": [
+        {
+          "id": "attachment",
+          "type": "data.entities.attachment",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -242,18 +270,25 @@ export const pageMeta = {
               "show": "inline"
             }
           ],
-          "goto": "refresh"
+          "goto": "refresh_detail"
         },
         {
-          "id": "refresh",
+          "id": "refresh_detail",
           "kind": "views",
           "summary": "刷新附件与下载地址",
           "views": {
-            "type": "refresh",
-            "sources": [
-              "detail",
-              "download"
-            ]
+            "kind": "refresh",
+            "target": "detail"
+          },
+          "goto": "refresh_download"
+        },
+        {
+          "id": "refresh_download",
+          "kind": "views",
+          "summary": "刷新附件与下载地址",
+          "views": {
+            "kind": "refresh",
+            "target": "download"
           },
           "goto": "$end"
         }
@@ -262,12 +297,33 @@ export const pageMeta = {
     {
       "name": "load_detail",
       "summary": "加载附件详情",
+      "returns": [
+        {
+          "id": "attachment",
+          "type": "data.entities.attachment",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "load",
           "kind": "operations",
           "summary": "加载附件详情",
-          "source": "detail",
+          "operation": "feature.flows.attachment.operations.get",
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
+            }
+          ],
+          "output": [
+            {
+              "id": "attachment",
+              "type": "data.entities.attachment"
+            }
+          ],
           "goto": "$end"
         }
       ]
@@ -275,12 +331,33 @@ export const pageMeta = {
     {
       "name": "load_download",
       "summary": "加载下载地址",
+      "returns": [
+        {
+          "id": "signed",
+          "type": "cap.services.attachment.schemas.SignedURL",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "load",
           "kind": "operations",
           "summary": "加载下载地址",
-          "source": "download",
+          "operation": "feature.flows.attachment.operations.download",
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
+            }
+          ],
+          "output": [
+            {
+              "id": "signed",
+              "type": "cap.services.attachment.schemas.SignedURL"
+            }
+          ],
           "goto": "$end"
         }
       ]
@@ -297,6 +374,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -329,7 +407,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -339,7 +417,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
@@ -355,11 +439,11 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_complete_btn = () => isVisible("complete_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.complete", onClick: () => emit('action', "complete") }, () => "完成上传") : null
-    const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.delete", onClick: () => emit('action', "delete") }, () => "删除") : null
+    const render_complete_btn = () => isVisible("complete_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.complete", disabled: !isEnabled("complete_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.complete") }, () => "完成上传") : null
+    const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.delete", disabled: !isEnabled("delete_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.delete") }, () => "删除") : null
     const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "original_name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("original_name")), fieldRender("original_name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("original_name", "detail"))) : h('div', { class: `ui-render-${fieldRender("original_name")}` }, String(fieldValue("original_name", "detail")))]),h('div', { key: "content_type" }, [h('span', { class: 'ui-text-label' }, fieldLabel("content_type")), fieldRender("content_type") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("content_type", "detail"))) : h('div', { class: `ui-render-${fieldRender("content_type")}` }, String(fieldValue("content_type", "detail")))]),h('div', { key: "size_bytes" }, [h('span', { class: 'ui-text-label' }, fieldLabel("size_bytes")), fieldRender("size_bytes") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("size_bytes", "detail"))) : h('div', { class: `ui-render-${fieldRender("size_bytes")}` }, String(fieldValue("size_bytes", "detail")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "detail"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]),h('div', { key: "visibility" }, [h('span', { class: 'ui-text-label' }, fieldLabel("visibility")), fieldRender("visibility") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("visibility", "detail"))) : h('div', { class: `ui-render-${fieldRender("visibility")}` }, String(fieldValue("visibility", "detail")))]),h('div', { key: "sha256" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sha256")), fieldRender("sha256") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sha256", "detail"))) : h('div', { class: `ui-render-${fieldRender("sha256")}` }, String(fieldValue("sha256", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),h('div', { key: "owner_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("owner_id")), fieldRender("owner_id") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("owner_id", "detail"))) : h('div', { class: `ui-render-${fieldRender("owner_id")}` }, String(fieldValue("owner_id", "detail")))]),]) : null
     const render_download_widget = () => isVisible("download_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "url" }, [h('span', { class: 'ui-text-label' }, fieldLabel("url")), fieldRender("url") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("url", "download"))) : h('div', { class: `ui-render-${fieldRender("url")}` }, String(fieldValue("url", "download")))]),h('div', { key: "expires_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("expires_at")), fieldRender("expires_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("expires_at", "download"))) : h('div', { class: `ui-render-${fieldRender("expires_at")}` }, String(fieldValue("expires_at", "download")))]),]) : null
-    const render_fail_btn = () => isVisible("fail_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.fail", onClick: () => emit('action', "fail") }, () => "标记失败") : null
+    const render_fail_btn = () => isVisible("fail_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.fail", disabled: !isEnabled("fail_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.fail") }, () => "标记失败") : null
     return () => h("main", { class: "ui-page", 'data-page': "attachment_detail", 'data-presentation': "route", 'data-testid': "page.attachment_detail" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.attachment_detail.element.complete_btn" }, [render_complete_btn()]),

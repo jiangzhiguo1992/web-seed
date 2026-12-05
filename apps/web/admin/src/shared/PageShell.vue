@@ -33,7 +33,7 @@ type PendingOpen = {
 
 let pendingOpen: PendingOpen | null = null
 
-const loaders = pageLoaders as unknown as Record<string, () => Promise<PageModule>>
+const defaultLoaders = pageLoaders as unknown as Record<string, () => Promise<PageModule>>
 const routes = pageRoutes as Record<string, string>
 
 const props = withDefaults(defineProps<{
@@ -42,9 +42,12 @@ const props = withDefaults(defineProps<{
   api?: PageApi
   routeParams?: Record<string, unknown>
   refresh?: (payload: PageRefresh) => void | Promise<void>
+  loaders?: Record<string, () => Promise<PageModule>>
 }>(), {
   data: () => ({}),
 })
+
+const loaders = () => props.loaders ?? defaultLoaders
 
 const emit = defineEmits<{ refresh: [payload: PageRefresh] }>()
 
@@ -55,7 +58,7 @@ const defaultApi: PageApi = {
 
 function pageFromLocation(): string | null {
   const candidate = pageFromPath(window.location.pathname) ?? new URLSearchParams(window.location.search).get('page')
-  return candidate && loaders[candidate] ? candidate : null
+  return candidate && loaders()[candidate] ? candidate : null
 }
 
 const initialRoute = pageRouteFromPath(window.location.pathname)
@@ -64,8 +67,8 @@ const hostData = ref<Record<string, unknown>>(initialRoute ? { route: { params: 
 const dialogData = ref<Record<string, unknown>>({})
 const pageStates = ref<Record<string, string>>({})
 const localStates = ref<Record<string, Record<string, string>>>({})
+const guardStates = ref<Record<string, Record<string, boolean>>>({})
 const dialogPage = ref<string | null>(null)
-const dialogRefreshOnClose = ref<PageRefresh | null>(null)
 const loaded = shallowRef<Record<string, LoadedPage>>({})
 const pending = new Map<string, Promise<void>>()
 
@@ -96,6 +99,29 @@ function setLocalState(page: string, state: string, value: string) {
 function setState(page: string | null | undefined, value: string) {
   if (!page) return
   pageStates.value = { ...pageStates.value, [page]: value }
+  void dispatchStateChange(page, undefined, 'page', value)
+}
+
+const dispatchingStates = new Set<string>()
+
+async function dispatchStateChange(page: string, widget: string | undefined, group: string, value: string) {
+  const entry = loaded.value[page]
+  if (!entry?.meta.widgetStates) return
+  const key = `${page}:${widget ?? '*'}:${group}:${value}`
+  if (dispatchingStates.has(key)) return
+  dispatchingStates.add(key)
+  try {
+    const groups = widget
+      ? { [widget]: entry.meta.widgetStates[widget] }
+      : entry.meta.widgetStates
+    for (const states of Object.values(groups ?? {})) {
+      for (const ref of states?.[group]?.onChanged?.[value] ?? []) {
+        await runAction(entry, actionNameFromRef(ref))
+      }
+    }
+  } finally {
+    dispatchingStates.delete(key)
+  }
 }
 
 function setData(page: string | null | undefined, key: string, value: unknown) {
@@ -108,11 +134,11 @@ function setData(page: string | null | undefined, key: string, value: unknown) {
 }
 
 async function ensureLoaded(page: string | null) {
-  if (!page || !loaders[page]) return
+  if (!page || !loaders()[page]) return
   if (!loaded.value[page]) {
     let task = pending.get(page)
     if (!task) {
-      task = loaders[page]()
+      task = loaders()[page]()
         .then((module) => {
           loaded.value = {
             ...loaded.value,
@@ -132,6 +158,8 @@ async function ensureLoaded(page: string | null) {
   for (const name of meta.init ?? []) {
     await runAction(loaded.value[page], name)
   }
+  await evaluateGuards(page)
+  await runLifecycle(page, 'created')
 }
 
 watch(currentPage, (page) => void ensureLoaded(page), { immediate: true })
@@ -153,19 +181,70 @@ async function requestRefresh(page: string | undefined, sources: string[] | unde
   emit('refresh', payload)
 }
 
+function actionNameFromRef(ref: string): string {
+  const marker = '.actions.'
+  const index = ref.lastIndexOf(marker)
+  return index >= 0 ? ref.slice(index + marker.length) : ref
+}
+
+function guardsFor(page: string | null | undefined): Record<string, boolean> {
+  return page ? guardStates.value[page] ?? {} : {}
+}
+
+async function evaluateGuards(page: string) {
+  const entry = loaded.value[page]
+  const meta = entry?.meta
+  if (!meta) return
+  const ids = new Set<string>([
+    ...Object.values(meta.widgetVisibility ?? {}),
+    ...Object.values(meta.widgetEnable ?? {}),
+  ])
+  if (ids.size === 0) return
+  const values: Record<string, boolean> = {}
+  for (const id of ids) {
+    const result = await runAction(entry, id, undefined, undefined, undefined, undefined, true)
+    const flag = result?.visible ?? result?.enabled
+    if (typeof flag === 'boolean') values[id] = flag
+  }
+  guardStates.value = { ...guardStates.value, [page]: values }
+}
+
+async function runLifecycle(page: string | null | undefined, phase: 'created' | 'destroyed') {
+  if (!page) return
+  const entry = loaded.value[page]
+  const lifecycle = entry?.meta.widgetLifecycle
+  if (!entry || !lifecycle) return
+  const actions = new Set<string>()
+  for (const item of Object.values(lifecycle)) {
+    const ref = item[phase]
+    if (ref) actions.add(ref)
+  }
+  for (const ref of actions) {
+    await runAction(entry, ref, undefined, undefined, undefined, undefined, true)
+  }
+  if (phase === 'created') void evaluateGuards(page)
+}
+
 async function loadSources(meta: PageMeta, sources: string[], page: string, reportError = true) {
   if (!meta.sources) return
   const api = props.api ?? defaultApi
   await Promise.all(sources.map(async (key) => {
     const source = meta.sources?.[key]
     if (!source) return
+    const binding = source.actions.find((item) => item.from === 'returns')
+    if (!binding) return
+    const action = meta.actions.find((item) => item.name === actionNameFromRef(binding.action))
+    if (!action) return
+    const step = action.steps.find((item) => item.kind === 'operations' && item.operation && item.output?.some((output) => output.id === binding.field)) ??
+      action.steps.find((item) => item.kind === 'operations' && item.operation)
+    if (!step?.operation) return
     const loadKey = `${page}:${key}`
     let task = sourceLoads.get(loadKey)
     if (!task) {
       task = (async () => {
         try {
-          const operation = meta.operations?.[source.operation]?.http ?? source.operation
-          const value = await api.call(operation, resolveParams(source.params, page))
+          const operation = meta.operations?.[step.operation!]?.http ?? step.operation ?? ''
+          const value = await api.call(operation, resolveInputs(step.input, page, {}))
           setData(page, key, value)
         } catch {
           if (reportError) setState(page, 'error')
@@ -179,16 +258,19 @@ async function loadSources(meta: PageMeta, sources: string[], page: string, repo
   }))
 }
 
-function closeDialog(refreshOnClose: boolean, returns?: Record<string, unknown>) {
-  const refresh = refreshOnClose ? dialogRefreshOnClose.value : null
+function closeDialog(refresh: boolean, returns?: Record<string, unknown>) {
   const pending = pendingOpen
   pendingOpen = null
   const closed = dialogPage.value
+  const hostPage = pending?.pageID ?? currentPage.value
+  void runLifecycle(closed, 'destroyed')
   dialogPage.value = null
-  dialogRefreshOnClose.value = null
   dialogData.value = {}
   if (closed) setState(closed, 'idle')
-  if (refresh) void requestRefresh(refresh.page, refresh.sources)
+  if (refresh) {
+    const hostMeta = loaded.value[hostPage]?.meta
+    void requestRefresh(hostPage, hostMeta?.sources ? Object.keys(hostMeta.sources) : undefined)
+  }
   if (pending && returns) {
     pending.outputs[pending.stepID] = returns
     void executeAction(pending.source, pending.action, pending.pageID, pending.name, undefined, undefined, undefined, pending.index, pending.outputs)
@@ -198,16 +280,16 @@ function closeDialog(refreshOnClose: boolean, returns?: Record<string, unknown>)
 }
 
 function switchPage(page: string, mode: 'push' | 'replace' | 'none', params?: Record<string, unknown>, routeID?: string) {
-  if (!page || !loaders[page]) return
+  if (!page || !loaders()[page]) return
   if (page === currentPage.value) {
     if (params) hostData.value = { ...hostData.value, route: { params } }
     return
   }
   setState(currentPage.value, 'idle')
   setState(page, 'idle')
+  void runLifecycle(currentPage.value, 'destroyed')
   currentPage.value = page
   dialogPage.value = null
-  dialogRefreshOnClose.value = null
   dialogData.value = {}
   hostData.value = params ? { route: { params } } : {}
   const path = routeID ? routePath(routeID, params) : pagePath(page)
@@ -219,13 +301,10 @@ function navigateTo(page: string, params?: Record<string, unknown>, routeID?: st
   switchPage(page, 'push', params, routeID)
 }
 
-function openDialog(page: string, params?: Record<string, unknown>, hostPage?: string, refreshOnClose?: readonly string[]) {
+function openDialog(page: string, params?: Record<string, unknown>) {
   dialogData.value = params ? { route: { params } } : {}
   setState(page, 'idle')
   dialogPage.value = page
-  dialogRefreshOnClose.value = hostPage && refreshOnClose && refreshOnClose.length > 0
-    ? { page: hostPage, sources: [...refreshOnClose] }
-    : null
 }
 
 function onPopState() {
@@ -270,7 +349,10 @@ function onField(name: string, value: unknown, page: string | null) {
 }
 
 onMounted(() => window.addEventListener('popstate', onPopState))
-onUnmounted(() => window.removeEventListener('popstate', onPopState))
+onUnmounted(() => {
+  window.removeEventListener('popstate', onPopState)
+  void runLifecycle(currentPage.value, 'destroyed')
+})
 
 const entry = computed(() => loaded.value[currentPage.value])
 const dialogEntry = computed(() => (dialogPage.value ? loaded.value[dialogPage.value] : undefined))
@@ -300,21 +382,6 @@ function resolveFrom(from: string, page: string | null): unknown {
     return readPath(params, key.slice('params.'.length))
   }
   return readPath(contextValue(scope, page), key)
-}
-
-function resolveParams(params: Record<string, unknown> | undefined, page: string | null): Record<string, unknown> {
-  const out: Record<string, unknown> = {}
-  for (const [key, raw] of Object.entries(params ?? {})) {
-    if (raw && typeof raw === 'object' && 'from' in raw) {
-      const spec = raw as Record<string, unknown>
-      let value = resolveFrom(String(spec.from), page)
-      if ((value === undefined || value === null || value === '') && 'default' in spec) value = spec.default
-      if (value !== undefined && value !== null && value !== '') out[key] = value
-    } else {
-      out[key] = raw
-    }
-  }
-  return out
 }
 
 function resolveInputs(inputs: readonly PageStepInput[] | undefined, page: string | null, outputs: Record<string, unknown>): Record<string, unknown> {
@@ -433,22 +500,26 @@ async function dispatchTopic(topic: string, payload: Record<string, unknown>) {
   }
 }
 
-async function runAction(source: LoadedPage | undefined, name: string, confirmMessage?: string, row?: Record<string, unknown>, topicPayload?: Record<string, unknown>) {
+async function runAction(source: LoadedPage | undefined, ref: string, confirmMessage?: string, row?: Record<string, unknown>, topicPayload?: Record<string, unknown>, enableAction?: string, skipGuards = false): Promise<Record<string, unknown> | undefined> {
   const meta = source?.meta
+  const name = actionNameFromRef(ref)
   const action = meta?.actions.find((item) => item.name === name)
   if (!meta || !action) return
+  if (enableAction && guardsFor(meta.id)[enableAction] === false) return
   const pageID = meta.id
   const actionKey = `${pageID}.${name}`
   if (runningActions.has(actionKey)) return
   runningActions.add(actionKey)
   try {
-    await executeAction(source, action, pageID, name, confirmMessage, row, topicPayload)
+    const result = await executeAction(source, action, pageID, name, confirmMessage, row, topicPayload)
+    if (!skipGuards) void evaluateGuards(pageID)
+    return result
   } finally {
     runningActions.delete(actionKey)
   }
 }
 
-async function executeAction(source: LoadedPage, action: PageAction, pageID: string, name: string, confirmMessage?: string, row?: Record<string, unknown>, topicPayload?: Record<string, unknown>, startIndex = 0, initialOutputs: Record<string, unknown> = {}) {
+async function executeAction(source: LoadedPage, action: PageAction, pageID: string, name: string, confirmMessage?: string, row?: Record<string, unknown>, topicPayload?: Record<string, unknown>, startIndex = 0, initialOutputs: Record<string, unknown> = {}): Promise<Record<string, unknown> | undefined> {
   const meta = source.meta
   const api = props.api ?? defaultApi
   if (confirmMessage && !window.confirm(confirmMessage)) return
@@ -456,8 +527,21 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
   if (topicPayload) setData(pageID, 'topic', topicPayload)
 
   const outputs: Record<string, unknown> = { ...initialOutputs }
+  const sourceActionNames = new Set<string>()
+  for (const source of Object.values(meta.sources ?? {})) {
+    for (const binding of source.actions) {
+      if (binding.from === 'returns') sourceActionNames.add(actionNameFromRef(binding.action))
+    }
+  }
   const indexByID = new Map<string, number>()
   action.steps.forEach((step, index) => indexByID.set(step.id, index))
+  const refreshSources: string[] = []
+  const flushRefresh = async () => {
+    if (refreshSources.length === 0) return
+    const sources = [...refreshSources]
+    refreshSources.length = 0
+    await requestRefresh(pageID, sources)
+  }
   let didCall = false
   let index = startIndex
   let currentStep: PageStep | undefined
@@ -466,64 +550,89 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
       const step = action.steps[index]
       currentStep = step
       const values = resolveInputs(step.input, pageID, outputs)
+      if (step.kind !== 'views' || step.views?.kind !== 'refresh') {
+        await flushRefresh()
+      }
       if (step.kind === 'operations') {
-        const operationID = step.operation ?? (step.source ? meta.sources?.[step.source]?.operation : undefined)
+        const operationID = step.operation
         const binding = operationID ? meta.operations?.[operationID] : undefined
         const permissions = binding?.permissions ?? []
-        if (!step.source && permissions.some((permission) => !api.can(permission))) {
+        if (!sourceActionNames.has(name) && permissions.some((permission) => !api.can(permission))) {
           setState(pageID, 'forbidden')
           return
         }
         const operation = binding?.http ?? operationID ?? ''
         if (operation) {
-          const sourceParams = step.source ? resolveParams(meta.sources?.[step.source]?.params, pageID) : {}
-          const value = await api.call(operation, { ...sourceParams, ...values })
-          if (step.source) setData(pageID, step.source, value)
+          const value = await api.call(operation, values)
           const returns = binding?.returns ?? []
           outputs[step.id] = returns.length > 0 ? { [returns[0]]: value } : value
+          for (const [sourceKey, source] of Object.entries(meta.sources ?? {})) {
+            for (const sourceBinding of source.actions) {
+              if (sourceBinding.from !== 'returns' || actionNameFromRef(sourceBinding.action) !== name) continue
+              if (sourceBinding.field && !returns.includes(sourceBinding.field) && !step.output?.some((output) => output.id === sourceBinding.field)) continue
+              setData(pageID, sourceKey, value)
+            }
+          }
           didCall = true
         }
       } else if (step.kind === 'broadcasts' && step.broadcast) {
         await dispatchTopic(step.broadcast, values)
       } else if (step.kind === 'views' && step.views) {
         const view = step.views
-        if (view.type === 'navigate' && view.route) {
-          const target = routes[view.route]
-          if (target) navigateTo(target, values, view.route)
-        } else if (view.type === 'open_page' && view.page) {
-          openDialog(view.page, values, pageID, view.refreshOnClose)
+        if (view.kind === 'navigate' && view.target) {
+          const target = routes[view.target]
+          if (target) navigateTo(target, values, view.target)
+        } else if (view.kind === 'open_page' && view.target) {
+          openDialog(view.target, values)
           if (step.output && step.output.length > 0) {
             pendingOpen = { source, action, pageID, name, index: index + 1, outputs, stepID: step.id }
             return
           }
-        } else if (view.type === 'close_page') {
-          closeDialog(didCall, step.output && step.output.length > 0 ? values : undefined)
-        } else if (view.type === 'refresh') {
-          await requestRefresh(pageID, view.sources ? [...view.sources] : undefined)
-        } else if (view.type === 'set_state' && view.value) {
-          if (view.widget && view.state) {
-            setLocalState(pageID, `${view.widget}.${view.state}`, view.value)
+        } else if (view.kind === 'close_page') {
+          closeDialog(didCall || Boolean(step.output && step.output.length > 0), step.output && step.output.length > 0 ? values : undefined)
+        } else if (view.kind === 'refresh' && view.target) {
+          refreshSources.push(view.target)
+        } else if (view.kind === 'set_state' && view.target && view.state) {
+          const [group, value] = view.state.split('.')
+          if (group && value) {
+            setLocalState(pageID, `${view.target}.${group}`, value)
+            void dispatchStateChange(pageID, view.target, group, value)
           }
         }
       }
       index = nextIndex(step, values, index, indexByID)
     }
+    await flushRefresh()
+    const result: Record<string, unknown> = {}
+    for (const ret of action.returns ?? []) {
+      for (const step of action.steps) {
+        if (!step.output?.some((output) => output.id === ret.id)) continue
+        const value = outputs[step.id]
+        if (value && typeof value === 'object' && ret.id in (value as Record<string, unknown>)) {
+          result[ret.id] = (value as Record<string, unknown>)[ret.id]
+        } else if (value !== undefined && (action.returns?.length ?? 0) === 1) {
+          result[ret.id] = value
+        }
+        break
+      }
+    }
+    return result
   } catch (error) {
     if (currentStep) handleError(currentStep, error, pageID)
     else toast(String(error))
   }
 }
 
-const onHostAction = (name: string, confirmMessage?: string, row?: Record<string, unknown>) => runAction(entry.value, name, confirmMessage, row)
-const onDialogAction = (name: string, confirmMessage?: string, row?: Record<string, unknown>) => runAction(dialogEntry.value, name, confirmMessage, row)
+const onHostAction = (name: string, confirmMessage?: string, row?: Record<string, unknown>, topicPayload?: Record<string, unknown>, enableAction?: string) => runAction(entry.value, name, confirmMessage, row, topicPayload, enableAction)
+const onDialogAction = (name: string, confirmMessage?: string, row?: Record<string, unknown>, topicPayload?: Record<string, unknown>, enableAction?: string) => runAction(dialogEntry.value, name, confirmMessage, row, topicPayload, enableAction)
 const onHostField = (name: string, value: unknown) => onField(name, value, currentPage.value)
 const onDialogField = (name: string, value: unknown) => onField(name, value, dialogPage.value)
 </script>
 
 <template>
-  <component :is="entry.component" v-if="entry" :data="hostData" :state="stateFor(currentPage)" :local-state="localStateFor(currentPage)" @action="onHostAction" @field="onHostField" />
+  <component :is="entry.component" v-if="entry" :data="hostData" :state="stateFor(currentPage)" :local-state="localStateFor(currentPage)" :guards="guardsFor(currentPage)" @action="onHostAction" @field="onHostField" />
   <div v-if="dialogEntry" class="ui-dialog-overlay" @click.self="closeDialog(false)">
-    <component :is="dialogEntry.component" :data="dialogData" :state="stateFor(dialogPage)" :local-state="localStateFor(dialogPage)" @action="onDialogAction" @field="onDialogField" />
+    <component :is="dialogEntry.component" :data="dialogData" :state="stateFor(dialogPage)" :local-state="localStateFor(dialogPage)" :guards="guardsFor(dialogPage)" @action="onDialogAction" @field="onDialogField" />
   </div>
   <Toast />
 </template>

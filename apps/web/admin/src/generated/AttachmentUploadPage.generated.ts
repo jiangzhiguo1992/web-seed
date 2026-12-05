@@ -5,16 +5,16 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "owner_table_name": { label: "所有者表名", render: "", widget: "string", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "owner_id": { label: "所有者 ID", render: "", widget: "integer", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "purpose": { label: "用途", render: "", widget: "string", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "sort": { label: "排序", render: "", widget: "integer", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "original_name": { label: "原始文件名", render: "", widget: "string", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "content_type": { label: "MIME 类型", render: "", widget: "string", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "size_bytes": { label: "大小（字节）", render: "", widget: "integer", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "sha256": { label: "SHA-256", render: "", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "visibility": { label: "访问级别", render: "", widget: "select", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"private","label":"私有；只能通过签名 URL 访问"},{"value":"public","label":"公开；可直接访问"}] },
-  "replaces_id": { label: "替换附件 ID", render: "", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "content_type": { label: "MIME 类型", render: "text", widget: "string", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "original_name": { label: "原始文件名", render: "text", widget: "string", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "owner_id": { label: "所有者 ID", render: "text", widget: "integer", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "owner_table_name": { label: "所有者表名", render: "text", widget: "string", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "purpose": { label: "用途", render: "text", widget: "string", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "replaces_id": { label: "替换附件 ID", render: "text", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "sha256": { label: "SHA-256", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "size_bytes": { label: "大小（字节）", render: "text", widget: "integer", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "sort": { label: "排序", render: "text", widget: "integer", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "visibility": { label: "访问级别", render: "text", widget: "select", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"private","label":"私有；只能通过签名 URL 访问"},{"value":"public","label":"公开；可直接访问"}] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -25,16 +25,33 @@ const copyTexts: Record<string, string> = {
   "summary": "附件上传弹窗",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
 
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
+
 export const pageMeta = {
   "id": "feature.pages.attachment_upload",
   "presentation": "dialog",
   "init": [],
+  "sources": {
+    "form": {
+      "actions": [
+        {
+          "action": "feature.pages.attachment_upload.actions.submit",
+          "from": "params"
+        }
+      ],
+      "widgets": [
+        "upload_form"
+      ]
+    }
+  },
   "operations": {
     "feature.flows.attachment.operations.create_upload": {
       "http": "cap.protocols.http.attachment.paths./admin.post",
@@ -50,6 +67,13 @@ export const pageMeta = {
     {
       "name": "submit",
       "summary": "创建附件上传",
+      "returns": [
+        {
+          "id": "ticket",
+          "type": "cap.services.attachment.schemas.UploadTicket",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -147,7 +171,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭上传弹窗",
           "views": {
-            "type": "close_page"
+            "kind": "close_page"
           },
           "goto": "$end"
         }
@@ -165,6 +189,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -197,7 +222,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -207,7 +232,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
@@ -223,7 +254,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_upload_form = () => isVisible("upload_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("owner_table_name"), fieldBlock("owner_id"), fieldBlock("purpose"), fieldBlock("sort"), fieldBlock("original_name"), fieldBlock("content_type"), fieldBlock("size_bytes"), fieldBlock("sha256"), fieldBlock("visibility"), fieldBlock("replaces_id"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.attachment_upload.action.submit" }, () => '提交')]) : null
+    const render_upload_form = () => isVisible("upload_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.attachment_upload.actions.submit") } }, [fieldBlock("owner_table_name"), fieldBlock("owner_id"), fieldBlock("purpose"), fieldBlock("sort"), fieldBlock("original_name"), fieldBlock("content_type"), fieldBlock("size_bytes"), fieldBlock("sha256"), fieldBlock("visibility"), fieldBlock("replaces_id"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("upload_form", 'submit'), 'data-testid': "page.attachment_upload.action.feature.pages.attachment_upload.actions.submit" }, () => '提交')]) : null
     return () => h("div", { class: "ui-dialog", 'data-page': "attachment_upload", 'data-presentation': "dialog", 'data-testid': "page.attachment_upload" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.attachment_upload.element.upload_form" }, [render_upload_form()]),

@@ -188,3 +188,18 @@ test('unmatched route keeps the demo shell', async ({ page }) => {
   await expect(page.locator('[data-page]')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'web-seed admin' })).toBeVisible()
 })
+
+test('visible/enable guards and widget lifecycle execute', async ({ page }) => {
+  await page.goto('/e2e/pages.html?probe=1')
+  await expect(page.getByTestId('probe-visible')).toHaveText('hidden')
+  await expect(page.getByTestId('probe-action')).toBeDisabled()
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __lifecycle: string[] }).__lifecycle))
+    .toContain('created')
+
+  await page.evaluate(() => (window as unknown as { __setPage: (next: string) => void }).__setPage('feature.pages.probe2'))
+  await expect(page.locator('[data-page="probe2_page"]')).toBeVisible()
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __lifecycle: string[] }).__lifecycle))
+    .toContain('destroyed')
+})

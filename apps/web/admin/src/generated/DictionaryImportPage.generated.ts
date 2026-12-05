@@ -5,7 +5,7 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "input": { label: "导入内容", render: "", widget: "textarea", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "input": { label: "导入内容", render: "text", widget: "textarea", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -16,16 +16,33 @@ const copyTexts: Record<string, string> = {
   "summary": "批量导入字典弹窗",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
 
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
+
 export const pageMeta = {
   "id": "feature.pages.dictionary_import",
   "presentation": "dialog",
   "init": [],
+  "sources": {
+    "form": {
+      "actions": [
+        {
+          "action": "feature.pages.dictionary_import.actions.submit",
+          "from": "params"
+        }
+      ],
+      "widgets": [
+        "import_form"
+      ]
+    }
+  },
   "operations": {
     "feature.flows.dictionary.operations.import": {
       "http": "cap.protocols.http.dictionary.paths./admin/import.post",
@@ -41,6 +58,13 @@ export const pageMeta = {
     {
       "name": "submit",
       "summary": "批量导入字典",
+      "returns": [
+        {
+          "id": "result",
+          "type": "cap.services.dictionary.schemas.ImportResult",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -82,7 +106,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭导入弹窗",
           "views": {
-            "type": "close_page"
+            "kind": "close_page"
           },
           "goto": "$end"
         }
@@ -100,6 +124,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -132,7 +157,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -142,7 +167,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
@@ -158,7 +189,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_import_form = () => isVisible("import_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("input"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.dictionary_import.action.submit" }, () => '提交')]) : null
+    const render_import_form = () => isVisible("import_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_import.actions.submit") } }, [fieldBlock("input"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("import_form", 'submit'), 'data-testid': "page.dictionary_import.action.feature.pages.dictionary_import.actions.submit" }, () => '提交')]) : null
     return () => h("div", { class: "ui-dialog", 'data-page': "dictionary_import", 'data-presentation': "dialog", 'data-testid': "page.dictionary_import" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_import.element.import_form" }, [render_import_form()]),

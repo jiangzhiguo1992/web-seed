@@ -5,9 +5,9 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "number": { label: "账号编号", render: "", widget: "string", required: true, minLength: 4, maxLength: 64, autocomplete: "", options: [] },
-  "nickname": { label: "昵称", render: "", widget: "string", required: true, minLength: 0, maxLength: 100, autocomplete: "", options: [] },
-  "user_id": { label: "关联用户", render: "", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "nickname": { label: "昵称", render: "text", widget: "string", required: true, minLength: 0, maxLength: 100, autocomplete: "", options: [] },
+  "number": { label: "账号编号", render: "text", widget: "string", required: true, minLength: 4, maxLength: 64, autocomplete: "", options: [] },
+  "user_id": { label: "关联用户", render: "text", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -18,16 +18,33 @@ const copyTexts: Record<string, string> = {
   "summary": "新建账号页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
 
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
+
 export const pageMeta = {
   "id": "feature.pages.account_create",
   "presentation": "route",
   "init": [],
+  "sources": {
+    "form": {
+      "actions": [
+        {
+          "action": "feature.pages.account_create.actions.submit",
+          "from": "params"
+        }
+      ],
+      "widgets": [
+        "create_form"
+      ]
+    }
+  },
   "operations": {
     "feature.flows.account.operations.create": {
       "http": "cap.protocols.http.account.paths./admin.post",
@@ -43,6 +60,13 @@ export const pageMeta = {
     {
       "name": "submit",
       "summary": "创建账号",
+      "returns": [
+        {
+          "id": "account",
+          "type": "data.entities.account",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -99,9 +123,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "进入账号详情",
           "views": {
-            "type": "navigate",
-            "route": "feature.routes.routes.account_detail",
-            "params": "default"
+            "kind": "navigate",
+            "target": "feature.routes.routes.account_detail"
           },
           "input": [
             {
@@ -127,6 +150,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -159,7 +183,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -169,7 +193,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
@@ -185,7 +215,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_create_form = () => isVisible("create_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("user_id"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_create.action.submit" }, () => '提交')]) : null
+    const render_create_form = () => isVisible("create_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_create.actions.submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("user_id"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("create_form", 'submit'), 'data-testid': "page.account_create.action.feature.pages.account_create.actions.submit" }, () => '提交')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "account_create", 'data-presentation': "route", 'data-testid': "page.account_create" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_create.element.create_form" }, [render_create_form()]),

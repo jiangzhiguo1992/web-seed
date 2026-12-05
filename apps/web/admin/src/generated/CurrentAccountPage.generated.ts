@@ -5,8 +5,8 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "number": { label: "", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"pending","label":"待激活，不能登录"},{"value":"active","label":"正常，可登录"},{"value":"suspended","label":"已封禁，不能登录"},{"value":"deleted","label":"已软删，终态；与 deleted_at 同步"}] },
+  "number": { label: "number", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "status": { label: "status", render: "badge", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"pending","label":"待激活，不能登录"},{"value":"active","label":"正常，可登录"},{"value":"suspended","label":"已封禁，不能登录"},{"value":"deleted","label":"已软删，终态；与 deleted_at 同步"}] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -17,11 +17,15 @@ const copyTexts: Record<string, string> = {
   "summary": "当前账号页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
+
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
 
 const commands_account_commands: CommandItem[] = [{"value":"refresh","label":"刷新 JWT","keywords":"token"},{"value":"logout","label":"退出登录","keywords":"auth"}]
 const tabs_account_tabs: TabItem[] = [{"value":"overview","label":"概览"},{"value":"security","label":"安全"}]
@@ -33,7 +37,16 @@ export const pageMeta = {
   ],
   "sources": {
     "current": {
-      "operation": "feature.flows.auth.operations.profile"
+      "actions": [
+        {
+          "action": "feature.pages.current_account.actions.load_current",
+          "from": "returns",
+          "field": "account"
+        }
+      ],
+      "widgets": [
+        "account_info"
+      ]
     }
   },
   "operations": {
@@ -63,8 +76,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回登录页",
           "views": {
-            "type": "navigate",
-            "route": "feature.routes.routes.login"
+            "kind": "navigate",
+            "target": "feature.routes.routes.login"
           },
           "goto": "$end"
         }
@@ -73,12 +86,25 @@ export const pageMeta = {
     {
       "name": "load_current",
       "summary": "加载当前账号",
+      "returns": [
+        {
+          "id": "account",
+          "type": "data.entities.account",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "load",
           "kind": "operations",
           "summary": "加载当前账号",
-          "source": "current",
+          "operation": "feature.flows.auth.operations.profile",
+          "output": [
+            {
+              "id": "account",
+              "type": "data.entities.account"
+            }
+          ],
           "goto": "$end"
         }
       ]
@@ -113,8 +139,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回登录页",
           "views": {
-            "type": "navigate",
-            "route": "feature.routes.routes.login"
+            "kind": "navigate",
+            "target": "feature.routes.routes.login"
           },
           "goto": "$end"
         }
@@ -123,6 +149,13 @@ export const pageMeta = {
     {
       "name": "refresh",
       "summary": "刷新 JWT",
+      "returns": [
+        {
+          "id": "result",
+          "type": "cap.services.token.schemas.RefreshResult",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -169,6 +202,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -201,7 +235,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -211,7 +245,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
@@ -235,10 +275,10 @@ export default defineComponent({
     const render_account_info = () => isVisible("account_info") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldRender("number") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("number", "current"))) : h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "current")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "current"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "current")))]),]) : null
     const render_account_since = () => isVisible("account_since") ? h(DatePicker, { modelValue: date_account_since.value, 'onUpdate:modelValue': (value: string) => { date_account_since.value = value }, label: '日期', min: "", max: "" }) : null
     const render_account_tabs = () => isVisible("account_tabs") ? h('div', null, [h(Tabs, { modelValue: tab_account_tabs.value, 'onUpdate:modelValue': (value: string) => { tab_account_tabs.value = value }, tabs: tabs_account_tabs, variant: "default" }), h('p', { class: 'ui-text-body-sm' }, `当前视图：${tab_account_tabs.value}`)]) : null
-    const render_login_btn = () => isVisible("login_btn") ? h(ButtonWidget, { intent: "ghost", shape: "default", width: "default", 'data-testid': "page.current_account.action.back_to_login", onClick: () => emit('action', "back_to_login") }, () => "返回登录") : null
-    const render_logout_btn = () => isVisible("logout_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.current_account.action.logout", onClick: () => emit('action', "logout") }, () => "退出登录") : null
+    const render_login_btn = () => isVisible("login_btn") ? h(ButtonWidget, { intent: "ghost", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.back_to_login", disabled: !isEnabled("login_btn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions.back_to_login") }, () => "返回登录") : null
+    const render_logout_btn = () => isVisible("logout_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.logout", disabled: !isEnabled("logout_btn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions.logout") }, () => "退出登录") : null
     const render_profile_progress = () => isVisible("profile_progress") ? h(Progress, { value: 0, variant: "default" }) : null
-    const render_refresh_btn = () => isVisible("refresh_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.refresh", onClick: () => emit('action', "refresh") }, () => "刷新 JWT") : null
+    const render_refresh_btn = () => isVisible("refresh_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.refresh", disabled: !isEnabled("refresh_btn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions.refresh") }, () => "刷新 JWT") : null
     return () => h("main", { class: "ui-page", 'data-page': "current_account", 'data-presentation': "route", 'data-testid': "page.current_account" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.current_account.element.refresh_btn" }, [render_refresh_btn()]),

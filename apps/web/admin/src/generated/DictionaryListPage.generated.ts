@@ -5,11 +5,12 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "code": { label: "编码", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "name": { label: "名称", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "状态", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "sort": { label: "排序", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "created_at": { label: "创建时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "code": { label: "编码", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "created_at": { label: "创建时间", render: "relative_time", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "items": { label: "items", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "name": { label: "名称", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "sort": { label: "排序", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "status": { label: "状态", render: "badge", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -20,11 +21,15 @@ const copyTexts: Record<string, string> = {
   "summary": "字典列表页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
+
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
 
 const columns_dictionary_table: TableColumn[] = [
   { key: "code", label: fieldSpecs["code"]?.label || "code" },
@@ -41,19 +46,17 @@ export const pageMeta = {
   ],
   "sources": {
     "list": {
-      "operation": "feature.flows.dictionary.operations.list",
-      "params": {
-        "limit": {
-          "default": 20,
-          "from": "query.limit",
-          "type": "_types.basics.integer.32"
-        },
-        "offset": {
-          "default": 0,
-          "from": "query.offset",
-          "type": "_types.basics.integer.32"
+      "actions": [
+        {
+          "action": "feature.pages.dictionary_list.actions.load_list",
+          "from": "returns",
+          "field": "page"
         }
-      }
+      ],
+      "widgets": [
+        "pager",
+        "dictionary_table"
+      ]
     }
   },
   "operations": {
@@ -71,12 +74,39 @@ export const pageMeta = {
     {
       "name": "load_list",
       "summary": "加载字典列表",
+      "returns": [
+        {
+          "id": "page",
+          "type": "cap.services.dictionary.schemas.DictionaryPage",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "load",
           "kind": "operations",
           "summary": "加载字典列表",
-          "source": "list",
+          "operation": "feature.flows.dictionary.operations.list",
+          "input": [
+            {
+              "id": "offset",
+              "value": "query.offset",
+              "type": "_types.basics.integer.32",
+              "default": 0
+            },
+            {
+              "id": "limit",
+              "value": "query.limit",
+              "type": "_types.basics.integer.32",
+              "default": 20
+            }
+          ],
+          "output": [
+            {
+              "id": "page",
+              "type": "cap.services.dictionary.schemas.DictionaryPage"
+            }
+          ],
           "goto": "$end"
         }
       ]
@@ -90,13 +120,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "打开新建字典弹窗",
           "views": {
-            "type": "open_page",
-            "page": "feature.pages.dictionary_create",
-            "returns": "default",
-            "container": "_widgets.feedback.dialog.variants.default",
-            "refreshOnClose": [
-              "list"
-            ]
+            "kind": "open_page",
+            "target": "feature.pages.dictionary_create"
           },
           "goto": "$end"
         }
@@ -111,12 +136,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "打开批量导入弹窗",
           "views": {
-            "type": "open_page",
-            "page": "feature.pages.dictionary_import",
-            "container": "_widgets.feedback.dialog.variants.default",
-            "refreshOnClose": [
-              "list"
-            ]
+            "kind": "open_page",
+            "target": "feature.pages.dictionary_import"
           },
           "goto": "$end"
         }
@@ -134,6 +155,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -166,7 +188,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -176,7 +198,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
@@ -192,9 +220,9 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_create_btn = () => isVisible("create_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.open_create", onClick: () => emit('action', "open_create") }, () => "新建字典") : null
+    const render_create_btn = () => isVisible("create_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.open_create", disabled: !isEnabled("create_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.open_create") }, () => "新建字典") : null
     const render_dictionary_table = () => isVisible("dictionary_table") ? h(TableWidget, { columns: columns_dictionary_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.dictionary_list.row.dictionary_table" }) : null
-    const render_import_btn = () => isVisible("import_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.open_import", onClick: () => emit('action', "open_import") }, () => "批量导入") : null
+    const render_import_btn = () => isVisible("import_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.open_import", disabled: !isEnabled("import_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.open_import") }, () => "批量导入") : null
     const render_pager = () => isVisible("pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "dictionary_list", 'data-presentation': "route", 'data-testid': "page.dictionary_list" }, [
       h('section', { 'data-region': "header" }, [

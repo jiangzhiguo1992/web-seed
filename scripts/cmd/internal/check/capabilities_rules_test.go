@@ -2904,12 +2904,7 @@ components:
     includes: [cap.protocols.http.x]
 `)
 	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
-sources:
-  data:
-    get:
-      capability: cap.services.x.services.get
-    page_only:
-      capability: cap.services.x.services.page_only
+actions: {}
 `)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 summary: "x"
@@ -2961,15 +2956,13 @@ paths:
 `)
 	c := &Checker{root: root, strictHTTP: true}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.get":       {visibility: "public"},
-		"cap.services.x.services.open":      {visibility: "public"},
-		"cap.services.x.services.orphan":    {visibility: "public"},
-		"cap.services.x.services.page_only": {visibility: "public"},
+		"cap.services.x.services.get":    {visibility: "public"},
+		"cap.services.x.services.open":   {visibility: "public"},
+		"cap.services.x.services.orphan": {visibility: "public"},
 	}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"missing used_by feature.pages.x",
-		"service cap.services.x.services.page_only is referenced by pages but has no http operation",
+		"does not reference service cap.services.x.services.get",
 		"[http-consumer]",
 		"[http-default-errors]",
 		"[http-retry-after]",

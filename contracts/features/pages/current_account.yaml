@@ -14,60 +14,79 @@ info:
   refs:
     inbound: []
     outbound: []
-  init:
-    - load_current
+  topics: []
+  init: [feature.pages.current_account.actions.load_current]
 ui:
   header: []
   footer:
     - id: refresh_btn
+      summary: "刷新 JWT"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {"on": click, action: refresh, summary: "刷新 JWT"}
+        - {"on": click, action: feature.pages.current_account.actions.refresh, summary: "刷新 JWT"}
     - id: logout_btn
+      summary: "退出登录"
       widget: _widgets.action.button.variants.danger
       triggers:
-        - {"on": click, action: logout, summary: "退出登录"}
+        - {"on": click, action: feature.pages.current_account.actions.logout, summary: "退出登录"}
     - id: login_btn
+      summary: "返回登录"
       widget: _widgets.action.button.variants.ghost
       triggers:
-        - {"on": click, action: back_to_login, summary: "返回登录"}
+        - {"on": click, action: feature.pages.current_account.actions.back_to_login, summary: "返回登录"}
   nav: []
   aside: []
   body:
     - id: account_info
+      summary: "详情展示：account_info"
       widget: _widgets.display.detail.variants.default
-      binds:
-        - {field: number, value: sources.data.current}
-        - {field: status, value: sources.data.current}
+      props:
+        - bind: current
+          type: data.entities.account
+          fields:
+            - {name: number, type: _types.basics.string, nullable: true, edit: false, render: code}
+            - {name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false, enum: cap.lifecycles.account.states.values, render: badge}
     - id: account_tabs
+      summary: "标签页：account_tabs"
       widget: _widgets.navigation.tabs.variants.default
-      items:
-        - {value: overview, label: "概览"}
-        - {value: security, label: "安全"}
-    - id: account_since
-      widget: _widgets.input.date_picker.variants.default
-    - id: profile_progress
-      widget: _widgets.feedback.progress.variants.default
+      props:
+        - values:
+            - {value: overview, label: "概览"}
+            - {value: security, label: "安全"}
+    - {id: account_since, summary: "日期选择：account_since", widget: _widgets.input.date_picker.variants.default}
+    - {id: profile_progress, summary: "进度：profile_progress", widget: _widgets.feedback.progress.variants.default}
     - id: account_commands
+      summary: "命令面板：account_commands"
       widget: _widgets.navigation.command_palette.variants.default
-      items:
-        - {value: refresh, label: "刷新 JWT", keywords: token}
-        - {value: logout, label: "退出登录", keywords: auth}
+      props:
+        - values:
+            - {value: refresh, label: "刷新 JWT", keywords: token}
+            - {value: logout, label: "退出登录", keywords: auth}
 sources:
-  data:
-    current:
-      operation: feature.flows.auth.operations.profile
-  fields:
-    - {id: number, render: code}
-    - {id: status, enum: cap.lifecycles.account.states.values, render: badge}
+  current:
+    actions:
+      - {action: feature.pages.current_account.actions.load_current, from: returns, field: account}
+    widgets: [account_info]
 receivers: {}
 actions:
   load_current:
     summary: "加载当前账号"
+    params: []
+    returns:
+      - {id: account, type: data.entities.account, description: "动作产出 account"}
     steps:
-      - {id: load, kind: operations, summary: "加载当前账号", source: current, goto: $end}
+      - id: load
+        kind: operations
+        summary: "加载当前账号"
+        operation: feature.flows.auth.operations.profile
+        output:
+          - {id: account, type: data.entities.account}
+        goto: $end
   refresh:
     summary: "刷新 JWT"
+    params: []
+    returns:
+      - {id: result, type: cap.services.token.schemas.RefreshResult, description: "动作产出 result"}
     steps:
       - id: call
         kind: operations
@@ -83,6 +102,8 @@ actions:
         goto: $end
   logout:
     summary: "退出登录"
+    params: []
+    returns: []
     steps:
       - id: call
         kind: operations
@@ -93,8 +114,18 @@ actions:
         errors:
           - {error: platform.errors.token.errors.AUTH_TOKEN_INVALID, show: toast}
         goto: navigate
-      - {id: navigate, kind: views, summary: "返回登录页", views: {type: navigate, route: feature.routes.routes.login}, goto: $end}
+      - id: navigate
+        kind: views
+        summary: "返回登录页"
+        views: {kind: navigate, target: feature.routes.routes.login}
+        goto: $end
   back_to_login:
     summary: "返回登录"
+    params: []
+    returns: []
     steps:
-      - {id: navigate, kind: views, summary: "返回登录页", views: {type: navigate, route: feature.routes.routes.login}, goto: $end}
+      - id: navigate
+        kind: views
+        summary: "返回登录页"
+        views: {kind: navigate, target: feature.routes.routes.login}
+        goto: $end

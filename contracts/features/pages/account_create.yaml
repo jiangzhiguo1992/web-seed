@@ -14,6 +14,7 @@ info:
     inbound:
       - {from: feature.pages.account_list.actions.create}
     outbound: []
+  topics: []
   init: []
 ui:
   header: []
@@ -22,22 +23,32 @@ ui:
   aside: []
   body:
     - id: create_form
+      summary: "创建账号"
       widget: _widgets.input.form.variants.default
-      binds:
-        - {field: number, value: sources.fields.number}
-        - {field: nickname, value: sources.fields.nickname}
-        - {field: user_id, value: sources.fields.user_id}
+      props:
+        - bind: form
+          type: _types.structures.object
+          fields:
+            - {name: number, type: _types.customs.account_number, nullable: false, edit: true, label: "账号编号", widget: string, minLength: 4, maxLength: 64}
+            - {name: nickname, type: _types.customs.account_nickname, nullable: false, edit: true, label: "昵称", widget: string, maxLength: 100}
+            - {name: user_id, type: _types.customs.id, nullable: true, edit: true, label: "关联用户", widget: integer}
       triggers:
-        - {"on": submit, action: submit, summary: "创建账号"}
+        - {"on": submit, action: feature.pages.account_create.actions.submit, summary: "创建账号"}
 sources:
-  fields:
-    - {id: number, widget: string, required: true, minLength: 4, maxLength: 64, label: "账号编号"}
-    - {id: nickname, widget: string, required: true, maxLength: 100, label: "昵称"}
-    - {id: user_id, widget: integer, optional: true, label: "关联用户"}
+  form:
+    actions:
+      - {action: feature.pages.account_create.actions.submit, from: params}
+    widgets: [create_form]
 receivers: {}
 actions:
   submit:
     summary: "创建账号"
+    params:
+      - {id: number, type: _types.customs.account_number, required: true, description: "表单字段 number"}
+      - {id: nickname, type: _types.customs.account_nickname, required: true, description: "表单字段 nickname"}
+      - {id: user_id, type: _types.customs.id, required: false, description: "表单字段 user_id"}
+    returns:
+      - {id: account, type: data.entities.account, description: "动作产出 account"}
     steps:
       - id: call
         kind: operations
@@ -57,7 +68,7 @@ actions:
       - id: navigate
         kind: views
         summary: "进入账号详情"
-        views: {type: navigate, route: feature.routes.routes.account_detail, params: default}
+        views: {kind: navigate, target: feature.routes.routes.account_detail}
         input:
           - {id: id, value: step.call.output.account.id, type: _types.customs.id, required: true}
         goto: $end

@@ -36,7 +36,7 @@ targets: [opencode, claude, cursor]
 - `contracts/_meta/README.md`
 - `contracts/_meta/_styles.yaml`（基础值、语义、品牌、主题、属性词汇、字段控件/展示配方、规则）
 - `contracts/_meta/_widgets.yaml`（widget、slot、variant 与组件配方的唯一注册表；一级分组 page/layout/...）
-- `contracts/_meta/feature.pages.yaml`（`sources.fields[].widget` / `render` 枚举）
+- `contracts/_meta/feature.pages.yaml`（`props.fields[].widget` / `render` 枚举）
 - `docs/adr/0006-style-contract.md`（决策与否决方案）
 
 ---
@@ -60,13 +60,13 @@ targets: [opencode, claude, cursor]
 | 图表系列色 | `semantics.color.chart.1-8` 由 Chart 组件通过 CSS 变量消费；`_styles.yaml` 全量生成 |
 | 组件内部结构（表头 / 行 / 页码 / 对话框头尾 / 头像图片） | `_widgets.<group>.<widget>.parts`，selector 只允许简单后代选择器；Teleport 部件需把 base 类放在 portal 根上 |
 | 输入控件 | `_widgets.input.<control>`（`placements: [field_control]` + `applies_to` 映射；不参与页面放置） |
-| 字段展示模式（badge / code / link / date…） | `_widgets.display.<render>`（`placements: [field_render]`），键必须与 `feature.pages.sources.fields[].render` 一致 |
+| 字段展示模式（badge / code / link / date…） | `_widgets.display.<render>`（`placements: [field_render]`），键必须与 `feature.pages.ui.*.props.fields[].render` 一致 |
 | 文本样式 | `semantics.typography.*` |
 | 对比度 / 焦点 / 目标尺寸 / 动效降级 | `a11y.*` |
 
 新增 widget 的顺序：在 `_widgets.yaml` 对应一级分组下增加 widget 条目，写 `$description`、视觉字段 `base`/`parts`/`sizes`/`responsive`，页面条目还要写 `props`/`triggers`，并在 `variants` 映射中声明 name/effect/axis 与样式。字段必须被该条目的 `placements` 分节支持：纯 `field_render` 条目只写 `base`，`field_control` 条目不写 `variants`/`sizes`/`responsive`/`loading`；`focus`/`disabled`/`loading` 需要至少一个 variant。checker 会校验引用存在性、悬空项、required_states 与字段分节；`effect: behavior` 只允许 checker 白名单内的组件行为，新增行为变体必须同步实现并登记。
 
-新增字段配方的顺序：控件放 `_widgets.input.<name>`，写 `placements: [field_control]` 与 `applies_to`；展示放 `_widgets.display.<name>`，写 `placements: [field_render]`，键必须与 `sources.fields[].render` 一致。字段条目与页面 widget 共用 `base`/`states`/`parts`，但页面放置检查会拒绝不含 `page` placement 的条目；不要恢复 `commons` 命名空间。
+新增字段配方的顺序：控件放 `_widgets.input.<name>`，写 `placements: [field_control]` 与 `applies_to`；展示放 `_widgets.display.<name>`，写 `placements: [field_render]`，键必须与 `props.fields[].render` 一致。字段条目与页面 widget 共用 `base`/`states`/`parts`，但页面放置检查会拒绝不含 `page` placement 的条目；不要恢复 `commons` 命名空间。
 
 新增配方属性的顺序：先在 `vocabularies.properties` 声明 `css` 与取值域（`kind: color` / `keywords` / `values`），再在 recipe 使用；生成器会按同一份词汇输出 CSS。新增交互状态的顺序：先在 `vocabularies.states` 声明 `{base}` selector，再在 recipe 使用。
 
@@ -99,7 +99,7 @@ targets: [opencode, claude, cursor]
 - `_styles` 的 `parts.selector` 对已实现组件必须使用 `[data-part=...]`，ui-kit 组件输出对应 `data-part`，由 `TestStylePartsBindDOM` 校验。
 - `_widgets` 条目字段按使用面分节：page 条目支持 `base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`/`variants`；`field_control` 条目支持 `base`/`focus`/`disabled`/`states`/`parts`/`applies_to`；`field_render` 条目只支持 `base`；`checker` 会拒绝生成器不消费的字段，`focus`/`disabled`/`loading` 在没有 variant 时也会被拒绝。
 - 页面骨架由 `feature.pages.ui` 的五个槽位表达；槽位固定、body 非空、widget ID 全页唯一，不参与样式生成。
-- `_widgets` 不声明槽位；页面 widget 是五个槽位的顶层实例，`flex` 可以用 `widgets` 嵌套子 widget，其余 widget 不得嵌套。ui-kit 组件的 variant/size 联合类型与 `_widgets` 的变体/recipe sizes 由 `TestUIKitVariantUnionsMatchContract` 对账。
+- `_widgets` 不声明槽位；页面 widget 是五个槽位的顶层实例，`container` + `childrens` 可以嵌套子 widget，其余 widget 不得嵌套。ui-kit 组件的 variant/size 联合类型与 `_widgets` 的变体/recipe sizes 由 `TestUIKitVariantUnionsMatchContract` 对账。
 - 多轴 widget 的 `variant` 只选主轴，其余轴写在 `variants`；主轴由 `default` 变体所在 `axis` 决定。`checkWidgetVariantSelection` 拒绝轴错位。
 - `field_styles`/`commons` 已移除；字段控件在 `_widgets.input.*`，用 `placements: [field_control]` + `applies_to` 表达映射，`hidden` 不进入映射；字段展示在 `_widgets.display.*`，用 `placements: [field_render]`。
 - 不含 `page` placement 的条目不是页面 widget：`page-widget-shape` 拒绝把它们放进 `ui` 槽位。
@@ -135,10 +135,10 @@ make check-docs           # 文档链接
 - [ ] 每个 variant 都有 `properties` 映射；非 default 的 style 变体至少有一个属性/状态；behavior 变体已显式标注
 - [ ] `apps/web` 中没有未登记的 `ui-*` 变体/尺寸类，也没有裸 `flex-col`/`grid-cols-2/3/4` 绕过 `flex`/`grid` 变体
 - [ ] 每个 part 有 `selector`，且 selector 不逃逸成全局选择器
-- [ ] 每个 `sources.fields[].widget` 都由某个 `control.*.applies_to` 映射一次（`hidden` 例外）
-- [ ] 每个 `sources.fields[].render` 命中 `placements: [field_render]` 的条目，且非 page 条目不出现在 `ui` 槽位
+- [ ] 每个 `props.fields[].widget` 都由某个 `control.*.applies_to` 映射一次（`hidden` 例外）
+- [ ] 每个 `props.fields[].render` 命中 `placements: [field_render]` 的条目，且非 page 条目不出现在 `ui` 槽位
 - [ ] 每个生成页只使用 `gen_pages` 支持的页面 widget（`page-renderer`）；`make gen-pages-coverage` 对未归类条目直接失败（当前 46/46，已接入 `gen-check-core`/`doctor`）
-- [ ] `switch` 作为字段控件出现在 `sources.fields[].widget`；`toggle`/`date_picker` 明确只做页面控件，不进入字段枚举
+- [ ] `switch` 作为字段控件出现在 `props.fields[].widget`；`toggle`/`date_picker` 明确只做页面控件，不进入字段枚举
 - [ ] 所有正文对比度 ≥ 4.5，UI 边界与焦点 ≥ 3.0（WCAG AA），按每个主题×品牌组合
 - [ ] 目标尺寸 ≥ 24px，焦点可见，`prefers-reduced-motion` 时动效为 0ms
 - [ ] `make gen-styles-check` 无 diff

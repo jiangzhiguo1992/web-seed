@@ -5,10 +5,11 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "number": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "nickname": { label: "", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"pending","label":"待激活，不能登录"},{"value":"active","label":"正常，可登录"},{"value":"suspended","label":"已封禁，不能登录"},{"value":"deleted","label":"已软删，终态；与 deleted_at 同步"}] },
-  "created_at": { label: "", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "created_at": { label: "created_at", render: "relative_time", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "items": { label: "items", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "nickname": { label: "nickname", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "number": { label: "number", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "status": { label: "状态", render: "text", widget: "select", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"pending","label":"待激活，不能登录"},{"value":"active","label":"正常，可登录"},{"value":"suspended","label":"已封禁，不能登录"},{"value":"deleted","label":"已软删，终态；与 deleted_at 同步"}] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -20,11 +21,15 @@ const copyTexts: Record<string, string> = {
   "summary": "账号列表页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
+
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
 
 const columns_account_table: TableColumn[] = [
   { key: "number", label: fieldSpecs["number"]?.label || "number" },
@@ -40,25 +45,29 @@ export const pageMeta = {
     "load_list"
   ],
   "sources": {
-    "list": {
-      "operation": "feature.flows.account.operations.browse",
-      "params": {
-        "limit": {
-          "default": 20,
-          "from": "query.limit",
-          "type": "_types.basics.integer.32"
-        },
-        "offset": {
-          "default": 0,
-          "from": "query.offset",
-          "type": "_types.basics.integer.32"
-        },
-        "status": {
-          "enum": "cap.lifecycles.account.states.values",
-          "from": "query.status",
-          "optional": true
+    "filters": {
+      "actions": [
+        {
+          "action": "feature.pages.account_list.actions.load_list",
+          "from": "params"
         }
-      }
+      ],
+      "widgets": [
+        "filters"
+      ]
+    },
+    "list": {
+      "actions": [
+        {
+          "action": "feature.pages.account_list.actions.load_list",
+          "from": "returns",
+          "field": "page"
+        }
+      ],
+      "widgets": [
+        "pager",
+        "account_table"
+      ]
     }
   },
   "operations": {
@@ -152,8 +161,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "进入新建账号页",
           "views": {
-            "type": "navigate",
-            "route": "feature.routes.routes.account_create"
+            "kind": "navigate",
+            "target": "feature.routes.routes.account_create"
           },
           "goto": "$end"
         }
@@ -197,12 +206,45 @@ export const pageMeta = {
     {
       "name": "load_list",
       "summary": "加载账号列表",
+      "returns": [
+        {
+          "id": "page",
+          "type": "cap.services.account.schemas.AccountPage",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "load",
           "kind": "operations",
           "summary": "加载账号列表",
-          "source": "list",
+          "operation": "feature.flows.account.operations.browse",
+          "input": [
+            {
+              "id": "status",
+              "value": "form.status",
+              "enum": "cap.lifecycles.account.states.values",
+              "optional": true
+            },
+            {
+              "id": "offset",
+              "value": "query.offset",
+              "type": "_types.basics.integer.32",
+              "default": 0
+            },
+            {
+              "id": "limit",
+              "value": "query.limit",
+              "type": "_types.basics.integer.32",
+              "default": 20
+            }
+          ],
+          "output": [
+            {
+              "id": "page",
+              "type": "cap.services.account.schemas.AccountPage"
+            }
+          ],
           "goto": "$end"
         }
       ]
@@ -216,9 +258,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "打开筛选抽屉",
           "views": {
-            "type": "open_page",
-            "page": "feature.pages.account_filter_drawer",
-            "container": "_widgets.feedback.drawer.variants.right"
+            "kind": "open_page",
+            "target": "feature.pages.account_filter_drawer"
           },
           "goto": "$end"
         }
@@ -236,6 +277,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -268,7 +310,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -278,7 +320,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
@@ -294,9 +342,9 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_account_table = () => isVisible("account_table") ? h(TableWidget, { columns: columns_account_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.account_list.row.account_table" }, { 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.activate", onClick: () => emit('action', "activate", undefined, row) }, () => "激活"), h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.delete", onClick: () => emit('action', "delete", undefined, row) }, () => "删除")]) }) : null
-    const render_create_btn = () => isVisible("create_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_list.action.create", onClick: () => emit('action', "create") }, () => "新建账号") : null
-    const render_filter_drawer_btn = () => isVisible("filter_drawer_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.open_filters_drawer", onClick: () => emit('action', "open_filters_drawer") }, () => "筛选（抽屉）") : null
+    const render_account_table = () => isVisible("account_table") ? h(TableWidget, { columns: columns_account_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.account_list.row.account_table" }, { 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions.activate", disabled: !isEnabled("account_table", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions.activate", undefined, row) }, () => "激活"), h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions.delete", disabled: !isEnabled("account_table", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions.delete", undefined, row) }, () => "删除")]) }) : null
+    const render_create_btn = () => isVisible("create_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.create", disabled: !isEnabled("create_btn", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions.create") }, () => "新建账号") : null
+    const render_filter_drawer_btn = () => isVisible("filter_drawer_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.open_filters_drawer", disabled: !isEnabled("filter_drawer_btn", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions.open_filters_drawer") }, () => "筛选（抽屉）") : null
     const render_filters = () => isVisible("filters") ? h('div', { class: 'ui-filters' }, filterSpecs.map((filter) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, filter.label || filter.name), h('select', { class: 'ui-select' }, filter.options.map((option) => h('option', { value: option.value }, option.label)))]))) : null
     const render_pager = () => isVisible("pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "account_list", 'data-presentation': "route", 'data-testid': "page.account_list" }, [

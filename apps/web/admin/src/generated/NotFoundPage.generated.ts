@@ -5,6 +5,7 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
+  "summary": { label: "summary", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -15,11 +16,15 @@ const copyTexts: Record<string, string> = {
   "summary": "404 页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
+
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.pages.not_found",
@@ -35,8 +40,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回账号列表",
           "views": {
-            "type": "navigate",
-            "route": "feature.routes.routes.account_list"
+            "kind": "navigate",
+            "target": "feature.routes.routes.account_list"
           },
           "goto": "$end"
         }
@@ -54,6 +59,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -86,7 +92,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -96,7 +102,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
@@ -112,7 +124,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_back_home_btn = () => isVisible("back_home_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.back_home", onClick: () => emit('action', "back_home") }, () => "返回首页") : null
+    const render_back_home_btn = () => isVisible("back_home_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.feature.pages.not_found.actions.back_home", disabled: !isEnabled("back_home_btn", 'click'), onClick: () => emit('action', "feature.pages.not_found.actions.back_home") }, () => "返回首页") : null
     const render_body_layout = () => isVisible("body_layout") ? h(FlexWidget, { variant: "column" }, [render_title_copy()]) : null
     const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, stateCopy("title_copy", 'title', "summary")) : null
     return () => h("main", { class: "ui-page", 'data-page': "not_found", 'data-presentation': "route", 'data-testid': "page.not_found" }, [

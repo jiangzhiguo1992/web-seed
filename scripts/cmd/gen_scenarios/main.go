@@ -704,8 +704,6 @@ func loadPageActionCalls(root string) map[string][]string {
 			continue
 		}
 		page, _ := doc["id"].(string)
-		sourcesDoc := asMap(doc["sources"])
-		sources := asMap(sourcesDoc["data"])
 		for action, raw := range asMap(doc["actions"]) {
 			item := asMap(raw)
 			for _, rawStep := range asList(item["steps"]) {
@@ -714,11 +712,6 @@ func loadPageActionCalls(root string) map[string][]string {
 					continue
 				}
 				operation := stringValue(step["operation"])
-				if operation == "" {
-					if source := asMap(sources[stringValue(step["source"])]); source != nil {
-						operation = stringValue(source["operation"])
-					}
-				}
 				if page != "" && action != "" && operation != "" {
 					out[page+"."+action] = append(out[page+"."+action], operationServices[operation]...)
 				}

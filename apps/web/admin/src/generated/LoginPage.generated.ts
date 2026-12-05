@@ -5,12 +5,12 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "auth_type": { label: "认证方式", render: "", widget: "select", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"pwd","label":"密码认证"},{"value":"phone","label":"手机号认证"},{"value":"email","label":"邮箱认证"}] },
-  "identifier": { label: "账号标识", render: "", widget: "string", required: true, minLength: 0, maxLength: 254, autocomplete: "username", options: [] },
-  "password": { label: "密码", render: "", widget: "password", required: true, minLength: 12, maxLength: 0, autocomplete: "current-password", options: [] },
-  "code": { label: "验证码", render: "", widget: "string", required: false, minLength: 0, maxLength: 6, autocomplete: "one-time-code", options: [] },
-  "purpose": { label: "验证用途", render: "", widget: "select", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"register","label":"注册"},{"value":"login","label":"登录"},{"value":"reset_password","label":"重置密码"},{"value":"bind_phone","label":"绑定手机号"},{"value":"bind_email","label":"绑定邮箱"},{"value":"unbind_phone","label":"解绑手机号"},{"value":"unbind_email","label":"解绑邮箱"},{"value":"change_phone","label":"换绑手机号"},{"value":"change_email","label":"换绑邮箱"},{"value":"delete_account","label":"注销账号"}] },
-  "account_id": { label: "账号 ID", render: "", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "account_id": { label: "账号 ID", render: "text", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "auth_type": { label: "认证方式", render: "text", widget: "select", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"pwd","label":"密码认证"},{"value":"phone","label":"手机号认证"},{"value":"email","label":"邮箱认证"}] },
+  "code": { label: "验证码", render: "text", widget: "string", required: true, minLength: 0, maxLength: 6, autocomplete: "one-time-code", options: [] },
+  "identifier": { label: "账号标识", render: "text", widget: "string", required: true, minLength: 0, maxLength: 254, autocomplete: "username", options: [] },
+  "password": { label: "密码", render: "text", widget: "password", required: true, minLength: 12, maxLength: 0, autocomplete: "current-password", options: [] },
+  "purpose": { label: "验证用途", render: "text", widget: "select", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"register","label":"注册"},{"value":"login","label":"登录"},{"value":"reset_password","label":"重置密码"},{"value":"bind_phone","label":"绑定手机号"},{"value":"bind_email","label":"绑定邮箱"},{"value":"unbind_phone","label":"解绑手机号"},{"value":"unbind_email","label":"解绑邮箱"},{"value":"change_phone","label":"换绑手机号"},{"value":"change_email","label":"换绑邮箱"},{"value":"delete_account","label":"注销账号"}] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -21,16 +21,44 @@ const copyTexts: Record<string, string> = {
   "summary": "登录页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
 
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
+
 export const pageMeta = {
   "id": "feature.pages.login",
   "presentation": "route",
   "init": [],
+  "sources": {
+    "form": {
+      "actions": [
+        {
+          "action": "feature.pages.login.actions.submit",
+          "from": "params"
+        }
+      ],
+      "widgets": [
+        "password_form"
+      ]
+    },
+    "verify_code_form": {
+      "actions": [
+        {
+          "action": "feature.pages.login.actions.verify_code",
+          "from": "params"
+        }
+      ],
+      "widgets": [
+        "code_form"
+      ]
+    }
+  },
   "operations": {
     "feature.flows.auth.operations.login": {
       "http": "cap.protocols.http.auth.paths./login.post",
@@ -55,6 +83,13 @@ export const pageMeta = {
     {
       "name": "send_code",
       "summary": "发送验证码",
+      "returns": [
+        {
+          "id": "verification",
+          "type": "cap.services.verification.schemas.VerificationSent",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -121,6 +156,13 @@ export const pageMeta = {
     {
       "name": "submit",
       "summary": "登录",
+      "returns": [
+        {
+          "id": "result",
+          "type": "cap.services.auth.schemas.AuthResult",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -184,8 +226,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "进入账号列表",
           "views": {
-            "type": "navigate",
-            "route": "feature.routes.routes.account_list"
+            "kind": "navigate",
+            "target": "feature.routes.routes.account_list"
           },
           "goto": "$end"
         }
@@ -194,6 +236,13 @@ export const pageMeta = {
     {
       "name": "verify_code",
       "summary": "校验验证码",
+      "returns": [
+        {
+          "id": "result",
+          "type": "cap.services.verification.schemas.VerificationResult",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -269,6 +318,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -301,7 +351,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -311,7 +361,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
@@ -327,12 +383,14 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_code_form = () => isVisible("code_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "verify_code") } }, [fieldBlock("auth_type"), fieldBlock("identifier"), fieldBlock("purpose"), fieldBlock("account_id"), fieldBlock("code"), h('button', { class: 'ui-button ui-button--secondary ui-button--md', type: 'button', onClick: () => emit('action', "send_code") }, () => "发送验证码"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.login.action.verify_code" }, () => '提交')]) : null
-    const render_password_form = () => isVisible("password_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "submit") } }, [fieldBlock("auth_type"), fieldBlock("identifier"), fieldBlock("password"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.login.action.submit" }, () => '提交')]) : null
+    const render_code_form = () => isVisible("code_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions.verify_code") } }, [fieldBlock("auth_type"), fieldBlock("identifier"), fieldBlock("purpose"), fieldBlock("account_id"), fieldBlock("code"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("code_form", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions.verify_code" }, () => '提交')]) : null
+    const render_password_form = () => isVisible("password_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions.submit") } }, [fieldBlock("auth_type"), fieldBlock("identifier"), fieldBlock("password"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("password_form", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions.submit" }, () => '提交')]) : null
+    const render_send_code_btn = () => isVisible("send_code_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions.send_code", disabled: !isEnabled("send_code_btn", 'click'), onClick: () => emit('action', "feature.pages.login.actions.send_code") }, () => "发送验证码") : null
     return () => h("main", { class: "ui-page", 'data-page': "login", 'data-presentation': "route", 'data-testid': "page.login" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.login.element.password_form" }, [render_password_form()]),
         h('div', { 'data-testid': "page.login.element.code_form" }, [render_code_form()]),
+        h('div', { 'data-testid': "page.login.element.send_code_btn" }, [render_send_code_btn()]),
       ]),
       h(Toast),
     ])

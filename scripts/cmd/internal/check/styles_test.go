@@ -409,7 +409,7 @@ func TestCheckStylesPartSelector(t *testing.T) {
 
 func TestCheckStylesRequiredStateCoverage(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, "    triggers: [ row ]\n    required_states:\n      - hover\n      - focus-visible\n", "    triggers: [ row ]\n")
+	mutateWidgets(t, root, "    triggers: [ row_click ]\n    required_states:\n      - hover\n      - focus-visible\n", "    triggers: [ row_click ]\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "required state") {
 		t.Fatalf("required state not reported:\n%s", errs)

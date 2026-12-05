@@ -5,13 +5,13 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "code": { label: "编码", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "name": { label: "名称", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "状态", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "color": { label: "颜色", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "sort": { label: "排序", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "remark": { label: "备注", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "created_at": { label: "创建时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "code": { label: "编码", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "color": { label: "颜色", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "created_at": { label: "创建时间", render: "relative_time", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "name": { label: "名称", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "remark": { label: "备注", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "sort": { label: "排序", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "status": { label: "状态", render: "badge", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -22,11 +22,15 @@ const copyTexts: Record<string, string> = {
   "summary": "字典编码详情页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
+
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.pages.dictionary_code_detail",
@@ -36,14 +40,16 @@ export const pageMeta = {
   ],
   "sources": {
     "detail": {
-      "operation": "feature.flows.dictionary.operations.get_by_code",
-      "params": {
-        "code": {
-          "from": "route.params.code",
-          "required": true,
-          "type": "_types.basics.string"
+      "actions": [
+        {
+          "action": "feature.pages.dictionary_code_detail.actions.load_detail",
+          "from": "returns",
+          "field": "dictionary"
         }
-      }
+      ],
+      "widgets": [
+        "detail_widget"
+      ]
     }
   },
   "operations": {
@@ -61,12 +67,33 @@ export const pageMeta = {
     {
       "name": "load_detail",
       "summary": "加载字典详情",
+      "returns": [
+        {
+          "id": "dictionary",
+          "type": "data.entities.dictionary",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "load",
           "kind": "operations",
           "summary": "加载字典详情",
-          "source": "detail",
+          "operation": "feature.flows.dictionary.operations.get_by_code",
+          "input": [
+            {
+              "id": "code",
+              "value": "route.params.code",
+              "type": "_types.basics.string",
+              "required": true
+            }
+          ],
+          "output": [
+            {
+              "id": "dictionary",
+              "type": "data.entities.dictionary"
+            }
+          ],
           "goto": "$end"
         }
       ]
@@ -83,6 +110,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -115,7 +143,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -125,7 +153,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'

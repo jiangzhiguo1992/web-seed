@@ -5,7 +5,6 @@ stability: draft
 do_not:
   - "不要在前端判断状态合法性，使用 cap.lifecycles.account 的动作表"
   - "认证信息只能通过认证接口获取，不要在本页拼装"
-
 info:
   name: account_detail
   summary: "账号详情页"
@@ -17,127 +16,187 @@ info:
     inbound:
       - {from: feature.pages.account_create.actions.submit, value: default}
     outbound: []
-  init:
-    - load_detail
+  topics: []
+  init: [feature.pages.account_detail.actions.load_detail]
 
 ui:
   header:
     - id: number_title
+      summary: "字段展示：number_title"
       widget: _widgets.input.field.variants.default
-      binds:
-        - {field: number, value: sources.data.detail}
+      props:
+        - bind: detail
+          type: data.entities.account
+          fields:
+            - {name: number, type: _types.basics.string, nullable: true, edit: false, render: heading}
     - id: status_badge
+      summary: "字段展示：status_badge"
       widget: _widgets.input.field.variants.default
-      binds:
-        - {field: status, value: sources.data.detail}
+      props:
+        - bind: detail
+          type: data.entities.account
+          fields:
+            - {name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false, enum: cap.lifecycles.account.states.values, render: badge}
   footer:
     - id: activate_btn
+      summary: "激活"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {"on": click, action: activate, summary: "激活"}
+        - {"on": click, action: feature.pages.account_detail.actions.activate, summary: "激活"}
     - id: delete_btn
+      summary: "删除"
       widget: _widgets.action.button.variants.danger
       triggers:
-        - {"on": click, action: delete, summary: "删除"}
+        - {"on": click, action: feature.pages.account_detail.actions.delete, summary: "删除"}
     - id: delete_confirm_btn
+      summary: "删除（弹窗确认）"
       widget: _widgets.action.button.variants.danger
       triggers:
-        - {"on": click, action: open_delete_confirm, summary: "删除（弹窗确认）"}
+        - {"on": click, action: feature.pages.account_detail.actions.open_delete_confirm, summary: "删除（弹窗确认）"}
     - id: hint_btn
+      summary: "显示删除提示"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {"on": click, action: show_hint, summary: "显示删除提示"}
+        - {"on": click, action: feature.pages.account_detail.actions.show_hint, summary: "显示删除提示"}
   nav: []
   aside: []
   body:
     - id: hint_copy
+      summary: "文案：hint_copy"
       widget: _widgets.display.text.variants.body
-      binds:
-        - {field: summary, value: sources.info.summary}
+      props:
+        - bind: info
+          type: _types.structures.object
+          fields:
+            - {name: summary, type: _types.basics.string, nullable: true, edit: false}
       states:
         delete_hint:
           initial: hidden
-          values:
+          on_changed:
+            hidden: []
+            shown: []
+          effects:
             hidden: {visible: false}
-            shown: {visible: true, copy: {title: "删除后账号与认证信息都会被吊销，且不可恢复。"}}
+            shown:
+              visible: true
+              copy: {title: "删除后账号与认证信息都会被吊销，且不可恢复。"}
     - id: detail_error
+      summary: "提示：detail_error"
       widget: _widgets.feedback.alert.variants.error
       states:
         page:
           initial: idle
-          values:
+          on_changed:
+            idle: []
+            loading: []
+            error: []
+            forbidden: []
+          effects:
             idle: {visible: false}
             loading: {visible: false}
             error: {visible: true}
             forbidden: {visible: false}
     - id: detail_forbidden
+      summary: "提示：detail_forbidden"
       widget: _widgets.feedback.alert.variants.forbidden
       states:
         page:
           initial: idle
-          values:
+          on_changed:
+            idle: []
+            loading: []
+            error: []
+            forbidden: []
+          effects:
             idle: {visible: false}
             loading: {visible: false}
             error: {visible: false}
             forbidden: {visible: true}
     - id: loading_skeleton
+      summary: "骨架屏：loading_skeleton"
       widget: _widgets.feedback.skeleton.variants.detail
       states:
         page:
           initial: idle
-          values:
+          on_changed:
+            idle: []
+            loading: []
+            error: []
+            forbidden: []
+          effects:
             idle: {visible: false}
             loading: {visible: true}
             error: {visible: false}
             forbidden: {visible: false}
     - id: detail_fields
+      summary: "详情展示：detail_fields"
       widget: _widgets.display.detail.variants.default
-      binds:
-        - {field: nickname, value: sources.data.detail}
-        - {field: user_id, value: sources.data.detail}
-        - {field: created_at, value: sources.data.detail}
-        - {field: updated_at, value: sources.data.detail}
+      props:
+        - bind: detail
+          type: data.entities.account
+          fields:
+            - {name: nickname, type: _types.basics.string, nullable: true, edit: false, widget: string, render: text}
+            - {name: user_id, type: _types.basics.string, nullable: true, edit: false, render: code}
+            - {name: created_at, type: _types.basics.string, nullable: true, edit: false, render: relative_time}
+            - {name: updated_at, type: _types.basics.string, nullable: true, edit: false, render: relative_time}
     - id: edit_form
+      summary: "保存账号资料"
       widget: _widgets.input.form.variants.default
-      binds:
-        - {field: nickname, value: sources.data.detail}
+      props:
+        - bind: detail
+          type: data.entities.account
+          fields:
+            - {name: nickname, type: _types.customs.account_nickname, nullable: false, edit: true, widget: string, render: text}
       triggers:
-        - {"on": submit, action: edit, summary: "保存账号资料"}
+        - {"on": submit, action: feature.pages.account_detail.actions.edit, summary: "保存账号资料"}
     - id: suspend_form
+      summary: "封禁账号"
       widget: _widgets.input.form.variants.default
-      binds:
-        - {field: reason, value: sources.fields.reason}
+      props:
+        - bind: form
+          type: _types.structures.object
+          fields:
+            - {name: reason, type: _types.customs.account_suspend_reason, nullable: false, edit: true, label: "封禁原因", widget: textarea, maxLength: 200}
       triggers:
-        - {"on": submit, action: suspend, summary: "封禁账号"}
+        - {"on": submit, action: feature.pages.account_detail.actions.suspend, summary: "封禁账号"}
+
 sources:
-  data:
-    detail:
-      operation: feature.flows.account.operations.view
-      params:
-        id: {from: route.params.id, type: _types.customs.id, required: true}
-  fields:
-    - {id: number, render: heading}
-    - {id: nickname, widget: string, render: text}
-    - {id: user_id, render: code}
-    - {id: status, enum: cap.lifecycles.account.states.values, render: badge}
-    - {id: created_at, render: relative_time}
-    - {id: updated_at, render: relative_time}
-    - {id: reason, widget: textarea, required: true, maxLength: 200, label: "封禁原因"}
+  detail:
+    actions:
+      - {action: feature.pages.account_detail.actions.load_detail, from: returns, field: account}
+    widgets: [number_title, status_badge, detail_fields, edit_form]
+  form:
+    actions:
+      - {action: feature.pages.account_detail.actions.suspend, from: params}
+    widgets: [suspend_form]
 
 receivers:
   account_deleted:
-    emitted_by:
-      - feature.pages.account_delete_confirm.actions.confirm
-    actions:
-      - refresh_after_delete
+    emitted_by: [feature.pages.account_delete_confirm.actions.confirm]
+    actions: [refresh_after_delete]
 
 actions:
   load_detail:
     summary: "加载账号详情"
+    params: []
+    returns:
+      - {id: account, type: data.entities.account, description: "动作产出 account"}
     steps:
-      - {id: load, kind: operations, summary: "加载账号详情", source: detail, goto: $end}
+      - id: load
+        kind: operations
+        summary: "加载账号详情"
+        operation: feature.flows.account.operations.view
+        input:
+          - {id: id, value: route.params.id, type: _types.customs.id, required: true}
+        output:
+          - {id: account, type: data.entities.account}
+        goto: $end
   edit:
     summary: "保存账号资料"
+    params:
+      - {id: nickname, type: _types.customs.account_nickname, required: true, description: "表单字段 nickname"}
+    returns:
+      - {id: account, type: data.entities.account, description: "动作产出 account"}
     steps:
       - id: call
         kind: operations
@@ -155,6 +214,9 @@ actions:
         goto: $end
   activate:
     summary: "激活账号"
+    params: []
+    returns:
+      - {id: account, type: data.entities.account, description: "动作产出 account"}
     steps:
       - id: call
         kind: operations
@@ -171,6 +233,10 @@ actions:
         goto: $end
   suspend:
     summary: "封禁账号"
+    params:
+      - {id: reason, type: _types.customs.account_suspend_reason, required: true, description: "表单字段 reason"}
+    returns:
+      - {id: account, type: data.entities.account, description: "动作产出 account"}
     steps:
       - id: call
         kind: operations
@@ -188,28 +254,40 @@ actions:
         goto: $end
   show_hint:
     summary: "显示删除提示"
+    params: []
+    returns: []
     steps:
-      - {id: show, kind: views, summary: "展开删除提示", views: {type: set_state, widget: hint_copy, state: delete_hint, value: shown}, goto: $end}
+      - id: show
+        kind: views
+        summary: "展开删除提示"
+        views: {kind: set_state, target: hint_copy, state: delete_hint.shown}
+        goto: $end
   refresh_after_delete:
     summary: "删除后刷新详情"
+    params: []
+    returns: []
     steps:
       - id: refresh
         kind: views
         summary: "刷新账号详情"
-        views: {type: refresh, sources: [detail]}
+        views: {kind: refresh, target: detail}
         goto: $end
   open_delete_confirm:
     summary: "打开删除确认弹窗"
+    params: []
+    returns: []
     steps:
       - id: open
         kind: views
         summary: "打开删除确认弹窗"
-        views: {type: open_page, page: feature.pages.account_delete_confirm, params: default, container: _widgets.feedback.dialog.variants.default}
+        views: {kind: open_page, target: feature.pages.account_delete_confirm}
         input:
           - {id: id, value: route.params.id, type: _types.customs.id, required: true}
         goto: $end
   delete:
     summary: "删除账号"
+    params: []
+    returns: []
     steps:
       - id: call
         kind: operations
@@ -225,5 +303,5 @@ actions:
       - id: navigate
         kind: views
         summary: "返回账号列表"
-        views: {type: navigate, route: feature.routes.routes.account_list}
+        views: {kind: navigate, target: feature.routes.routes.account_list}
         goto: $end

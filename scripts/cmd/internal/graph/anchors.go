@@ -1688,12 +1688,6 @@ func pageOperationConsumers(root string) map[string][]string {
 			}
 			out[operation] = append(out[operation], pageID)
 		}
-		sources, _ := asMap(doc["sources"])
-		data, _ := asMap(sources["data"])
-		for _, raw := range data {
-			item, _ := asMap(raw)
-			add(stringValue(item["operation"]))
-		}
 		actions, _ := asMap(doc["actions"])
 		for _, raw := range actions {
 			action, _ := asMap(raw)
@@ -1702,13 +1696,7 @@ func pageOperationConsumers(root string) map[string][]string {
 				if stringValue(step["kind"]) != "operations" {
 					continue
 				}
-				operation := stringValue(step["operation"])
-				if operation == "" {
-					if source, ok := asMap(data[stringValue(step["source"])]); ok {
-						operation = stringValue(source["operation"])
-					}
-				}
-				add(operation)
+				add(stringValue(step["operation"]))
 			}
 		}
 	}

@@ -5,6 +5,7 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
+  "summary": { label: "summary", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -15,13 +16,17 @@ const copyTexts: Record<string, string> = {
   "summary": "删除账号确认弹窗",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
-  "dialog_error": {"page":{"initial":"idle","values":{"error":{"visible":true},"forbidden":{"visible":false},"idle":{"visible":false},"loading":{"visible":false}}}},
-  "dialog_forbidden": {"page":{"initial":"idle","values":{"error":{"visible":false},"forbidden":{"visible":true},"idle":{"visible":false},"loading":{"visible":false}}}},
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+  "dialog_error": {"page":{"initial":"idle","onChanged":{"error":[],"forbidden":[],"idle":[],"loading":[]},"effects":{"error":{"visible":true},"forbidden":{"visible":false},"idle":{"visible":false},"loading":{"visible":false}}}},
+  "dialog_forbidden": {"page":{"initial":"idle","onChanged":{"error":[],"forbidden":[],"idle":[],"loading":[]},"effects":{"error":{"visible":false},"forbidden":{"visible":true},"idle":{"visible":false},"loading":{"visible":false}}}},
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
+
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.pages.account_delete_confirm",
@@ -42,7 +47,13 @@ export const pageMeta = {
     "dialog_error": {
       "page": {
         "initial": "idle",
-        "values": {
+        "onChanged": {
+          "error": [],
+          "forbidden": [],
+          "idle": [],
+          "loading": []
+        },
+        "effects": {
           "error": {
             "visible": true
           },
@@ -61,7 +72,13 @@ export const pageMeta = {
     "dialog_forbidden": {
       "page": {
         "initial": "idle",
-        "values": {
+        "onChanged": {
+          "error": [],
+          "forbidden": [],
+          "idle": [],
+          "loading": []
+        },
+        "effects": {
           "error": {
             "visible": false
           },
@@ -88,7 +105,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭确认弹窗",
           "views": {
-            "type": "close_page"
+            "kind": "close_page"
           },
           "goto": "$end"
         }
@@ -147,7 +164,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭确认弹窗",
           "views": {
-            "type": "close_page"
+            "kind": "close_page"
           },
           "goto": "$end"
         }
@@ -165,6 +182,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -197,7 +215,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -207,7 +225,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
@@ -223,8 +247,8 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_cancel_btn = () => isVisible("cancel_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.cancel", onClick: () => emit('action', "cancel") }, () => "取消") : null
-    const render_confirm_btn = () => isVisible("confirm_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.confirm", onClick: () => emit('action', "confirm") }, () => "确认删除") : null
+    const render_cancel_btn = () => isVisible("cancel_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.feature.pages.account_delete_confirm.actions.cancel", disabled: !isEnabled("cancel_btn", 'click'), onClick: () => emit('action', "feature.pages.account_delete_confirm.actions.cancel") }, () => "取消") : null
+    const render_confirm_btn = () => isVisible("confirm_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.feature.pages.account_delete_confirm.actions.confirm", disabled: !isEnabled("confirm_btn", 'click'), onClick: () => emit('action', "feature.pages.account_delete_confirm.actions.confirm") }, () => "确认删除") : null
     const render_description_copy = () => isVisible("description_copy") ? h('p', { class: "ui-text--body" }, stateCopy("description_copy", 'title', "summary")) : null
     const render_dialog_error = () => isVisible("dialog_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_dialog_forbidden = () => isVisible("dialog_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null

@@ -40,6 +40,16 @@ flows:
             calls:
               - capability: cap.services.account.services.list
                 operation: feature.flows.account.operations.browse
+                params:
+                  - name: limit
+                    from: query.limit
+                    type: _types.basics.integer.32
+                  - name: offset
+                    from: query.offset
+                    type: _types.basics.integer.32
+                  - name: status
+                    from: form.status
+                    optional: true
         apis:
           - id: cap.protocols.http.account.paths./admin.get
             method: GET
@@ -283,11 +293,21 @@ flows:
             calls:
               - capability: cap.services.account.services.get
                 operation: feature.flows.account.operations.view
+                params:
+                  - name: id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
           - page: feature.pages.account_security
             action: load_account
             calls:
               - capability: cap.services.account.services.get
                 operation: feature.flows.account.operations.view
+                params:
+                  - name: id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
         apis:
           - id: cap.protocols.http.account.paths./admin/{id}.get
             method: GET
@@ -1219,6 +1239,25 @@ flows:
             calls:
               - capability: cap.services.attachment.services.list
                 operation: feature.flows.attachment.operations.list
+                params:
+                  - name: limit
+                    from: query.limit
+                    type: _types.basics.integer.32
+                  - name: offset
+                    from: query.offset
+                    type: _types.basics.integer.32
+                  - name: owner_id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
+                  - name: owner_table_name
+                    from: query.owner_table_name
+                    required: true
+                    type: _types.basics.string
+                  - name: purpose
+                    from: query.purpose
+                    optional: true
+                    type: _types.basics.string
         apis:
           - id: cap.protocols.http.attachment.paths./admin.get
             method: GET
@@ -1274,6 +1313,11 @@ flows:
             calls:
               - capability: cap.services.attachment.services.get
                 operation: feature.flows.attachment.operations.get
+                params:
+                  - name: id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}.get
             method: GET
@@ -1556,6 +1600,8 @@ flows:
               - effect: refresh
                 sources:
                   - detail
+              - effect: refresh
+                sources:
                   - download
             on_error:
               - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
@@ -1692,6 +1738,11 @@ flows:
             calls:
               - capability: cap.services.attachment.services.get_download_url
                 operation: feature.flows.attachment.operations.download
+                params:
+                  - name: id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}/download.get
             method: GET
@@ -1903,6 +1954,8 @@ flows:
               - effect: refresh
                 sources:
                   - detail
+              - effect: refresh
+                sources:
                   - download
             on_error:
               - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
@@ -4934,6 +4987,13 @@ flows:
             calls:
               - capability: cap.services.dictionary.services.list_roots
                 operation: feature.flows.dictionary.operations.list
+                params:
+                  - name: limit
+                    from: query.limit
+                    type: _types.basics.integer.32
+                  - name: offset
+                    from: query.offset
+                    type: _types.basics.integer.32
         apis:
           - id: cap.protocols.http.dictionary.paths./admin.get
             method: GET
@@ -4990,6 +5050,17 @@ flows:
             calls:
               - capability: cap.services.dictionary.services.list_children
                 operation: feature.flows.dictionary.operations.children
+                params:
+                  - name: limit
+                    from: query.limit
+                    type: _types.basics.integer.32
+                  - name: offset
+                    from: query.offset
+                    type: _types.basics.integer.32
+                  - name: parent_id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}/children.get
             method: GET
@@ -5046,6 +5117,11 @@ flows:
             calls:
               - capability: cap.services.dictionary.services.get_by_id
                 operation: feature.flows.dictionary.operations.get
+                params:
+                  - name: id
+                    from: route.params.id
+                    required: true
+                    type: _types.customs.id
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}.get
             method: GET
@@ -5114,6 +5190,11 @@ flows:
             calls:
               - capability: cap.services.dictionary.services.get
                 operation: feature.flows.dictionary.operations.get_by_code
+                params:
+                  - name: code
+                    from: route.params.code
+                    required: true
+                    type: _types.basics.string
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/code/{code}.get
             method: GET
@@ -5399,6 +5480,8 @@ flows:
               - effect: refresh
                 sources:
                   - detail
+              - effect: refresh
+                sources:
                   - children
             on_error:
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
@@ -5542,6 +5625,8 @@ flows:
               - effect: refresh
                 sources:
                   - detail
+              - effect: refresh
+                sources:
                   - children
             on_error:
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
@@ -5657,6 +5742,8 @@ flows:
               - effect: refresh
                 sources:
                   - detail
+              - effect: refresh
+                sources:
                   - children
             on_error:
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND

@@ -287,7 +287,7 @@ func (c *Checker) checkFeatureFlows() {
 	}
 	c.checkFlowRuleUsage(ruleOwners, usedRules)
 
-	// 页面动作通过 kind=operations 步骤 / sources.data 引用 operation；参数名必须属于 operation。
+	// 页面动作通过 kind=operations 步骤引用 operation；参数名必须属于 operation。
 	for pageID, page := range pages {
 		for actionName, action := range page.Actions {
 			for _, step := range action.Steps {
@@ -295,11 +295,6 @@ func (c *Checker) checkFeatureFlows() {
 					continue
 				}
 				operation := step.Operation
-				if step.Source != "" {
-					if source, ok := page.Sources[step.Source]; ok {
-						operation = source.Operation
-					}
-				}
 				if operation == "" {
 					continue
 				}
@@ -313,18 +308,6 @@ func (c *Checker) checkFeatureFlows() {
 					if !inputs[input.ID] {
 						c.rulef("flow-operation-io", "contracts/features/pages: action %s.%s param %s is not declared in operation %s params", pageID, actionName, input.ID, operation)
 					}
-				}
-			}
-		}
-		for sourceName, source := range page.Sources {
-			flowID, operationID := splitFlowOperation(source.Operation)
-			if !c.flowOperations[flowID][operationID] {
-				continue
-			}
-			inputs := c.flowOperationInputs[flowID][operationID]
-			for name := range source.Params {
-				if !inputs[name] {
-					c.rulef("flow-operation-io", "contracts/features/pages: source %s.%s param %s is not declared in operation params", pageID, sourceName, name)
 				}
 			}
 		}
@@ -858,21 +841,12 @@ func (c *Checker) pageOperationConsumers() map[string][]string {
 			}
 			out[operation] = append(out[operation], pageID)
 		}
-		for _, source := range page.Sources {
-			add(source.Operation)
-		}
 		for _, action := range page.Actions {
 			for _, step := range action.Steps {
 				if step.Kind != "operations" {
 					continue
 				}
-				operation := step.Operation
-				if step.Source != "" {
-					if source, ok := page.Sources[step.Source]; ok {
-						operation = source.Operation
-					}
-				}
-				add(operation)
+				add(step.Operation)
 			}
 		}
 	}

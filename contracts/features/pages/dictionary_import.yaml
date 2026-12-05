@@ -7,12 +7,15 @@ do_not:
 info:
   name: dictionary_import
   summary: "批量导入字典弹窗"
+  presentation: dialog
   params: {}
   returns: {}
   refs:
     inbound:
       - {from: feature.pages.dictionary_list.actions.open_import}
-    outbound: []
+    outbound:
+      - {to: feature.pages.dictionary_list.actions.open_import}
+  topics: []
   init: []
 ui:
   header: []
@@ -21,18 +24,28 @@ ui:
   aside: []
   body:
     - id: import_form
+      summary: "批量导入字典"
       widget: _widgets.input.form.variants.default
-      binds:
-        - {field: input, value: sources.fields.input}
+      props:
+        - bind: form
+          type: _types.structures.object
+          fields:
+            - {name: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, edit: true, label: "导入内容", widget: textarea}
       triggers:
-        - {"on": submit, action: submit, summary: "批量导入字典"}
+        - {"on": submit, action: feature.pages.dictionary_import.actions.submit, summary: "批量导入字典"}
 sources:
-  fields:
-    - {id: input, widget: textarea, required: true, label: "导入内容"}
+  form:
+    actions:
+      - {action: feature.pages.dictionary_import.actions.submit, from: params}
+    widgets: [import_form]
 receivers: {}
 actions:
   submit:
     summary: "批量导入字典"
+    params:
+      - {id: input, type: cap.services.dictionary.schemas.DictionaryImportInput, required: true, description: "表单字段 input"}
+    returns:
+      - {id: result, type: cap.services.dictionary.schemas.ImportResult, description: "动作产出 result"}
     steps:
       - id: call
         kind: operations
@@ -47,4 +60,8 @@ actions:
           - {error: platform.errors.dictionary.errors.DICTIONARY_INVALID, show: inline}
           - {error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, show: inline}
         goto: close
-      - {id: close, kind: views, summary: "关闭导入弹窗", views: {type: close_page}, goto: $end}
+      - id: close
+        kind: views
+        summary: "关闭导入弹窗"
+        views: {kind: close_page}
+        goto: $end

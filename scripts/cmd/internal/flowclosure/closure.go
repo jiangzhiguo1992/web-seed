@@ -88,6 +88,7 @@ type Effect struct {
 	Route   string   `yaml:"route,omitempty"`
 	Page    string   `yaml:"page,omitempty"`
 	Widget  string   `yaml:"widget,omitempty"`
+	State   string   `yaml:"state,omitempty"`
 	Sources []string `yaml:"sources,omitempty"`
 }
 
@@ -278,8 +279,6 @@ func Build(root string) (*Doc, error) {
 			}
 			for _, pageID := range pageIDs {
 				actionsDoc := asMap(idx.pages[pageID]["actions"])
-				sourcesDoc := asMap(idx.pages[pageID]["sources"])
-				data := asMap(sourcesDoc["data"])
 				for _, actionName := range sortedKeys(mapKeys(actionsDoc)) {
 					action := asMap(actionsDoc[actionName])
 					var matched map[string]any
@@ -288,13 +287,7 @@ func Build(root string) (*Doc, error) {
 						if stringValue(step["kind"]) != "operations" {
 							continue
 						}
-						operation := stringValue(step["operation"])
-						if operation == "" {
-							if source := asMap(data[stringValue(step["source"])]); source != nil {
-								operation = stringValue(source["operation"])
-							}
-						}
-						if operation == kindKey {
+						if stringValue(step["operation"]) == kindKey {
 							matched = step
 							break
 						}
@@ -324,15 +317,17 @@ func Build(root string) (*Doc, error) {
 							continue
 						}
 						view := asMap(step["views"])
-						switch stringValue(view["type"]) {
+						switch stringValue(view["kind"]) {
 						case "navigate":
-							trigger.Effects = append(trigger.Effects, Effect{Effect: "navigate", Route: stringValue(view["route"])})
+							trigger.Effects = append(trigger.Effects, Effect{Effect: "navigate", Route: stringValue(view["target"])})
 						case "open_page":
-							trigger.Effects = append(trigger.Effects, Effect{Effect: "open_page", Page: stringValue(view["page"])})
+							trigger.Effects = append(trigger.Effects, Effect{Effect: "open_page", Page: stringValue(view["target"])})
 						case "close_page":
 							trigger.Effects = append(trigger.Effects, Effect{Effect: "close_page"})
 						case "refresh":
-							trigger.Effects = append(trigger.Effects, Effect{Effect: "refresh", Sources: stringList(view["sources"])})
+							trigger.Effects = append(trigger.Effects, Effect{Effect: "refresh", Sources: []string{stringValue(view["target"])}})
+						case "set_state":
+							trigger.Effects = append(trigger.Effects, Effect{Effect: "set_state", Widget: stringValue(view["target"]), State: stringValue(view["state"])})
 						}
 					}
 					kind.Triggers = append(kind.Triggers, trigger)

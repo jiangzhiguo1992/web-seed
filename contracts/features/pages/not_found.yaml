@@ -12,28 +12,42 @@ info:
   refs:
     inbound: []
     outbound: []
+  topics: []
   init: []
 ui:
   header: []
   footer:
     - id: back_home_btn
+      summary: "返回首页"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {"on": click, action: back_home, summary: "返回首页"}
+        - {"on": click, action: feature.pages.not_found.actions.back_home, summary: "返回首页"}
   nav: []
   aside: []
   body:
     - id: body_layout
-      summary: "404 文案容器"
+      summary: "布局容器：body_layout"
       widget: _widgets.layout.flex.variants.column
-      widgets:
+      container: flex
+      childrens:
         - id: title_copy
+          summary: "文案：title_copy"
           widget: _widgets.display.text.variants.body
-          binds:
-            - {field: summary, value: sources.info.summary}
+          props:
+            - bind: info
+              type: _types.structures.object
+              fields:
+                - {name: summary, type: _types.basics.string, nullable: true, edit: false}
+sources: {}
 receivers: {}
 actions:
   back_home:
     summary: "返回首页"
+    params: []
+    returns: []
     steps:
-      - {id: navigate, kind: views, summary: "返回账号列表", views: {type: navigate, route: feature.routes.routes.account_list}, goto: $end}
+      - id: navigate
+        kind: views
+        summary: "返回账号列表"
+        views: {kind: navigate, target: feature.routes.routes.account_list}
+        goto: $end

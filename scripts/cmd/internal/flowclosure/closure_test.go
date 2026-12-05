@@ -65,7 +65,7 @@ actions:
         input: [ { id: name, value: form.name, type: _types.basics.string, required: true } ]
         errors: [ { error: platform.errors.common.errors.X, show: toast } ]
         goto: navigate
-      - { id: navigate, kind: views, summary: "navigate", views: { type: navigate, route: feature.routes.routes.x }, goto: $end }
+      - { id: navigate, kind: views, summary: "navigate", views: { kind: navigate, target: feature.routes.routes.x }, goto: $end }
 `)
 	write("contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
 mount:

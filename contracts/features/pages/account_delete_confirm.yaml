@@ -8,6 +8,7 @@ do_not:
 info:
   name: account_delete_confirm
   summary: "删除账号确认弹窗"
+  presentation: dialog
   params:
     default:
       - {id: id, type: _types.customs.id, required: true, description: "账号 ID"}
@@ -15,59 +16,91 @@ info:
   refs:
     inbound:
       - {from: feature.pages.account_detail.actions.open_delete_confirm, value: default}
-    outbound: []
+    outbound:
+      - {to: feature.pages.account_detail.actions.open_delete_confirm}
   topics: [account_deleted]
   init: []
 ui:
   header: []
   footer:
     - id: cancel_btn
+      summary: "取消"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {"on": click, action: cancel, summary: "取消"}
+        - {"on": click, action: feature.pages.account_delete_confirm.actions.cancel, summary: "取消"}
     - id: confirm_btn
+      summary: "确认删除"
       widget: _widgets.action.button.variants.danger
       triggers:
-        - {"on": click, action: confirm, summary: "确认删除"}
+        - {"on": click, action: feature.pages.account_delete_confirm.actions.confirm, summary: "确认删除"}
   nav: []
   aside: []
   body:
     - id: title_copy
+      summary: "文案：title_copy"
       widget: _widgets.display.text.variants.body
-      binds:
-        - {field: summary, value: sources.info.summary}
+      props:
+        - bind: info
+          type: _types.structures.object
+          fields:
+            - {name: summary, type: _types.basics.string, nullable: true, edit: false}
     - id: description_copy
+      summary: "文案：description_copy"
       widget: _widgets.display.text.variants.body
-      binds:
-        - {field: summary, value: sources.info.summary}
+      props:
+        - bind: info
+          type: _types.structures.object
+          fields:
+            - {name: summary, type: _types.basics.string, nullable: true, edit: false}
     - id: dialog_error
+      summary: "提示：dialog_error"
       widget: _widgets.feedback.alert.variants.error
       states:
         page:
           initial: idle
-          values:
+          on_changed:
+            idle: []
+            loading: []
+            error: []
+            forbidden: []
+          effects:
             idle: {visible: false}
             loading: {visible: false}
             error: {visible: true}
             forbidden: {visible: false}
     - id: dialog_forbidden
+      summary: "提示：dialog_forbidden"
       widget: _widgets.feedback.alert.variants.forbidden
       states:
         page:
           initial: idle
-          values:
+          on_changed:
+            idle: []
+            loading: []
+            error: []
+            forbidden: []
+          effects:
             idle: {visible: false}
             loading: {visible: false}
             error: {visible: false}
             forbidden: {visible: true}
+sources: {}
 receivers: {}
 actions:
   cancel:
     summary: "取消删除"
+    params: []
+    returns: []
     steps:
-      - {id: close, kind: views, summary: "关闭确认弹窗", views: {type: close_page}, goto: $end}
+      - id: close
+        kind: views
+        summary: "关闭确认弹窗"
+        views: {kind: close_page}
+        goto: $end
   confirm:
     summary: "确认删除账号"
+    params: []
+    returns: []
     steps:
       - id: call
         kind: operations
@@ -87,4 +120,8 @@ actions:
         input:
           - {id: id, value: route.params.id, type: _types.customs.id, required: true}
         goto: close
-      - {id: close, kind: views, summary: "关闭确认弹窗", views: {type: close_page}, goto: $end}
+      - id: close
+        kind: views
+        summary: "关闭确认弹窗"
+        views: {kind: close_page}
+        goto: $end

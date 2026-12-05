@@ -148,41 +148,15 @@ func (c *Checker) pageServices() map[string]map[string]bool {
 		if pageID == "" {
 			continue
 		}
-		sourcesDoc, _ := asMap(doc["sources"])
-		data, _ := asMap(sourcesDoc["data"])
-		for _, raw := range data {
-			item, _ := asMap(raw)
-			if service := stringValue(item["capability"]); service != "" {
-				if out[service] == nil {
-					out[service] = map[string]bool{}
-				}
-				out[service][pageID] = true
-			}
-			if operation := stringValue(item["operation"]); operation != "" {
-				addOperation(pageID, operation)
-			}
-		}
 		actions, _ := asMap(doc["actions"])
 		for _, raw := range actions {
 			item, _ := asMap(raw)
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
-				if service := stringValue(step["capability"]); service != "" {
-					if out[service] == nil {
-						out[service] = map[string]bool{}
-					}
-					out[service][pageID] = true
-				}
 				if stringValue(step["kind"]) != "operations" {
 					continue
 				}
-				operation := stringValue(step["operation"])
-				if operation == "" {
-					if source, ok := asMap(data[stringValue(step["source"])]); ok {
-						operation = stringValue(source["operation"])
-					}
-				}
-				addOperation(pageID, operation)
+				addOperation(pageID, stringValue(step["operation"]))
 			}
 		}
 	}

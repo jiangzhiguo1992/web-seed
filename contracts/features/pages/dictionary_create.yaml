@@ -7,6 +7,7 @@ do_not:
 info:
   name: dictionary_create
   summary: "新建字典弹窗"
+  presentation: dialog
   params: {}
   returns:
     default:
@@ -17,6 +18,7 @@ info:
       - {from: feature.pages.dictionary_list.actions.open_create}
     outbound:
       - {to: feature.pages.dictionary_list.actions.open_create, value: default}
+  topics: []
   init: []
 ui:
   header: []
@@ -25,30 +27,42 @@ ui:
   aside: []
   body:
     - id: create_form
+      summary: "创建字典"
       widget: _widgets.input.form.variants.default
-      binds:
-        - {field: parent_id, value: sources.fields.parent_id}
-        - {field: code, value: sources.fields.code}
-        - {field: name, value: sources.fields.name}
-        - {field: color, value: sources.fields.color}
-        - {field: sort, value: sources.fields.sort}
-        - {field: remark, value: sources.fields.remark}
-        - {field: extra, value: sources.fields.extra}
+      props:
+        - bind: form
+          type: _types.structures.object
+          fields:
+            - {name: parent_id, type: _types.customs.id, nullable: true, edit: true, label: "父节点 ID", widget: integer}
+            - {name: code, type: _types.basics.string, nullable: true, edit: true, label: "字典编码", widget: string, minLength: 1, maxLength: 64}
+            - {name: name, type: _types.basics.string, nullable: false, edit: true, label: "展示名", widget: string, minLength: 1, maxLength: 100}
+            - {name: color, type: _types.basics.string, nullable: true, edit: true, label: "展示颜色", widget: color}
+            - {name: sort, type: _types.basics.integer.32, nullable: false, edit: true, label: "排序", widget: integer}
+            - {name: remark, type: _types.basics.string, nullable: true, edit: true, label: "备注", widget: textarea, maxLength: 500}
+            - {name: extra, type: _types.basics.json, nullable: true, edit: true, label: "扩展元数据", widget: textarea}
       triggers:
-        - {"on": submit, action: submit, summary: "创建字典"}
+        - {"on": submit, action: feature.pages.dictionary_create.actions.submit, summary: "创建字典"}
 sources:
-  fields:
-    - {id: parent_id, widget: integer, optional: true, label: "父节点 ID"}
-    - {id: code, widget: string, required: true, minLength: 1, maxLength: 64, label: "字典编码"}
-    - {id: name, widget: string, required: true, minLength: 1, maxLength: 100, label: "展示名"}
-    - {id: color, widget: color, optional: true, label: "展示颜色"}
-    - {id: sort, widget: integer, required: true, label: "排序"}
-    - {id: remark, widget: textarea, optional: true, maxLength: 500, label: "备注"}
-    - {id: extra, widget: textarea, optional: true, label: "扩展元数据"}
+  form:
+    actions:
+      - {action: feature.pages.dictionary_create.actions.submit, from: params}
+    widgets: [create_form]
 receivers: {}
 actions:
   submit:
     summary: "创建字典"
+    params:
+      - {id: parent_id, type: _types.customs.id, required: false, description: "表单字段 parent_id"}
+      - {id: code, type: _types.basics.string, required: false, description: "表单字段 code"}
+      - {id: name, type: _types.basics.string, required: true, description: "表单字段 name"}
+      - {id: color, type: _types.basics.string, required: false, description: "表单字段 color"}
+      - {id: sort, type: _types.basics.integer.32, required: true, description: "表单字段 sort"}
+      - {id: remark, type: _types.basics.string, required: false, description: "表单字段 remark"}
+      - {id: extra, type: _types.basics.json, required: false, description: "表单字段 extra"}
+    returns:
+      - {id: dictionary, type: data.entities.dictionary, description: "动作产出 dictionary"}
+      - {id: id, type: _types.customs.id, description: "动作产出 id"}
+      - {id: code, type: _types.basics.string, description: "动作产出 code"}
     steps:
       - id: call
         kind: operations
@@ -72,7 +86,7 @@ actions:
       - id: close
         kind: views
         summary: "关闭创建弹窗"
-        views: {type: close_page, returns: default}
+        views: {kind: close_page}
         input:
           - {id: id, value: step.call.output.dictionary.id, type: _types.customs.id, required: true}
           - {id: code, value: form.code, type: _types.basics.string, optional: true}

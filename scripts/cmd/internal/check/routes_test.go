@@ -69,10 +69,10 @@ func TestPageActionEffects(t *testing.T) {
 		"actions": map[string]any{
 			"go": map[string]any{
 				"steps": []any{
-					map[string]any{"id": "nav", "kind": "views", "summary": "nav", "views": map[string]any{"type": "navigate", "route": "feature.routes.routes.missing"}, "goto": "$end"},
-					map[string]any{"id": "open", "kind": "views", "summary": "open", "views": map[string]any{"type": "open_page", "page": "feature.pages.missing"}, "goto": "$end"},
-					map[string]any{"id": "refresh", "kind": "views", "summary": "refresh", "views": map[string]any{"type": "refresh", "sources": []any{"missing"}}, "goto": "$end"},
-					map[string]any{"id": "close", "kind": "views", "summary": "close", "views": map[string]any{"type": "close_page"}, "goto": "$end"},
+					map[string]any{"id": "nav", "kind": "views", "summary": "nav", "views": map[string]any{"kind": "navigate", "target": "feature.routes.routes.missing"}, "goto": "$end"},
+					map[string]any{"id": "open", "kind": "views", "summary": "open", "views": map[string]any{"kind": "open_page", "target": "feature.pages.missing"}, "goto": "$end"},
+					map[string]any{"id": "refresh", "kind": "views", "summary": "refresh", "views": map[string]any{"kind": "refresh", "target": "missing"}, "goto": "$end"},
+					map[string]any{"id": "close", "kind": "views", "summary": "close", "views": map[string]any{"kind": "close_page"}, "goto": "$end"},
 				},
 			},
 		},
@@ -87,36 +87,6 @@ func TestPageActionEffects(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in %v", want, c.errs)
 		}
-	}
-}
-
-func TestPageParams(t *testing.T) {
-	c := &Checker{pageFlowOps: map[string]pageFlowOp{
-		"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get", Params: map[string]string{"id": "_types.basics.integer"}},
-	}}
-	c.checkPageParams("x.yaml", "feature.flows.x.operations.get", map[string]any{
-		"bad": map[string]any{"type": "_types.basics.string"},
-		"id":  map[string]any{"type": "_types.basics.string"},
-	})
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"is not a parameter", "type _types.basics.string does not match", "[page-params]"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
-	}
-}
-
-func TestPageParamEnumShape(t *testing.T) {
-	c := &Checker{pageFlowOps: map[string]pageFlowOp{
-		"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get", Params: map[string]string{"id": "_types.basics.integer", "status": "_types.basics.string"}},
-	}}
-	c.checkPageParams("x.yaml", "feature.flows.x.operations.get", map[string]any{
-		"id":     map[string]any{"enum": 1},
-		"status": map[string]any{"enum": []any{}},
-	})
-	got := strings.Join(c.errs, "\n")
-	if strings.Count(got, "[page-params]") != 2 {
-		t.Fatalf("enum shape not reported: %v", c.errs)
 	}
 }
 
@@ -574,11 +544,17 @@ func TestOpenPageClosure(t *testing.T) {
 		},
 	}
 	c.checkOpenPageClosure()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "non-route page must be opened by an open_page step with a container") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "non-route page must be opened by an open_page step") {
 		t.Fatalf("orphan dialog page not reported: %v", c.errs)
 	}
 	c.errs = nil
-	c.pages["feature.pages.dialog"].ContainerRef = "_widgets.feedback.dialog.variants.default"
+	c.pages["feature.pages.host"] = &pageInfo{
+		ID:      "feature.pages.host",
+		IsRoute: true,
+		Actions: map[string]pageActionInfo{
+			"open": {Steps: []pageStepInfo{{Kind: "views", Views: pageStepView{Kind: "open_page", Target: "feature.pages.dialog"}}}},
+		},
+	}
 	c.checkOpenPageClosure()
 	if len(c.errs) != 0 {
 		t.Fatalf("opened dialog page reported: %v", c.errs)
@@ -588,17 +564,14 @@ func TestOpenPageClosure(t *testing.T) {
 func TestOpenPageDialogEffects(t *testing.T) {
 	c := &Checker{
 		pages: map[string]*pageInfo{
-			"feature.pages.dialog": {ID: "feature.pages.dialog", ContainerRef: "_widgets.feedback.dialog.variants.default", Container: "dialog"},
+			"feature.pages.dialog": {ID: "feature.pages.dialog", Presentation: "dialog"},
 		},
 	}
 	host := map[string]any{
 		"info": map[string]any{"name": "host", "summary": "host"},
-		"sources": map[string]any{
-			"data": map[string]any{"detail": map[string]any{"capability": "cap.services.x.services.get"}},
-		},
 		"actions": map[string]any{
 			"open": map[string]any{"steps": []any{
-				map[string]any{"id": "open", "kind": "views", "summary": "open", "views": map[string]any{"type": "open_page", "page": "feature.pages.dialog", "container": "_widgets.feedback.dialog.variants.default", "refresh_on_close": []any{"detail"}}, "goto": "$end"},
+				map[string]any{"id": "open", "kind": "views", "summary": "open", "views": map[string]any{"kind": "open_page", "target": "feature.pages.dialog"}, "goto": "$end"},
 			}},
 		},
 	}
@@ -610,29 +583,13 @@ func TestOpenPageDialogEffects(t *testing.T) {
 	dialog := map[string]any{
 		"info": map[string]any{"name": "dialog", "summary": "dialog"},
 		"actions": map[string]any{
-			"cancel": map[string]any{"steps": []any{map[string]any{"id": "close", "kind": "views", "summary": "close", "views": map[string]any{"type": "close_page"}, "goto": "$end"}}},
+			"cancel": map[string]any{"steps": []any{map[string]any{"id": "close", "kind": "views", "summary": "close", "views": map[string]any{"kind": "close_page"}, "goto": "$end"}}},
 		},
 	}
 	c.errs = nil
 	pi := buildPageInfo("feature.pages.dialog", dialog)
-	pi.ContainerRef = "_widgets.feedback.dialog.variants.default"
-	pi.Container = "dialog"
 	c.checkPageActionEffects("dialog.yaml", pi, nil)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid close_page reported: %v", c.errs)
-	}
-}
-
-func TestPageParamsBidirectional(t *testing.T) {
-	c := &Checker{pageFlowOps: map[string]pageFlowOp{
-		"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get", Params: map[string]string{"id": "_types.basics.integer", "name": "_types.basics.string"}},
-	}}
-	c.checkPageParams("x.yaml", "feature.flows.x.operations.get", map[string]any{
-		"id":   map[string]any{"type": "_types.basics.string"},
-		"name": map[string]any{"type": "_types.basics.integer"},
-	})
-	got := strings.Join(c.errs, "\n")
-	if strings.Count(got, "[page-params]") != 2 {
-		t.Fatalf("page params must reject both directions: %v", c.errs)
 	}
 }

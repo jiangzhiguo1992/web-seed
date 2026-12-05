@@ -23,17 +23,9 @@ export type PageStepWhen = {
 }
 
 export type PageStepViews = {
-  type: 'navigate' | 'open_page' | 'close_page' | 'refresh' | 'set_state'
-  route?: string
-  page?: string
-  params?: string
-  returns?: string
-  container?: string
-  sources?: readonly string[]
-  refreshOnClose?: readonly string[]
-  widget?: string
+  kind: 'navigate' | 'open_page' | 'close_page' | 'refresh' | 'set_state'
+  target?: string
   state?: string
-  value?: string
 }
 
 export type PageError = {
@@ -47,7 +39,6 @@ export type PageStep = {
   kind: 'operations' | 'broadcasts' | 'views' | 'when'
   summary: string
   operation?: string
-  source?: string
   broadcast?: string
   views?: PageStepViews
   input?: readonly PageStepInput[]
@@ -60,12 +51,24 @@ export type PageStep = {
 export type PageAction = {
   name: string
   summary: string
+  returns?: readonly PageReturn[]
   steps: readonly PageStep[]
 }
 
+export type PageWidgetLifecycle = {
+  created?: string
+  destroyed?: string
+}
+
+export type PageSourceAction = {
+  action: string
+  from: 'params' | 'returns'
+  field?: string
+}
+
 export type PageSource = {
-  operation: string
-  params?: Record<string, unknown>
+  actions: readonly PageSourceAction[]
+  widgets: readonly string[]
 }
 
 export type PageReceiver = {
@@ -92,7 +95,8 @@ export type PageWidgetStateEffect = {
 
 export type PageWidgetState = {
   initial: string
-  values: Readonly<Record<string, PageWidgetStateEffect>>
+  onChanged: Readonly<Record<string, readonly string[]>>
+  effects?: Readonly<Record<string, PageWidgetStateEffect>>
 }
 
 export type PageReturn = {
@@ -111,5 +115,8 @@ export type PageMeta = {
   receivers?: Readonly<Record<string, PageReceiver>>
   operations?: Readonly<Record<string, PageOperationBinding>>
   widgetStates?: Readonly<Record<string, Readonly<Record<string, PageWidgetState>>>>
+  widgetVisibility?: Readonly<Record<string, string>>
+  widgetEnable?: Readonly<Record<string, string>>
+  widgetLifecycle?: Readonly<Record<string, PageWidgetLifecycle>>
   actions: readonly PageAction[]
 }

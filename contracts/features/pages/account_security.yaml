@@ -15,66 +15,101 @@ info:
   refs:
     inbound: []
     outbound: []
-  init:
-    - load_account
+  topics: []
+  init: [feature.pages.account_security.actions.load_account]
 ui:
   header:
     - id: account_info
+      summary: "详情展示：account_info"
       widget: _widgets.display.detail.variants.default
-      binds:
-        - {field: number, value: sources.data.account}
-        - {field: status, value: sources.data.account}
+      props:
+        - bind: account
+          type: data.entities.account
+          fields:
+            - {name: number, type: _types.basics.string, nullable: true, edit: false, render: code}
+            - {name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false, enum: cap.lifecycles.account.states.values, render: badge}
   footer: []
   nav: []
   aside: []
   body:
     - id: password_form
+      summary: "设置密码"
       widget: _widgets.input.form.variants.default
-      binds:
-        - {field: action, value: sources.fields.action}
-        - {field: username, value: sources.fields.username}
-        - {field: password, value: sources.fields.password}
+      props:
+        - bind: form
+          type: _types.structures.object
+          fields:
+            - {name: action, type: data.enums.account.enums.auth_password_action, nullable: false, edit: true, widget: hidden}
+            - {name: username, type: _types.customs.auth_username, nullable: true, edit: true, label: "用户名", widget: string}
+            - {name: password, type: _types.basics.string, nullable: true, edit: true, label: "密码", widget: password, autocomplete: new-password, secret: true, minLength: 12}
       triggers:
-        - {"on": submit, action: bind_password, summary: "设置密码"}
+        - {"on": submit, action: feature.pages.account_security.actions.bind_password, summary: "设置密码"}
     - id: phone_form
+      summary: "绑定手机号"
       widget: _widgets.input.form.variants.default
-      binds:
-        - {field: action, value: sources.fields.action}
-        - {field: code, value: sources.fields.code}
-        - {field: phone, value: sources.fields.phone}
+      props:
+        - bind: bind_phone_form
+          type: _types.structures.object
+          fields:
+            - {name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true, widget: hidden}
+            - {name: code, type: _types.customs.phone_code, nullable: true, edit: true, label: "验证码", widget: string, autocomplete: one-time-code, maxLength: 6}
+            - {name: phone, type: _types.customs.phone_number, nullable: true, edit: true, label: "手机号", widget: tel}
       triggers:
-        - {"on": submit, action: bind_phone, summary: "绑定手机号"}
+        - {"on": submit, action: feature.pages.account_security.actions.bind_phone, summary: "绑定手机号"}
     - id: email_form
+      summary: "绑定邮箱"
       widget: _widgets.input.form.variants.default
-      binds:
-        - {field: action, value: sources.fields.action}
-        - {field: username, value: sources.fields.username}
-        - {field: email, value: sources.fields.email}
+      props:
+        - bind: bind_email_form
+          type: _types.structures.object
+          fields:
+            - {name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true, widget: hidden}
+            - {name: username, type: _types.customs.email_username, nullable: true, edit: true, label: "用户名", widget: string}
+            - {name: email, type: _types.customs.email_domain, nullable: true, edit: true, label: "邮箱", widget: email}
       triggers:
-        - {"on": submit, action: bind_email, summary: "绑定邮箱"}
+        - {"on": submit, action: feature.pages.account_security.actions.bind_email, summary: "绑定邮箱"}
 sources:
-  data:
-    account:
-      operation: feature.flows.account.operations.view
-      params:
-        id: {from: route.params.id, type: _types.customs.id, required: true}
-  fields:
-    - {id: number, render: code}
-    - {id: status, enum: cap.lifecycles.account.states.values, render: badge}
-    - {id: action, widget: hidden, required: true}
-    - {id: username, widget: string, optional: true, label: "用户名"}
-    - {id: password, widget: password, optional: true, minLength: 12, label: "密码", autocomplete: new-password, secret: true}
-    - {id: phone, widget: tel, optional: true, label: "手机号"}
-    - {id: code, widget: string, optional: true, maxLength: 6, label: "验证码", autocomplete: one-time-code}
-    - {id: email, widget: email, optional: true, label: "邮箱"}
+  account:
+    actions:
+      - {action: feature.pages.account_security.actions.load_account, from: returns, field: account}
+    widgets: [account_info]
+  form:
+    actions:
+      - {action: feature.pages.account_security.actions.bind_password, from: params}
+    widgets: [password_form]
+  bind_phone_form:
+    actions:
+      - {action: feature.pages.account_security.actions.bind_phone, from: params}
+    widgets: [phone_form]
+  bind_email_form:
+    actions:
+      - {action: feature.pages.account_security.actions.bind_email, from: params}
+    widgets: [email_form]
 receivers: {}
 actions:
   load_account:
     summary: "加载账号"
+    params: []
+    returns:
+      - {id: account, type: data.entities.account, description: "动作产出 account"}
     steps:
-      - {id: load, kind: operations, summary: "加载账号", source: account, goto: $end}
+      - id: load
+        kind: operations
+        summary: "加载账号"
+        operation: feature.flows.account.operations.view
+        input:
+          - {id: id, value: route.params.id, type: _types.customs.id, required: true}
+        output:
+          - {id: account, type: data.entities.account}
+        goto: $end
   bind_password:
     summary: "设置密码"
+    params:
+      - {id: action, type: data.enums.account.enums.auth_password_action, required: true, description: "表单字段 action"}
+      - {id: username, type: _types.customs.auth_username, required: false, description: "表单字段 username"}
+      - {id: password, type: _types.basics.string, required: false, description: "表单字段 password"}
+    returns:
+      - {id: binding, type: cap.services.auth.schemas.AuthBinding, description: "动作产出 binding"}
     steps:
       - id: call
         kind: operations
@@ -95,6 +130,12 @@ actions:
         goto: $end
   bind_phone:
     summary: "绑定手机号"
+    params:
+      - {id: action, type: data.enums.account.enums.auth_bind_action, required: true, description: "表单字段 action"}
+      - {id: code, type: _types.customs.phone_code, required: false, description: "表单字段 code"}
+      - {id: phone, type: _types.customs.phone_number, required: false, description: "表单字段 phone"}
+    returns:
+      - {id: binding, type: cap.services.auth.schemas.AuthBinding, description: "动作产出 binding"}
     steps:
       - id: call
         kind: operations
@@ -115,6 +156,12 @@ actions:
         goto: $end
   bind_email:
     summary: "绑定邮箱"
+    params:
+      - {id: action, type: data.enums.account.enums.auth_bind_action, required: true, description: "表单字段 action"}
+      - {id: username, type: _types.customs.email_username, required: false, description: "表单字段 username"}
+      - {id: email, type: _types.customs.email_domain, required: false, description: "表单字段 email"}
+    returns:
+      - {id: binding, type: cap.services.auth.schemas.AuthBinding, description: "动作产出 binding"}
     steps:
       - id: call
         kind: operations

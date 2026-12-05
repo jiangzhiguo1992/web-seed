@@ -16,72 +16,107 @@ info:
       - {from: feature.pages.login.actions.submit}
       - {from: feature.pages.not_found.actions.back_home}
     outbound: []
-  init:
-    - load_list
+  topics: []
+  init: [feature.pages.account_list.actions.load_list]
 ui:
   header:
-    - {id: filters, widget: _widgets.input.filters.variants.default}
+    - id: filters
+      summary: "筛选条：filters"
+      widget: _widgets.input.filters.variants.default
+      props:
+        - bind: filters
+          type: _types.structures.object
+          fields:
+            - {name: status, type: _types.basics.string, nullable: true, edit: true, label: "状态", widget: select, enum: cap.lifecycles.account.states.values}
     - id: filter_drawer_btn
+      summary: "筛选（抽屉）"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {"on": click, action: open_filters_drawer, summary: "筛选（抽屉）"}
+        - {"on": click, action: feature.pages.account_list.actions.open_filters_drawer, summary: "筛选（抽屉）"}
     - id: create_btn
+      summary: "新建账号"
       widget: _widgets.action.button.variants.primary
       triggers:
-        - {"on": click, action: create, summary: "新建账号"}
+        - {"on": click, action: feature.pages.account_list.actions.create, summary: "新建账号"}
   footer:
     - id: pager
+      summary: "分页器：pager"
       widget: _widgets.navigation.pagination.variants.default
-      binds:
-        - {field: items, value: sources.data.list}
+      props:
+        - bind: list
+          type: cap.services.account.schemas.AccountPage
+          fields:
+            - {name: items, type: data.entities.account, nullable: true, edit: false}
   nav: []
   aside: []
   body:
     - id: account_table
+      summary: "数据表格：account_table"
       widget: _widgets.display.table.variants.default
-      binds:
-        - {field: number, value: sources.data.list}
-        - {field: nickname, value: sources.data.list}
-        - {field: status, value: sources.data.list}
-        - {field: created_at, value: sources.data.list}
+      props:
+        - bind: list
+          type: cap.services.account.schemas.AccountPage
+          fields:
+            - {name: number, type: _types.basics.string, nullable: true, edit: false, render: text}
+            - {name: nickname, type: _types.basics.string, nullable: true, edit: false, render: text}
+            - {name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false, enum: cap.lifecycles.account.states.values, render: badge}
+            - {name: created_at, type: _types.basics.string, nullable: true, edit: false, render: relative_time}
       triggers:
-        - {"on": row, action: activate, summary: "激活"}
-        - {"on": row, action: delete, summary: "删除"}
+        - {"on": row_click, action: feature.pages.account_list.actions.activate, summary: "激活"}
+        - {"on": row_click, action: feature.pages.account_list.actions.delete, summary: "删除"}
 sources:
-  data:
-    list:
-      operation: feature.flows.account.operations.browse
-      params:
-        status: {from: query.status, enum: cap.lifecycles.account.states.values, optional: true}
-        offset: {from: query.offset, type: _types.basics.integer.32, default: 0}
-        limit: {from: query.limit, type: _types.basics.integer.32, default: 20}
-  fields:
-    - {id: number, render: text}
-    - {id: nickname, render: text}
-    - {id: status, enum: cap.lifecycles.account.states.values, render: badge}
-    - {id: created_at, render: relative_time}
   filters:
-    - {id: status, enum: cap.lifecycles.account.states.values, multiple: false, label: "状态"}
+    actions:
+      - {action: feature.pages.account_list.actions.load_list, from: params}
+    widgets: [filters]
+  list:
+    actions:
+      - {action: feature.pages.account_list.actions.load_list, from: returns, field: page}
+    widgets: [pager, account_table]
 receivers: {}
 actions:
   load_list:
     summary: "加载账号列表"
+    params:
+      - {id: status, type: _types.basics.string, required: false, description: "状态筛选"}
+    returns:
+      - {id: page, type: cap.services.account.schemas.AccountPage, description: "动作产出 page"}
     steps:
-      - {id: load, kind: operations, summary: "加载账号列表", source: list, goto: $end}
+      - id: load
+        kind: operations
+        summary: "加载账号列表"
+        operation: feature.flows.account.operations.browse
+        input:
+          - {id: status, value: form.status, enum: cap.lifecycles.account.states.values, optional: true}
+          - {id: offset, value: query.offset, type: _types.basics.integer.32, default: 0}
+          - {id: limit, value: query.limit, type: _types.basics.integer.32, default: 20}
+        output:
+          - {id: page, type: cap.services.account.schemas.AccountPage}
+        goto: $end
   open_filters_drawer:
     summary: "打开筛选抽屉"
+    params: []
+    returns: []
     steps:
       - id: open
         kind: views
         summary: "打开筛选抽屉"
-        views: {type: open_page, page: feature.pages.account_filter_drawer, container: _widgets.feedback.drawer.variants.right}
+        views: {kind: open_page, target: feature.pages.account_filter_drawer}
         goto: $end
   create:
     summary: "新建账号"
+    params: []
+    returns: []
     steps:
-      - {id: navigate, kind: views, summary: "进入新建账号页", views: {type: navigate, route: feature.routes.routes.account_create}, goto: $end}
+      - id: navigate
+        kind: views
+        summary: "进入新建账号页"
+        views: {kind: navigate, target: feature.routes.routes.account_create}
+        goto: $end
   activate:
     summary: "激活账号"
+    params: []
+    returns: []
     steps:
       - id: check
         kind: when
@@ -104,6 +139,8 @@ actions:
         goto: $end
   delete:
     summary: "删除账号"
+    params: []
+    returns: []
     steps:
       - id: call
         kind: operations

@@ -11,11 +11,6 @@ func (c *Checker) pageActionOperationIDs(pi *pageInfo, action pageActionInfo) []
 			continue
 		}
 		operation := step.Operation
-		if step.Source != "" {
-			if source, ok := pi.Sources[step.Source]; ok {
-				operation = source.Operation
-			}
-		}
 		if operation != "" && !seen[operation] {
 			seen[operation] = true
 			out = append(out, operation)
@@ -80,4 +75,42 @@ func (c *Checker) actionHasOperation(pi *pageInfo, action pageActionInfo, operat
 		}
 	}
 	return false
+}
+
+// pageSourceFieldSensitivity 返回 source 字段名 → 敏感级别；未覆盖字段不出现在 map 中。
+func (c *Checker) pageSourceFieldSensitivity(key string, pi *pageInfo) map[string]string {
+	out := map[string]string{}
+	source, ok := pi.Sources[key]
+	if !ok {
+		return out
+	}
+	for _, binding := range source.Actions {
+		_, actionName, ok := splitPageAction(binding.Action)
+		if !ok {
+			continue
+		}
+		action, ok := pi.Actions[actionName]
+		if !ok {
+			continue
+		}
+		switch binding.From {
+		case "returns":
+			if ret := actionReturnByID(action, binding.Field); ret != nil {
+				fields := map[string]string{}
+				c.collectTypeFields(ret.Type, fields, map[string]bool{})
+				for name, sensitivity := range fields {
+					if existing, ok := out[name]; !ok || existing == "" {
+						out[name] = sensitivity
+					}
+				}
+			}
+		case "params":
+			for _, param := range action.Params {
+				if binding.Field == "" || binding.Field == param.ID {
+					out[param.ID] = ""
+				}
+			}
+		}
+	}
+	return out
 }

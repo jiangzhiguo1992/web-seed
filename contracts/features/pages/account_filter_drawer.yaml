@@ -7,38 +7,60 @@ do_not:
 info:
   name: account_filter_drawer
   summary: "账号筛选抽屉"
+  presentation: drawer
   params: {}
   returns: {}
   refs:
     inbound:
       - {from: feature.pages.account_list.actions.open_filters_drawer}
-    outbound: []
+    outbound:
+      - {to: feature.pages.account_list.actions.open_filters_drawer}
+  topics: []
   init: []
 ui:
   header: []
   footer:
     - id: cancel_btn
+      summary: "取消"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {"on": click, action: cancel, summary: "取消"}
+        - {"on": click, action: feature.pages.account_filter_drawer.actions.cancel, summary: "取消"}
     - id: apply_btn
+      summary: "应用筛选"
       widget: _widgets.action.button.variants.primary
       triggers:
-        - {"on": click, action: apply, summary: "应用筛选"}
+        - {"on": click, action: feature.pages.account_filter_drawer.actions.apply, summary: "应用筛选"}
   nav: []
   aside: []
   body:
     - id: title_copy
+      summary: "文案：title_copy"
       widget: _widgets.display.text.variants.body
-      binds:
-        - {field: summary, value: sources.info.summary}
+      props:
+        - bind: info
+          type: _types.structures.object
+          fields:
+            - {name: summary, type: _types.basics.string, nullable: true, edit: false}
+sources: {}
 receivers: {}
 actions:
   cancel:
     summary: "取消筛选"
+    params: []
+    returns: []
     steps:
-      - {id: close, kind: views, summary: "关闭筛选抽屉", views: {type: close_page}, goto: $end}
+      - id: close
+        kind: views
+        summary: "关闭筛选抽屉"
+        views: {kind: close_page}
+        goto: $end
   apply:
     summary: "应用筛选"
+    params: []
+    returns: []
     steps:
-      - {id: close, kind: views, summary: "关闭筛选抽屉", views: {type: close_page}, goto: $end}
+      - id: close
+        kind: views
+        summary: "关闭筛选抽屉"
+        views: {kind: close_page}
+        goto: $end

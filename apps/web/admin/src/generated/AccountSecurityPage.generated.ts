@@ -5,14 +5,14 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "number": { label: "", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"pending","label":"待激活，不能登录"},{"value":"active","label":"正常，可登录"},{"value":"suspended","label":"已封禁，不能登录"},{"value":"deleted","label":"已软删，终态；与 deleted_at 同步"}] },
-  "action": { label: "", render: "", widget: "hidden", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "username": { label: "用户名", render: "", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "password": { label: "密码", render: "", widget: "password", required: false, minLength: 12, maxLength: 0, autocomplete: "new-password", options: [] },
-  "phone": { label: "手机号", render: "", widget: "tel", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "code": { label: "验证码", render: "", widget: "string", required: false, minLength: 0, maxLength: 6, autocomplete: "one-time-code", options: [] },
-  "email": { label: "邮箱", render: "", widget: "email", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "action": { label: "action", render: "text", widget: "hidden", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "code": { label: "验证码", render: "text", widget: "string", required: false, minLength: 0, maxLength: 6, autocomplete: "one-time-code", options: [] },
+  "email": { label: "邮箱", render: "text", widget: "email", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "number": { label: "number", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "password": { label: "密码", render: "text", widget: "password", required: false, minLength: 12, maxLength: 0, autocomplete: "new-password", options: [] },
+  "phone": { label: "手机号", render: "text", widget: "tel", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "status": { label: "status", render: "badge", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"pending","label":"待激活，不能登录"},{"value":"active","label":"正常，可登录"},{"value":"suspended","label":"已封禁，不能登录"},{"value":"deleted","label":"已软删，终态；与 deleted_at 同步"}] },
+  "username": { label: "用户名", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -23,11 +23,15 @@ const copyTexts: Record<string, string> = {
   "summary": "账号认证安全页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
+
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.pages.account_security",
@@ -37,14 +41,49 @@ export const pageMeta = {
   ],
   "sources": {
     "account": {
-      "operation": "feature.flows.account.operations.view",
-      "params": {
-        "id": {
-          "from": "route.params.id",
-          "required": true,
-          "type": "_types.customs.id"
+      "actions": [
+        {
+          "action": "feature.pages.account_security.actions.load_account",
+          "from": "returns",
+          "field": "account"
         }
-      }
+      ],
+      "widgets": [
+        "account_info"
+      ]
+    },
+    "bind_email_form": {
+      "actions": [
+        {
+          "action": "feature.pages.account_security.actions.bind_email",
+          "from": "params"
+        }
+      ],
+      "widgets": [
+        "email_form"
+      ]
+    },
+    "bind_phone_form": {
+      "actions": [
+        {
+          "action": "feature.pages.account_security.actions.bind_phone",
+          "from": "params"
+        }
+      ],
+      "widgets": [
+        "phone_form"
+      ]
+    },
+    "form": {
+      "actions": [
+        {
+          "action": "feature.pages.account_security.actions.bind_password",
+          "from": "params"
+        }
+      ],
+      "widgets": [
+        "password_form"
+      ]
     }
   },
   "operations": {
@@ -89,6 +128,13 @@ export const pageMeta = {
     {
       "name": "bind_email",
       "summary": "绑定邮箱",
+      "returns": [
+        {
+          "id": "binding",
+          "type": "cap.services.auth.schemas.AuthBinding",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -154,6 +200,13 @@ export const pageMeta = {
     {
       "name": "bind_password",
       "summary": "设置密码",
+      "returns": [
+        {
+          "id": "binding",
+          "type": "cap.services.auth.schemas.AuthBinding",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -220,6 +273,13 @@ export const pageMeta = {
     {
       "name": "bind_phone",
       "summary": "绑定手机号",
+      "returns": [
+        {
+          "id": "binding",
+          "type": "cap.services.auth.schemas.AuthBinding",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -285,12 +345,33 @@ export const pageMeta = {
     {
       "name": "load_account",
       "summary": "加载账号",
+      "returns": [
+        {
+          "id": "account",
+          "type": "data.entities.account",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "load",
           "kind": "operations",
           "summary": "加载账号",
-          "source": "account",
+          "operation": "feature.flows.account.operations.view",
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
+            }
+          ],
+          "output": [
+            {
+              "id": "account",
+              "type": "data.entities.account"
+            }
+          ],
           "goto": "$end"
         }
       ]
@@ -307,6 +388,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -339,7 +421,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -349,7 +431,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
@@ -366,9 +454,9 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_account_info = () => isVisible("account_info") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldRender("number") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("number", "account"))) : h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "account")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "account"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "account")))]),]) : null
-    const render_email_form = () => isVisible("email_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "bind_email") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("email"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_security.action.bind_email" }, () => '提交')]) : null
-    const render_password_form = () => isVisible("password_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "bind_password") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("password"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_security.action.bind_password" }, () => '提交')]) : null
-    const render_phone_form = () => isVisible("phone_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "bind_phone") } }, [fieldBlock("action"), fieldBlock("code"), fieldBlock("phone"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.account_security.action.bind_phone" }, () => '提交')]) : null
+    const render_email_form = () => isVisible("email_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bind_email") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("email"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("email_form", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bind_email" }, () => '提交')]) : null
+    const render_password_form = () => isVisible("password_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bind_password") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("password"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("password_form", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bind_password" }, () => '提交')]) : null
+    const render_phone_form = () => isVisible("phone_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bind_phone") } }, [fieldBlock("action"), fieldBlock("code"), fieldBlock("phone"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("phone_form", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bind_phone" }, () => '提交')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "account_security", 'data-presentation': "route", 'data-testid': "page.account_security" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.account_security.element.account_info" }, [render_account_info()]),

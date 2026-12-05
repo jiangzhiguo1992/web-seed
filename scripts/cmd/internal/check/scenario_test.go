@@ -186,8 +186,12 @@ func TestPageScenarioRules(t *testing.T) {
 			"form":  {ID: "form", Widget: "form"},
 			"table": {ID: "table", Widget: "table", Source: "list"},
 		},
-		Sources: map[string]pageSourceInfo{"list": {Operation: "feature.flows.x.operations.browse"}},
+		Sources: map[string]pageSourceInfo{"list": {
+			Actions: []pageSourceAction{{Action: "feature.pages.x.actions.load", From: "params", Field: "id"}},
+			Widgets: []string{"table"},
+		}},
 		Actions: map[string]pageActionInfo{
+			"load": {Params: []pageActionParam{{ID: "id", Type: "_types.basics.integer"}}},
 			"submit": {Steps: []pageStepInfo{{
 				Kind:      "operations",
 				Operation: "feature.flows.x.operations.create",

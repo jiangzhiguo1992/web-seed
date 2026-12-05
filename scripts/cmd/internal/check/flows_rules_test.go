@@ -415,47 +415,43 @@ func TestPageActionAndFieldRules(t *testing.T) {
 	ghostDoc := map[string]any{
 		"info": map[string]any{"name": "x", "summary": "x"},
 		"sources": map[string]any{
-			"data":   map[string]any{"detail": map[string]any{"operation": "feature.flows.x.operations.get"}},
-			"fields": []any{map[string]any{"id": "ghost"}},
+			"detail": map[string]any{
+				"actions": []any{map[string]any{"action": "feature.pages.x.actions.load", "from": "returns", "field": "page"}},
+				"widgets": []any{"detail"},
+			},
+		},
+		"actions": map[string]any{
+			"load": map[string]any{"summary": "load", "params": []any{}, "returns": []any{map[string]any{"id": "page", "type": "data.entities.x", "description": "x"}}, "steps": []any{map[string]any{"id": "load", "kind": "when", "summary": "load", "input": []any{map[string]any{"id": "x", "value": "params.x"}}, "when": []any{map[string]any{"input": "x", "expr": "input.x != ''", "goto": "$end"}}, "goto": "$end"}}},
 		},
 		"ui": map[string]any{
-			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "binds": []any{map[string]any{"field": "ghost", "value": "sources.data.detail"}}}},
+			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "props": []any{map[string]any{"bind": "detail", "type": "data.entities.x", "fields": []any{map[string]any{"name": "ghost", "type": "_types.basics.string", "nullable": true, "edit": false}}}}}},
 		},
 	}
-	c.checkPageBinds("x.yaml", ghostDoc, buildPageInfo("feature.pages.x", ghostDoc))
+	ghostPi := buildPageInfo("feature.pages.x", ghostDoc)
+	c.checkWidgetProps("x.yaml", "ui.detail", ghostPi.Widgets["detail"], ghostPi)
 	mustContainRule(t, c.errs, "page-widget-binds")
 
 	c.errs = nil
 	secretDoc := map[string]any{
 		"info": map[string]any{"name": "x", "summary": "x"},
 		"sources": map[string]any{
-			"data":   map[string]any{"detail": map[string]any{"operation": "feature.flows.x.operations.get"}},
-			"fields": []any{map[string]any{"id": "password"}},
+			"detail": map[string]any{
+				"actions": []any{map[string]any{"action": "feature.pages.x.actions.load", "from": "returns", "field": "page"}},
+				"widgets": []any{"detail"},
+			},
+		},
+		"actions": map[string]any{
+			"load": map[string]any{"summary": "load", "params": []any{}, "returns": []any{map[string]any{"id": "page", "type": "data.entities.x", "description": "x"}}, "steps": []any{map[string]any{"id": "load", "kind": "when", "summary": "load", "input": []any{map[string]any{"id": "x", "value": "params.x"}}, "when": []any{map[string]any{"input": "x", "expr": "input.x != ''", "goto": "$end"}}, "goto": "$end"}}},
 		},
 		"ui": map[string]any{
-			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "binds": []any{map[string]any{"field": "password", "value": "sources.data.detail"}}}},
+			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "props": []any{map[string]any{"bind": "detail", "type": "data.entities.x", "fields": []any{map[string]any{"name": "password", "type": "_types.basics.string", "nullable": true, "edit": false}}}}}},
 		},
 	}
-	c.checkPageBinds("x.yaml", secretDoc, buildPageInfo("feature.pages.x", secretDoc))
+	secretPi := buildPageInfo("feature.pages.x", secretDoc)
+	c.checkWidgetProps("x.yaml", "ui.detail", secretPi.Widgets["detail"], secretPi)
 	mustContainRule(t, c.errs, "page-field-sensitivity")
 
 	c.errs = nil
-	filterDoc := map[string]any{
-		"sources": map[string]any{
-			"data": map[string]any{"detail": map[string]any{
-				"operation": "feature.flows.x.operations.get",
-				"params":    map[string]any{"q": map[string]any{"from": "query.q"}},
-			}},
-			"fields":  []any{},
-			"filters": []any{map[string]any{"id": "other"}},
-		},
-		"ui": map[string]any{
-			"body": []any{map[string]any{"id": "filters", "widget": "_widgets.input.filters.variants.default"}},
-		},
-	}
-	c.checkPageBinds("x.yaml", filterDoc, buildPageInfo("feature.pages.x", filterDoc))
-	mustContainRule(t, c.errs, "page-field-refs")
-
 	if got := strings.Join(c.errs, "\n"); strings.Contains(got, "known") {
 		t.Fatalf("known field should not be reported: %s", got)
 	}

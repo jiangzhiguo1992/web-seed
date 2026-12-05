@@ -160,30 +160,44 @@ info:
   refs:
     inbound: []
     outbound: []
+  topics: []
   init:
-    - load
+    - feature.pages.scaffold.actions.load
 ui:
   header: []
   footer: []
   nav: []
   aside: []
   body:
-    - { id: detail_widget, widget: _widgets.display.detail.variants.default, binds: [ { field: value, value: sources.data.detail } ] }
+    - id: detail_widget
+      summary: "详情"
+      widget: _widgets.display.detail.variants.default
+      props:
+        - bind: detail
+          type: _types.structures.object
+          fields:
+            - { name: input, type: cap.services.scaffold.schemas.GetInput, nullable: true, edit: false }
 
 sources:
-  data:
-    detail:
-      operation: feature.flows.scaffold.operations.example
-      params:
-        input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
-  fields:
-    - { id: value, render: text }
+  detail:
+    actions:
+      - { action: feature.pages.scaffold.actions.load, from: params, field: input }
+    widgets: [detail_widget]
 receivers: {}
 actions:
   load:
     summary: "加载"
+    params:
+      - { id: input, type: cap.services.scaffold.schemas.GetInput, required: true, description: "输入" }
+    returns: []
     steps:
-      - { id: load, kind: operations, summary: "加载", source: detail, goto: $end }
+      - id: load
+        kind: operations
+        summary: "加载"
+        operation: feature.flows.scaffold.operations.example
+        input:
+          - { id: input, value: params.input, type: cap.services.scaffold.schemas.GetInput, required: true }
+        goto: $end
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
@@ -303,30 +317,44 @@ info:
   refs:
     inbound: []
     outbound: []
+  topics: []
   init:
-    - load
+    - feature.pages.scaffold.actions.load
 ui:
   header: []
   footer: []
   nav: []
   aside: []
   body:
-    - { id: detail_widget, widget: _widgets.display.detail.variants.default, binds: [ { field: value, value: sources.data.detail } ] }
+    - id: detail_widget
+      summary: "详情"
+      widget: _widgets.display.detail.variants.default
+      props:
+        - bind: detail
+          type: _types.structures.object
+          fields:
+            - { name: input, type: cap.services.scaffold.schemas.GetInput, nullable: true, edit: false }
 
 sources:
-  data:
-    detail:
-      operation: feature.flows.scaffold.operations.example
-      params:
-        input: { from: query.input, type: cap.services.scaffold.schemas.GetInput, required: true }
-  fields:
-    - { id: value, render: text }
+  detail:
+    actions:
+      - { action: feature.pages.scaffold.actions.load, from: params, field: input }
+    widgets: [detail_widget]
 receivers: {}
 actions:
   load:
     summary: "加载"
+    params:
+      - { id: input, type: cap.services.scaffold.schemas.GetInput, required: true, description: "输入" }
+    returns: []
     steps:
-      - { id: load, kind: operations, summary: "加载", source: detail, goto: $end }
+      - id: load
+        kind: operations
+        summary: "加载"
+        operation: feature.flows.scaffold.operations.example
+        input:
+          - { id: input, value: params.input, type: cap.services.scaffold.schemas.GetInput, required: true }
+        goto: $end
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)

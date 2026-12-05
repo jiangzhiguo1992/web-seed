@@ -14,76 +14,99 @@ info:
   refs:
     inbound: []
     outbound: []
-  init:
-    - load_detail
-    - load_download
+  topics: []
+  init: [feature.pages.attachment_detail.actions.load_detail, feature.pages.attachment_detail.actions.load_download]
 ui:
   header: []
   footer:
     - id: complete_btn
+      summary: "完成上传"
       widget: _widgets.action.button.variants.primary
       triggers:
-        - {"on": click, action: complete, summary: "完成上传"}
+        - {"on": click, action: feature.pages.attachment_detail.actions.complete, summary: "完成上传"}
     - id: fail_btn
+      summary: "标记失败"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - {"on": click, action: fail, summary: "标记失败"}
+        - {"on": click, action: feature.pages.attachment_detail.actions.fail, summary: "标记失败"}
     - id: delete_btn
+      summary: "删除"
       widget: _widgets.action.button.variants.danger
       triggers:
-        - {"on": click, action: delete, summary: "删除"}
+        - {"on": click, action: feature.pages.attachment_detail.actions.delete, summary: "删除"}
   nav: []
   aside: []
   body:
     - id: detail_widget
+      summary: "详情展示：detail_widget"
       widget: _widgets.display.detail.variants.default
-      binds:
-        - {field: original_name, value: sources.data.detail}
-        - {field: content_type, value: sources.data.detail}
-        - {field: size_bytes, value: sources.data.detail}
-        - {field: status, value: sources.data.detail}
-        - {field: visibility, value: sources.data.detail}
-        - {field: sha256, value: sources.data.detail}
-        - {field: created_at, value: sources.data.detail}
-        - {field: owner_id, value: sources.data.detail}
+      props:
+        - bind: detail
+          type: data.entities.attachment
+          fields:
+            - {name: original_name, type: _types.basics.string, nullable: true, edit: false, label: "原始文件名", render: text}
+            - {name: content_type, type: _types.basics.string, nullable: true, edit: false, label: "MIME 类型", render: code}
+            - {name: size_bytes, type: _types.basics.string, nullable: true, edit: false, label: "大小（字节）", render: text}
+            - {name: status, type: data.enums.system.enums.attachment_status, nullable: true, edit: false, label: "状态", render: badge}
+            - {name: visibility, type: data.enums.system.enums.attachment_visibility, nullable: true, edit: false, label: "访问级别", render: badge}
+            - {name: sha256, type: _types.basics.string, nullable: true, edit: false, label: "SHA-256", render: code}
+            - {name: created_at, type: _types.basics.string, nullable: true, edit: false, label: "创建时间", render: relative_time}
+            - {name: owner_id, type: _types.basics.string, nullable: true, edit: false, label: "所有者 ID", render: code}
     - id: download_widget
+      summary: "详情展示：download_widget"
       widget: _widgets.display.detail.variants.default
-      binds:
-        - {field: url, value: sources.data.download}
-        - {field: expires_at, value: sources.data.download}
+      props:
+        - bind: download
+          type: cap.services.attachment.schemas.SignedURL
+          fields:
+            - {name: url, type: _types.basics.string, nullable: true, edit: false, label: "下载地址", render: link}
+            - {name: expires_at, type: _types.basics.timestamp.long, nullable: true, edit: false, label: "过期时间", render: relative_time}
 sources:
-  data:
-    detail:
-      operation: feature.flows.attachment.operations.get
-      params:
-        id: {from: route.params.id, type: _types.customs.id, required: true}
-    download:
-      operation: feature.flows.attachment.operations.download
-      params:
-        id: {from: route.params.id, type: _types.customs.id, required: true}
-  fields:
-    - {id: original_name, label: "原始文件名", render: text}
-    - {id: content_type, label: "MIME 类型", render: code}
-    - {id: size_bytes, label: "大小（字节）", render: text}
-    - {id: status, label: "状态", render: badge}
-    - {id: visibility, label: "访问级别", render: badge}
-    - {id: sha256, label: "SHA-256", render: code}
-    - {id: created_at, label: "创建时间", render: relative_time}
-    - {id: url, label: "下载地址", render: link}
-    - {id: expires_at, label: "过期时间", render: relative_time}
-    - {id: owner_id, label: "所有者 ID", render: code}
+  detail:
+    actions:
+      - {action: feature.pages.attachment_detail.actions.load_detail, from: returns, field: attachment}
+    widgets: [detail_widget]
+  download:
+    actions:
+      - {action: feature.pages.attachment_detail.actions.load_download, from: returns, field: signed}
+    widgets: [download_widget]
 receivers: {}
 actions:
   load_detail:
     summary: "加载附件详情"
+    params: []
+    returns:
+      - {id: attachment, type: data.entities.attachment, description: "动作产出 attachment"}
     steps:
-      - {id: load, kind: operations, summary: "加载附件详情", source: detail, goto: $end}
+      - id: load
+        kind: operations
+        summary: "加载附件详情"
+        operation: feature.flows.attachment.operations.get
+        input:
+          - {id: id, value: route.params.id, type: _types.customs.id, required: true}
+        output:
+          - {id: attachment, type: data.entities.attachment}
+        goto: $end
   load_download:
     summary: "加载下载地址"
+    params: []
+    returns:
+      - {id: signed, type: cap.services.attachment.schemas.SignedURL, description: "动作产出 signed"}
     steps:
-      - {id: load, kind: operations, summary: "加载下载地址", source: download, goto: $end}
+      - id: load
+        kind: operations
+        summary: "加载下载地址"
+        operation: feature.flows.attachment.operations.download
+        input:
+          - {id: id, value: route.params.id, type: _types.customs.id, required: true}
+        output:
+          - {id: signed, type: cap.services.attachment.schemas.SignedURL}
+        goto: $end
   complete:
     summary: "完成上传"
+    params: []
+    returns:
+      - {id: attachment, type: data.entities.attachment, description: "动作产出 attachment"}
     steps:
       - id: call
         kind: operations
@@ -97,14 +120,22 @@ actions:
           - {error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: alert}
           - {error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: inline}
           - {error: platform.errors.attachment.errors.ATTACHMENT_INVALID, show: inline}
-        goto: refresh
-      - id: refresh
+        goto: refresh_detail
+      - id: refresh_detail
         kind: views
         summary: "刷新附件与下载地址"
-        views: {type: refresh, sources: [detail, download]}
+        views: {kind: refresh, target: detail}
+        goto: refresh_download
+      - id: refresh_download
+        kind: views
+        summary: "刷新附件与下载地址"
+        views: {kind: refresh, target: download}
         goto: $end
   fail:
     summary: "标记失败"
+    params: []
+    returns:
+      - {id: attachment, type: data.entities.attachment, description: "动作产出 attachment"}
     steps:
       - id: call
         kind: operations
@@ -117,14 +148,21 @@ actions:
         errors:
           - {error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND, show: alert}
           - {error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION, show: inline}
-        goto: refresh
-      - id: refresh
+        goto: refresh_detail
+      - id: refresh_detail
         kind: views
         summary: "刷新附件与下载地址"
-        views: {type: refresh, sources: [detail, download]}
+        views: {kind: refresh, target: detail}
+        goto: refresh_download
+      - id: refresh_download
+        kind: views
+        summary: "刷新附件与下载地址"
+        views: {kind: refresh, target: download}
         goto: $end
   delete:
     summary: "删除附件"
+    params: []
+    returns: []
     steps:
       - id: call
         kind: operations
@@ -139,7 +177,7 @@ actions:
       - id: navigate
         kind: views
         summary: "返回附件列表"
-        views: {type: navigate, route: feature.routes.routes.attachment_list, params: default}
+        views: {kind: navigate, target: feature.routes.routes.attachment_list}
         input:
           - {id: id, value: page.detail.owner_id, type: _types.customs.id, required: true}
         goto: $end

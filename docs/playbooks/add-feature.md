@@ -47,50 +47,67 @@ id: feature.pages.<page>
 info:
   name: <page>                     # 必须等于文件 stem
   summary: "页面标题"               # 页面标题与默认文案
+  presentation: page               # route 页=page 或省略；dialog/drawer 非 route 页必填
   params:                          # 入参签名，按业务场景命名；只有一个时命名为 default
     default:
       - { id: id, type: _types.customs.id, required: true, description: "..." }
-  returns: {}                      # route 页必须为空；弹窗/抽屉用 views.close_page.returns 选择签名
+  returns: {}                      # route 页必须为空；弹窗/抽屉的签名由 close_page output 匹配
   refs:                            # 生成字段；不要手写，由 make gen-graph 写回
     inbound: []
     outbound: []
-  init: []                         # 挂载时按顺序执行的本页动作名
+  topics: []                       # 必填，可为空
+  init:                            # 挂载时按顺序执行的本页动作完整 ID
+    - feature.pages.<page>.actions.load_list
 
 ui:
   header: []
   footer:
     - id: pager
+      summary: "分页"
       widget: _widgets.navigation.pagination.variants.default
-      binds: [ { field: items, value: sources.data.list } ]
+      props:
+        - bind: list
+          type: _types.structures.object
+          fields:
+            - { name: page, type: _types.basics.integer.32, nullable: true, edit: false }
   nav: []
   aside: []
   body:
     - id: data_table
+      summary: "列表"
       widget: _widgets.display.table.variants.default
-      binds:
-        - { field: id, value: sources.data.list }
-        - { field: nickname, value: sources.data.list }
+      props:
+        - bind: list
+          type: _types.structures.object
+          fields:
+            - { name: id, type: _types.customs.id, nullable: false, edit: false }
+            - { name: nickname, type: _types.basics.string, nullable: true, edit: false }
       triggers:
-        - { on: row, action: edit, summary: "编辑" }
+        - { on: row_click, action: feature.pages.<page>.actions.edit, summary: "编辑" }
 
 sources:
-  data:
-    list:
-      operation: feature.flows.<feature>.operations.<operation>
-      params: { ... }
-  fields:
-    - { id: nickname, widget: string, label: "昵称" }
-  filters:
-    - { id: status, enum: cap.lifecycles.<entity>.states.values, label: "状态" }
+  list:
+    actions:
+      - { action: feature.pages.<page>.actions.load_list, from: returns, field: page }
+    widgets: [data_table, pager]
 
 receivers: {}
 actions:
+  load_list:
+    summary: "加载列表"
+    params: []
+    returns:
+      - { id: page, type: _types.structures.object, description: "分页结果" }
+    steps:
+      - { id: call, kind: operations, summary: "调用列表接口", operation: feature.flows.<feature>.operations.<operation>, input: [ { id: offset, value: query.offset, type: _types.basics.integer.32, required: false } ], output: [ { id: page, type: _types.structures.object } ], goto: $end }
   <action>:
     summary: "..."
+    params:
+      - { id: nickname, type: _types.customs.account_nickname, required: true, description: "昵称" }
+    returns: []
     steps:
       - { id: call, kind: operations, summary: "...", operation: feature.flows.<feature>.operations.<operation>, input: [ { id: nickname, value: form.nickname, type: _types.customs.account_nickname, required: true } ], errors: [ { error: platform.errors.<domain>.errors.<CODE>, show: field, field: nickname } ], goto: navigate }
-      - { id: navigate, kind: views, summary: "...", views: { type: navigate, route: feature.routes.routes.<page> }, input: [ { id: id, value: step.call.output.account.id, type: _types.customs.id, required: true } ], goto: $end }
-
+      - { id: navigate, kind: views, summary: "...", views: { kind: navigate, target: feature.routes.routes.<page> }, input: [ { id: id, value: step.call.output.account.id, type: _types.customs.id, required: true } ], goto: $end }
 ```
 
 dialog/drawer 返回：
@@ -100,35 +117,37 @@ dialog/drawer 返回：
 - id: open
   kind: views
   summary: "打开创建弹窗"
-  views: { type: open_page, page: feature.pages.dictionary_create, returns: default, container: _widgets.feedback.dialog.variants.default, refresh_on_close: [ list ] }
+  views: { kind: open_page, target: feature.pages.dictionary_create }
+  input: [ { id: id, value: route.params.id, type: _types.customs.id, required: true } ]
   goto: $end
 
 # 弹窗内
 - id: close
   kind: views
   summary: "关闭弹窗"
-  views: { type: close_page, returns: default }
-  input: [ { id: id, value: step.call.output.dictionary.id, type: _types.customs.id, required: true } ]
+  views: { kind: close_page }
   output: [ { id: id, type: _types.customs.id } ]
   goto: $end
 ```
 
-- `info.name` 必须等于文件 stem；`info.summary` 是页面标题与默认文案。挂载形态不写在页面里：`feature.routes` 挂载的页面就是 route 页，被 `open_page.container` 打开的页面就是 dialog/drawer。
-- `feature.routes` 是唯一挂载源：`not_found` 是唯一不挂载的 route 页；dialog/drawer 不得被 route 挂载，且必须被至少一个 `open_page` 打开。
-- `info.params` / `info.returns` 是按业务场景命名的 KV；只有一个签名时命名为 `default`；route 页只允许一个 params 签名且参数集合等于路由 `:param`，returns 必须为空。
-- `info.init` 是本页动作名列表，承载挂载时动作；动作仍然只能被 trigger、init、receiver 之一绑定。
+- `info.name` 必须等于文件 stem；`info.presentation` 对 route 页只能是 `page` 或省略，对非 route 页必须是 `dialog` 或 `drawer`。`feature.routes` 挂载的页面就是 route 页；非 route 页必须被至少一个 `open_page` 打开。
+- `feature.routes` 是唯一挂载源：`not_found` 是唯一不挂载的 route 页；dialog/drawer 不得被 route 挂载。
+- `info.params` / `info.returns` 是按业务场景命名的 KV；只有一个签名时命名为 `default`；route 页只允许一个 params 签名且参数集合等于路由 `:param`，returns 必须为空。签名由 `step.input` / `step.output` 的 id 唯一匹配。
+- `info.init` 是本页动作**完整 ID** 列表，承载挂载时动作；动作仍然只能被 trigger、init、receiver、生命周期钩子或状态切换之一绑定。
 - `ui` 固定为 `header`/`footer`/`nav`/`aside`/`body` 五个槽位且全部必填；只有 `body` 必须非空；工具条放在 `header`（`section` 的 `toolbar` 变体）。
-- 槽位内是扁平、有序的 widget 实例列表；`flex` 容器可以用 `widgets` 嵌套子 widget，嵌套深度上限写死在脚本中（当前 100）。
+- 槽位内是扁平、有序的 widget 实例列表；容器用 `container: flex` + `childrens`（当前只支持 flex） 嵌套子 widget，两者必须成对出现；嵌套深度上限写死在脚本中（当前 100）。
 - widget 实例 ID 全页唯一；`widget` 必须是 `_widgets.<group>.<widget>.variants.<variant>[.<variant>...]` 完整引用，变体必须由 `_widgets.yaml` 声明；未注册或缺失变体直接报错。
-- `binds` 是字段绑定：`value` 只能是 `sources.data.<key>`、`sources.fields.<id>`、`sources.info.name/summary`；`secret` 字段不得出现在展示型 widget；同一 widget 内 bind field 唯一。
-- `triggers.on` 只允许 `click/row/submit/aux`；一个 action 必须被恰好一个 trigger、receiver 或 `info.init` 绑定；触发点的 `summary` 是按钮文案/无障碍标签。
-- `sources.data` 是读侧来源；每个 source key 必须被至少一个 `info.init` 动作的 operations 步骤以 `source` 消费；operation 必须是已存在的 flow operation。
-- `sources.fields` 是字段清单；每个字段必须被至少一个 widget binds 放置；`form` 字段必须被至少一个 step 的 input 以 `form.<field>` 消费。
-- `actions.steps` 是权威形状；`kind` 只能是 `operations`/`broadcasts`/`views`/`when`；条件分支是 `kind=when` 步骤。`operations` 必须且只能有一个 `operation` 或 `source`。
+- `props` 是 list：每条要么是 `bind + type + fields`（绑定 sources 来源），要么是 `values`（tabs/command_palette 的静态选项）；`items`/`binds` 已删除。
+- `props.fields[].edit=true` 的字段可作为 `form.<field>` 输入；display widget 不得绑定 `secret` 字段；同一 widget 内字段名唯一。
+- `triggers.on` 只允许 `click/double_click/long_press/drag/scroll/submit/row_click`；`action` 是本页动作完整 ID，`enable` 是启用性守卫动作完整 ID；一个 action 必须被恰好一个 trigger、receiver、`info.init`、生命周期钩子或状态切换绑定，或被 `visible`/`enable` 守卫引用；触发点的 `summary` 是按钮文案/无障碍标签。
+- `sources` 是 map：key 是数据源名，值只有 `actions` 与 `widgets`。`from: returns` 取动作返回值展示，`field` 必填且必须由某个 `step.output` 产生；`from: params` 表示数据源作为动作入参。`widgets` 必须与 `props.bind` 双向精确一致。
+- `actions` 字段为 `summary`/`params`/`returns`/`steps`；`params/returns` 可为空列表但必须显式声明。
+- `actions.steps` 是权威形状；`kind` 只能是 `operations`/`broadcasts`/`views`/`when`；条件分支是 `kind=when` 步骤。`operations` 必须且只能声明 `operation`。
 - `goto` 只能向后或 `$end`；每个 step 必须可达；`when` 的 `goto` 必填且只能向后；`step.<id>.output.<name>` 只能引用前序 step。
-- `views.set_state` 用 `widget`/`state`/`value` 切本页 widget 的 `states`；`value` 必须在 `values` 中。
+- `views.kind` 只能是 `navigate/open_page/close_page/refresh/set_state`；`target` 按 kind 解释：navigate=route ID、open_page=page ID、refresh=source key、set_state=widget ID；`state` 只用于 set_state，写作 `<状态组>.<状态值>`。
+- `states.<group>.on_changed` 是状态值 → 切换时触发的本页动作完整 ID 列表；`states.<group>.effects` 是静态视觉覆盖（`visible/disabled/copy`）。
 - `errors` 写在 step 的 `errors`（错误码 → `inline`/`toast`/`field`/`alert`/`page`），错误码必须属于该 operations step 的 operation 闭包。
-- 运行时 `PageShell` 顺序执行 `steps`：`operations` 调 API client，`views.navigate` 切路由，`views.open_page` 开弹窗/抽屉，`views.close_page` 关闭，`views.refresh` 触发 `{ page, sources }`；`open_page` 带 `output` 会挂起宿主动作，`close_page` 返回值后从下一步恢复。`route.params.*` 来自页面路由参数。
+- 运行时 `PageShell` 顺序执行 `steps`：`operations` 调 API client，`views.navigate` 切路由，`views.open_page` 开弹窗/抽屉，`views.close_page` 关闭，`views.refresh` 刷新当前页 source；`open_page` 带 `output` 会挂起宿主动作，`close_page` 返回值后从下一步恢复；弹窗关闭成功时刷新宿主的全部 sources，取消/遮罩关闭不刷新。`route.params.*` 来自页面路由参数。
 
 ### 2.1.1 topics（页面内与宿主↔弹窗）
 

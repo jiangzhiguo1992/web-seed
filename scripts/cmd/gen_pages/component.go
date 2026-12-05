@@ -65,24 +65,14 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 		}
 		pages = append(pages, file)
 	}
-	containers := map[string]string{}
-	for _, file := range pages {
-		for _, action := range file.Action {
-			for _, step := range action.Steps {
-				if step.Kind == "views" && step.Views != nil && step.Views.Type == "open_page" && step.Views.Page != "" && step.Views.Container != "" {
-					containers[step.Views.Page] = step.Views.Container
-				}
-			}
-		}
-	}
 	var out []pageComponentFile
 	for _, file := range pages {
 		route := routes[file.ID]
 		presentation := "dialog"
 		if route.ID != "" || file.Info.Name == "not_found" {
 			presentation = "route"
-		} else if strings.Contains(containers[file.ID], ".drawer.") {
-			presentation = "drawer"
+		} else if file.Info.Presentation != "" {
+			presentation = file.Info.Presentation
 		}
 		body, err := pageComponentSource(file, enums, axes, presentation, operations, maxDepth)
 		if err != nil {
@@ -203,38 +193,56 @@ func (w pageWidget) labelForAction(action string) string {
 	return action
 }
 
-// actionEmit 生成 emit('action', name) 表达式。
-func actionEmit(_ pageWidget, action string) string {
-	return fmt.Sprintf("emit('action', %s)", jsString(action))
-}
-
-// actionEmitRow 生成 table 行级 emit，第三参固定传当前行，供 row.* 参数解析。
-func actionEmitRow(_ pageWidget, action string) string {
-	return fmt.Sprintf("emit('action', %s, undefined, row)", jsString(action))
-}
-
-// bindFields 返回 binds 的字段名，按声明顺序。
-func (w pageWidget) bindFields() []string {
-	var out []string
-	for _, data := range w.Binds {
-		if data.Field != "" {
-			out = append(out, data.Field)
-		}
-	}
-	return out
-}
-
-// source 返回 widget 运行时读取的 sources.data key。
-func (w pageWidget) source() string {
-	for _, data := range w.Binds {
-		if key := strings.TrimPrefix(data.Value, "sources.data."); key != data.Value {
-			return key
+// triggerEnable 返回某个动作的启用守卫。
+func (w pageWidget) triggerEnable(action string) string {
+	for _, trigger := range w.Triggers {
+		if trigger.Action == action {
+			return trigger.Enable
 		}
 	}
 	return ""
 }
 
-// field 返回第一个 bind 字段。
+// actionEmit 生成 emit('action', name) 表达式；enable 守卫作为第五参传给 PageShell。
+func actionEmit(w pageWidget, action string) string {
+	if enable := w.triggerEnable(action); enable != "" {
+		return fmt.Sprintf("emit('action', %s, undefined, undefined, %s)", jsString(action), jsString(enable))
+	}
+	return fmt.Sprintf("emit('action', %s)", jsString(action))
+}
+
+// actionEmitRow 生成 table 行级 emit，第三参固定传当前行，供 row.* 参数解析。
+func actionEmitRow(w pageWidget, action string) string {
+	if enable := w.triggerEnable(action); enable != "" {
+		return fmt.Sprintf("emit('action', %s, undefined, row, %s)", jsString(action), jsString(enable))
+	}
+	return fmt.Sprintf("emit('action', %s, undefined, row)", jsString(action))
+}
+
+// bindFields 返回 props fields 的字段名，按声明顺序。
+func (w pageWidget) bindFields() []string {
+	var out []string
+	for _, prop := range w.Props {
+		for _, field := range prop.Fields {
+			if field.Name != "" {
+				out = append(out, field.Name)
+			}
+		}
+	}
+	return out
+}
+
+// source 返回 widget 运行时读取的 source key。
+func (w pageWidget) source() string {
+	for _, prop := range w.Props {
+		if prop.Bind != "" && prop.Bind != "info" {
+			return prop.Bind
+		}
+	}
+	return ""
+}
+
+// field 返回第一个 props field。
 func (w pageWidget) field() string {
 	fields := w.bindFields()
 	if len(fields) == 0 {
@@ -243,7 +251,7 @@ func (w pageWidget) field() string {
 	return fields[0]
 }
 
-// chartX 返回 chart 的第一个 bind 字段（x 轴）。
+// chartX 返回 chart 的第一个 props field（x 轴）。
 func (w pageWidget) chartX() string {
 	fields := w.bindFields()
 	if len(fields) == 0 {
@@ -252,7 +260,7 @@ func (w pageWidget) chartX() string {
 	return fields[0]
 }
 
-// chartSeries 返回 chart 的其余 bind 字段（series）。
+// chartSeries 返回 chart 的其余 props field（series）。
 func (w pageWidget) chartSeries() []string {
 	fields := w.bindFields()
 	if len(fields) <= 1 {
@@ -261,9 +269,9 @@ func (w pageWidget) chartSeries() []string {
 	return fields[1:]
 }
 
-// visible 返回 widget 是否渲染；缺省为 true。
+// visible 返回 widget 是否静态渲染；动态可见性由 visible 守卫动作表达。
 func (w pageWidget) visible() bool {
-	return w.Visible == nil || *w.Visible
+	return true
 }
 
 // splitWidgetRef 拆分 <group>.<widget>.variants.<variant>[.<variant>...]。
@@ -332,7 +340,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 		widget.Page = file.Info.Name
 		widgets[widget.ID] = widget
 		ordered = append(ordered, widget)
-		for _, child := range widget.Widgets {
+		for _, child := range widget.Childrens {
 			if err := register(child, "widget "+widget.ID, depth+1); err != nil {
 				return err
 			}
@@ -360,23 +368,66 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 
 	// 字段与动作元数据。
 	b.WriteString("const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {\n")
-	for _, field := range file.Sources.Fields {
+	fieldSpecs := map[string]pagePropField{}
+	for _, widget := range ordered {
+		for _, prop := range widget.Props {
+			for _, field := range prop.Fields {
+				if field.Name == "" {
+					continue
+				}
+				if _, exists := fieldSpecs[field.Name]; !exists {
+					fieldSpecs[field.Name] = field
+				}
+			}
+		}
+	}
+	fieldNames := make([]string, 0, len(fieldSpecs))
+	for name := range fieldSpecs {
+		fieldNames = append(fieldNames, name)
+	}
+	sort.Strings(fieldNames)
+	for _, name := range fieldNames {
+		field := fieldSpecs[name]
 		options, err := resolveEnumOptions(enums, field.Enum)
 		if err != nil {
-			return nil, fmt.Errorf("page %s field %s: %w", file.Info.Name, field.Name, err)
+			return nil, fmt.Errorf("page %s field %s: %w", file.Info.Name, name, err)
 		}
 		encodedOptions, _ := json.Marshal(options)
-		fmt.Fprintf(&b, "  %s: { label: %s, render: %s, widget: %s, required: %t, minLength: %d, maxLength: %d, autocomplete: %s, options: %s },\n", jsString(field.Name), jsString(field.Label), jsString(field.Render), jsString(field.Widget), field.Required, field.MinLength, field.MaxLength, jsString(field.Autocomplete), encodedOptions)
+		label := field.Label
+		if label == "" {
+			label = name
+		}
+		render := field.Render
+		if render == "" {
+			render = "text"
+		}
+		widget := field.Widget
+		if widget == "" {
+			widget = "string"
+		}
+		fmt.Fprintf(&b, "  %s: { label: %s, render: %s, widget: %s, required: %t, minLength: %d, maxLength: %d, autocomplete: %s, options: %s },\n", jsString(name), jsString(label), jsString(render), jsString(widget), !field.Nullable, field.MinLength, field.MaxLength, jsString(field.Autocomplete), encodedOptions)
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [\n")
-	for _, filter := range file.Sources.Filters {
-		options, err := resolveEnumOptions(enums, filter.Enum)
-		if err != nil {
-			return nil, fmt.Errorf("page %s filter %s: %w", file.Info.Name, filter.Name, err)
+	seenFilters := map[string]bool{}
+	for _, widget := range ordered {
+		if widget.Widget != "filters" {
+			continue
 		}
-		encodedOptions, _ := json.Marshal(options)
-		fmt.Fprintf(&b, "  { name: %s, label: %s, options: %s },\n", jsString(filter.Name), jsString(filter.Label), encodedOptions)
+		for _, prop := range widget.Props {
+			for _, field := range prop.Fields {
+				if field.Name == "" || seenFilters[field.Name] {
+					continue
+				}
+				seenFilters[field.Name] = true
+				options, err := resolveEnumOptions(enums, field.Enum)
+				if err != nil {
+					return nil, fmt.Errorf("page %s filter %s: %w", file.Info.Name, field.Name, err)
+				}
+				encodedOptions, _ := json.Marshal(options)
+				fmt.Fprintf(&b, "  { name: %s, label: %s, options: %s },\n", jsString(field.Name), jsString(field.Label), encodedOptions)
+			}
+		}
 	}
 	b.WriteString("]\n\n")
 	b.WriteString("const copyTexts: Record<string, string> = {\n")
@@ -388,7 +439,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
-	b.WriteString("const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {\n")
+	b.WriteString("const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {\n")
 	for _, id := range ids {
 		if len(widgets[id].States) == 0 {
 			continue
@@ -404,6 +455,29 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 		}
 	}
 	b.WriteString("}\n\n")
+	visibility := map[string]string{}
+	enable := map[string]string{}
+	lifecycle := map[string]pageWidgetLifecycle{}
+	for _, id := range ids {
+		widget := widgets[id]
+		if widget.Visible != "" {
+			visibility[id] = widget.Visible
+		}
+		for _, trigger := range widget.Triggers {
+			if trigger.Enable != "" {
+				enable[id+"."+trigger.On] = trigger.Enable
+			}
+		}
+		if widget.OnCreated != "" || widget.OnDestroyed != "" {
+			lifecycle[id] = pageWidgetLifecycle{Created: widget.OnCreated, Destroyed: widget.OnDestroyed}
+		}
+	}
+	encodedVisibility, _ := json.Marshal(visibility)
+	encodedEnable, _ := json.Marshal(enable)
+	encodedLifecycle, _ := json.Marshal(lifecycle)
+	fmt.Fprintf(&b, "const widgetVisibility: Record<string, string> = %s\n", encodedVisibility)
+	fmt.Fprintf(&b, "const widgetEnable: Record<string, string> = %s\n", encodedEnable)
+	fmt.Fprintf(&b, "const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = %s\n\n", encodedLifecycle)
 
 	// 常量留在模块级；状态必须在 setup 内创建，避免引用未定义的 props。
 	var refs bytes.Buffer
@@ -428,7 +502,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 			fmt.Fprintf(&refs, "    const open_%s = ref(false)\n", id)
 		case "table":
 			fields := widget.bindFields()
-			actions := widget.triggerActions("row")
+			actions := widget.triggerActions("row_click")
 			fmt.Fprintf(&b, "const columns_%s: TableColumn[] = [\n", id)
 			for _, name := range fields {
 				fmt.Fprintf(&b, "  { key: %s, label: fieldSpecs[%s]?.label || %s },\n", jsString(name), jsString(name), jsString(name))
@@ -451,6 +525,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("    data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },\n")
 	b.WriteString("    state: { type: String, default: '' },\n")
 	b.WriteString("    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },\n")
+	b.WriteString("    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },\n")
 	b.WriteString("  },\n")
 	b.WriteString("  emits: ['action', 'field'],\n")
 	b.WriteString("  setup(props, { emit }) {\n")
@@ -484,7 +559,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("      if (widgetVisible[id] === false) return null\n")
 	b.WriteString("      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {\n")
 	b.WriteString("        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)\n")
-	b.WriteString("        const effect = state.values[current]\n")
+	b.WriteString("        const effect = state.effects[current]\n")
 	b.WriteString("        if (effect) return effect\n")
 	b.WriteString("      }\n")
 	b.WriteString("      return null\n")
@@ -494,7 +569,13 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("      return copy?.[field] ?? copyTexts[fallback] ?? ''\n")
 	b.WriteString("    }\n")
 	b.WriteString("    const isVisible = (id: string) => {\n")
+	b.WriteString("      const guard = widgetVisibility[id]\n")
+	b.WriteString("      if (guard && props.guards[guard] === false) return false\n")
 	b.WriteString("      return stateEffect(id)?.visible !== false\n")
+	b.WriteString("    }\n")
+	b.WriteString("    const isEnabled = (id: string, on: string) => {\n")
+	b.WriteString("      const guard = widgetEnable[`${id}.${on}`]\n")
+	b.WriteString("      return !guard || props.guards[guard] !== false\n")
 	b.WriteString("    }\n")
 	b.WriteString("    const stateMessage = (variant: string) => {\n")
 	b.WriteString("      if (variant === 'forbidden') return '无权限执行该操作'\n")
@@ -619,7 +700,7 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 		if widget.Page != "" {
 			testArg = fmt.Sprintf(", 'data-testid': %s", jsString("page."+widget.Page+".action."+action))
 		}
-		fmt.Fprintf(&b, "h(ButtonWidget, { intent: %s, shape: %s, width: %s%s%s%s, onClick: () => %s }, %s)", jsString(defaultString(widget.Variant, "default")), jsString(shape), jsString(width), sizeArg, ariaArg, testArg, actionEmit(widget, action), content)
+		fmt.Fprintf(&b, "h(ButtonWidget, { intent: %s, shape: %s, width: %s%s%s%s, disabled: !isEnabled(%s, 'click'), onClick: () => %s }, %s)", jsString(defaultString(widget.Variant, "default")), jsString(shape), jsString(width), sizeArg, ariaArg, testArg, jsString(id), actionEmit(widget, action), content)
 	case "skeleton":
 		fmt.Fprintf(&b, "h('div', { class: %s })", jsString(skeletonClass(widget.Variant)))
 	case "alert":
@@ -648,9 +729,9 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 			return "", err
 		}
 		children := ""
-		if len(widget.Widgets) > 0 {
+		if len(widget.Childrens) > 0 {
 			var calls []string
-			for _, child := range widget.Widgets {
+			for _, child := range widget.Childrens {
 				calls = append(calls, fmt.Sprintf("render_%s()", child.ID))
 			}
 			children = fmt.Sprintf(", [%s]", strings.Join(calls, ", "))
@@ -680,7 +761,7 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 		if widget.Page != "" {
 			testArg = fmt.Sprintf(", 'data-testid': %s", jsString("page."+widget.Page+".action."+action))
 		}
-		children = append(children, fmt.Sprintf("h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit'%s }, () => '提交')", testArg))
+		children = append(children, fmt.Sprintf("h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled(%s, 'submit')%s }, () => '提交')", jsString(id), testArg))
 		fmt.Fprintf(&b, "h('form', { class: %s, onSubmit: (event: Event) => { event.preventDefault(); %s } }, [%s])", jsString(formClass(widget.Variant)), actionEmit(widget, action), strings.Join(children, ", "))
 	case "field":
 		field := widget.field()
@@ -790,7 +871,7 @@ func tableRowsExpr(widget pageWidget) string {
 }
 
 func tableSlots(widget pageWidget) string {
-	actions := widget.triggerActions("row")
+	actions := widget.triggerActions("row_click")
 	if len(actions) == 0 {
 		return ""
 	}
@@ -800,7 +881,7 @@ func tableSlots(widget pageWidget) string {
 		if widget.Page != "" {
 			testArg = fmt.Sprintf(", 'data-testid': %s", jsString("page."+widget.Page+".action."+action))
 		}
-		calls = append(calls, fmt.Sprintf("h(ButtonWidget, { intent: 'link', size: 'sm'%s, onClick: () => %s }, () => %s)", testArg, actionEmitRow(widget, action), jsString(widget.labelForAction(action))))
+		calls = append(calls, fmt.Sprintf("h(ButtonWidget, { intent: 'link', size: 'sm'%s, disabled: !isEnabled(%s, 'row_click'), onClick: () => %s }, () => %s)", testArg, jsString(widget.ID), actionEmitRow(widget, action), jsString(widget.labelForAction(action))))
 	}
 	return fmt.Sprintf("{ 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [%s]) }", strings.Join(calls, ", "))
 }
@@ -896,40 +977,16 @@ type namedValue struct {
 }
 
 func tabsValue(widget pageWidget) []namedValue {
-	return widget.Items
+	for _, prop := range widget.Props {
+		if len(prop.Values) > 0 {
+			return prop.Values
+		}
+	}
+	return nil
 }
 
 func commandsValue(widget pageWidget) []namedValue {
-	return widget.Items
-}
-
-type linkItem struct {
-	Label string `json:"label"`
-	Href  string `json:"href,omitempty"`
-}
-
-func namedItems(value any) []namedValue {
-	items, _ := value.([]any)
-	out := make([]namedValue, 0, len(items))
-	for _, item := range items {
-		entry, _ := item.(map[string]any)
-		out = append(out, namedValue{
-			Value:    stringValue(entry["value"]),
-			Label:    stringValue(entry["label"]),
-			Keywords: stringValue(entry["keywords"]),
-		})
-	}
-	return out
-}
-
-func linkItems(value any) []linkItem {
-	items, _ := value.([]any)
-	out := make([]linkItem, 0, len(items))
-	for _, item := range items {
-		entry, _ := item.(map[string]any)
-		out = append(out, linkItem{Label: stringValue(entry["label"]), Href: stringValue(entry["href"])})
-	}
-	return out
+	return tabsValue(widget)
 }
 
 func jsonLiteral(value any) string {
@@ -1012,9 +1069,15 @@ func chartKind(variant string) string {
 }
 
 type pageMetaAction struct {
-	Name    string     `json:"name"`
-	Summary string     `json:"summary"`
-	Steps   []pageStep `json:"steps"`
+	Name    string       `json:"name"`
+	Summary string       `json:"summary"`
+	Returns []pageReturn `json:"returns,omitempty"`
+	Steps   []pageStep   `json:"steps"`
+}
+
+type pageWidgetLifecycle struct {
+	Created   string `json:"created,omitempty"`
+	Destroyed string `json:"destroyed,omitempty"`
 }
 
 type pageOperationBinding struct {
@@ -1024,16 +1087,19 @@ type pageOperationBinding struct {
 }
 
 type pageMetaDoc struct {
-	ID           string                                `json:"id"`
-	Presentation string                                `json:"presentation"`
-	Init         []string                              `json:"init"`
-	Returns      map[string][]pageReturn               `json:"returns,omitempty"`
-	Sources      map[string]pageSource                 `json:"sources,omitempty"`
-	Topics       []string                              `json:"topics,omitempty"`
-	Receivers    map[string]pageReceiver               `json:"receivers,omitempty"`
-	Operations   map[string]pageOperationBinding       `json:"operations,omitempty"`
-	WidgetStates map[string]map[string]pageWidgetState `json:"widgetStates,omitempty"`
-	Actions      []pageMetaAction                      `json:"actions"`
+	ID               string                                `json:"id"`
+	Presentation     string                                `json:"presentation"`
+	Init             []string                              `json:"init"`
+	Returns          map[string][]pageReturn               `json:"returns,omitempty"`
+	Sources          map[string]pageSource                 `json:"sources,omitempty"`
+	Topics           []string                              `json:"topics,omitempty"`
+	Receivers        map[string]pageReceiver               `json:"receivers,omitempty"`
+	Operations       map[string]pageOperationBinding       `json:"operations,omitempty"`
+	WidgetStates     map[string]map[string]pageWidgetState `json:"widgetStates,omitempty"`
+	WidgetVisibility map[string]string                     `json:"widgetVisibility,omitempty"`
+	WidgetEnable     map[string]string                     `json:"widgetEnable,omitempty"`
+	WidgetLifecycle  map[string]pageWidgetLifecycle        `json:"widgetLifecycle,omitempty"`
+	Actions          []pageMetaAction                      `json:"actions"`
 }
 
 func collectPageWidgets(slots map[string][]pageWidget) map[string]pageWidget {
@@ -1042,13 +1108,27 @@ func collectPageWidgets(slots map[string][]pageWidget) map[string]pageWidget {
 	walk = func(items []pageWidget) {
 		for _, item := range items {
 			out[item.ID] = item
-			walk(item.Widgets)
+			walk(item.Childrens)
 		}
 	}
 	for _, items := range slots {
 		walk(items)
 	}
 	return out
+}
+
+func emptyStringMap(in map[string]string) map[string]string {
+	if len(in) == 0 {
+		return nil
+	}
+	return in
+}
+
+func emptyLifecycleMap(in map[string]pageWidgetLifecycle) map[string]pageWidgetLifecycle {
+	if len(in) == 0 {
+		return nil
+	}
+	return in
 }
 
 func pageMetaSource(file pageFile, presentation string, operations map[string]pageOperationBinding) ([]byte, error) {
@@ -1064,16 +1144,34 @@ func pageMetaSource(file pageFile, presentation string, operations map[string]pa
 		if steps == nil {
 			steps = []pageStep{}
 		}
-		actions = append(actions, pageMetaAction{Name: name, Summary: action.Summary, Steps: steps})
+		actions = append(actions, pageMetaAction{Name: name, Summary: action.Summary, Returns: action.Returns, Steps: steps})
 	}
-	sources := file.Sources.Data
+	sources := file.Sources
 	if len(sources) == 0 {
 		sources = nil
 	}
+	init := make([]string, 0, len(file.Info.Init))
+	for _, ref := range file.Info.Init {
+		init = append(init, actionNameFromRef(ref))
+	}
 	widgetStates := map[string]map[string]pageWidgetState{}
-	for _, widget := range collectPageWidgets(file.UI.slots()) {
+	widgetVisibility := map[string]string{}
+	widgetEnable := map[string]string{}
+	widgetLifecycle := map[string]pageWidgetLifecycle{}
+	for id, widget := range collectPageWidgets(file.UI.slots()) {
 		if len(widget.States) > 0 {
-			widgetStates[widget.ID] = widget.States
+			widgetStates[id] = widget.States
+		}
+		if widget.Visible != "" {
+			widgetVisibility[id] = widget.Visible
+		}
+		for _, trigger := range widget.Triggers {
+			if trigger.Enable != "" {
+				widgetEnable[id+"."+trigger.On] = trigger.Enable
+			}
+		}
+		if widget.OnCreated != "" || widget.OnDestroyed != "" {
+			widgetLifecycle[id] = pageWidgetLifecycle{Created: widget.OnCreated, Destroyed: widget.OnDestroyed}
 		}
 	}
 	usedOperations := map[string]pageOperationBinding{}
@@ -1086,16 +1184,19 @@ func pageMetaSource(file pageFile, presentation string, operations map[string]pa
 		usedOperations = nil
 	}
 	encoded, err := json.MarshalIndent(pageMetaDoc{
-		ID:           file.ID,
-		Presentation: presentation,
-		Init:         file.Info.Init,
-		Returns:      file.Info.Returns,
-		Sources:      sources,
-		Topics:       file.Info.Topics,
-		Receivers:    file.Receivers,
-		Operations:   usedOperations,
-		WidgetStates: widgetStates,
-		Actions:      actions,
+		ID:               file.ID,
+		Presentation:     presentation,
+		Init:             init,
+		Returns:          file.Info.Returns,
+		Sources:          sources,
+		Topics:           file.Info.Topics,
+		Receivers:        file.Receivers,
+		Operations:       usedOperations,
+		WidgetStates:     widgetStates,
+		WidgetVisibility: emptyStringMap(widgetVisibility),
+		WidgetEnable:     emptyStringMap(widgetEnable),
+		WidgetLifecycle:  emptyLifecycleMap(widgetLifecycle),
+		Actions:          actions,
 	}, "", "  ")
 	if err != nil {
 		return nil, err
@@ -1103,27 +1204,22 @@ func pageMetaSource(file pageFile, presentation string, operations map[string]pa
 	return []byte("export const pageMeta = " + string(encoded) + " as const\n\n"), nil
 }
 
+// actionNameFromRef 返回 feature.pages.<page>.actions.<name> 的动作名。
+func actionNameFromRef(ref string) string {
+	const marker = ".actions."
+	if idx := strings.LastIndex(ref, marker); idx >= 0 {
+		return ref[idx+len(marker):]
+	}
+	return ref
+}
+
 // pageOperationRefs 返回页面引用的 flow operation 集合。
 func pageOperationRefs(file pageFile) map[string]bool {
 	out := map[string]bool{}
-	for _, source := range file.Sources.Data {
-		if source.Operation != "" {
-			out[source.Operation] = true
-		}
-	}
 	for _, action := range file.Action {
 		for _, step := range action.Steps {
-			if step.Kind != "operations" {
-				continue
-			}
-			operation := step.Operation
-			if operation == "" {
-				if source, ok := file.Sources.Data[step.Source]; ok {
-					operation = source.Operation
-				}
-			}
-			if operation != "" {
-				out[operation] = true
+			if step.Kind == "operations" && step.Operation != "" {
+				out[step.Operation] = true
 			}
 		}
 	}
@@ -1193,17 +1289,9 @@ export type PageStepWhen = {
 }
 
 export type PageStepViews = {
-  type: 'navigate' | 'open_page' | 'close_page' | 'refresh' | 'set_state'
-  route?: string
-  page?: string
-  params?: string
-  returns?: string
-  container?: string
-  sources?: readonly string[]
-  refreshOnClose?: readonly string[]
-  widget?: string
+  kind: 'navigate' | 'open_page' | 'close_page' | 'refresh' | 'set_state'
+  target?: string
   state?: string
-  value?: string
 }
 
 export type PageError = {
@@ -1217,7 +1305,6 @@ export type PageStep = {
   kind: 'operations' | 'broadcasts' | 'views' | 'when'
   summary: string
   operation?: string
-  source?: string
   broadcast?: string
   views?: PageStepViews
   input?: readonly PageStepInput[]
@@ -1230,12 +1317,24 @@ export type PageStep = {
 export type PageAction = {
   name: string
   summary: string
+  returns?: readonly PageReturn[]
   steps: readonly PageStep[]
 }
 
+export type PageWidgetLifecycle = {
+  created?: string
+  destroyed?: string
+}
+
+export type PageSourceAction = {
+  action: string
+  from: 'params' | 'returns'
+  field?: string
+}
+
 export type PageSource = {
-  operation: string
-  params?: Record<string, unknown>
+  actions: readonly PageSourceAction[]
+  widgets: readonly string[]
 }
 
 export type PageReceiver = {
@@ -1262,7 +1361,8 @@ export type PageWidgetStateEffect = {
 
 export type PageWidgetState = {
   initial: string
-  values: Readonly<Record<string, PageWidgetStateEffect>>
+  onChanged: Readonly<Record<string, readonly string[]>>
+  effects?: Readonly<Record<string, PageWidgetStateEffect>>
 }
 
 export type PageReturn = {
@@ -1281,6 +1381,9 @@ export type PageMeta = {
   receivers?: Readonly<Record<string, PageReceiver>>
   operations?: Readonly<Record<string, PageOperationBinding>>
   widgetStates?: Readonly<Record<string, Readonly<Record<string, PageWidgetState>>>>
+  widgetVisibility?: Readonly<Record<string, string>>
+  widgetEnable?: Readonly<Record<string, string>>
+  widgetLifecycle?: Readonly<Record<string, PageWidgetLifecycle>>
   actions: readonly PageAction[]
 }
 `),

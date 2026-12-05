@@ -109,17 +109,21 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 					continue
 				}
 				view, _ := asMap(step["views"])
-				viewType, _ := view["type"].(string)
-				params, _ := view["params"].(string)
-				switch viewType {
+				viewKind, _ := view["kind"].(string)
+				targetID, _ := view["target"].(string)
+				switch viewKind {
 				case "navigate":
-					route, _ := view["route"].(string)
-					if target := routeToPage[route]; target != "" {
-						addInbound(target, from, params)
+					if target := routeToPage[targetID]; target != "" {
+						if targetPage := pages[target]; targetPage != nil {
+							addInbound(target, from, pageParamSignature(targetPage.doc, stepInputIDs(step)))
+						}
 					}
 				case "open_page":
-					target, _ := view["page"].(string)
-					addInbound(target, from, params)
+					if targetID != "" {
+						if targetPage := pages[targetID]; targetPage != nil {
+							addInbound(targetID, from, pageParamSignature(targetPage.doc, stepInputIDs(step)))
+						}
+					}
 				}
 			}
 		}
@@ -144,13 +148,10 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 				if kind, _ := step["kind"].(string); kind != "views" {
 					continue
 				}
-				if viewType, _ := view["type"].(string); viewType != "close_page" {
+				if viewKind, _ := view["kind"].(string); viewKind != "close_page" {
 					continue
 				}
-				returns, _ := view["returns"].(string)
-				if returns == "" {
-					continue
-				}
+				returns := pageReturnSignature(page.doc, stepOutputIDs(step))
 				for host := range hosts {
 					addOutbound(page.id, host, returns)
 				}
@@ -310,4 +311,105 @@ func renderPageRefList(header, key string, refs []PageRef) []string {
 		lines = append(lines, fmt.Sprintf("      - { %s: %s%s }", key, ref.Target, value))
 	}
 	return lines
+}
+
+// stepInputIDs 返回 step.input 的 id 列表。
+func stepInputIDs(step map[string]any) []string {
+	var out []string
+	for _, raw := range asList(step["input"]) {
+		item, _ := asMap(raw)
+		if id, _ := item["id"].(string); id != "" {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// stepOutputIDs 返回 step.output 的 id 列表。
+func stepOutputIDs(step map[string]any) []string {
+	var out []string
+	for _, raw := range asList(step["output"]) {
+		item, _ := asMap(raw)
+		if id, _ := item["id"].(string); id != "" {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// pageParamSignature 按 input id 选择唯一 params 签名 key。
+func pageParamSignature(doc map[string]any, ids []string) string {
+	info, _ := asMap(doc["info"])
+	signatures, _ := asMap(info["params"])
+	return signatureByKeys(signatures, ids)
+}
+
+// pageReturnSignature 按 output id 选择唯一 returns 签名 key。
+func pageReturnSignature(doc map[string]any, ids []string) string {
+	info, _ := asMap(doc["info"])
+	signatures, _ := asMap(info["returns"])
+	return signatureByKeys(signatures, ids)
+}
+
+// signatureByKeys 返回唯一包含全部 id 的签名 key；0 或 1 个签名时直接使用。
+func signatureByKeys(signatures map[string]any, ids []string) string {
+	if len(signatures) == 0 {
+		return ""
+	}
+	have := map[string]bool{}
+	for _, id := range ids {
+		have[id] = true
+	}
+	if len(signatures) == 1 {
+		if !keysContainAll(signatures, have) {
+			return ""
+		}
+		for key := range signatures {
+			return key
+		}
+	}
+	var matches []string
+	for key, raw := range signatures {
+		params := map[string]bool{}
+		for _, item := range asList(raw) {
+			field, _ := asMap(item)
+			if id, _ := field["id"].(string); id != "" {
+				params[id] = true
+			}
+		}
+		ok := true
+		for id := range have {
+			if !params[id] {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			matches = append(matches, key)
+		}
+	}
+	if len(matches) == 1 {
+		return matches[0]
+	}
+	return ""
+}
+
+// keysContainAll 判断单签名是否覆盖全部 id。
+func keysContainAll(signatures map[string]any, ids map[string]bool) bool {
+	for _, raw := range signatures {
+		params := map[string]bool{}
+		for _, item := range asList(raw) {
+			field, _ := asMap(item)
+			if id, _ := field["id"].(string); id != "" {
+				params[id] = true
+			}
+		}
+		for id := range ids {
+			if !params[id] {
+				return false
+			}
+		}
+		return true
+	}
+	return false
 }

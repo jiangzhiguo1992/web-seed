@@ -631,7 +631,7 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			}
 			opened := false
 			for _, stepInfo := range action.Steps {
-				if stepInfo.Kind == "views" && stepInfo.Views.Type == "open_page" && stepInfo.Views.Page == dialogPageID {
+				if stepInfo.Kind == "views" && stepInfo.Views.Kind == "open_page" && stepInfo.Views.Target == dialogPageID {
 					opened = true
 				}
 			}
@@ -654,7 +654,7 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			if len(effectiveAction.Steps) > 0 {
 				hasClose := false
 				for _, stepInfo := range effectiveAction.Steps {
-					if stepInfo.Kind == "views" && stepInfo.Views.Type == "close_page" {
+					if stepInfo.Kind == "views" && stepInfo.Views.Kind == "close_page" {
 						hasClose = true
 					}
 				}
@@ -740,12 +740,12 @@ func (c *Checker) checkPageScenarioItem(where string, sc map[string]any, roles m
 			w, ok := page.Widgets[tableID]
 			if !ok || w.Widget != "table" {
 				c.rulef("page-scenario-refs", "%s: row.table %s is not a table widget of %s", whereStep, tableID, pageID)
-			} else if data, ok := page.Sources[w.Source]; ok {
-				allowed := c.flowOpReturnFields(data.Operation)
+			} else if _, ok := page.Sources[w.Source]; ok {
+				allowed := c.pageSourceFieldSensitivity(w.Source, page)
 				for key := range asMapValue(row["key"]) {
 					if len(allowed) > 0 {
 						if _, ok := allowed[key]; !ok {
-							c.rulef("page-scenario-refs", "%s: row.key %s is not returned by %s", whereStep, key, data.Operation)
+							c.rulef("page-scenario-refs", "%s: row.key %s is not returned by source %s", whereStep, key, w.Source)
 						}
 					}
 				}

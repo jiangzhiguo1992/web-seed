@@ -21,6 +21,10 @@ coverage:
     scenarios: 1
   - flow: feature.flows.account
     page: feature.pages.account_detail
+    action: load_detail
+    scenarios: 0
+  - flow: feature.flows.account
+    page: feature.pages.account_detail
     action: suspend
     scenarios: 1
   - flow: feature.flows.account
@@ -31,6 +35,14 @@ coverage:
     page: feature.pages.account_list
     action: delete
     scenarios: 1
+  - flow: feature.flows.account
+    page: feature.pages.account_list
+    action: load_list
+    scenarios: 0
+  - flow: feature.flows.account
+    page: feature.pages.account_security
+    action: load_account
+    scenarios: 0
   - flow: feature.flows.attachment
     page: feature.pages.attachment_detail
     action: complete
@@ -44,8 +56,20 @@ coverage:
     action: fail
     scenarios: 0
   - flow: feature.flows.attachment
+    page: feature.pages.attachment_detail
+    action: load_detail
+    scenarios: 0
+  - flow: feature.flows.attachment
+    page: feature.pages.attachment_detail
+    action: load_download
+    scenarios: 0
+  - flow: feature.flows.attachment
     page: feature.pages.attachment_list
     action: delete
+    scenarios: 0
+  - flow: feature.flows.attachment
+    page: feature.pages.attachment_list
+    action: load_list
     scenarios: 0
   - flow: feature.flows.attachment
     page: feature.pages.attachment_upload
@@ -63,6 +87,10 @@ coverage:
     page: feature.pages.account_security
     action: bind_phone
     scenarios: 1
+  - flow: feature.flows.auth
+    page: feature.pages.current_account
+    action: load_current
+    scenarios: 0
   - flow: feature.flows.auth
     page: feature.pages.current_account
     action: logout
@@ -84,12 +112,24 @@ coverage:
     action: verify_code
     scenarios: 1
   - flow: feature.flows.dictionary
+    page: feature.pages.dictionary_code_detail
+    action: load_detail
+    scenarios: 0
+  - flow: feature.flows.dictionary
     page: feature.pages.dictionary_create
     action: submit
     scenarios: 0
   - flow: feature.flows.dictionary
     page: feature.pages.dictionary_detail
     action: delete
+    scenarios: 0
+  - flow: feature.flows.dictionary
+    page: feature.pages.dictionary_detail
+    action: load_children
+    scenarios: 0
+  - flow: feature.flows.dictionary
+    page: feature.pages.dictionary_detail
+    action: load_detail
     scenarios: 0
   - flow: feature.flows.dictionary
     page: feature.pages.dictionary_detail
@@ -106,6 +146,10 @@ coverage:
   - flow: feature.flows.dictionary
     page: feature.pages.dictionary_import
     action: submit
+    scenarios: 0
+  - flow: feature.flows.dictionary
+    page: feature.pages.dictionary_list
+    action: load_list
     scenarios: 0
 generated_from: contracts/scenarios/pages
 scenarios:

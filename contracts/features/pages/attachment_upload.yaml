@@ -7,12 +7,15 @@ do_not:
 info:
   name: attachment_upload
   summary: "附件上传弹窗"
+  presentation: dialog
   params: {}
   returns: {}
   refs:
     inbound:
       - {from: feature.pages.attachment_list.actions.open_upload}
-    outbound: []
+    outbound:
+      - {to: feature.pages.attachment_list.actions.open_upload}
+  topics: []
   init: []
 ui:
   header: []
@@ -21,36 +24,46 @@ ui:
   aside: []
   body:
     - id: upload_form
+      summary: "创建附件上传"
       widget: _widgets.input.form.variants.default
-      binds:
-        - {field: owner_table_name, value: sources.fields.owner_table_name}
-        - {field: owner_id, value: sources.fields.owner_id}
-        - {field: purpose, value: sources.fields.purpose}
-        - {field: sort, value: sources.fields.sort}
-        - {field: original_name, value: sources.fields.original_name}
-        - {field: content_type, value: sources.fields.content_type}
-        - {field: size_bytes, value: sources.fields.size_bytes}
-        - {field: sha256, value: sources.fields.sha256}
-        - {field: visibility, value: sources.fields.visibility}
-        - {field: replaces_id, value: sources.fields.replaces_id}
+      props:
+        - bind: form
+          type: _types.structures.object
+          fields:
+            - {name: owner_table_name, type: _types.basics.string, nullable: false, edit: true, label: "所有者表名", widget: string}
+            - {name: owner_id, type: _types.customs.id, nullable: false, edit: true, label: "所有者 ID", widget: integer}
+            - {name: purpose, type: _types.basics.string, nullable: false, edit: true, label: "用途", widget: string}
+            - {name: sort, type: _types.basics.integer.32, nullable: false, edit: true, label: "排序", widget: integer}
+            - {name: original_name, type: _types.basics.string, nullable: false, edit: true, label: "原始文件名", widget: string}
+            - {name: content_type, type: _types.basics.string, nullable: false, edit: true, label: "MIME 类型", widget: string}
+            - {name: size_bytes, type: _types.customs.byte_size, nullable: false, edit: true, label: "大小（字节）", widget: integer}
+            - {name: sha256, type: _types.basics.string, nullable: true, edit: true, label: "SHA-256", widget: string}
+            - {name: visibility, type: data.enums.system.enums.attachment_visibility, nullable: false, edit: true, label: "访问级别", widget: select, enum: data.enums.system.enums.attachment_visibility}
+            - {name: replaces_id, type: _types.customs.id, nullable: true, edit: true, label: "替换附件 ID", widget: integer}
       triggers:
-        - {"on": submit, action: submit, summary: "创建附件上传"}
+        - {"on": submit, action: feature.pages.attachment_upload.actions.submit, summary: "创建附件上传"}
 sources:
-  fields:
-    - {id: owner_table_name, widget: string, required: true, label: "所有者表名"}
-    - {id: owner_id, widget: integer, required: true, label: "所有者 ID"}
-    - {id: purpose, widget: string, required: true, label: "用途"}
-    - {id: sort, widget: integer, required: true, label: "排序"}
-    - {id: original_name, widget: string, required: true, label: "原始文件名"}
-    - {id: content_type, widget: string, required: true, label: "MIME 类型"}
-    - {id: size_bytes, widget: integer, required: true, label: "大小（字节）"}
-    - {id: sha256, widget: string, optional: true, label: "SHA-256"}
-    - {id: visibility, widget: select, required: true, label: "访问级别", enum: data.enums.system.enums.attachment_visibility}
-    - {id: replaces_id, widget: integer, optional: true, label: "替换附件 ID"}
+  form:
+    actions:
+      - {action: feature.pages.attachment_upload.actions.submit, from: params}
+    widgets: [upload_form]
 receivers: {}
 actions:
   submit:
     summary: "创建附件上传"
+    params:
+      - {id: owner_table_name, type: _types.basics.string, required: true, description: "表单字段 owner_table_name"}
+      - {id: owner_id, type: _types.customs.id, required: true, description: "表单字段 owner_id"}
+      - {id: purpose, type: _types.basics.string, required: true, description: "表单字段 purpose"}
+      - {id: sort, type: _types.basics.integer.32, required: true, description: "表单字段 sort"}
+      - {id: original_name, type: _types.basics.string, required: true, description: "表单字段 original_name"}
+      - {id: content_type, type: _types.basics.string, required: true, description: "表单字段 content_type"}
+      - {id: size_bytes, type: _types.customs.byte_size, required: true, description: "表单字段 size_bytes"}
+      - {id: sha256, type: _types.basics.string, required: false, description: "表单字段 sha256"}
+      - {id: visibility, type: data.enums.system.enums.attachment_visibility, required: true, description: "表单字段 visibility"}
+      - {id: replaces_id, type: _types.customs.id, required: false, description: "表单字段 replaces_id"}
+    returns:
+      - {id: ticket, type: cap.services.attachment.schemas.UploadTicket, description: "动作产出 ticket"}
     steps:
       - id: call
         kind: operations
@@ -74,4 +87,8 @@ actions:
           - {error: platform.errors.attachment.errors.ATTACHMENT_OBJECT_KEY_TAKEN, show: inline}
           - {error: platform.errors.attachment.errors.ATTACHMENT_OWNER_INVALID, show: field, field: owner_id}
         goto: close
-      - {id: close, kind: views, summary: "关闭上传弹窗", views: {type: close_page}, goto: $end}
+      - id: close
+        kind: views
+        summary: "关闭上传弹窗"
+        views: {kind: close_page}
+        goto: $end

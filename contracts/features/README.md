@@ -10,7 +10,7 @@
 | 文件 | 内容 | 产物 |
 |---|---|---|
 | `routes.yaml` | 路由、菜单、布局、页面级权限 | Vue Router 配置、菜单数据 |
-| `pages/<page>.yaml` | `info`（名称/标题/入参/出参/引用索引/广播频道/初始化动作）、`sources`（读侧来源、字段、筛选）、`ui`（五槽位 widget）、`receivers`（广播接收）、`actions.steps`（交互与协议） | 页面骨架、query 类型、表单校验、testid |
+| `pages/<page>.yaml` | `info`（名称/标题/入参/出参/引用索引/广播频道/初始化动作）、`sources`（具名来源 → actions/widgets）、`ui`（五槽位 widget）、`receivers`（广播接收）、`actions.steps`（交互与协议） | 页面骨架、query 类型、表单校验、testid |
 | `flows/<flow>.yaml` | 多条 `pipelines` 路径、业务 `operations`、operation 的 `params/returns/steps`、内嵌软规则 | 动作编排、错误清单、调用闭包 |
 
 **规则不单独成目录**：规则内嵌在 `flows/*.yaml` 的 `rules:`，是 `id + summary + used_by` 的软约束索引；`summary` 是面向人和 AI 的业务语义，不参与结构校验。硬约束由 `steps[].errors`、`cap.services` steps 与 scenario 承载。`cap.services` 通过 service step 的 `rules` 引用 `feature.flows.<flow>.rules.<rule>`；规则与 operation 的 `used_by` 由 `gen-graph` 写回。
@@ -18,12 +18,12 @@
 ## 2. 唯一权威关系
 
 ```
-pages.actions[].steps[kind=operations].operation/source ─> flows.operations
+pages.actions[].steps[kind=operations].operation ─> flows.operations
 pages.actions[].steps[kind=operations] ─> cap.protocols.http + cap.services（经 flow operation 解析）
 pages.info.init / ui.*.triggers / receivers.*.actions ─> pages.actions
-widget.binds ──────────────────────> pages.sources.data / sources.fields / sources.info
-pages.sources.data.operation ──────> feature.flows operations（读侧）
-pages.info.refs ───────────────────> 由 gen-graph 从 routes / views / broadcasts 推导（写回、禁手写）
+widget.props.bind ─────────────────> pages.sources.<key>
+pages.sources.<key>.actions[].action ─> pages.actions → feature.flows operations
+pages.info.refs ───────────────────> 由 gen-graph 从 routes / views.kind / broadcasts 推导（写回、禁手写）
 flows.operations[].steps[].rules[].rule ───> flows.rules
 flows.operations[].steps[].rules[].implemented_by ─> [cap.services.<file>.services.<service>.steps.<step>, ...]（backend step，全部直接实现步，gen-graph 写回）
 flows.operations[].steps[].rules[].implemented_by ─> [self]（frontend step，本地函数名由 operation + step 派生）
@@ -56,6 +56,7 @@ do_not: []
 info:
   name: login
   summary: "登录页"
+  presentation: page
   params: {}
   returns: {}
   refs:
@@ -70,20 +71,29 @@ ui:
   aside: []
   body:
     - id: login_form
+      summary: "登录表单"
       widget: _widgets.input.form.variants.default
-      binds:
-        - { field: identifier, value: sources.fields.identifier }
-        - { field: password, value: sources.fields.password }
+      props:
+        - bind: form
+          type: _types.structures.object
+          fields:
+            - { name: identifier, type: _types.customs.auth_identifier, nullable: false, edit: true, widget: string, label: "账号标识" }
+            - { name: password, type: _types.basics.string, nullable: false, edit: true, widget: password, label: "密码", secret: true }
       triggers:
-        - { on: submit, action: submit, summary: "登录" }
+        - { on: submit, action: feature.pages.login.actions.submit, summary: "登录" }
 sources:
-  fields:
-    - { id: identifier, widget: string, required: true, label: "账号标识" }
-    - { id: password, widget: password, required: true, minLength: 12, label: "密码", secret: true }
+  form:
+    actions:
+      - { action: feature.pages.login.actions.submit, from: params }
+    widgets: [login_form]
 receivers: {}
 actions:
   submit:
     summary: "提交登录"
+    params:
+      - { id: identifier, type: _types.customs.auth_identifier, required: true, description: "账号标识" }
+      - { id: password, type: _types.basics.string, required: true, description: "密码" }
+    returns: []
     steps:
       - id: call
         kind: operations
@@ -93,45 +103,47 @@ actions:
           - { id: identifier, value: form.identifier, type: _types.customs.auth_identifier, required: true }
           - { id: password, value: form.password, type: _types.basics.string, required: true, secret: true }
         goto: navigate
-      - { id: navigate, kind: views, summary: "进入账号列表", views: { type: navigate, route: feature.routes.routes.account_list }, goto: $end }
+      - { id: navigate, kind: views, summary: "进入账号列表", views: { kind: navigate, target: feature.routes.routes.account_list }, goto: $end }
 ```
 
 ### 3.1 info：身份、签名与初始化
 
-- `info.name` 必须等于文件 stem；页面不再有 `page.name/presentation`，路由挂载与容器由 `feature.routes` 的 `layout` 和 `views.open_page.container` 决定。
-- `info.params` / `info.returns` 是按来源/接收方分组的 KV：route 页 params key 为 `default`，dialog/drawer 的 key 命名其来源/接收方。
-- `info.refs` 由 `gen-graph` 从路由、`views.navigate`、`views.open_page`、`broadcasts` 推导并写回，禁止手写漂移。
-- `info.topics` 声明本页拥有并发布的广播频道名列表；`info.init` 是挂载时按顺序执行的动作名列表，动作必须存在且只能被 trigger、init、receiver 之一绑定。
+- `info.name` 必须等于文件 stem；`info.presentation` 对 route 页只能是 `page` 或省略，对非 route 页必须是 `dialog`/`drawer`（由 checker 校验）。
+- `info.params` / `info.returns` 是按业务场景分组的 KV：route 页 params key 为 `default`，dialog/drawer 的 key 命名其来源/接收方；签名由 `step.input` / `step.output` 的 id 唯一匹配，不再有 `views.params/returns` 字段。
+- `info.refs` 由 `gen-graph` 从路由、`views.kind=navigate/open_page`、`close_page` 推导并写回，禁止手写漂移。
+- `info.topics` 声明本页拥有并发布的广播频道名列表；`info.init` 是挂载时按顺序执行的**本页动作完整 ID** 列表，动作必须存在且只能被 trigger、init、receiver、生命周期钩子或状态切换之一绑定。
 
-### 3.2 sources：读侧来源、字段与筛选
+### 3.2 sources：具名数据源
 
-- `sources.data.<key>.operation` 必须是 `feature.flows.<flow>.operations.<op>`；页面不得直接引用 `cap.services` / `cap.protocols.http`。
-- `sources.data.<key>.params` 的 key 必须等于 operation 参数名，`from` 只允许 `query/route.params/device/user/page/auth`。
-- `sources.fields` 是字段元数据；字段必须被至少一个 widget `binds` 或 actions step 的 `form.<field>` 消费。
-- `sources.filters.id` 必须对应该页 `sources.data.*.params` 里的 query 参数。
-- `PageShell` 挂载时执行 `info.init` 的动作；`source` 步骤把返回值写回 `sources.data.<key>`。
+- `sources` 是 map：key 是数据源名，值只有 `actions` 与 `widgets` 两个字段；没有 `data` / `fields` / `filters`。
+- `sources.<key>.actions[]` = `{ action, from, field? }`；`from: returns` 表示取该动作返回值展示，`field` 必填且必须由某个 `step.output` 产生；`from: params` 表示该数据源作为动作入参，`field` 省略时 props fields 必须精确覆盖动作 params。
+- `action` 必须是本页动作完整 ID；`widgets` 必须与本页 `widget.props.bind` 双向精确一致。
+- 页面只通过 `feature.flows` 的 operation 触达后端；不得直接引用 `cap.services` / `cap.protocols.http` / `data.*`。
 
 ### 3.3 ui：五槽位与 widget
 
 - `ui` 固定为 `header/footer/nav/aside/body`，全部必填；只有 `body` 必须非空。
-- widget 字段顺序为 `id → summary → widget → animation → visible → binds → triggers → items → states → widgets`。
-- `widget` 必须是 `_widgets.<group>.<widget>.variants.<variant>` 完整引用；页面状态到界面效果的映射由 widget `states.page` 表达；`states.page` 的当前值取 `props.state`。
-- `binds.value` 只能是 `sources.data.<key>`、`sources.fields.<id>`、`sources.info.name/summary`。
-- `states` 的每个值定义界面效果：`visible` / `disabled` / `copy.title` / `copy.description`；`items` 是 tabs/command_palette 的静态选项。
+- widget 字段顺序为 `id → summary → widget → animation → visible → on_created → on_destroyed → props → triggers → states → container → childrens`。
+- `widget` 必须是 `_widgets.<group>.<widget>.variants.<variant>` 完整引用；`visible` 是守卫动作完整 ID（动作必须声明 boolean `visible` returns），省略表示静态可见。
+- `props` 是 list：每条要么是 `bind + type + fields`（绑定 sources 来源），要么是 `values`（静态选项）；`items` 已删除。
+- `props.fields[]` = `name/type/nullable/default/expr/edit` + 可选 `label/widget/enum/render/autocomplete/secret/minLength/maxLength`；`edit: true` 的字段可作为 `form.<field>` 输入。
+- `triggers[].on` 是交互操作类型（`click/double_click/long_press/drag/scroll/submit/row_click`），`action` 是本页动作完整 ID，`enable` 是启用性守卫动作完整 ID。
+- `states.<group>.on_changed` 是状态值 → 切换时触发的本页动作完整 ID 列表；`states.<group>.effects` 是状态值 → 静态视觉覆盖（`visible/disabled/copy`）。
+- `container` 与 `childrens` 必须成对出现；`container` 只能是 `block/flex/grid`，嵌套深度上限写死在脚本中（当前 100）。
 
 ### 3.4 receivers：广播接收
 
 - `receivers` 必填，key 是频道名；`emitted_by` 必须精确等于该频道全部 `broadcasts` 步骤的发送动作。
-- `actions` 是收到广播后按顺序执行的本页动作；这些动作不得再被 trigger 或 `info.init` 绑定。
+- `actions` 是收到广播后按顺序执行的本页动作；这些动作不得再被 trigger、`info.init`、生命周期钩子或状态切换绑定。
 - 频道全局唯一；只发送不接收、只接收不发送都由 checker 报错。`subscribe` 已删除。
 
 ### 3.5 actions 与 steps
 
-- 动作只有 `summary` 与 `steps`；`permission`、`available_when`、动作级 `operation`、动作级 `errors` 已删除。权限来自 operation 在 `platform.security.access` 的绑定。
+- 动作字段为 `summary`、`params`、`returns`、`steps`；`params/returns` 可为空列表，但必须显式声明。权限来自 operation 在 `platform.security.access` 的绑定。
 - `steps[].kind` 封闭为 `operations | broadcasts | views | when`；每步必须有 `goto`，只能指向本动作更靠后的 step 或 `$end`。
-- `operations` 必须且只能有一个 `operation` 或 `source`；`input/output/errors` 必须与 flow operation 签名一致；`source` 从 `sources.data.<key>` 解析 operation。
-- `broadcasts` 必须声明本页 `info.topics` 中的频道，`input` 是该频道的广播载荷，不再声明 payload 结构。
-- `views.type` 封闭为 `navigate | open_page | close_page | refresh | set_state`；按类型声明 `route/page/params/returns/container/sources/widget/state/value`。
+- `operations` 必须且只能声明 `operation`；`input/output/errors` 必须与 flow operation 签名一致。
+- `broadcasts` 必须声明本页 `info.topics` 中的频道，`input` 是该频道的广播载荷。
+- `views.kind` 封闭为 `navigate | open_page | close_page | refresh | set_state`；`target` 按 kind 解释：navigate=route ID、open_page=page ID、refresh=source key、set_state=widget ID；`state` 只用于 set_state，写作 `<状态组>.<状态值>`；close_page 省略 target/state。
 - `when` 分支只有 `input/expr/goto`；表达式只引用本步 `input.<name>`、字面量与比较/布尔运算符。
 - 错误映射写在 `steps[].errors`：`{ error, show, field? }`，`show` 为 `inline|toast|field|alert|page`。
 

@@ -5,12 +5,13 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "original_name": { label: "原始文件名", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "content_type": { label: "MIME 类型", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "size_bytes": { label: "大小（字节）", render: "text", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "状态", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "visibility": { label: "访问级别", render: "badge", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "created_at": { label: "创建时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "content_type": { label: "MIME 类型", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "created_at": { label: "创建时间", render: "relative_time", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "items": { label: "items", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "original_name": { label: "原始文件名", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "size_bytes": { label: "大小（字节）", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "status": { label: "状态", render: "badge", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "visibility": { label: "访问级别", render: "badge", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -21,11 +22,15 @@ const copyTexts: Record<string, string> = {
   "summary": "附件列表页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
+
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
 
 const columns_attachment_table: TableColumn[] = [
   { key: "original_name", label: fieldSpecs["original_name"]?.label || "original_name" },
@@ -44,35 +49,17 @@ export const pageMeta = {
   ],
   "sources": {
     "list": {
-      "operation": "feature.flows.attachment.operations.list",
-      "params": {
-        "limit": {
-          "default": 20,
-          "from": "query.limit",
-          "type": "_types.basics.integer.32"
-        },
-        "offset": {
-          "default": 0,
-          "from": "query.offset",
-          "type": "_types.basics.integer.32"
-        },
-        "owner_id": {
-          "from": "route.params.id",
-          "required": true,
-          "type": "_types.customs.id"
-        },
-        "owner_table_name": {
-          "default": "account",
-          "from": "query.owner_table_name",
-          "required": true,
-          "type": "_types.basics.string"
-        },
-        "purpose": {
-          "from": "query.purpose",
-          "optional": true,
-          "type": "_types.basics.string"
+      "actions": [
+        {
+          "action": "feature.pages.attachment_list.actions.load_list",
+          "from": "returns",
+          "field": "page"
         }
-      }
+      ],
+      "widgets": [
+        "pager",
+        "attachment_table"
+      ]
     }
   },
   "operations": {
@@ -127,10 +114,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "刷新附件列表",
           "views": {
-            "type": "refresh",
-            "sources": [
-              "list"
-            ]
+            "kind": "refresh",
+            "target": "list"
           },
           "goto": "$end"
         }
@@ -139,12 +124,58 @@ export const pageMeta = {
     {
       "name": "load_list",
       "summary": "加载附件列表",
+      "returns": [
+        {
+          "id": "page",
+          "type": "cap.services.attachment.schemas.AttachmentPage",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "load",
           "kind": "operations",
           "summary": "加载附件列表",
-          "source": "list",
+          "operation": "feature.flows.attachment.operations.list",
+          "input": [
+            {
+              "id": "owner_table_name",
+              "value": "query.owner_table_name",
+              "type": "_types.basics.string",
+              "required": true,
+              "default": "account"
+            },
+            {
+              "id": "owner_id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
+            },
+            {
+              "id": "purpose",
+              "value": "query.purpose",
+              "type": "_types.basics.string",
+              "optional": true
+            },
+            {
+              "id": "offset",
+              "value": "query.offset",
+              "type": "_types.basics.integer.32",
+              "default": 0
+            },
+            {
+              "id": "limit",
+              "value": "query.limit",
+              "type": "_types.basics.integer.32",
+              "default": 20
+            }
+          ],
+          "output": [
+            {
+              "id": "page",
+              "type": "cap.services.attachment.schemas.AttachmentPage"
+            }
+          ],
           "goto": "$end"
         }
       ]
@@ -158,12 +189,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "打开上传弹窗",
           "views": {
-            "type": "open_page",
-            "page": "feature.pages.attachment_upload",
-            "container": "_widgets.feedback.dialog.variants.default",
-            "refreshOnClose": [
-              "list"
-            ]
+            "kind": "open_page",
+            "target": "feature.pages.attachment_upload"
           },
           "goto": "$end"
         }
@@ -181,6 +208,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -213,7 +241,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -223,7 +251,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
@@ -239,9 +273,9 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_attachment_table = () => isVisible("attachment_table") ? h(TableWidget, { columns: columns_attachment_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.attachment_list.row.attachment_table" }, { 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.attachment_list.action.delete", onClick: () => emit('action', "delete", undefined, row) }, () => "删除")]) }) : null
+    const render_attachment_table = () => isVisible("attachment_table") ? h(TableWidget, { columns: columns_attachment_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.attachment_list.row.attachment_table" }, { 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions.delete", disabled: !isEnabled("attachment_table", 'row_click'), onClick: () => emit('action', "feature.pages.attachment_list.actions.delete", undefined, row) }, () => "删除")]) }) : null
     const render_pager = () => isVisible("pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
-    const render_upload_btn = () => isVisible("upload_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.attachment_list.action.open_upload", onClick: () => emit('action', "open_upload") }, () => "上传附件") : null
+    const render_upload_btn = () => isVisible("upload_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions.open_upload", disabled: !isEnabled("upload_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_list.actions.open_upload") }, () => "上传附件") : null
     return () => h("main", { class: "ui-page", 'data-page': "attachment_list", 'data-presentation': "route", 'data-testid': "page.attachment_list" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.attachment_list.element.upload_btn" }, [render_upload_btn()]),

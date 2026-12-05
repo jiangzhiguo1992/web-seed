@@ -1435,6 +1435,9 @@ func (c *Checker) pageFieldEnum(name string) ([]string, bool) {
 		}
 	}
 	walk(schema.Fields)
+	for _, fields := range schema.Nodes {
+		walk(fields)
+	}
 	if len(found) != 1 {
 		c.rulef("style-coverage", "feature.pages: expected exactly one %s enum, found %d", name, len(found))
 		return nil, false

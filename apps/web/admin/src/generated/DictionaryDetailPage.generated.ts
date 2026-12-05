@@ -5,15 +5,16 @@ import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
 const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; minLength: number; maxLength: number; autocomplete: string; options: SelectOption[] }> = {
-  "code": { label: "编码", render: "code", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "name": { label: "名称", render: "text", widget: "string", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "status": { label: "状态", render: "badge", widget: "select", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"enabled","label":"启用；可选择"},{"value":"disabled","label":"停用；不可选择"},{"value":"deleted","label":"已软删；终态，不再读取"}] },
+  "code": { label: "编码", render: "code", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
   "color": { label: "颜色", render: "text", widget: "color", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "sort": { label: "排序", render: "text", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "remark": { label: "备注", render: "text", widget: "textarea", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "created_at": { label: "创建时间", render: "relative_time", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "extra": { label: "扩展元数据", render: "text", widget: "textarea", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "items": { label: "items", render: "text", widget: "string", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "name": { label: "名称", render: "text", widget: "string", required: true, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
   "parent_id": { label: "父节点 ID", render: "code", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "extra": { label: "扩展元数据", render: "", widget: "textarea", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
-  "created_at": { label: "创建时间", render: "relative_time", widget: "", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "remark": { label: "备注", render: "text", widget: "textarea", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "sort": { label: "排序", render: "text", widget: "integer", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [] },
+  "status": { label: "状态", render: "badge", widget: "select", required: false, minLength: 0, maxLength: 0, autocomplete: "", options: [{"value":"enabled","label":"启用；可选择"},{"value":"disabled","label":"停用；不可选择"},{"value":"deleted","label":"已软删；终态，不再读取"}] },
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -24,11 +25,15 @@ const copyTexts: Record<string, string> = {
   "summary": "字典详情页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; values: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
+const widgetStateEffects: Record<string, Record<string, { initial: string; onChanged: Record<string, string[]>; effects: Record<string, { visible?: boolean; disabled?: boolean; copy?: { title?: string; description?: string } }> }>> = {
 }
 
 const widgetVisible: Record<string, boolean> = {
 }
+
+const widgetVisibility: Record<string, string> = {}
+const widgetEnable: Record<string, string> = {}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> = {}
 
 const columns_children_table: TableColumn[] = [
   { key: "code", label: fieldSpecs["code"]?.label || "code" },
@@ -45,34 +50,44 @@ export const pageMeta = {
   ],
   "sources": {
     "children": {
-      "operation": "feature.flows.dictionary.operations.children",
-      "params": {
-        "limit": {
-          "default": 20,
-          "from": "query.limit",
-          "type": "_types.basics.integer.32"
-        },
-        "offset": {
-          "default": 0,
-          "from": "query.offset",
-          "type": "_types.basics.integer.32"
-        },
-        "parent_id": {
-          "from": "route.params.id",
-          "required": true,
-          "type": "_types.customs.id"
+      "actions": [
+        {
+          "action": "feature.pages.dictionary_detail.actions.load_children",
+          "from": "returns",
+          "field": "page"
         }
-      }
+      ],
+      "widgets": [
+        "children_pager",
+        "children_table"
+      ]
     },
     "detail": {
-      "operation": "feature.flows.dictionary.operations.get",
-      "params": {
-        "id": {
-          "from": "route.params.id",
-          "required": true,
-          "type": "_types.customs.id"
+      "actions": [
+        {
+          "action": "feature.pages.dictionary_detail.actions.load_detail",
+          "from": "returns",
+          "field": "dictionary"
         }
-      }
+      ],
+      "widgets": [
+        "detail_widget",
+        "update_form",
+        "move_form",
+        "status_form"
+      ]
+    },
+    "form": {
+      "actions": [
+        {
+          "action": "feature.pages.dictionary_detail.actions.update",
+          "from": "params",
+          "field": "extra"
+        }
+      ],
+      "widgets": [
+        "update_form"
+      ]
     }
   },
   "operations": {
@@ -163,8 +178,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回字典列表",
           "views": {
-            "type": "navigate",
-            "route": "feature.routes.routes.dictionary_list"
+            "kind": "navigate",
+            "target": "feature.routes.routes.dictionary_list"
           },
           "goto": "$end"
         }
@@ -173,12 +188,45 @@ export const pageMeta = {
     {
       "name": "load_children",
       "summary": "加载子节点",
+      "returns": [
+        {
+          "id": "page",
+          "type": "cap.services.dictionary.schemas.DictionaryPage",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "load",
           "kind": "operations",
           "summary": "加载子节点",
-          "source": "children",
+          "operation": "feature.flows.dictionary.operations.children",
+          "input": [
+            {
+              "id": "parent_id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
+            },
+            {
+              "id": "offset",
+              "value": "query.offset",
+              "type": "_types.basics.integer.32",
+              "default": 0
+            },
+            {
+              "id": "limit",
+              "value": "query.limit",
+              "type": "_types.basics.integer.32",
+              "default": 20
+            }
+          ],
+          "output": [
+            {
+              "id": "page",
+              "type": "cap.services.dictionary.schemas.DictionaryPage"
+            }
+          ],
           "goto": "$end"
         }
       ]
@@ -186,12 +234,33 @@ export const pageMeta = {
     {
       "name": "load_detail",
       "summary": "加载字典详情",
+      "returns": [
+        {
+          "id": "dictionary",
+          "type": "data.entities.dictionary",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "load",
           "kind": "operations",
           "summary": "加载字典详情",
-          "source": "detail",
+          "operation": "feature.flows.dictionary.operations.get",
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "type": "_types.customs.id",
+              "required": true
+            }
+          ],
+          "output": [
+            {
+              "id": "dictionary",
+              "type": "data.entities.dictionary"
+            }
+          ],
           "goto": "$end"
         }
       ]
@@ -199,6 +268,13 @@ export const pageMeta = {
     {
       "name": "move",
       "summary": "移动字典节点",
+      "returns": [
+        {
+          "id": "dictionary",
+          "type": "data.entities.dictionary",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -236,18 +312,25 @@ export const pageMeta = {
               "field": "parent_id"
             }
           ],
-          "goto": "refresh"
+          "goto": "refresh_detail"
         },
         {
-          "id": "refresh",
+          "id": "refresh_detail",
           "kind": "views",
           "summary": "刷新字典与子节点",
           "views": {
-            "type": "refresh",
-            "sources": [
-              "detail",
-              "children"
-            ]
+            "kind": "refresh",
+            "target": "detail"
+          },
+          "goto": "refresh_children"
+        },
+        {
+          "id": "refresh_children",
+          "kind": "views",
+          "summary": "刷新字典与子节点",
+          "views": {
+            "kind": "refresh",
+            "target": "children"
           },
           "goto": "$end"
         }
@@ -256,6 +339,13 @@ export const pageMeta = {
     {
       "name": "set_status",
       "summary": "切换字典状态",
+      "returns": [
+        {
+          "id": "dictionary",
+          "type": "data.entities.dictionary",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -292,18 +382,25 @@ export const pageMeta = {
               "show": "inline"
             }
           ],
-          "goto": "refresh"
+          "goto": "refresh_detail"
         },
         {
-          "id": "refresh",
+          "id": "refresh_detail",
           "kind": "views",
           "summary": "刷新字典与子节点",
           "views": {
-            "type": "refresh",
-            "sources": [
-              "detail",
-              "children"
-            ]
+            "kind": "refresh",
+            "target": "detail"
+          },
+          "goto": "refresh_children"
+        },
+        {
+          "id": "refresh_children",
+          "kind": "views",
+          "summary": "刷新字典与子节点",
+          "views": {
+            "kind": "refresh",
+            "target": "children"
           },
           "goto": "$end"
         }
@@ -312,6 +409,13 @@ export const pageMeta = {
     {
       "name": "update",
       "summary": "更新字典节点",
+      "returns": [
+        {
+          "id": "dictionary",
+          "type": "data.entities.dictionary",
+          "required": false
+        }
+      ],
       "steps": [
         {
           "id": "call",
@@ -373,18 +477,25 @@ export const pageMeta = {
               "field": "name"
             }
           ],
-          "goto": "refresh"
+          "goto": "refresh_detail"
         },
         {
-          "id": "refresh",
+          "id": "refresh_detail",
           "kind": "views",
           "summary": "刷新字典与子节点",
           "views": {
-            "type": "refresh",
-            "sources": [
-              "detail",
-              "children"
-            ]
+            "kind": "refresh",
+            "target": "detail"
+          },
+          "goto": "refresh_children"
+        },
+        {
+          "id": "refresh_children",
+          "kind": "views",
+          "summary": "刷新字典与子节点",
+          "views": {
+            "kind": "refresh",
+            "target": "children"
           },
           "goto": "$end"
         }
@@ -402,6 +513,7 @@ export default defineComponent({
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
+    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -434,7 +546,7 @@ export default defineComponent({
       if (widgetVisible[id] === false) return null
       for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
         const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const effect = state.values[current]
+        const effect = state.effects[current]
         if (effect) return effect
       }
       return null
@@ -444,7 +556,13 @@ export default defineComponent({
       return copy?.[field] ?? copyTexts[fallback] ?? ''
     }
     const isVisible = (id: string) => {
+      const guard = widgetVisibility[id]
+      if (guard && props.guards[guard] === false) return false
       return stateEffect(id)?.visible !== false
+    }
+    const isEnabled = (id: string, on: string) => {
+      const guard = widgetEnable[`${id}.${on}`]
+      return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
       if (variant === 'forbidden') return '无权限执行该操作'
@@ -462,11 +580,11 @@ export default defineComponent({
 
     const render_children_pager = () => isVisible("children_pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["children"]) ? (props.data["children"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     const render_children_table = () => isVisible("children_table") ? h(TableWidget, { columns: columns_children_table, rows: (Array.isArray(props.data["children"]) ? (props.data["children"] as TableRow[]) : ((props.data["children"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.dictionary_detail.row.children_table" }) : null
-    const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.dictionary_detail.action.delete", onClick: () => emit('action', "delete") }, () => "删除") : null
+    const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.delete", disabled: !isEnabled("delete_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_detail.actions.delete") }, () => "删除") : null
     const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldRender("code") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("code", "detail"))) : h('div', { class: `ui-render-${fieldRender("code")}` }, String(fieldValue("code", "detail")))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldRender("name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("name", "detail"))) : h('div', { class: `ui-render-${fieldRender("name")}` }, String(fieldValue("name", "detail")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "detail"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldRender("color") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("color", "detail"))) : h('div', { class: `ui-render-${fieldRender("color")}` }, String(fieldValue("color", "detail")))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldRender("sort") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sort", "detail"))) : h('div', { class: `ui-render-${fieldRender("sort")}` }, String(fieldValue("sort", "detail")))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldRender("remark") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("remark", "detail"))) : h('div', { class: `ui-render-${fieldRender("remark")}` }, String(fieldValue("remark", "detail")))]),h('div', { key: "parent_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("parent_id")), fieldRender("parent_id") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("parent_id", "detail"))) : h('div', { class: `ui-render-${fieldRender("parent_id")}` }, String(fieldValue("parent_id", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),]) : null
-    const render_move_form = () => isVisible("move_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "move") } }, [fieldBlock("parent_id"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.dictionary_detail.action.move" }, () => '提交')]) : null
-    const render_status_form = () => isVisible("status_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "set_status") } }, [fieldBlock("status"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.dictionary_detail.action.set_status" }, () => '提交')]) : null
-    const render_update_form = () => isVisible("update_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "update") } }, [fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', 'data-testid': "page.dictionary_detail.action.update" }, () => '提交')]) : null
+    const render_move_form = () => isVisible("move_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_detail.actions.move") } }, [fieldBlock("parent_id"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("move_form", 'submit'), 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.move" }, () => '提交')]) : null
+    const render_status_form = () => isVisible("status_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_detail.actions.set_status") } }, [fieldBlock("status"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("status_form", 'submit'), 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.set_status" }, () => '提交')]) : null
+    const render_update_form = () => isVisible("update_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_detail.actions.update") } }, [fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("update_form", 'submit'), 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.update" }, () => '提交')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "dictionary_detail", 'data-presentation': "route", 'data-testid': "page.dictionary_detail" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.dictionary_detail.element.children_pager" }, [render_children_pager()]),

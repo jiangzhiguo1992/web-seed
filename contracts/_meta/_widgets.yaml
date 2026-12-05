@@ -820,7 +820,7 @@ input:
     props:
       $description: "form 的实例属性白名单；页面只能使用这里声明的属性。"
       fields: { kind: field_list, required: true, description: "表单字段列表；顺序由页面声明，集合必须与 sources.fields[].bind.to 一致" }
-    triggers: [ submit, aux ]
+    triggers: [ submit ]
     base:
       $description: "form 配方的基础属性；所有变体共享。"
       display: grid
@@ -1498,7 +1498,7 @@ display:
       caption: { kind: string, required: false, description: "表格标题" }
       empty_text: { kind: string, required: false, description: "空态文案" }
       row_key: { kind: string, required: false, description: "行主键字段" }
-    triggers: [ row ]
+    triggers: [ row_click ]
     required_states:
       - hover
       - focus-visible
