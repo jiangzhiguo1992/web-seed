@@ -40,6 +40,12 @@ fields:
     min_items: 1
     description: "实例级负向约束"
 
+  - name: not_found
+    type: _types.basics.string
+    required: true
+    pattern: '^feature\.pages\.[a-z][a-z0-9_]*$'
+    description: "404 页面 ID；该页面不挂载路由"
+
   - name: redirects
     type: _types.structures.list<_types.structures.object>
     required: true
@@ -48,12 +54,6 @@ fields:
     item_fields:
       - { name: from, type: _types.basics.string, required: true, pattern: &route_static_path '^/$|^/([A-Za-z0-9_-]+)(/([A-Za-z0-9_-]+))*$', description: "来源路径；静态路径，不含 :param" }
       - { name: to, type: _types.basics.string, required: true, pattern: *route_static_path, description: "目标路径；静态路径，不含 :param" }
-
-  - name: not_found
-    type: _types.basics.string
-    required: true
-    pattern: '^feature\.pages\.[a-z][a-z0-9_]*$'
-    description: "404 页面 ID；该页面不挂载路由"
 
   - name: clients
     type: _types.structures.list<_types.structures.object>

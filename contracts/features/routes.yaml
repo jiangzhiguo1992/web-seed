@@ -8,10 +8,10 @@ do_not:
   - "路由只能在本文件注册，页面内容由 feature.pages 维护"
   - "不要把权限或布局写进路由；页面归属由 feature.pages.info.clients 声明"
 
+not_found: feature.pages.not_found
+
 redirects:
   - { from: /, to: /account }
-
-not_found: feature.pages.not_found
 
 web-admin:
   - { id: account_list, path: /account, page: feature.pages.account_list }
