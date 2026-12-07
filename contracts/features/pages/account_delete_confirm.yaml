@@ -10,7 +10,7 @@ info:
   summary: "删除账号确认弹窗"
   params:
     default:
-      - {id: id, type: _types.customs.id, description: "账号 ID"}
+      - {id: id, type: _types.customs.id, required: true, description: "账号 ID"}
   returns:
     default: []
   routes:

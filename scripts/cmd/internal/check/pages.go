@@ -71,6 +71,7 @@ type pageActionReturn struct {
 	ID          string
 	Type        string
 	Value       string
+	Nullable    bool
 	Description string
 }
 
@@ -1045,8 +1046,7 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 				continue
 			}
 			params[name] = stringValue(item["type"])
-			_, hasDefault := item["default"]
-			required[name] = !hasDefault
+			required[name], _ = item["required"].(bool)
 		}
 		pi.Params[signature] = params
 		pi.ParamRequired[signature] = required
@@ -1161,7 +1161,7 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 				continue
 			}
 			info.Returns = append(info.Returns, pageActionReturn{
-				ID: stringValue(ret["id"]), Type: stringValue(ret["type"]), Value: stringValue(ret["value"]), Description: stringValue(ret["description"]),
+				ID: stringValue(ret["id"]), Type: stringValue(ret["type"]), Value: stringValue(ret["value"]), Nullable: boolValue(ret["nullable"]), Description: stringValue(ret["description"]),
 			})
 		}
 		for _, rawStep := range asList(item["steps"]) {

@@ -31,8 +31,8 @@ operations:
       - { id: offset, type: _types.basics.integer.32, default: null, description: "分页偏移" }
       - { id: limit, type: _types.basics.integer.32, default: null, description: "分页大小" }
     returns:
-      - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: step.list.output.page, description: "附件分页" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: step.list.output.page, nullable: false, description: "附件分页" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAttachmentFilter
         summary: "本地校验附件过滤与分页参数"
@@ -71,8 +71,8 @@ operations:
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
-      - { id: attachment, type: data.entities.attachment, value: step.get.output.attachment, description: "附件详情" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: attachment, type: data.entities.attachment, value: step.get.output.attachment, nullable: false, description: "附件详情" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAttachmentId
         summary: "本地校验附件 ID 格式"
@@ -113,8 +113,8 @@ operations:
       - { id: visibility, type: data.enums.system.enums.attachment_visibility, description: "可见性" }
       - { id: replaces_id, type: _types.customs.id, default: null, description: "被替换附件 ID" }
     returns:
-      - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: step.create.output.ticket, description: "上传票据" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: step.create.output.ticket, nullable: false, description: "上传票据" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateUploadMetadata
         summary: "本地校验所有者、用途与上传文件元数据"
@@ -181,8 +181,8 @@ operations:
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
-      - { id: attachment, type: data.entities.attachment, value: step.complete.output.attachment, description: "完成后的附件" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: attachment, type: data.entities.attachment, value: step.complete.output.attachment, nullable: false, description: "完成后的附件" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAttachmentId
         summary: "本地校验附件 ID 格式"
@@ -216,8 +216,8 @@ operations:
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
-      - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: step.download.output.signed, description: "下载签名" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: step.download.output.signed, nullable: false, description: "下载签名" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAttachmentId
         summary: "本地校验附件 ID 格式"
@@ -250,7 +250,7 @@ operations:
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
-      - { id: err, type: error, value: '*', description: "删除失败时返回错误" }
+      - { id: err, type: error, value: '*', nullable: false, description: "删除失败时返回错误" }
     steps:
       - id: validateAttachmentId
         summary: "本地校验附件 ID 格式"
@@ -283,8 +283,8 @@ operations:
     params:
       - { id: id, type: _types.customs.id, description: "附件 ID" }
     returns:
-      - { id: attachment, type: data.entities.attachment, value: step.fail.output.attachment, description: "失败后的附件" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: attachment, type: data.entities.attachment, value: step.fail.output.attachment, nullable: false, description: "失败后的附件" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAttachmentId
         summary: "本地校验附件 ID 格式"

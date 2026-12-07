@@ -59,9 +59,9 @@ actions:
       - {id: remark, type: _types.basics.string, nullable: true, default: null, description: "表单字段 remark"}
       - {id: extra, type: _types.basics.json, nullable: true, default: null, description: "表单字段 extra"}
     returns:
-      - {id: dictionary, type: data.entities.dictionary, value: step.call.output.dictionary, description: "动作产出 dictionary"}
-      - {id: id, type: _types.customs.id, value: step.close.output.id, description: "动作产出 id"}
-      - {id: code, type: _types.basics.string, value: step.close.output.code, description: "动作产出 code"}
+      - {id: dictionary, type: data.entities.dictionary, value: step.call.output.dictionary, nullable: false, description: "动作产出 dictionary"}
+      - {id: id, type: _types.customs.id, value: step.close.output.id, nullable: false, description: "动作产出 id"}
+      - {id: code, type: _types.basics.string, value: step.close.output.code, nullable: false, description: "动作产出 code"}
     steps:
       - id: call
         kind: operations

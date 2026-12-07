@@ -65,7 +65,7 @@ export const pageMeta = {
           "id": "result",
           "type": "cap.services.dictionary.schemas.ImportResult",
           "value": "step.call.output.result",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [

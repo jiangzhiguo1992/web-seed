@@ -1039,10 +1039,10 @@ func chartKind(variant string) string {
 }
 
 type pageMetaAction struct {
-	Name    string       `json:"name"`
-	Summary string       `json:"summary"`
-	Returns []pageReturn `json:"returns,omitempty"`
-	Steps   []pageStep   `json:"steps"`
+	Name    string             `json:"name"`
+	Summary string             `json:"summary"`
+	Returns []pageActionReturn `json:"returns,omitempty"`
+	Steps   []pageStep         `json:"steps"`
 }
 
 type pageWidgetLifecycle struct {
@@ -1280,7 +1280,7 @@ export type PageStep = {
 export type PageAction = {
   name: string
   summary: string
-  returns?: readonly PageReturn[]
+  returns?: readonly PageActionReturn[]
   steps: readonly PageStep[]
 }
 
@@ -1324,8 +1324,14 @@ export type PageWidgetState = {
 export type PageReturn = {
   id: string
   type: string
-  value?: string
   required: boolean
+}
+
+export type PageActionReturn = {
+  id: string
+  type: string
+  value: string
+  nullable: boolean
 }
 
 export type PageMeta = {

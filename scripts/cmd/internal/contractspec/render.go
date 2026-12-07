@@ -868,6 +868,7 @@ type flowOutputScaffold struct {
 	Name        string `yaml:"id"`
 	Type        string `yaml:"type"`
 	Value       string `yaml:"value,omitempty"`
+	Nullable    bool   `yaml:"nullable"`
 	Description string `yaml:"description"`
 }
 
@@ -1174,7 +1175,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 			}
 		}
 		if returns, ok := FindField(f.ItemFields, "returns"); ok {
-			if err := requireSupported(returns.ItemFields, map[string]bool{"id": true, "type": true, "value": true, "description": true}, "feature.flows.operations.returns"); err != nil {
+			if err := requireSupported(returns.ItemFields, map[string]bool{"id": true, "type": true, "value": true, "nullable": true, "description": true}, "feature.flows.operations.returns"); err != nil {
 				return nil, err
 			}
 		}
@@ -1218,8 +1219,8 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 			Summary: "TODO: 业务操作",
 			Params:  []flowInputScaffold{{Name: "input", Type: "cap.services." + name + ".schemas.GetInput", Description: "TODO: 入参说明"}},
 			Returns: []flowOutputScaffold{
-				{Name: "value", Type: "cap.services." + name + ".schemas.GetOutput", Value: "step.example.output.value", Description: "TODO: 出参说明"},
-				{Name: "err", Type: "error", Value: "*", Description: "失败时返回错误"},
+				{Name: "value", Type: "cap.services." + name + ".schemas.GetOutput", Value: "step.example.output.value", Nullable: false, Description: "TODO: 出参说明"},
+				{Name: "err", Type: "error", Value: "*", Nullable: false, Description: "失败时返回错误"},
 			},
 			Steps: []flowStepScaffold{{
 				ID:       "example",

@@ -120,7 +120,7 @@ export const pageMeta = {
           "id": "attachment",
           "type": "data.entities.attachment",
           "value": "step.call.output.attachment",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -256,7 +256,7 @@ export const pageMeta = {
           "id": "attachment",
           "type": "data.entities.attachment",
           "value": "step.call.output.attachment",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -329,7 +329,7 @@ export const pageMeta = {
           "id": "attachment",
           "type": "data.entities.attachment",
           "value": "step.load.output.attachment",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -364,7 +364,7 @@ export const pageMeta = {
           "id": "signed",
           "type": "cap.services.attachment.schemas.SignedURL",
           "value": "step.load.output.signed",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [

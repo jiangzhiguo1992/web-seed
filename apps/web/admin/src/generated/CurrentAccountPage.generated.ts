@@ -88,7 +88,7 @@ export const pageMeta = {
           "id": "account",
           "type": "data.entities.account",
           "value": "step.load.output.account",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -156,7 +156,7 @@ export const pageMeta = {
           "id": "result",
           "type": "cap.services.token.schemas.RefreshResult",
           "value": "step.call.output.result",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [

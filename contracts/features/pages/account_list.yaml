@@ -84,7 +84,7 @@ actions:
     params:
       - {id: status, type: _types.basics.string, nullable: true, default: null, description: "状态筛选"}
     returns:
-      - {id: page, type: cap.services.account.schemas.AccountPage, value: step.load.output.page, description: "动作产出 page"}
+      - {id: page, type: cap.services.account.schemas.AccountPage, value: step.load.output.page, nullable: false, description: "动作产出 page"}
     steps:
       - id: load
         kind: operations

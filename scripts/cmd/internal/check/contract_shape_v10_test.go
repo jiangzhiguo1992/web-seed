@@ -66,6 +66,9 @@ func TestContractShapeV10Fields(t *testing.T) {
 	if !has(field(flowSteps.ItemFields, "output").ItemFields, "nullable") {
 		t.Fatal("feature.flows output must declare nullable")
 	}
+	if !has(field(operations.ItemFields, "returns").ItemFields, "nullable") {
+		t.Fatal("feature.flows returns must declare nullable")
+	}
 	flowErrors := field(flowSteps.ItemFields, "errors")
 	if !has(flowErrors.ItemFields, "sources") || has(flowErrors.ItemFields, "source") {
 		t.Fatal("feature.flows errors must use sources")
@@ -73,16 +76,17 @@ func TestContractShapeV10Fields(t *testing.T) {
 
 	pages := load("feature.pages")
 	pageParams := field(field(pages.Fields, "info").Fields, "params")
-	if !has(pageParams.ItemFields, "nullable") || !has(pageParams.ItemFields, "default") || has(pageParams.ItemFields, "required") {
-		t.Fatal("feature.pages info params must use default instead of required")
+	if !has(pageParams.ItemFields, "required") || has(pageParams.ItemFields, "nullable") || has(pageParams.ItemFields, "default") {
+		t.Fatal("feature.pages info params must use required only")
 	}
 	pageActions := field(pages.Fields, "actions").ItemFields
 	actionParams := field(pageActions, "params")
 	if !has(actionParams.ItemFields, "nullable") || !has(actionParams.ItemFields, "default") || has(actionParams.ItemFields, "required") {
 		t.Fatal("feature.pages action params must use nullable/default instead of required")
 	}
-	if !has(field(pageActions, "returns").ItemFields, "value") {
-		t.Fatal("feature.pages action returns must declare value")
+	pageReturns := field(pageActions, "returns").ItemFields
+	if !has(pageReturns, "value") || !has(pageReturns, "nullable") {
+		t.Fatal("feature.pages action returns must declare value and nullable")
 	}
 	pageSteps := field(pageActions, "steps")
 	views := field(pageSteps.ItemFields, "views")

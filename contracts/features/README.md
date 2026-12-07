@@ -117,7 +117,7 @@ actions:
 
 ### 3.1 info：身份、签名、路由引用、topic 与初始化
 
-- `info.name` 必须等于文件 stem。`info.params` / `info.returns` 是按业务场景分组的 KV；params 项为 `{id, type, nullable?, default?, description}`，省略 `default` 表示必填；route 页 params 签名必须恰好一个且参数集合等于路由 `:param`，route 页不得声明 returns；非 route 页由 `close_page` 的 `step.output` 唯一匹配 returns 签名。
+- `info.name` 必须等于文件 stem。`info.params` / `info.returns` 是按业务场景分组的 KV；params 项为 `{id, type, required, description}`；route 页 params 签名必须恰好一个且参数集合等于路由 `:param`，route 页不得声明 returns；非 route 页由 `close_page` 的 `step.output` 唯一匹配 returns 签名。
 - `info.routes` 是 `gen-graph` 写回的两张表：`inbound[{from,value}]` 与 `outbound[{to,value}]`，禁止手写漂移。`from`/`to` 是具体页面动作完整 ID，`value` 是 params/returns 签名 key；checker 双向校验该动作的 `step.input/output` 与签名完全一致。
 - `info.topics` 只引用 `topics.yaml` 的 topic 并声明本页 consumer（动作或 flow operation）；全局 publishers/subscribers 不在页面重复维护。
 - `info.inits` 是挂载时按顺序执行的本页动作完整 ID 列表；动作必须属于本页，且不得再被 trigger、topic、生命周期钩子或状态切换绑定。没有初始化动作时写 `inits: []`。
@@ -140,7 +140,7 @@ actions:
 
 ### 3.4 页面动作与 steps
 
-- 动作字段为 `summary/params/returns/steps`；`params/returns` 必须显式声明，可为空列表。`params[]` = `{id, type, nullable, default?, description}`，`nullable` 必填，省略 `default` 表示必填；`returns[]` = `{id, type, value, description}`，`value` 必须指向本动作前序 `step.<id>.output.<name>`。每个动作必须被恰好一个 trigger、`info.inits`、topic consumer、生命周期钩子或状态切换绑定，或被 visible/enable 守卫引用。
+- 动作字段为 `summary/params/returns/steps`；`params/returns` 必须显式声明，可为空列表。`params[]` = `{id, type, nullable, default?, description}`，`nullable` 必填，省略 `default` 表示必填；`returns[]` = `{id, type, value, nullable, description}`，`value` 必须指向本动作前序 `step.<id>.output.<name>`。每个动作必须被恰好一个 trigger、`info.inits`、topic consumer、生命周期钩子或状态切换绑定，或被 visible/enable 守卫引用。
 - `steps[].kind` 封闭为 `operations | broadcasts | views | when | content_provider`；每步必须有 `goto`，只能指向本动作更靠后的 step 或 `$end`；步骤 id 在动作内唯一。
 - 每步必须声明 `input/output/errors`。`input[]` = `{id, value, description, default?}`，`value` 只能引用 `params/form/route.params/row/query/device/user/page/auth/topic` 或前序 `step.<id>.output.<name>`；`output[]` = `{id, type, nullable, description?}`。
 - `operations` 必须且只能声明 `operation`；`input` 的 id 必须等于 operation 参数并覆盖 required，`output` 必须是 operation returns 子集。
@@ -163,8 +163,8 @@ operations:
     params:
       - { id: number, type: _types.customs.account_number, description: "账号编号" }
     returns:
-      - { id: account, type: data.entities.account, value: step.create.account, description: "创建后的账号" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: account, type: data.entities.account, value: step.create.output.account, nullable: false, description: "创建后的账号" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateForm
         summary: "表单本地校验编号格式"
@@ -207,7 +207,7 @@ rules:
 
 - `pipelines` 是多条独立流水线；每条 `path` 是 operation 的有序序列，不表达分支。每个 operation 至少出现在一条路径中，路径内不得重复 operation。
 - `operations[].params` 是业务入参，允许为空，项为 `{id, type, nullable?, default?, description}`，省略 `default` 表示必填，必须命中 operation 服务闭包内的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 `params` 中声明的名字。
-- `operations[].returns` 是业务出参，允许为空；除 `err` 外必须有 `value` 指向 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`；`err` 只能出现一次、type=error、`value: "*"`。
+- `operations[].returns` 是业务出参，允许为空；每项必须有 `nullable`，除 `err` 外必须有 `value` 指向 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`；`err` 只能出现一次、type=error、`value: "*"`。
 - `operations[].steps` 是业务执行步骤：`kind=frontend` 是页面本地函数（id 用 camelCase，必须非空 rules，不得带 protocol）；`kind=backend` 是 service（id 用 snake_case，每步至多一个 protocol）。
 - flow step 声明 `goto`，可用 `kind=when` 表达分支；`goto` 只能指向更靠后的 step 或 `$end`，分支表达式只引用本步 `input.<name>` 与字面量，checker 保证无环。
 - `kind=when` 属于前端控制流：它必须有非空 `rules`，且 `rules[].implemented_by` 固定为 `[ self ]`，不参与 service 闭包。

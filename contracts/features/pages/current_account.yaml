@@ -60,7 +60,7 @@ actions:
     summary: "加载当前账号"
     params: []
     returns:
-      - {id: account, type: data.entities.account, value: step.load.output.account, description: "动作产出 account"}
+      - {id: account, type: data.entities.account, value: step.load.output.account, nullable: false, description: "动作产出 account"}
     steps:
       - id: load
         kind: operations
@@ -75,7 +75,7 @@ actions:
     summary: "刷新 JWT"
     params: []
     returns:
-      - {id: result, type: cap.services.token.schemas.RefreshResult, value: step.call.output.result, description: "动作产出 result"}
+      - {id: result, type: cap.services.token.schemas.RefreshResult, value: step.call.output.result, nullable: false, description: "动作产出 result"}
     steps:
       - id: call
         kind: operations

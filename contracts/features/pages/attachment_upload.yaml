@@ -64,7 +64,7 @@ actions:
       - {id: visibility, type: data.enums.system.enums.attachment_visibility, nullable: false, description: "表单字段 visibility"}
       - {id: replaces_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 replaces_id"}
     returns:
-      - {id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: step.call.output.ticket, description: "动作产出 ticket"}
+      - {id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: step.call.output.ticket, nullable: false, description: "动作产出 ticket"}
     steps:
       - id: call
         kind: operations

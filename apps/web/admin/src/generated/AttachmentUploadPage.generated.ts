@@ -74,7 +74,7 @@ export const pageMeta = {
           "id": "ticket",
           "type": "cap.services.attachment.schemas.UploadTicket",
           "value": "step.call.output.ticket",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [

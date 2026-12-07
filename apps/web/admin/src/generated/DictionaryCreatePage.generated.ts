@@ -82,19 +82,19 @@ export const pageMeta = {
           "id": "dictionary",
           "type": "data.entities.dictionary",
           "value": "step.call.output.dictionary",
-          "required": false
+          "nullable": false
         },
         {
           "id": "id",
           "type": "_types.customs.id",
           "value": "step.close.output.id",
-          "required": false
+          "nullable": false
         },
         {
           "id": "code",
           "type": "_types.basics.string",
           "value": "step.close.output.code",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [

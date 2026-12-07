@@ -20,8 +20,8 @@ operations:
     params:
       - { id: id, type: _types.customs.id, description: "x" }
     returns:
-      - { id: result, type: _types.basics.string, value: step.create.output.result, description: "x" }
-      - { id: err, type: error, value: '*', description: "x" }
+      - { id: result, type: _types.basics.string, value: step.create.output.result, nullable: false, description: "x" }
+      - { id: err, type: error, value: '*', nullable: false, description: "x" }
     steps:
       - id: create
         summary: "x"
@@ -265,7 +265,7 @@ operations:
     params:
       - { id: name, type: _types.basics.string, description: "x" }
     returns:
-      - { id: err, type: error, value: '*', description: "x" }
+      - { id: err, type: error, value: '*', nullable: false, description: "x" }
     steps:
       - id: validateForm
         summary: "x"

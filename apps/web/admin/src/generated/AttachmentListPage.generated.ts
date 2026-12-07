@@ -135,7 +135,7 @@ export const pageMeta = {
           "id": "page",
           "type": "cap.services.attachment.schemas.AttachmentPage",
           "value": "step.load.output.page",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [

@@ -10,7 +10,7 @@ info:
   summary: "账号认证安全页"
   params:
     default:
-      - {id: id, type: _types.customs.id, description: "账号 ID"}
+      - {id: id, type: _types.customs.id, required: true, description: "账号 ID"}
   returns: {}
   routes:
     inbound: []
@@ -95,7 +95,7 @@ actions:
     summary: "加载账号"
     params: []
     returns:
-      - {id: account, type: data.entities.account, value: step.load.output.account, description: "动作产出 account"}
+      - {id: account, type: data.entities.account, value: step.load.output.account, nullable: false, description: "动作产出 account"}
     steps:
       - id: load
         kind: operations
@@ -114,7 +114,7 @@ actions:
       - {id: username, type: _types.customs.auth_username, nullable: true, default: null, description: "表单字段 username"}
       - {id: password, type: _types.basics.string, nullable: true, default: null, description: "表单字段 password"}
     returns:
-      - {id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.call.output.binding, description: "动作产出 binding"}
+      - {id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.call.output.binding, nullable: false, description: "动作产出 binding"}
     steps:
       - id: call
         kind: operations
@@ -152,7 +152,7 @@ actions:
       - {id: code, type: _types.customs.phone_code, nullable: true, default: null, description: "表单字段 code"}
       - {id: phone, type: _types.customs.phone_number, nullable: true, default: null, description: "表单字段 phone"}
     returns:
-      - {id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.call.output.binding, description: "动作产出 binding"}
+      - {id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.call.output.binding, nullable: false, description: "动作产出 binding"}
     steps:
       - id: call
         kind: operations
@@ -190,7 +190,7 @@ actions:
       - {id: username, type: _types.customs.email_username, nullable: true, default: null, description: "表单字段 username"}
       - {id: email, type: _types.customs.email_domain, nullable: true, default: null, description: "表单字段 email"}
     returns:
-      - {id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.call.output.binding, description: "动作产出 binding"}
+      - {id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.call.output.binding, nullable: false, description: "动作产出 binding"}
     steps:
       - id: call
         kind: operations

@@ -57,8 +57,7 @@ fields:
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "参数名" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
-          - { name: nullable, type: _types.basics.boolean, required: false, description: "该参数是否可为空" }
-          - { name: default, type: _types.basics.any, required: false, description: "缺省值；省略表示必填" }
+          - { name: required, type: _types.basics.boolean, required: true, description: "该参数是否必须提供" }
           - { name: description, type: _types.basics.string, required: true, description: "参数说明" }
       - name: returns
         type: _types.structures.map<_types.structures.list<_types.structures.object>>
@@ -189,6 +188,7 @@ fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "结果名" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "结果值类型" }
           - { name: value, type: _types.basics.string, required: true, pattern: '^step\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.(?:[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\]))*$', description: "结果来源；必须指向前序 step 输出" }
+          - { name: nullable, type: _types.basics.boolean, required: true, description: "结果是否可为 null" }
           - { name: description, type: _types.basics.string, required: true, description: "结果说明" }
       - name: steps
         type: _types.structures.list<_types.structures.object>
@@ -358,7 +358,7 @@ rules:
   - { id: page-field-binding, text: "每个 props.fields[].name 必须被对应来源类型覆盖；每个 form.* 输入必须对应一个 edit=true 的 props field；每个 actions.params 必须被 sources[from=params] 或 step.input params.<name> 消费；每个 source 必须被至少一个 widget 绑定；每个 sources.actions 的 action 必须属于本页", implemented_by: [ page-field-binding ] }
   - { id: page-action-flow, text: "actions.steps 只能通过 kind=operations 的 operation 引用已存在的 feature.flows operation；页面不得引用 cap.services/cap.protocols.http/data.*；每个被页面引用的 operation 必须把本页写入 implemented_by；页面在 implemented_by 中出现的每个 operation 必须被某个 operations 步骤引用", implemented_by: [ page-action-flow ] }
   - { id: page-action-steps, text: "actions.steps 非空、info.inits 引用的动作存在；两者各自的 step id 在本列表内唯一；kind 只能是 operations/broadcasts/views/when/content_provider；goto 必填且只能指向本动作更靠后的 step 或 $end；每个 step 必须从第一个 step 可达；input/output/errors 必填；when 只允许 kind=when，branch 必须 input/expr/goto 且 input 在本步 input 中声明、expr 只引用本步 input.<name>、字面量与 == != > >= < <= && || !，每个 input 必须被至少一个分支引用；step.input.value 只能引用 params/form/route.params/row/query/device/user/page/auth/topic 或前序 step 输出；operations 必须声明且只能声明一个 operation，input 参数名必须等于 operation 参数且覆盖 required，output 必须是 operation returns 子集；broadcasts 必须声明全局 topic；views 必须与 kind 配套；content_provider 不得声明 operation/broadcast/views/when", implemented_by: [ page-action-steps ] }
-  - { id: page-returns, text: "route 页不得声明 info.returns；open_page/close_page 的 output 必须命中目标页对应 returns 签名且类型兼容，签名由 output id 唯一匹配；目标页的 required returns 必须出现在 close_page 的 output 中；dialog/drawer 的每个 return 至少被一个 close_page output 产生；close_page 的 input id 必须命中本页 returns，且值类型兼容；actions.returns 的 value 必须指向本动作前序 step output，类型必须兼容", implemented_by: [ page-returns ] }
+  - { id: page-returns, text: "route 页不得声明 info.returns；open_page/close_page 的 output 必须命中目标页对应 returns 签名且类型兼容，签名由 output id 唯一匹配；目标页的 required returns 必须出现在 close_page 的 output 中；dialog/drawer 的每个 return 至少被一个 close_page output 产生；close_page 的 input id 必须命中本页 returns，且值类型兼容；actions.returns 的 value 必须指向本动作前序 step output，nullable 必填，类型必须兼容", implemented_by: [ page-returns ] }
   - { id: page-topics, text: "info.topics 的 id 必须存在于 feature.topics；info.topics.consumer 必须属于本页动作或 flow operation；每个 topic 的消费者必须与 feature.topics.subscribers 双向一致；broadcasts 步骤的 topic 必须存在于 feature.topics 且发送动作必须出现在 publishers 中；每个 topic 的 publishers/subscribers 必须非空且引用存在", implemented_by: [ page-topics ] }
   - { id: page-action-effects, text: "views.navigate 的 target 必须是已存在的 route；views.open_page 的 target 必须是已存在且未被 route 挂载的页面；close_page 只能出现在非 route 页面；refresh 的 target 必须是本页 sources key；open_page 不得声明 presentation；navigate/open_page 的 input 必须覆盖目标页对应 params 签名的必填项，签名由 input id 唯一匹配", implemented_by: [ page-action-effects ] }
   - { id: page-params, text: "actions.steps[].input 的 key 必须是 flow operation 参数；operation 要求必填的参数不得缺失；props.fields[].expr 必须是合法表达式且 field.<name> 引用同 widget 的字段", implemented_by: [ page-params ] }

@@ -71,7 +71,7 @@ export const pageMeta = {
           "id": "dictionary",
           "type": "data.entities.dictionary",
           "value": "step.load.output.dictionary",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [

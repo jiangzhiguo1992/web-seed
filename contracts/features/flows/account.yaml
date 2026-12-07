@@ -33,8 +33,8 @@ operations:
       - { id: offset, type: _types.basics.integer.32, default: null, description: "分页偏移" }
       - { id: limit, type: _types.basics.integer.32, default: null, description: "分页大小" }
     returns:
-      - { id: page, type: cap.services.account.schemas.AccountPage, value: step.list.output.page, description: "账号分页结果" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: page, type: cap.services.account.schemas.AccountPage, value: step.list.output.page, nullable: false, description: "账号分页结果" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateFilters
         summary: "本地归一化并校验筛选与分页参数"
@@ -71,8 +71,8 @@ operations:
       - { id: nickname, type: _types.customs.account_nickname, description: "账号昵称" }
       - { id: user_id, type: _types.customs.id, default: null, description: "关联用户 ID" }
     returns:
-      - { id: account, type: data.entities.account, value: step.create.output.account, description: "创建后的账号" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: account, type: data.entities.account, value: step.create.output.account, nullable: false, description: "创建后的账号" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateForm
         summary: "表单本地校验编号格式与昵称长度"
@@ -149,8 +149,8 @@ operations:
     params:
       - { id: id, type: _types.customs.id, description: "账号 ID" }
     returns:
-      - { id: account, type: data.entities.account, value: step.read.output.account, description: "账号详情" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: account, type: data.entities.account, value: step.read.output.account, nullable: false, description: "账号详情" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateId
         summary: "本地校验账号 ID 格式"
@@ -197,8 +197,8 @@ operations:
       - { id: id, type: _types.customs.id, description: "账号 ID" }
       - { id: nickname, type: _types.customs.account_nickname, description: "新昵称" }
     returns:
-      - { id: account, type: data.entities.account, value: step.update.output.account, description: "更新后的账号" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: account, type: data.entities.account, value: step.update.output.account, nullable: false, description: "更新后的账号" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateForm
         summary: "本地校验账号 ID 与昵称长度"
@@ -266,8 +266,8 @@ operations:
     params:
       - { id: id, type: _types.customs.id, description: "账号 ID" }
     returns:
-      - { id: account, type: data.entities.account, value: step.activate.output.account, description: "激活后的账号" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: account, type: data.entities.account, value: step.activate.output.account, nullable: false, description: "激活后的账号" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAccountId
         summary: "本地校验账号 ID 格式"
@@ -316,8 +316,8 @@ operations:
       - { id: id, type: _types.customs.id, description: "账号 ID" }
       - { id: reason, type: _types.customs.account_suspend_reason, description: "封禁原因" }
     returns:
-      - { id: account, type: data.entities.account, value: step.suspend.output.account, description: "封禁后的账号" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: account, type: data.entities.account, value: step.suspend.output.account, nullable: false, description: "封禁后的账号" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateAccountId
         summary: "本地校验账号 ID 格式"
@@ -365,7 +365,7 @@ operations:
     params:
       - { id: id, type: _types.customs.id, description: "账号 ID" }
     returns:
-      - { id: err, type: error, value: '*', description: "删除失败时返回错误" }
+      - { id: err, type: error, value: '*', nullable: false, description: "删除失败时返回错误" }
     steps:
       - id: validateAccountId
         summary: "本地校验账号 ID 格式"

@@ -9,7 +9,7 @@ info:
   summary: "附件详情页"
   params:
     default:
-      - {id: id, type: _types.customs.id, description: "附件 ID"}
+      - {id: id, type: _types.customs.id, required: true, description: "附件 ID"}
   returns: {}
   routes:
     inbound: []
@@ -79,7 +79,7 @@ actions:
     summary: "加载附件详情"
     params: []
     returns:
-      - {id: attachment, type: data.entities.attachment, value: step.load.output.attachment, description: "动作产出 attachment"}
+      - {id: attachment, type: data.entities.attachment, value: step.load.output.attachment, nullable: false, description: "动作产出 attachment"}
     steps:
       - id: load
         kind: operations
@@ -95,7 +95,7 @@ actions:
     summary: "加载下载地址"
     params: []
     returns:
-      - {id: signed, type: cap.services.attachment.schemas.SignedURL, value: step.load.output.signed, description: "动作产出 signed"}
+      - {id: signed, type: cap.services.attachment.schemas.SignedURL, value: step.load.output.signed, nullable: false, description: "动作产出 signed"}
     steps:
       - id: load
         kind: operations
@@ -111,7 +111,7 @@ actions:
     summary: "完成上传"
     params: []
     returns:
-      - {id: attachment, type: data.entities.attachment, value: step.call.output.attachment, description: "动作产出 attachment"}
+      - {id: attachment, type: data.entities.attachment, value: step.call.output.attachment, nullable: false, description: "动作产出 attachment"}
     steps:
       - id: call
         kind: operations
@@ -155,7 +155,7 @@ actions:
     summary: "标记失败"
     params: []
     returns:
-      - {id: attachment, type: data.entities.attachment, value: step.call.output.attachment, description: "动作产出 attachment"}
+      - {id: attachment, type: data.entities.attachment, value: step.call.output.attachment, nullable: false, description: "动作产出 attachment"}
     steps:
       - id: call
         kind: operations

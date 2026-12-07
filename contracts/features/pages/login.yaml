@@ -75,7 +75,7 @@ actions:
       - {id: identifier, type: _types.customs.auth_identifier, nullable: false, description: "表单字段 identifier"}
       - {id: password, type: _types.basics.string, nullable: false, description: "表单字段 password"}
     returns:
-      - {id: result, type: cap.services.auth.schemas.AuthResult, value: step.call.output.result, description: "动作产出 result"}
+      - {id: result, type: cap.services.auth.schemas.AuthResult, value: step.call.output.result, nullable: false, description: "动作产出 result"}
     steps:
       - id: call
         kind: operations
@@ -122,7 +122,7 @@ actions:
       - {id: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, description: "表单字段 purpose"}
       - {id: account_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 account_id"}
     returns:
-      - {id: verification, type: cap.services.verification.schemas.VerificationSent, value: step.call.output.verification, description: "动作产出 verification"}
+      - {id: verification, type: cap.services.verification.schemas.VerificationSent, value: step.call.output.verification, nullable: false, description: "动作产出 verification"}
     steps:
       - id: call
         kind: operations
@@ -162,7 +162,7 @@ actions:
       - {id: code, type: _types.customs.verification_code, nullable: false, description: "表单字段 code"}
       - {id: account_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 account_id"}
     returns:
-      - {id: result, type: cap.services.verification.schemas.VerificationResult, value: step.call.output.result, description: "动作产出 result"}
+      - {id: result, type: cap.services.verification.schemas.VerificationResult, value: step.call.output.result, nullable: false, description: "动作产出 result"}
     steps:
       - id: call
         kind: operations

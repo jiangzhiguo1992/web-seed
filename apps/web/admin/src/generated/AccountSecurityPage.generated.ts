@@ -132,7 +132,7 @@ export const pageMeta = {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthBinding",
           "value": "step.call.output.binding",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -216,7 +216,7 @@ export const pageMeta = {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthBinding",
           "value": "step.call.output.binding",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -300,7 +300,7 @@ export const pageMeta = {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthBinding",
           "value": "step.call.output.binding",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -384,7 +384,7 @@ export const pageMeta = {
           "id": "account",
           "type": "data.entities.account",
           "value": "step.load.output.account",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [

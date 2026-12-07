@@ -49,7 +49,7 @@ actions:
       - {id: nickname, type: _types.customs.account_nickname, nullable: false, description: "表单字段 nickname"}
       - {id: user_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 user_id"}
     returns:
-      - {id: account, type: data.entities.account, value: step.call.output.account, description: "动作产出 account"}
+      - {id: account, type: data.entities.account, value: step.call.output.account, nullable: false, description: "动作产出 account"}
     steps:
       - id: call
         kind: operations

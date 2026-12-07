@@ -9,7 +9,7 @@ info:
   summary: "字典编码详情页"
   params:
     default:
-      - {id: code, type: _types.basics.string, description: "字典编码"}
+      - {id: code, type: _types.basics.string, required: true, description: "字典编码"}
   returns: {}
   routes:
     inbound: []
@@ -48,7 +48,7 @@ actions:
     summary: "加载字典详情"
     params: []
     returns:
-      - {id: dictionary, type: data.entities.dictionary, value: step.load.output.dictionary, description: "动作产出 dictionary"}
+      - {id: dictionary, type: data.entities.dictionary, value: step.load.output.dictionary, nullable: false, description: "动作产出 dictionary"}
     steps:
       - id: load
         kind: operations

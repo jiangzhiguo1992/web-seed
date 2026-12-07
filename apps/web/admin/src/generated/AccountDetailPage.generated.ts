@@ -174,7 +174,7 @@ export const pageMeta = {
           "id": "account",
           "type": "data.entities.account",
           "value": "step.call.output.account",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -291,7 +291,7 @@ export const pageMeta = {
           "id": "account",
           "type": "data.entities.account",
           "value": "step.call.output.account",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -389,7 +389,7 @@ export const pageMeta = {
           "id": "account",
           "type": "data.entities.account",
           "value": "step.load.output.account",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -463,7 +463,7 @@ export const pageMeta = {
           "id": "account",
           "type": "data.entities.account",
           "value": "step.call.output.account",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [

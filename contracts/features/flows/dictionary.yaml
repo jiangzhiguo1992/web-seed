@@ -31,8 +31,8 @@ operations:
       - { id: offset, type: _types.basics.integer.32, default: null, description: "分页偏移" }
       - { id: limit, type: _types.basics.integer.32, default: null, description: "分页大小" }
     returns:
-      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.list.output.page, description: "根节点分页" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.list.output.page, nullable: false, description: "根节点分页" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validatePaging
         summary: "本地校验分页参数"
@@ -67,8 +67,8 @@ operations:
       - { id: offset, type: _types.basics.integer.32, default: null, description: "分页偏移" }
       - { id: limit, type: _types.basics.integer.32, default: null, description: "分页大小" }
     returns:
-      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.children.output.page, description: "子节点分页" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.children.output.page, nullable: false, description: "子节点分页" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateChildrenInput
         summary: "本地校验父节点与分页参数"
@@ -103,8 +103,8 @@ operations:
     params:
       - { id: id, type: _types.customs.id, description: "字典 ID" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.get.output.dictionary, description: "字典详情" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: dictionary, type: data.entities.dictionary, value: step.get.output.dictionary, nullable: false, description: "字典详情" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateDictionaryId
         summary: "本地校验字典 ID 格式"
@@ -136,8 +136,8 @@ operations:
     params:
       - { id: code, type: _types.basics.string, description: "字典 code" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.get.output.dictionary, description: "字典详情" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: dictionary, type: data.entities.dictionary, value: step.get.output.dictionary, nullable: false, description: "字典详情" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateDictionaryCode
         summary: "本地校验字典编码格式"
@@ -175,8 +175,8 @@ operations:
       - { id: remark, type: _types.basics.string, default: null, description: "备注" }
       - { id: extra, type: _types.basics.json, default: null, description: "扩展数据" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.create.output.dictionary, description: "创建后的字典" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: dictionary, type: data.entities.dictionary, value: step.create.output.dictionary, nullable: false, description: "创建后的字典" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateDictionaryInput
         summary: "本地校验字典创建字段"
@@ -240,8 +240,8 @@ operations:
       - { id: remark, type: _types.basics.string, default: null, description: "备注" }
       - { id: extra, type: _types.basics.json, default: null, description: "扩展数据" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.update.output.dictionary, description: "更新后的字典" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: dictionary, type: data.entities.dictionary, value: step.update.output.dictionary, nullable: false, description: "更新后的字典" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateDictionaryInput
         summary: "本地校验字典 ID 与更新字段"
@@ -298,8 +298,8 @@ operations:
       - { id: id, type: _types.customs.id, description: "字典 ID" }
       - { id: parent_id, type: _types.customs.id, default: null, description: "新父节点 ID" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.move.output.dictionary, description: "移动后的字典" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: dictionary, type: data.entities.dictionary, value: step.move.output.dictionary, nullable: false, description: "移动后的字典" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateMoveTarget
         summary: "本地校验字典 ID 与父节点 ID 格式"
@@ -335,8 +335,8 @@ operations:
       - { id: id, type: _types.customs.id, description: "字典 ID" }
       - { id: status, type: data.enums.system.enums.dictionary_status, description: "目标状态" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: step.set_status.output.dictionary, description: "启停后的字典" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: dictionary, type: data.entities.dictionary, value: step.set_status.output.dictionary, nullable: false, description: "启停后的字典" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateStatus
         summary: "本地校验字典状态输入"
@@ -371,7 +371,7 @@ operations:
     params:
       - { id: id, type: _types.customs.id, description: "字典 ID" }
     returns:
-      - { id: err, type: error, value: '*', description: "删除失败时返回错误" }
+      - { id: err, type: error, value: '*', nullable: false, description: "删除失败时返回错误" }
     steps:
       - id: validateDictionaryId
         summary: "本地校验字典 ID 格式"
@@ -403,8 +403,8 @@ operations:
     params:
       - { id: input, type: cap.services.dictionary.schemas.DictionaryImportInput, description: "导入批次" }
     returns:
-      - { id: result, type: cap.services.dictionary.schemas.ImportResult, value: step.import.output.result, description: "导入结果" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: result, type: cap.services.dictionary.schemas.ImportResult, value: step.import.output.result, nullable: false, description: "导入结果" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateImportInput
         summary: "本地校验导入数据"

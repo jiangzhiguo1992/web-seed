@@ -576,7 +576,7 @@ actions:
     summary: "x"
     params: []
     returns:
-      - {id: account, type: data.entities.account, value: step.call.output.account, description: "x"}
+      - {id: account, type: data.entities.account, value: step.call.output.account, nullable: false, description: "x"}
     steps:
       - {id: call, kind: content_provider, summary: "x", input: [], output: [{id: account, type: data.entities.account, nullable: false}], errors: [], goto: $end}
 `))

@@ -9,7 +9,7 @@ info:
   summary: "附件列表页"
   params:
     default:
-      - {id: id, type: _types.customs.id, description: "所属账号 ID"}
+      - {id: id, type: _types.customs.id, required: true, description: "所属账号 ID"}
   returns: {}
   routes:
     inbound:
@@ -64,7 +64,7 @@ actions:
     summary: "加载附件列表"
     params: []
     returns:
-      - {id: page, type: cap.services.attachment.schemas.AttachmentPage, value: step.load.output.page, description: "动作产出 page"}
+      - {id: page, type: cap.services.attachment.schemas.AttachmentPage, value: step.load.output.page, nullable: false, description: "动作产出 page"}
     steps:
       - id: load
         kind: operations

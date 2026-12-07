@@ -57,7 +57,7 @@ topics:
   - id: account_deleted
     summary: "账号被删除后广播"
     payload:
-      - {id: id, type: _types.customs.id, description: "被删除的账号 ID"}
+      - {id: id, type: _types.customs.id, required: true, description: "被删除的账号 ID"}
     publishers: [feature.pages.account_delete_confirm.actions.confirm]
     subscribers: [feature.pages.account_detail.actions.refresh_after_delete]
 ```

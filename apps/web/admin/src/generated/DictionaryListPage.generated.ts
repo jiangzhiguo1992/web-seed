@@ -78,7 +78,7 @@ export const pageMeta = {
           "id": "page",
           "type": "cap.services.dictionary.schemas.DictionaryPage",
           "value": "step.load.output.page",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [

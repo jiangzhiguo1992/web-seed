@@ -199,7 +199,7 @@ export const pageMeta = {
           "id": "page",
           "type": "cap.services.dictionary.schemas.DictionaryPage",
           "value": "step.load.output.page",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -246,7 +246,7 @@ export const pageMeta = {
           "id": "dictionary",
           "type": "data.entities.dictionary",
           "value": "step.load.output.dictionary",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -281,7 +281,7 @@ export const pageMeta = {
           "id": "dictionary",
           "type": "data.entities.dictionary",
           "value": "step.call.output.dictionary",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -359,7 +359,7 @@ export const pageMeta = {
           "id": "dictionary",
           "type": "data.entities.dictionary",
           "value": "step.call.output.dictionary",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [
@@ -437,7 +437,7 @@ export const pageMeta = {
           "id": "dictionary",
           "type": "data.entities.dictionary",
           "value": "step.call.output.dictionary",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [

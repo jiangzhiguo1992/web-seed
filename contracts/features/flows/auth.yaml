@@ -32,8 +32,8 @@ operations:
       - { id: target, type: _types.basics.string, description: "目标手机号或邮箱" }
       - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "验证用途" }
     returns:
-      - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: step.send.output.verification, description: "验证体发送结果" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: step.send.output.verification, nullable: false, description: "验证体发送结果" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateTarget
         summary: "本地校验验证目标格式"
@@ -116,8 +116,8 @@ operations:
       - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "验证用途" }
       - { id: code, type: _types.basics.string, description: "验证码" }
     returns:
-      - { id: result, type: cap.services.verification.schemas.VerificationResult, value: step.verify.output.result, description: "校验结果" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: result, type: cap.services.verification.schemas.VerificationResult, value: step.verify.output.result, nullable: false, description: "校验结果" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateCode
         summary: "本地校验验证码格式"
@@ -198,8 +198,8 @@ operations:
       - { id: code, type: _types.basics.string, default: null, description: "验证码" }
       - { id: device_id, type: _types.basics.string, default: null, description: "设备标识" }
     returns:
-      - { id: result, type: cap.services.auth.schemas.AuthResult, value: step.login.output.result, description: "登录结果" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: result, type: cap.services.auth.schemas.AuthResult, value: step.login.output.result, nullable: false, description: "登录结果" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateLoginForm
         summary: "按 auth_type 本地校验登录表单"
@@ -265,8 +265,8 @@ operations:
     params:
       - { id: access_token, type: _types.basics.string, description: "访问令牌" }
     returns:
-      - { id: account, type: data.entities.account, value: step.verify.output.account, description: "当前账号" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: account, type: data.entities.account, value: step.verify.output.account, nullable: false, description: "当前账号" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: verify
         summary: "校验令牌并读取账号"
@@ -289,8 +289,8 @@ operations:
     params:
       - { id: refresh_token, type: _types.basics.string, description: "刷新令牌" }
     returns:
-      - { id: result, type: cap.services.token.schemas.RefreshResult, value: step.refresh.output.result, description: "新令牌对" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: result, type: cap.services.token.schemas.RefreshResult, value: step.refresh.output.result, nullable: false, description: "新令牌对" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: guard
         summary: "校验账号与旧令牌状态"
@@ -328,8 +328,8 @@ operations:
       - { id: username, type: _types.basics.string, default: null, description: "登录用户名" }
       - { id: password, type: _types.basics.string, default: null, description: "新密码" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, description: "密码绑定结果" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, nullable: false, description: "密码绑定结果" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validatePassword
         summary: "create/update 时本地校验用户名与密码强度"
@@ -395,8 +395,8 @@ operations:
       - { id: code, type: _types.basics.string, default: null, description: "验证码" }
       - { id: number, type: _types.basics.string, default: null, description: "手机号" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, description: "手机号绑定结果" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, nullable: false, description: "手机号绑定结果" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validatePhone
         summary: "bind 时本地校验手机号格式"
@@ -461,8 +461,8 @@ operations:
       - { id: username, type: _types.basics.string, default: null, description: "邮箱用户名" }
       - { id: domain, type: _types.basics.string, default: null, description: "邮箱域名" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, description: "邮箱绑定结果" }
-      - { id: err, type: error, value: '*', description: "失败时返回错误" }
+      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, nullable: false, description: "邮箱绑定结果" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateEmail
         summary: "bind 时本地校验邮箱格式"
@@ -525,7 +525,7 @@ operations:
     params:
       - { id: refresh_token, type: _types.basics.string, description: "刷新令牌" }
     returns:
-      - { id: err, type: error, value: '*', description: "登出失败时返回错误" }
+      - { id: err, type: error, value: '*', nullable: false, description: "登出失败时返回错误" }
     steps:
       - id: logout
         summary: "吊销刷新令牌"

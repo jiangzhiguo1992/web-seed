@@ -232,7 +232,7 @@ export const pageMeta = {
           "id": "page",
           "type": "cap.services.account.schemas.AccountPage",
           "value": "step.load.output.page",
-          "required": false
+          "nullable": false
         }
       ],
       "steps": [

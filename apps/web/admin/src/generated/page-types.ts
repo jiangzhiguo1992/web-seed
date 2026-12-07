@@ -48,7 +48,7 @@ export type PageStep = {
 export type PageAction = {
   name: string
   summary: string
-  returns?: readonly PageReturn[]
+  returns?: readonly PageActionReturn[]
   steps: readonly PageStep[]
 }
 
@@ -92,8 +92,14 @@ export type PageWidgetState = {
 export type PageReturn = {
   id: string
   type: string
-  value?: string
   required: boolean
+}
+
+export type PageActionReturn = {
+  id: string
+  type: string
+  value: string
+  nullable: boolean
 }
 
 export type PageMeta = {
