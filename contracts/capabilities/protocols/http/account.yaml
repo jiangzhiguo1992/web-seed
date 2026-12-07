@@ -11,7 +11,7 @@ do_not:
 mount:
   api_version: v1
   path: /account
-  audience: [ admin ]
+  clients: [ admin ]
 
 paths:
   /admin:

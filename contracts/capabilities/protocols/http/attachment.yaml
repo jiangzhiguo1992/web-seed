@@ -12,7 +12,7 @@ do_not:
 mount:
   api_version: v1
   path: /attachment
-  audience: [ admin ]
+  clients: [ admin ]
 
 paths:
   /admin:
