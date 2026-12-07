@@ -24,9 +24,6 @@ const copyTexts: Record<string, string> = {
   "summary": "字典列表页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
-}
-
 const widgetVisible: Record<string, boolean> = {
 }
 
@@ -40,6 +37,7 @@ const columns_dictionary_table: TableColumn[] = [
   { key: "status", label: fieldSpecs["status"]?.label || "status" },
   { key: "sort", label: fieldSpecs["sort"]?.label || "sort" },
   { key: "created_at", label: fieldSpecs["created_at"]?.label || "created_at" },
+  { key: "__actions", label: "操作" },
 ]
 export const pageMeta = {
   "id": "feature.pages.dictionary_list",
@@ -76,6 +74,22 @@ export const pageMeta = {
     }
   },
   "actions": [
+    {
+      "name": "back_home",
+      "summary": "返回账号列表",
+      "steps": [
+        {
+          "id": "navigate",
+          "kind": "views",
+          "summary": "返回账号列表",
+          "views": {
+            "kind": "navigate",
+            "target": "feature.routes.web-admin.account_list"
+          },
+          "goto": "$end"
+        }
+      ]
+    },
     {
       "name": "load_list",
       "summary": "加载字典列表",
@@ -119,6 +133,29 @@ export const pageMeta = {
       ]
     },
     {
+      "name": "open_code",
+      "summary": "查看编码详情",
+      "steps": [
+        {
+          "id": "navigate",
+          "kind": "views",
+          "summary": "进入编码详情",
+          "views": {
+            "kind": "navigate",
+            "target": "feature.routes.web-admin.dictionary_code_detail"
+          },
+          "input": [
+            {
+              "id": "code",
+              "value": "row.code",
+              "description": "输入 code"
+            }
+          ],
+          "goto": "$end"
+        }
+      ]
+    },
+    {
       "name": "open_create",
       "summary": "新建字典",
       "steps": [
@@ -130,6 +167,29 @@ export const pageMeta = {
             "kind": "open_page",
             "target": "feature.pages.dictionary_create"
           },
+          "goto": "$end"
+        }
+      ]
+    },
+    {
+      "name": "open_detail",
+      "summary": "查看字典详情",
+      "steps": [
+        {
+          "id": "navigate",
+          "kind": "views",
+          "summary": "进入字典详情",
+          "views": {
+            "kind": "navigate",
+            "target": "feature.routes.web-admin.dictionary_detail"
+          },
+          "input": [
+            {
+              "id": "id",
+              "value": "row.id",
+              "description": "输入 id"
+            }
+          ],
           "goto": "$end"
         }
       ]
@@ -160,8 +220,6 @@ export default defineComponent({
   name: "DictionaryListPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
-    state: { type: String, default: '' },
-    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
@@ -188,18 +246,6 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateDescription = (id: string) => {
-      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
-        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const text = state.effects.description?.[current]
-        if (text) return text
-      }
-      return ''
-    }
-    const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateDescription(id)
-      return copy || copyTexts[fallback] || ''
-    }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
@@ -222,14 +268,16 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
+    const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.back_home", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.back_home") }, () => "返回账号列表") : null
     const render_create_btn = () => isVisible("create_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.open_create", disabled: !isEnabled("create_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.open_create") }, () => "新建字典") : null
-    const render_dictionary_table = () => isVisible("dictionary_table") ? h(TableWidget, { columns: columns_dictionary_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.dictionary_list.row.dictionary_table" }) : null
+    const render_dictionary_table = () => isVisible("dictionary_table") ? h(TableWidget, { columns: columns_dictionary_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.dictionary_list.row.dictionary_table" }, { 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.open_detail", disabled: !isEnabled("dictionary_table", 'row_click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.open_detail", undefined, row) }, () => "查看字典"), h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.open_code", disabled: !isEnabled("dictionary_table", 'row_click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.open_code", undefined, row) }, () => "查看编码")]) }) : null
     const render_import_btn = () => isVisible("import_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.open_import", disabled: !isEnabled("import_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions.open_import") }, () => "批量导入") : null
     const render_pager = () => isVisible("pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "dictionary_list", 'data-presentation': "route", 'data-testid': "page.dictionary_list" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.dictionary_list.element.create_btn" }, [render_create_btn()]),
         h('div', { 'data-testid': "page.dictionary_list.element.import_btn" }, [render_import_btn()]),
+        h('div', { 'data-testid': "page.dictionary_list.element.back_btn" }, [render_back_btn()]),
       ]),
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.dictionary_list.element.pager" }, [render_pager()]),

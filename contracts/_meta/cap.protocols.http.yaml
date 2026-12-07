@@ -52,7 +52,7 @@ fields:
     fields:
       - { name: api_version, type: _types.basics.string, required: true, pattern: '^v[0-9]+$', description: "API 主版本；生成器据此派生 OpenAPI servers: /<api_version>" }
       - { name: path, type: _types.basics.string, required: true, pattern: '^/([A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+$|^/$', description: "公共资源前缀，如 /account；client 段写在 paths 里，不写 /account/admin" }
-      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_-]*$', description: "调用该文件的 API client；取值来自 platform.http_conventions.audiences" }
+      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_-]*$', description: "调用该文件的 API client；取值来自 platform.http_conventions.clients" }
 
   - name: paths
     type: _types.structures.map<_types.structures.object>
@@ -192,13 +192,13 @@ rules:
   - { id: http-status, text: "response 的 status 必须落在 platform.http_conventions.status_codes 的 success/client_error/server_error 列表内；3xx 与未登记状态非法", implemented_by: [ http-status ] }
   - { id: http-shape, text: "paths 必须是 path → method → operation；request 只允许 headers/path/query/body；header/query/body/body.fields 的 required 省略为 true，可选项写 false；GET/HEAD 不得声明 request.body；response 的 key 是三位状态码，所有 response 必须写 msg；带 body 时必须同时在 headers 声明 Content-Type；204 不得声明 body/Content-Type；非 2xx 写 msg、空 headers 与非空 errors", implemented_by: [ http-shape ] }
   - { id: http-body-types, text: "request.body.kind 的 enum 必须与 platform.http_conventions.body_types 的键集合完全一致；response.body.kind 必须是该集合的非空子集；normalizer 只读取平台 body_types 映射，不在代码里维护第二份媒体类型表", implemented_by: [ http-body-types ] }
-  - { id: http-version, text: "mount.api_version 必须是 v<数字>；mount.path 与 paths 的 key 不得以 /v<数字> 开头；生成器按 app 内各文件一致的 mount.api_version 派生 servers: /<version>，同一 app 不得混版本；project.yaml 的 api app 只校验 audience 与 timeout_ms", implemented_by: [ http-version ] }
+  - { id: http-version, text: "mount.api_version 必须是 v<数字>；mount.path 与 paths 的 key 不得以 /v<数字> 开头；生成器按 app 内各文件一致的 mount.api_version 派生 servers: /<version>，同一 app 不得混版本；project.yaml 的 api app 只校验 client 与 timeout_ms", implemented_by: [ http-version ] }
   - { id: http-app-included, text: "每个 HTTP 契约文件必须被 project.yaml 至少一个 api app 的 includes 收录，否则不会生成 OpenAPI", implemented_by: [ http-app-included ] }
   - { id: http-mount, text: "每个文件必须有 mount：api_version/path/clients；mount.path 以 / 开头且只写公共资源前缀（如 /account，不写 /account/admin）；client 段放在 paths 的 key 里（如 /admin）；paths 的 key 是相对路径且以 / 开头；拼接后的 path 全局唯一", implemented_by: [ http-mount ] }
   - { id: http-path-params, text: "paths 的 key 中每个 {name} 占位符必须是 [a-z][a-z0-9_]*，且与 request.path 的 name 一一对应；request.path 不得声明路径中不存在的参数", implemented_by: [ http-path-params ] }
   - { id: http-operation, text: "每个 operation 必须有本文件内唯一的本地 id 与 service；全限定 ID 与 OpenAPI operationId 均为 cap.protocols.http.<file>.<id>；path+method 全局唯一；x-* 仅允许 x-contract-id/x-service/x-timeout-ms（由 normalizer 生成，生成 OpenAPI 前删除）；service 必须指向存在的 public 同步 service", implemented_by: [ http-operation ] }
   - { id: http-default-errors, text: "平台基线错误状态必须由 platform/http_conventions.error_responses 声明，每个状态必须有 platform/http_conventions.components.responses 映射；operation 不得写空的错误 response", implemented_by: [ http-default-errors ] }
-  - { id: http-audience, text: "mount.clients 非空且每个值在 platform.http_conventions.audiences 中；project.yaml 中 api app 的 audience 必须在其 include 的每个 HTTP 文件中至少出现一次", implemented_by: [ http-audience ] }
+  - { id: http-client, text: "mount.clients 非空且每个值在 platform.http_conventions.clients 中；project.yaml 中 api app 的 client 必须在其 include 的每个 HTTP 文件中至少出现一次", implemented_by: [ http-client ] }
   - { id: http-consumer, text: "used_by 必填；API-only 写空列表；非空时必须精确等于引用其 service 的 feature.pages 集合；每个页面引用的 service 必须至少被一个 operation 暴露；同一 service 不得被多个 operation 绑定", implemented_by: [ http-consumer ] }
   - { id: http-components, text: "所有 $ref 必须指向存在的 platform components；direct type ID 生成的 components.schemas 必须且只能声明一个 source 溯源键；非 platform schema 不得写 properties", implemented_by: [ http-components ] }
   - { id: http-shared, text: "platform/http_conventions.components 的结构校验：securitySchemes 每项必须有受支持的 type；http 必须有 scheme，apiKey 必须有 name 与 in，oauth2 必须有 flows，openIdConnect 必须有 openIdConnectUrl；responses 每项必须有非空 description，headers 必须是 $ref 或带 schema 的定义，content 每项必须有 schema；parameters 必须有 name/in/schema 且 path 参数 required；headers 必须有 schema；schemas 必须是封闭 object", implemented_by: [ http-shared ] }

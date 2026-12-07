@@ -61,16 +61,23 @@ func ValidateScaffold(root, typ string, doc []byte, fileName string) []string {
 // gen-graph 会在引用建立后填充这些字段；只用于 contract-new 骨架，
 // 已入库实例仍然执行 min_items。
 func relaxGeneratedFields(fields []Field) []Field {
+	return relaxGeneratedFieldsIn(fields, false)
+}
+
+// relaxGeneratedFieldsIn 把 generated 标记向下继承：父字段由 gen-graph 写回时，
+// 其子字段同样是生成物，骨架校验不能要求它们已填充。
+func relaxGeneratedFieldsIn(fields []Field, generated bool) []Field {
 	out := make([]Field, len(fields))
 	for i, f := range fields {
 		out[i] = f
-		if f.Generated {
+		inherited := generated || f.Generated
+		if inherited {
 			out[i].Required = false
 			out[i].MinItems = nil
 			out[i].MaxItems = nil
 		}
-		out[i].Fields = relaxGeneratedFields(f.Fields)
-		out[i].ItemFields = relaxGeneratedFields(f.ItemFields)
+		out[i].Fields = relaxGeneratedFieldsIn(f.Fields, inherited)
+		out[i].ItemFields = relaxGeneratedFieldsIn(f.ItemFields, inherited)
 	}
 	return out
 }

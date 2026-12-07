@@ -41,7 +41,7 @@
 | cap.protocols.http | http-path-params | http-path-params | 1 | 1 | 0 |
 | cap.protocols.http | http-operation | http-operation | 2 | 1 | 0 |
 | cap.protocols.http | http-default-errors | http-default-errors | 1 | 1 | 0 |
-| cap.protocols.http | http-audience | http-audience | 1 | 1 | 0 |
+| cap.protocols.http | http-client | http-client | 1 | 1 | 0 |
 | cap.protocols.http | http-consumer | http-consumer | 1 | 1 | 0 |
 | cap.protocols.http | http-components | http-components | 1 | 1 | 0 |
 | cap.protocols.http | http-shared | http-shared | 1 | 1 | 0 |

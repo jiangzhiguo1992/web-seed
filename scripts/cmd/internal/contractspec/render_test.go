@@ -369,7 +369,7 @@ func TestScaffoldsNeverEmitStable(t *testing.T) {
 			return RenderQuery(s, "note", "notes", "data.tables.account", "备注查询")
 		}},
 		{"feature.pages", func(s *Schema) ([]byte, error) {
-			return RenderPage(s, "note_list", "备注列表页")
+			return RenderPage(s, "note_list", "备注列表页", "web-admin")
 		}},
 	}
 	for _, tc := range cases {
@@ -486,7 +486,7 @@ func TestRenderService(t *testing.T) {
 
 func TestRenderPage(t *testing.T) {
 	s := loadSchemaByType(t, "feature.pages")
-	b, err := RenderPage(s, "note_list", "备注列表页")
+	b, err := RenderPage(s, "note_list", "备注列表页", "web-admin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -547,7 +547,7 @@ func TestRenderPage(t *testing.T) {
 
 func TestRenderPagePresetList(t *testing.T) {
 	s := loadSchemaByType(t, "feature.pages")
-	b, err := RenderPagePreset(s, "list", "note_list", "备注列表")
+	b, err := RenderPagePreset(s, "list", "note_list", "备注列表", "web-admin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -582,7 +582,7 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 	allowedSlots := map[string]bool{"header": true, "nav": true, "body": true, "aside": true, "footer": true}
 	for _, preset := range []string{"list", "detail", "form", "dashboard", "activity", "auth", "dialog", "empty"} {
 		t.Run(preset, func(t *testing.T) {
-			b, err := RenderPagePreset(s, preset, "probe_"+preset, "probe")
+			b, err := RenderPagePreset(s, preset, "probe_"+preset, "probe", "web-admin")
 			if err != nil {
 				t.Fatalf("preset %s: %v", preset, err)
 			}
@@ -654,7 +654,7 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 
 func TestRenderPagePresetRejectsUnknown(t *testing.T) {
 	s := loadSchemaByType(t, "feature.pages")
-	_, err := RenderPagePreset(s, "settings", "x", "x")
+	_, err := RenderPagePreset(s, "settings", "x", "x", "web-admin")
 	if err == nil || !strings.Contains(err.Error(), "unsupported page preset") {
 		t.Fatalf("unknown preset must fail, got %v", err)
 	}

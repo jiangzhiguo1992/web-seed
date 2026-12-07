@@ -30,12 +30,12 @@ var statusRe = func(s string) bool {
 }
 
 // HTTPOperationMeta 是源契约里不属于 OpenAPI 的 operation 元数据。
-// audience 与 used_by 在 NormalizeHTTPDocument 之前读取，normalizer 会删除源字段。
+// used_by 在 NormalizeHTTPDocument 之前读取，normalizer 会删除源字段。
 type HTTPOperationMeta struct {
 	UsedBy []string
 }
 
-// CollectHTTPOperationMeta 读取每个 operation 的 audience/used_by，键是契约 ID。
+// CollectHTTPOperationMeta 读取每个 operation 的 used_by，键是契约 ID。
 func CollectHTTPOperationMeta(doc map[string]any) map[string]HTTPOperationMeta {
 	out := map[string]HTTPOperationMeta{}
 	for path, rawItem := range asMap(doc["paths"]) {
@@ -362,7 +362,6 @@ func normalizeOperationMetadata(op map[string]any, where string, strict bool) er
 	delete(op, "id")
 	delete(op, "service")
 
-	delete(op, "audience")
 	delete(op, "used_by")
 	return nil
 }

@@ -31,7 +31,7 @@ schema_version: 1
 apps:
   admin:
     kind: api
-    audience: admin
+    client: admin
     generated: { spec: generated/openapi/admin.yaml }
     includes: []
 `)

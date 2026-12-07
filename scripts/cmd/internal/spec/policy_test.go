@@ -13,7 +13,7 @@ func TestLoadHTTPPolicy(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(`audiences: [admin, user]
+	if err := os.WriteFile(path, []byte(`clients: [admin, user]
 error_responses:
   always: [400, 500]
   secured: [401]
@@ -31,8 +31,8 @@ body_types:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(policy.Audiences) != 2 || policy.Audiences[0] != "admin" {
-		t.Fatalf("audiences = %v", policy.Audiences)
+	if len(policy.Clients) != 2 || policy.Clients[0] != "admin" {
+		t.Fatalf("clients = %v", policy.Clients)
 	}
 	if len(policy.TransportHeaders) != 3 || policy.TransportHeaders[2] != "Expect" {
 		t.Fatalf("transport_headers = %v", policy.TransportHeaders)

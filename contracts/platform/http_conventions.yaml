@@ -69,7 +69,7 @@ error_responses:
   body: [ 413, 415 ]
   deprecated: [ 410 ]
 
-audiences: [ admin, user ]
+clients: [ admin, user ]
 
 transport_headers:
   - Connection

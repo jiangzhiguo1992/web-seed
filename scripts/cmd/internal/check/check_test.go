@@ -1300,7 +1300,7 @@ func scaffoldRenderCases() []scaffoldRenderCase {
 			return contractspec.RenderFlow(s, "smoke", "smoke", "x")
 		}},
 		{"feature.pages", true, func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderPage(s, "smoke", "x")
+			return contractspec.RenderPage(s, "smoke", "x", "web-admin")
 		}},
 		{"cap.events", true, func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderEvents(s, "smoke", "smoke", "x")

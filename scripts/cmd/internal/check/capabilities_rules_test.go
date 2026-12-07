@@ -376,7 +376,7 @@ func copyMeta(t *testing.T, root, typ string) *Schema {
 	policyPath := filepath.Join(root, "contracts/platform/http_conventions.yaml")
 	if typ == "cap.protocols.http" {
 		if _, err := os.Stat(policyPath); os.IsNotExist(err) {
-			writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `audiences: [admin]
+			writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -820,20 +820,20 @@ shared:
 
 func TestProjectApps(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `audiences: [admin]`)
+	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]`)
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
   good:
     kind: api
-    audience: admin
+    client: admin
     timeout_ms: 5000
     generated: { spec: generated/openapi/good.yaml }
-  missing_audience:
+  missing_client:
     kind: api
     timeout_ms: 5000
     generated: { spec: generated/openapi/missing.yaml }
   invalid_timeout:
     kind: api
-    audience: admin
+    client: admin
     timeout_ms: 0
     generated: { spec: generated/openapi/invalid.yaml }
   web:
@@ -843,7 +843,7 @@ func TestProjectApps(t *testing.T) {
 	c := &Checker{root: root}
 	c.checkProjectApps()
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "app missing_audience requires audience") || !strings.Contains(got, "app invalid_timeout timeout_ms must be a positive integer") {
+	if !strings.Contains(got, "app missing_client requires client") || !strings.Contains(got, "app invalid_timeout timeout_ms must be a positive integer") {
 		t.Fatalf("project app errors not reported: %v", c.errs)
 	}
 	if strings.Contains(got, "app good") || strings.Contains(got, "app web") {
@@ -1007,7 +1007,7 @@ func TestHTTPHeadersRule(t *testing.T) {
 func TestHTTPTransportHeadersRejectedAtSource(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `transport_headers: [Connection, Content-Length]
-audiences: [admin]
+clients: [admin]
 body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
 `)
 	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
@@ -2878,10 +2878,10 @@ paths:
 	}
 }
 
-func TestHTTPAudienceAndConsumer(t *testing.T) {
+func TestHTTPClientAndConsumer(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "cap.protocols.http")
-	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `audiences: [admin]
+	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
 body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
 error_responses:
   always: [400, 409, 503]
@@ -2893,7 +2893,7 @@ components:
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
   admin:
     kind: api
-    audience: admin
+    client: admin
     includes: [cap.protocols.http.x]
 `)
 	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
@@ -3008,23 +3008,23 @@ paths:
 
 func TestHTTPMountOrder(t *testing.T) {
 	c := &Checker{}
-	audiences := map[string]bool{"admin": true}
-	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/admin/account", Clients: []string{"admin"}}, audiences)
-	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/v1/account", Clients: []string{"admin"}}, audiences)
+	clients := map[string]bool{"admin": true}
+	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/admin/account", Clients: []string{"admin"}}, clients)
+	c.checkHTTPMount("x.yaml", openapispec.HTTPMount{APIVersion: "v1", Path: "/v1/account", Clients: []string{"admin"}}, clients)
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "[http-mount]") || !strings.Contains(got, "must be the common resource prefix") {
-		t.Fatalf("audience-first mount not reported: %v", c.errs)
+		t.Fatalf("client-first mount not reported: %v", c.errs)
 	}
 	if !strings.Contains(got, "[http-version]") {
 		t.Fatalf("versioned mount not reported: %v", c.errs)
 	}
 }
 
-func TestHTTPAudienceValue(t *testing.T) {
+func TestHTTPClientValue(t *testing.T) {
 	c := &Checker{}
-	c.checkHTTPAudience("x.yaml", "get", "/x", "cap.protocols.http.x.get", []string{"user"}, map[string]bool{"admin": true})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-audience]") {
-		t.Fatalf("unknown audience not reported: %v", c.errs)
+	c.checkHTTPClients("x.yaml", "get", "/x", "cap.protocols.http.x.get", []string{"user"}, map[string]bool{"admin": true})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[http-client]") {
+		t.Fatalf("unknown client not reported: %v", c.errs)
 	}
 }
 

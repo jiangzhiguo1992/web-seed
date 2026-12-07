@@ -33,7 +33,7 @@ apps:
   admin:
     kind: api
     description: "管理端 API"
-    audience: admin
+    client: admin
     timeout_ms: 5000
     includes:
       - cap.protocols.http.account
@@ -49,7 +49,7 @@ apps:
   user:
     kind: api
     description: "用户端 API"
-    audience: user
+    client: user
     timeout_ms: 5000
     includes:
       - cap.protocols.http.auth

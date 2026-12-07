@@ -25,9 +25,6 @@ const copyTexts: Record<string, string> = {
   "summary": "字典编码详情页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
-}
-
 const widgetVisible: Record<string, boolean> = {
 }
 
@@ -75,6 +72,22 @@ export const pageMeta = {
     }
   },
   "actions": [
+    {
+      "name": "back",
+      "summary": "返回字典列表",
+      "steps": [
+        {
+          "id": "navigate",
+          "kind": "views",
+          "summary": "返回字典列表",
+          "views": {
+            "kind": "navigate",
+            "target": "feature.routes.web-admin.dictionary_list"
+          },
+          "goto": "$end"
+        }
+      ]
+    },
     {
       "name": "load_detail",
       "summary": "加载字典详情",
@@ -138,8 +151,6 @@ export default defineComponent({
   name: "DictionaryCodeDetailPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
-    state: { type: String, default: '' },
-    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
@@ -166,18 +177,6 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateDescription = (id: string) => {
-      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
-        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const text = state.effects.description?.[current]
-        if (text) return text
-      }
-      return ''
-    }
-    const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateDescription(id)
-      return copy || copyTexts[fallback] || ''
-    }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
@@ -200,8 +199,12 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
+    const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_code_detail.action.feature.pages.dictionary_code_detail.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_code_detail.actions.back") }, () => "返回字典列表") : null
     const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldRender("code") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("code", "detail"))) : h('div', { class: `ui-render-${fieldRender("code")}` }, String(fieldValue("code", "detail")))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldRender("name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("name", "detail"))) : h('div', { class: `ui-render-${fieldRender("name")}` }, String(fieldValue("name", "detail")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "detail"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldRender("color") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("color", "detail"))) : h('div', { class: `ui-render-${fieldRender("color")}` }, String(fieldValue("color", "detail")))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldRender("sort") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sort", "detail"))) : h('div', { class: `ui-render-${fieldRender("sort")}` }, String(fieldValue("sort", "detail")))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldRender("remark") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("remark", "detail"))) : h('div', { class: `ui-render-${fieldRender("remark")}` }, String(fieldValue("remark", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),]) : null
     return () => h("main", { class: "ui-page", 'data-page': "dictionary_code_detail", 'data-presentation': "route", 'data-testid': "page.dictionary_code_detail" }, [
+      h('section', { 'data-region': "footer" }, [
+        h('div', { 'data-testid': "page.dictionary_code_detail.element.back_btn" }, [render_back_btn()]),
+      ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_code_detail.element.detail_widget" }, [render_detail_widget()]),
       ]),

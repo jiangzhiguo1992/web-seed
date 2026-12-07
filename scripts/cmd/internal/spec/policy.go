@@ -11,9 +11,9 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// HTTPPolicy 是平台 HTTP 基线：调用端、按条件注入的错误状态与平台组件。
+// HTTPPolicy 是平台 HTTP 基线：client、按条件注入的错误状态与平台组件。
 type HTTPPolicy struct {
-	Audiences        []string
+	Clients          []string
 	Always           []int
 	Secured          []int
 	Body             []int
@@ -34,7 +34,7 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		return HTTPPolicy{}, err
 	}
 	var doc struct {
-		Audiences      []string `yaml:"audiences"`
+		Clients        []string `yaml:"clients"`
 		ErrorResponses struct {
 			Always     []int `yaml:"always"`
 			Secured    []int `yaml:"secured"`
@@ -84,7 +84,7 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		bodyTypes[kind] = value
 	}
 	return HTTPPolicy{
-		Audiences:        doc.Audiences,
+		Clients:          doc.Clients,
 		Always:           doc.ErrorResponses.Always,
 		Secured:          doc.ErrorResponses.Secured,
 		Body:             doc.ErrorResponses.Body,

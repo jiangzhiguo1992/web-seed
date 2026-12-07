@@ -66,7 +66,6 @@ const currentPage = ref(initialRoute?.page ?? pageFromLocation() ?? props.page)
 const hostData = ref<Record<string, unknown>>(initialRoute ? { route: { params: initialRoute.params } } : { ...props.data })
 const dialogData = ref<Record<string, unknown>>({})
 const pageStates = ref<Record<string, string>>({})
-const localStates = ref<Record<string, Record<string, string>>>({})
 const guardStates = ref<Record<string, Record<string, boolean>>>({})
 const dialogPage = ref<string | null>(null)
 const loaded = shallowRef<Record<string, LoadedPage>>({})
@@ -80,48 +79,9 @@ function stateFor(page: string | null | undefined): string {
   return page ? pageStates.value[page] ?? 'idle' : 'idle'
 }
 
-function localStateFor(page: string | null | undefined): Record<string, string> {
-  if (!page) return {}
-  const meta = (loaded.value[page] as LoadedPage | undefined)?.meta
-  const defaults: Record<string, string> = {}
-  for (const [widget, groups] of Object.entries(meta?.widgetStates ?? {})) {
-    for (const [group, state] of Object.entries(groups)) {
-      defaults[`${widget}.${group}`] = state.initial
-    }
-  }
-  return { ...defaults, ...(localStates.value[page] ?? {}) }
-}
-
-function setLocalState(page: string, state: string, value: string) {
-  localStates.value = { ...localStates.value, [page]: { ...localStateFor(page), [state]: value } }
-}
-
 function setState(page: string | null | undefined, value: string) {
   if (!page) return
   pageStates.value = { ...pageStates.value, [page]: value }
-  void dispatchStateChange(page, undefined, 'page', value)
-}
-
-const dispatchingStates = new Set<string>()
-
-async function dispatchStateChange(page: string, widget: string | undefined, group: string, value: string) {
-  const entry = loaded.value[page]
-  if (!entry?.meta.widgetStates) return
-  const key = `${page}:${widget ?? '*'}:${group}:${value}`
-  if (dispatchingStates.has(key)) return
-  dispatchingStates.add(key)
-  try {
-    const groups = widget
-      ? { [widget]: entry.meta.widgetStates[widget] }
-      : entry.meta.widgetStates
-    for (const states of Object.values(groups ?? {})) {
-      for (const ref of states?.[group]?.effects?.onChanged?.[value] ?? []) {
-        await runAction(entry, actionNameFromRef(ref))
-      }
-    }
-  } finally {
-    dispatchingStates.delete(key)
-  }
 }
 
 function setData(page: string | null | undefined, key: string, value: unknown) {
@@ -630,9 +590,9 @@ const onDialogField = (name: string, value: unknown) => onField(name, value, dia
 </script>
 
 <template>
-  <component :is="entry.component" v-if="entry" :data="hostData" :state="stateFor(currentPage)" :local-state="localStateFor(currentPage)" :guards="guardsFor(currentPage)" @action="onHostAction" @field="onHostField" />
+  <component :is="entry.component" v-if="entry" :data="hostData" :guards="guardsFor(currentPage)" @action="onHostAction" @field="onHostField" />
   <div v-if="dialogEntry" class="ui-dialog-overlay" @click.self="closeDialog(false)">
-    <component :is="dialogEntry.component" :data="dialogData" :state="stateFor(dialogPage)" :local-state="localStateFor(dialogPage)" :guards="guardsFor(dialogPage)" @action="onDialogAction" @field="onDialogField" />
+    <component :is="dialogEntry.component" :data="dialogData" :guards="guardsFor(dialogPage)" @action="onDialogAction" @field="onDialogField" />
   </div>
   <Toast />
 </template>

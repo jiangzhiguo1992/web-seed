@@ -25,9 +25,6 @@ const copyTexts: Record<string, string> = {
   "summary": "附件列表页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
-}
-
 const widgetVisible: Record<string, boolean> = {
 }
 
@@ -91,6 +88,29 @@ export const pageMeta = {
     }
   },
   "actions": [
+    {
+      "name": "back",
+      "summary": "返回账号详情",
+      "steps": [
+        {
+          "id": "navigate",
+          "kind": "views",
+          "summary": "返回账号详情",
+          "views": {
+            "kind": "navigate",
+            "target": "feature.routes.web-admin.account_detail"
+          },
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "description": "输入 id"
+            }
+          ],
+          "goto": "$end"
+        }
+      ]
+    },
     {
       "name": "delete",
       "summary": "删除附件",
@@ -206,6 +226,29 @@ export const pageMeta = {
       ]
     },
     {
+      "name": "open_detail",
+      "summary": "查看附件详情",
+      "steps": [
+        {
+          "id": "navigate",
+          "kind": "views",
+          "summary": "进入附件详情",
+          "views": {
+            "kind": "navigate",
+            "target": "feature.routes.web-admin.attachment_detail"
+          },
+          "input": [
+            {
+              "id": "id",
+              "value": "row.id",
+              "description": "输入 id"
+            }
+          ],
+          "goto": "$end"
+        }
+      ]
+    },
+    {
       "name": "open_upload",
       "summary": "上传附件",
       "steps": [
@@ -231,8 +274,6 @@ export default defineComponent({
   name: "AttachmentListPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
-    state: { type: String, default: '' },
-    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
@@ -259,18 +300,6 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateDescription = (id: string) => {
-      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
-        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const text = state.effects.description?.[current]
-        if (text) return text
-      }
-      return ''
-    }
-    const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateDescription(id)
-      return copy || copyTexts[fallback] || ''
-    }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
@@ -293,12 +322,14 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_attachment_table = () => isVisible("attachment_table") ? h(TableWidget, { columns: columns_attachment_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.attachment_list.row.attachment_table" }, { 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions.delete", disabled: !isEnabled("attachment_table", 'row_click'), onClick: () => emit('action', "feature.pages.attachment_list.actions.delete", undefined, row) }, () => "删除")]) }) : null
+    const render_attachment_table = () => isVisible("attachment_table") ? h(TableWidget, { columns: columns_attachment_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.attachment_list.row.attachment_table" }, { 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions.open_detail", disabled: !isEnabled("attachment_table", 'row_click'), onClick: () => emit('action', "feature.pages.attachment_list.actions.open_detail", undefined, row) }, () => "查看详情"), h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions.delete", disabled: !isEnabled("attachment_table", 'row_click'), onClick: () => emit('action', "feature.pages.attachment_list.actions.delete", undefined, row) }, () => "删除")]) }) : null
+    const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_list.actions.back") }, () => "返回账号详情") : null
     const render_pager = () => isVisible("pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     const render_upload_btn = () => isVisible("upload_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions.open_upload", disabled: !isEnabled("upload_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_list.actions.open_upload") }, () => "上传附件") : null
     return () => h("main", { class: "ui-page", 'data-page': "attachment_list", 'data-presentation': "route", 'data-testid': "page.attachment_list" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.attachment_list.element.upload_btn" }, [render_upload_btn()]),
+        h('div', { 'data-testid': "page.attachment_list.element.back_btn" }, [render_back_btn()]),
       ]),
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.attachment_list.element.pager" }, [render_pager()]),

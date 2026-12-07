@@ -26,7 +26,7 @@ type project struct {
 	} `yaml:"project"`
 	Apps map[string]struct {
 		Kind      string   `yaml:"kind"`
-		Audience  string   `yaml:"audience"`
+		Client    string   `yaml:"client"`
 		TimeoutMS int      `yaml:"timeout_ms"`
 		Includes  []string `yaml:"includes"`
 		Generated struct {
@@ -98,7 +98,7 @@ func build(root string) (map[string][]byte, error) {
 		return nil, err
 	}
 	byID := map[string]map[string]any{}
-	fileAudienceByID := map[string][]string{}
+	fileClientsByID := map[string][]string{}
 	fileVersionByID := map[string]string{}
 	fileStabilityByID := map[string]string{}
 	for _, file := range httpFiles {
@@ -109,7 +109,7 @@ func build(root string) (map[string][]byte, error) {
 		id, _ := doc["id"].(string)
 		if id != "" {
 			mount := openapispec.CollectHTTPMount(doc)
-			fileAudienceByID[id] = mount.Clients
+			fileClientsByID[id] = mount.Clients
 			fileVersionByID[id] = mount.APIVersion
 			fileStabilityByID[id], _ = doc["stability"].(string)
 			if err := openapispec.NormalizeHTTPDocument(doc, httpTypeResolver(customTypeIdx), false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes}); err != nil {
@@ -162,11 +162,11 @@ func build(root string) (map[string][]byte, error) {
 		}
 		paths := spec["paths"].(map[string]any)
 		components := spec["components"].(map[string]any)
-		if app.Audience == "" {
-			return nil, fmt.Errorf("app %s: audience required for api apps", appName)
+		if app.Client == "" {
+			return nil, fmt.Errorf("app %s: client required for api apps", appName)
 		}
-		if !containsString(policy.Audiences, app.Audience) {
-			return nil, fmt.Errorf("app %s: audience %q is not declared in platform.http_conventions.audiences", appName, app.Audience)
+		if !containsString(policy.Clients, app.Client) {
+			return nil, fmt.Errorf("app %s: client %q is not declared in platform.http_conventions.clients", appName, app.Client)
 		}
 		if app.TimeoutMS <= 0 {
 			return nil, fmt.Errorf("app %s: timeout_ms must be a positive integer", appName)
@@ -210,7 +210,7 @@ func build(root string) (map[string][]byte, error) {
 						outItem[method] = rawOp
 						continue
 					}
-					if !containsString(fileAudienceByID[include], app.Audience) {
+					if !containsString(fileClientsByID[include], app.Client) {
 						continue
 					}
 					op["x-timeout-ms"] = app.TimeoutMS

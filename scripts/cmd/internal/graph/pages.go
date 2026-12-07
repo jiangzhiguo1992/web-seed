@@ -92,11 +92,11 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 		}
 		setFor(target).inbound[from+"\x00"+value] = true
 	}
-	addOutbound := func(from, target, value string) {
-		if from == "" || target == "" {
+	addOutbound := func(from, action, value string) {
+		if from == "" || action == "" {
 			return
 		}
-		setFor(from).outbound[target+"\x00"+value] = true
+		setFor(from).outbound[action+"\x00"+value] = true
 	}
 
 	for _, page := range pages {
@@ -116,7 +116,11 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 				case "navigate":
 					if target := routeToPage[targetID]; target != "" {
 						if targetPage := pages[target]; targetPage != nil {
-							addInbound(target, from, pageParamSignature(targetPage.doc, stepInputIDs(step)))
+							value := pageParamSignature(targetPage.doc, stepInputIDs(step))
+							addInbound(target, from, value)
+							if stepID, _ := step["id"].(string); stepID != "" {
+								addOutbound(page.id, from+".steps."+stepID, value)
+							}
 						}
 					}
 				case "open_page":
@@ -130,11 +134,12 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 		}
 	}
 
-	// 出边记录本页所有 close_page step 及其 returns 签名；宿主动作由入边描述。
+	// 出边记录本页所有退出 step：navigate 用目标页 params 签名，close_page 用本页 returns 签名。
 	for _, page := range pages {
 		actions, _ := asMap(page.doc["actions"])
 		for actionName, rawAction := range actions {
 			action, _ := asMap(rawAction)
+			from := page.id + ".actions." + actionName
 			for _, rawStep := range asList(action["steps"]) {
 				step, _ := asMap(rawStep)
 				if kind, _ := step["kind"].(string); kind != "views" {
@@ -152,7 +157,7 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 				if returns == "" {
 					continue
 				}
-				addOutbound(page.id, page.id+".actions."+actionName+".steps."+stepID, returns)
+				addOutbound(page.id, from+".steps."+stepID, returns)
 			}
 		}
 	}

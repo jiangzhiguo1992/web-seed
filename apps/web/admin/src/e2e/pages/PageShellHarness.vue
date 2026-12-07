@@ -66,7 +66,6 @@ const probeMeta = {
     'probe.created': { http: 'probe.created' },
     'probe.destroyed': { http: 'probe.destroyed' },
   },
-  widgetStates: {},
   widgetVisibility: { probe_visible: VISIBLE },
   widgetEnable: { 'probe_action.click': ENABLE },
   widgetLifecycle: { probe_action: { created: CREATED, destroyed: DESTROYED } },

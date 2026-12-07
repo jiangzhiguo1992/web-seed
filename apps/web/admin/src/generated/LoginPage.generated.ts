@@ -24,9 +24,6 @@ const copyTexts: Record<string, string> = {
   "summary": "登录页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
-}
-
 const widgetVisible: Record<string, boolean> = {
 }
 
@@ -496,8 +493,6 @@ export default defineComponent({
   name: "LoginPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
-    state: { type: String, default: '' },
-    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
@@ -524,18 +519,6 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateDescription = (id: string) => {
-      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
-        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const text = state.effects.description?.[current]
-        if (text) return text
-      }
-      return ''
-    }
-    const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateDescription(id)
-      return copy || copyTexts[fallback] || ''
-    }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false

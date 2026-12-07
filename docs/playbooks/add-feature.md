@@ -167,10 +167,10 @@ dialog/drawer 打开与返回：
 - `feature.routes.redirects` 必填且是静态路径映射（不支持 `:param`）；checker 校验 `from` 不与路由冲突、`to` 可解析到路由或另一条 redirect 且无环，`gen_pages` 生成 `page-redirects.ts` 供 `page-route` 使用。
 - `info.params` / `info.returns` 是按业务场景命名的 KV；route 页至多一个 params 签名，带 `:param` 时签名参数集合必须等于路由参数，returns 必须为空；签名由 `step.input` / `step.output` 的 id 唯一匹配。`info.params[]` 使用 `required`，`info.returns[]` 使用 `required`；route 参数必须 required。
 - `info.inits` 是本页动作**完整 ID** 列表；每个 init 动作必须声明 `info.params` 并集的全部参数（类型与 required 对齐）；动作仍然只能被 trigger、inits、topic 或生命周期钩子之一绑定。
-- `info.routes` 由 `make gen-graph` 写回：inbound 是进入本页的动作，outbound 是本页执行 `close_page` 的动作 step；两者字段统一叫 `action`。
+- `info.routes` 由 `make gen-graph` 写回：inbound 是进入本页的动作，outbound 是本页执行 `navigate` 或 `close_page` 的退出 step；navigate 的 `value` 是目标页 params 签名，close_page 的 `value` 是本页 returns 签名。每个页面至少一条 outbound，除 not_found 外至少一条 inbound。
 - `info.topics` 只引用全局 `topics.yaml` 并声明本页 consumer；`topics.yaml` 的 publishers/subscribers 具体到动作 step，checker 双向核对；broadcasts 的 input 必须命中 topic payload 且类型兼容，并覆盖 required。
 - `ui` 固定为 `header`/`footer`/`nav`/`aside`/`body` 五个槽位且全部必填；只有 `body` 必须非空；工具条放在 `header`（`section` 的 `toolbar` 变体）。
-- 槽位内是扁平、有序的 widget 实例列表；容器用 `container: {scroll, overflow, stretch, items: [{id, layout}]}` + `children` 嵌套子 widget，items 与 children 必须一一对应，`layout` 必填；`scroll`/`overflow` 是硬枚举，嵌套深度上限写死在脚本中（当前 100）。
+- 槽位内是扁平、有序的 widget 实例列表；容器用 `container: {scroll, overflow, stretch, items: [{id, layout}]}` + `children` 嵌套子 widget，items 与 children 必须一一对应，`layout` 必填；`scroll`/`overflow` 是硬枚举，`gen_pages` 把它们渲染为容器内联样式；`items[].layout` 只写 `data-layout` 提示；嵌套深度上限写死在脚本中（当前 100）。
 - widget 实例必须声明 `summary`；实例 ID 全页唯一；`widget` 必须是 `_widgets.<group>.<widget>.variants.<variant>[.<variant>...]` 完整引用，变体必须由 `_widgets.yaml` 声明；未注册或缺失变体直接报错。
 - `props` 是 list：每条必须是 `bind + type + fields`；没有 `values`。`fields[]` 必填 `description/name/type/nullable`，可选 `default/expr/edit/autocomplete/secret`；`edit` 和 `secret` 缺省 false。`edit:true` 的字段才进入表单，`default` 会作为表单初值，`expr` 会在详情渲染时计算。
 - `props.fields[].edit=true` 的字段可作为 `form.<field>` 输入；display widget 不得绑定 `secret` 字段；同一 widget 内字段名唯一。

@@ -214,7 +214,7 @@ customs: {}
 
 func writeHTTPPolicy(t *testing.T, root, always, secured string) {
 	t.Helper()
-	writeFixture(t, root, "contracts/platform/http_conventions.yaml", fmt.Sprintf(`audiences: [admin]
+	writeFixture(t, root, "contracts/platform/http_conventions.yaml", fmt.Sprintf(`clients: [admin]
 error_responses:
   always: %s
   secured: %s
@@ -265,7 +265,7 @@ apps:
   api:
     kind: api
     api_version: v1
-    audience: admin
+    client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
     generated:
@@ -323,7 +323,7 @@ enums: []
 func TestBuildAppsShareFiles(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
-	writeFixture(t, root, "contracts/platform/http_conventions.yaml", `audiences: [admin]
+	writeFixture(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -341,14 +341,14 @@ components:
 apps:
   v1:
     kind: api
-    audience: admin
+    client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
     generated:
       spec: generated/openapi/v1.yaml
   v2:
     kind: api
-    audience: admin
+    client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
     generated:
@@ -414,7 +414,7 @@ apps:
   api:
     kind: api
     api_version: v1
-    audience: admin
+    client: admin
     timeout_ms: 5000
     includes: []
     generated:
@@ -487,7 +487,7 @@ func TestBuildRejectsMixedMountVersions(t *testing.T) {
 apps:
   api:
     kind: api
-    audience: admin
+    client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.a, cap.protocols.http.b]
     generated:
@@ -546,7 +546,7 @@ func TestBuildTextResponse(t *testing.T) {
 apps:
   api:
     kind: api
-    audience: admin
+    client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
     generated:
@@ -606,7 +606,7 @@ apps:
   api:
     kind: api
     api_version: v1
-    audience: admin
+    client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
     generated:
@@ -670,7 +670,7 @@ apps:
   api:
     kind: api
     api_version: v1
-    audience: admin
+    client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
     generated:
@@ -722,7 +722,7 @@ enums: []
 func TestBuildInjectsPlatformBaseline(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
-	writeFixture(t, root, "contracts/platform/http_conventions.yaml", `audiences: [admin]
+	writeFixture(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -749,7 +749,7 @@ components:
 apps:
   api:
     kind: api
-    audience: admin
+    client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.a, cap.protocols.http.b]
     generated:
@@ -826,7 +826,7 @@ enums: []
 func TestBuildInjectsPlatformComponents(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
-	writeFixture(t, root, "contracts/platform/http_conventions.yaml", `audiences: [admin]
+	writeFixture(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -857,7 +857,7 @@ components:
 apps:
   api:
     kind: api
-    audience: admin
+    client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.a]
     generated:
@@ -928,7 +928,7 @@ errors:
 func TestBuildEmitsErrorCodes(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
-	writeFixture(t, root, "contracts/platform/http_conventions.yaml", `audiences: [admin]
+	writeFixture(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -946,7 +946,7 @@ components:
 apps:
   api:
     kind: api
-    audience: admin
+    client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.a]
     generated:
@@ -997,7 +997,7 @@ errors:
 	}
 }
 
-func TestBuildFiltersByAudience(t *testing.T) {
+func TestBuildFiltersByClient(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
 	writeHTTPPolicy(t, root, "[]", "[]")
@@ -1008,7 +1008,7 @@ apps:
   admin:
     kind: api
     api_version: v1
-    audience: admin
+    client: admin
     timeout_ms: 5000
     includes: [cap.protocols.http.a, cap.protocols.http.b]
     generated:

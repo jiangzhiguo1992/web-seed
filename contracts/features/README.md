@@ -120,7 +120,7 @@ actions:
 
 - `info.name` 必须等于文件 stem。`info.params` / `info.returns` 是按业务场景分组的 KV；params 项为 `{id, type, required, description}`；route 页 params 签名必须恰好一个且参数集合等于路由 `:param`，route 页不得声明 returns；非 route 页由 `close_page` 的 `step.output` 唯一匹配 returns 签名。
 - `info.clients` 非空，每个值必须是 `project.yaml` 中 `kind: web` 且 `routes: feature.routes` 的应用；route 挂载的 client 必须出现在页面 clients 中。
-- `info.routes` 是 `gen-graph` 写回的两张表：`inbound[{action,value}]` 与 `outbound[{action,value}]`，禁止手写漂移。inbound 的 `action` 是进入本页的页面动作完整 ID；outbound 的 `action` 是本页执行 `close_page` 的动作 step 完整 ID；`value` 是 params/returns 签名 key，checker 校验对应 `step.input/output` 与签名完全一致。
+- `info.routes` 是 `gen-graph` 写回的两张表：`inbound[{action,value}]` 与 `outbound[{action,value}]`，禁止手写漂移。inbound 的 `action` 是进入本页的页面动作完整 ID，`value` 是本页 params 签名 key；outbound 的 `action` 是本页退出 step 完整 ID：navigate 的 `value` 是目标页 params 签名 key，close_page 的 `value` 是本页 returns 签名 key。checker 校验对应 `step.input/output` 与签名完全一致；除 not_found 外每个页面至少一条 inbound，每个页面至少一条 outbound。
 - `info.topics` 只引用 `topics.yaml` 的 topic 并声明本页 consumer 动作；`topics.yaml` 的 publishers/subscribers 具体到动作 step，checker 双向核对。
 - `info.inits` 是挂载时按顺序执行的本页动作完整 ID 列表；每个 init 动作必须声明 `info.params` 并集的全部参数（类型与 required 对齐），且不得再被 trigger、topic 或生命周期钩子绑定。没有初始化动作时写 `inits: []`。
 
@@ -137,7 +137,7 @@ actions:
 - `widget` 必须是 `_widgets.<group>.<widget>.variants.<variant>` 完整引用；变体必须由 `_widgets.yaml` 声明，同一轴只能选一个变体。
 - `props` 是 list：每条 `bind + type + fields`。`fields[]` 必填 `description/name/type/nullable`，可选 `default/expr/edit/autocomplete/secret`；`edit` 缺省 false。没有 `values`、`label`、`widget`、`enum`、`render`、`minLength`、`maxLength`。
 - `triggers[]` = `{event, action, enable?, summary}`；`event` 是物理交互（`click/double_click/long_press/drag/scroll/row_click`），由目标 widget 在 `_widgets` 声明；`action`/`enable` 是动作完整 ID。`enable` 动作必须声明 boolean `enabled` returns，`visible` 动作必须声明 boolean `visible` returns。
-- `container` 是对象 `{scroll, overflow, stretch, items}`：`scroll` 为 `none/vertical/horizontal/both`，`overflow` 为 `clip/visible`，`stretch` 为 boolean；`items[]` = `{id, layout}`，`layout` 必填，items 必须与 `children` 一一对应；`container` 与 `children` 必须成对出现。
+- `container` 是对象 `{scroll, overflow, stretch, items}`：`scroll` 为 `none/vertical/horizontal/both`，`overflow` 为 `clip/visible`，`stretch` 为 boolean；`items[]` = `{id, layout}`，`layout` 必填，items 必须与 `children` 一一对应；`container` 与 `children` 必须成对出现。`gen_pages` 把 `scroll`/`overflow`/`stretch` 渲染为内联样式，`layout` 渲染为子项 `data-layout`。
 
 ### 3.4 页面动作与 steps
 

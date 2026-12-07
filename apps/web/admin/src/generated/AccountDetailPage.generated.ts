@@ -25,9 +25,6 @@ const copyTexts: Record<string, string> = {
   "summary": "账号详情页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
-}
-
 const widgetVisible: Record<string, boolean> = {
 }
 
@@ -435,6 +432,29 @@ export const pageMeta = {
       ]
     },
     {
+      "name": "open_attachments",
+      "summary": "进入附件列表",
+      "steps": [
+        {
+          "id": "navigate",
+          "kind": "views",
+          "summary": "进入附件列表",
+          "views": {
+            "kind": "navigate",
+            "target": "feature.routes.web-admin.attachment_list"
+          },
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "description": "输入 id"
+            }
+          ],
+          "goto": "$end"
+        }
+      ]
+    },
+    {
       "name": "open_delete_confirm",
       "summary": "打开删除确认弹窗",
       "steps": [
@@ -445,6 +465,29 @@ export const pageMeta = {
           "views": {
             "kind": "open_page",
             "target": "feature.pages.account_delete_confirm"
+          },
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "description": "输入 id"
+            }
+          ],
+          "goto": "$end"
+        }
+      ]
+    },
+    {
+      "name": "open_security",
+      "summary": "进入账号安全",
+      "steps": [
+        {
+          "id": "navigate",
+          "kind": "views",
+          "summary": "进入账号安全",
+          "views": {
+            "kind": "navigate",
+            "target": "feature.routes.web-admin.account_security"
           },
           "input": [
             {
@@ -557,8 +600,6 @@ export default defineComponent({
   name: "AccountDetailPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
-    state: { type: String, default: '' },
-    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
@@ -585,18 +626,6 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateDescription = (id: string) => {
-      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
-        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const text = state.effects.description?.[current]
-        if (text) return text
-      }
-      return ''
-    }
-    const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateDescription(id)
-      return copy || copyTexts[fallback] || ''
-    }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
@@ -620,6 +649,7 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_activate_btn = () => isVisible("activate_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.activate", disabled: !isEnabled("activate_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.activate") }, () => "激活") : null
+    const render_attachments_btn = () => isVisible("attachments_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.open_attachments", disabled: !isEnabled("attachments_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.open_attachments") }, () => "附件") : null
     const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.delete", disabled: !isEnabled("delete_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.delete") }, () => "删除") : null
     const render_delete_confirm_btn = () => isVisible("delete_confirm_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.open_delete_confirm", disabled: !isEnabled("delete_confirm_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.open_delete_confirm") }, () => "删除（弹窗确认）") : null
     const render_detail_error = () => isVisible("detail_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
@@ -628,12 +658,15 @@ export default defineComponent({
     const render_edit_form = () => isVisible("edit_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions.edit") } }, [fieldBlock("nickname"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("edit_form", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.edit" }, () => '提交')]) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? h('div', { class: "ui-skeleton ui-skeleton--detail" }) : null
     const render_number_title = () => isVisible("number_title") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "detail")))]) : null
+    const render_security_btn = () => isVisible("security_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.open_security", disabled: !isEnabled("security_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.open_security") }, () => "账号安全") : null
     const render_status_badge = () => isVisible("status_badge") ? h('div', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]) : null
     const render_suspend_form = () => isVisible("suspend_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions.suspend") } }, [fieldBlock("reason"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("suspend_form", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.suspend" }, () => '提交')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "account_detail", 'data-presentation': "route", 'data-testid': "page.account_detail" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.account_detail.element.number_title" }, [render_number_title()]),
         h('div', { 'data-testid': "page.account_detail.element.status_badge" }, [render_status_badge()]),
+        h('div', { 'data-testid': "page.account_detail.element.security_btn" }, [render_security_btn()]),
+        h('div', { 'data-testid': "page.account_detail.element.attachments_btn" }, [render_attachments_btn()]),
       ]),
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.account_detail.element.activate_btn" }, [render_activate_btn()]),

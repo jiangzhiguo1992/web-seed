@@ -19,9 +19,6 @@ const copyTexts: Record<string, string> = {
   "summary": "404 页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
-}
-
 const widgetVisible: Record<string, boolean> = {
 }
 
@@ -32,6 +29,9 @@ const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> 
 export const pageMeta = {
   "id": "feature.pages.not_found",
   "inits": [],
+  "params": {
+    "default": []
+  },
   "actions": [
     {
       "name": "back_home",
@@ -59,8 +59,6 @@ export default defineComponent({
   name: "NotFoundPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
-    state: { type: String, default: '' },
-    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
@@ -87,18 +85,6 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateDescription = (id: string) => {
-      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
-        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const text = state.effects.description?.[current]
-        if (text) return text
-      }
-      return ''
-    }
-    const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateDescription(id)
-      return copy || copyTexts[fallback] || ''
-    }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
@@ -122,8 +108,8 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_back_home_btn = () => isVisible("back_home_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.feature.pages.not_found.actions.back_home", disabled: !isEnabled("back_home_btn", 'click'), onClick: () => emit('action', "feature.pages.not_found.actions.back_home") }, () => "返回首页") : null
-    const render_body_layout = () => isVisible("body_layout") ? h(FlexWidget, { variant: "column" }, [render_title_copy()]) : null
-    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, stateCopy("title_copy", 'title', "summary")) : null
+    const render_body_layout = () => isVisible("body_layout") ? h(FlexWidget, { variant: "column", style: { overflow: 'hidden' } }, [h('div', { class: 'ui-container-item', 'data-layout': "按父级布局排列" }, [render_title_copy()])]) : null
+    const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
     return () => h("main", { class: "ui-page", 'data-page': "not_found", 'data-presentation': "route", 'data-testid': "page.not_found" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.not_found.element.back_home_btn" }, [render_back_home_btn()]),

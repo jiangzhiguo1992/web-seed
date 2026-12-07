@@ -24,9 +24,6 @@ const copyTexts: Record<string, string> = {
   "summary": "账号列表页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
-}
-
 const widgetVisible: Record<string, boolean> = {
 }
 
@@ -294,6 +291,38 @@ export const pageMeta = {
       ]
     },
     {
+      "name": "open_current_account",
+      "summary": "进入当前账号",
+      "steps": [
+        {
+          "id": "navigate",
+          "kind": "views",
+          "summary": "进入当前账号",
+          "views": {
+            "kind": "navigate",
+            "target": "feature.routes.web-admin.current_account"
+          },
+          "goto": "$end"
+        }
+      ]
+    },
+    {
+      "name": "open_dictionary",
+      "summary": "进入字典管理",
+      "steps": [
+        {
+          "id": "navigate",
+          "kind": "views",
+          "summary": "进入字典管理",
+          "views": {
+            "kind": "navigate",
+            "target": "feature.routes.web-admin.dictionary_list"
+          },
+          "goto": "$end"
+        }
+      ]
+    },
+    {
       "name": "open_filters_drawer",
       "summary": "打开筛选抽屉",
       "steps": [
@@ -319,8 +348,6 @@ export default defineComponent({
   name: "AccountListPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
-    state: { type: String, default: '' },
-    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
@@ -347,18 +374,6 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateDescription = (id: string) => {
-      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
-        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const text = state.effects.description?.[current]
-        if (text) return text
-      }
-      return ''
-    }
-    const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateDescription(id)
-      return copy || copyTexts[fallback] || ''
-    }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
@@ -383,6 +398,8 @@ export default defineComponent({
 
     const render_account_table = () => isVisible("account_table") ? h(TableWidget, { columns: columns_account_table, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.account_list.row.account_table" }, { 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions.activate", disabled: !isEnabled("account_table", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions.activate", undefined, row) }, () => "激活"), h(ButtonWidget, { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions.delete", disabled: !isEnabled("account_table", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions.delete", undefined, row) }, () => "删除")]) }) : null
     const render_create_btn = () => isVisible("create_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.create", disabled: !isEnabled("create_btn", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions.create") }, () => "新建账号") : null
+    const render_current_account_nav = () => isVisible("current_account_nav") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.open_current_account", disabled: !isEnabled("current_account_nav", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions.open_current_account") }, () => "当前账号") : null
+    const render_dictionary_nav = () => isVisible("dictionary_nav") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.open_dictionary", disabled: !isEnabled("dictionary_nav", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions.open_dictionary") }, () => "字典管理") : null
     const render_filter_drawer_btn = () => isVisible("filter_drawer_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.open_filters_drawer", disabled: !isEnabled("filter_drawer_btn", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions.open_filters_drawer") }, () => "筛选（抽屉）") : null
     const render_filters = () => isVisible("filters") ? h('div', { class: 'ui-filters' }, filterSpecs.map((filter) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, filter.label || filter.name), h('select', { class: 'ui-select' }, filter.options.map((option) => h('option', { value: option.value }, option.label)))]))) : null
     const render_pager = () => isVisible("pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
@@ -394,6 +411,10 @@ export default defineComponent({
       ]),
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.account_list.element.pager" }, [render_pager()]),
+      ]),
+      h('section', { 'data-region': "nav" }, [
+        h('div', { 'data-testid': "page.account_list.element.dictionary_nav" }, [render_dictionary_nav()]),
+        h('div', { 'data-testid': "page.account_list.element.current_account_nav" }, [render_current_account_nav()]),
       ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_list.element.account_table" }, [render_account_table()]),

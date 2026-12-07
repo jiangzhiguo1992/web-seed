@@ -26,9 +26,6 @@ const copyTexts: Record<string, string> = {
   "summary": "账号认证安全页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
-}
-
 const widgetVisible: Record<string, boolean> = {
 }
 
@@ -136,6 +133,29 @@ export const pageMeta = {
     }
   },
   "actions": [
+    {
+      "name": "back",
+      "summary": "返回账号详情",
+      "steps": [
+        {
+          "id": "navigate",
+          "kind": "views",
+          "summary": "返回账号详情",
+          "views": {
+            "kind": "navigate",
+            "target": "feature.routes.web-admin.account_detail"
+          },
+          "input": [
+            {
+              "id": "id",
+              "value": "route.params.id",
+              "description": "输入 id"
+            }
+          ],
+          "goto": "$end"
+        }
+      ]
+    },
     {
       "name": "bind_email",
       "summary": "绑定邮箱",
@@ -599,8 +619,6 @@ export default defineComponent({
   name: "AccountSecurityPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
-    state: { type: String, default: '' },
-    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
@@ -627,18 +645,6 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateDescription = (id: string) => {
-      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
-        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const text = state.effects.description?.[current]
-        if (text) return text
-      }
-      return ''
-    }
-    const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateDescription(id)
-      return copy || copyTexts[fallback] || ''
-    }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
@@ -662,12 +668,16 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_account_info = () => isVisible("account_info") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldRender("number") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("number", "account"))) : h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "account")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "account"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "account")))]),]) : null
+    const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_security.action.feature.pages.account_security.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.account_security.actions.back") }, () => "返回账号详情") : null
     const render_email_form = () => isVisible("email_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bind_email") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("email"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("email_form", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bind_email" }, () => '提交')]) : null
     const render_password_form = () => isVisible("password_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bind_password") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("password"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("password_form", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bind_password" }, () => '提交')]) : null
     const render_phone_form = () => isVisible("phone_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bind_phone") } }, [fieldBlock("action"), fieldBlock("code"), fieldBlock("phone"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("phone_form", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bind_phone" }, () => '提交')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "account_security", 'data-presentation': "route", 'data-testid': "page.account_security" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.account_security.element.account_info" }, [render_account_info()]),
+      ]),
+      h('section', { 'data-region': "footer" }, [
+        h('div', { 'data-testid': "page.account_security.element.back_btn" }, [render_back_btn()]),
       ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_security.element.password_form" }, [render_password_form()]),

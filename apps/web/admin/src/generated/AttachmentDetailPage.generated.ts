@@ -28,9 +28,6 @@ const copyTexts: Record<string, string> = {
   "summary": "附件详情页",
 }
 
-const widgetStateEffects: Record<string, Record<string, { initial: string; effects: { onChanged: Record<string, string[]>; description?: Record<string, string> } }>> = {
-}
-
 const widgetVisible: Record<string, boolean> = {
 }
 
@@ -124,6 +121,29 @@ export const pageMeta = {
     }
   },
   "actions": [
+    {
+      "name": "back",
+      "summary": "返回附件列表",
+      "steps": [
+        {
+          "id": "navigate",
+          "kind": "views",
+          "summary": "返回附件列表",
+          "views": {
+            "kind": "navigate",
+            "target": "feature.routes.web-admin.attachment_list"
+          },
+          "input": [
+            {
+              "id": "id",
+              "value": "page.detail.owner_id",
+              "description": "输入 id"
+            }
+          ],
+          "goto": "$end"
+        }
+      ]
+    },
     {
       "name": "complete",
       "summary": "完成上传",
@@ -457,8 +477,6 @@ export default defineComponent({
   name: "AttachmentDetailPage",
   props: {
     data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
-    state: { type: String, default: '' },
-    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
   },
   emits: ['action', 'field'],
@@ -485,18 +503,6 @@ export default defineComponent({
       return h('input', attrs)
     }
     const fieldBlock = (name: string) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel(name)), fieldControl(name)])
-    const stateDescription = (id: string) => {
-      for (const [group, state] of Object.entries(widgetStateEffects[id] ?? {})) {
-        const current = group === 'page' ? (props.state || 'idle') : (props.localState[`${id}.${group}`] ?? state.initial)
-        const text = state.effects.description?.[current]
-        if (text) return text
-      }
-      return ''
-    }
-    const stateCopy = (id: string, field: string, fallback: string) => {
-      const copy = stateDescription(id)
-      return copy || copyTexts[fallback] || ''
-    }
     const isVisible = (id: string) => {
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
@@ -519,6 +525,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
+    const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.back") }, () => "返回附件列表") : null
     const render_complete_btn = () => isVisible("complete_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.complete", disabled: !isEnabled("complete_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.complete") }, () => "完成上传") : null
     const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.delete", disabled: !isEnabled("delete_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.delete") }, () => "删除") : null
     const render_detail_widget = () => isVisible("detail_widget") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "original_name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("original_name")), fieldRender("original_name") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("original_name", "detail"))) : h('div', { class: `ui-render-${fieldRender("original_name")}` }, String(fieldValue("original_name", "detail")))]),h('div', { key: "content_type" }, [h('span', { class: 'ui-text-label' }, fieldLabel("content_type")), fieldRender("content_type") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("content_type", "detail"))) : h('div', { class: `ui-render-${fieldRender("content_type")}` }, String(fieldValue("content_type", "detail")))]),h('div', { key: "size_bytes" }, [h('span', { class: 'ui-text-label' }, fieldLabel("size_bytes")), fieldRender("size_bytes") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("size_bytes", "detail"))) : h('div', { class: `ui-render-${fieldRender("size_bytes")}` }, String(fieldValue("size_bytes", "detail")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "detail"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "detail")))]),h('div', { key: "visibility" }, [h('span', { class: 'ui-text-label' }, fieldLabel("visibility")), fieldRender("visibility") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("visibility", "detail"))) : h('div', { class: `ui-render-${fieldRender("visibility")}` }, String(fieldValue("visibility", "detail")))]),h('div', { key: "sha256" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sha256")), fieldRender("sha256") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("sha256", "detail"))) : h('div', { class: `ui-render-${fieldRender("sha256")}` }, String(fieldValue("sha256", "detail")))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldRender("created_at") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("created_at", "detail"))) : h('div', { class: `ui-render-${fieldRender("created_at")}` }, String(fieldValue("created_at", "detail")))]),h('div', { key: "owner_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("owner_id")), fieldRender("owner_id") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("owner_id", "detail"))) : h('div', { class: `ui-render-${fieldRender("owner_id")}` }, String(fieldValue("owner_id", "detail")))]),]) : null
@@ -528,6 +535,7 @@ export default defineComponent({
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.attachment_detail.element.complete_btn" }, [render_complete_btn()]),
         h('div', { 'data-testid': "page.attachment_detail.element.fail_btn" }, [render_fail_btn()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.back_btn" }, [render_back_btn()]),
         h('div', { 'data-testid': "page.attachment_detail.element.delete_btn" }, [render_delete_btn()]),
       ]),
       h('section', { 'data-region': "body" }, [

@@ -186,7 +186,7 @@ gates:
 func TestVersioningRefs(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
-  admin: { kind: api, api_version: v1, audience: admin, timeout_ms: 5000, includes: [] }
+  admin: { kind: api, api_version: v1, client: admin, timeout_ms: 5000, includes: [] }
 `)
 	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `headers: { response: [ { name: Deprecation } ] }
 `)
@@ -270,7 +270,7 @@ route: null
 fields:
   - { name: password, widget: string, minLength: 6 }
 `)
-	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `audiences: [admin]
+	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", `clients: [admin]
 `)
 	writeCapFile(t, root, "contracts/platform/security/auth_policy.yaml", `token:
   persistence: data.tables.missing

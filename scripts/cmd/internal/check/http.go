@@ -43,7 +43,7 @@ func (c *Checker) loadHTTPPolicy() (httpPolicy, error) {
 
 // apiApp 是 project.yaml 中参与 OpenAPI 生成的 api 应用。
 type apiApp struct {
-	Audience string
+	Client   string
 	Includes map[string]bool
 }
 
@@ -64,14 +64,14 @@ func (c *Checker) loadAPIApps() map[string]apiApp {
 		if spec, _ := generated["spec"].(string); spec == "" {
 			continue
 		}
-		audience, _ := app["audience"].(string)
+		client, _ := app["client"].(string)
 		includes := map[string]bool{}
 		for _, rawInclude := range asList(app["includes"]) {
 			if include, ok := rawInclude.(string); ok {
 				includes[include] = true
 			}
 		}
-		out[name] = apiApp{Audience: audience, Includes: includes}
+		out[name] = apiApp{Client: client, Includes: includes}
 	}
 	return out
 }
@@ -163,10 +163,10 @@ func (c *Checker) pageServices() map[string]map[string]bool {
 	return out
 }
 
-// validAudiences 把 policy 的 audience 列表转成集合。
-func validAudiences(policy httpPolicy) map[string]bool {
+// validClients 把 policy 的 client 列表转成集合。
+func validClients(policy httpPolicy) map[string]bool {
 	out := map[string]bool{}
-	for _, value := range policy.Audiences {
+	for _, value := range policy.Clients {
 		out[value] = true
 	}
 	return out
@@ -182,7 +182,7 @@ func containsInt(list []int, value int) bool {
 	return false
 }
 
-// checkProjectApps 校验 project.yaml 的 api app 声明了合法的 audience 与 timeout_ms。
+// checkProjectApps 校验 project.yaml 的 api app 声明了合法的 client 与 timeout_ms。
 // API 版本由每个 HTTP 文件的 mount.api_version 声明。
 func (c *Checker) checkProjectApps() {
 	doc, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
@@ -204,13 +204,13 @@ func (c *Checker) checkProjectApps() {
 		if !ok || timeout <= 0 {
 			c.rulef("http-version", "contracts/project.yaml: app %s timeout_ms must be a positive integer", name)
 		}
-		audience, _ := app["audience"].(string)
-		if audience == "" {
-			c.rulef("http-audience", "contracts/project.yaml: app %s requires audience", name)
+		client, _ := app["client"].(string)
+		if client == "" {
+			c.rulef("http-client", "contracts/project.yaml: app %s requires client", name)
 			continue
 		}
-		if policy, err := c.loadHTTPPolicy(); err == nil && !validAudiences(policy)[audience] {
-			c.rulef("http-audience", "contracts/project.yaml: app %s audience %q is not declared in platform.http_conventions.audiences", name, audience)
+		if policy, err := c.loadHTTPPolicy(); err == nil && !validClients(policy)[client] {
+			c.rulef("http-client", "contracts/project.yaml: app %s client %q is not declared in platform.http_conventions.clients", name, client)
 		}
 	}
 }
@@ -633,10 +633,10 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			}
 		}
 	}
-	audiences := validAudiences(policy)
+	clients := validClients(policy)
 	apiApps := c.loadAPIApps()
 	pagesByService := c.pageServices()
-	seenAudience := map[string]map[string]bool{}
+	seenClient := map[string]map[string]bool{}
 	httpVersions := map[string]string{}
 	declaredHTTP := map[string]bool{}
 	for _, file := range httpFiles {
@@ -661,7 +661,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			}
 		}
 		if c.strictHTTP {
-			c.checkHTTPMount(rel, mount, audiences)
+			c.checkHTTPMount(rel, mount, clients)
 		}
 		c.checkTargetFileName(schema, filepath.Base(rel), rel)
 		c.checkStability(doc, rel)
@@ -686,9 +686,9 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			if fileID != "" {
 				httpVersions[fileID] = mount.APIVersion
 				declaredHTTP[fileID] = true
-				seenAudience[fileID] = map[string]bool{}
-				for _, audience := range mount.Clients {
-					seenAudience[fileID][audience] = true
+				seenClient[fileID] = map[string]bool{}
+				for _, client := range mount.Clients {
+					seenClient[fileID][client] = true
 				}
 			}
 			for _, op := range rawOps {
@@ -702,8 +702,8 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		if fileID != "" {
 			declaredHTTP[fileID] = true
 		}
-		if seenAudience[fileID] == nil {
-			seenAudience[fileID] = map[string]bool{}
+		if seenClient[fileID] == nil {
+			seenClient[fileID] = map[string]bool{}
 		}
 		components, _ := asMap(doc["components"])
 		headers, _ := asMap(components["headers"])
@@ -842,7 +842,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		contractid.NormalizeHTTPDoc(doc)
 		opMeta := openapispec.CollectHTTPOperationMeta(doc)
 		mount := openapispec.CollectHTTPMount(doc)
-		fileAudience := mount.Clients
+		fileClients := mount.Clients
 		fileStability, _ := doc["stability"].(string)
 		rawOps := rawHTTPOps(doc, mount, policy, fileStability)
 		rawByID := map[string]rawHTTPOperation{}
@@ -927,10 +927,10 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				}
 				meta := opMeta[contractID]
 				if c.strictHTTP {
-					c.checkHTTPAudience(rel, method, path, contractID, fileAudience, audiences)
-					for _, audience := range fileAudience {
-						if seenAudience[fileID] != nil {
-							seenAudience[fileID][audience] = true
+					c.checkHTTPClients(rel, method, path, contractID, fileClients, clients)
+					for _, client := range fileClients {
+						if seenClient[fileID] != nil {
+							seenClient[fileID][client] = true
 						}
 					}
 				}
@@ -1067,12 +1067,12 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				case appVersion != version:
 					c.rulef("http-version", "project.yaml: app %s includes mixed mount.api_version %s and %s", appName, appVersion, version)
 				}
-				seen, ok := seenAudience[include]
+				seen, ok := seenClient[include]
 				if !ok || len(seen) == 0 {
 					continue
 				}
-				if !seen[app.Audience] {
-					c.rulef("http-audience", "project.yaml: app %s (audience %s) includes %s but no operation targets that audience", appName, app.Audience, include)
+				if !seen[app.Client] {
+					c.rulef("http-client", "project.yaml: app %s (client %s) includes %s but no operation targets that client", appName, app.Client, include)
 				}
 			}
 		}
@@ -1631,21 +1631,21 @@ func (c *Checker) checkHTTPErrors(rel, method, path string, op map[string]any, t
 	}
 }
 
-// checkHTTPAudience 校验 operation 的有效 audience 非空且来自平台注册表。
-func (c *Checker) checkHTTPAudience(rel, method, path, contractID string, audience []string, valid map[string]bool) {
-	if len(audience) == 0 {
-		c.rulef("http-audience", "%s %s %s: operation %s requires audience (file or operation)", rel, method, path, contractID)
+// checkHTTPClients 校验 operation 的有效 client 非空且来自平台注册表。
+func (c *Checker) checkHTTPClients(rel, method, path, contractID string, clients []string, valid map[string]bool) {
+	if len(clients) == 0 {
+		c.rulef("http-client", "%s %s %s: operation %s requires client (file or operation)", rel, method, path, contractID)
 		return
 	}
 	seen := map[string]bool{}
-	for _, value := range audience {
+	for _, value := range clients {
 		if seen[value] {
-			c.rulef("http-audience", "%s %s %s: duplicate audience %s", rel, method, path, value)
+			c.rulef("http-client", "%s %s %s: duplicate client %s", rel, method, path, value)
 			continue
 		}
 		seen[value] = true
 		if !valid[value] {
-			c.rulef("http-audience", "%s %s %s: audience %s is not declared in platform.http_conventions.audiences", rel, method, path, value)
+			c.rulef("http-client", "%s %s %s: client %s is not declared in platform.http_conventions.clients", rel, method, path, value)
 		}
 	}
 }
@@ -1675,19 +1675,19 @@ func (c *Checker) checkHTTPConsumer(rel, method, path, contractID, service strin
 }
 
 // checkHTTPMount 校验文件级挂载的语义：版本前缀、资源前缀与调用端。
-func (c *Checker) checkHTTPMount(rel string, mount openapispec.HTTPMount, audiences map[string]bool) {
+func (c *Checker) checkHTTPMount(rel string, mount openapispec.HTTPMount, clients map[string]bool) {
 	if match(`^/v[0-9]+(/|$)`, mount.Path) {
 		c.rulef("http-version", "%s: mount.path %s must not carry a version prefix; use mount.api_version", rel, mount.Path)
 	}
 	for _, segment := range strings.Split(strings.TrimPrefix(mount.Path, "/"), "/") {
-		if audiences[segment] {
-			c.rulef("http-mount", "%s: mount.path %s must be the common resource prefix; put audience segment %s in paths, not mount", rel, mount.Path, segment)
+		if clients[segment] {
+			c.rulef("http-mount", "%s: mount.path %s must be the common resource prefix; put client segment %s in paths, not mount", rel, mount.Path, segment)
 			break
 		}
 	}
-	for _, audience := range mount.Clients {
-		if !audiences[audience] {
-			c.rulef("http-audience", "%s: mount.audience %s is not declared in platform.http_conventions.audiences", rel, audience)
+	for _, client := range mount.Clients {
+		if !clients[client] {
+			c.rulef("http-client", "%s: mount.clients %s is not declared in platform.http_conventions.clients", rel, client)
 		}
 	}
 }

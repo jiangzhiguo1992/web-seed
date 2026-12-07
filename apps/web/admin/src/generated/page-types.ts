@@ -89,16 +89,6 @@ export type PageOperationBinding = {
   permissions?: readonly string[]
 }
 
-export type PageWidgetStateEffect = {
-  onChanged: Readonly<Record<string, readonly string[]>>
-  description?: Readonly<Record<string, string>>
-}
-
-export type PageWidgetState = {
-  initial: string
-  effects: PageWidgetStateEffect
-}
-
 export type PageReturn = {
   id: string
   type: string
@@ -126,7 +116,6 @@ export type PageMeta = {
   sources?: Readonly<Record<string, PageSource>>
   topics?: readonly PageTopic[]
   operations?: Readonly<Record<string, PageOperationBinding>>
-  widgetStates?: Readonly<Record<string, Readonly<Record<string, PageWidgetState>>>>
   widgetVisibility?: Readonly<Record<string, string>>
   widgetEnable?: Readonly<Record<string, string>>
   widgetLifecycle?: Readonly<Record<string, PageWidgetLifecycle>>

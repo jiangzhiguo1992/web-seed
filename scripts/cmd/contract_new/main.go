@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/check"
@@ -129,7 +130,11 @@ func main() {
 		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; fill pipelines/operations/steps; reference rules from service steps then run make gen-graph; implemented_by/used_by are generated; register in contracts/index.yaml; make contract-check")
 
 	case "feature.pages":
-		b, err := contractspec.RenderPagePreset(schema, *preset, *name, *summary)
+		clients, err := projectWebClients(abs)
+		if err != nil {
+			fail(err)
+		}
+		b, err := contractspec.RenderPagePreset(schema, *preset, *name, *summary, clients...)
 		if err != nil {
 			fail(err)
 		}
@@ -231,6 +236,34 @@ func loadTableContract(root string, schema *contractspec.Schema, table string) (
 		return "", "", fmt.Errorf("%s: owner_module is required", path)
 	}
 	return doc.OwnerModule, doc.ID, nil
+}
+
+// projectWebClients 返回 project.yaml 中挂载 feature.routes 的 web app，作为页面骨架的 clients。
+func projectWebClients(root string) ([]string, error) {
+	raw, err := os.ReadFile(filepath.Join(root, "contracts/project.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	var doc struct {
+		Apps map[string]struct {
+			Kind   string `yaml:"kind"`
+			Routes string `yaml:"routes"`
+		} `yaml:"apps"`
+	}
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		return nil, err
+	}
+	var clients []string
+	for name, app := range doc.Apps {
+		if app.Kind == "web" && app.Routes == "feature.routes" {
+			clients = append(clients, name)
+		}
+	}
+	sort.Strings(clients)
+	if len(clients) == 0 {
+		return nil, fmt.Errorf("project.yaml has no web app with routes: feature.routes")
+	}
+	return clients, nil
 }
 
 func fail(err error) {

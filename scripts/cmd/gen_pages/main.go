@@ -101,21 +101,6 @@ type pageSourceAction struct {
 	Field  string `yaml:"field" json:"field,omitempty"`
 }
 
-type pageWidgetState struct {
-	Initial string                `yaml:"initial" json:"initial"`
-	Effects pageWidgetStateEffect `yaml:"effects" json:"effects"`
-}
-
-type pageWidgetStateEffect struct {
-	OnChanged   map[string][]string `yaml:"on_changed" json:"onChanged"`
-	Description map[string]string   `yaml:"description" json:"description,omitempty"`
-}
-
-type pageWidgetWhen struct {
-	State string `yaml:"state" json:"state"`
-	Value string `yaml:"value" json:"value"`
-}
-
 type pageProp struct {
 	Bind   string          `yaml:"bind"`
 	Type   string          `yaml:"type"`
@@ -135,21 +120,20 @@ type pagePropField struct {
 }
 
 type pageWidget struct {
-	ID          string                     `yaml:"id"`
-	Page        string                     `yaml:"-" json:"-"`
-	Summary     string                     `yaml:"summary"`
-	Widget      string                     `yaml:"widget"`
-	Group       string                     `yaml:"-" json:"-"`
-	Variant     string                     `yaml:"-" json:"-"`
-	Variants    map[string]string          `yaml:"-" json:"-"`
-	Visible     string                     `yaml:"visible"`
-	OnCreated   string                     `yaml:"on_created"`
-	OnDestroyed string                     `yaml:"on_destroyed"`
-	Props       []pageProp                 `yaml:"props"`
-	Triggers    []pageTrigger              `yaml:"triggers"`
-	States      map[string]pageWidgetState `yaml:"states"`
-	Container   *pageContainer             `yaml:"container"`
-	Children    []pageWidget               `yaml:"children"`
+	ID          string            `yaml:"id"`
+	Page        string            `yaml:"-" json:"-"`
+	Summary     string            `yaml:"summary"`
+	Widget      string            `yaml:"widget"`
+	Group       string            `yaml:"-" json:"-"`
+	Variant     string            `yaml:"-" json:"-"`
+	Variants    map[string]string `yaml:"-" json:"-"`
+	Visible     string            `yaml:"visible"`
+	OnCreated   string            `yaml:"on_created"`
+	OnDestroyed string            `yaml:"on_destroyed"`
+	Props       []pageProp        `yaml:"props"`
+	Triggers    []pageTrigger     `yaml:"triggers"`
+	Container   *pageContainer    `yaml:"container"`
+	Children    []pageWidget      `yaml:"children"`
 }
 
 type pageContainer struct {

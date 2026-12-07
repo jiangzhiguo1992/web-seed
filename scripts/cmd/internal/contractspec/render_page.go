@@ -310,12 +310,15 @@ func requireSupportedAt(s *Schema, path []string, allowed map[string]bool, where
 }
 
 // RenderPage 生成 feature.pages 的最小合法骨架：empty 预设。
-func RenderPage(s *Schema, name, summary string) ([]byte, error) {
-	return RenderPagePreset(s, "empty", name, summary)
+func RenderPage(s *Schema, name, summary string, clients ...string) ([]byte, error) {
+	return RenderPagePreset(s, "empty", name, summary, clients...)
 }
 
 // RenderPagePreset 按预设生成页面骨架；预设只是 contract-new 的代码内置词汇。
-func RenderPagePreset(s *Schema, preset, name, summary string) ([]byte, error) {
+func RenderPagePreset(s *Schema, preset, name, summary string, clients ...string) ([]byte, error) {
+	if len(clients) == 0 {
+		return nil, fmt.Errorf("RenderPagePreset: at least one client is required")
+	}
 	if err := validatePageScaffoldInput(s, name, summary); err != nil {
 		return nil, err
 	}
@@ -336,7 +339,7 @@ func RenderPagePreset(s *Schema, preset, name, summary string) ([]byte, error) {
 		Info: pageInfoScaffold{
 			Name:    name,
 			Summary: summary,
-			Clients: []string{"web-admin"},
+			Clients: clients,
 			Params:  map[string][]any{},
 			Returns: map[string][]any{},
 			Routes:  pageRoutesScaffold{Inbound: []any{}, Outbound: []any{}},

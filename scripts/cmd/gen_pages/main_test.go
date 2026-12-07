@@ -257,7 +257,7 @@ func TestPageComponentTextUsesInfoSummary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`copyTexts: Record<string, string>`, `"summary": "页面不存在"`, `stateCopy("title", 'title', "summary")`} {
+	for _, want := range []string{`copyTexts: Record<string, string>`, `"summary": "页面不存在"`, `copyTexts["summary"] || ''`} {
 		if !strings.Contains(string(source), want) {
 			t.Errorf("generated text page is missing %q", want)
 		}
@@ -365,7 +365,6 @@ func TestPageTypesMatchGeneratorStructs(t *testing.T) {
 		"PageSource":           pageSource{},
 		"PageSourceAction":     pageSourceAction{},
 		"PageOperationBinding": pageOperationBinding{},
-		"PageWidgetState":      pageWidgetState{},
 		"PageWidgetLifecycle":  pageWidgetLifecycle{},
 		"PageError":            pageError{},
 		"PageMeta":             pageMetaDoc{},
@@ -430,15 +429,19 @@ func tsTypeFields(t *testing.T, body, name string) []string {
 
 func TestRenderWidgetFunctionRendersNestedWidgets(t *testing.T) {
 	source, err := renderWidgetFunction(pageWidget{
-		ID:       "body_layout",
-		Widget:   "flex",
-		Variant:  "column",
-		Children: []pageWidget{{ID: "title_copy", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
+		ID:        "body_layout",
+		Widget:    "flex",
+		Variant:   "column",
+		Container: &pageContainer{Scroll: "vertical", Overflow: "clip", Stretch: true, Items: []pageContainerItem{{ID: "title_copy", Layout: "grow"}}},
+		Children:  []pageWidget{{ID: "title_copy", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(source, `h(FlexWidget, { variant: "column" }, [render_title_copy()])`) {
+	if !strings.Contains(source, `style: { overflowX: "clip", overflowY: 'auto', flexGrow: 1, alignSelf: 'stretch', minHeight: 0 }`) {
+		t.Fatalf("generated flex is missing container style: %s", source)
+	}
+	if !strings.Contains(source, `h('div', { class: 'ui-container-item', 'data-layout': "grow" }, [render_title_copy()])`) {
 		t.Fatalf("generated flex is missing nested children: %s", source)
 	}
 }
@@ -466,20 +469,11 @@ func TestPageMetaIncludesInit(t *testing.T) {
 	}
 }
 
-func TestPageComponentEmitsPageStatesAndItems(t *testing.T) {
+func TestPageComponentEmitsItemsWithoutWidgetStates(t *testing.T) {
 	source, err := pageComponentSource(pageFile{
 		Info: pageInfo{Name: "x", Summary: "x"},
 		UI: pageUI{Body: []pageWidget{
-			{
-				ID:     "error_panel",
-				Widget: "_widgets.feedback.alert.variants.error",
-				States: map[string]pageWidgetState{
-					"page": {Initial: "idle", Effects: pageWidgetStateEffect{
-						OnChanged:   map[string][]string{"idle": {}, "error": {}},
-						Description: map[string]string{"idle": "空闲", "error": "错误"},
-					}},
-				},
-			},
+			{ID: "error_panel", Widget: "_widgets.feedback.alert.variants.error"},
 			{ID: "account_tabs", Widget: "_widgets.navigation.tabs.variants.default"},
 			{ID: "hidden", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}},
 		}},
@@ -488,8 +482,6 @@ func TestPageComponentEmitsPageStatesAndItems(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`"page":{"initial":"idle"`, `"onChanged"`,
-		`group === 'page' ? (props.state || 'idle')`,
 		`const tabs_account_tabs: TabItem[] = []`,
 	} {
 		if !strings.Contains(string(source), want) {

@@ -150,9 +150,9 @@ authorization: { deny_by_default: false }
 func TestAuthPolicyProjectAudience(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/project.yaml", `apps:
-  admin: { kind: api, audience: admin, generated: { spec: generated/openapi/admin.yaml } }
+  admin: { kind: api, client: admin, generated: { spec: generated/openapi/admin.yaml } }
 `)
-	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", "audiences: [admin]\n")
+	writeCapFile(t, root, "contracts/platform/http_conventions.yaml", "clients: [admin]\n")
 	writeCapFile(t, root, "contracts/platform/security/auth_policy.yaml", `token:
   persistence: data.tables.missing
   issuer: ""
@@ -165,8 +165,8 @@ mfa: { required_for_roles: [] }
 `)
 	c := &Checker{root: root}
 	c.checkAuthPolicy()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "is not a project api app audience") {
-		t.Fatalf("unknown project audience not reported: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "is not a project api app client") {
+		t.Fatalf("unknown project client not reported: %v", c.errs)
 	}
 }
 
