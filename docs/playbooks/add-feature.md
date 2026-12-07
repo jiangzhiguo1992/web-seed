@@ -164,7 +164,7 @@ dialog/drawer 打开与返回：
 - 页面只有 `info`（身份/签名/routes/topics/inits）、`sources`、`ui`、`actions`；没有 `presentation`、`refs`、`receivers`、`init`。
 - `feature.routes` 是唯一挂载源：`not_found` 是唯一不挂载的 route 页；dialog/drawer 不得被 route 挂载，必须由 `open_page` 打开。非 route 页统一以 dialog 形态打开。
 - `feature.routes.redirects` 是静态路径映射（不支持 `:param`）；checker 校验 `from` 不与路由冲突、`to` 可解析到路由或另一条 redirect 且无环，`gen_pages` 生成 `page-redirects.ts` 供 `page-route` 使用。
-- `info.params` / `info.returns` 是按业务场景命名的 KV；route 页至多一个 params 签名，带 `:param` 时签名参数集合必须等于路由参数，returns 必须为空；签名由 `step.input` / `step.output` 的 id 唯一匹配。
+- `info.params` / `info.returns` 是按业务场景命名的 KV；route 页至多一个 params 签名，带 `:param` 时签名参数集合必须等于路由参数，returns 必须为空；签名由 `step.input` / `step.output` 的 id 唯一匹配。`info.params[]` 支持 `required/nullable/default`，`info.returns[]` 支持 `required/nullable`；route 参数必须 required、不得 nullable/default。
 - `info.inits` 是本页动作**完整 ID** 列表；动作仍然只能被 trigger、inits、topic、生命周期钩子或状态切换之一绑定。
 - `info.topics` 只引用全局 `topics.yaml` 并声明本页 consumer；publishers/subscribers 在 `topics.yaml` 维护，checker 双向核对；broadcasts 的 input 必须命中 topic payload 且类型兼容，并覆盖 required。
 - `ui` 固定为 `header`/`footer`/`nav`/`aside`/`body` 五个槽位且全部必填；只有 `body` 必须非空；工具条放在 `header`（`section` 的 `toolbar` 变体）。

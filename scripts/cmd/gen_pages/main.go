@@ -53,6 +53,7 @@ type pageReturn struct {
 	ID       string `yaml:"id" json:"id"`
 	Type     string `yaml:"type" json:"type"`
 	Required bool   `yaml:"required" json:"required"`
+	Nullable bool   `yaml:"nullable" json:"nullable"`
 }
 
 type pageActionReturn struct {

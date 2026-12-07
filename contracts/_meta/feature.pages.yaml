@@ -196,7 +196,7 @@ fields:
         description: "按顺序执行的页面编排步骤；kind 区分调用 flow operation、发送广播、界面效果、流程控制与设备内容获取"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "步骤 ID；本动作内唯一" }
-          - { name: kind, type: _types.basics.string, required: true, enum: [ operations, broadcasts, views, when, content_provider ], description: "步骤类型：operations=调用 feature.flows operation、broadcasts=发送广播、views=界面效果、when=流程控制、content_provider=设备/本地文件/摄像头等外部数据获取" }
+          - { name: kind, type: _types.basics.string, required: true, enum: [ operations, broadcasts, content_provider, views, when ], description: "步骤类型：operations=调用 feature.flows operation、broadcasts=发送广播、views=界面效果、when=流程控制、content_provider=设备/本地文件/摄像头等外部数据获取" }
           - { name: summary, type: _types.basics.string, required: true, description: "一句话说明；content_provider 在此描述获取逻辑" }
           - name: input
             type: _types.structures.list<_types.structures.object>
@@ -227,18 +227,8 @@ fields:
               - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "错误码" }
               - { name: show, type: _types.basics.string, required: true, enum: [ inline, toast, field, alert, page ], description: "错误呈现方式" }
               - { name: description, type: _types.basics.string, required: true, description: "错误的业务说明" }
-              - name: sources
-                type: _types.structures.list<_types.basics.string>
-                required: true
-                unique: true
-                min_items: 1
-                pattern: '^(self|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*)$'
-                description: "错误来源；self 表示当前步骤，其余必须指向已有 flow operation"
-          - name: operation
-            type: _types.basics.string
-            required: false
-            pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$'
-            description: "kind=operations 调用的 flow operation"
+              - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(self|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*)$', description: "错误来源；self 表示当前步骤，其余必须指向已有 flow operation" }
+          - { name: operation, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$', description: "kind=operations 调用的 flow operation" }
           - { name: broadcast, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "kind=broadcasts 发送的全局 topic；必须存在于 feature.topics" }
           - name: views
             type: _types.structures.object

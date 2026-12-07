@@ -5,6 +5,7 @@ stability: draft
 do_not:
   - "不要在前端判断状态合法性，使用 cap.lifecycles.account 的动作表"
   - "认证信息只能通过认证接口获取，不要在本页拼装"
+
 info:
   name: account_detail
   summary: "账号详情页"
@@ -20,6 +21,7 @@ info:
     - {id: account_deleted, consumer: feature.pages.account_detail.actions.refresh_after_delete}
   inits:
     - feature.pages.account_detail.actions.load_detail
+
 ui:
   header:
     - id: number_title
@@ -126,6 +128,7 @@ ui:
             - {description: "封禁原因", name: reason, type: _types.customs.account_suspend_reason, nullable: false, edit: true}
       triggers:
         - {event: click, action: feature.pages.account_detail.actions.suspend, summary: "封禁账号"}
+
 sources:
   detail:
     actions:
@@ -140,6 +143,7 @@ sources:
       - {action: feature.pages.account_detail.actions.suspend, from: params}
     widgets:
       - ui.body.suspend_form
+
 actions:
   load_detail:
     summary: "加载账号详情"

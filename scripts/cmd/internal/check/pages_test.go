@@ -896,3 +896,37 @@ func TestPageReturnMustCoverNullableStepOutput(t *testing.T) {
 	c.checkPageActionReturns("x.yaml", "load", action)
 	mustContainRule(t, c.errs, "page-returns")
 }
+
+func TestPageInfoParamDefaultMustMatchNullable(t *testing.T) {
+	doc := map[string]any{
+		"info": map[string]any{
+			"name": "x", "summary": "x",
+			"params": map[string]any{
+				"default": []any{map[string]any{
+					"id": "id", "type": "_types.basics.string",
+					"required": false, "nullable": false, "default": nil,
+					"description": "x",
+				}},
+			},
+			"returns": map[string]any{},
+		},
+	}
+	pi := buildPageInfo("feature.pages.x", doc)
+	pi.ParamsUsed["default"] = true
+	c := &Checker{valueTypes: testValueTypes()}
+	c.checkPagePageParams("x.yaml", doc, pi)
+	mustContainRule(t, c.errs, "schema.type")
+}
+
+func TestPageTargetNullableReturnRequiresNullableOutput(t *testing.T) {
+	target := &pageInfo{
+		ID: "feature.pages.dialog",
+		Returns: map[string]map[string]pageReturnInfo{
+			"default": {"value": {Type: "_types.basics.string", Required: true, Nullable: true}},
+		},
+	}
+	c := &Checker{}
+	c.checkStepReturnsByOutputs("x.yaml", target,
+		[]pageStepOutput{{ID: "value", Type: "_types.basics.string", Nullable: false}}, nil, true, nil, "", nil, 0)
+	mustContainRule(t, c.errs, "page-returns")
+}

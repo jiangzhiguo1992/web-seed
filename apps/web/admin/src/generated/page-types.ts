@@ -102,6 +102,7 @@ export type PageReturn = {
   id: string
   type: string
   required: boolean
+  nullable: boolean
 }
 
 export type PageActionReturn = {

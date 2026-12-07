@@ -72,8 +72,8 @@ fields:
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "参数 ID" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
-          - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "是否可为空l" }
-          - { name: default, type: _types.basics.any, required: false, description: "缺省值；省略表示必填" }
+          - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "是否可为空；省略按 false；nullable:true 且省略 default 表示必填但可传 null，需要可省略时显式写 default: null" }
+          - { name: default, type: _types.basics.any, required: false, description: "缺省值；省略表示必填；写 null 必须同时 nullable:true" }
           - { name: description, type: _types.basics.string, required: true, description: "参数说明" }
       - name: returns
         type: _types.structures.list<_types.structures.object>
