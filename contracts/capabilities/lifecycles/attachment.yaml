@@ -41,6 +41,7 @@ transitions:
     requires: [ ]
     implemented_by:
       - cap.services.attachment.services.fail_upload.steps.set_attachment_status
+
 gates:
   - id: from_available_failure_uploading
     values: [ available, failure, uploading ]

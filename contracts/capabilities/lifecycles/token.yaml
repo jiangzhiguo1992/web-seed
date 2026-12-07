@@ -43,6 +43,7 @@ transitions:
     requires: [ ]
     implemented_by:
       - cap.services.token.services.expire.steps.expire_tokens
+
 gates:
   - id: from_active
     values: [ active ]

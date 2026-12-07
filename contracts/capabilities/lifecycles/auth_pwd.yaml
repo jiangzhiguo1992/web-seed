@@ -54,6 +54,7 @@ transitions:
         on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
       - cap.services.auth.services.bind_password.steps.enable_pwd_status
+
 gates:
   - id: from_disabled
     values: [ disabled ]

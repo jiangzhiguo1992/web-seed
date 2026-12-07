@@ -77,6 +77,7 @@ transitions:
         on_violation: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID
     implemented_by:
       - cap.services.verification.services.send.steps.mark_failed
+
 gates:
   - id: from_pending
     values: [ pending ]

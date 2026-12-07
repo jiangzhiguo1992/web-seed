@@ -74,6 +74,7 @@ transitions:
     implemented_by:
       - cap.services.auth.services.bind_email.steps.enable_email_status
       - cap.services.auth.services.bind_phone.steps.enable_phone_status
+
 gates:
   - id: from_disabled
     values: [ disabled ]

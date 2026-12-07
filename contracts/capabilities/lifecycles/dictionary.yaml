@@ -38,6 +38,7 @@ transitions:
     requires: [ ]
     implemented_by:
       - cap.services.dictionary.services.set_status.steps.set_dictionary_status
+
 gates:
   - id: from_disabled_enabled
     values: [ disabled, enabled ]
