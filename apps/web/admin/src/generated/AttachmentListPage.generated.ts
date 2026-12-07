@@ -93,20 +93,12 @@ export const pageMeta = {
       "summary": "返回账号详情",
       "steps": [
         {
-          "id": "navigate",
+          "id": "close",
           "kind": "views",
           "summary": "返回账号详情",
           "views": {
-            "kind": "navigate",
-            "target": "feature.routes.web-admin.account_detail"
+            "kind": "close_page"
           },
-          "input": [
-            {
-              "id": "id",
-              "value": "route.params.id",
-              "description": "输入 id"
-            }
-          ],
           "goto": "$end"
         }
       ]

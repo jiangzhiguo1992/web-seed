@@ -14,9 +14,9 @@ info:
     default: []
   routes:
     inbound:
-      - {action: feature.pages.attachment_list.actions.open_upload, value: default}
+      - { action: feature.pages.attachment_list.actions.open_upload.steps.open, value: default }
     outbound:
-      - {action: feature.pages.attachment_upload.actions.submit.steps.close, value: default}
+      - { action: feature.pages.attachment_upload.actions.submit.steps.close, value: default }
   topics: []
   inits: []
 ui:

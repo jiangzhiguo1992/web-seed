@@ -93,7 +93,7 @@ func TestPageActionEffects(t *testing.T) {
 	c.pages = map[string]*pageInfo{"feature.pages.x": pi}
 	c.checkPageActionSteps("x.yaml", pi)
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"unknown route", "unknown page", "unknown source", "close_page is only allowed"} {
+	for _, want := range []string{"unknown route", "unknown page", "unknown source"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in %v", want, c.errs)
 		}

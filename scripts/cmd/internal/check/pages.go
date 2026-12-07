@@ -764,7 +764,39 @@ func (c *Checker) checkFeaturePages() {
 		c.checkPageActionSteps(rel, pi)
 		c.checkPageActionFlow(rel, pi)
 	}
+	c.checkIndexPageRefs()
 	c.checkOpenPageClosure()
+}
+
+// checkIndexPageRefs 校验唯一 index 页面：inbound/outbound 必须成对，且 index 页不能再声明 close_page。
+func (c *Checker) checkIndexPageRefs() {
+	var indexIn, indexOut []string
+	for id, pi := range c.pages {
+		routes, _ := asMap(pi.InfoDoc["routes"])
+		for _, raw := range asList(routes["inbound"]) {
+			ref, _ := asMap(raw)
+			if stringValue(ref["action"]) == "index" {
+				indexIn = append(indexIn, id)
+			}
+		}
+		for _, raw := range asList(routes["outbound"]) {
+			ref, _ := asMap(raw)
+			if stringValue(ref["action"]) == "index" {
+				indexOut = append(indexOut, id)
+			}
+		}
+	}
+	if len(indexIn) != 1 || len(indexOut) != 1 || indexIn[0] != indexOut[0] {
+		c.rulef("page-refs", "index must be declared exactly once in both inbound and outbound on the same page, got inbound=%v outbound=%v", indexIn, indexOut)
+		return
+	}
+	for _, action := range c.pages[indexIn[0]].Actions {
+		for _, step := range action.Steps {
+			if step.Kind == "views" && step.Views.Kind == "close_page" {
+				c.rulef("page-refs", "%s: index page must not declare close_page", indexIn[0])
+			}
+		}
+	}
 }
 
 // loadPageFlowOps 读取 feature.flows，建立页面可引用的 operation 索引。
@@ -2224,28 +2256,43 @@ func (c *Checker) checkPagePageParams(rel string, doc map[string]any, pi *pageIn
 	}
 }
 
-// checkPageRefs 校验 info.routes 的 action 指向实际动作，value 命中 params/returns 签名。
+// checkPageRefs 校验 info.routes：inbound 是进入 step 或 * / index，outbound 是 close_page step 或 index。
 func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 	routes, _ := asMap(pi.InfoDoc["routes"])
-	inbound := asList(routes["inbound"])
-	if len(inbound) == 0 && pi.ID != "feature.pages.not_found" {
-		c.rulef("page-refs", "%s: routes.inbound must contain at least one entry", rel)
-	}
-	for _, raw := range inbound {
+	for _, raw := range asList(routes["inbound"]) {
 		ref, _ := asMap(raw)
 		actionRef := stringValue(ref["action"])
 		value := stringValue(ref["value"])
-		if actionRef == "" || value == "" {
-			c.rulef("page-refs", "%s: routes.inbound requires non-empty action and value", rel)
+		if actionRef == "" {
+			c.rulef("page-refs", "%s: routes.inbound requires non-empty action", rel)
+			continue
+		}
+		switch actionRef {
+		case "*":
+			if pi.ID != "feature.pages.not_found" {
+				c.rulef("page-refs", "%s: inbound * is only allowed for feature.pages.not_found", rel)
+			}
+			if value != "" {
+				c.rulef("page-refs", "%s: inbound * must not declare value", rel)
+			}
+			continue
+		case "index":
+			if value != "" {
+				c.rulef("page-refs", "%s: inbound index must not declare value", rel)
+			}
+			continue
+		}
+		if value == "" {
+			c.rulef("page-refs", "%s: routes.inbound step reference requires value", rel)
 			continue
 		}
 		if _, ok := pi.Params[value]; !ok {
 			c.rulef("page-refs", "%s: routes.inbound value %s is not a params key", rel, value)
 			continue
 		}
-		pageID, actionName, ok := splitPageAction(actionRef)
+		pageID, actionName, stepID, ok := splitPageActionStep(actionRef)
 		if !ok {
-			c.rulef("page-refs", "%s: inbound action %s is not <page>.actions.<action>", rel, actionRef)
+			c.rulef("page-refs", "%s: inbound action %s is not <page>.actions.<action>.steps.<step>", rel, actionRef)
 			continue
 		}
 		source := c.pages[pageID]
@@ -2258,40 +2305,33 @@ func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 			c.rulef("page-refs", "%s: inbound action %s does not exist", rel, actionRef)
 			continue
 		}
-		found := false
-		matched := false
-		for _, step := range action.Steps {
-			if step.Kind != "views" {
-				continue
-			}
-			if !(step.Views.Kind == "open_page" && step.Views.Target == pi.ID) &&
-				!(step.Views.Kind == "navigate" && c.pageForRoute(step.Views.Target) == pi) {
-				continue
-			}
-			found = true
-			if sameKeySet(stepInputIDs(step.Input), mapKeys(pi.Params[value])) {
-				matched = true
+		var step *pageStepInfo
+		stepIndex := 0
+		for i := range action.Steps {
+			if action.Steps[i].ID == stepID {
+				step = &action.Steps[i]
+				stepIndex = i
+				break
 			}
 		}
-		if !found {
-			c.rulef("page-refs", "%s: inbound action %s does not jump to this page", rel, actionRef)
-		} else if !matched {
-			c.rulef("page-refs", "%s: inbound action %s step.input does not match params.%s", rel, actionRef, value)
-		} else {
-			for i, step := range action.Steps {
-				if step.Kind != "views" {
-					continue
-				}
-				if !(step.Views.Kind == "open_page" && step.Views.Target == pi.ID) &&
-					!(step.Views.Kind == "navigate" && c.pageForRoute(step.Views.Target) == pi) {
-					continue
-				}
-				for _, input := range step.Input {
-					targetType := pi.Params[value][input.ID]
-					if typ := c.pageStepInputType(input, source, actionName, action.Steps, i); typ != "" && targetType != "" && !c.pageTypeCompatible(typ, targetType) {
-						c.rulef("page-refs", "%s: inbound action %s input %s type %s does not match params.%s type %s", rel, actionRef, input.ID, typ, value, targetType)
-					}
-				}
+		if step == nil {
+			c.rulef("page-refs", "%s: inbound step %s does not exist", rel, actionRef)
+			continue
+		}
+		if step.Kind != "views" ||
+			!(step.Views.Kind == "open_page" && step.Views.Target == pi.ID) &&
+				!(step.Views.Kind == "navigate" && c.pageForRoute(step.Views.Target) == pi) {
+			c.rulef("page-refs", "%s: inbound step %s does not jump to this page", rel, actionRef)
+			continue
+		}
+		if !sameKeySet(stepInputIDs(step.Input), mapKeys(pi.Params[value])) {
+			c.rulef("page-refs", "%s: inbound step %s input does not match params.%s", rel, actionRef, value)
+			continue
+		}
+		for _, input := range step.Input {
+			targetType := pi.Params[value][input.ID]
+			if typ := c.pageStepInputType(input, source, actionName, action.Steps, stepIndex); typ != "" && targetType != "" && !c.pageTypeCompatible(typ, targetType) {
+				c.rulef("page-refs", "%s: inbound step %s input %s type %s does not match params.%s type %s", rel, actionRef, input.ID, typ, value, targetType)
 			}
 		}
 	}
@@ -2299,8 +2339,14 @@ func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 		ref, _ := asMap(raw)
 		actionRef := stringValue(ref["action"])
 		value := stringValue(ref["value"])
-		if actionRef == "" || value == "" {
-			c.rulef("page-refs", "%s: routes.outbound requires non-empty action and value", rel)
+		if actionRef == "" {
+			c.rulef("page-refs", "%s: routes.outbound requires non-empty action", rel)
+			continue
+		}
+		if actionRef == "index" {
+			if value != "" {
+				c.rulef("page-refs", "%s: outbound index must not declare value", rel)
+			}
 			continue
 		}
 		pageID, actionName, stepID, ok := splitPageActionStep(actionRef)
@@ -2318,11 +2364,9 @@ func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 			continue
 		}
 		var step *pageStepInfo
-		stepIndex := 0
 		for i := range action.Steps {
 			if action.Steps[i].ID == stepID {
 				step = &action.Steps[i]
-				stepIndex = i
 				break
 			}
 		}
@@ -2330,47 +2374,28 @@ func (c *Checker) checkPageRefs(rel string, pi *pageInfo) {
 			c.rulef("page-refs", "%s: outbound step %s does not exist", rel, actionRef)
 			continue
 		}
-		if step.Kind != "views" {
-			c.rulef("page-refs", "%s: outbound step %s must be kind=views", rel, actionRef)
+		if step.Kind != "views" || step.Views.Kind != "close_page" {
+			c.rulef("page-refs", "%s: outbound step %s must be kind=views close_page", rel, actionRef)
 			continue
 		}
-		switch step.Views.Kind {
-		case "close_page":
-			if _, ok := pi.Returns[value]; !ok {
-				c.rulef("page-refs", "%s: outbound value %s is not a returns key", rel, value)
-				continue
+		if value == "" {
+			if len(pi.Returns) > 0 || len(step.Output) > 0 {
+				c.rulef("page-refs", "%s: outbound step %s requires value when returns/output exist", rel, actionRef)
 			}
-			if !sameKeySet(stepOutputIDs(step.Output), returnKeys(pi.Returns[value])) {
-				c.rulef("page-refs", "%s: outbound step %s output does not match returns.%s", rel, actionRef, value)
-				continue
+			continue
+		}
+		if _, ok := pi.Returns[value]; !ok {
+			c.rulef("page-refs", "%s: outbound value %s is not a returns key", rel, value)
+			continue
+		}
+		if !sameKeySet(stepOutputIDs(step.Output), returnKeys(pi.Returns[value])) {
+			c.rulef("page-refs", "%s: outbound step %s output does not match returns.%s", rel, actionRef, value)
+			continue
+		}
+		for _, output := range step.Output {
+			if ret, ok := pi.Returns[value][output.ID]; ok && output.Type != "" && ret.Type != "" && !c.pageTypeCompatible(output.Type, ret.Type) {
+				c.rulef("page-refs", "%s: outbound step %s output %s type %s does not match returns %s type %s", rel, actionRef, output.ID, output.Type, value, ret.Type)
 			}
-			for _, output := range step.Output {
-				if ret, ok := pi.Returns[value][output.ID]; ok && output.Type != "" && ret.Type != "" && !c.pageTypeCompatible(output.Type, ret.Type) {
-					c.rulef("page-refs", "%s: outbound step %s output %s type %s does not match returns %s type %s", rel, actionRef, output.ID, output.Type, value, ret.Type)
-				}
-			}
-		case "navigate":
-			target := c.pageForRoute(step.Views.Target)
-			if target == nil {
-				c.rulef("page-refs", "%s: outbound step %s navigates to route %s without a page", rel, actionRef, step.Views.Target)
-				continue
-			}
-			if _, ok := target.Params[value]; !ok {
-				c.rulef("page-refs", "%s: outbound value %s is not a params key of %s", rel, value, target.ID)
-				continue
-			}
-			if !sameKeySet(stepInputIDs(step.Input), mapKeys(target.Params[value])) {
-				c.rulef("page-refs", "%s: outbound step %s input does not match params.%s of %s", rel, actionRef, value, target.ID)
-				continue
-			}
-			for _, input := range step.Input {
-				targetType := target.Params[value][input.ID]
-				if typ := c.pageStepInputType(input, pi, actionName, action.Steps, stepIndex); typ != "" && targetType != "" && !c.pageTypeCompatible(typ, targetType) {
-					c.rulef("page-refs", "%s: outbound step %s input %s type %s does not match target param %s type %s", rel, actionRef, input.ID, typ, input.ID, targetType)
-				}
-			}
-		default:
-			c.rulef("page-refs", "%s: outbound step %s must be kind=views navigate or close_page", rel, actionRef)
 		}
 	}
 }
@@ -2825,9 +2850,6 @@ func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInf
 		c.checkStepTargetParams(where, step, target, pi, actionName, steps, from)
 		c.checkStepReturnsByOutputs(where, target, step.Output, step.Input, false, nil, "", steps, from)
 	case "close_page":
-		if pi.IsRoute {
-			c.rulef("page-container", "%s: close_page is only allowed in non-route pages", where)
-		}
 		if view.Target != "" {
 			c.rulef("page-action-effects", "%s: views.close_page must not declare target", where)
 		}

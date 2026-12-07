@@ -13,15 +13,20 @@ info:
   returns: {}
   routes:
     inbound:
-      - { action: feature.pages.current_account.actions.back_to_login, value: default }
-      - { action: feature.pages.current_account.actions.logout, value: default }
+      - { action: feature.pages.current_account.actions.back_to_login.steps.navigate, value: default }
+      - { action: feature.pages.current_account.actions.logout.steps.navigate, value: default }
     outbound:
-      - { action: feature.pages.login.actions.submit.steps.navigate, value: default }
+      - { action: feature.pages.login.actions.back.steps.close }
   topics: []
   inits: []
 ui:
   header: []
-  footer: []
+  footer:
+    - id: back_btn
+      summary: "返回上一页"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {event: click, action: feature.pages.login.actions.back, summary: "返回上一页"}
   nav: []
   aside: []
   body:
@@ -221,4 +226,17 @@ actions:
             description: "错误 platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID"
             sources: [self]
         operation: feature.flows.auth.operations.verify_code
+        goto: $end
+  back:
+    summary: "返回上一页"
+    params: []
+    returns: []
+    steps:
+      - id: close
+        kind: views
+        summary: "返回上一页"
+        input: []
+        output: []
+        errors: []
+        views: {kind: close_page}
         goto: $end

@@ -498,7 +498,7 @@ paths:
 
 	var unexpected []string
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
-		if strings.Contains(err, "routes.inbound must contain at least one entry") || strings.Contains(err, "routes.outbound: 0 items < min_items 1") {
+		if strings.Contains(err, "routes.inbound must contain at least one entry") || strings.Contains(err, "routes.outbound: 0 items < min_items 1") || strings.Contains(err, "routes.inbound: 0 items < min_items 1") {
 			continue
 		}
 		unexpected = append(unexpected, err)
@@ -572,7 +572,7 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
 		if strings.Contains(err, "[page-container]") ||
 			strings.Contains(err, "routes.inbound must contain at least one entry") ||
-			strings.Contains(err, "routes.outbound: 0 items < min_items 1") {
+			strings.Contains(err, "routes.outbound: 0 items < min_items 1") || strings.Contains(err, "routes.inbound: 0 items < min_items 1") {
 			continue
 		}
 		unexpected = append(unexpected, err)
@@ -641,7 +641,7 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true}) {
 		// 骨架故意保留 TODO capability/operation 占位；跨引用解析留给人工替换。
 		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "unknown flow operation") || strings.Contains(err, "unknown route feature.routes.web-admin.todo") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
-			strings.Contains(err, "routes.inbound must contain at least one entry") || strings.Contains(err, "routes.outbound: 0 items < min_items 1") ||
+			strings.Contains(err, "routes.inbound must contain at least one entry") || strings.Contains(err, "routes.outbound: 0 items < min_items 1") || strings.Contains(err, "routes.inbound: 0 items < min_items 1") ||
 			strings.Contains(err, "is not returned by cap.services.todo") || strings.Contains(err, "is not returned by") ||
 			strings.Contains(err, "is not consumed by any call step") ||
 			strings.Contains(err, "is not consumed by any ui.fields[].bind.read") {

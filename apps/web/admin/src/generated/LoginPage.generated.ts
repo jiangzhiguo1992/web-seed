@@ -83,6 +83,21 @@ export const pageMeta = {
   },
   "actions": [
     {
+      "name": "back",
+      "summary": "返回上一页",
+      "steps": [
+        {
+          "id": "close",
+          "kind": "views",
+          "summary": "返回上一页",
+          "views": {
+            "kind": "close_page"
+          },
+          "goto": "$end"
+        }
+      ]
+    },
+    {
       "name": "send_code",
       "summary": "发送验证码",
       "params": [
@@ -541,10 +556,14 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
+    const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.login.actions.back") }, () => "返回上一页") : null
     const render_code_form = () => isVisible("code_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions.verify_code") } }, [fieldBlock("auth_type"), fieldBlock("identifier"), fieldBlock("purpose"), fieldBlock("account_id"), fieldBlock("code"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("code_form", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions.verify_code" }, () => '提交')]) : null
     const render_password_form = () => isVisible("password_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions.submit") } }, [fieldBlock("auth_type"), fieldBlock("identifier"), fieldBlock("password"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("password_form", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions.submit" }, () => '提交')]) : null
     const render_send_code_btn = () => isVisible("send_code_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions.send_code", disabled: !isEnabled("send_code_btn", 'click'), onClick: () => emit('action', "feature.pages.login.actions.send_code") }, () => "发送验证码") : null
     return () => h("main", { class: "ui-page", 'data-page': "login", 'data-presentation': "route", 'data-testid': "page.login" }, [
+      h('section', { 'data-region': "footer" }, [
+        h('div', { 'data-testid': "page.login.element.back_btn" }, [render_back_btn()]),
+      ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.login.element.password_form" }, [render_password_form()]),
         h('div', { 'data-testid': "page.login.element.code_form" }, [render_code_form()]),

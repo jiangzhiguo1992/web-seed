@@ -120,7 +120,7 @@ actions:
 
 - `info.name` 必须等于文件 stem。`info.params` / `info.returns` 是按业务场景分组的 KV；params 项为 `{id, type, required, description}`；route 页 params 签名必须恰好一个且参数集合等于路由 `:param`，route 页不得声明 returns；非 route 页由 `close_page` 的 `step.output` 唯一匹配 returns 签名。
 - `info.clients` 非空，每个值必须是 `project.yaml` 中 `kind: web` 且 `routes: feature.routes` 的应用；route 挂载的 client 必须出现在页面 clients 中。
-- `info.routes` 是 `gen-graph` 写回的两张表：`inbound[{action,value}]` 与 `outbound[{action,value}]`，禁止手写漂移。inbound 的 `action` 是进入本页的页面动作完整 ID，`value` 是本页 params 签名 key；outbound 的 `action` 是本页退出 step 完整 ID：navigate 的 `value` 是目标页 params 签名 key，close_page 的 `value` 是本页 returns 签名 key。checker 校验对应 `step.input/output` 与签名完全一致；除 not_found 外每个页面至少一条 inbound，每个页面至少一条 outbound。
+- `info.routes` 是 `gen-graph` 写回的两张表：`inbound[{action,value}]` 与 `outbound[{action,value}]`，禁止手写漂移。inbound 的 `action` 是进入本页的 step 完整 ID（具体到 steps），`value` 是本页 params 签名 key；固定值 `*` 只用于 not_found（任意入口），固定值 `index` 表示根页面。outbound 的 `action` 是本页 `close_page` step（关闭页面并返回上一页），`value` 是本页 returns 签名 key；固定值 `index` 表示根页面无法退出。navigate 到下一个页面不算 outbound。两张表都至少一条；checker 校验对应 `step.input/output` 与签名完全一致。
 - `info.topics` 只引用 `topics.yaml` 的 topic 并声明本页 consumer 动作；`topics.yaml` 的 publishers/subscribers 具体到动作 step，checker 双向核对。
 - `info.inits` 是挂载时按顺序执行的本页动作完整 ID 列表；每个 init 动作必须声明 `info.params` 并集的全部参数（类型与 required 对齐），且不得再被 trigger、topic 或生命周期钩子绑定。没有初始化动作时写 `inits: []`。
 

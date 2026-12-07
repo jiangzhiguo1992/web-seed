@@ -14,9 +14,9 @@ info:
   returns: {}
   routes:
     inbound:
-      - { action: feature.pages.dictionary_list.actions.open_detail, value: default }
+      - { action: feature.pages.dictionary_list.actions.open_detail.steps.navigate, value: default }
     outbound:
-      - { action: feature.pages.dictionary_detail.actions.delete.steps.navigate, value: default }
+      - { action: feature.pages.dictionary_detail.actions.back.steps.close }
   topics: []
   inits:
     - feature.pages.dictionary_detail.actions.load_detail
@@ -32,6 +32,11 @@ ui:
           type: cap.services.dictionary.schemas.DictionaryPage
           fields:
             - {description: "items", name: items, type: data.entities.dictionary, nullable: true, edit: false}
+    - id: back_btn
+      summary: "返回字典列表"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {event: click, action: feature.pages.dictionary_detail.actions.back, summary: "返回字典列表"}
     - id: delete_btn
       summary: "删除"
       widget: _widgets.action.button.variants.danger
@@ -327,4 +332,17 @@ actions:
         output: []
         errors: []
         views: {kind: navigate, target: feature.routes.web-admin.dictionary_list}
+        goto: $end
+  back:
+    summary: "返回字典列表"
+    params: []
+    returns: []
+    steps:
+      - id: close
+        kind: views
+        summary: "返回字典列表"
+        input: []
+        output: []
+        errors: []
+        views: {kind: close_page}
         goto: $end

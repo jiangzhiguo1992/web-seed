@@ -14,14 +14,12 @@ info:
   returns: {}
   routes:
     inbound:
-      - { action: feature.pages.account_detail.actions.delete, value: default }
-      - { action: feature.pages.dictionary_list.actions.back_home, value: default }
-      - { action: feature.pages.login.actions.submit, value: default }
-      - { action: feature.pages.not_found.actions.back_home, value: default }
+      - { action: feature.pages.account_detail.actions.delete.steps.navigate, value: default }
+      - { action: feature.pages.login.actions.submit.steps.navigate, value: default }
+      - { action: feature.pages.not_found.actions.back_home.steps.navigate, value: default }
+      - { action: index }
     outbound:
-      - { action: feature.pages.account_list.actions.create.steps.navigate, value: default }
-      - { action: feature.pages.account_list.actions.open_current_account.steps.navigate, value: default }
-      - { action: feature.pages.account_list.actions.open_dictionary.steps.navigate, value: default }
+      - { action: index }
   topics: []
   inits:
     - feature.pages.account_list.actions.load_list

@@ -13,10 +13,9 @@ info:
   returns: {}
   routes:
     inbound:
-      - { action: feature.pages.account_list.actions.open_current_account, value: default }
+      - { action: feature.pages.account_list.actions.open_current_account.steps.navigate, value: default }
     outbound:
-      - { action: feature.pages.current_account.actions.back_to_login.steps.navigate, value: default }
-      - { action: feature.pages.current_account.actions.logout.steps.navigate, value: default }
+      - { action: feature.pages.current_account.actions.back.steps.close }
   topics: []
   inits:
     - feature.pages.current_account.actions.load_current
@@ -28,6 +27,11 @@ ui:
       widget: _widgets.action.button.variants.secondary
       triggers:
         - {event: click, action: feature.pages.current_account.actions.refresh, summary: "刷新 JWT"}
+    - id: back_btn
+      summary: "返回上一页"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {event: click, action: feature.pages.current_account.actions.back, summary: "返回上一页"}
     - id: logout_btn
       summary: "退出登录"
       widget: _widgets.action.button.variants.danger
@@ -148,4 +152,17 @@ actions:
         output: []
         errors: []
         views: {kind: navigate, target: feature.routes.web-admin.login}
+        goto: $end
+  back:
+    summary: "返回上一页"
+    params: []
+    returns: []
+    steps:
+      - id: close
+        kind: views
+        summary: "返回上一页"
+        input: []
+        output: []
+        errors: []
+        views: {kind: close_page}
         goto: $end

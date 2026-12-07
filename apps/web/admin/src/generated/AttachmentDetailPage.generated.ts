@@ -126,20 +126,12 @@ export const pageMeta = {
       "summary": "返回附件列表",
       "steps": [
         {
-          "id": "navigate",
+          "id": "close",
           "kind": "views",
           "summary": "返回附件列表",
           "views": {
-            "kind": "navigate",
-            "target": "feature.routes.web-admin.attachment_list"
+            "kind": "close_page"
           },
-          "input": [
-            {
-              "id": "id",
-              "value": "page.detail.owner_id",
-              "description": "输入 id"
-            }
-          ],
           "goto": "$end"
         }
       ]

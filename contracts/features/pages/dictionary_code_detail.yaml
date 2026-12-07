@@ -14,9 +14,9 @@ info:
   returns: {}
   routes:
     inbound:
-      - { action: feature.pages.dictionary_list.actions.open_code, value: default }
+      - { action: feature.pages.dictionary_list.actions.open_code.steps.navigate, value: default }
     outbound:
-      - { action: feature.pages.dictionary_code_detail.actions.back.steps.navigate, value: default }
+      - { action: feature.pages.dictionary_code_detail.actions.back.steps.close }
   topics: []
   inits:
     - feature.pages.dictionary_code_detail.actions.load_detail
@@ -78,11 +78,11 @@ actions:
     params: []
     returns: []
     steps:
-      - id: navigate
+      - id: close
         kind: views
         summary: "返回字典列表"
         input: []
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.dictionary_list}
+        views: {kind: close_page}
         goto: $end

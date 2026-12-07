@@ -1,6 +1,6 @@
 // pages.go 生成 feature.pages 的 info.routes 跨页引用索引。
 //
-// 入边来自 actions.steps 的 navigate/open_page，出边来自 close_page 的 returns；
+// 入边来自 actions.steps 的 navigate/open_page（具体到 step），出边只来自 close_page；
 // 手写内容由 gen-graph 覆盖，checker 与 gen-graph -check 负责双向对账。
 package graph
 
@@ -16,7 +16,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
-// PageRef 是 info.routes 的一条引用；Target 是页面动作 ID，Value 是 params/returns 签名 key。
+// PageRef 是 info.routes 的一条引用；Target 是 step ID 或固定值 * / index，Value 是 params/returns 签名 key。
 type PageRef struct {
 	Target string
 	Value  string
@@ -116,17 +116,17 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 				case "navigate":
 					if target := routeToPage[targetID]; target != "" {
 						if targetPage := pages[target]; targetPage != nil {
-							value := pageParamSignature(targetPage.doc, stepInputIDs(step))
-							addInbound(target, from, value)
 							if stepID, _ := step["id"].(string); stepID != "" {
-								addOutbound(page.id, from+".steps."+stepID, value)
+								addInbound(target, from+".steps."+stepID, pageParamSignature(targetPage.doc, stepInputIDs(step)))
 							}
 						}
 					}
 				case "open_page":
 					if targetID != "" {
 						if targetPage := pages[targetID]; targetPage != nil {
-							addInbound(targetID, from, pageParamSignature(targetPage.doc, stepInputIDs(step)))
+							if stepID, _ := step["id"].(string); stepID != "" {
+								addInbound(targetID, from+".steps."+stepID, pageParamSignature(targetPage.doc, stepInputIDs(step)))
+							}
 						}
 					}
 				}
@@ -134,7 +134,7 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 		}
 	}
 
-	// 出边记录本页所有退出 step：navigate 用目标页 params 签名，close_page 用本页 returns 签名。
+	// 出边只记录 close_page：关闭本页并返回上一页，不包含 navigate。
 	for _, page := range pages {
 		actions, _ := asMap(page.doc["actions"])
 		for actionName, rawAction := range actions {
@@ -153,13 +153,17 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 				if stepID == "" {
 					continue
 				}
-				returns := pageReturnSignature(page.doc, stepOutputIDs(step))
-				if returns == "" {
-					continue
-				}
-				addOutbound(page.id, from+".steps."+stepID, returns)
+				addOutbound(page.id, from+".steps."+stepID, pageReturnSignature(page.doc, stepOutputIDs(step)))
 			}
 		}
+	}
+
+	if index := indexPageID(root, routes); index != "" && pages[index] != nil {
+		addInbound(index, "index", "")
+		addOutbound(index, "index", "")
+	}
+	if pages["feature.pages.not_found"] != nil {
+		addInbound("feature.pages.not_found", "*", "")
 	}
 
 	out := map[string]PageRefs{}
@@ -170,6 +174,29 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 		}
 	}
 	return out, files, nil
+}
+
+// indexPageID 从 routes.redirects 的 / 目标解析首页；首页 inbound/outbound 使用固定值 index。
+func indexPageID(root string, routes map[string]any) string {
+	targetPath := ""
+	for _, raw := range asList(routes["redirects"]) {
+		item, _ := asMap(raw)
+		if from, _ := item["from"].(string); from != "/" {
+			continue
+		}
+		targetPath, _ = item["to"].(string)
+		break
+	}
+	if targetPath == "" {
+		return ""
+	}
+	for _, route := range routeItemsWithClient(root, routes) {
+		if path, _ := route.Item["path"].(string); path == targetPath {
+			page, _ := route.Item["page"].(string)
+			return page
+		}
+	}
+	return ""
 }
 
 func pageRefsFromSet(set map[string]bool) []PageRef {
@@ -345,7 +372,11 @@ func renderPageRefList(header, key string, refs []PageRef) []string {
 		if ref.Value != "" {
 			value = fmt.Sprintf(", value: %s", ref.Value)
 		}
-		lines = append(lines, fmt.Sprintf("      - { %s: %s%s }", key, ref.Target, value))
+		target := ref.Target
+		if target == "*" {
+			target = `"*"`
+		}
+		lines = append(lines, fmt.Sprintf("      - { %s: %s%s }", key, target, value))
 	}
 	return lines
 }

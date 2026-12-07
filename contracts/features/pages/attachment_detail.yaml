@@ -14,10 +14,9 @@ info:
   returns: {}
   routes:
     inbound:
-      - { action: feature.pages.attachment_list.actions.open_detail, value: default }
+      - { action: feature.pages.attachment_list.actions.open_detail.steps.navigate, value: default }
     outbound:
-      - { action: feature.pages.attachment_detail.actions.back.steps.navigate, value: default }
-      - { action: feature.pages.attachment_detail.actions.delete.steps.navigate, value: default }
+      - { action: feature.pages.attachment_detail.actions.back.steps.close }
   topics: []
   inits:
     - feature.pages.attachment_detail.actions.load_detail
@@ -250,12 +249,11 @@ actions:
     params: []
     returns: []
     steps:
-      - id: navigate
+      - id: close
         kind: views
         summary: "返回附件列表"
-        input:
-          - {id: id, value: page.detail.owner_id, description: "输入 id"}
+        input: []
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.attachment_list}
+        views: {kind: close_page}
         goto: $end

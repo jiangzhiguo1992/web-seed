@@ -554,7 +554,11 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
             return
           }
         } else if (view.kind === 'close_page') {
-          closeDialog(didCall || Boolean(step.output && step.output.length > 0), step.output && step.output.length > 0 ? values : undefined)
+          if (dialogPage.value) {
+            closeDialog(didCall || Boolean(step.output && step.output.length > 0), step.output && step.output.length > 0 ? values : undefined)
+          } else {
+            window.history.back()
+          }
         } else if (view.kind === 'refresh' && view.target) {
           refreshSources.push(view.target)
 

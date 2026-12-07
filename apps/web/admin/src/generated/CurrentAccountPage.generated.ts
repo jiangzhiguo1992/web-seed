@@ -68,6 +68,21 @@ export const pageMeta = {
   },
   "actions": [
     {
+      "name": "back",
+      "summary": "返回上一页",
+      "steps": [
+        {
+          "id": "close",
+          "kind": "views",
+          "summary": "返回上一页",
+          "views": {
+            "kind": "close_page"
+          },
+          "goto": "$end"
+        }
+      ]
+    },
+    {
       "name": "back_to_login",
       "summary": "返回登录",
       "steps": [
@@ -291,6 +306,7 @@ export default defineComponent({
 
     const render_account_info = () => isVisible("account_info") ? h('div', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldRender("number") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("number", "current"))) : h('div', { class: `ui-render-${fieldRender("number")}` }, String(fieldValue("number", "current")))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldRender("status") === 'badge' ? h(Badge, { variant: 'primary' }, () => String(fieldValue("status", "current"))) : h('div', { class: `ui-render-${fieldRender("status")}` }, String(fieldValue("status", "current")))]),]) : null
     const render_account_since = () => isVisible("account_since") ? h(DatePicker, { modelValue: date_account_since.value, 'onUpdate:modelValue': (value: string) => { date_account_since.value = value }, label: '日期', min: "", max: "" }) : null
+    const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions.back") }, () => "返回上一页") : null
     const render_login_btn = () => isVisible("login_btn") ? h(ButtonWidget, { intent: "ghost", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.back_to_login", disabled: !isEnabled("login_btn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions.back_to_login") }, () => "返回登录") : null
     const render_logout_btn = () => isVisible("logout_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.logout", disabled: !isEnabled("logout_btn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions.logout") }, () => "退出登录") : null
     const render_profile_progress = () => isVisible("profile_progress") ? h(Progress, { value: 0, variant: "default" }) : null
@@ -298,6 +314,7 @@ export default defineComponent({
     return () => h("main", { class: "ui-page", 'data-page': "current_account", 'data-presentation': "route", 'data-testid': "page.current_account" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.current_account.element.refresh_btn" }, [render_refresh_btn()]),
+        h('div', { 'data-testid': "page.current_account.element.back_btn" }, [render_back_btn()]),
         h('div', { 'data-testid': "page.current_account.element.logout_btn" }, [render_logout_btn()]),
         h('div', { 'data-testid': "page.current_account.element.login_btn" }, [render_login_btn()]),
       ]),

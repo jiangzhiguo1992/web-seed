@@ -153,6 +153,21 @@ export const pageMeta = {
   },
   "actions": [
     {
+      "name": "back",
+      "summary": "返回字典列表",
+      "steps": [
+        {
+          "id": "close",
+          "kind": "views",
+          "summary": "返回字典列表",
+          "views": {
+            "kind": "close_page"
+          },
+          "goto": "$end"
+        }
+      ]
+    },
+    {
       "name": "delete",
       "summary": "删除字典节点",
       "steps": [
@@ -668,6 +683,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
+    const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_detail.actions.back") }, () => "返回字典列表") : null
     const render_children_pager = () => isVisible("children_pager") ? h('nav', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["children"]) ? (props.data["children"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     const render_children_table = () => isVisible("children_table") ? h(TableWidget, { columns: columns_children_table, rows: (Array.isArray(props.data["children"]) ? (props.data["children"] as TableRow[]) : ((props.data["children"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.dictionary_detail.row.children_table" }) : null
     const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.delete", disabled: !isEnabled("delete_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_detail.actions.delete") }, () => "删除") : null
@@ -678,6 +694,7 @@ export default defineComponent({
     return () => h("main", { class: "ui-page", 'data-page': "dictionary_detail", 'data-presentation': "route", 'data-testid': "page.dictionary_detail" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.dictionary_detail.element.children_pager" }, [render_children_pager()]),
+        h('div', { 'data-testid': "page.dictionary_detail.element.back_btn" }, [render_back_btn()]),
         h('div', { 'data-testid': "page.dictionary_detail.element.delete_btn" }, [render_delete_btn()]),
       ]),
       h('section', { 'data-region': "body" }, [

@@ -12,9 +12,10 @@ info:
     default: []
   returns: {}
   routes:
-    inbound: []
+    inbound:
+      - { action: "*" }
     outbound:
-      - { action: feature.pages.not_found.actions.back_home.steps.navigate, value: default }
+      - { action: feature.pages.not_found.actions.back.steps.close }
   topics: []
   inits: []
 ui:
@@ -25,6 +26,11 @@ ui:
       widget: _widgets.action.button.variants.secondary
       triggers:
         - {event: click, action: feature.pages.not_found.actions.back_home, summary: "返回首页"}
+    - id: back_btn
+      summary: "返回上一页"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {event: click, action: feature.pages.not_found.actions.back, summary: "返回上一页"}
   nav: []
   aside: []
   body:
@@ -60,4 +66,17 @@ actions:
         output: []
         errors: []
         views: {kind: navigate, target: feature.routes.web-admin.account_list}
+        goto: $end
+  back:
+    summary: "返回上一页"
+    params: []
+    returns: []
+    steps:
+      - id: close
+        kind: views
+        summary: "返回上一页"
+        input: []
+        output: []
+        errors: []
+        views: {kind: close_page}
         goto: $end

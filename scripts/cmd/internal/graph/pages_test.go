@@ -75,11 +75,11 @@ actions:
 	if len(host.Inbound) != 0 {
 		t.Fatalf("host inbound = %v", formatPageRefs(host.Inbound))
 	}
-	if len(host.Outbound) != 0 {
+	if !samePageRefs(host.Outbound, []PageRef{{Target: "feature.pages.host.actions.back.steps.back"}}) {
 		t.Fatalf("host outbound = %v", formatPageRefs(host.Outbound))
 	}
 	dialog := refs["feature.pages.dialog"]
-	if !samePageRefs(dialog.Inbound, []PageRef{{Target: "feature.pages.host.actions.open", Value: "default"}}) {
+	if !samePageRefs(dialog.Inbound, []PageRef{{Target: "feature.pages.host.actions.open.steps.open", Value: "default"}}) {
 		t.Fatalf("dialog inbound = %v", formatPageRefs(dialog.Inbound))
 	}
 	if !samePageRefs(dialog.Outbound, []PageRef{{Target: "feature.pages.dialog.actions.save.steps.close", Value: "default"}}) {
@@ -98,7 +98,7 @@ ui:
   body: []
 `)
 	out, err := applyPageRefs(src, PageRefs{
-		Inbound:  []PageRef{{Target: "feature.pages.host.actions.open", Value: "default"}},
+		Inbound:  []PageRef{{Target: "feature.pages.host.actions.open.steps.open", Value: "default"}},
 		Outbound: []PageRef{{Target: "feature.pages.dialog.actions.save.steps.close", Value: "default"}},
 	})
 	if err != nil {
@@ -111,7 +111,7 @@ ui:
   returns: {}
   routes:
     inbound:
-      - { action: feature.pages.host.actions.open, value: default }
+      - { action: feature.pages.host.actions.open.steps.open, value: default }
     outbound:
       - { action: feature.pages.dialog.actions.save.steps.close, value: default }
 

@@ -210,3 +210,10 @@ test('account detail widget lifecycle refreshes the detail source', async ({ pag
     .poll(() => page.evaluate(() => (window as unknown as { __refreshes: unknown[] }).__refreshes.length))
     .toBeGreaterThan(before)
 })
+
+test('route close_page returns to the previous page', async ({ page }) => {
+  await page.goto('/account')
+  await page.goto('/account/1001')
+  await page.getByRole('button', { name: '返回账号列表' }).click()
+  await expect(page).toHaveURL(/\/account$/)
+})

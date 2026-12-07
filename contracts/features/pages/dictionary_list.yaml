@@ -13,13 +13,10 @@ info:
   returns: {}
   routes:
     inbound:
-      - { action: feature.pages.account_list.actions.open_dictionary, value: default }
-      - { action: feature.pages.dictionary_code_detail.actions.back, value: default }
-      - { action: feature.pages.dictionary_detail.actions.delete, value: default }
+      - { action: feature.pages.account_list.actions.open_dictionary.steps.navigate, value: default }
+      - { action: feature.pages.dictionary_detail.actions.delete.steps.navigate, value: default }
     outbound:
-      - { action: feature.pages.dictionary_list.actions.back_home.steps.navigate, value: default }
-      - { action: feature.pages.dictionary_list.actions.open_code.steps.navigate, value: default }
-      - { action: feature.pages.dictionary_list.actions.open_detail.steps.navigate, value: default }
+      - { action: feature.pages.dictionary_list.actions.back_home.steps.close }
   topics: []
   inits:
     - feature.pages.dictionary_list.actions.load_list
@@ -137,13 +134,13 @@ actions:
     params: []
     returns: []
     steps:
-      - id: navigate
+      - id: close
         kind: views
         summary: "返回账号列表"
         input: []
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.account_list}
+        views: {kind: close_page}
         goto: $end
   open_code:
     summary: "查看编码详情"

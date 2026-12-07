@@ -34,6 +34,21 @@ export const pageMeta = {
   },
   "actions": [
     {
+      "name": "back",
+      "summary": "返回上一页",
+      "steps": [
+        {
+          "id": "close",
+          "kind": "views",
+          "summary": "返回上一页",
+          "views": {
+            "kind": "close_page"
+          },
+          "goto": "$end"
+        }
+      ]
+    },
+    {
       "name": "back_home",
       "summary": "返回首页",
       "steps": [
@@ -107,12 +122,14 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
+    const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.feature.pages.not_found.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.not_found.actions.back") }, () => "返回上一页") : null
     const render_back_home_btn = () => isVisible("back_home_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.feature.pages.not_found.actions.back_home", disabled: !isEnabled("back_home_btn", 'click'), onClick: () => emit('action', "feature.pages.not_found.actions.back_home") }, () => "返回首页") : null
     const render_body_layout = () => isVisible("body_layout") ? h(FlexWidget, { variant: "column", style: { overflow: 'hidden' } }, [h('div', { class: 'ui-container-item', 'data-layout': "按父级布局排列" }, [render_title_copy()])]) : null
     const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
     return () => h("main", { class: "ui-page", 'data-page': "not_found", 'data-presentation': "route", 'data-testid': "page.not_found" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.not_found.element.back_home_btn" }, [render_back_home_btn()]),
+        h('div', { 'data-testid': "page.not_found.element.back_btn" }, [render_back_btn()]),
       ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.not_found.element.body_layout" }, [render_body_layout()]),

@@ -16,13 +16,9 @@ info:
   returns: {}
   routes:
     inbound:
-      - { action: feature.pages.account_create.actions.submit, value: default }
-      - { action: feature.pages.account_security.actions.back, value: default }
-      - { action: feature.pages.attachment_list.actions.back, value: default }
+      - { action: feature.pages.account_create.actions.submit.steps.navigate, value: default }
     outbound:
-      - { action: feature.pages.account_detail.actions.delete.steps.navigate, value: default }
-      - { action: feature.pages.account_detail.actions.open_attachments.steps.navigate, value: default }
-      - { action: feature.pages.account_detail.actions.open_security.steps.navigate, value: default }
+      - { action: feature.pages.account_detail.actions.back.steps.close }
   topics:
     - {id: account_deleted, consumer: feature.pages.account_detail.actions.refresh_after_delete}
   inits:
@@ -56,6 +52,11 @@ ui:
       widget: _widgets.action.button.variants.secondary
       triggers:
         - {event: click, action: feature.pages.account_detail.actions.open_attachments, summary: "附件"}
+    - id: back_btn
+      summary: "返回账号列表"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {event: click, action: feature.pages.account_detail.actions.back, summary: "返回账号列表"}
   footer:
     - id: activate_btn
       summary: "激活"
@@ -369,4 +370,17 @@ actions:
         output: []
         errors: []
         views: {kind: navigate, target: feature.routes.web-admin.attachment_list}
+        goto: $end
+  back:
+    summary: "返回账号列表"
+    params: []
+    returns: []
+    steps:
+      - id: close
+        kind: views
+        summary: "返回账号列表"
+        input: []
+        output: []
+        errors: []
+        views: {kind: close_page}
         goto: $end

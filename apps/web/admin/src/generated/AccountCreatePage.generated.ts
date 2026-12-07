@@ -60,6 +60,21 @@ export const pageMeta = {
   },
   "actions": [
     {
+      "name": "back",
+      "summary": "返回账号列表",
+      "steps": [
+        {
+          "id": "close",
+          "kind": "views",
+          "summary": "返回账号列表",
+          "views": {
+            "kind": "close_page"
+          },
+          "goto": "$end"
+        }
+      ]
+    },
+    {
       "name": "submit",
       "summary": "创建账号",
       "params": [
@@ -225,8 +240,12 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
+    const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_create.action.feature.pages.account_create.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.account_create.actions.back") }, () => "返回账号列表") : null
     const render_create_form = () => isVisible("create_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_create.actions.submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("user_id"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("create_form", 'submit'), 'data-testid': "page.account_create.action.feature.pages.account_create.actions.submit" }, () => '提交')]) : null
     return () => h("main", { class: "ui-page", 'data-page': "account_create", 'data-presentation': "route", 'data-testid': "page.account_create" }, [
+      h('section', { 'data-region': "footer" }, [
+        h('div', { 'data-testid': "page.account_create.element.back_btn" }, [render_back_btn()]),
+      ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_create.element.create_form" }, [render_create_form()]),
       ]),

@@ -14,9 +14,9 @@ info:
     default: []
   routes:
     inbound:
-      - {action: feature.pages.dictionary_list.actions.open_import, value: default}
+      - { action: feature.pages.dictionary_list.actions.open_import.steps.open, value: default }
     outbound:
-      - {action: feature.pages.dictionary_import.actions.submit.steps.close, value: default}
+      - { action: feature.pages.dictionary_import.actions.submit.steps.close, value: default }
   topics: []
   inits: []
 ui:

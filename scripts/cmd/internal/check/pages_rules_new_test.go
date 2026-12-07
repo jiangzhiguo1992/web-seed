@@ -46,7 +46,7 @@ func TestPageOutboundMustPointToCloseStep(t *testing.T) {
 		InfoDoc: map[string]any{
 			"routes": map[string]any{
 				"inbound": []any{
-					map[string]any{"action": "feature.pages.host.actions.open", "value": "default"},
+					map[string]any{"action": "feature.pages.host.actions.open.steps.open", "value": "default"},
 				},
 				"outbound": []any{
 					map[string]any{"action": "feature.pages.dialog.actions.save.steps.close", "value": "default"},
@@ -75,7 +75,7 @@ func TestPageOutboundMustPointToCloseStep(t *testing.T) {
 	}}}
 	c.errs = nil
 	c.checkPageRefs("dialog.yaml", pi)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must be kind=views navigate or close_page") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must be kind=views close_page") {
 		t.Fatalf("non-close outbound not reported: %v", c.errs)
 	}
 }
@@ -137,12 +137,7 @@ func TestPageOperationsErrorsMustCoverOperation(t *testing.T) {
 	}
 }
 
-func TestPageOutboundNavigateUsesTargetParams(t *testing.T) {
-	target := &pageInfo{
-		ID:            "feature.pages.target",
-		Params:        map[string]map[string]string{"default": {"id": "_types.customs.id"}},
-		ParamRequired: map[string]map[string]bool{"default": {"id": true}},
-	}
+func TestPageOutboundRejectsNavigate(t *testing.T) {
 	pi := &pageInfo{
 		ID:            "feature.pages.source",
 		Params:        map[string]map[string]string{"default": {}},
@@ -150,7 +145,7 @@ func TestPageOutboundNavigateUsesTargetParams(t *testing.T) {
 		InfoDoc: map[string]any{
 			"routes": map[string]any{
 				"inbound": []any{
-					map[string]any{"action": "feature.pages.host.actions.open", "value": "default"},
+					map[string]any{"action": "feature.pages.host.actions.open.steps.open", "value": "default"},
 				},
 				"outbound": []any{
 					map[string]any{"action": "feature.pages.source.actions.go.steps.navigate", "value": "default"},
@@ -162,53 +157,54 @@ func TestPageOutboundNavigateUsesTargetParams(t *testing.T) {
 				ID:    "navigate",
 				Kind:  "views",
 				Views: pageStepView{Kind: "navigate", Target: "feature.routes.web-admin.target"},
-				Input: []pageStepInput{{ID: "id"}},
 			}}},
 		},
 	}
 	host := &pageInfo{ID: "feature.pages.host", Actions: map[string]pageActionInfo{
 		"open": {Steps: []pageStepInfo{{ID: "open", Kind: "views", Views: pageStepView{Kind: "open_page", Target: pi.ID}}}},
 	}}
-	c := &Checker{
-		pages:           map[string]*pageInfo{pi.ID: pi, host.ID: host, target.ID: target},
-		pageRouteByPage: map[string]string{target.ID: "feature.routes.web-admin.target"},
-	}
+	c := &Checker{pages: map[string]*pageInfo{pi.ID: pi, host.ID: host}}
 	c.checkPageRefs("source.yaml", pi)
-	if len(c.errs) != 0 {
-		t.Fatalf("valid navigate outbound reported: %v", c.errs)
-	}
-
-	pi.InfoDoc["routes"].(map[string]any)["outbound"] = []any{
-		map[string]any{"action": "feature.pages.source.actions.go.steps.navigate", "value": "missing"},
-	}
-	c.errs = nil
-	c.checkPageRefs("source.yaml", pi)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "is not a params key of feature.pages.target") {
-		t.Fatalf("unknown target params not reported: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must be kind=views close_page") {
+		t.Fatalf("navigate outbound not reported: %v", c.errs)
 	}
 }
 
-func TestPageInboundRequiresEntry(t *testing.T) {
+func TestPageWildcardInboundOnlyNotFound(t *testing.T) {
 	pi := &pageInfo{
 		ID:            "feature.pages.source",
 		Params:        map[string]map[string]string{"default": {}},
 		ParamRequired: map[string]map[string]bool{"default": {}},
 		InfoDoc: map[string]any{
 			"routes": map[string]any{
-				"inbound": []any{},
-				"outbound": []any{
-					map[string]any{"action": "feature.pages.source.actions.close.steps.close", "value": "default"},
-				},
+				"inbound":  []any{map[string]any{"action": "*"}},
+				"outbound": []any{map[string]any{"action": "index"}},
 			},
-		},
-		Returns: map[string]map[string]pageReturnInfo{"default": {}},
-		Actions: map[string]pageActionInfo{
-			"close": {Steps: []pageStepInfo{{ID: "close", Kind: "views", Views: pageStepView{Kind: "close_page"}}}},
 		},
 	}
 	c := &Checker{pages: map[string]*pageInfo{pi.ID: pi}}
 	c.checkPageRefs("source.yaml", pi)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "routes.inbound must contain at least one entry") {
-		t.Fatalf("empty inbound not reported: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "inbound * is only allowed for feature.pages.not_found") {
+		t.Fatalf("wildcard inbound not reported: %v", c.errs)
+	}
+}
+
+func TestPageIndexRefsMustPair(t *testing.T) {
+	index := &pageInfo{ID: "feature.pages.index", InfoDoc: map[string]any{
+		"routes": map[string]any{
+			"inbound":  []any{map[string]any{"action": "index"}},
+			"outbound": []any{map[string]any{"action": "index"}},
+		},
+	}}
+	other := &pageInfo{ID: "feature.pages.other", InfoDoc: map[string]any{
+		"routes": map[string]any{
+			"inbound":  []any{map[string]any{"action": "index"}},
+			"outbound": []any{map[string]any{"action": "index"}},
+		},
+	}}
+	c := &Checker{pages: map[string]*pageInfo{index.ID: index, other.ID: other}}
+	c.checkIndexPageRefs()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "index must be declared exactly once") {
+		t.Fatalf("duplicate index not reported: %v", c.errs)
 	}
 }

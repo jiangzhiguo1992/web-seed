@@ -14,14 +14,19 @@ info:
   returns: {}
   routes:
     inbound:
-      - { action: feature.pages.account_list.actions.create, value: default }
+      - { action: feature.pages.account_list.actions.create.steps.navigate, value: default }
     outbound:
-      - { action: feature.pages.account_create.actions.submit.steps.navigate, value: default }
+      - { action: feature.pages.account_create.actions.back.steps.close }
   topics: []
   inits: []
 ui:
   header: []
-  footer: []
+  footer:
+    - id: back_btn
+      summary: "返回账号列表"
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - {event: click, action: feature.pages.account_create.actions.back, summary: "返回账号列表"}
   nav: []
   aside: []
   body:
@@ -85,4 +90,17 @@ actions:
         output: []
         errors: []
         views: {kind: navigate, target: feature.routes.web-admin.account_detail}
+        goto: $end
+  back:
+    summary: "返回账号列表"
+    params: []
+    returns: []
+    steps:
+      - id: close
+        kind: views
+        summary: "返回账号列表"
+        input: []
+        output: []
+        errors: []
+        views: {kind: close_page}
         goto: $end

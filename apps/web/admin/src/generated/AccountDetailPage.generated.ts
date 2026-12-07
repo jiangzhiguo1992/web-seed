@@ -193,6 +193,21 @@ export const pageMeta = {
       ]
     },
     {
+      "name": "back",
+      "summary": "返回账号列表",
+      "steps": [
+        {
+          "id": "close",
+          "kind": "views",
+          "summary": "返回账号列表",
+          "views": {
+            "kind": "close_page"
+          },
+          "goto": "$end"
+        }
+      ]
+    },
+    {
       "name": "delete",
       "summary": "删除账号",
       "steps": [
@@ -650,6 +665,7 @@ export default defineComponent({
 
     const render_activate_btn = () => isVisible("activate_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.activate", disabled: !isEnabled("activate_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.activate") }, () => "激活") : null
     const render_attachments_btn = () => isVisible("attachments_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.open_attachments", disabled: !isEnabled("attachments_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.open_attachments") }, () => "附件") : null
+    const render_back_btn = () => isVisible("back_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.back") }, () => "返回账号列表") : null
     const render_delete_btn = () => isVisible("delete_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.delete", disabled: !isEnabled("delete_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.delete") }, () => "删除") : null
     const render_delete_confirm_btn = () => isVisible("delete_confirm_btn") ? h(ButtonWidget, { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.open_delete_confirm", disabled: !isEnabled("delete_confirm_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.open_delete_confirm") }, () => "删除（弹窗确认）") : null
     const render_detail_error = () => isVisible("detail_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
@@ -667,6 +683,7 @@ export default defineComponent({
         h('div', { 'data-testid': "page.account_detail.element.status_badge" }, [render_status_badge()]),
         h('div', { 'data-testid': "page.account_detail.element.security_btn" }, [render_security_btn()]),
         h('div', { 'data-testid': "page.account_detail.element.attachments_btn" }, [render_attachments_btn()]),
+        h('div', { 'data-testid': "page.account_detail.element.back_btn" }, [render_back_btn()]),
       ]),
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.account_detail.element.activate_btn" }, [render_activate_btn()]),

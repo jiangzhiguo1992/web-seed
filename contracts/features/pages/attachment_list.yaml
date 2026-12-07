@@ -14,12 +14,10 @@ info:
   returns: {}
   routes:
     inbound:
-      - { action: feature.pages.account_detail.actions.open_attachments, value: default }
-      - { action: feature.pages.attachment_detail.actions.back, value: default }
-      - { action: feature.pages.attachment_detail.actions.delete, value: default }
+      - { action: feature.pages.account_detail.actions.open_attachments.steps.navigate, value: default }
+      - { action: feature.pages.attachment_detail.actions.delete.steps.navigate, value: default }
     outbound:
-      - { action: feature.pages.attachment_list.actions.back.steps.navigate, value: default }
-      - { action: feature.pages.attachment_list.actions.open_detail.steps.navigate, value: default }
+      - { action: feature.pages.attachment_list.actions.back.steps.close }
   topics: []
   inits:
     - feature.pages.attachment_list.actions.load_list
@@ -154,12 +152,11 @@ actions:
     params: []
     returns: []
     steps:
-      - id: navigate
+      - id: close
         kind: views
         summary: "返回账号详情"
-        input:
-          - {id: id, value: route.params.id, description: "输入 id"}
+        input: []
         output: []
         errors: []
-        views: {kind: navigate, target: feature.routes.web-admin.account_detail}
+        views: {kind: close_page}
         goto: $end

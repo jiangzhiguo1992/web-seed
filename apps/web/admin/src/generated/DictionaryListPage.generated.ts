@@ -79,12 +79,11 @@ export const pageMeta = {
       "summary": "返回账号列表",
       "steps": [
         {
-          "id": "navigate",
+          "id": "close",
           "kind": "views",
           "summary": "返回账号列表",
           "views": {
-            "kind": "navigate",
-            "target": "feature.routes.web-admin.account_list"
+            "kind": "close_page"
           },
           "goto": "$end"
         }

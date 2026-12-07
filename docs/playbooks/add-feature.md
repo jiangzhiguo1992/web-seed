@@ -167,7 +167,7 @@ dialog/drawer 打开与返回：
 - `feature.routes.redirects` 必填且是静态路径映射（不支持 `:param`）；checker 校验 `from` 不与路由冲突、`to` 可解析到路由或另一条 redirect 且无环，`gen_pages` 生成 `page-redirects.ts` 供 `page-route` 使用。
 - `info.params` / `info.returns` 是按业务场景命名的 KV；route 页至多一个 params 签名，带 `:param` 时签名参数集合必须等于路由参数，returns 必须为空；签名由 `step.input` / `step.output` 的 id 唯一匹配。`info.params[]` 使用 `required`，`info.returns[]` 使用 `required`；route 参数必须 required。
 - `info.inits` 是本页动作**完整 ID** 列表；每个 init 动作必须声明 `info.params` 并集的全部参数（类型与 required 对齐）；动作仍然只能被 trigger、inits、topic 或生命周期钩子之一绑定。
-- `info.routes` 由 `make gen-graph` 写回：inbound 是进入本页的动作，outbound 是本页执行 `navigate` 或 `close_page` 的退出 step；navigate 的 `value` 是目标页 params 签名，close_page 的 `value` 是本页 returns 签名。每个页面至少一条 outbound，除 not_found 外至少一条 inbound。
+- `info.routes` 由 `make gen-graph` 写回：inbound 是进入本页的 step，outbound 是本页 `close_page`（关闭并返回上一页）的 step；navigate 到下一页面不计入 outbound。inbound 的 `value` 是本页 params 签名，outbound 的 `value` 是本页 returns 签名。固定值：inbound 可用 `*`（仅 not_found，任意入口）或 `index`（根页面），outbound 可用 `index`（根页面无法退出）。每个页面至少一条 inbound 和 outbound。
 - `info.topics` 只引用全局 `topics.yaml` 并声明本页 consumer；`topics.yaml` 的 publishers/subscribers 具体到动作 step，checker 双向核对；broadcasts 的 input 必须命中 topic payload 且类型兼容，并覆盖 required。
 - `ui` 固定为 `header`/`footer`/`nav`/`aside`/`body` 五个槽位且全部必填；只有 `body` 必须非空；工具条放在 `header`（`section` 的 `toolbar` 变体）。
 - 槽位内是扁平、有序的 widget 实例列表；容器用 `container: {scroll, overflow, stretch, items: [{id, layout}]}` + `children` 嵌套子 widget，items 与 children 必须一一对应，`layout` 必填；`scroll`/`overflow` 是硬枚举，`gen_pages` 把它们渲染为容器内联样式；`items[].layout` 只写 `data-layout` 提示；嵌套深度上限写死在脚本中（当前 100）。
@@ -182,7 +182,7 @@ dialog/drawer 打开与返回：
 - `views.kind` 只能是 `navigate/open_page/close_page/refresh/other`；`target` 按 kind 解释：navigate=route ID、open_page=page ID、refresh=source key；`other` 必须写 `description` 且不得声明 target；`views` 不声明 presentation，非 route 页统一以 dialog 打开。
 - widget 不再声明 `states`；页面状态由实现根据业务状态解释。
 - `errors` 写在 step 的 `errors`（`{error, show, description, sources}`，`show` 为 `inline|toast|field|alert|page`）；operations step 必须精确覆盖该 operation 全部 step errors，`sources` 非空且为 `self` 或已存在的 flow operation。
-- 运行时 `PageShell` 顺序执行 `steps`：`operations` 调 API client，`views.navigate` 切路由，`views.open_page` 开弹窗/抽屉，`views.close_page` 关闭，`views.refresh` 刷新当前页 source；`open_page` 带 `output` 会挂起宿主动作，`close_page` 返回值后从下一步恢复；弹窗关闭成功时刷新宿主的全部 sources，取消/遮罩关闭不刷新。`route.params.*` 来自页面路由参数。
+- 运行时 `PageShell` 顺序执行 `steps`：`operations` 调 API client，`views.navigate` 切路由，`views.open_page` 开弹窗/抽屉，`views.close_page` 在非 route 页关闭弹窗/抽屉，在 route 页执行浏览器返回，`views.refresh` 刷新当前页 source；`open_page` 带 `output` 会挂起宿主动作，`close_page` 返回值后从下一步恢复；弹窗关闭成功时刷新宿主的全部 sources，取消/遮罩关闭不刷新。`route.params.*` 来自页面路由参数。
 
 ### 2.2 flow 结构
 

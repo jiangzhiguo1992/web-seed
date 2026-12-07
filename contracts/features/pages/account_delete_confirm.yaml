@@ -16,10 +16,10 @@ info:
     default: []
   routes:
     inbound:
-      - {action: feature.pages.account_detail.actions.open_delete_confirm, value: default}
+      - { action: feature.pages.account_detail.actions.open_delete_confirm.steps.open, value: default }
     outbound:
-      - {action: feature.pages.account_delete_confirm.actions.cancel.steps.close, value: default}
-      - {action: feature.pages.account_delete_confirm.actions.confirm.steps.close, value: default}
+      - { action: feature.pages.account_delete_confirm.actions.cancel.steps.close, value: default }
+      - { action: feature.pages.account_delete_confirm.actions.confirm.steps.close, value: default }
   topics: []
   inits: []
 ui:
