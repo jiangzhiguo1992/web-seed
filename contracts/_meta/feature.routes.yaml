@@ -39,42 +39,9 @@ fields:
     unique: true
     description: "实例级负向约束"
 
-  - name: app
-    type: _types.basics.string
-    required: true
-    pattern: '^[A-Za-z][A-Za-z0-9_/-]*$'
-    description: "前端应用标识；与 consumers 标签同形"
-
-  - name: layout
-    type: _types.structures.object
-    required: true
-    description: "布局注册表"
-    fields:
-      - { name: default, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_-]*$', description: "默认布局" }
-      - { name: auth, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_-]*$', description: "认证页布局" }
-
-  - name: routes
-    type: _types.structures.list<_types.structures.object>
-    required: true
-    min_items: 1
-    description: "路由列表"
-    item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "路由本地 ID" }
-      - { name: path, type: _types.basics.string, required: true, pattern: &route_path '^/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*)(/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*))*$|^/$', description: "URL 路径；参数用 :name" }
-      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9-]*$', description: "路由名" }
-      - { name: page, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "页面 ID" }
-      - { name: layout, type: _types.basics.string, required: true, description: "布局名；必须在 layout 注册表中" }
-      - { name: permission, type: _types.basics.string, required: false, pattern: '^platform\.security\.permissions\.permissions\.[a-z][a-z0-9_]*$', description: "权限 ID；公开路由为 null" }
-      - name: meta
-        type: _types.structures.object
-        required: false
-        description: "路由元信息"
-        fields:
-          - { name: public, type: _types.basics.boolean, required: false, default: false, description: "是否公开路由" }
-
   - name: redirects
     type: _types.structures.list<_types.structures.object>
-    required: false
+    required: true
     unique_key: from
     description: "静态重定向列表；from 唯一，不支持路径参数"
     item_fields:
@@ -82,13 +49,23 @@ fields:
       - { name: to, type: _types.basics.string, required: true, pattern: *route_static_path, description: "目标路径；静态路径，不含 :param" }
 
   - name: not_found
-    type: _types.structures.object
-    required: false
-    description: "404 页面"
-    fields:
+    type: _types.basics.string
+    required: true
+    pattern: '^feature\.pages\.[a-z][a-z0-9_]*$'
+    description: "404 页面 ID；该页面不挂载路由"
+
+  - name: clients
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    root_map: true
+    key_patterns: [ '^[a-z][a-z0-9-]*$' ]
+    min_items: 1
+    description: "client → 路由列表；client 是 project.yaml 中声明 routes: feature.routes 的 web app，client 名直接作为顶层键"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "路由本地 ID；全局唯一" }
+      - { name: path, type: _types.basics.string, required: true, pattern: &route_path '^/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*)(/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*))*$|^/$', description: "URL 路径；参数用 :name" }
       - { name: page, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "页面 ID" }
-      - { name: layout, type: _types.basics.string, required: true, description: "布局名" }
 
 rules:
-  - { id: route-structure, text: "route id/path/name 唯一；page 必须存在；route 不得指向 not_found 页面；layout 必须在 layout 注册表中；permission 必须存在于 platform.security.permissions；meta.public:true 的路由不得声明 permission；app 必须出现在 contracts/index.yaml feature.routes.consumers", implemented_by: [ route-structure ] }
-  - { id: route-redirect, text: "redirects 是静态路径；from 唯一且不得与路由 path 冲突；to 必须解析到路由 path 或另一条 redirect 且无环；not_found.page 必须存在，not_found.layout 必须在 layout 注册表中", implemented_by: [ route-redirect, schema.unique ] }
+  - { id: route-structure, text: "client 必须存在于 project.yaml 且 kind=web、routes=feature.routes；每个 client 至少一个路由；route 全限定 ID 为 feature.routes.<client>.<id>，route id/path 全局唯一；page 必须存在；page.info.clients 必须包含挂载它的 client；route 不得指向 not_found 页面", implemented_by: [ route-structure ] }
+  - { id: route-redirect, text: "redirects 是静态路径；from 唯一且不得与路由 path 冲突；to 必须解析到路由 path 或另一条 redirect 且无环；not_found 必须存在且不得被任何 client 路由挂载", implemented_by: [ route-redirect, schema.unique ] }

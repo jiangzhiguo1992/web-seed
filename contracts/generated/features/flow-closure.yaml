@@ -111,7 +111,7 @@ flows:
                     from: form.user_id
             effects:
               - effect: navigate
-                route: feature.routes.routes.account_detail
+                route: feature.routes.web-admin.account_detail
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
                 ui: field
@@ -288,7 +288,12 @@ flows:
                 operation: feature.flows.account.operations.view
                 params:
                   - name: id
-                    from: route.params.id
+                    from: params.id
+            on_error:
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                ui: alert
+              - error: platform.errors.common.errors.COMMON_FORBIDDEN
+                ui: alert
           - page: feature.pages.account_security
             action: load_account
             calls:
@@ -296,7 +301,12 @@ flows:
                 operation: feature.flows.account.operations.view
                 params:
                   - name: id
-                    from: route.params.id
+                    from: params.id
+            on_error:
+              - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+                ui: alert
+              - error: platform.errors.common.errors.COMMON_FORBIDDEN
+                ui: alert
         apis:
           - id: cap.protocols.http.account.paths./admin/{id}.get
             method: GET
@@ -398,6 +408,8 @@ flows:
                 ui: alert
               - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
                 ui: field
+              - error: platform.errors.common.errors.COMMON_FORBIDDEN
+                ui: alert
         apis:
           - id: cap.protocols.http.account.paths./admin/{id}.patch
             method: PATCH
@@ -846,6 +858,8 @@ flows:
                 ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 ui: alert
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                ui: alert
           - page: feature.pages.account_detail
             action: delete
             calls:
@@ -856,13 +870,15 @@ flows:
                     from: route.params.id
             effects:
               - effect: navigate
-                route: feature.routes.routes.account_list
+                route: feature.routes.web-admin.account_list
             on_error:
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 ui: toast
               - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
                 ui: alert
               - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+                ui: alert
+              - error: platform.errors.common.errors.COMMON_INTERNAL
                 ui: alert
           - page: feature.pages.account_list
             action: delete
@@ -879,6 +895,8 @@ flows:
                 ui: toast
               - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
                 ui: toast
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                ui: alert
         apis:
           - id: cap.protocols.http.account.paths./admin/{id}.delete
             method: DELETE
@@ -1218,7 +1236,7 @@ flows:
                     from: query.offset
                     default: 0
                   - name: owner_id
-                    from: route.params.id
+                    from: params.id
                   - name: owner_table_name
                     from: query.owner_table_name
                     default: account
@@ -1281,7 +1299,10 @@ flows:
                 operation: feature.flows.attachment.operations.get
                 params:
                   - name: id
-                    from: route.params.id
+                    from: params.id
+            on_error:
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                ui: alert
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}.get
             method: GET
@@ -1682,7 +1703,12 @@ flows:
                 operation: feature.flows.attachment.operations.download
                 params:
                   - name: id
-                    from: route.params.id
+                    from: params.id
+            on_error:
+              - error: platform.errors.attachment.errors.ATTACHMENT_ILLEGAL_TRANSITION
+                ui: toast
+              - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
+                ui: alert
         apis:
           - id: cap.protocols.http.attachment.paths./admin/{id}/download.get
             method: GET
@@ -1766,7 +1792,7 @@ flows:
                     from: route.params.id
             effects:
               - effect: navigate
-                route: feature.routes.routes.attachment_list
+                route: feature.routes.web-admin.attachment_list
             on_error:
               - error: platform.errors.attachment.errors.ATTACHMENT_NOT_FOUND
                 ui: alert
@@ -2038,6 +2064,8 @@ flows:
                 ui: inline
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 ui: field
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                ui: alert
         apis:
           - id: cap.protocols.http.auth.paths./verification/send.post
             method: POST
@@ -2402,6 +2430,16 @@ flows:
                 ui: inline
               - error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
                 ui: inline
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                ui: toast
+              - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                ui: field
+              - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                ui: field
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                ui: alert
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
+                ui: field
         apis:
           - id: cap.protocols.http.auth.paths./verification/verify.post
             method: POST
@@ -2910,7 +2948,7 @@ flows:
                     from: form.password
             effects:
               - effect: navigate
-                route: feature.routes.routes.account_list
+                route: feature.routes.web-admin.account_list
             on_error:
               - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
                 ui: inline
@@ -2920,6 +2958,10 @@ flows:
                 ui: inline
               - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
                 ui: inline
+              - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
+                ui: field
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                ui: alert
         apis:
           - id: cap.protocols.http.auth.paths./login.post
             method: POST
@@ -3296,6 +3338,11 @@ flows:
             calls:
               - capability: cap.services.token.services.verify
                 operation: feature.flows.auth.operations.profile
+            on_error:
+              - error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED
+                ui: alert
+              - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
+                ui: alert
         apis:
           - id: cap.protocols.http.auth.paths./me.get
             method: GET
@@ -3369,6 +3416,8 @@ flows:
                 ui: toast
               - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
                 ui: toast
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                ui: alert
         apis:
           - id: cap.protocols.http.auth.paths./refresh.post
             method: POST
@@ -3567,6 +3616,14 @@ flows:
               - error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD
                 ui: field
               - error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN
+                ui: field
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                ui: toast
+              - error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS
+                ui: field
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                ui: alert
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 ui: field
         apis:
           - id: cap.protocols.http.auth.paths./bind/password.post
@@ -3937,6 +3994,12 @@ flows:
               - error: platform.errors.auth.errors.AUTH_PHONE_TAKEN
                 ui: field
               - error: platform.errors.auth.errors.AUTH_PHONE_INVALID
+                ui: field
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                ui: toast
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                ui: alert
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 ui: field
         apis:
           - id: cap.protocols.http.auth.paths./bind/phone.post
@@ -4344,6 +4407,12 @@ flows:
               - error: platform.errors.auth.errors.AUTH_EMAIL_INVALID
                 ui: field
               - error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN
+                ui: field
+              - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+                ui: toast
+              - error: platform.errors.common.errors.COMMON_INTERNAL
+                ui: alert
+              - error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID
                 ui: field
         apis:
           - id: cap.protocols.http.auth.paths./bind/email.post
@@ -4763,7 +4832,7 @@ flows:
                     from: auth.refresh_token
             effects:
               - effect: navigate
-                route: feature.routes.routes.login
+                route: feature.routes.web-admin.login
             on_error:
               - error: platform.errors.token.errors.AUTH_TOKEN_INVALID
                 ui: toast
@@ -4939,7 +5008,7 @@ flows:
                     from: query.offset
                     default: 0
                   - name: parent_id
-                    from: route.params.id
+                    from: params.id
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}/children.get
             method: GET
@@ -4998,7 +5067,10 @@ flows:
                 operation: feature.flows.dictionary.operations.get
                 params:
                   - name: id
-                    from: route.params.id
+                    from: params.id
+            on_error:
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                ui: alert
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/{id}.get
             method: GET
@@ -5069,7 +5141,10 @@ flows:
                 operation: feature.flows.dictionary.operations.get_by_code
                 params:
                   - name: code
-                    from: route.params.code
+                    from: params.code
+            on_error:
+              - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
+                ui: alert
         apis:
           - id: cap.protocols.http.dictionary.paths./admin/code/{code}.get
             method: GET
@@ -5692,7 +5767,7 @@ flows:
                     from: route.params.id
             effects:
               - effect: navigate
-                route: feature.routes.routes.dictionary_list
+                route: feature.routes.web-admin.dictionary_list
             on_error:
               - error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND
                 ui: alert

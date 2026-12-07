@@ -265,7 +265,7 @@ scenarios:
               changed: {}
               removed: {}
               unchanged: strict
-            route: feature.routes.routes.account_detail
+            route: feature.routes.web-admin.account_detail
   - id: scenario.pages.account.scenarios.delete_success
     flow: feature.flows.account
     actor:
@@ -333,7 +333,7 @@ scenarios:
               unchanged: strict
             events:
               - cap.events.account.dispatches.notify_deleted
-            route: feature.routes.routes.account_list
+            route: feature.routes.web-admin.account_list
   - id: scenario.pages.account.scenarios.delete_via_dialog
     flow: feature.flows.account
     actor:
@@ -994,7 +994,7 @@ scenarios:
                       status: 1
               removed: {}
               unchanged: strict
-            route: feature.routes.routes.login
+            route: feature.routes.web-admin.login
   - id: scenario.pages.auth.scenarios.current_account_refresh_success
     pending: true
     flow: feature.flows.auth
@@ -1265,7 +1265,7 @@ scenarios:
                   - refresh_token_hash
               removed: {}
               unchanged: strict
-            route: feature.routes.routes.account_list
+            route: feature.routes.web-admin.account_list
   - id: scenario.pages.auth.scenarios.login_verify_code_success
     pending: true
     flow: feature.flows.auth

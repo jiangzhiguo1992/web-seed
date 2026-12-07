@@ -6,97 +6,22 @@ schema_version: 1
 stability: draft
 do_not:
   - "路由只能在本文件注册，页面内容由 feature.pages 维护"
-  - "不要在路由 meta 硬编码权限字符串，引用 platform.security.permissions.*"
-
-app: web/admin
-
-layout:
-  default: default
-  auth: blank
-
-routes:
-  - id: account_list
-    path: /account
-    name: account-list
-    page: feature.pages.account_list
-    layout: default
-    permission: platform.security.permissions.permissions.account_read
-
-  - id: account_create
-    path: /account/new
-    name: account-create
-    page: feature.pages.account_create
-    layout: default
-    permission: platform.security.permissions.permissions.account_write
-
-  - id: account_detail
-    path: /account/:id
-    name: account-detail
-    page: feature.pages.account_detail
-    layout: default
-    permission: platform.security.permissions.permissions.account_read
-
-  - id: account_security
-    path: /account/:id/security
-    name: account-security
-    page: feature.pages.account_security
-    layout: default
-    permission: platform.security.permissions.permissions.account_read
-
-  - id: login
-    path: /login
-    name: login
-    page: feature.pages.login
-    layout: auth
-    permission: null
-    meta:
-      public: true
-
-  - id: current_account
-    path: /me
-    name: current-account
-    page: feature.pages.current_account
-    layout: default
-    permission: null
-
-  - id: dictionary_list
-    path: /dictionary
-    name: dictionary-list
-    page: feature.pages.dictionary_list
-    layout: default
-    permission: platform.security.permissions.permissions.dictionary_read
-
-  - id: dictionary_detail
-    path: /dictionary/:id
-    name: dictionary-detail
-    page: feature.pages.dictionary_detail
-    layout: default
-    permission: platform.security.permissions.permissions.dictionary_read
-
-  - id: dictionary_code_detail
-    path: /dictionary/code/:code
-    name: dictionary-code-detail
-    page: feature.pages.dictionary_code_detail
-    layout: default
-    permission: platform.security.permissions.permissions.dictionary_read
-
-  - id: attachment_list
-    path: /account/:id/attachments
-    name: attachment-list
-    page: feature.pages.attachment_list
-    layout: default
-    permission: platform.security.permissions.permissions.attachment_read
-
-  - id: attachment_detail
-    path: /attachment/:id
-    name: attachment-detail
-    page: feature.pages.attachment_detail
-    layout: default
-    permission: platform.security.permissions.permissions.attachment_read
+  - "不要把权限或布局写进路由；页面归属由 feature.pages.info.clients 声明"
 
 redirects:
   - { from: /, to: /account }
 
-not_found:
-  page: feature.pages.not_found
-  layout: default
+not_found: feature.pages.not_found
+
+web-admin:
+  - {id: account_list, path: /account, page: feature.pages.account_list}
+  - {id: account_create, path: /account/new, page: feature.pages.account_create}
+  - {id: account_detail, path: /account/:id, page: feature.pages.account_detail}
+  - {id: account_security, path: /account/:id/security, page: feature.pages.account_security}
+  - {id: login, path: /login, page: feature.pages.login}
+  - {id: current_account, path: /me, page: feature.pages.current_account}
+  - {id: dictionary_list, path: /dictionary, page: feature.pages.dictionary_list}
+  - {id: dictionary_detail, path: /dictionary/:id, page: feature.pages.dictionary_detail}
+  - {id: dictionary_code_detail, path: /dictionary/code/:code, page: feature.pages.dictionary_code_detail}
+  - {id: attachment_list, path: /account/:id/attachments, page: feature.pages.attachment_list}
+  - {id: attachment_detail, path: /attachment/:id, page: feature.pages.attachment_detail}
