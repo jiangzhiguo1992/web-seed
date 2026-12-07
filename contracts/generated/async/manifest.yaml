@@ -3,7 +3,6 @@ generated_from: contracts/capabilities/events
 topics:
   - id: cap.events.token.topics.issued
     name: token.issued
-    version: 1
     idempotent: true
     emitted_by:
       - cap.services.token.services.issue

@@ -64,6 +64,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.dictionary.schemas.ImportResult",
+          "value": "step.call.output.result",
           "required": false
         }
       ],
@@ -139,7 +140,6 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
-    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -199,7 +199,7 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_import_form = () => isVisible("import_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_import.actions.submit") } }, [fieldBlock("input"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("import_form", 'submit'), 'data-testid': "page.dictionary_import.action.feature.pages.dictionary_import.actions.submit" }, () => '提交')]) : null
-    return () => h("div", { class: `ui-${props.presentation || 'dialog'}`, 'data-page': "dictionary_import", 'data-presentation': props.presentation || 'dialog', 'data-testid': "page.dictionary_import" }, [
+    return () => h("div", { class: "ui-dialog", 'data-page': "dictionary_import", 'data-presentation': "dialog", 'data-testid': "page.dictionary_import" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_import.element.import_form" }, [render_import_form()]),
       ]),

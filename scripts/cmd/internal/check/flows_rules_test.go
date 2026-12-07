@@ -18,7 +18,7 @@ operations:
   - id: create
     summary: "x"
     params:
-      - { id: id, type: _types.customs.id, required: true, description: "x" }
+      - { id: id, type: _types.customs.id, description: "x" }
     returns:
       - { id: result, type: _types.basics.string, value: step.create.output.result, description: "x" }
       - { id: err, type: error, value: '*', description: "x" }
@@ -30,7 +30,7 @@ operations:
         input:
           - { id: id, value: params.id, description: "x" }
         output:
-          - { id: result, type: _types.basics.string, description: "x" }
+          - { id: result, type: _types.basics.string, nullable: false, description: "x" }
         errors: []
         rules:
           - { rule: feature.flows.x.rules.r1, implemented_by: [ cap.services.x.services.create.steps.create ] }
@@ -263,7 +263,7 @@ operations:
   - id: create
     summary: "x"
     params:
-      - { id: name, type: _types.basics.string, required: true, description: "x" }
+      - { id: name, type: _types.basics.string, description: "x" }
     returns:
       - { id: err, type: error, value: '*', description: "x" }
     steps:

@@ -76,7 +76,7 @@ func TestRenderDeleteConfirmComponent(t *testing.T) {
 	}
 	for _, want := range []string{
 		`'data-page': "account_delete_confirm"`,
-		`props.presentation || 'dialog'`,
+		`'data-presentation': "dialog"`,
 		`render_cancel_btn`,
 		`render_confirm_btn`,
 		`"确认删除"`,

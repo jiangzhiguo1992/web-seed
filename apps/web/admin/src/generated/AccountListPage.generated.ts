@@ -231,6 +231,7 @@ export const pageMeta = {
         {
           "id": "page",
           "type": "cap.services.account.schemas.AccountPage",
+          "value": "step.load.output.page",
           "required": false
         }
       ],
@@ -280,8 +281,7 @@ export const pageMeta = {
           "summary": "打开筛选抽屉",
           "views": {
             "kind": "open_page",
-            "target": "feature.pages.account_filter_drawer",
-            "presentation": "drawer"
+            "target": "feature.pages.account_filter_drawer"
           },
           "goto": "$end"
         }
@@ -300,7 +300,6 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
-    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {

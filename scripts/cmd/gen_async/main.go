@@ -43,7 +43,6 @@ type subscribe struct {
 
 type topic struct {
 	ID         string `yaml:"id"`
-	Version    int    `yaml:"version"`
 	Idempotent bool   `yaml:"idempotent"`
 	Publish    struct {
 		EmittedBy []string `yaml:"emitted_by"`
@@ -80,7 +79,6 @@ type eventsDoc struct {
 type topicEntry struct {
 	ID          string            `yaml:"id"`
 	Name        string            `yaml:"name"`
-	Version     int               `yaml:"version"`
 	Idempotent  bool              `yaml:"idempotent"`
 	EmittedBy   []string          `yaml:"emitted_by"`
 	Subscribers []subscriberEntry `yaml:"subscribers,omitempty"`
@@ -207,7 +205,7 @@ func buildManifest(docs []eventsDoc) manifest {
 			emitted := append([]string{}, t.Publish.EmittedBy...)
 			sort.Strings(emitted)
 			entry := topicEntry{
-				ID: contractid.EventTopicID(doc.ID, t.ID), Name: topicName(doc.ID, t.ID), Version: t.Version,
+				ID: contractid.EventTopicID(doc.ID, t.ID), Name: topicName(doc.ID, t.ID),
 				Idempotent: t.Idempotent, EmittedBy: emitted,
 			}
 			for _, s := range t.Subscribe {

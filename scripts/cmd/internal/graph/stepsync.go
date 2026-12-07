@@ -136,7 +136,7 @@ func syncStepObjectList(path, serviceID, stepID, field string, items []string) (
 func renderRules(items []stepclosure.RuleRef) []string {
 	out := make([]string, 0, len(items))
 	for _, item := range items {
-		out = append(out, renderRef("{ rule: "+item.Rule, item.Sources))
+		out = append(out, renderRef("{ rule: "+item.Rule, "source", item.Sources))
 	}
 	return out
 }
@@ -145,18 +145,18 @@ func renderRules(items []stepclosure.RuleRef) []string {
 func renderErrors(items []stepclosure.ErrorRef) []string {
 	out := make([]string, 0, len(items))
 	for _, item := range items {
-		out = append(out, renderRef("{ error: "+item.Error, item.Sources))
+		out = append(out, renderRef("{ error: "+item.Error, "sources", item.Sources))
 	}
 	return out
 }
 
-// renderRef 输出 source 列表。
-func renderRef(head string, sources []string) string {
+// renderRef 输出来源列表。
+func renderRef(head, key string, sources []string) string {
 	sources = sortSources(sources)
 	if len(sources) == 0 {
 		return head + " }"
 	}
-	return head + ", source: [ " + strings.Join(sources, ", ") + " ] }"
+	return head + ", " + key + ": [ " + strings.Join(sources, ", ") + " ] }"
 }
 
 // ruleLines 把契约里的 rules 渲染成与生成器一致的文本。
@@ -166,7 +166,7 @@ func ruleLines(raw any) []string {
 		m, _ := asMap(item)
 		rule, _ := m["rule"].(string)
 		if rule != "" {
-			out = append(out, renderRef("{ rule: "+rule, sourceList(m["source"])))
+			out = append(out, renderRef("{ rule: "+rule, "source", sourceList(m["source"])))
 		}
 	}
 	return out
@@ -179,7 +179,7 @@ func errorLines(raw any) []string {
 		m, _ := asMap(item)
 		code, _ := m["error"].(string)
 		if code != "" {
-			out = append(out, renderRef("{ error: "+code, sourceList(m["source"])))
+			out = append(out, renderRef("{ error: "+code, "sources", sourceList(m["sources"])))
 		}
 	}
 	return out

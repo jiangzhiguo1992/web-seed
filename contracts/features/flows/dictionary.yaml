@@ -28,8 +28,8 @@ operations:
   - id: list
     summary: "列出字典根节点"
     params:
-      - { id: offset, type: _types.basics.integer.32, required: false, description: "分页偏移" }
-      - { id: limit, type: _types.basics.integer.32, required: false, description: "分页大小" }
+      - { id: offset, type: _types.basics.integer.32, default: null, description: "分页偏移" }
+      - { id: limit, type: _types.basics.integer.32, default: null, description: "分页大小" }
     returns:
       - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.list.output.page, description: "根节点分页" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -53,7 +53,7 @@ operations:
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
-          - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, description: "根节点分页" }
+          - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, nullable: false, description: "根节点分页" }
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.list_roots.steps.paginate ] }
@@ -63,9 +63,9 @@ operations:
   - id: children
     summary: "列出字典子节点"
     params:
-      - { id: parent_id, type: _types.customs.id, required: true, description: "父节点 ID" }
-      - { id: offset, type: _types.basics.integer.32, required: false, description: "分页偏移" }
-      - { id: limit, type: _types.basics.integer.32, required: false, description: "分页大小" }
+      - { id: parent_id, type: _types.customs.id, description: "父节点 ID" }
+      - { id: offset, type: _types.basics.integer.32, default: null, description: "分页偏移" }
+      - { id: limit, type: _types.basics.integer.32, default: null, description: "分页大小" }
     returns:
       - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.children.output.page, description: "子节点分页" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -91,7 +91,7 @@ operations:
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
-          - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, description: "子节点分页" }
+          - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, nullable: false, description: "子节点分页" }
         errors: [ ]
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.list_children.steps.paginate ] }
@@ -101,7 +101,7 @@ operations:
   - id: get
     summary: "按 ID 查看字典"
     params:
-      - { id: id, type: _types.customs.id, required: true, description: "字典 ID" }
+      - { id: id, type: _types.customs.id, description: "字典 ID" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: step.get.output.dictionary, description: "字典详情" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -123,9 +123,9 @@ operations:
         input:
           - { id: id, value: params.id, description: "字典 ID" }
         output:
-          - { id: dictionary, type: data.entities.dictionary, description: "字典详情" }
+          - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "字典详情" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: [ cap.services.dictionary.services.get_by_id.steps.check ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, sources: [ cap.services.dictionary.services.get_by_id.steps.check ] }
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.get_by_id.steps.check ] }
         goto: $end
@@ -134,7 +134,7 @@ operations:
   - id: get_by_code
     summary: "按 code 查看字典"
     params:
-      - { id: code, type: _types.basics.string, required: true, description: "字典 code" }
+      - { id: code, type: _types.basics.string, description: "字典 code" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: step.get.output.dictionary, description: "字典详情" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -156,9 +156,9 @@ operations:
         input:
           - { id: code, value: params.code, description: "字典 code" }
         output:
-          - { id: dictionary, type: data.entities.dictionary, description: "字典详情" }
+          - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "字典详情" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: [ cap.services.dictionary.services.get.steps.check ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, sources: [ cap.services.dictionary.services.get.steps.check ] }
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.get.steps.check ] }
         goto: $end
@@ -167,13 +167,13 @@ operations:
   - id: create
     summary: "创建字典"
     params:
-      - { id: parent_id, type: _types.customs.id, required: false, description: "父节点 ID" }
-      - { id: code, type: _types.basics.string, required: true, description: "字典 code" }
-      - { id: name, type: _types.basics.string, required: true, description: "展示名" }
-      - { id: color, type: _types.basics.string, required: false, description: "颜色" }
-      - { id: sort, type: _types.basics.integer.32, required: true, description: "排序" }
-      - { id: remark, type: _types.basics.string, required: false, description: "备注" }
-      - { id: extra, type: _types.basics.json, required: false, description: "扩展数据" }
+      - { id: parent_id, type: _types.customs.id, default: null, description: "父节点 ID" }
+      - { id: code, type: _types.basics.string, description: "字典 code" }
+      - { id: name, type: _types.basics.string, description: "展示名" }
+      - { id: color, type: _types.basics.string, default: null, description: "颜色" }
+      - { id: sort, type: _types.basics.integer.32, description: "排序" }
+      - { id: remark, type: _types.basics.string, default: null, description: "备注" }
+      - { id: extra, type: _types.basics.json, default: null, description: "扩展数据" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: step.create.output.dictionary, description: "创建后的字典" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -188,7 +188,7 @@ operations:
           - { id: sort, value: params.sort, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, source: [ feature.flows.dictionary.rules.dictionary_input_format ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ feature.flows.dictionary.rules.dictionary_input_format ] }
         rules:
           - { rule: feature.flows.dictionary.rules.dictionary_input_format, implemented_by: [ self ] }
         goto: validate
@@ -201,7 +201,7 @@ operations:
           - { id: color, value: params.color, description: "颜色" }
         output: [ ]
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, source: [ cap.services.dictionary.services.create.steps.validate ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ cap.services.dictionary.services.create.steps.validate ] }
         rules:
           - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
@@ -220,11 +220,11 @@ operations:
           - { id: remark, value: params.remark, description: "备注" }
           - { id: extra, value: params.extra, description: "扩展数据" }
         output:
-          - { id: dictionary, type: data.entities.dictionary, description: "创建后的字典" }
+          - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "创建后的字典" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, source: [ cap.services.dictionary.services.create.steps.check_code, cap.services.dictionary.services.create.steps.create_dictionary ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, source: [ cap.services.dictionary.services.create.steps.create_dictionary, cap.services.dictionary.services.create.steps.validate ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, source: [ cap.services.dictionary.services.create.steps.check_parent, cap.services.dictionary.services.create.steps.create_dictionary ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, sources: [ cap.services.dictionary.services.create.steps.check_code, cap.services.dictionary.services.create.steps.create_dictionary ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ cap.services.dictionary.services.create.steps.create_dictionary, cap.services.dictionary.services.create.steps.validate ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, sources: [ cap.services.dictionary.services.create.steps.check_parent, cap.services.dictionary.services.create.steps.create_dictionary ] }
         rules:
           - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
         goto: $end
@@ -233,12 +233,12 @@ operations:
   - id: update
     summary: "更新字典"
     params:
-      - { id: id, type: _types.customs.id, required: true, description: "字典 ID" }
-      - { id: name, type: _types.basics.string, required: true, description: "展示名" }
-      - { id: color, type: _types.basics.string, required: false, description: "颜色" }
-      - { id: sort, type: _types.basics.integer.32, required: true, description: "排序" }
-      - { id: remark, type: _types.basics.string, required: false, description: "备注" }
-      - { id: extra, type: _types.basics.json, required: false, description: "扩展数据" }
+      - { id: id, type: _types.customs.id, description: "字典 ID" }
+      - { id: name, type: _types.basics.string, description: "展示名" }
+      - { id: color, type: _types.basics.string, default: null, description: "颜色" }
+      - { id: sort, type: _types.basics.integer.32, description: "排序" }
+      - { id: remark, type: _types.basics.string, default: null, description: "备注" }
+      - { id: extra, type: _types.basics.json, default: null, description: "扩展数据" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: step.update.output.dictionary, description: "更新后的字典" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -253,7 +253,7 @@ operations:
           - { id: sort, value: params.sort, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, source: [ feature.flows.dictionary.rules.dictionary_update_format ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ feature.flows.dictionary.rules.dictionary_update_format ] }
         rules:
           - { rule: feature.flows.dictionary.rules.dictionary_id_format, implemented_by: [ self ] }
           - { rule: feature.flows.dictionary.rules.dictionary_update_format, implemented_by: [ self ] }
@@ -266,7 +266,7 @@ operations:
           - { id: color, value: params.color, description: "颜色" }
         output: [ ]
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, source: [ cap.services.dictionary.services.update.steps.validate ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ cap.services.dictionary.services.update.steps.validate ] }
         rules:
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
           - { rule: feature.flows.dictionary.rules.color_format, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
@@ -283,10 +283,10 @@ operations:
           - { id: remark, value: params.remark, description: "备注" }
           - { id: extra, value: params.extra, description: "扩展数据" }
         output:
-          - { id: dictionary, type: data.entities.dictionary, description: "更新后的字典" }
+          - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "更新后的字典" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, source: [ cap.services.dictionary.services.update.steps.update_dictionary, cap.services.dictionary.services.update.steps.validate ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: [ cap.services.dictionary.services.update.steps.check ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ cap.services.dictionary.services.update.steps.update_dictionary, cap.services.dictionary.services.update.steps.validate ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, sources: [ cap.services.dictionary.services.update.steps.check ] }
         rules:
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
         goto: $end
@@ -295,8 +295,8 @@ operations:
   - id: move
     summary: "移动字典节点"
     params:
-      - { id: id, type: _types.customs.id, required: true, description: "字典 ID" }
-      - { id: parent_id, type: _types.customs.id, required: false, description: "新父节点 ID" }
+      - { id: id, type: _types.customs.id, description: "字典 ID" }
+      - { id: parent_id, type: _types.customs.id, default: null, description: "新父节点 ID" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: step.move.output.dictionary, description: "移动后的字典" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -320,10 +320,10 @@ operations:
           - { id: id, value: params.id, description: "字典 ID" }
           - { id: parent_id, value: params.parent_id, description: "新父节点 ID" }
         output:
-          - { id: dictionary, type: data.entities.dictionary, description: "移动后的字典" }
+          - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "移动后的字典" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: [ cap.services.dictionary.services.move.steps.check ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, source: [ cap.services.dictionary.services.move.steps.check_parent, cap.services.dictionary.services.move.steps.move_dictionary, cap.services.dictionary.services.move.steps.validate_cycle ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, sources: [ cap.services.dictionary.services.move.steps.check ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, sources: [ cap.services.dictionary.services.move.steps.check_parent, cap.services.dictionary.services.move.steps.move_dictionary, cap.services.dictionary.services.move.steps.validate_cycle ] }
         rules:
           - { rule: feature.flows.dictionary.rules.move_acyclic, implemented_by: [ cap.services.dictionary.services.move.steps.validate_cycle ] }
         goto: $end
@@ -332,8 +332,8 @@ operations:
   - id: set_status
     summary: "启停字典"
     params:
-      - { id: id, type: _types.customs.id, required: true, description: "字典 ID" }
-      - { id: status, type: data.enums.system.enums.dictionary_status, required: true, description: "目标状态" }
+      - { id: id, type: _types.customs.id, description: "字典 ID" }
+      - { id: status, type: data.enums.system.enums.dictionary_status, description: "目标状态" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: step.set_status.output.dictionary, description: "启停后的字典" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -357,10 +357,10 @@ operations:
           - { id: id, value: params.id, description: "字典 ID" }
           - { id: status, value: params.status, description: "目标状态" }
         output:
-          - { id: dictionary, type: data.entities.dictionary, description: "启停后的字典" }
+          - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "启停后的字典" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION, source: [ cap.services.dictionary.services.set_status.steps.set_dictionary_status, cap.services.dictionary.services.set_status.steps.validate ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: [ cap.services.dictionary.services.set_status.steps.check ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_ILLEGAL_TRANSITION, sources: [ cap.services.dictionary.services.set_status.steps.set_dictionary_status, cap.services.dictionary.services.set_status.steps.validate ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, sources: [ cap.services.dictionary.services.set_status.steps.check ] }
         rules:
           - { rule: feature.flows.dictionary.rules.status_transition, implemented_by: [ cap.services.dictionary.services.set_status.steps.validate ] }
         goto: $end
@@ -369,7 +369,7 @@ operations:
   - id: delete
     summary: "软删字典"
     params:
-      - { id: id, type: _types.customs.id, required: true, description: "字典 ID" }
+      - { id: id, type: _types.customs.id, description: "字典 ID" }
     returns:
       - { id: err, type: error, value: '*', description: "删除失败时返回错误" }
     steps:
@@ -391,8 +391,8 @@ operations:
           - { id: id, value: params.id, description: "字典 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN, source: [ cap.services.dictionary.services.delete.steps.check_children, cap.services.dictionary.services.delete.steps.soft_delete_dictionary ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, source: [ cap.services.dictionary.services.delete.steps.check ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_HAS_CHILDREN, sources: [ cap.services.dictionary.services.delete.steps.check_children, cap.services.dictionary.services.delete.steps.soft_delete_dictionary ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_NOT_FOUND, sources: [ cap.services.dictionary.services.delete.steps.check ] }
         rules:
           - { rule: feature.flows.dictionary.rules.delete_has_children, implemented_by: [ cap.services.dictionary.services.delete.steps.check_children ] }
         goto: $end
@@ -401,7 +401,7 @@ operations:
   - id: import
     summary: "批量导入字典"
     params:
-      - { id: input, type: cap.services.dictionary.schemas.DictionaryImportInput, required: true, description: "导入批次" }
+      - { id: input, type: cap.services.dictionary.schemas.DictionaryImportInput, description: "导入批次" }
     returns:
       - { id: result, type: cap.services.dictionary.schemas.ImportResult, value: step.import.output.result, description: "导入结果" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -413,7 +413,7 @@ operations:
           - { id: input, value: params.input, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, source: [ feature.flows.dictionary.rules.import_input_format ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ feature.flows.dictionary.rules.import_input_format ] }
         rules:
           - { rule: feature.flows.dictionary.rules.import_input_format, implemented_by: [ self ] }
         goto: import
@@ -424,11 +424,11 @@ operations:
         input:
           - { id: input, value: params.input, description: "导入批次" }
         output:
-          - { id: result, type: cap.services.dictionary.schemas.ImportResult, description: "导入结果" }
+          - { id: result, type: cap.services.dictionary.schemas.ImportResult, nullable: false, description: "导入结果" }
         errors:
-          - { error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, source: [ cap.services.dictionary.services.import.steps.bulk_create_dictionaries ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, source: [ cap.services.dictionary.services.import.steps.bulk_create_dictionaries, cap.services.dictionary.services.import.steps.validate_import ] }
-          - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, source: [ cap.services.dictionary.services.import.steps.bulk_create_dictionaries ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_CODE_TAKEN, sources: [ cap.services.dictionary.services.import.steps.bulk_create_dictionaries ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_INVALID, sources: [ cap.services.dictionary.services.import.steps.bulk_create_dictionaries, cap.services.dictionary.services.import.steps.validate_import ] }
+          - { error: platform.errors.dictionary.errors.DICTIONARY_PARENT_INVALID, sources: [ cap.services.dictionary.services.import.steps.bulk_create_dictionaries ] }
         rules:
           - { rule: feature.flows.dictionary.rules.import_codes_unique, implemented_by: [ cap.services.dictionary.services.import.steps.validate_import ] }
         goto: $end

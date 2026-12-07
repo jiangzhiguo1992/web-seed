@@ -44,9 +44,9 @@ actions:
   submit:
     summary: "批量导入字典"
     params:
-      - {id: input, type: cap.services.dictionary.schemas.DictionaryImportInput, required: true, description: "表单字段 input"}
+      - {id: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, description: "表单字段 input"}
     returns:
-      - {id: result, type: cap.services.dictionary.schemas.ImportResult, description: "动作产出 result"}
+      - {id: result, type: cap.services.dictionary.schemas.ImportResult, value: step.call.output.result, description: "动作产出 result"}
     steps:
       - id: call
         kind: operations

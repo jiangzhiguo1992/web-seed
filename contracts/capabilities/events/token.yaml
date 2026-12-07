@@ -13,7 +13,6 @@ do_not:
 topics:
   - id: issued
     summary: "令牌签发"
-    version: 1
     idempotent: true
     publish:
       payload:

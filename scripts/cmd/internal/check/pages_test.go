@@ -568,3 +568,26 @@ actions:
 	c.checkPageRefs("x.yaml", dialog)
 	mustContainRule(t, c.errs, "page-refs")
 }
+
+func TestPageActionReturnsRequireStepOutput(t *testing.T) {
+	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
+actions:
+  submit:
+    summary: "x"
+    params: []
+    returns:
+      - {id: account, type: data.entities.account, value: step.call.output.account, description: "x"}
+    steps:
+      - {id: call, kind: content_provider, summary: "x", input: [], output: [{id: account, type: data.entities.account, nullable: false}], errors: [], goto: $end}
+`))
+	c := &Checker{}
+	c.checkPageActionReturns("x.yaml", "submit", pi.Actions["submit"])
+	if len(c.errs) != 0 {
+		t.Fatalf("valid return reported: %v", c.errs)
+	}
+
+	pi.Actions["submit"].Returns[0].Value = "step.ghost.output.account"
+	c.errs = nil
+	c.checkPageActionReturns("x.yaml", "submit", pi.Actions["submit"])
+	mustContainRule(t, c.errs, "page-returns")
+}

@@ -795,7 +795,7 @@ type stepScaffold struct {
 
 type stepErrorScaffold struct {
 	Error   string   `yaml:"error"`
-	Sources []string `yaml:"source,omitempty"`
+	Sources []string `yaml:"sources,omitempty"`
 }
 
 type ruleRefScaffold struct {
@@ -807,6 +807,7 @@ type inputScaffold struct {
 	Name        string `yaml:"id"`
 	Value       string `yaml:"value"`
 	Description string `yaml:"description"`
+	Default     any    `yaml:"default,omitempty"`
 }
 
 type outputScaffold struct {
@@ -858,7 +859,8 @@ type flowOperationRuleScaffold struct {
 type flowInputScaffold struct {
 	Name        string `yaml:"id"`
 	Type        string `yaml:"type"`
-	Required    bool   `yaml:"required"`
+	Nullable    bool   `yaml:"nullable,omitempty"`
+	Default     any    `yaml:"default,omitempty"`
 	Description string `yaml:"description"`
 }
 
@@ -897,6 +899,7 @@ type flowStepInputScaffold struct {
 type flowStepOutputScaffold struct {
 	ID          string `yaml:"id"`
 	Type        string `yaml:"type"`
+	Nullable    bool   `yaml:"nullable"`
 	Description string `yaml:"description"`
 }
 
@@ -961,7 +964,6 @@ type eventsFileScaffold struct {
 type eventTopicScaffold struct {
 	ID         string                   `yaml:"id"`
 	Summary    string                   `yaml:"summary"`
-	Version    int                      `yaml:"version"`
 	Idempotent bool                     `yaml:"idempotent"`
 	Publish    eventPublishScaffold     `yaml:"publish"`
 	Subscribe  []eventSubscribeScaffold `yaml:"subscribe"`
@@ -1067,7 +1069,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 				}
 			}
 			if input, ok := FindField(steps.ItemFields, "input"); ok {
-				if err := requireSupported(input.ItemFields, map[string]bool{"id": true, "value": true, "description": true}, "cap.services.steps.input"); err != nil {
+				if err := requireSupported(input.ItemFields, map[string]bool{"id": true, "value": true, "description": true, "default": true}, "cap.services.steps.input"); err != nil {
 					return nil, err
 				}
 			}
@@ -1167,7 +1169,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 			return nil, err
 		}
 		if params, ok := FindField(f.ItemFields, "params"); ok {
-			if err := requireSupported(params.ItemFields, map[string]bool{"id": true, "type": true, "required": true, "description": true}, "feature.flows.operations.params"); err != nil {
+			if err := requireSupported(params.ItemFields, map[string]bool{"id": true, "type": true, "nullable": true, "default": true, "description": true}, "feature.flows.operations.params"); err != nil {
 				return nil, err
 			}
 		}
@@ -1181,12 +1183,12 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 				return nil, err
 			}
 			if input, ok := FindField(steps.ItemFields, "input"); ok {
-				if err := requireSupported(input.ItemFields, map[string]bool{"id": true, "value": true, "description": true}, "feature.flows.operations.steps.input"); err != nil {
+				if err := requireSupported(input.ItemFields, map[string]bool{"id": true, "value": true, "description": true, "default": true}, "feature.flows.operations.steps.input"); err != nil {
 					return nil, err
 				}
 			}
 			if output, ok := FindField(steps.ItemFields, "output"); ok {
-				if err := requireSupported(output.ItemFields, map[string]bool{"id": true, "type": true, "description": true}, "feature.flows.operations.steps.output"); err != nil {
+				if err := requireSupported(output.ItemFields, map[string]bool{"id": true, "type": true, "nullable": true, "description": true}, "feature.flows.operations.steps.output"); err != nil {
 					return nil, err
 				}
 			}
@@ -1214,7 +1216,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		Operations: []flowOperationScaffold{{
 			ID:      "example",
 			Summary: "TODO: 业务操作",
-			Params:  []flowInputScaffold{{Name: "input", Type: "cap.services." + name + ".schemas.GetInput", Required: true, Description: "TODO: 入参说明"}},
+			Params:  []flowInputScaffold{{Name: "input", Type: "cap.services." + name + ".schemas.GetInput", Description: "TODO: 入参说明"}},
 			Returns: []flowOutputScaffold{
 				{Name: "value", Type: "cap.services." + name + ".schemas.GetOutput", Value: "step.example.output.value", Description: "TODO: 出参说明"},
 				{Name: "err", Type: "error", Value: "*", Description: "失败时返回错误"},
@@ -1224,7 +1226,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 				Summary:  "TODO: 执行步骤",
 				Kind:     "backend",
 				Input:    []flowStepInputScaffold{{ID: "input", Value: "params.input", Description: "TODO: 输入来源"}},
-				Output:   []flowStepOutputScaffold{{ID: "value", Type: "cap.services." + name + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
+				Output:   []flowStepOutputScaffold{{ID: "value", Type: "cap.services." + name + ".schemas.GetOutput", Nullable: false, Description: "TODO: 产出说明"}},
 				Errors:   []string{},
 				Rules:    []flowOperationRuleScaffold{{Rule: contractid.FlowRuleID(name, "example")}},
 				Protocol: contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "/"+name, "get"),
@@ -1320,7 +1322,7 @@ func RenderEvents(s *Schema, name, module, summary string) ([]byte, error) {
 	}
 	if f, ok := FindField(s.Fields, "topics"); ok {
 		if err := requireSupported(f.ItemFields, map[string]bool{
-			"id": true, "name": true, "version": true, "summary": true,
+			"id": true, "name": true, "summary": true,
 			"idempotent": true, "publish": true, "subscribe": true,
 		}, "cap.events.topics"); err != nil {
 			return nil, err
@@ -1339,7 +1341,6 @@ func RenderEvents(s *Schema, name, module, summary string) ([]byte, error) {
 		OwnerModule:   module,
 		Topics: []eventTopicScaffold{{
 			ID:         "created",
-			Version:    1,
 			Summary:    "TODO: 主题说明",
 			Idempotent: false,
 			Publish: eventPublishScaffold{

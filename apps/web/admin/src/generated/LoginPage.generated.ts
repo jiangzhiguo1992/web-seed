@@ -86,6 +86,7 @@ export const pageMeta = {
         {
           "id": "verification",
           "type": "cap.services.verification.schemas.VerificationSent",
+          "value": "step.call.output.verification",
           "required": false
         }
       ],
@@ -169,6 +170,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.auth.schemas.AuthResult",
+          "value": "step.call.output.result",
           "required": false
         }
       ],
@@ -262,6 +264,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.verification.schemas.VerificationResult",
+          "value": "step.call.output.result",
           "required": false
         }
       ],
@@ -348,7 +351,6 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
-    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {

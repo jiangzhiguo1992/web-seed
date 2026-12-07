@@ -48,8 +48,9 @@ type flowStepInput struct {
 }
 
 type flowStepOutput struct {
-	ID   string
-	Type string
+	ID       string
+	Type     string
+	Nullable bool
 }
 
 type flowOperationRule struct {
@@ -213,7 +214,8 @@ func (c *Checker) checkFeatureFlows() {
 				}
 				paramIDs[name] = true
 				paramTypes[name] = stringValue(in["type"])
-				paramRequired[name], _ = in["required"].(bool)
+				_, hasDefault := in["default"]
+				paramRequired[name] = !hasDefault
 			}
 			c.flowOperationInputs[fileID][operationID] = paramIDs
 
@@ -395,7 +397,7 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 		}
 		for _, rawErr := range asList(item["errors"]) {
 			e, _ := asMap(rawErr)
-			step.Errors = append(step.Errors, flowStepError{Code: stringValue(e["error"]), Sources: sourceList(e["source"])})
+			step.Errors = append(step.Errors, flowStepError{Code: stringValue(e["error"]), Sources: sourceList(e["sources"])})
 		}
 		for _, rawWhen := range asList(item["when"]) {
 			branch, _ := asMap(rawWhen)
@@ -458,7 +460,7 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 				c.rulef("flow-step-io", "%s.steps.%s: duplicate output %s", where, id, name)
 			}
 			outputSeen[name] = true
-			step.Output = append(step.Output, flowStepOutput{ID: name, Type: typ})
+			step.Output = append(step.Output, flowStepOutput{ID: name, Type: typ, Nullable: boolValue(o["nullable"])})
 		}
 		out = append(out, step)
 	}
@@ -964,7 +966,7 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 		}
 		expected := map[string]map[string]bool{}
 		for source, errors := range carriers {
-			// 无 protocol 的 step 以自身 errors.source 为准，不继承 implemented_by 的全部错误。
+			// 无 protocol 的 step 以自身 errors.sources 为准，不继承 implemented_by 的全部错误。
 			if step.Protocol == "" {
 				break
 			}

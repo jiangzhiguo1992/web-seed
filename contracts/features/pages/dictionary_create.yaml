@@ -51,17 +51,17 @@ actions:
   submit:
     summary: "创建字典"
     params:
-      - {id: parent_id, type: _types.customs.id, required: false, description: "表单字段 parent_id"}
-      - {id: code, type: _types.basics.string, required: false, description: "表单字段 code"}
-      - {id: name, type: _types.basics.string, required: true, description: "表单字段 name"}
-      - {id: color, type: _types.basics.string, required: false, description: "表单字段 color"}
-      - {id: sort, type: _types.basics.integer.32, required: true, description: "表单字段 sort"}
-      - {id: remark, type: _types.basics.string, required: false, description: "表单字段 remark"}
-      - {id: extra, type: _types.basics.json, required: false, description: "表单字段 extra"}
+      - {id: parent_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 parent_id"}
+      - {id: code, type: _types.basics.string, nullable: true, default: null, description: "表单字段 code"}
+      - {id: name, type: _types.basics.string, nullable: false, description: "表单字段 name"}
+      - {id: color, type: _types.basics.string, nullable: true, default: null, description: "表单字段 color"}
+      - {id: sort, type: _types.basics.integer.32, nullable: false, description: "表单字段 sort"}
+      - {id: remark, type: _types.basics.string, nullable: true, default: null, description: "表单字段 remark"}
+      - {id: extra, type: _types.basics.json, nullable: true, default: null, description: "表单字段 extra"}
     returns:
-      - {id: dictionary, type: data.entities.dictionary, description: "动作产出 dictionary"}
-      - {id: id, type: _types.customs.id, description: "动作产出 id"}
-      - {id: code, type: _types.basics.string, description: "动作产出 code"}
+      - {id: dictionary, type: data.entities.dictionary, value: step.call.output.dictionary, description: "动作产出 dictionary"}
+      - {id: id, type: _types.customs.id, value: step.close.output.id, description: "动作产出 id"}
+      - {id: code, type: _types.basics.string, value: step.close.output.code, description: "动作产出 code"}
     steps:
       - id: call
         kind: operations

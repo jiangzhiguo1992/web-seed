@@ -52,15 +52,16 @@ var widgetVariantKeyConsumers = map[string]string{
 
 // pageStepView 是 kind=views 的界面效果；kind 决定 target/state 的语义。
 type pageStepView struct {
-	Kind         string
-	Target       string
-	Presentation string
+	Kind   string
+	Target string
 }
 
 // pageActionParam 是动作入参签名的一项。
 type pageActionParam struct {
 	ID          string
 	Type        string
+	Nullable    bool
+	Default     any
 	Required    bool
 	Description string
 }
@@ -69,6 +70,7 @@ type pageActionParam struct {
 type pageActionReturn struct {
 	ID          string
 	Type        string
+	Value       string
 	Description string
 }
 
@@ -1043,7 +1045,8 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 				continue
 			}
 			params[name] = stringValue(item["type"])
-			required[name], _ = item["required"].(bool)
+			_, hasDefault := item["default"]
+			required[name] = !hasDefault
 		}
 		pi.Params[signature] = params
 		pi.ParamRequired[signature] = required
@@ -1145,9 +1148,11 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 			if param == nil {
 				continue
 			}
+			_, hasDefault := param["default"]
 			info.Params = append(info.Params, pageActionParam{
 				ID: stringValue(param["id"]), Type: stringValue(param["type"]),
-				Required: boolValue(param["required"]), Description: stringValue(param["description"]),
+				Nullable: boolValue(param["nullable"]), Default: param["default"],
+				Required: !hasDefault, Description: stringValue(param["description"]),
 			})
 		}
 		for _, rawReturn := range asList(item["returns"]) {
@@ -1156,7 +1161,7 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 				continue
 			}
 			info.Returns = append(info.Returns, pageActionReturn{
-				ID: stringValue(ret["id"]), Type: stringValue(ret["type"]), Description: stringValue(ret["description"]),
+				ID: stringValue(ret["id"]), Type: stringValue(ret["type"]), Value: stringValue(ret["value"]), Description: stringValue(ret["description"]),
 			})
 		}
 		for _, rawStep := range asList(item["steps"]) {
@@ -1181,9 +1186,8 @@ func parsePageStep(raw any) pageStepInfo {
 	}
 	if views, ok := asMap(item["views"]); ok {
 		step.Views = pageStepView{
-			Kind:         stringValue(views["kind"]),
-			Target:       stringValue(views["target"]),
-			Presentation: stringValue(views["presentation"]),
+			Kind:   stringValue(views["kind"]),
+			Target: stringValue(views["target"]),
 		}
 	}
 	for _, rawInput := range asList(item["input"]) {
@@ -2249,6 +2253,58 @@ func (c *Checker) checkPageActionSteps(rel string, pi *pageInfo) {
 			continue
 		}
 		c.checkPageStepList(rel, "actions."+name+".steps", action.Steps, pi, name)
+		c.checkPageActionReturns(rel, name, action)
+	}
+}
+
+// checkPageActionReturns 校验动作出参的 value 指向本动作的前序 step 输出。
+func (c *Checker) checkPageActionReturns(rel, name string, action pageActionInfo) {
+	index := map[string]int{}
+	for i, step := range action.Steps {
+		index[step.ID] = i
+	}
+	seen := map[string]bool{}
+	for _, ret := range action.Returns {
+		where := fmt.Sprintf("%s.actions.%s.returns.%s", rel, name, ret.ID)
+		if ret.ID == "" {
+			c.rulef("page-returns", "%s: return id is required", where)
+			continue
+		}
+		if seen[ret.ID] {
+			c.rulef("page-returns", "%s: duplicate return %s", where, ret.ID)
+		}
+		seen[ret.ID] = true
+		if ret.Value == "" {
+			c.rulef("page-returns", "%s: return %s requires value", where, ret.ID)
+			continue
+		}
+		if !strings.HasPrefix(ret.Value, "step.") {
+			c.rulef("page-returns", "%s: return %s value must start with step.", where, ret.ID)
+			continue
+		}
+		parts := strings.Split(strings.TrimPrefix(ret.Value, "step."), ".")
+		if len(parts) < 3 || parts[1] != "output" {
+			c.rulef("page-returns", "%s: return %s value %s must be step.<id>.output.<name>[.<path>]", where, ret.ID, ret.Value)
+			continue
+		}
+		producer, ok := index[parts[0]]
+		if !ok {
+			c.rulef("page-returns", "%s: return %s references unknown step %s", where, ret.ID, parts[0])
+			continue
+		}
+		found := false
+		for _, out := range action.Steps[producer].Output {
+			if out.ID != parts[2] {
+				continue
+			}
+			found = true
+			if ret.Type != "" && out.Type != "" && !c.pageTypeCompatible(ret.Type, out.Type) {
+				c.rulef("page-returns", "%s: return %s type %s does not match step output %s type %s", where, ret.ID, ret.Type, parts[2], out.Type)
+			}
+		}
+		if !found {
+			c.rulef("page-returns", "%s: return %s references unknown output %s of step %s", where, ret.ID, parts[2], parts[0])
+		}
 	}
 }
 
@@ -2450,9 +2506,6 @@ func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInf
 		if view.Target == "" {
 			c.rulef("page-action-effects", "%s: views.open_page requires target page", where)
 		}
-		if view.Presentation != "" && view.Presentation != "dialog" && view.Presentation != "drawer" {
-			c.rulef("page-action-effects", "%s: views.open_page presentation must be dialog or drawer", where)
-		}
 		target := c.pages[view.Target]
 		if target != nil && target.IsRoute {
 			c.rulef("page-container", "%s: open_page target %s must not be route-mounted", where, view.Target)
@@ -2463,16 +2516,13 @@ func (c *Checker) checkPageViewStep(where string, step pageStepInfo, pi *pageInf
 		if pi.IsRoute {
 			c.rulef("page-container", "%s: close_page is only allowed in non-route pages", where)
 		}
-		if view.Target != "" || view.Presentation != "" {
-			c.rulef("page-action-effects", "%s: views.close_page must not declare target or presentation", where)
+		if view.Target != "" {
+			c.rulef("page-action-effects", "%s: views.close_page must not declare target", where)
 		}
 		c.checkStepReturnsByOutputs(where, pi, step.Output, step.Input, true)
 	case "refresh":
 		if view.Target == "" {
 			c.rulef("page-action-effects", "%s: views.refresh requires target source", where)
-		}
-		if view.Presentation != "" {
-			c.rulef("page-action-effects", "%s: views.refresh must not declare presentation", where)
 		}
 		if _, ok := pi.Sources[view.Target]; !ok {
 			c.rulef("page-action-effects", "%s: unknown source %s", where, view.Target)

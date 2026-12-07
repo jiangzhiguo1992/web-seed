@@ -67,13 +67,15 @@ type pageActionScaffold struct {
 type pageParamScaffold struct {
 	ID          string `yaml:"id"`
 	Type        string `yaml:"type"`
-	Required    bool   `yaml:"required"`
+	Nullable    bool   `yaml:"nullable"`
+	Default     any    `yaml:"default,omitempty"`
 	Description string `yaml:"description"`
 }
 
 type pageReturnScaffold struct {
 	ID          string `yaml:"id"`
 	Type        string `yaml:"type"`
+	Value       string `yaml:"value,omitempty"`
 	Description string `yaml:"description"`
 }
 
@@ -92,9 +94,8 @@ type pageStepScaffold struct {
 }
 
 type pageStepViewsScaffold struct {
-	Kind         string `yaml:"kind"`
-	Target       string `yaml:"target,omitempty"`
-	Presentation string `yaml:"presentation,omitempty"`
+	Kind   string `yaml:"kind"`
+	Target string `yaml:"target,omitempty"`
 }
 
 type pageStepInputScaffold struct {
@@ -266,7 +267,7 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 		return err
 	}
 	if err := requireSupportedAt(s, []string{"actions", "steps", "views"}, map[string]bool{
-		"kind": true, "target": true, "presentation": true,
+		"kind": true, "target": true,
 	}, "feature.pages.actions.steps.views"); err != nil {
 		return err
 	}
@@ -426,7 +427,7 @@ func pageScaffold(preset, name string) (*pageScaffoldContent, error) {
 		action := "load_" + source
 		params := make([]pageParamScaffold, 0, len(fields))
 		for _, field := range fields {
-			params = append(params, pageParamScaffold{ID: field, Type: "_types.basics.string", Required: true, Description: "TODO: 来源参数"})
+			params = append(params, pageParamScaffold{ID: field, Type: "_types.basics.string", Nullable: false, Description: "TODO: 来源参数"})
 		}
 		c.Actions[action] = pageActionScaffold{
 			Summary: "加载 " + source,
@@ -454,7 +455,7 @@ func pageScaffold(preset, name string) (*pageScaffoldContent, error) {
 		inputs := []pageStepInputScaffold{}
 		branches := []pageWhenBranchScaffold{}
 		for _, field := range fields {
-			params = append(params, pageParamScaffold{ID: field, Type: "_types.basics.string", Required: true, Description: "TODO: 表单字段"})
+			params = append(params, pageParamScaffold{ID: field, Type: "_types.basics.string", Nullable: false, Description: "TODO: 表单字段"})
 			inputs = append(inputs, pageStepInputScaffold{ID: field, Value: "form." + field, Description: "TODO: 表单字段"})
 			branches = append(branches, pageWhenBranchScaffold{Input: field, Expr: "input." + field + " != ''", Goto: "$end"})
 		}

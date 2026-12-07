@@ -109,14 +109,12 @@ gates:
 	writeFixture(t, root, "contracts/capabilities/events/x.yaml", `id: cap.events.x
 topics:
   - id: created
-    version: 1
     summary: "x"
     publish:
       payload: { type: _types.basics.integer }
       emitted_by: []
 
   - id: activated
-    version: 1
     summary: "x"
     publish:
       payload: { type: _types.basics.integer }

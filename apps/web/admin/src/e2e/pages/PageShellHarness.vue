@@ -52,7 +52,6 @@ const Probe2Page = defineComponent({
 
 const probeMeta = {
   id: 'feature.pages.probe',
-  presentation: 'route',
   inits: [],
   actions: [
     { name: 'can_show', summary: 'can show', returns: [{ id: 'visible', type: '_types.basics.boolean', required: false }], steps: [{ id: 'call', kind: 'operations', summary: 'can show', operation: 'probe.can_show', output: [{ id: 'visible', type: '_types.basics.boolean' }], goto: '$end' }] },

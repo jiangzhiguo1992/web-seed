@@ -187,7 +187,7 @@ actions:
   load:
     summary: "加载"
     params:
-      - { id: input, type: cap.services.scaffold.schemas.GetInput, required: true, description: "输入" }
+      - { id: input, type: cap.services.scaffold.schemas.GetInput, nullable: false, description: "输入" }
     returns: []
     steps:
       - id: load
@@ -345,7 +345,7 @@ actions:
   load:
     summary: "加载"
     params:
-      - { id: input, type: cap.services.scaffold.schemas.GetInput, required: true, description: "输入" }
+      - { id: input, type: cap.services.scaffold.schemas.GetInput, nullable: false, description: "输入" }
     returns: []
     steps:
       - id: load

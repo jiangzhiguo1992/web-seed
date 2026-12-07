@@ -17,7 +17,7 @@ v8 已经能表达页面、来源和动作，但仍有四类无法脚本收敛�
 
 ### 1. `info` 只保留身份、签名、routes、topics、inits
 
-- 删除 `info.presentation`：呈现形态由调用方的 `views.open_page.presentation` 决定，默认 `dialog`；route 页仍由 `feature.routes` 唯一挂载。
+- 删除 `info.presentation`：页面契约不再声明呈现形态；route 页由 `feature.routes` 唯一挂载，非 route 页统一以 dialog 打开。
 - `info.refs` 改名 `info.routes`，由 `gen-graph` 写回 `inbound/outbound`，每条是 `{from|to, value}`；`from`/`to` 是具体页面动作完整 ID，`value` 是 params/returns 签名 key。checker 双向校验动作 `step.input/output` 与签名。
 - `info.init` 改名 `inits`，值仍是本页动作完整 ID 列表；`inits` 与 `topics` 在 YAML 中按块列表竖直排版。
 - `info.topics` 改为 `[{id, consumer}]`，不再声明 receivers；全局 topic 注册在 `contracts/features/topics.yaml`。
@@ -46,7 +46,7 @@ v8 已经能表达页面、来源和动作，但仍有四类无法脚本收敛�
 - `input` 必填 `{id, value, description, default?}`，删除 `type/enum/required/optional/secret`；`output` 必填 `{id, type, nullable, description?}`。
 - `errors` 必填 `{error, show, description, sources}`，`sources` 非空且为 `self` 或已存在的 flow operation。
 - step 字段顺序改为 `id → kind → summary → input → output → errors → operation/broadcast/views/when → goto`。
-- `views` 只保留 `{kind, target?, presentation?}`；`operation/broadcast/views/when` 的字段仍然互斥。
+- `views` 只保留 `{kind, target?}`；`operation/broadcast/views/when` 的字段仍然互斥。
 
 ### 6. 全局 topic 注册
 
@@ -57,7 +57,7 @@ topics:
   - id: account_deleted
     summary: "账号被删除后广播"
     payload:
-      - {id: id, type: _types.customs.id, required: true, description: "被删除的账号 ID"}
+      - {id: id, type: _types.customs.id, description: "被删除的账号 ID"}
     publishers: [feature.pages.account_delete_confirm.actions.confirm]
     subscribers: [feature.pages.account_detail.actions.refresh_after_delete]
 ```
@@ -68,4 +68,4 @@ checker 双向核对页面 `broadcasts` 步骤、页面 `info.topics.consumer` �
 
 - 页面契约、checker、gen_pages、gen_graph、gen_scenarios、flowclosure、PageShell、contract-new 脚手架与生成页面全部同步。
 - `account_detail` 的详情 widget 增加 `on_created/on_destroyed` 实例，分别通过 `views.refresh` 刷新 `detail`；Playwright 覆盖创建与销毁两个时机的刷新。
-- `PageShell` 新增 `presentation` prop，按调用方声明的 dialog/drawer 渲染；topic 消费改为读取 `info.topics`。
+- `PageShell` 非 route 页统一以 dialog 渲染；topic 消费改为读取 `info.topics`。

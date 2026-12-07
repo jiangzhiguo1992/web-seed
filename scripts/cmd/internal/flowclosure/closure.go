@@ -58,7 +58,7 @@ type StepRule struct {
 
 type StepError struct {
 	Error   string   `yaml:"error"`
-	Sources []string `yaml:"source"`
+	Sources []string `yaml:"sources"`
 }
 
 type Trigger struct {
@@ -81,6 +81,7 @@ type Param struct {
 	Required bool   `yaml:"required,omitempty"`
 	Optional bool   `yaml:"optional,omitempty"`
 	Type     string `yaml:"type,omitempty"`
+	Default  any    `yaml:"default,omitempty"`
 }
 
 type Effect struct {
@@ -132,8 +133,8 @@ type ServiceStepRule struct {
 }
 
 type ServiceStepError struct {
-	Error  string   `yaml:"error"`
-	Source []string `yaml:"source"`
+	Error   string   `yaml:"error"`
+	Sources []string `yaml:"sources"`
 }
 
 type Query struct {
@@ -234,7 +235,7 @@ func Build(root string) (*Doc, error) {
 					if code := stringValue(err["error"]); code != "" {
 						step.Errors = append(step.Errors, StepError{
 							Error:   code,
-							Sources: stringList(err["source"]),
+							Sources: stringList(err["sources"]),
 						})
 					}
 				}
@@ -535,11 +536,11 @@ func serviceClosure(idx *index, apis []API) []Service {
 				sources := []string{}
 				if m := asMap(rawErr); m != nil {
 					code = stringValue(m["error"])
-					sources = stringList(m["source"])
+					sources = stringList(m["sources"])
 				}
 				if code != "" {
 					errorSeen[code] = true
-					serviceStep.Errors = append(serviceStep.Errors, ServiceStepError{Error: code, Source: sources})
+					serviceStep.Errors = append(serviceStep.Errors, ServiceStepError{Error: code, Sources: sources})
 				}
 			}
 			for _, rawRule := range asList(step["rules"]) {
@@ -582,6 +583,7 @@ func stepInputList(raw any) []Param {
 			Required: boolValue(input["required"]),
 			Optional: boolValue(input["optional"]),
 			Type:     stringValue(input["type"]),
+			Default:  input["default"],
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })

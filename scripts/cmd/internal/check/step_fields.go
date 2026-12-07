@@ -18,7 +18,7 @@ type stepLifecycleRef struct {
 	Kind string
 }
 
-// stepErrors 读取 [{error, source}]；source 是来源 ID 列表。
+// stepErrors 读取 [{error, sources}]；sources 是来源 ID 列表。
 func stepErrors(raw any) []stepErrorRef {
 	var out []stepErrorRef
 	for _, item := range asList(raw) {
@@ -34,7 +34,7 @@ func stepErrors(raw any) []stepErrorRef {
 		if code == "" {
 			continue
 		}
-		out = append(out, stepErrorRef{Code: code, Sources: sourceList(m["source"])})
+		out = append(out, stepErrorRef{Code: code, Sources: sourceList(m["sources"])})
 	}
 	return out
 }

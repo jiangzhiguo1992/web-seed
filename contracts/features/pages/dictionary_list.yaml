@@ -65,7 +65,7 @@ actions:
     summary: "加载字典列表"
     params: []
     returns:
-      - {id: page, type: cap.services.dictionary.schemas.DictionaryPage, description: "动作产出 page"}
+      - {id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.load.output.page, description: "动作产出 page"}
     steps:
       - id: load
         kind: operations

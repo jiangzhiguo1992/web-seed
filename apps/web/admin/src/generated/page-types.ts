@@ -22,7 +22,6 @@ export type PageStepWhen = {
 export type PageStepViews = {
   kind: 'navigate' | 'open_page' | 'close_page' | 'refresh'
   target?: string
-  presentation?: 'dialog' | 'drawer'
 }
 
 export type PageError = {
@@ -93,6 +92,7 @@ export type PageWidgetState = {
 export type PageReturn = {
   id: string
   type: string
+  value?: string
   required: boolean
 }
 

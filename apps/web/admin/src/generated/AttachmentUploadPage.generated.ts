@@ -73,6 +73,7 @@ export const pageMeta = {
         {
           "id": "ticket",
           "type": "cap.services.attachment.schemas.UploadTicket",
+          "value": "step.call.output.ticket",
           "required": false
         }
       ],
@@ -193,7 +194,6 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
-    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -253,7 +253,7 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_upload_form = () => isVisible("upload_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.attachment_upload.actions.submit") } }, [fieldBlock("owner_table_name"), fieldBlock("owner_id"), fieldBlock("purpose"), fieldBlock("sort"), fieldBlock("original_name"), fieldBlock("content_type"), fieldBlock("size_bytes"), fieldBlock("sha256"), fieldBlock("visibility"), fieldBlock("replaces_id"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("upload_form", 'submit'), 'data-testid': "page.attachment_upload.action.feature.pages.attachment_upload.actions.submit" }, () => '提交')]) : null
-    return () => h("div", { class: `ui-${props.presentation || 'dialog'}`, 'data-page': "attachment_upload", 'data-presentation': props.presentation || 'dialog', 'data-testid': "page.attachment_upload" }, [
+    return () => h("div", { class: "ui-dialog", 'data-page': "attachment_upload", 'data-presentation': "dialog", 'data-testid': "page.attachment_upload" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.attachment_upload.element.upload_form" }, [render_upload_form()]),
       ]),

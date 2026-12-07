@@ -49,7 +49,7 @@ info:
   summary: "页面标题"
   params:                          # 入参签名，按业务场景命名；只有一个时命名为 default
     default:
-      - {id: id, type: _types.customs.id, required: true, description: "..."}
+      - {id: id, type: _types.customs.id, description: "..."}
   returns: {}                      # route 页必须为空；弹窗/抽屉由 close_page output 匹配
   routes:                          # 生成字段；不要手写，由 make gen-graph 写回
     inbound: []
@@ -96,7 +96,7 @@ actions:
     summary: "加载列表"
     params: []
     returns:
-      - {id: page, type: _types.structures.object, description: "分页结果"}
+      - {id: page, type: _types.structures.object, value: step.call.output.page, description: "分页结果"}
     steps:
       - id: call
         kind: operations
@@ -111,7 +111,7 @@ actions:
   edit:
     summary: "..."
     params:
-      - {id: nickname, type: _types.customs.account_nickname, required: true, description: "昵称"}
+      - {id: nickname, type: _types.customs.account_nickname, nullable: false, description: "昵称"}
     returns: []
     steps:
       - id: call
@@ -138,7 +138,7 @@ actions:
 dialog/drawer 打开与返回：
 
 ```yaml
-# 调用方；presentation 由调用者声明，省略默认 dialog
+# 调用方
 - id: open
   kind: views
   summary: "打开创建弹窗"
@@ -146,7 +146,7 @@ dialog/drawer 打开与返回：
     - {id: id, value: route.params.id, description: "父节点 ID"}
   output: []
   errors: []
-  views: {kind: open_page, target: feature.pages.dictionary_create, presentation: drawer}
+  views: {kind: open_page, target: feature.pages.dictionary_create}
   goto: $end
 
 # 弹窗内
@@ -162,8 +162,8 @@ dialog/drawer 打开与返回：
 ```
 
 - 页面只有 `info`（身份/签名/routes/topics/inits）、`sources`、`ui`、`actions`；没有 `presentation`、`refs`、`receivers`、`init`。
-- `feature.routes` 是唯一挂载源：`not_found` 是唯一不挂载的 route 页；dialog/drawer 不得被 route 挂载，必须由 `open_page` 打开。呈现形态由调用方的 `views.presentation` 决定。
-- `info.params` / `info.returns` 是按业务场景命名的 KV；只有一个签名时命名为 `default`；route 页只允许一个 params 签名且参数集合等于路由 `:param`，returns 必须为空。签名由 `step.input` / `step.output` 的 id 唯一匹配。
+- `feature.routes` 是唯一挂载源：`not_found` 是唯一不挂载的 route 页；dialog/drawer 不得被 route 挂载，必须由 `open_page` 打开。非 route 页统一以 dialog 形态打开。
+- `info.params` / `info.returns` 是按业务场景命名的 KV；只有一个签名时命名为 `default`；params 项为 `{id, type, nullable?, default?, description}`，省略 `default` 表示必填；route 页只允许一个 params 签名且参数集合等于路由 `:param`，returns 必须为空。签名由 `step.input` / `step.output` 的 id 唯一匹配。
 - `info.inits` 是本页动作**完整 ID** 列表；动作仍然只能被 trigger、inits、topic、生命周期钩子或状态切换之一绑定。
 - `info.topics` 只引用全局 `topics.yaml` 并声明本页 consumer；publishers/subscribers 在 `topics.yaml` 维护，checker 双向核对。
 - `ui` 固定为 `header`/`footer`/`nav`/`aside`/`body` 五个槽位且全部必填；只有 `body` 必须非空；工具条放在 `header`（`section` 的 `toolbar` 变体）。
@@ -173,10 +173,10 @@ dialog/drawer 打开与返回：
 - `props.fields[].edit=true` 的字段可作为 `form.<field>` 输入；display widget 不得绑定 `secret` 字段；同一 widget 内字段名唯一。
 - `triggers` 的 `event` 只允许 `click/double_click/long_press/drag/scroll/row_click`，且必须由目标 widget 声明；`action` 是本页动作完整 ID，`enable` 是启用性守卫动作完整 ID；一个 action 必须被恰好一个 trigger、topic、`info.inits`、生命周期钩子或状态切换绑定，或被 `visible`/`enable` 守卫引用；触发点的 `summary` 是按钮文案/无障碍标签。
 - `sources` 是 map：key 是数据源名，值只有 `actions` 与 `widgets`。`from: returns` 取动作返回值展示，`field` 必填且必须由某个 `step.output` 产生；`from: params` 表示数据源作为动作入参。`widgets` 必须是完整 `ui.<slot>.<widget>[.children.<widget>...]` 路径，并与 `props.bind` 双向精确一致。
-- `actions` 字段为 `summary`/`params`/`returns`/`steps`；`params/returns` 可为空列表但必须显式声明。
+- `actions` 字段为 `summary`/`params`/`returns`/`steps`；`params/returns` 可为空列表但必须显式声明。`params[]` = `{id, type, nullable, default?, description}`，`nullable` 必填，省略 `default` 表示必填；`returns[]` = `{id, type, value, description}`，`value` 必须指向本动作前序 `step.<id>.output.<name>`。
 - `actions.steps` 是权威形状；`kind` 只能是 `operations`/`broadcasts`/`views`/`when`/`content_provider`；每步必须声明 `input/output/errors`。`operations` 必须且只能声明 `operation`；`content_provider` 只用于设备/本地文件/摄像头等外部数据，获取逻辑写在 `summary`。
 - `goto` 只能向后或 `$end`；每个 step 必须可达；`when` 的 `goto` 必填且只能向后；`step.<id>.output.<name>` 只能引用前序 step。
-- `views.kind` 只能是 `navigate/open_page/close_page/refresh`；`target` 按 kind 解释：navigate=route ID、open_page=page ID、refresh=source key；`open_page.presentation` 为 `dialog|drawer`，默认 dialog。
+- `views.kind` 只能是 `navigate/open_page/close_page/refresh`；`target` 按 kind 解释：navigate=route ID、open_page=page ID、refresh=source key；`views` 不声明 presentation，非 route 页统一以 dialog 打开。
 - `states.<group>` 只有 `initial` 与 `effects`；`effects.on_changed` 是状态值 → 切换时触发的本页动作完整 ID 列表；`effects.description` 是状态值的业务说明（软约束，不参与生成）。
 - `errors` 写在 step 的 `errors`（`{error, show, description, sources}`，`show` 为 `inline|toast|field|alert|page`），错误码必须属于该 operations step 的 operation 闭包；`sources` 非空且为 `self` 或已存在的 flow operation。
 - 运行时 `PageShell` 顺序执行 `steps`：`operations` 调 API client，`views.navigate` 切路由，`views.open_page` 开弹窗/抽屉，`views.close_page` 关闭，`views.refresh` 刷新当前页 source；`open_page` 带 `output` 会挂起宿主动作，`close_page` 返回值后从下一步恢复；弹窗关闭成功时刷新宿主的全部 sources，取消/遮罩关闭不刷新。`route.params.*` 来自页面路由参数。
@@ -190,9 +190,9 @@ pipelines:
 operations:
   - id: <operation>
     summary: "..."
-    params: [ { id: ..., type: ..., required: true, description: "..." } ]
+    params: [ { id: ..., type: ..., nullable: false, description: "..." } ]
     returns:
-      - { id: ..., type: ..., value: step.<step>.<output>, description: "..." }
+      - { id: ..., type: ..., value: step.<step>.output.<output>, description: "..." }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
     steps:
       - id: validateForm
@@ -209,7 +209,7 @@ operations:
         input: [ { id: ..., value: params.<...>, description: "..." } ]
         output: [ ]
         errors:
-          - { error: platform.errors.<domain>.errors.<CODE>, source: cap.protocols.http.<domain>.paths.<path>.<method> }
+          - { error: platform.errors.<domain>.errors.<CODE>, sources: [cap.protocols.http.<domain>.paths.<path>.<method>] }
         rules:
           - { rule: feature.flows.<feature>.rules.<rule>, implemented_by: cap.services.<...> }
       - id: call
@@ -217,7 +217,7 @@ operations:
         kind: backend
         protocols: cap.protocols.http.<...>
         input: [ { id: ..., value: params.<...>, description: "..." } ]
-        output: [ { id: ..., type: cap.services.<...>.schemas.<Type>, description: "..." } ]
+        output: [ { id: ..., type: cap.services.<...>.schemas.<Type>, nullable: false, description: "..." } ]
         errors: [ ]
         rules:
           - { rule: feature.flows.<feature>.rules.<rule>, implemented_by: cap.services.<...> }
@@ -231,11 +231,11 @@ rules:
 - 每个 operation 至少出现在一条 pipelines path 中；路径内不得重复 operation。
 - operation 的协议集合由 `steps[].protocols` 并集派生；每个 step 必须有非空 rules。
 - `params` 必须命中 operation 服务闭包的参数或对象字段；页面动作的每个 call param 与 read source param 都必须是 `params` 中声明的名字。
-- `returns` 除 `err` 外必须有 `value` 指向 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`；`err` 只能出现一次，type=error，`value: "*"`。
+- `returns` 除 `err` 外必须有 `value` 指向 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`；页面动作 `returns` 的 `value` 必须指向前序 step output；`err` 只能出现一次，type=error，`value: "*"`。
 - 每个 step 必须声明 `input/output`（可为空）；`step.input.value` 只能是 `params.<path>` 或前序 `step.<id>.output.<output>.<path>`，支持 `[index]`；step output 必须被后续 step input 或 `returns.value` 消费；每个 `params` 必须被至少一个 step input 消费。
 - `kind=frontend` 的 step id 用 camelCase 本地函数名，必须非空 rules，不得带 protocol；每条 rule 禁止 `implemented_by`，本地函数名由 operation 名 + step 名派生。
 - `kind=backend` 用 snake_case，每步至多一个 protocol；每条 rule 的 `implemented_by` 是可选的 service ID（`make gen-graph` 从闭包写回一个）。
-- 每个 step 显式列出单行 `errors: [{ error, source }]`：backend source 是 protocol 或 implemented_by service；frontend 自身抛出的错误可省略 source，也可引用 frontend rule；operation 内所有 step.errors 并集必须等于 operation 闭包内 service 错误闭包。
+- 每个 step 显式列出单行 `errors: [{ error, sources }]`：backend sources 是 protocol 或 implemented_by service；frontend 自身抛出的错误可写 `sources: [self]`，也可引用 frontend rule；operation 内所有 step.errors 并集必须等于 operation 闭包内 service 错误闭包。
 - 带 protocol 的 step：input 必须覆盖目标 service 必填参数；service 的 `input` 对象参数由同名 step input 组装，required 属性必须齐全；output 必须是目标 returns 子集，type 同族兼容。
 - `rules` 只保留 `id/summary/used_by`；`summary` 是业务语义摘要，不参与结构校验。硬约束由 step.errors、service steps 与 scenario 承载。
 - `cap.services` 仍在 step 的 `rules` 里引用 `feature.flows.<feature>.rules.<rule>`；页面动作不再声明 `rules`/`available_when`，动作权限由 operation 的 `platform.security.access` 绑定决定。

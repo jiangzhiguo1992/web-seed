@@ -106,7 +106,7 @@ func TestServiceOutputCoversReturns(t *testing.T) {
 					"kind":    "logic",
 					"summary": "x",
 					"rules":   []any{},
-					"errors":  []any{map[string]any{"error": "platform.errors.common.errors.COMMON_INTERNAL", "source": "self"}},
+					"errors":  []any{map[string]any{"error": "platform.errors.common.errors.COMMON_INTERNAL", "sources": "self"}},
 					"output":  output,
 					"goto":    "$end",
 				},
@@ -1443,7 +1443,6 @@ do_not: []
 topics:
   - id: created
     summary: "x"
-    version: 1
     idempotent: false
     publish:
       payload:
@@ -1486,7 +1485,6 @@ do_not: []
 topics:
   - id: created
     summary: "x"
-    version: 1
     idempotent: false
     publish:
       payload:
@@ -1554,7 +1552,6 @@ do_not: []
 topics:
   - id: created
     summary: "x"
-    version: 1
     idempotent: false
     publish:
       payload:
@@ -1617,7 +1614,6 @@ do_not: []
 topics:
   - id: changed
     summary: "x"
-    version: 1
     idempotent: false
     publish:
       payload: { type: data.entities.account }
@@ -1746,7 +1742,6 @@ do_not: []
 topics:
   - id: created
     summary: "x"
-    version: 1
     idempotent: false
     publish:
       payload: { type: _types.basics.integer }
@@ -1787,7 +1782,6 @@ do_not: []
 topics:
   - id: created
     summary: "x"
-    version: 1
     idempotent: false
     publish:
       payload: { type: _types.basics.integer }
@@ -1814,7 +1808,6 @@ do_not: []
 topics:
   - id: created
     summary: "x"
-    version: 1
     idempotent: false
     publish:
       payload: { type: _types.basics.integer }
@@ -2170,7 +2163,7 @@ func TestQueryErrorPropagation(t *testing.T) {
 			"id": "run", "kind": "query", "summary": "x",
 			"query": "data.queries.x.queries.q",
 			"errors": []any{map[string]any{
-				"error": "platform.errors.common.errors.A", "source": "data.queries.x.queries.q",
+				"error": "platform.errors.common.errors.A", "sources": "data.queries.x.queries.q",
 			}},
 		})
 		if errs := check(t, doc); len(errs) != 0 {
@@ -2191,8 +2184,8 @@ func TestQueryErrorPropagation(t *testing.T) {
 			"id": "run", "kind": "query", "summary": "x",
 			"query": "data.queries.x.queries.q",
 			"errors": []any{
-				map[string]any{"error": "platform.errors.common.errors.A", "source": "data.queries.x.queries.q"},
-				map[string]any{"error": "platform.errors.common.errors.B", "source": "self"},
+				map[string]any{"error": "platform.errors.common.errors.A", "sources": "data.queries.x.queries.q"},
+				map[string]any{"error": "platform.errors.common.errors.B", "sources": "self"},
 			},
 		})
 		if errs := check(t, doc); len(errs) != 0 {

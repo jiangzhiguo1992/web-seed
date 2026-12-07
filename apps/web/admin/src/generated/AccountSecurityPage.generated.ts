@@ -131,6 +131,7 @@ export const pageMeta = {
         {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthBinding",
+          "value": "step.call.output.binding",
           "required": false
         }
       ],
@@ -214,6 +215,7 @@ export const pageMeta = {
         {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthBinding",
+          "value": "step.call.output.binding",
           "required": false
         }
       ],
@@ -297,6 +299,7 @@ export const pageMeta = {
         {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthBinding",
+          "value": "step.call.output.binding",
           "required": false
         }
       ],
@@ -380,6 +383,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
+          "value": "step.load.output.account",
           "required": false
         }
       ],
@@ -420,7 +424,6 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
-    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {

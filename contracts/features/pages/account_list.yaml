@@ -82,9 +82,9 @@ actions:
   load_list:
     summary: "加载账号列表"
     params:
-      - {id: status, type: _types.basics.string, required: false, description: "状态筛选"}
+      - {id: status, type: _types.basics.string, nullable: true, default: null, description: "状态筛选"}
     returns:
-      - {id: page, type: cap.services.account.schemas.AccountPage, description: "动作产出 page"}
+      - {id: page, type: cap.services.account.schemas.AccountPage, value: step.load.output.page, description: "动作产出 page"}
     steps:
       - id: load
         kind: operations
@@ -109,7 +109,7 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: open_page, target: feature.pages.account_filter_drawer, presentation: drawer}
+        views: {kind: open_page, target: feature.pages.account_filter_drawer}
         goto: $end
   create:
     summary: "新建账号"

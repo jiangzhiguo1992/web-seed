@@ -34,7 +34,7 @@ operations:
         summary: "create"
         kind: backend
         errors:
-          - { error: platform.errors.common.errors.X, source: [ cap.services.x.services.create.steps.validate ] }
+          - { error: platform.errors.common.errors.X, sources: [ cap.services.x.services.create.steps.validate ] }
         rules:
           - rule: feature.flows.x.rules.r1
             implemented_by: [ cap.services.x.services.create.steps.validate ]
@@ -85,14 +85,14 @@ services:
         summary: "校验"
         rules:
           - { rule: feature.flows.x.rules.r1, source: [ self ] }
-        errors: [ { error: platform.errors.common.errors.X, source: [ self ] } ]
+        errors: [ { error: platform.errors.common.errors.X, sources: [ self ] } ]
         goto: write
       - id: write
         kind: query
         summary: "写入"
         query: data.queries.x.queries.create_thing
         lifecycles: [ cap.lifecycles.x.create ]
-        errors: [ { error: platform.errors.common.errors.WRITE, source: [ self ] } ]
+        errors: [ { error: platform.errors.common.errors.WRITE, sources: [ self ] } ]
         goto: emit
       - id: emit
         kind: events
@@ -178,7 +178,7 @@ queries:
 	if create.Steps[0].Summary != "校验" || len(create.Steps[0].Rules) != 1 || len(create.Steps[0].Rules[0].Source) != 1 || create.Steps[0].Rules[0].Source[0] != "self" {
 		t.Fatalf("service step rules = %+v", create.Steps[0])
 	}
-	if len(create.Steps[0].Errors) != 1 || len(create.Steps[0].Errors[0].Source) != 1 || create.Steps[0].Errors[0].Source[0] != "self" {
+	if len(create.Steps[0].Errors) != 1 || len(create.Steps[0].Errors[0].Sources) != 1 || create.Steps[0].Errors[0].Sources[0] != "self" {
 		t.Fatalf("service step errors = %+v", create.Steps[0].Errors)
 	}
 	written := create.Steps[1]

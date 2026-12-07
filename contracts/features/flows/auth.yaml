@@ -27,10 +27,10 @@ operations:
   - id: send_code
     summary: "发送验证码"
     params:
-      - { id: auth_type, type: data.enums.account.enums.auth_type, required: true, description: "认证方式" }
-      - { id: account_id, type: _types.customs.id, required: false, description: "目标账号 ID" }
-      - { id: target, type: _types.basics.string, required: true, description: "目标手机号或邮箱" }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose, required: true, description: "验证用途" }
+      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证方式" }
+      - { id: account_id, type: _types.customs.id, default: null, description: "目标账号 ID" }
+      - { id: target, type: _types.basics.string, description: "目标手机号或邮箱" }
+      - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "验证用途" }
     returns:
       - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: step.send.output.verification, description: "验证体发送结果" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -43,9 +43,9 @@ operations:
           - { id: target, value: params.target, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: [ feature.flows.auth.rules.verification_target_format ] }
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: [ feature.flows.auth.rules.verification_target_format ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ feature.flows.auth.rules.verification_target_format ] }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, sources: [ feature.flows.auth.rules.verification_target_format ] }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, sources: [ feature.flows.auth.rules.verification_target_format ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ feature.flows.auth.rules.verification_target_format ] }
         rules:
           - { rule: feature.flows.auth.rules.verification_target_format, implemented_by: [ self ] }
         goto: normalize
@@ -56,11 +56,11 @@ operations:
           - { id: auth_type, value: params.auth_type, description: "认证方式" }
           - { id: target, value: params.target, description: "原始目标" }
         output:
-          - { id: target, type: _types.customs.verification_target, description: "归一化后的目标" }
+          - { id: target, type: _types.customs.verification_target, nullable: false, description: "归一化后的目标" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: [ cap.services.verification.services.send.steps.normalize_target ] }
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: [ cap.services.verification.services.send.steps.normalize_target ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ cap.services.verification.services.send.steps.normalize_target ] }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, sources: [ cap.services.verification.services.send.steps.normalize_target ] }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, sources: [ cap.services.verification.services.send.steps.normalize_target ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.send.steps.normalize_target ] }
         rules:
           - { rule: feature.flows.auth.rules.verification_target_normalization, implemented_by: [ cap.services.verification.services.send.steps.normalize_target, cap.services.verification.services.send.steps.resolve_auth_id ] }
         goto: validate
@@ -74,9 +74,9 @@ operations:
           - { id: purpose, value: params.purpose, description: "验证用途" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.services.verification.services.send.steps.resolve_auth_id ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ cap.services.verification.services.send.steps.check_account, cap.services.verification.services.send.steps.resolve_auth_id ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ cap.services.verification.services.send.steps.resolve_auth_id ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.verification.services.send.steps.resolve_auth_id ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.services.verification.services.send.steps.check_account, cap.services.verification.services.send.steps.resolve_auth_id ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.send.steps.resolve_auth_id ] }
         rules:
           - { rule: feature.flows.auth.rules.verification_no_enumeration, implemented_by: [ cap.services.verification.services.send.steps.resolve_auth_id ] }
           - { rule: feature.flows.auth.rules.verification_register_account, implemented_by: [ cap.services.verification.services.send.steps.resolve_auth_id ] }
@@ -95,13 +95,13 @@ operations:
           - { id: target, value: step.normalize.output.target, description: "归一化后的目标" }
           - { id: purpose, value: params.purpose, description: "验证用途" }
         output:
-          - { id: verification, type: cap.services.verification.schemas.VerificationSent, description: "验证体发送结果" }
+          - { id: verification, type: cap.services.verification.schemas.VerificationSent, nullable: false, description: "验证体发送结果" }
         errors:
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: [ cap.services.verification.services.send.steps.normalize_target, cap.services.verification.services.send.steps.resolve_target ] }
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: [ cap.services.verification.services.send.steps.normalize_target, cap.services.verification.services.send.steps.resolve_target ] }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.services.verification.services.send.steps.deny_send_failed, cap.services.verification.services.send.steps.resolve_auth_id ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ cap.services.verification.services.send.steps.check_account, cap.services.verification.services.send.steps.create, cap.services.verification.services.send.steps.deny_stale, cap.services.verification.services.send.steps.mark_failed, cap.services.verification.services.send.steps.mark_sent, cap.services.verification.services.send.steps.resolve_auth_id ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ cap.services.verification.services.send.steps.create, cap.services.verification.services.send.steps.normalize_target, cap.services.verification.services.send.steps.resolve_auth_id, cap.services.verification.services.send.steps.resolve_target ] }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, sources: [ cap.services.verification.services.send.steps.normalize_target, cap.services.verification.services.send.steps.resolve_target ] }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, sources: [ cap.services.verification.services.send.steps.normalize_target, cap.services.verification.services.send.steps.resolve_target ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.verification.services.send.steps.deny_send_failed, cap.services.verification.services.send.steps.resolve_auth_id ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.services.verification.services.send.steps.check_account, cap.services.verification.services.send.steps.create, cap.services.verification.services.send.steps.deny_stale, cap.services.verification.services.send.steps.mark_failed, cap.services.verification.services.send.steps.mark_sent, cap.services.verification.services.send.steps.resolve_auth_id ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.send.steps.create, cap.services.verification.services.send.steps.normalize_target, cap.services.verification.services.send.steps.resolve_auth_id, cap.services.verification.services.send.steps.resolve_target ] }
         rules:
           - { rule: feature.flows.auth.rules.verification_target_normalization, implemented_by: [ cap.services.verification.services.send.steps.normalize_target, cap.services.verification.services.send.steps.resolve_auth_id ] }
         goto: $end
@@ -110,11 +110,11 @@ operations:
   - id: verify_code
     summary: "校验验证码"
     params:
-      - { id: auth_type, type: data.enums.account.enums.auth_type, required: true, description: "认证方式" }
-      - { id: account_id, type: _types.customs.id, required: false, description: "目标账号 ID" }
-      - { id: target, type: _types.basics.string, required: true, description: "目标手机号或邮箱" }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose, required: true, description: "验证用途" }
-      - { id: code, type: _types.basics.string, required: true, description: "验证码" }
+      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证方式" }
+      - { id: account_id, type: _types.customs.id, default: null, description: "目标账号 ID" }
+      - { id: target, type: _types.basics.string, description: "目标手机号或邮箱" }
+      - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "验证用途" }
+      - { id: code, type: _types.basics.string, description: "验证码" }
     returns:
       - { id: result, type: cap.services.verification.schemas.VerificationResult, value: step.verify.output.result, description: "校验结果" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -126,7 +126,7 @@ operations:
           - { id: code, value: params.code, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ feature.flows.auth.rules.verification_code_format ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, sources: [ feature.flows.auth.rules.verification_code_format ] }
         rules:
           - { rule: feature.flows.auth.rules.verification_code_format, implemented_by: [ self ] }
         goto: validate
@@ -141,12 +141,12 @@ operations:
           - { id: code, value: params.code, description: "验证码" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: [ cap.services.verification.services.verify.steps.apply_email_verified ] }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.services.verification.services.verify.steps.apply_email_verified ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, source: [ cap.services.verification.services.verify.steps.check ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED, source: [ cap.services.verification.services.verify.steps.check ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.check, cap.services.verification.services.verify.steps.check_account ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ cap.services.verification.services.verify.steps.resolve_auth_id ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.services.verification.services.verify.steps.apply_email_verified ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.verification.services.verify.steps.apply_email_verified ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, sources: [ cap.services.verification.services.verify.steps.check ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED, sources: [ cap.services.verification.services.verify.steps.check ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.check, cap.services.verification.services.verify.steps.check_account ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.verify.steps.resolve_auth_id ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, implemented_by: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified ] }
@@ -171,16 +171,16 @@ operations:
           - { id: purpose, value: params.purpose, description: "验证用途" }
           - { id: code, value: params.code, description: "验证码" }
         output:
-          - { id: result, type: cap.services.verification.schemas.VerificationResult, description: "校验结果" }
+          - { id: result, type: cap.services.verification.schemas.VerificationResult, nullable: false, description: "校验结果" }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified ] }
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: [ cap.services.verification.services.verify.steps.normalize_target, cap.services.verification.services.verify.steps.resolve_target ] }
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: [ cap.services.verification.services.verify.steps.normalize_target, cap.services.verification.services.verify.steps.resolve_target ] }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified, cap.services.verification.services.verify.steps.record_done, cap.services.verification.services.verify.steps.status_verified ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, source: [ cap.services.verification.services.verify.steps.check, cap.services.verification.services.verify.steps.deny_attempts ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED, source: [ cap.services.verification.services.verify.steps.check, cap.services.verification.services.verify.steps.deny_expired ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, source: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified, cap.services.verification.services.verify.steps.check, cap.services.verification.services.verify.steps.check_account, cap.services.verification.services.verify.steps.consume, cap.services.verification.services.verify.steps.deny_invalid, cap.services.verification.services.verify.steps.record_done ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ cap.services.verification.services.verify.steps.normalize_target, cap.services.verification.services.verify.steps.resolve_auth_id, cap.services.verification.services.verify.steps.resolve_target ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified ] }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, sources: [ cap.services.verification.services.verify.steps.normalize_target, cap.services.verification.services.verify.steps.resolve_target ] }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, sources: [ cap.services.verification.services.verify.steps.normalize_target, cap.services.verification.services.verify.steps.resolve_target ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified, cap.services.verification.services.verify.steps.record_done, cap.services.verification.services.verify.steps.status_verified ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, sources: [ cap.services.verification.services.verify.steps.check, cap.services.verification.services.verify.steps.deny_attempts ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_EXPIRED, sources: [ cap.services.verification.services.verify.steps.check, cap.services.verification.services.verify.steps.deny_expired ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.services.verification.services.verify.steps.apply_email_verified, cap.services.verification.services.verify.steps.apply_phone_verified, cap.services.verification.services.verify.steps.check, cap.services.verification.services.verify.steps.check_account, cap.services.verification.services.verify.steps.consume, cap.services.verification.services.verify.steps.deny_invalid, cap.services.verification.services.verify.steps.record_done ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.verify.steps.normalize_target, cap.services.verification.services.verify.steps.resolve_auth_id, cap.services.verification.services.verify.steps.resolve_target ] }
         rules:
           - { rule: feature.flows.auth.rules.verification_success_sets_verified, implemented_by: [ cap.services.verification.services.verify.steps.status_verified ] }
           - { rule: feature.flows.auth.rules.verification_action_recorded, implemented_by: [ cap.services.verification.services.verify.steps.record_done ] }
@@ -192,11 +192,11 @@ operations:
   - id: login
     summary: "登录"
     params:
-      - { id: auth_type, type: data.enums.account.enums.auth_type, required: true, description: "认证方式" }
-      - { id: identifier, type: _types.basics.string, required: true, description: "账号标识" }
-      - { id: password, type: _types.basics.string, required: false, description: "密码" }
-      - { id: code, type: _types.basics.string, required: false, description: "验证码" }
-      - { id: device_id, type: _types.basics.string, required: false, description: "设备标识" }
+      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证方式" }
+      - { id: identifier, type: _types.basics.string, description: "账号标识" }
+      - { id: password, type: _types.basics.string, default: null, description: "密码" }
+      - { id: code, type: _types.basics.string, default: null, description: "验证码" }
+      - { id: device_id, type: _types.basics.string, default: null, description: "设备标识" }
     returns:
       - { id: result, type: cap.services.auth.schemas.AuthResult, value: step.login.output.result, description: "登录结果" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -211,7 +211,7 @@ operations:
           - { id: code, value: params.code, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: [ feature.flows.auth.rules.login_form_required ] }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, sources: [ feature.flows.auth.rules.login_form_required ] }
         rules:
           - { rule: feature.flows.auth.rules.login_form_required, implemented_by: [ self ] }
         goto: validate
@@ -226,9 +226,9 @@ operations:
           - { id: device_id, value: params.device_id, description: "设备标识" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: [ cap.services.auth.services.login.steps.check ] }
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: [ cap.services.auth.services.login.steps.check ] }
-          - { error: platform.errors.auth.errors.AUTH_LOCKED, source: [ cap.services.auth.services.login.steps.check ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ cap.services.auth.services.login.steps.check ] }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, sources: [ cap.services.auth.services.login.steps.check ] }
+          - { error: platform.errors.auth.errors.AUTH_LOCKED, sources: [ cap.services.auth.services.login.steps.check ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_login_requires_verified, implemented_by: [ cap.services.auth.services.login.steps.check ] }
           - { rule: feature.flows.auth.rules.auth_login_rejects_pending_account, implemented_by: [ cap.services.auth.services.login.steps.check ] }
@@ -247,14 +247,14 @@ operations:
           - { id: code, value: params.code, description: "验证码" }
           - { id: device_id, value: params.device_id, description: "设备标识" }
         output:
-          - { id: result, type: cap.services.auth.schemas.AuthResult, description: "登录结果" }
+          - { id: result, type: cap.services.auth.schemas.AuthResult, nullable: false, description: "登录结果" }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: [ cap.services.auth.services.login.steps.check, cap.services.auth.services.login.steps.reject ] }
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: [ cap.services.auth.services.login.steps.split_identifier ] }
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: [ cap.services.auth.services.login.steps.check, cap.services.auth.services.login.steps.load, cap.services.auth.services.login.steps.phone_code, cap.services.auth.services.login.steps.reject, cap.services.auth.services.login.steps.reject_type ] }
-          - { error: platform.errors.auth.errors.AUTH_LOCKED, source: [ cap.services.auth.services.login.steps.check, cap.services.auth.services.login.steps.record_login_failure, cap.services.auth.services.login.steps.reject, cap.services.auth.services.record_login_failure.steps.lock_until ] }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.services.auth.services.login.steps.pwd_failure_id, cap.services.auth.services.login.steps.record_login_failure, cap.services.auth.services.login.steps.record_login_success, cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure, cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success, cap.services.auth.services.record_login_success.steps.reset_id ] }
-          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: [ cap.services.auth.services.login.steps.issue_tokens, cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ cap.services.auth.services.login.steps.check, cap.services.auth.services.login.steps.reject ] }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, sources: [ cap.services.auth.services.login.steps.split_identifier ] }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, sources: [ cap.services.auth.services.login.steps.check, cap.services.auth.services.login.steps.load, cap.services.auth.services.login.steps.phone_code, cap.services.auth.services.login.steps.reject, cap.services.auth.services.login.steps.reject_type ] }
+          - { error: platform.errors.auth.errors.AUTH_LOCKED, sources: [ cap.services.auth.services.login.steps.check, cap.services.auth.services.login.steps.record_login_failure, cap.services.auth.services.login.steps.reject, cap.services.auth.services.record_login_failure.steps.lock_until ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.login.steps.pwd_failure_id, cap.services.auth.services.login.steps.record_login_failure, cap.services.auth.services.login.steps.record_login_success, cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure, cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success, cap.services.auth.services.record_login_success.steps.reset_id ] }
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, sources: [ cap.services.auth.services.login.steps.issue_tokens, cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, implemented_by: [ cap.services.token.services.issue.steps.check_account, cap.services.token.services.issue.steps.create_token ] }
         goto: $end
@@ -263,7 +263,7 @@ operations:
   - id: profile
     summary: "读取当前账号"
     params:
-      - { id: access_token, type: _types.basics.string, required: true, description: "访问令牌" }
+      - { id: access_token, type: _types.basics.string, description: "访问令牌" }
     returns:
       - { id: account, type: data.entities.account, value: step.verify.output.account, description: "当前账号" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -275,10 +275,10 @@ operations:
         input:
           - { id: access_token, value: params.access_token, description: "访问令牌" }
         output:
-          - { id: account, type: data.entities.account, description: "当前账号" }
+          - { id: account, type: data.entities.account, nullable: false, description: "当前账号" }
         errors:
-          - { error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, source: [ cap.services.token.services.verify.steps.verify ] }
-          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: [ cap.services.token.services.verify.steps.verify ] }
+          - { error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, sources: [ cap.services.token.services.verify.steps.verify ] }
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, sources: [ cap.services.token.services.verify.steps.verify ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, implemented_by: [ cap.services.token.services.verify.steps.verify ] }
         goto: $end
@@ -287,7 +287,7 @@ operations:
   - id: refresh
     summary: "刷新 JWT"
     params:
-      - { id: refresh_token, type: _types.basics.string, required: true, description: "刷新令牌" }
+      - { id: refresh_token, type: _types.basics.string, description: "刷新令牌" }
     returns:
       - { id: result, type: cap.services.token.schemas.RefreshResult, value: step.refresh.output.result, description: "新令牌对" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -299,7 +299,7 @@ operations:
           - { id: refresh_token, value: params.refresh_token, description: "刷新令牌" }
         output: [ ]
         errors:
-          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: [ cap.services.token.services.refresh.steps.check_account ] }
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, sources: [ cap.services.token.services.refresh.steps.check_account ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_token_requires_active_account, implemented_by: [ cap.services.token.services.refresh.steps.check_account, cap.services.token.services.refresh.steps.create_token ] }
         goto: refresh
@@ -310,11 +310,11 @@ operations:
         input:
           - { id: refresh_token, value: params.refresh_token, description: "刷新令牌" }
         output:
-          - { id: result, type: cap.services.token.schemas.RefreshResult, description: "新令牌对" }
+          - { id: result, type: cap.services.token.schemas.RefreshResult, nullable: false, description: "新令牌对" }
         errors:
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.services.token.services.refresh.steps.revoke_reuse, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
-          - { error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, source: [ cap.services.token.services.refresh.steps.validate ] }
-          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: [ cap.services.token.services.refresh.steps.check_account, cap.services.token.services.refresh.steps.create_token, cap.services.token.services.refresh.steps.reject_reuse, cap.services.token.services.refresh.steps.revoke_token, cap.services.token.services.refresh.steps.validate ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.token.services.refresh.steps.revoke_reuse, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account ] }
+          - { error: platform.errors.token.errors.AUTH_TOKEN_EXPIRED, sources: [ cap.services.token.services.refresh.steps.validate ] }
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, sources: [ cap.services.token.services.refresh.steps.check_account, cap.services.token.services.refresh.steps.create_token, cap.services.token.services.refresh.steps.reject_reuse, cap.services.token.services.refresh.steps.revoke_token, cap.services.token.services.refresh.steps.validate ] }
         rules:
           - { rule: feature.flows.auth.rules.refresh_reuse_detection, implemented_by: [ cap.services.token.services.refresh.steps.reject_reuse ] }
         goto: $end
@@ -323,10 +323,10 @@ operations:
   - id: bind_password
     summary: "绑定或修改密码"
     params:
-      - { id: account_id, type: _types.customs.id, required: true, description: "账号 ID" }
-      - { id: action, type: _types.basics.string, required: true, description: "绑定动作" }
-      - { id: username, type: _types.basics.string, required: false, description: "登录用户名" }
-      - { id: password, type: _types.basics.string, required: false, description: "新密码" }
+      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: action, type: _types.basics.string, description: "绑定动作" }
+      - { id: username, type: _types.basics.string, default: null, description: "登录用户名" }
+      - { id: password, type: _types.basics.string, default: null, description: "新密码" }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, description: "密码绑定结果" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -339,8 +339,8 @@ operations:
           - { id: password, value: params.password, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: [ feature.flows.auth.rules.password_strength ] }
-          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, source: [ feature.flows.auth.rules.password_strength ] }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, sources: [ feature.flows.auth.rules.password_strength ] }
+          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, sources: [ feature.flows.auth.rules.password_strength ] }
         rules:
           - { rule: feature.flows.auth.rules.password_strength, implemented_by: [ self ] }
         goto: validate
@@ -354,9 +354,9 @@ operations:
           - { id: password, value: params.password, description: "新密码" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: [ cap.services.auth.services.bind_password.steps.check_account ] }
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: [ cap.services.auth.services.bind_password.steps.check_account ] }
-          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, source: [ cap.services.auth.services.bind_password.steps.check_password_create ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.auth.services.bind_password.steps.check_account ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ cap.services.auth.services.bind_password.steps.check_account ] }
+          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, sources: [ cap.services.auth.services.bind_password.steps.check_password_create ] }
         rules:
           - { rule: feature.flows.auth.rules.password_strength, implemented_by: [ cap.services.auth.services.bind_password.steps.check_password_create, cap.services.auth.services.bind_password.steps.check_password_update ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.auth.services.bind_password.steps.check_account, cap.services.auth.services.bind_password.steps.create_auth_pwd, cap.services.auth.services.bind_password.steps.disable_pwd_status, cap.services.auth.services.bind_password.steps.enable_pwd_status ] }
@@ -372,16 +372,16 @@ operations:
           - { id: username, value: params.username, description: "登录用户名" }
           - { id: password, value: params.password, description: "新密码" }
         output:
-          - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "密码绑定结果" }
+          - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "密码绑定结果" }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: [ cap.services.auth.services.bind_password.steps.check_account ] }
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: [ cap.services.auth.services.bind_password.steps.create_auth_pwd, cap.services.auth.services.bind_password.steps.disable_pwd_status, cap.services.auth.services.bind_password.steps.enable_pwd_status ] }
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: [ cap.services.auth.services.bind_password.steps.check_account ] }
-          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, source: [ cap.services.auth.services.bind_password.steps.create_auth_pwd, cap.services.auth.services.bind_password.steps.create_username ] }
-          - { error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN, source: [ cap.services.auth.services.bind_password.steps.create_auth_pwd ] }
-          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, source: [ cap.services.auth.services.bind_password.steps.check_password_create, cap.services.auth.services.bind_password.steps.check_password_update ] }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.services.auth.services.bind_password.steps.revoke_tokens, cap.services.auth.services.bind_password.steps.revoke_verifications, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account, cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ cap.services.auth.services.bind_password.steps.revoke_verifications, cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.auth.services.bind_password.steps.check_account ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.services.auth.services.bind_password.steps.create_auth_pwd, cap.services.auth.services.bind_password.steps.disable_pwd_status, cap.services.auth.services.bind_password.steps.enable_pwd_status ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ cap.services.auth.services.bind_password.steps.check_account ] }
+          - { error: platform.errors.auth.errors.AUTH_INVALID_CREDENTIALS, sources: [ cap.services.auth.services.bind_password.steps.create_auth_pwd, cap.services.auth.services.bind_password.steps.create_username ] }
+          - { error: platform.errors.auth.errors.AUTH_USERNAME_TAKEN, sources: [ cap.services.auth.services.bind_password.steps.create_auth_pwd ] }
+          - { error: platform.errors.auth.errors.AUTH_WEAK_PASSWORD, sources: [ cap.services.auth.services.bind_password.steps.check_password_create, cap.services.auth.services.bind_password.steps.check_password_update ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.bind_password.steps.revoke_tokens, cap.services.auth.services.bind_password.steps.revoke_verifications, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account, cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.auth.services.bind_password.steps.revoke_verifications, cap.services.verification.services.revoke_by_auth.steps.guard ] }
         rules:
           - { rule: feature.flows.auth.rules.verification_auth_change, implemented_by: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
         goto: $end
@@ -390,10 +390,10 @@ operations:
   - id: bind_phone
     summary: "绑定或换绑手机号"
     params:
-      - { id: account_id, type: _types.customs.id, required: true, description: "账号 ID" }
-      - { id: action, type: _types.basics.string, required: true, description: "绑定动作" }
-      - { id: code, type: _types.basics.string, required: false, description: "验证码" }
-      - { id: number, type: _types.basics.string, required: false, description: "手机号" }
+      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: action, type: _types.basics.string, description: "绑定动作" }
+      - { id: code, type: _types.basics.string, default: null, description: "验证码" }
+      - { id: number, type: _types.basics.string, default: null, description: "手机号" }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, description: "手机号绑定结果" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -406,7 +406,7 @@ operations:
           - { id: number, value: params.number, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: [ feature.flows.auth.rules.phone_format ] }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, sources: [ feature.flows.auth.rules.phone_format ] }
         rules:
           - { rule: feature.flows.auth.rules.phone_format, implemented_by: [ self ] }
         goto: validate
@@ -420,10 +420,10 @@ operations:
           - { id: number, value: params.number, description: "手机号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: [ cap.services.auth.services.bind_phone.steps.check_account ] }
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: [ cap.services.auth.services.bind_phone.steps.check_account ] }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.auth.services.bind_phone.steps.check_account ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ cap.services.auth.services.bind_phone.steps.check_account ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, implemented_by: [ cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create, cap.services.auth.services.bind_phone.steps.replace_soft_delete ] }
@@ -439,15 +439,15 @@ operations:
           - { id: code, value: params.code, description: "验证码" }
           - { id: number, value: params.number, description: "手机号" }
         output:
-          - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "手机号绑定结果" }
+          - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "手机号绑定结果" }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: [ cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.replace_soft_delete ] }
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: [ cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create ] }
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: [ cap.services.auth.services.bind_phone.steps.check_account ] }
-          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, source: [ cap.services.auth.services.bind_phone.steps.create_phone, cap.services.auth.services.bind_phone.steps.replace_phone_target ] }
-          - { error: platform.errors.auth.errors.AUTH_PHONE_TAKEN, source: [ cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.replace_create ] }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.services.auth.services.bind_phone.steps.replace_revoke, cap.services.auth.services.bind_phone.steps.revoke_tokens, cap.services.auth.services.bind_phone.steps.revoke_verifications, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account, cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ cap.services.auth.services.bind_phone.steps.replace_revoke, cap.services.auth.services.bind_phone.steps.revoke_verifications, cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.replace_soft_delete ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ cap.services.auth.services.bind_phone.steps.check_account ] }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_INVALID, sources: [ cap.services.auth.services.bind_phone.steps.create_phone, cap.services.auth.services.bind_phone.steps.replace_phone_target ] }
+          - { error: platform.errors.auth.errors.AUTH_PHONE_TAKEN, sources: [ cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.replace_create ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.bind_phone.steps.replace_revoke, cap.services.auth.services.bind_phone.steps.revoke_tokens, cap.services.auth.services.bind_phone.steps.revoke_verifications, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account, cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.auth.services.bind_phone.steps.replace_revoke, cap.services.auth.services.bind_phone.steps.revoke_verifications, cap.services.verification.services.revoke_by_auth.steps.guard ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.auth.services.bind_phone.steps.check_account, cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.replace_create ] }
         goto: $end
@@ -456,10 +456,10 @@ operations:
   - id: bind_email
     summary: "绑定或换绑邮箱"
     params:
-      - { id: account_id, type: _types.customs.id, required: true, description: "账号 ID" }
-      - { id: action, type: _types.basics.string, required: true, description: "绑定动作" }
-      - { id: username, type: _types.basics.string, required: false, description: "邮箱用户名" }
-      - { id: domain, type: _types.basics.string, required: false, description: "邮箱域名" }
+      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: action, type: _types.basics.string, description: "绑定动作" }
+      - { id: username, type: _types.basics.string, default: null, description: "邮箱用户名" }
+      - { id: domain, type: _types.basics.string, default: null, description: "邮箱域名" }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: step.bind.output.binding, description: "邮箱绑定结果" }
       - { id: err, type: error, value: '*', description: "失败时返回错误" }
@@ -473,7 +473,7 @@ operations:
           - { id: domain, value: params.domain, description: "本地校验输入" }
         output: [ ]
         errors:
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: [ feature.flows.auth.rules.email_format ] }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, sources: [ feature.flows.auth.rules.email_format ] }
         rules:
           - { rule: feature.flows.auth.rules.email_format, implemented_by: [ self ] }
         goto: validate
@@ -487,10 +487,10 @@ operations:
           - { id: domain, value: params.domain, description: "邮箱域名" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: [ cap.services.auth.services.bind_email.steps.check_account ] }
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: [ cap.services.auth.services.bind_email.steps.check_account ] }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.auth.services.bind_email.steps.check_account ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ cap.services.auth.services.bind_email.steps.check_account ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.verification.services.revoke_by_auth.steps.guard ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create ] }
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, implemented_by: [ cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create, cap.services.auth.services.bind_email.steps.replace_soft_delete ] }
@@ -506,15 +506,15 @@ operations:
           - { id: username, value: params.username, description: "邮箱用户名" }
           - { id: domain, value: params.domain, description: "邮箱域名" }
         output:
-          - { id: binding, type: cap.services.auth.schemas.AuthBinding, description: "邮箱绑定结果" }
+          - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "邮箱绑定结果" }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, source: [ cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.replace_soft_delete ] }
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, source: [ cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create ] }
-          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, source: [ cap.services.auth.services.bind_email.steps.check_account ] }
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, source: [ cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.create_email_target, cap.services.auth.services.bind_email.steps.email_parts, cap.services.auth.services.bind_email.steps.replace_create, cap.services.auth.services.bind_email.steps.replace_email_parts, cap.services.auth.services.bind_email.steps.replace_email_target ] }
-          - { error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN, source: [ cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.replace_create ] }
-          - { error: platform.errors.common.errors.COMMON_INTERNAL, source: [ cap.services.auth.services.bind_email.steps.replace_revoke, cap.services.auth.services.bind_email.steps.revoke_tokens, cap.services.auth.services.bind_email.steps.revoke_verifications, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account, cap.services.verification.services.revoke_by_auth.steps.guard ] }
-          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, source: [ cap.services.auth.services.bind_email.steps.replace_revoke, cap.services.auth.services.bind_email.steps.revoke_verifications, cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.replace_soft_delete ] }
+          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create ] }
+          - { error: platform.errors.account.errors.ACCOUNT_SUSPENDED, sources: [ cap.services.auth.services.bind_email.steps.check_account ] }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_INVALID, sources: [ cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.create_email_target, cap.services.auth.services.bind_email.steps.email_parts, cap.services.auth.services.bind_email.steps.replace_create, cap.services.auth.services.bind_email.steps.replace_email_parts, cap.services.auth.services.bind_email.steps.replace_email_target ] }
+          - { error: platform.errors.auth.errors.AUTH_EMAIL_TAKEN, sources: [ cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.replace_create ] }
+          - { error: platform.errors.common.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.bind_email.steps.replace_revoke, cap.services.auth.services.bind_email.steps.revoke_tokens, cap.services.auth.services.bind_email.steps.revoke_verifications, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account, cap.services.verification.services.revoke_by_auth.steps.guard ] }
+          - { error: platform.errors.verification.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ cap.services.auth.services.bind_email.steps.replace_revoke, cap.services.auth.services.bind_email.steps.revoke_verifications, cap.services.verification.services.revoke_by_auth.steps.guard ] }
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_suspended_account, implemented_by: [ cap.services.auth.services.bind_email.steps.check_account, cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.replace_create ] }
         goto: $end
@@ -523,7 +523,7 @@ operations:
   - id: logout
     summary: "退出登录"
     params:
-      - { id: refresh_token, type: _types.basics.string, required: true, description: "刷新令牌" }
+      - { id: refresh_token, type: _types.basics.string, description: "刷新令牌" }
     returns:
       - { id: err, type: error, value: '*', description: "登出失败时返回错误" }
     steps:
@@ -535,7 +535,7 @@ operations:
           - { id: refresh_token, value: params.refresh_token, description: "刷新令牌" }
         output: [ ]
         errors:
-          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, source: [ cap.services.token.services.logout.steps.revoke_token, cap.services.token.services.logout.steps.validate ] }
+          - { error: platform.errors.token.errors.AUTH_TOKEN_INVALID, sources: [ cap.services.token.services.logout.steps.revoke_token, cap.services.token.services.logout.steps.validate ] }
         rules:
           - { rule: feature.flows.auth.rules.logout_revokes_refresh, implemented_by: [ cap.services.token.services.logout.steps.validate ] }
         goto: $end

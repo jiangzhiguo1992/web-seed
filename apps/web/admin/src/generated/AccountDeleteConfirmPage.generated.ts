@@ -168,7 +168,6 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
-    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -233,7 +232,7 @@ export default defineComponent({
     const render_dialog_error = () => isVisible("dialog_error") ? h('div', { class: alertClass("error") }, stateMessage("error")) : null
     const render_dialog_forbidden = () => isVisible("dialog_forbidden") ? h('div', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, stateCopy("title_copy", 'title', "summary")) : null
-    return () => h("div", { class: `ui-${props.presentation || 'dialog'}`, 'data-page': "account_delete_confirm", 'data-presentation': props.presentation || 'dialog', 'data-testid': "page.account_delete_confirm" }, [
+    return () => h("div", { class: "ui-dialog", 'data-page': "account_delete_confirm", 'data-presentation': "dialog", 'data-testid': "page.account_delete_confirm" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.account_delete_confirm.element.cancel_btn" }, [render_cancel_btn()]),
         h('div', { 'data-testid': "page.account_delete_confirm.element.confirm_btn" }, [render_confirm_btn()]),

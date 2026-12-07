@@ -76,7 +76,6 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
-    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -138,7 +137,7 @@ export default defineComponent({
     const render_apply_btn = () => isVisible("apply_btn") ? h(ButtonWidget, { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.pages.account_filter_drawer.actions.apply", disabled: !isEnabled("apply_btn", 'click'), onClick: () => emit('action', "feature.pages.account_filter_drawer.actions.apply") }, () => "应用筛选") : null
     const render_cancel_btn = () => isVisible("cancel_btn") ? h(ButtonWidget, { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.pages.account_filter_drawer.actions.cancel", disabled: !isEnabled("cancel_btn", 'click'), onClick: () => emit('action', "feature.pages.account_filter_drawer.actions.cancel") }, () => "取消") : null
     const render_title_copy = () => isVisible("title_copy") ? h('p', { class: "ui-text--body" }, stateCopy("title_copy", 'title', "summary")) : null
-    return () => h("div", { class: `ui-${props.presentation || 'dialog'}`, 'data-page': "account_filter_drawer", 'data-presentation': props.presentation || 'dialog', 'data-testid': "page.account_filter_drawer" }, [
+    return () => h("div", { class: "ui-dialog", 'data-page': "account_filter_drawer", 'data-presentation': "dialog", 'data-testid': "page.account_filter_drawer" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.account_filter_drawer.element.cancel_btn" }, [render_cancel_btn()]),
         h('div', { 'data-testid': "page.account_filter_drawer.element.apply_btn" }, [render_apply_btn()]),

@@ -216,7 +216,7 @@ func Load(s Sources) (*Model, error) {
 				}
 				for _, rawErr := range asList(st["errors"]) {
 					if err, ok := asMap(rawErr); ok {
-						step.DeclaredErrors = append(step.DeclaredErrors, ErrorRef{Error: stringValue(err["error"]), Sources: sourceList(err["source"])})
+						step.DeclaredErrors = append(step.DeclaredErrors, ErrorRef{Error: stringValue(err["error"]), Sources: sourceList(err["sources"])})
 					} else if code, ok := rawErr.(string); ok && code != "" {
 						step.DeclaredErrors = append(step.DeclaredErrors, ErrorRef{Error: code, Sources: []string{"self"}})
 					}

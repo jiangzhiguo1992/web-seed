@@ -10,7 +10,7 @@ info:
   summary: "账号详情页"
   params:
     default:
-      - {id: id, type: _types.customs.id, required: true, description: "账号 ID"}
+      - {id: id, type: _types.customs.id, description: "账号 ID"}
   returns: {}
   routes:
     inbound:
@@ -145,7 +145,7 @@ actions:
     summary: "加载账号详情"
     params: []
     returns:
-      - {id: account, type: data.entities.account, description: "动作产出 account"}
+      - {id: account, type: data.entities.account, value: step.load.output.account, description: "动作产出 account"}
     steps:
       - id: load
         kind: operations
@@ -160,9 +160,9 @@ actions:
   edit:
     summary: "保存账号资料"
     params:
-      - {id: nickname, type: _types.customs.account_nickname, required: true, description: "表单字段 nickname"}
+      - {id: nickname, type: _types.customs.account_nickname, nullable: false, description: "表单字段 nickname"}
     returns:
-      - {id: account, type: data.entities.account, description: "动作产出 account"}
+      - {id: account, type: data.entities.account, value: step.call.output.account, description: "动作产出 account"}
     steps:
       - id: call
         kind: operations
@@ -191,7 +191,7 @@ actions:
     summary: "激活账号"
     params: []
     returns:
-      - {id: account, type: data.entities.account, description: "动作产出 account"}
+      - {id: account, type: data.entities.account, value: step.call.output.account, description: "动作产出 account"}
     steps:
       - id: call
         kind: operations
@@ -218,9 +218,9 @@ actions:
   suspend:
     summary: "封禁账号"
     params:
-      - {id: reason, type: _types.customs.account_suspend_reason, required: true, description: "表单字段 reason"}
+      - {id: reason, type: _types.customs.account_suspend_reason, nullable: false, description: "表单字段 reason"}
     returns:
-      - {id: account, type: data.entities.account, description: "动作产出 account"}
+      - {id: account, type: data.entities.account, value: step.call.output.account, description: "动作产出 account"}
     steps:
       - id: call
         kind: operations

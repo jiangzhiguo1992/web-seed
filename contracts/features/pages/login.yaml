@@ -71,11 +71,11 @@ actions:
   submit:
     summary: "登录"
     params:
-      - {id: auth_type, type: data.enums.account.enums.auth_type, required: true, description: "表单字段 auth_type"}
-      - {id: identifier, type: _types.customs.auth_identifier, required: true, description: "表单字段 identifier"}
-      - {id: password, type: _types.basics.string, required: true, description: "表单字段 password"}
+      - {id: auth_type, type: data.enums.account.enums.auth_type, nullable: false, description: "表单字段 auth_type"}
+      - {id: identifier, type: _types.customs.auth_identifier, nullable: false, description: "表单字段 identifier"}
+      - {id: password, type: _types.basics.string, nullable: false, description: "表单字段 password"}
     returns:
-      - {id: result, type: cap.services.auth.schemas.AuthResult, description: "动作产出 result"}
+      - {id: result, type: cap.services.auth.schemas.AuthResult, value: step.call.output.result, description: "动作产出 result"}
     steps:
       - id: call
         kind: operations
@@ -117,12 +117,12 @@ actions:
   send_code:
     summary: "发送验证码"
     params:
-      - {id: auth_type, type: data.enums.account.enums.auth_type, required: true, description: "表单字段 auth_type"}
-      - {id: identifier, type: _types.customs.verification_target, required: true, description: "表单字段 identifier"}
-      - {id: purpose, type: data.enums.account.enums.verification_purpose, required: true, description: "表单字段 purpose"}
-      - {id: account_id, type: _types.customs.id, required: false, description: "表单字段 account_id"}
+      - {id: auth_type, type: data.enums.account.enums.auth_type, nullable: false, description: "表单字段 auth_type"}
+      - {id: identifier, type: _types.customs.verification_target, nullable: false, description: "表单字段 identifier"}
+      - {id: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, description: "表单字段 purpose"}
+      - {id: account_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 account_id"}
     returns:
-      - {id: verification, type: cap.services.verification.schemas.VerificationSent, description: "动作产出 verification"}
+      - {id: verification, type: cap.services.verification.schemas.VerificationSent, value: step.call.output.verification, description: "动作产出 verification"}
     steps:
       - id: call
         kind: operations
@@ -156,13 +156,13 @@ actions:
   verify_code:
     summary: "校验验证码"
     params:
-      - {id: auth_type, type: data.enums.account.enums.auth_type, required: true, description: "表单字段 auth_type"}
-      - {id: identifier, type: _types.customs.verification_target, required: true, description: "表单字段 identifier"}
-      - {id: purpose, type: data.enums.account.enums.verification_purpose, required: true, description: "表单字段 purpose"}
-      - {id: code, type: _types.customs.verification_code, required: true, description: "表单字段 code"}
-      - {id: account_id, type: _types.customs.id, required: false, description: "表单字段 account_id"}
+      - {id: auth_type, type: data.enums.account.enums.auth_type, nullable: false, description: "表单字段 auth_type"}
+      - {id: identifier, type: _types.customs.verification_target, nullable: false, description: "表单字段 identifier"}
+      - {id: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, description: "表单字段 purpose"}
+      - {id: code, type: _types.customs.verification_code, nullable: false, description: "表单字段 code"}
+      - {id: account_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 account_id"}
     returns:
-      - {id: result, type: cap.services.verification.schemas.VerificationResult, description: "动作产出 result"}
+      - {id: result, type: cap.services.verification.schemas.VerificationResult, value: step.call.output.result, description: "动作产出 result"}
     steps:
       - id: call
         kind: operations

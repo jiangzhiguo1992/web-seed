@@ -158,7 +158,7 @@ services:
       - id: st
         kind: logic
         rules: [ { rule: feature.flows.x.rules.stale, source: cap.services.x.services.gone } ]
-        errors: [ { error: platform.errors.common.errors.GONE, source: cap.services.x.services.gone } ]
+        errors: [ { error: platform.errors.common.errors.GONE, sources: cap.services.x.services.gone } ]
 `)
 	model, err := Load(Sources{Services: []string{services}})
 	if err != nil {

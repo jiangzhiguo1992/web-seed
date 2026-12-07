@@ -13,14 +13,14 @@ func TestBuildManifestProjectsPolicies(t *testing.T) {
 			ID: "cap.events.x",
 			Topics: []topic{
 				{
-					ID: "b", Version: 1, Idempotent: true,
+					ID: "b", Idempotent: true,
 					Subscribe: []subscribe{{
 						ID: "sub", Service: "cap.services.x.services.sub",
 						Retry:       &retryPolicy{MaxAttempts: 3, Backoff: "exponential", DeadLetter: true},
 						Concurrency: &concurrencyPolicy{Key: "k", TTL: "1m"},
 					}},
 				},
-				{ID: "a", Version: 1},
+				{ID: "a"},
 			},
 			Crons: []cron{{
 				ID: "cron", Service: "cap.services.x.services.cron",
@@ -46,7 +46,7 @@ func TestBuildManifestProjectsPolicies(t *testing.T) {
 	if len(m.Dispatches) != 1 || m.Dispatches[0].Timeout != "1h" || m.Dispatches[0].Delay != "1s" {
 		t.Fatalf("dispatch not projected: %+v", m.Dispatches)
 	}
-	if m.Topics[1].Version != 1 || !m.Topics[1].Idempotent {
+	if !m.Topics[1].Idempotent {
 		t.Fatalf("topic version/idempotent not projected: %+v", m.Topics[1])
 	}
 	b, err := marshal(m)
@@ -162,7 +162,7 @@ func TestBuildManifestEmpty(t *testing.T) {
 }
 
 func TestBuildManifestTopicWithoutSubscribers(t *testing.T) {
-	m := buildManifest([]eventsDoc{{Topics: []topic{{ID: "t", Version: 1}}}})
+	m := buildManifest([]eventsDoc{{Topics: []topic{{ID: "t"}}}})
 	b, err := marshal(m)
 	if err != nil {
 		t.Fatal(err)

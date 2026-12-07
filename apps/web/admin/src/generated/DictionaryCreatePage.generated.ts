@@ -81,16 +81,19 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
+          "value": "step.call.output.dictionary",
           "required": false
         },
         {
           "id": "id",
           "type": "_types.customs.id",
+          "value": "step.close.output.id",
           "required": false
         },
         {
           "id": "code",
           "type": "_types.basics.string",
+          "value": "step.close.output.code",
           "required": false
         }
       ],
@@ -220,7 +223,6 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
-    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {
@@ -280,7 +282,7 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_create_form = () => isVisible("create_form") ? h('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_create.actions.submit") } }, [fieldBlock("parent_id"), fieldBlock("code"), fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra"), h('button', { class: 'ui-button ui-button--primary ui-button--md', type: 'submit', disabled: !isEnabled("create_form", 'submit'), 'data-testid': "page.dictionary_create.action.feature.pages.dictionary_create.actions.submit" }, () => '提交')]) : null
-    return () => h("div", { class: `ui-${props.presentation || 'dialog'}`, 'data-page': "dictionary_create", 'data-presentation': props.presentation || 'dialog', 'data-testid': "page.dictionary_create" }, [
+    return () => h("div", { class: "ui-dialog", 'data-page': "dictionary_create", 'data-presentation': "dialog", 'data-testid': "page.dictionary_create" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_create.element.create_form" }, [render_create_form()]),
       ]),

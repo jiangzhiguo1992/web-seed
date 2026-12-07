@@ -119,6 +119,7 @@ export const pageMeta = {
         {
           "id": "attachment",
           "type": "data.entities.attachment",
+          "value": "step.call.output.attachment",
           "required": false
         }
       ],
@@ -254,6 +255,7 @@ export const pageMeta = {
         {
           "id": "attachment",
           "type": "data.entities.attachment",
+          "value": "step.call.output.attachment",
           "required": false
         }
       ],
@@ -326,6 +328,7 @@ export const pageMeta = {
         {
           "id": "attachment",
           "type": "data.entities.attachment",
+          "value": "step.load.output.attachment",
           "required": false
         }
       ],
@@ -360,6 +363,7 @@ export const pageMeta = {
         {
           "id": "signed",
           "type": "cap.services.attachment.schemas.SignedURL",
+          "value": "step.load.output.signed",
           "required": false
         }
       ],
@@ -400,7 +404,6 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
-    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {

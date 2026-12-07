@@ -109,7 +109,7 @@ make contract-check
 
 修改 `rules` 的 `implemented_by` 后，运行 `make gen-rule-ids` 更新 `rule_ids_gen.go`；`make contract-check` 会拒绝过期的生成文件。
 
-service step 的 `lifecycles` 使用 lifecycle ID 字符串列表；`errors` / `rules` 必须覆盖 query、子 service、lifecycle requires、validation `on_violation` 的闭包，本步自身产生时省略 `source`，派生项写 `source`。lifecycle 只声明被 step 引用的 `gates`，`gates[].implemented_by` 由 `make gen-graph` 写回；gate 保留 `id`、`values` 与 `implemented_by`，是独立前置检查，可单独引用或与任意动作并存，`values` 不从动作推导；`states.values` 是纯状态名列表，不再生成 step 锚点。事件是异步边界：topic 的 `subscribe` 至少一个内部消费者，但 `publish` / `subscribe` / `crons` / `dispatches` 都不声明 errors，异步失败不进入发射 step 的同步错误闭包。
+service step 的 `lifecycles` 使用 lifecycle ID 字符串列表；`errors` / `rules` 必须覆盖 query、子 service、lifecycle requires、validation `on_violation` 的闭包，本步自身产生时写 `sources: [self]`，派生项写 `sources`。lifecycle 只声明被 step 引用的 `gates`，`gates[].implemented_by` 由 `make gen-graph` 写回；gate 保留 `id`、`values` 与 `implemented_by`，是独立前置检查，可单独引用或与任意动作并存，`values` 不从动作推导；`states.values` 是纯状态名列表，不再生成 step 锚点。事件是异步边界：topic 的 `subscribe` 至少一个内部消费者，但 `publish` / `subscribe` / `crons` / `dispatches` 都不声明 errors，异步失败不进入发射 step 的同步错误闭包。
 
 ---
 

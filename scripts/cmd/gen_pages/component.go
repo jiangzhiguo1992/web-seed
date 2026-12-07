@@ -507,7 +507,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("    state: { type: String, default: '' },\n")
 	b.WriteString("    localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },\n")
 	b.WriteString("    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },\n")
-	b.WriteString("    presentation: { type: String, default: 'dialog' },\n")
+	b.WriteString("")
 	b.WriteString("  },\n")
 	b.WriteString("  emits: ['action', 'field'],\n")
 	b.WriteString("  setup(props, { emit }) {\n")
@@ -588,8 +588,8 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 		return nil, fmt.Errorf("page %s: %w", file.Info.Name, err)
 	}
 	tag := "div"
-	class := "`ui-${props.presentation || 'dialog'}`"
-	dataPresentation := "props.presentation || 'dialog'"
+	class := jsString("ui-dialog")
+	dataPresentation := jsString("dialog")
 	if isRoute {
 		tag = "main"
 		class = jsString("ui-page")
@@ -1254,7 +1254,6 @@ export type PageStepWhen = {
 export type PageStepViews = {
   kind: 'navigate' | 'open_page' | 'close_page' | 'refresh'
   target?: string
-  presentation?: 'dialog' | 'drawer'
 }
 
 export type PageError = {
@@ -1325,6 +1324,7 @@ export type PageWidgetState = {
 export type PageReturn = {
   id: string
   type: string
+  value?: string
   required: boolean
 }
 

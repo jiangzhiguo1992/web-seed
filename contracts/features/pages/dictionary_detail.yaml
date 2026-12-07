@@ -10,7 +10,7 @@ info:
   summary: "字典详情页"
   params:
     default:
-      - {id: id, type: _types.customs.id, required: true, description: "字典节点 ID"}
+      - {id: id, type: _types.customs.id, description: "字典节点 ID"}
   returns: {}
   routes:
     inbound: []
@@ -126,7 +126,7 @@ actions:
     summary: "加载字典详情"
     params: []
     returns:
-      - {id: dictionary, type: data.entities.dictionary, description: "动作产出 dictionary"}
+      - {id: dictionary, type: data.entities.dictionary, value: step.load.output.dictionary, description: "动作产出 dictionary"}
     steps:
       - id: load
         kind: operations
@@ -142,7 +142,7 @@ actions:
     summary: "加载子节点"
     params: []
     returns:
-      - {id: page, type: cap.services.dictionary.schemas.DictionaryPage, description: "动作产出 page"}
+      - {id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: step.load.output.page, description: "动作产出 page"}
     steps:
       - id: load
         kind: operations
@@ -159,13 +159,13 @@ actions:
   update:
     summary: "更新字典节点"
     params:
-      - {id: name, type: _types.basics.string, required: true, description: "表单字段 name"}
-      - {id: color, type: _types.basics.string, required: false, description: "表单字段 color"}
-      - {id: sort, type: _types.basics.integer.32, required: true, description: "表单字段 sort"}
-      - {id: remark, type: _types.basics.string, required: false, description: "表单字段 remark"}
-      - {id: extra, type: _types.basics.json, required: false, description: "表单字段 extra"}
+      - {id: name, type: _types.basics.string, nullable: false, description: "表单字段 name"}
+      - {id: color, type: _types.basics.string, nullable: true, default: null, description: "表单字段 color"}
+      - {id: sort, type: _types.basics.integer.32, nullable: false, description: "表单字段 sort"}
+      - {id: remark, type: _types.basics.string, nullable: true, default: null, description: "表单字段 remark"}
+      - {id: extra, type: _types.basics.json, nullable: true, default: null, description: "表单字段 extra"}
     returns:
-      - {id: dictionary, type: data.entities.dictionary, description: "动作产出 dictionary"}
+      - {id: dictionary, type: data.entities.dictionary, value: step.call.output.dictionary, description: "动作产出 dictionary"}
     steps:
       - id: call
         kind: operations
@@ -209,9 +209,9 @@ actions:
   move:
     summary: "移动字典节点"
     params:
-      - {id: parent_id, type: _types.customs.id, required: false, description: "表单字段 parent_id"}
+      - {id: parent_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 parent_id"}
     returns:
-      - {id: dictionary, type: data.entities.dictionary, description: "动作产出 dictionary"}
+      - {id: dictionary, type: data.entities.dictionary, value: step.call.output.dictionary, description: "动作产出 dictionary"}
     steps:
       - id: call
         kind: operations
@@ -251,9 +251,9 @@ actions:
   set_status:
     summary: "切换字典状态"
     params:
-      - {id: status, type: data.enums.system.enums.dictionary_status, required: true, description: "表单字段 status"}
+      - {id: status, type: data.enums.system.enums.dictionary_status, nullable: false, description: "表单字段 status"}
     returns:
-      - {id: dictionary, type: data.entities.dictionary, description: "动作产出 dictionary"}
+      - {id: dictionary, type: data.entities.dictionary, value: step.call.output.dictionary, description: "动作产出 dictionary"}
     steps:
       - id: call
         kind: operations

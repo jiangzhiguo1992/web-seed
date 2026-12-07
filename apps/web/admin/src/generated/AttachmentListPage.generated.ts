@@ -134,6 +134,7 @@ export const pageMeta = {
         {
           "id": "page",
           "type": "cap.services.attachment.schemas.AttachmentPage",
+          "value": "step.load.output.page",
           "required": false
         }
       ],
@@ -213,7 +214,6 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
-    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {

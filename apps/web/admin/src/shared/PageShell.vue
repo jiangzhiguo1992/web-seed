@@ -69,7 +69,6 @@ const pageStates = ref<Record<string, string>>({})
 const localStates = ref<Record<string, Record<string, string>>>({})
 const guardStates = ref<Record<string, Record<string, boolean>>>({})
 const dialogPage = ref<string | null>(null)
-const dialogPresentation = ref<'dialog' | 'drawer'>('dialog')
 const loaded = shallowRef<Record<string, LoadedPage>>({})
 const pending = new Map<string, Promise<void>>()
 
@@ -266,7 +265,6 @@ function closeDialog(refresh: boolean, returns?: Record<string, unknown>) {
   const hostPage = pending?.pageID ?? currentPage.value
   void runLifecycle(closed, 'destroyed')
   dialogPage.value = null
-  dialogPresentation.value = 'dialog'
   dialogData.value = {}
   if (closed) setState(closed, 'idle')
   if (refresh) {
@@ -292,7 +290,6 @@ function switchPage(page: string, mode: 'push' | 'replace' | 'none', params?: Re
   void runLifecycle(currentPage.value, 'destroyed')
   currentPage.value = page
   dialogPage.value = null
-  dialogPresentation.value = 'dialog'
   dialogData.value = {}
   hostData.value = params ? { route: { params } } : {}
   const path = routeID ? routePath(routeID, params) : pagePath(page)
@@ -304,9 +301,8 @@ function navigateTo(page: string, params?: Record<string, unknown>, routeID?: st
   switchPage(page, 'push', params, routeID)
 }
 
-function openDialog(page: string, params?: Record<string, unknown>, presentation: 'dialog' | 'drawer' = 'dialog') {
+function openDialog(page: string, params?: Record<string, unknown>) {
   dialogData.value = params ? { route: { params } } : {}
-  dialogPresentation.value = presentation
   setState(page, 'idle')
   dialogPage.value = page
 }
@@ -587,7 +583,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
           const target = routes[view.target]
           if (target) navigateTo(target, values, view.target)
         } else if (view.kind === 'open_page' && view.target) {
-          openDialog(view.target, values, view.presentation === 'drawer' ? 'drawer' : 'dialog')
+          openDialog(view.target, values)
           if (step.output && step.output.length > 0) {
             pendingOpen = { source, action, pageID, name, index: index + 1, outputs, stepID: step.id }
             return
@@ -631,7 +627,7 @@ const onDialogField = (name: string, value: unknown) => onField(name, value, dia
 <template>
   <component :is="entry.component" v-if="entry" :data="hostData" :state="stateFor(currentPage)" :local-state="localStateFor(currentPage)" :guards="guardsFor(currentPage)" @action="onHostAction" @field="onHostField" />
   <div v-if="dialogEntry" class="ui-dialog-overlay" @click.self="closeDialog(false)">
-    <component :is="dialogEntry.component" :data="dialogData" :state="stateFor(dialogPage)" :local-state="localStateFor(dialogPage)" :guards="guardsFor(dialogPage)" :presentation="dialogPresentation" @action="onDialogAction" @field="onDialogField" />
+    <component :is="dialogEntry.component" :data="dialogData" :state="stateFor(dialogPage)" :local-state="localStateFor(dialogPage)" :guards="guardsFor(dialogPage)" @action="onDialogAction" @field="onDialogField" />
   </div>
   <Toast />
 </template>

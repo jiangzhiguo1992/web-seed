@@ -198,6 +198,7 @@ export const pageMeta = {
         {
           "id": "page",
           "type": "cap.services.dictionary.schemas.DictionaryPage",
+          "value": "step.load.output.page",
           "required": false
         }
       ],
@@ -244,6 +245,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
+          "value": "step.load.output.dictionary",
           "required": false
         }
       ],
@@ -278,6 +280,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
+          "value": "step.call.output.dictionary",
           "required": false
         }
       ],
@@ -355,6 +358,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
+          "value": "step.call.output.dictionary",
           "required": false
         }
       ],
@@ -432,6 +436,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
+          "value": "step.call.output.dictionary",
           "required": false
         }
       ],
@@ -535,7 +540,6 @@ export default defineComponent({
     state: { type: String, default: '' },
     localState: { type: Object as PropType<Record<string, string>>, default: () => ({}) },
     guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },
-    presentation: { type: String, default: 'dialog' },
   },
   emits: ['action', 'field'],
   setup(props, { emit }) {

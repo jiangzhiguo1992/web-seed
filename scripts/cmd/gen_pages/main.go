@@ -55,7 +55,8 @@ type pageTopic struct {
 type pageParam struct {
 	ID       string `yaml:"id" json:"id"`
 	Type     string `yaml:"type" json:"type"`
-	Required bool   `yaml:"required" json:"required"`
+	Nullable bool   `yaml:"nullable" json:"nullable"`
+	Default  any    `yaml:"default" json:"default,omitempty"`
 }
 
 type pageCopy struct {
@@ -66,6 +67,7 @@ type pageCopy struct {
 type pageReturn struct {
 	ID       string `yaml:"id" json:"id"`
 	Type     string `yaml:"type" json:"type"`
+	Value    string `yaml:"value" json:"value,omitempty"`
 	Required bool   `yaml:"required" json:"required"`
 }
 
@@ -186,9 +188,8 @@ type pageStep struct {
 }
 
 type pageStepViews struct {
-	Kind         string `yaml:"kind" json:"kind"`
-	Target       string `yaml:"target" json:"target,omitempty"`
-	Presentation string `yaml:"presentation" json:"presentation,omitempty"`
+	Kind   string `yaml:"kind" json:"kind"`
+	Target string `yaml:"target" json:"target,omitempty"`
 }
 
 type pageStepInput struct {
