@@ -4,6 +4,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "认证状态只能通过 feature.flows.auth.operations.profile 获取，不解析 JWT"
+
 info:
   name: current_account
   summary: "当前账号页"
@@ -19,6 +20,7 @@ info:
   topics: [ ]
   inits:
     - feature.pages.current_account.actions.load_current
+
 ui:
   header: [ ]
   footer:
@@ -56,12 +58,14 @@ ui:
             - { description: "status", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false }
     - { id: account_since, summary: "日期选择：account_since", widget: _widgets.input.date_picker.variants.default }
     - { id: profile_progress, summary: "进度：profile_progress", widget: _widgets.feedback.progress.variants.default }
+
 sources:
   current:
     actions:
       - { action: feature.pages.current_account.actions.load_current, from: returns, field: account }
     widgets:
       - ui.body.account_info
+
 actions:
   load_current:
     summary: "加载当前账号"
@@ -86,6 +90,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.auth.operations.profile
         goto: $end
+
   refresh:
     summary: "刷新 JWT"
     params: [ ]
@@ -114,6 +119,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.auth.operations.refresh
         goto: $end
+
   logout:
     summary: "退出登录"
     params: [ ]
@@ -140,6 +146,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.login }
         goto: $end
+
   back_to_login:
     summary: "返回登录"
     params: [ ]
@@ -153,6 +160,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.login }
         goto: $end
+
   back:
     summary: "返回上一页"
     params: [ ]

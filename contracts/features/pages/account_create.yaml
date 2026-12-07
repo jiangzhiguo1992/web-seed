@@ -5,6 +5,7 @@ stability: draft
 do_not:
   - "不要在本页收集密码/手机号/邮箱；认证信息由 auth 模块单独创建"
   - "编号格式只引用 feature.flows.account.rules.number_format，不硬编码"
+
 info:
   name: account_create
   summary: "新建账号页"
@@ -19,6 +20,7 @@ info:
       - { action: feature.pages.account_create.actions.back.steps.close }
   topics: [ ]
   inits: [ ]
+
 ui:
   header: [ ]
   footer:
@@ -42,12 +44,14 @@ ui:
             - { description: "关联用户", name: user_id, type: _types.customs.id, nullable: true, edit: true }
       triggers:
         - { event: click, action: feature.pages.account_create.actions.submit, summary: "创建账号" }
+
 sources:
   form:
     actions:
       - { action: feature.pages.account_create.actions.submit, from: params }
     widgets:
       - ui.body.create_form
+
 actions:
   submit:
     summary: "创建账号"
@@ -91,6 +95,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.account_detail }
         goto: $end
+
   back:
     summary: "返回账号列表"
     params: [ ]

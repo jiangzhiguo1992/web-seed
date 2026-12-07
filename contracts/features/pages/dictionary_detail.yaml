@@ -4,6 +4,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "详情页不提供编码输入；移动目标选择器必须排除自身与后代"
+
 info:
   name: dictionary_detail
   summary: "字典详情页"
@@ -21,6 +22,7 @@ info:
   inits:
     - feature.pages.dictionary_detail.actions.load_detail
     - feature.pages.dictionary_detail.actions.load_children
+
 ui:
   header: [ ]
   footer:
@@ -108,6 +110,7 @@ ui:
             - { description: "状态", name: status, type: data.enums.system.enums.dictionary_status, nullable: false, edit: true }
       triggers:
         - { event: click, action: feature.pages.dictionary_detail.actions.set_status, summary: "切换字典状态" }
+
 sources:
   detail:
     actions:
@@ -128,6 +131,7 @@ sources:
       - { action: feature.pages.dictionary_detail.actions.update, from: params, field: extra }
     widgets:
       - ui.body.update_form
+
 actions:
   load_detail:
     summary: "加载字典详情"
@@ -150,6 +154,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.dictionary.operations.get
         goto: $end
+
   load_children:
     summary: "加载子节点"
     params:
@@ -169,6 +174,7 @@ actions:
         errors: [ ]
         operation: feature.flows.dictionary.operations.children
         goto: $end
+
   update:
     summary: "更新字典节点"
     params:
@@ -219,6 +225,7 @@ actions:
         errors: [ ]
         views: { kind: refresh, target: children }
         goto: $end
+
   move:
     summary: "移动字典节点"
     params:
@@ -261,6 +268,7 @@ actions:
         errors: [ ]
         views: { kind: refresh, target: children }
         goto: $end
+
   set_status:
     summary: "切换字典状态"
     params:
@@ -303,6 +311,7 @@ actions:
         errors: [ ]
         views: { kind: refresh, target: children }
         goto: $end
+
   delete:
     summary: "删除字典节点"
     params: [ ]
@@ -333,6 +342,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.dictionary_list }
         goto: $end
+
   back:
     summary: "返回字典列表"
     params: [ ]

@@ -4,6 +4,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "错误提示必须统一，避免枚举账号是否存在"
+
 info:
   name: login
   summary: "登录页"
@@ -19,6 +20,7 @@ info:
       - { action: feature.pages.login.actions.back.steps.close }
   topics: [ ]
   inits: [ ]
+
 ui:
   header: [ ]
   footer:
@@ -61,6 +63,7 @@ ui:
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.login.actions.send_code, summary: "发送验证码" }
+
 sources:
   form:
     actions:
@@ -72,6 +75,7 @@ sources:
       - { action: feature.pages.login.actions.verify_code, from: params }
     widgets:
       - ui.body.code_form
+
 actions:
   submit:
     summary: "登录"
@@ -127,6 +131,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.account_list }
         goto: $end
+
   send_code:
     summary: "发送验证码"
     params:
@@ -170,6 +175,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.auth.operations.send_code
         goto: $end
+
   verify_code:
     summary: "校验验证码"
     params:
@@ -227,6 +233,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.auth.operations.verify_code
         goto: $end
+
   back:
     summary: "返回上一页"
     params: [ ]

@@ -5,6 +5,7 @@ stability: draft
 do_not:
   - "删除动作不可撤销；确认按钮必须是 danger"
   - "不要从列表页直接删除，必须先打开本弹窗"
+
 info:
   name: account_delete_confirm
   summary: "删除账号确认弹窗"
@@ -22,6 +23,7 @@ info:
       - { action: feature.pages.account_delete_confirm.actions.confirm.steps.close, value: default }
   topics: [ ]
   inits: [ ]
+
 ui:
   header: [ ]
   footer:
@@ -60,7 +62,9 @@ ui:
     - id: dialog_forbidden
       summary: "提示：dialog_forbidden"
       widget: _widgets.feedback.alert.variants.forbidden
+
 sources: { }
+
 actions:
   cancel:
     summary: "取消删除"
@@ -75,6 +79,7 @@ actions:
         errors: [ ]
         views: { kind: close_self }
         goto: $end
+
   confirm:
     summary: "确认删除账号"
     params: [ ]

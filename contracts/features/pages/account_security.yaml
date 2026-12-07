@@ -5,6 +5,7 @@ stability: draft
 do_not:
   - "认证绑定只走 auth 的 bind_* operation；页面不直连 auth_* 表"
   - "密码/验证码输入必须标记 secret，不得写入页面状态或日志"
+
 info:
   name: account_security
   summary: "账号认证安全页"
@@ -21,6 +22,7 @@ info:
   topics: [ ]
   inits:
     - feature.pages.account_security.actions.load_account
+
 ui:
   header:
     - id: account_info
@@ -77,6 +79,7 @@ ui:
             - { description: "邮箱", name: email, type: _types.customs.email_domain, nullable: true, edit: true }
       triggers:
         - { event: click, action: feature.pages.account_security.actions.bind_email, summary: "绑定邮箱" }
+
 sources:
   account:
     actions:
@@ -98,6 +101,7 @@ sources:
       - { action: feature.pages.account_security.actions.bind_email, from: params }
     widgets:
       - ui.body.email_form
+
 actions:
   load_account:
     summary: "加载账号"
@@ -124,6 +128,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.account.operations.view
         goto: $end
+
   bind_password:
     summary: "设置密码"
     params:
@@ -178,6 +183,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.auth.operations.bind_password
         goto: $end
+
   bind_phone:
     summary: "绑定手机号"
     params:
@@ -228,6 +234,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.auth.operations.bind_phone
         goto: $end
+
   bind_email:
     summary: "绑定邮箱"
     params:
@@ -278,6 +285,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.auth.operations.bind_email
         goto: $end
+
   back:
     summary: "返回账号详情"
     params: [ ]

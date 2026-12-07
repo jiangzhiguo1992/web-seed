@@ -160,6 +160,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.account.operations.view
         goto: $end
+
   edit:
     summary: "保存账号资料"
     params:
@@ -194,6 +195,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.account.operations.update
         goto: $end
+
   activate:
     summary: "激活账号"
     params: [ ]
@@ -222,6 +224,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.account.operations.activate
         goto: $end
+
   suspend:
     summary: "封禁账号"
     params:
@@ -252,6 +255,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.account.operations.suspend
         goto: $end
+
   refresh_after_delete:
     summary: "删除后刷新详情"
     params: [ ]
@@ -265,6 +269,7 @@ actions:
         errors: [ ]
         views: { kind: refresh, target: detail }
         goto: $end
+
   open_delete_confirm:
     summary: "打开删除确认弹窗"
     params: [ ]
@@ -279,6 +284,7 @@ actions:
         errors: [ ]
         views: { kind: open_page, target: feature.pages.account_delete_confirm }
         goto: $end
+
   delete:
     summary: "删除账号"
     params: [ ]
@@ -317,6 +323,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.account_list }
         goto: $end
+
   lifecycle_created:
     summary: "详情创建后刷新 detail"
     params: [ ]
@@ -330,6 +337,7 @@ actions:
         errors: [ ]
         views: { kind: refresh, target: detail }
         goto: $end
+
   lifecycle_destroyed:
     summary: "详情销毁前刷新 detail"
     params: [ ]
@@ -343,6 +351,7 @@ actions:
         errors: [ ]
         views: { kind: refresh, target: detail }
         goto: $end
+
   open_security:
     summary: "进入账号安全"
     params: [ ]
@@ -357,6 +366,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.account_security }
         goto: $end
+
   open_attachments:
     summary: "进入附件列表"
     params: [ ]
@@ -371,6 +381,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.attachment_list }
         goto: $end
+
   back:
     summary: "返回账号列表"
     params: [ ]

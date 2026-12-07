@@ -5,6 +5,7 @@ stability: draft
 do_not:
   - "状态筛选的取值必须来自 cap.lifecycles.account.states.values，不要硬编码"
   - "forbidden 态依赖 platform.security.permissions.permissions.account_read，不可省略"
+
 info:
   name: account_list
   summary: "账号列表页"
@@ -23,6 +24,7 @@ info:
   topics: [ ]
   inits:
     - feature.pages.account_list.actions.load_list
+
 ui:
   header:
     - id: filters
@@ -79,6 +81,7 @@ ui:
       triggers:
         - { event: row_click, action: feature.pages.account_list.actions.activate, summary: "激活" }
         - { event: row_click, action: feature.pages.account_list.actions.delete, summary: "删除" }
+
 sources:
   filters:
     actions:
@@ -91,6 +94,7 @@ sources:
     widgets:
       - ui.footer.pager
       - ui.body.account_table
+
 actions:
   load_list:
     summary: "加载账号列表"
@@ -111,6 +115,7 @@ actions:
         errors: [ ]
         operation: feature.flows.account.operations.browse
         goto: $end
+
   open_filters_drawer:
     summary: "打开筛选抽屉"
     params: [ ]
@@ -124,6 +129,7 @@ actions:
         errors: [ ]
         views: { kind: open_page, target: feature.pages.account_filter_drawer }
         goto: $end
+
   create:
     summary: "新建账号"
     params: [ ]
@@ -137,6 +143,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.account_create }
         goto: $end
+
   activate:
     summary: "激活账号"
     params: [ ]
@@ -173,6 +180,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.account.operations.activate
         goto: $end
+
   delete:
     summary: "删除账号"
     params: [ ]
@@ -203,6 +211,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.account.operations.delete
         goto: $end
+
   open_dictionary:
     summary: "进入字典管理"
     params: [ ]
@@ -216,6 +225,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.dictionary_list }
         goto: $end
+
   open_current_account:
     summary: "进入当前账号"
     params: [ ]

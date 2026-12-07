@@ -4,6 +4,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "按 code 查询只返回单个节点，不展开子节点"
+
 info:
   name: dictionary_code_detail
   summary: "字典编码详情页"
@@ -20,6 +21,7 @@ info:
   topics: [ ]
   inits:
     - feature.pages.dictionary_code_detail.actions.load_detail
+
 ui:
   header: [ ]
   footer:
@@ -45,12 +47,14 @@ ui:
             - { description: "排序", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }
             - { description: "备注", name: remark, type: _types.basics.string, nullable: true, edit: false }
             - { description: "创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
+
 sources:
   detail:
     actions:
       - { action: feature.pages.dictionary_code_detail.actions.load_detail, from: returns, field: dictionary }
     widgets:
       - ui.body.detail_widget
+
 actions:
   load_detail:
     summary: "加载字典详情"
@@ -73,6 +77,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.dictionary.operations.get_by_code
         goto: $end
+
   back:
     summary: "返回字典列表"
     params: [ ]

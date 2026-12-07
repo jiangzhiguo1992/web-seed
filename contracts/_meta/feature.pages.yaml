@@ -47,13 +47,7 @@ fields:
     fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "页面名；必须等于文件 stem" }
       - { name: summary, type: _types.basics.string, required: true, description: "页面标题；用于生成页面标题与文案" }
-      - name: clients
-        type: _types.structures.list<_types.basics.string>
-        required: true
-        unique: true
-        min_items: 1
-        pattern: '^[a-z][a-z0-9-]*$'
-        description: "页面归属的前端应用端；必须是 project.yaml 中 kind=web、routes=feature.routes 的 app"
+      - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9-]*$', description: "页面归属的前端应用端；必须是 project.yaml 中 kind=web、routes=feature.routes 的 app" }
       - name: params
         type: _types.structures.map<_types.structures.list<_types.structures.object>>
         required: true
@@ -105,12 +99,7 @@ fields:
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "业务 topic 名" }
           - { name: consumer, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "消费该 topic 的本页动作" }
-      - name: inits
-        type: _types.structures.list<_types.basics.string>
-        required: true
-        unique: true
-        pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$'
-        description: "挂载时按顺序执行的本页动作 ID；每个动作只能被一种入口绑定；可为空"
+      - { name: inits, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "挂载时按顺序执行的本页动作 ID；每个动作只能被一种入口绑定；可为空" }
 
   - name: ui
     type: _types.structures.object
@@ -265,16 +254,8 @@ nodes:
     - { name: summary, type: _types.basics.string, required: true, description: "实例用途说明" }
     - { name: widget, type: _types.basics.string, required: true, pattern: '^_widgets\.(page|layout|navigation|input|display|feedback|action)\.[a-z][a-z0-9_]*\.variants\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "widget 完整引用：_widgets.<group>.<widget>.variants.<variant>[.<variant>...]；变体必须由 _widgets.yaml 声明" }
     - { name: visible, type: _types.basics.string, required: false, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "可见性守卫动作 ID；动作必须声明名为 visible 的 boolean returns，省略表示静态可见" }
-    - name: on_created
-      type: _types.basics.string
-      required: false
-      pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$'
-      description: "widget 创建后执行的本页动作 ID"
-    - name: on_destroyed
-      type: _types.basics.string
-      required: false
-      pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$'
-      description: "widget 销毁前执行的本页动作 ID"
+    - { name: on_created, type: _types.basics.string, required: false, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "widget 创建后执行的本页动作 ID" }
+    - { name: on_destroyed, type: _types.basics.string, required: false, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$', description: "widget 销毁前执行的本页动作 ID" }
     - name: props
       type: _types.structures.list<_types.structures.object>
       required: false
@@ -325,12 +306,7 @@ nodes:
           item_fields:
             - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "子组件实例 ID" }
             - { name: layout, type: _types.basics.string, required: true, min_len: 1, description: "该子组件的布局/摆放规则" }
-    - name: children
-      type: _types.structures.list<_types.structures.object>
-      required: false
-      min_items: 1
-      node_ref: page_widget
-      description: "嵌套子 widget 列表；声明时必须同时声明 container"
+    - { name: children, type: _types.structures.list<_types.structures.object>, required: false, min_items: 1, node_ref: page_widget, description: "嵌套子 widget 列表；声明时必须同时声明 container" }
 
 rules:
   - { id: page-structure, text: "id 必须由 targets 派生；info.name 必须等于文件 stem；info.clients 非空且每个 client 是 project.yaml 中 kind=web、routes=feature.routes 的 app；info.params 名称唯一；route 页 info.params 至多一个签名；带 :param 的路由必须恰好一个签名且参数集合等于路由 :param 集合；inits 项必须是本页动作的完整 ID、存在且不重复；inits 动作必须声明 info.params 并集的全部参数且类型/required 对齐；ui 固定 header/footer/nav/aside/body 五槽位且只有 body 必须非空；widget id 全页唯一；container 与 children 成对出现且 items 与 children 一一对应；嵌套深度不得超过脚本上限", implemented_by: [ page-structure, schema.unique, schema.range ] }

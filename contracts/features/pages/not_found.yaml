@@ -4,6 +4,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "不要展示原始路径（可能含敏感参数）"
+
 info:
   name: not_found
   summary: "404 页"
@@ -18,6 +19,7 @@ info:
       - { action: feature.pages.not_found.actions.back.steps.close }
   topics: [ ]
   inits: [ ]
+
 ui:
   header: [ ]
   footer:
@@ -52,7 +54,9 @@ ui:
               type: _types.structures.object
               fields:
                 - { description: "summary", name: summary, type: _types.basics.string, nullable: true, edit: false }
+
 sources: { }
+
 actions:
   back_home:
     summary: "返回首页"
@@ -67,6 +71,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.account_list }
         goto: $end
+
   back:
     summary: "返回上一页"
     params: [ ]

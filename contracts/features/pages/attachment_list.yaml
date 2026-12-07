@@ -4,6 +4,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "列表必须限定 owner；不提供全局扫描"
+
 info:
   name: attachment_list
   summary: "附件列表页"
@@ -21,6 +22,7 @@ info:
   topics: [ ]
   inits:
     - feature.pages.attachment_list.actions.load_list
+
 ui:
   header:
     - id: upload_btn
@@ -61,6 +63,7 @@ ui:
       triggers:
         - { event: row_click, action: feature.pages.attachment_list.actions.open_detail, summary: "查看详情" }
         - { event: row_click, action: feature.pages.attachment_list.actions.delete, summary: "删除" }
+
 sources:
   list:
     actions:
@@ -68,6 +71,7 @@ sources:
     widgets:
       - ui.footer.pager
       - ui.body.attachment_table
+
 actions:
   load_list:
     summary: "加载附件列表"
@@ -90,6 +94,7 @@ actions:
         errors: [ ]
         operation: feature.flows.attachment.operations.list
         goto: $end
+
   open_upload:
     summary: "上传附件"
     params: [ ]
@@ -103,6 +108,7 @@ actions:
         errors: [ ]
         views: { kind: open_page, target: feature.pages.attachment_upload }
         goto: $end
+
   delete:
     summary: "删除附件"
     params: [ ]
@@ -133,6 +139,7 @@ actions:
         errors: [ ]
         views: { kind: refresh, target: list }
         goto: $end
+
   open_detail:
     summary: "查看附件详情"
     params: [ ]
@@ -147,6 +154,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.attachment_detail }
         goto: $end
+
   back:
     summary: "返回账号详情"
     params: [ ]

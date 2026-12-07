@@ -4,6 +4,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "父节点只能从现有字典中选择；不要手填任意号段"
+
 info:
   name: dictionary_create
   summary: "新建字典弹窗"
@@ -21,6 +22,7 @@ info:
       - { action: feature.pages.dictionary_create.actions.submit.steps.close, value: default }
   topics: [ ]
   inits: [ ]
+
 ui:
   header: [ ]
   footer: [ ]
@@ -43,12 +45,14 @@ ui:
             - { description: "扩展元数据", name: extra, type: _types.basics.json, nullable: true, edit: true }
       triggers:
         - { event: click, action: feature.pages.dictionary_create.actions.submit, summary: "创建字典" }
+
 sources:
   form:
     actions:
       - { action: feature.pages.dictionary_create.actions.submit, from: params }
     widgets:
       - ui.body.create_form
+
 actions:
   submit:
     summary: "创建字典"

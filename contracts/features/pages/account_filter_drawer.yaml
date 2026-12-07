@@ -4,6 +4,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "筛选条件必须最终写入 source query，不要只保存在抽屉组件里"
+
 info:
   name: account_filter_drawer
   summary: "账号筛选抽屉"
@@ -20,6 +21,7 @@ info:
       - { action: feature.pages.account_filter_drawer.actions.cancel.steps.close, value: default }
   topics: [ ]
   inits: [ ]
+
 ui:
   header: [ ]
   footer:
@@ -44,7 +46,9 @@ ui:
           type: _types.structures.object
           fields:
             - { description: "summary", name: summary, type: _types.basics.string, nullable: true, edit: false }
+
 sources: { }
+
 actions:
   cancel:
     summary: "取消筛选"
@@ -59,6 +63,7 @@ actions:
         errors: [ ]
         views: { kind: close_self }
         goto: $end
+
   apply:
     summary: "应用筛选"
     params: [ ]

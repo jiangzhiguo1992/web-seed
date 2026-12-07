@@ -4,6 +4,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "下载地址只是临时签名，不落库"
+
 info:
   name: attachment_detail
   summary: "附件详情页"
@@ -21,6 +22,7 @@ info:
   inits:
     - feature.pages.attachment_detail.actions.load_detail
     - feature.pages.attachment_detail.actions.load_download
+
 ui:
   header: [ ]
   footer:
@@ -71,6 +73,7 @@ ui:
           fields:
             - { description: "下载地址", name: url, type: _types.basics.string, nullable: true, edit: false }
             - { description: "过期时间", name: expires_at, type: _types.basics.timestamp.long, nullable: true, edit: false }
+
 sources:
   detail:
     actions:
@@ -82,6 +85,7 @@ sources:
       - { action: feature.pages.attachment_detail.actions.load_download, from: returns, field: signed }
     widgets:
       - ui.body.download_widget
+
 actions:
   load_detail:
     summary: "加载附件详情"
@@ -104,6 +108,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.attachment.operations.get
         goto: $end
+
   load_download:
     summary: "加载下载地址"
     params:
@@ -129,6 +134,7 @@ actions:
             sources: [ self ]
         operation: feature.flows.attachment.operations.download
         goto: $end
+
   complete:
     summary: "完成上传"
     params: [ ]
@@ -173,6 +179,7 @@ actions:
         errors: [ ]
         views: { kind: refresh, target: download }
         goto: $end
+
   fail:
     summary: "标记失败"
     params: [ ]
@@ -213,6 +220,7 @@ actions:
         errors: [ ]
         views: { kind: refresh, target: download }
         goto: $end
+
   delete:
     summary: "删除附件"
     params: [ ]
@@ -244,6 +252,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.attachment_list }
         goto: $end
+
   back:
     summary: "返回附件列表"
     params: [ ]

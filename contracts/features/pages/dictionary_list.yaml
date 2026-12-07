@@ -4,6 +4,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "字典列表只展示根节点；子节点在详情页读取"
+
 info:
   name: dictionary_list
   summary: "字典列表页"
@@ -20,6 +21,7 @@ info:
   topics: [ ]
   inits:
     - feature.pages.dictionary_list.actions.load_list
+
 ui:
   header:
     - id: create_btn
@@ -64,6 +66,7 @@ ui:
       triggers:
         - { event: row_click, action: feature.pages.dictionary_list.actions.open_detail, summary: "查看字典" }
         - { event: row_click, action: feature.pages.dictionary_list.actions.open_code, summary: "查看编码" }
+
 sources:
   list:
     actions:
@@ -71,6 +74,7 @@ sources:
     widgets:
       - ui.footer.pager
       - ui.body.dictionary_table
+
 actions:
   load_list:
     summary: "加载字典列表"
@@ -89,6 +93,7 @@ actions:
         errors: [ ]
         operation: feature.flows.dictionary.operations.list
         goto: $end
+
   open_create:
     summary: "新建字典"
     params: [ ]
@@ -102,6 +107,7 @@ actions:
         errors: [ ]
         views: { kind: open_page, target: feature.pages.dictionary_create }
         goto: $end
+
   open_import:
     summary: "批量导入字典"
     params: [ ]
@@ -115,6 +121,7 @@ actions:
         errors: [ ]
         views: { kind: open_page, target: feature.pages.dictionary_import }
         goto: $end
+
   open_detail:
     summary: "查看字典详情"
     params: [ ]
@@ -129,6 +136,7 @@ actions:
         errors: [ ]
         views: { kind: navigate, target: feature.routes.web-admin.dictionary_detail }
         goto: $end
+
   back_home:
     summary: "返回账号列表"
     params: [ ]
@@ -142,6 +150,7 @@ actions:
         errors: [ ]
         views: { kind: close_self }
         goto: $end
+
   open_code:
     summary: "查看编码详情"
     params: [ ]

@@ -4,6 +4,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "上传弹窗只提交元数据；对象字节由预签名 URL 直传"
+
 info:
   name: attachment_upload
   summary: "附件上传弹窗"
@@ -19,6 +20,7 @@ info:
       - { action: feature.pages.attachment_upload.actions.submit.steps.close, value: default }
   topics: [ ]
   inits: [ ]
+
 ui:
   header: [ ]
   footer: [ ]
@@ -44,12 +46,14 @@ ui:
             - { description: "替换附件 ID", name: replaces_id, type: _types.customs.id, nullable: true, edit: true }
       triggers:
         - { event: click, action: feature.pages.attachment_upload.actions.submit, summary: "创建附件上传" }
+
 sources:
   form:
     actions:
       - { action: feature.pages.attachment_upload.actions.submit, from: params }
     widgets:
       - ui.body.upload_form
+
 actions:
   submit:
     summary: "创建附件上传"
