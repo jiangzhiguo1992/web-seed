@@ -46,14 +46,12 @@ export const pageMeta = {
       {
         "id": "id",
         "type": "_types.customs.id",
-        "required": true,
-        "nullable": false
+        "required": true
       },
       {
         "id": "code",
         "type": "_types.basics.string",
-        "required": true,
-        "nullable": false
+        "required": true
       }
     ]
   },

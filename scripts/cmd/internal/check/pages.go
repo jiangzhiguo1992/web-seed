@@ -167,7 +167,6 @@ type pageErrorInfo struct {
 type pageReturnInfo struct {
 	Type     string
 	Required bool
-	Nullable bool
 }
 
 // pageSourceInfo 是页面数据来源。
@@ -269,8 +268,6 @@ type pageInfo struct {
 	// Params/Returns 是 info.params / info.returns 的签名；key 是业务场景名。
 	Params        map[string]map[string]string
 	ParamRequired map[string]map[string]bool
-	ParamNullable map[string]map[string]bool
-	ParamDefault  map[string]map[string]any
 	Returns       map[string]map[string]pageReturnInfo
 	// ParamsUsed/ReturnsUsed 记录被导航/打开/关闭步骤实际选择的签名 key。
 	ParamsUsed  map[string]bool
@@ -1004,8 +1001,6 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 		Fields:        map[string]pageFieldInfo{},
 		Params:        map[string]map[string]string{},
 		ParamRequired: map[string]map[string]bool{},
-		ParamNullable: map[string]map[string]bool{},
-		ParamDefault:  map[string]map[string]any{},
 		Returns:       map[string]map[string]pageReturnInfo{},
 		ParamsUsed:    map[string]bool{},
 		ReturnsUsed:   map[string]bool{},
@@ -1017,8 +1012,6 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 	for signature, raw := range asMapValue(infoDoc["params"]) {
 		params := map[string]string{}
 		required := map[string]bool{}
-		nullable := map[string]bool{}
-		defaults := map[string]any{}
 		for _, rawParam := range asList(raw) {
 			item, _ := asMap(rawParam)
 			name := stringValue(item["id"])
@@ -1027,15 +1020,9 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 			}
 			params[name] = stringValue(item["type"])
 			required[name], _ = item["required"].(bool)
-			nullable[name], _ = item["nullable"].(bool)
-			if value, ok := item["default"]; ok {
-				defaults[name] = value
-			}
 		}
 		pi.Params[signature] = params
 		pi.ParamRequired[signature] = required
-		pi.ParamNullable[signature] = nullable
-		pi.ParamDefault[signature] = defaults
 	}
 	for signature, raw := range asMapValue(infoDoc["returns"]) {
 		returns := map[string]pageReturnInfo{}
@@ -1046,8 +1033,7 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 				continue
 			}
 			required, _ := item["required"].(bool)
-			nullable, _ := item["nullable"].(bool)
-			returns[name] = pageReturnInfo{Type: stringValue(item["type"]), Required: required, Nullable: nullable}
+			returns[name] = pageReturnInfo{Type: stringValue(item["type"]), Required: required}
 		}
 		pi.Returns[signature] = returns
 	}
@@ -2180,12 +2166,6 @@ func (c *Checker) checkPagePageParams(rel string, doc map[string]any, pi *pageIn
 				if !pi.ParamRequired[key][name] {
 					c.rulef("page-structure", "%s: route parameter %s must be required", rel, name)
 				}
-				if pi.ParamNullable[key][name] {
-					c.rulef("page-structure", "%s: route parameter %s must not be nullable", rel, name)
-				}
-				if _, ok := pi.ParamDefault[key][name]; ok {
-					c.rulef("page-structure", "%s: route parameter %s must not declare default", rel, name)
-				}
 			}
 			for name := range params {
 				if !expected[name] {
@@ -2194,20 +2174,6 @@ func (c *Checker) checkPagePageParams(rel string, doc map[string]any, pi *pageIn
 			}
 		}
 		return
-	}
-	for key, params := range pi.Params {
-		for name, typ := range params {
-			where := fmt.Sprintf("%s.info.params.%s.%s", rel, key, name)
-			value, hasDefault := pi.ParamDefault[key][name]
-			nullable := pi.ParamNullable[key][name]
-			if hasDefault {
-				if pi.ParamRequired[key][name] {
-					c.rulef("page-structure", "%s: parameter with default must not be required", where)
-				}
-				c.checkDefaultType(where, value, typ)
-				c.checkDefaultNullable(where, value, nullable)
-			}
-		}
 	}
 	for key := range pi.Params {
 		if !pi.ParamsUsed[key] {
@@ -2864,9 +2830,6 @@ func (c *Checker) checkStepReturnsByOutputs(where string, target *pageInfo, outp
 		}
 		if output.Type != "" && ret.Type != "" && !c.pageTypeCompatible(output.Type, ret.Type) {
 			c.rulef("page-returns", "%s: output %s type %s does not match return type %s", where, output.ID, output.Type, ret.Type)
-		}
-		if ret.Nullable && !output.Nullable {
-			c.rulef("page-returns", "%s: output %s is not nullable but target return is nullable", where, output.ID)
 		}
 	}
 	if requireInputs {

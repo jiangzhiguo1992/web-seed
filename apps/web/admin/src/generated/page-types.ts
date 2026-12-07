@@ -102,7 +102,12 @@ export type PageReturn = {
   id: string
   type: string
   required: boolean
-  nullable: boolean
+}
+
+export type PageInfoParam = {
+  id: string
+  type: string
+  required: boolean
 }
 
 export type PageActionReturn = {
@@ -115,7 +120,7 @@ export type PageActionReturn = {
 export type PageMeta = {
   id: string
   inits: readonly string[]
-  params?: Readonly<Record<string, readonly PageParam[]>>
+  params?: Readonly<Record<string, readonly PageInfoParam[]>>
   returns?: Readonly<Record<string, readonly PageReturn[]>>
   sources?: Readonly<Record<string, PageSource>>
   topics?: readonly PageTopic[]

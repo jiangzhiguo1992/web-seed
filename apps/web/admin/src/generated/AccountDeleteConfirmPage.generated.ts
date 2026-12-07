@@ -39,7 +39,6 @@ export const pageMeta = {
       {
         "id": "id",
         "type": "_types.customs.id",
-        "nullable": false,
         "required": true
       }
     ]

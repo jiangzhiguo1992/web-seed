@@ -359,6 +359,7 @@ func TestPageTypesMatchGeneratorStructs(t *testing.T) {
 		"PageStepViews":        pageStepViews{},
 		"PageStep":             pageStep{},
 		"PageParam":            pageParam{},
+		"PageInfoParam":        pageInfoParam{},
 		"PageAction":           pageMetaAction{},
 		"PageTopic":            pageTopic{},
 		"PageSource":           pageSource{},
@@ -511,7 +512,7 @@ func TestFieldExprsToJS(t *testing.T) {
 func TestPageMetaIncludesActionParams(t *testing.T) {
 	src, err := pageMetaSource(pageFile{
 		ID: "feature.pages.x",
-		Info: pageInfo{Name: "x", Summary: "x", Params: map[string][]pageParam{
+		Info: pageInfo{Name: "x", Summary: "x", Params: map[string][]pageInfoParam{
 			"default": {{ID: "id", Type: "_types.customs.id", Required: true}},
 		}},
 		Action: map[string]pageAction{

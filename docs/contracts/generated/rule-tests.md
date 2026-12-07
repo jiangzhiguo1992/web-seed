@@ -218,7 +218,7 @@
 | feature.pages | page-field-binding | page-field-binding | 1 | 0 | 0 |
 | feature.pages | page-action-flow | page-action-flow | 1 | 0 | 0 |
 | feature.pages | page-action-steps | page-action-steps | 3 | 0 | 0 |
-| feature.pages | page-returns | page-returns | 5 | 0 | 0 |
+| feature.pages | page-returns | page-returns | 4 | 0 | 0 |
 | feature.pages | page-topics | page-topics, schema.unique | 2 | 0 | 0 |
 | feature.pages | page-action-effects | page-action-effects | 1 | 0 | 0 |
 | feature.pages | page-params | page-params | 1 | 0 | 0 |

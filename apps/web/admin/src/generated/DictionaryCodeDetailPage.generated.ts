@@ -45,7 +45,6 @@ export const pageMeta = {
       {
         "id": "code",
         "type": "_types.basics.string",
-        "nullable": false,
         "required": true
       }
     ]

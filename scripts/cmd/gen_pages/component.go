@@ -1094,7 +1094,7 @@ type pageOperationBinding struct {
 type pageMetaDoc struct {
 	ID               string                                `json:"id"`
 	Inits            []string                              `json:"inits"`
-	Params           map[string][]pageParam                `json:"params,omitempty"`
+	Params           map[string][]pageInfoParam            `json:"params,omitempty"`
 	Returns          map[string][]pageReturn               `json:"returns,omitempty"`
 	Sources          map[string]pageSource                 `json:"sources,omitempty"`
 	Topics           []pageTopic                           `json:"topics,omitempty"`
@@ -1419,7 +1419,12 @@ export type PageReturn = {
   id: string
   type: string
   required: boolean
-  nullable: boolean
+}
+
+export type PageInfoParam = {
+  id: string
+  type: string
+  required: boolean
 }
 
 export type PageActionReturn = {
@@ -1432,7 +1437,7 @@ export type PageActionReturn = {
 export type PageMeta = {
   id: string
   inits: readonly string[]
-  params?: Readonly<Record<string, readonly PageParam[]>>
+  params?: Readonly<Record<string, readonly PageInfoParam[]>>
   returns?: Readonly<Record<string, readonly PageReturn[]>>
   sources?: Readonly<Record<string, PageSource>>
   topics?: readonly PageTopic[]

@@ -76,8 +76,8 @@ func TestContractShapeV10Fields(t *testing.T) {
 
 	pages := load("feature.pages")
 	pageParams := field(field(pages.Fields, "info").Fields, "params")
-	if !has(pageParams.ItemFields, "required") || !has(pageParams.ItemFields, "nullable") || !has(pageParams.ItemFields, "default") {
-		t.Fatal("feature.pages info params must declare required/nullable/default")
+	if !has(pageParams.ItemFields, "required") || has(pageParams.ItemFields, "nullable") || has(pageParams.ItemFields, "default") {
+		t.Fatal("feature.pages info params must use required only")
 	}
 	pageActions := field(pages.Fields, "actions").ItemFields
 	actionParams := field(pageActions, "params")
