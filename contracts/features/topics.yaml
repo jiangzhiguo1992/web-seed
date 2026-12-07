@@ -2,12 +2,12 @@ id: feature.topics
 summary: "全局 topic 注册"
 schema_version: 1
 stability: draft
-do_not: ["topic 只在本文件注册；页面通过 broadcasts/info.topics 声明本地事实，不在这里维护第二份"]
+do_not: [ "topic 只在本文件注册；页面通过 broadcasts/info.topics 声明本地事实，不在这里维护第二份" ]
 
-topics:
+broadcasts:
   - id: account_deleted
     summary: "account_deleted 业务广播"
     payload:
-      - {id: id, type: _types.customs.id, required: true, description: "account_deleted 载荷字段 id"}
-    publishers: [feature.pages.account_delete_confirm.actions.confirm]
-    subscribers: [feature.pages.account_detail.actions.refresh_after_delete]
+      - { id: id, type: _types.customs.id, required: true, description: "account_deleted 载荷字段 id" }
+    publishers: [ feature.pages.account_delete_confirm.actions.confirm.steps.notify ]
+    subscribers: [ feature.pages.account_detail.actions.refresh_after_delete.steps.refresh ]

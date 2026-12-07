@@ -39,12 +39,12 @@ fields:
     unique: true
     description: "实例级负向约束"
 
-  - name: topics
+  - name: broadcasts
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
     unique_key: id
-    description: "项目内全部 topic 的注册表"
+    description: "项目内全部广播 topic 的注册表"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "业务 topic 名；全局唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "topic 的业务说明" }
@@ -63,15 +63,15 @@ fields:
         required: true
         unique: true
         min_items: 1
-        pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$'
-        description: "发送该 topic 的页面动作；必须与页面 broadcasts 步骤双向一致"
+        pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$'
+        description: "发送该 topic 的页面动作步骤；必须精确指向 kind=broadcasts 且 broadcast 等于本 topic 的 step"
       - name: subscribers
         type: _types.structures.list<_types.basics.string>
         required: true
         unique: true
         min_items: 1
-        pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$'
-        description: "消费该 topic 的页面动作；必须与页面 info.topics.consumer 双向一致"
+        pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$'
+        description: "消费该 topic 的页面动作步骤；必须指向 info.topics.consumer 动作中读取 topic.* 的首个 step，没有 topic.* 输入时指向首 step"
 
 rules:
-  - { id: topic-structure, text: "publishers/subscribers 非空且引用本页动作；页面 broadcasts 步骤的 topic 必须注册且发送动作进入 publishers；页面 info.topics 的 id 必须注册且 consumer 进入 subscribers；publishers/subscribers 的每个动作必须实际 broadcast / 消费该 topic", implemented_by: [ topic-structure ] }
+  - { id: topic-structure, text: "broadcasts 非空；publishers/subscribers 必须定位到页面动作 step；publishers 的 step 必须 kind=broadcasts 且 broadcast 等于本 topic；subscribers 的 step 必须属于页面 info.topics.consumer 动作，并等于该动作消费 topic 的入口 step；页面 broadcasts 步骤的 topic 必须注册且 step 进入 publishers；页面 info.topics 的 id 必须注册且 consumer 的入口 step 进入 subscribers", implemented_by: [ topic-structure ] }
