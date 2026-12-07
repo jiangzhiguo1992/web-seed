@@ -3,7 +3,7 @@ summary: "批量导入字典弹窗"
 schema_version: 1
 stability: draft
 do_not:
-  - "导入是整批事务；不要在页面逐条提交"
+  - "导入整批提交；页面不得逐条提交"
 info:
   name: dictionary_import
   summary: "批量导入字典弹窗"

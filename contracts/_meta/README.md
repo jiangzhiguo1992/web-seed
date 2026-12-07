@@ -29,7 +29,7 @@
 | `scenario.pages.yaml` | 页面层验收：页面动作 → 页面元素/sources → 表数据，并引用 protocols 场景 |
 | `feature.topics.yaml` | 全局 topic 注册：payload、publishers、subscribers；页面 `info.topics` 只引用并声明 consumer |
 | `feature.pages.yaml` | 页面契约：info（名称、标题、入参/出参、routes、topics、inits）、sources（具名来源 → actions/widgets）、五槽位 ui（header/footer/nav/aside/body）、widget props/triggers/states/container/children、actions.params/returns/steps（operations/broadcasts/views/when/content_provider）；widget 递归节点定义在 `nodes.page_widget` |
-| `feature.routes.yaml` | 路由与菜单；route/page/permission/layout 引用 |
+| `feature.routes.yaml` | 路由；route/page/permission/layout 引用 |
 | `feature.flows.yaml` | 用户功能流程：多条 pipelines 路径、operation 的 input/output/steps（每步 rules、when/goto）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 feature.flows.<flow>.rules.<id> |
 | `platform.modules.yaml` | 模块注册表（owner_module 来源） |
 | `platform.http_conventions.yaml` | HTTP 信封、分页、header、状态码与平台组件 |

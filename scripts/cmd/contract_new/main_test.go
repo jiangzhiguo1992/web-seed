@@ -81,7 +81,7 @@ func TestScaffoldPassesStructureCheck(t *testing.T) {
 			return contractspec.RenderLifecycle(s, "scaffold_note", "account", "备注生命周期")
 		}},
 		{"feature.flows", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderRule(s, "scaffold_note", "account", "备注规则")
+			return contractspec.RenderFlow(s, "scaffold_note", "account", "备注规则")
 		}},
 		{"feature.pages", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderPage(s, "scaffold_note", "备注页面")
@@ -137,7 +137,7 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rb, err := contractspec.RenderRule(rs, "scaffold", "account", "备注规则")
+	rb, err := contractspec.RenderFlow(rs, "scaffold", "account", "备注规则")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -295,7 +295,7 @@ func TestScaffoldCheckRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rb, err := contractspec.RenderRule(rs, "scaffold", "account", "备注规则")
+	rb, err := contractspec.RenderFlow(rs, "scaffold", "account", "备注规则")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -473,7 +473,7 @@ paths:
 	}
 	replaceFile("contracts/project.yaml", "      - cap.protocols.http.account", "      - cap.protocols.http.account\n      - cap.protocols.http.scaffold")
 	replaceFile("contracts/platform/security/access.yaml", "bindings:\n", "bindings:\n  - { target: cap.services.scaffold.services.get, audit: true }\n")
-	replaceFile("contracts/features/routes.yaml", "\nredirects:", "\n  - id: scaffold\n    path: /scaffold\n    name: scaffold\n    page: feature.pages.scaffold\n    layout: default\n    permission: null\n    menu: null\n    meta:\n      title: \"x\"\n\nredirects:")
+	replaceFile("contracts/features/routes.yaml", "\nredirects:", "\n  - id: scaffold\n    path: /scaffold\n    name: scaffold\n    page: feature.pages.scaffold\n    layout: default\n    permission: null\n\nredirects:")
 
 	indexPath := filepath.Join(tmp, "contracts/index.yaml")
 	indexBytes, err := os.ReadFile(indexPath)

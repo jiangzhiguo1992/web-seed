@@ -3,8 +3,6 @@ summary: "登录页"
 schema_version: 1
 stability: draft
 do_not:
-  - "不要把 token 存进 localStorage"
-  - "不要在页面里自行实现刷新逻辑"
   - "错误提示必须统一，避免枚举账号是否存在"
 info:
   name: login

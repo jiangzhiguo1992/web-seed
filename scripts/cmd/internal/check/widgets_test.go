@@ -454,30 +454,6 @@ func TestWidgetMixedKeyOrderFollowsControlOrder(t *testing.T) {
 	}
 }
 
-func TestCheckPageSlotsRequiresBody(t *testing.T) {
-	c := &Checker{}
-	doc := map[string]any{"ui": map[string]any{
-		"footer": []any{map[string]any{"id": "back", "widget": "button"}},
-	}}
-	c.checkPageSlots("x.yaml", doc)
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "ui.body must be non-empty") {
-		t.Fatalf("missing body not reported:\n%s", errs)
-	}
-}
-
-func TestCheckPageSlotsRejectsEmptyBody(t *testing.T) {
-	c := &Checker{}
-	doc := map[string]any{"ui": map[string]any{
-		"body": []any{},
-	}}
-	c.checkPageSlots("x.yaml", doc)
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "ui.body must be non-empty") {
-		t.Fatalf("empty body not reported:\n%s", errs)
-	}
-}
-
 func TestBuildPageInfoReadsSlotsAndSources(t *testing.T) {
 	doc := map[string]any{
 		"sources": map[string]any{

@@ -32,19 +32,8 @@ type pageInfo struct {
 	Summary string                  `yaml:"summary"`
 	Params  map[string][]pageParam  `yaml:"params"`
 	Returns map[string][]pageReturn `yaml:"returns"`
-	Routes  pageRoutes              `yaml:"routes"`
 	Topics  []pageTopic             `yaml:"topics"`
 	Inits   []string                `yaml:"inits"`
-}
-
-type pageRoute struct {
-	Action string `yaml:"action" json:"action"`
-	Value  string `yaml:"value" json:"value"`
-}
-
-type pageRoutes struct {
-	Inbound  []pageRoute `yaml:"inbound" json:"inbound"`
-	Outbound []pageRoute `yaml:"outbound" json:"outbound"`
 }
 
 type pageTopic struct {
@@ -58,11 +47,6 @@ type pageParam struct {
 	Nullable bool   `yaml:"nullable" json:"nullable"`
 	Default  any    `yaml:"default" json:"default,omitempty"`
 	Required bool   `yaml:"required" json:"required"`
-}
-
-type pageCopy struct {
-	Title       string `yaml:"title" json:"title"`
-	Description string `yaml:"description" json:"description"`
 }
 
 type pageReturn struct {
@@ -150,7 +134,6 @@ type pageWidget struct {
 	Group       string                     `yaml:"-" json:"-"`
 	Variant     string                     `yaml:"-" json:"-"`
 	Variants    map[string]string          `yaml:"-" json:"-"`
-	Animation   string                     `yaml:"animation"`
 	Visible     string                     `yaml:"visible"`
 	OnCreated   string                     `yaml:"on_created"`
 	OnDestroyed string                     `yaml:"on_destroyed"`
@@ -282,7 +265,12 @@ func main() {
 		fmt.Fprintln(os.Stderr, "gen_pages:", err)
 		os.Exit(1)
 	}
-	files = append(files, renderPageRegistry(files), renderPageTypes())
+	redirects, err := loadPageRedirects(*root)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "gen_pages:", err)
+		os.Exit(1)
+	}
+	files = append(files, renderPageRegistry(files), renderPageTypes(), renderPageRedirects(redirects))
 	for _, file := range files {
 		path := filepath.Join(*root, file.Path)
 		if *check {

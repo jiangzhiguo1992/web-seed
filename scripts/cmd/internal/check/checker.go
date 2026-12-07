@@ -28,27 +28,26 @@ type Field = contractspec.Field
 var baseColumns = []string{"id", "status", "created_at", "updated_at", "deleted_at"}
 
 type Checker struct {
-	root               string
-	errs               []string
-	projectNameValue   string
-	projectNameLoaded  bool
-	tableOwners        map[string]string
-	baseID             string
-	inheritedCols      map[string]map[string]bool
-	declaredRuleIDs    map[string]bool
-	queryIDs           map[string]string
-	queryTables        map[string]map[string]bool
-	tableIndexes       map[string][]tableIndex
-	tablePrimaryKey    map[string][]string
-	cacheEntries       map[string]storageCacheEntry
-	archiveEntries     map[string]storageArchiveEntry
-	storageTables      map[string]string
-	tableObjects       map[string]map[string]bool
-	objectNames        map[string]string
-	tableTargets       contractspec.Targets
-	entityTargets      contractspec.Targets
-	queryTargets       contractspec.Targets
-	pageMaxWidgetDepth int
+	root              string
+	errs              []string
+	projectNameValue  string
+	projectNameLoaded bool
+	tableOwners       map[string]string
+	baseID            string
+	inheritedCols     map[string]map[string]bool
+	declaredRuleIDs   map[string]bool
+	queryIDs          map[string]string
+	queryTables       map[string]map[string]bool
+	tableIndexes      map[string][]tableIndex
+	tablePrimaryKey   map[string][]string
+	cacheEntries      map[string]storageCacheEntry
+	archiveEntries    map[string]storageArchiveEntry
+	storageTables     map[string]string
+	tableObjects      map[string]map[string]bool
+	objectNames       map[string]string
+	tableTargets      contractspec.Targets
+	entityTargets     contractspec.Targets
+	queryTargets      contractspec.Targets
 
 	// 实体与查询解析索引。
 	tableColumns             map[string]map[string]columnMeta
@@ -113,11 +112,8 @@ type Checker struct {
 	tableCases               map[string]tableCaseInfo
 	protocolCases            map[string]map[string]bool
 	flowOperationRules       map[string]map[string]map[string]bool
-	flowOperationFrontend    map[string]map[string]map[string]bool
 	flowOperationBackend     map[string]map[string]map[string]bool
 	flowOperationProtocols   map[string]map[string]map[string]bool
-	flowOperationInputs      map[string]map[string]map[string]bool
-	pageActionOwners         map[string]string
 	pages                    map[string]*pageInfo
 	topicRegistry            map[string]*topicInfo
 	topicsLoaded             bool

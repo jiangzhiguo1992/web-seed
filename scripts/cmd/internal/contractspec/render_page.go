@@ -128,7 +128,6 @@ type pageWidgetScaffold struct {
 	ID          string                       `yaml:"id"`
 	Summary     string                       `yaml:"summary"`
 	Widget      string                       `yaml:"widget"`
-	Animation   string                       `yaml:"animation,omitempty"`
 	Visible     string                       `yaml:"visible,omitempty"`
 	OnCreated   string                       `yaml:"on_created,omitempty"`
 	OnDestroyed string                       `yaml:"on_destroyed,omitempty"`
@@ -205,13 +204,23 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 	}, "feature.pages.info.routes"); err != nil {
 		return err
 	}
+	if err := requireSupportedAt(s, []string{"info", "params"}, map[string]bool{
+		"id": true, "type": true, "required": true, "description": true,
+	}, "feature.pages.info.params"); err != nil {
+		return err
+	}
+	if err := requireSupportedAt(s, []string{"info", "returns"}, map[string]bool{
+		"id": true, "type": true, "required": true, "description": true,
+	}, "feature.pages.info.returns"); err != nil {
+		return err
+	}
 	if err := requireSupportedAt(s, []string{"ui"}, map[string]bool{
 		"header": true, "footer": true, "nav": true, "aside": true, "body": true,
 	}, "feature.pages.ui"); err != nil {
 		return err
 	}
 	if err := requireSupportedAt(s, []string{"ui", "header"}, map[string]bool{
-		"id": true, "summary": true, "widget": true, "animation": true, "visible": true,
+		"id": true, "summary": true, "widget": true, "visible": true,
 		"on_created": true, "on_destroyed": true, "props": true,
 		"triggers": true, "states": true, "container": true, "children": true,
 	}, "feature.pages.ui.header"); err != nil {

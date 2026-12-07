@@ -163,12 +163,6 @@ func TestBuildPageInfoStopsAtWidgetDepthLimit(t *testing.T) {
 	}
 }
 
-func TestPageStructureRejectsEmptyBody(t *testing.T) {
-	c := &Checker{}
-	c.checkPageSlots("x.yaml", map[string]any{"ui": map[string]any{"body": []any{}}})
-	mustContainRule(t, c.errs, "page-structure")
-}
-
 func TestPageActionFlowRequiresOperation(t *testing.T) {
 	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
 actions:
@@ -590,4 +584,189 @@ actions:
 	c.errs = nil
 	c.checkPageActionReturns("x.yaml", "submit", pi.Actions["submit"])
 	mustContainRule(t, c.errs, "page-returns")
+}
+
+func TestPageWhenExprMustReferenceBranchInput(t *testing.T) {
+	c := &Checker{}
+	step := pageStepInfo{
+		ID:    "check",
+		Kind:  "when",
+		Input: []pageStepInput{{ID: "x", Value: "params.x"}},
+		When:  []pageStepWhen{{Input: "x", Expr: "input.y != ''", Goto: "$end"}},
+	}
+	c.checkPageWhenStep("x.yaml", step, map[string]int{"check": 0, "$end": 1}, 0)
+	mustContainRule(t, c.errs, "page-action-steps")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must reference input.x") {
+		t.Fatalf("missing branch reference error: %v", c.errs)
+	}
+}
+
+func TestClosePageInputMustBeReturn(t *testing.T) {
+	target := &pageInfo{
+		ID:      "feature.pages.dialog",
+		Returns: map[string]map[string]pageReturnInfo{"default": {"id": {Type: "_types.customs.id", Required: true}}},
+	}
+	c := &Checker{}
+	c.checkStepReturnsByOutputs("x.yaml", target, []pageStepOutput{{ID: "id", Type: "_types.customs.id"}},
+		[]pageStepInput{{ID: "other", Value: "params.other"}}, true)
+	mustContainRule(t, c.errs, "page-returns")
+}
+
+func TestDefaultTypeMismatch(t *testing.T) {
+	c := &Checker{}
+	c.checkDefaultType("x.yaml", "text", "_types.basics.integer.32")
+	mustContainRule(t, c.errs, "schema.type")
+}
+
+func TestPageStructureRequiresWidgets(t *testing.T) {
+	c := &Checker{}
+	c.checkPageWidgets("x.yaml", map[string]any{}, &pageInfo{})
+	mustContainRule(t, c.errs, "page-structure")
+}
+
+func TestPageStepInputSourceRoots(t *testing.T) {
+	pi := &pageInfo{
+		Actions: map[string]pageActionInfo{"submit": {}},
+		Params:  map[string]map[string]string{"default": {"id": "_types.basics.string"}},
+		Topics:  []pageTopicRef{{ID: "t", Consumer: "feature.pages.x.actions.listen"}},
+	}
+	c := &Checker{
+		topicsLoaded:  true,
+		topicRegistry: map[string]*topicInfo{"t": {ID: "t", Payload: map[string]string{"id": "_types.basics.string"}}},
+	}
+	for _, tc := range []struct {
+		name  string
+		input pageStepInput
+		want  string
+	}{
+		{"missing params", pageStepInput{ID: "id", Value: "params.missing"}, "unknown action param missing"},
+		{"missing route param", pageStepInput{ID: "id", Value: "route.params.missing"}, "unknown route param missing"},
+		{"topic outside consumer", pageStepInput{ID: "id", Value: "topic.id"}, "outside a topic consumer action"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c.errs = nil
+			c.checkPageStepInputSource("x.yaml", tc.input, pi, "submit")
+			if !strings.Contains(strings.Join(c.errs, "\n"), tc.want) {
+				t.Fatalf("want %q, got %v", tc.want, c.errs)
+			}
+		})
+	}
+}
+
+func TestPageTopicPayloadTypeMismatch(t *testing.T) {
+	pi := &pageInfo{
+		Actions: map[string]pageActionInfo{"broadcast": {Params: []pageActionParam{{ID: "id", Type: "_types.basics.integer.32"}}}},
+	}
+	c := &Checker{
+		topicsLoaded:  true,
+		topicRegistry: map[string]*topicInfo{"t": {ID: "t", Payload: map[string]string{"id": "_types.basics.string"}, PayloadRequired: map[string]bool{"id": true}}},
+	}
+	step := pageStepInfo{ID: "broadcast", Kind: "broadcasts", Broadcast: "t", Input: []pageStepInput{{ID: "id", Value: "params.id"}}}
+	c.checkPageBroadcastStep("x.yaml", step, pi, "broadcast")
+	joined := strings.Join(c.errs, "\n")
+	if !strings.Contains(joined, "does not match payload id type") {
+		t.Fatalf("missing type mismatch: %v", c.errs)
+	}
+}
+
+func TestPageWhenUndeclaredInputReportsOnce(t *testing.T) {
+	c := &Checker{}
+	step := pageStepInfo{
+		ID:   "branch",
+		Kind: "when",
+		When: []pageStepWhen{{Input: "x", Expr: `input.x == "y"`, Goto: "$end"}},
+		Goto: "$end",
+	}
+	c.checkPageWhenStep("x.yaml", step, map[string]int{"branch": 0}, 0)
+	joined := strings.Join(c.errs, "\n")
+	if strings.Count(joined, "is not declared") != 1 {
+		t.Fatalf("want one undeclared error, got %v", c.errs)
+	}
+}
+
+func TestPageTopicInputUnknownPayload(t *testing.T) {
+	pi := &pageInfo{
+		Topics: []pageTopicRef{{ID: "t", Consumer: "feature.pages.x.actions.listen"}},
+	}
+	c := &Checker{
+		topicsLoaded:  true,
+		topicRegistry: map[string]*topicInfo{"t": {ID: "t", Payload: map[string]string{"id": "_types.basics.string"}}},
+	}
+	c.checkPageStepInputSource("x.yaml", pageStepInput{ID: "id", Value: "topic.missing"}, pi, "listen")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown topic payload missing") {
+		t.Fatalf("missing payload error: %v", c.errs)
+	}
+}
+
+func TestPageOperationInputTypeMismatch(t *testing.T) {
+	pi := &pageInfo{
+		Actions: map[string]pageActionInfo{
+			"submit": {Params: []pageActionParam{{ID: "id", Type: "_types.basics.integer.32"}}},
+		},
+	}
+	c := &Checker{
+		pageFlowOps: map[string]pageFlowOp{
+			"feature.flows.x.operations.go": {
+				ID:     "feature.flows.x.operations.go",
+				Params: map[string]string{"id": "_types.basics.string"},
+			},
+		},
+	}
+	step := pageStepInfo{
+		ID: "call", Kind: "operations", Operation: "feature.flows.x.operations.go",
+		Input: []pageStepInput{{ID: "id", Value: "params.id"}},
+	}
+	c.checkPageOperationsStep("x.yaml", step, pi, "submit")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "does not match operation param id type") {
+		t.Fatalf("missing type mismatch: %v", c.errs)
+	}
+}
+
+func TestPageOperationMissingRequiredInput(t *testing.T) {
+	c := &Checker{
+		pageFlowOps: map[string]pageFlowOp{
+			"feature.flows.x.operations.go": {
+				ID:            "feature.flows.x.operations.go",
+				Params:        map[string]string{"id": "_types.basics.string"},
+				ParamRequired: map[string]bool{"id": true},
+				Protocols:     []string{"cap.protocols.http.x.paths./go.post"},
+			},
+		},
+	}
+	step := pageStepInfo{ID: "call", Kind: "operations", Operation: "feature.flows.x.operations.go"}
+	c.checkPageOperationsStep("x.yaml", step, &pageInfo{Actions: map[string]pageActionInfo{}}, "submit")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "missing required input id") {
+		t.Fatalf("missing required input error: %v", c.errs)
+	}
+}
+
+func TestPageTopicInputDefaultType(t *testing.T) {
+	pi := &pageInfo{
+		Topics: []pageTopicRef{{ID: "t", Consumer: "feature.pages.x.actions.listen"}},
+	}
+	c := &Checker{
+		topicsLoaded:  true,
+		topicRegistry: map[string]*topicInfo{"t": {ID: "t", Payload: map[string]string{"id": "_types.basics.integer.32"}}},
+	}
+	in := pageStepInput{ID: "id", Value: "topic.id", Default: "x"}
+	c.checkPageStepInputDefault("x.yaml", in, pi, "listen")
+	mustContainRule(t, c.errs, "schema.type")
+}
+
+func TestPageOperationOptionalInput(t *testing.T) {
+	c := &Checker{
+		pageFlowOps: map[string]pageFlowOp{
+			"feature.flows.x.operations.go": {
+				ID:            "feature.flows.x.operations.go",
+				Params:        map[string]string{"id": "_types.basics.string"},
+				ParamRequired: map[string]bool{"id": false},
+				Protocols:     []string{"cap.protocols.http.x.paths./go.post"},
+			},
+		},
+	}
+	step := pageStepInfo{ID: "call", Kind: "operations", Operation: "feature.flows.x.operations.go"}
+	c.checkPageOperationsStep("x.yaml", step, &pageInfo{Actions: map[string]pageActionInfo{}}, "submit")
+	if len(c.errs) != 0 {
+		t.Fatalf("optional input reported required: %v", c.errs)
+	}
 }

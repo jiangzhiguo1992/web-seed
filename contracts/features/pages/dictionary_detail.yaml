@@ -3,8 +3,7 @@ summary: "字典详情页"
 schema_version: 1
 stability: draft
 do_not:
-  - "字典编码创建后不可变；详情页不提供编码输入"
-  - "移动目标不能是自身或其后代"
+  - "详情页不提供编码输入；移动目标选择器必须排除自身与后代"
 info:
   name: dictionary_detail
   summary: "字典详情页"

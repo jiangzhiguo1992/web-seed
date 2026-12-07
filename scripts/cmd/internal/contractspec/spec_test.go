@@ -638,28 +638,6 @@ nodes:
 	}
 }
 
-func TestLoadSchemaReadsLimits(t *testing.T) {
-	root := t.TempDir()
-	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	writeMeta(t, root, "_types.yaml", string(shared))
-	writeMeta(t, root, "feature.pages.yaml", `
-id: meta.feature.pages
-limits: { max_widget_depth: 7 }
-fields:
-  - { name: id, type: _types.basics.string }
-`)
-	s, _, err := LoadSchemaByType(root, "feature.pages")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if s.Limits.MaxWidgetDepth != 7 {
-		t.Fatalf("limits not read: %#v", s.Limits)
-	}
-}
-
 func TestLoadSchemaRejectsRequiredMapCycle(t *testing.T) {
 	root := t.TempDir()
 	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))
@@ -669,7 +647,6 @@ func TestLoadSchemaRejectsRequiredMapCycle(t *testing.T) {
 	writeMeta(t, root, "_types.yaml", string(shared))
 	writeMeta(t, root, "feature.pages.yaml", `
 id: meta.feature.pages
-limits: { max_widget_depth: 32 }
 fields:
   - { name: id, type: _types.basics.string }
 nodes:
@@ -690,7 +667,6 @@ func TestLoadSchemaRejectsRequiredArrayCycle(t *testing.T) {
 	writeMeta(t, root, "_types.yaml", string(shared))
 	writeMeta(t, root, "feature.pages.yaml", `
 id: meta.feature.pages
-limits: { max_widget_depth: 32 }
 fields:
   - { name: id, type: _types.basics.string }
 nodes:

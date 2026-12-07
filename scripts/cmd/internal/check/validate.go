@@ -604,6 +604,21 @@ func valueCompatible(expr typeExpr, v any, vt ValueTypes) bool {
 	return true
 }
 
+// checkDefaultType 校验实例里的 default 与其声明类型兼容；无法静态落型的引用跳过。
+func (c *Checker) checkDefaultType(path string, value any, typeRef string) {
+	if value == nil {
+		return
+	}
+	expr, err := parseTypeExpr(typeRef, c.valueTypes)
+	if err != nil {
+		return
+	}
+	leaf := leafTypeExpr(expr)
+	if !valueCompatible(leaf, value, c.valueTypes) {
+		c.rulef("schema.type", "%s: default %v is not compatible with %s", path, value, typeRef)
+	}
+}
+
 // 生成字段必须标记为不可手写，write 只允许 forbidden。
 // validateMetaFields 校验字段规范自身：同层 name 唯一且非空，description 非空。
 // Unordered 是运行时注入的类型族参数，不在 _meta 中手写。

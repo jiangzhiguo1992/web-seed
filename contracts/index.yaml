@@ -144,7 +144,7 @@ entries:
   - { id: cap.events.account, path: capabilities/events/account.yaml, summary: "账号领域异步命令", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
 
   # ---------- features ----------
-  - { id: feature.routes, path: features/routes.yaml, summary: "路由与菜单", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: feature.routes, path: features/routes.yaml, summary: "路由", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.topics, path: features/topics.yaml, summary: "全局 topic 注册", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.flows.account, path: features/flows/account.yaml, summary: "账号功能流程：列表、创建、编辑、状态转换与删除", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
   - { id: feature.flows.auth, path: features/flows/auth.yaml, summary: "认证功能流程：登录、验证码、绑定与令牌刷新", consumers: [ api, web/admin ], enforcement: tested, stability: draft }

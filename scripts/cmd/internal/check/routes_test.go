@@ -29,7 +29,6 @@ routes:
     page: feature.pages.account_list
     layout: default
     permission: platform.security.permissions.missing
-    menu: null
     meta: { public: true }
   - id: feature.routes.routes.missing
     path: /missing
@@ -62,6 +61,23 @@ permissions: []
 	}
 }
 
+func TestRouteRedirectTargetsAndCycles(t *testing.T) {
+	c := &Checker{}
+	c.checkRouteRedirects("routes.yaml", []any{
+		map[string]any{"from": "/account", "to": "/account"},
+		map[string]any{"from": "/missing", "to": "/nope"},
+		map[string]any{"from": "/a", "to": "/b"},
+		map[string]any{"from": "/b", "to": "/a"},
+		map[string]any{"from": "/account/42", "to": "/account"},
+	}, map[string]bool{"/account": true, "/account/:id": true})
+	joined := strings.Join(c.errs, "\n")
+	for _, want := range []string{"conflicts with a route path", "target /nope is not a route path", "contains a cycle"} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("missing %q in:\n%s", want, joined)
+		}
+	}
+}
+
 func TestPageActionEffects(t *testing.T) {
 	c := &Checker{pages: map[string]*pageInfo{}}
 	doc := map[string]any{
@@ -81,7 +97,6 @@ func TestPageActionEffects(t *testing.T) {
 	pi.IsRoute = true
 	c.pages = map[string]*pageInfo{"feature.pages.x": pi}
 	c.checkPageActionSteps("x.yaml", pi)
-	c.checkPageActionEffects("x.yaml", pi, map[string]bool{"feature.routes.routes.account_list": true})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{"unknown route", "unknown page", "unknown source", "close_page is only allowed"} {
 		if !strings.Contains(got, want) {
@@ -575,7 +590,7 @@ func TestOpenPageDialogEffects(t *testing.T) {
 			}},
 		},
 	}
-	c.checkPageActionEffects("host.yaml", buildPageInfo("feature.pages.host", host), nil)
+	c.checkPageActionSteps("host.yaml", buildPageInfo("feature.pages.host", host))
 	if len(c.errs) != 0 {
 		t.Fatalf("valid open_page reported: %v", c.errs)
 	}
@@ -588,7 +603,7 @@ func TestOpenPageDialogEffects(t *testing.T) {
 	}
 	c.errs = nil
 	pi := buildPageInfo("feature.pages.dialog", dialog)
-	c.checkPageActionEffects("dialog.yaml", pi, nil)
+	c.checkPageActionSteps("dialog.yaml", pi)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid close_page reported: %v", c.errs)
 	}

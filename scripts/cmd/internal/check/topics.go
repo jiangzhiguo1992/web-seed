@@ -4,20 +4,30 @@ import (
 	"path/filepath"
 )
 
+// topicInfo 是 feature.topics 中一个 topic 的发布者/订阅者索引。
 type topicInfo struct {
-	ID          string
-	Summary     string
-	Payload     map[string]string
-	Publishers  []string
-	Subscribers []string
+	ID              string
+	Payload         map[string]string
+	PayloadRequired map[string]bool
+	Publishers      []string
+	Subscribers     []string
+}
+
+// featureTopicsPath 返回 feature.topics 的唯一实例路径；路径来自 _meta targets。
+func (c *Checker) featureTopicsPath() string {
+	schema, err := c.loadSchemaByType("feature.topics")
+	if err != nil {
+		return filepath.Join("contracts/features", "topics.yaml")
+	}
+	return filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
 }
 
 func (c *Checker) loadTopics() map[string]*topicInfo {
-	if c.topicRegistry != nil || c.topicsLoaded {
+	if c.topicsLoaded {
 		return c.topicRegistry
 	}
 	c.topicsLoaded = true
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/features/topics.yaml"))
+	doc, err := loadYAML(filepath.Join(c.root, c.featureTopicsPath()))
 	if err != nil {
 		return nil
 	}
@@ -31,40 +41,25 @@ func (c *Checker) loadTopics() map[string]*topicInfo {
 		if id == "" {
 			continue
 		}
-		if _, exists := out[id]; exists {
-			c.rulef("page-topics", "feature.topics: duplicate topic %s", id)
-			continue
+		out[id] = &topicInfo{
+			ID:              id,
+			Payload:         map[string]string{},
+			PayloadRequired: map[string]bool{},
+			Publishers:      stringList(item["publishers"]),
+			Subscribers:     stringList(item["subscribers"]),
 		}
-		payload := map[string]string{}
 		for _, rawField := range asList(item["payload"]) {
 			field, _ := asMap(rawField)
-			if field == nil {
-				continue
-			}
 			name := stringValue(field["id"])
 			if name == "" {
 				continue
 			}
-			if _, exists := payload[name]; exists {
-				c.rulef("page-topics", "feature.topics.%s: duplicate payload field %s", id, name)
-			}
-			payload[name] = stringValue(field["type"])
-		}
-		out[id] = &topicInfo{
-			ID:          id,
-			Summary:     stringValue(item["summary"]),
-			Payload:     payload,
-			Publishers:  stringList(item["publishers"]),
-			Subscribers: stringList(item["subscribers"]),
+			out[id].Payload[name] = stringValue(field["type"])
+			out[id].PayloadRequired[name], _ = field["required"].(bool)
 		}
 	}
 	c.topicRegistry = out
 	return out
-}
-
-func (c *Checker) topicExists(id string) bool {
-	_, ok := c.loadTopics()[id]
-	return ok
 }
 
 func (c *Checker) checkFeatureTopics() {
@@ -86,61 +81,75 @@ func (c *Checker) checkFeatureTopics() {
 	if id, _ := doc["id"].(string); id != schema.Targets.ID {
 		c.rulef("topic-structure", "%s: id must be %s, got %q", rel, schema.Targets.ID, id)
 	}
-	topics := c.loadTopics()
-	for id, topic := range topics {
+	c.checkTopicParticipants(rel)
+}
+
+// checkTopicParticipants 双向核对 topic 注册表与页面事实：
+// publishers 必须对应页面动作的 broadcasts 步骤，subscribers 必须对应页面 info.topics。
+func (c *Checker) checkTopicParticipants(rel string) {
+	if c.pages == nil {
+		c.loadPageIndex()
+	}
+	for id, topic := range c.loadTopics() {
 		if len(topic.Publishers) == 0 {
-			c.rulef("page-topics", "feature.topics.%s: publishers must not be empty", id)
+			c.rulef("topic-structure", "%s: topic %s publishers must not be empty", rel, id)
 		}
 		if len(topic.Subscribers) == 0 {
-			c.rulef("page-topics", "feature.topics.%s: subscribers must not be empty", id)
+			c.rulef("topic-structure", "%s: topic %s subscribers must not be empty", rel, id)
 		}
-		for _, ref := range append(append([]string{}, topic.Publishers...), topic.Subscribers...) {
-			if !validTopicConsumer(ref, c) {
-				c.rulef("page-topics", "feature.topics.%s: reference %s does not exist", id, ref)
-			}
-		}
-	}
-	for pageID, page := range c.pages {
-		for _, ref := range page.Topics {
-			topic, ok := topics[ref.ID]
+		for _, ref := range topic.Publishers {
+			_, action, ok := c.topicPageAction(rel, id, "publisher", ref)
 			if !ok {
-				c.rulef("page-topics", "%s: topic %s is not registered in feature.topics", pageID, ref.ID)
 				continue
 			}
-			if !containsString(topic.Subscribers, ref.Consumer) {
-				c.rulef("page-topics", "%s: topic %s consumer %s is not a subscriber in feature.topics", pageID, ref.ID, ref.Consumer)
+			published := false
+			for _, step := range action.Steps {
+				if step.Kind == "broadcasts" && step.Broadcast == id {
+					published = true
+					break
+				}
+			}
+			if !published {
+				c.rulef("topic-structure", "%s: topic %s publisher %s has no broadcasts step for %s", rel, id, ref, id)
 			}
 		}
-		for name, action := range page.Actions {
-			for _, step := range action.Steps {
-				if step.Kind != "broadcasts" {
-					continue
+		for _, ref := range topic.Subscribers {
+			page, _, ok := c.topicPageAction(rel, id, "subscriber", ref)
+			if !ok {
+				continue
+			}
+			consumed := false
+			for _, pageTopic := range page.Topics {
+				if pageTopic.ID == id && pageTopic.Consumer == ref {
+					consumed = true
+					break
 				}
-				topic, ok := topics[step.Broadcast]
-				if !ok {
-					c.rulef("page-topics", "%s: action %s broadcast %s is not registered in feature.topics", pageID, name, step.Broadcast)
-					continue
-				}
-				ref := pageID + ".actions." + name
-				if !containsString(topic.Publishers, ref) {
-					c.rulef("page-topics", "%s: topic %s publishers must include %s", pageID, step.Broadcast, ref)
-				}
+			}
+			if !consumed {
+				c.rulef("topic-structure", "%s: topic %s subscriber %s is missing from page info.topics", rel, id, ref)
 			}
 		}
 	}
 }
 
-func validTopicConsumer(ref string, c *Checker) bool {
-	if pageID, action, ok := splitPageAction(ref); ok {
-		page, exists := c.pages[pageID]
-		if !exists {
-			return false
-		}
-		_, declared := page.Actions[action]
-		return declared
+// topicPageAction 解析并校验 topic 参与者是本页已声明的动作。
+func (c *Checker) topicPageAction(rel, topicID, role, ref string) (*pageInfo, pageActionInfo, bool) {
+	pageID, actionName, ok := splitPageAction(ref)
+	if !ok {
+		c.rulef("topic-structure", "%s: topic %s %s %s must be a page action ID", rel, topicID, role, ref)
+		return nil, pageActionInfo{}, false
 	}
-	_, ok := c.pageFlowOps[ref]
-	return ok
+	page, exists := c.pages[pageID]
+	if !exists {
+		c.rulef("topic-structure", "%s: topic %s %s page %s does not exist", rel, topicID, role, pageID)
+		return nil, pageActionInfo{}, false
+	}
+	action, exists := page.Actions[actionName]
+	if !exists {
+		c.rulef("topic-structure", "%s: topic %s %s action %s does not exist", rel, topicID, role, ref)
+		return nil, pageActionInfo{}, false
+	}
+	return page, action, true
 }
 
 func pageActionConsumesTopic(pi *pageInfo, action string) bool {

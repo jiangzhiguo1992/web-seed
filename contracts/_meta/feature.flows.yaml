@@ -1,5 +1,5 @@
-# 用户功能流程：多条流水线、业务 operation、operation 的入参/出参、规则组装与分层步骤；
-# 页面动作通过 actions[].steps[kind=operations] 反向认领 operation，flow 不再手写 UI 入口。
+# 用户功能流程：pipelines 编排 operation 序列，operations 声明入参/出参/分层步骤；
+# 页面 action 通过 kind=operations 反向认领 operation。
 
 id: meta.feature.flows
 title: "用户功能流程契约"
@@ -50,11 +50,11 @@ fields:
     type: _types.structures.list<_types.structures.object>
     required: true
     min_items: 1
-    description: "多条流水线；每条 path 是 operation 的有序序列，表达一个可独立验收的闭环，不表达分支"
+    description: "多条流水线；每条 path 是 operation 的有序序列，表达一个可独立验收的闭环"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "流水线 ID；本流程内唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: path, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "按顺序排列的 operation ID；每个 operation 至少出现在一条路径中" }
+      - { name: path, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "按顺序排列的 operation ID" }
 
   - name: operations
     type: _types.structures.list<_types.structures.object>
@@ -67,7 +67,7 @@ fields:
       - name: params
         type: _types.structures.list<_types.structures.object>
         required: true
-        description: "业务入参；必须是 operation 的协议/服务入参集合，不得凭空声明；允许为空列表"
+        description: "业务入参；必须来自 operation 调用链的协议/服务入参；允许为空列表"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "参数 ID" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
@@ -77,7 +77,7 @@ fields:
       - name: returns
         type: _types.structures.list<_types.structures.object>
         required: true
-        description: "业务出参；必须是 operation 的协议/服务返回字段集合，不得凭空声明；允许为空列表"
+        description: "业务出参；必须来自 operation 调用链的协议/服务返回；允许为空列表"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "结果 ID" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
@@ -88,7 +88,7 @@ fields:
         type: _types.structures.list<_types.structures.object>
         required: true
         min_items: 1
-        description: "业务执行步骤；按顺序执行，kind 区分前端本地函数与后端服务实现"
+        description: "业务执行步骤；按顺序执行，kind 区分前端本地函数、后端服务与流程控制"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "步骤 ID；本 operation 内唯一；frontend 用 camelCase 本地函数名，backend 用 snake_case" }
           - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
@@ -151,18 +151,17 @@ fields:
       - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$', description: "引用该规则的 operation ID；由 gen-graph 写入" }
 
 rules:
-  - { id: flow-structure, text: "id 必须由 targets 派生；operations 非空且 operation id 唯一；pipelines 非空且路径 id 唯一；每条路径的 operation 必须存在且不重复；每个 operation 必须至少出现在一条路径中", implemented_by: [ flow-structure ] }
-  - { id: flow-operation-steps, text: "每个 operation 至少一个 step；step id 在本 operation 内唯一；kind 只能是 frontend/backend/when；frontend step id 必须是 camelCase；backend step id 必须是 snake_case；when step id 必须是 snake_case；protocols 是单个字符串；operation 的协议集合由 step.protocols 派生；每个 step 必须有非空 rules；frontend step 的 rules 的 implemented_by 固定为 [ self ]，本地函数名由 operation 名 + step 名派生；backend step 的 rules 的 implemented_by 是 operation 闭包内该规则的全部直接实现 service step ID 列表", implemented_by: [ flow-operation-steps ] }
-  - { id: flow-step-io, text: "每个 step 必须声明 input/output/errors/goto（input/output/errors 可为空列表，goto 必填）；step.input.value 只能是 params.<path>、前序 step.<id>.output.<output>.<path> 或完全限定的 cap.services.<svc>.services.<method>.steps.<id>.output.<path>，支持 [index]，引用必须存在且类型兼容；每个 step output 必须被后续 step input 或 returns.value 消费；每个 operation.params 必须被至少一个 step input 消费；带 protocol 的 step 必须覆盖目标 service 的必填参数；service 的 input 对象参数由同名 step input 组装，required 属性必须齐全，input required 必须与目标 service 字段一致，input/output type 必须同族兼容，output 必须是 returns 子集且声明 nullable；operation.returns 每项必须有 value 与 nullable，最后一项必须是 {id: err, type: error, value: \"*\"} 且只能出现一次", implemented_by: [ flow-step-io ] }
-  - { id: flow-step-when, text: "when 只允许 kind=when；每个分支必须有 input/expr/goto；when.input 必须在本步 input 中声明且被该分支 expr 引用；本步每个 input 必须至少被一个分支引用；expr 只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !；引用的嵌套字段必须可按静态类型解析，字面量类型必须与字段静态类型兼容；list 字段不能比较；kind=when 不得声明 protocols，output 必须为空", implemented_by: [ flow-step-when ] }
+  - { id: flow-structure, text: "operations 非空且 operation id 唯一；pipelines 非空且 pipelines id 唯一，path 序列唯一；每条路径的 operation 必须存在且不重复；每个 operation 必须至少出现在一条路径中", implemented_by: [ flow-structure, schema.unique ] }
+  - { id: flow-operation-steps, text: "每个 operation 至少一个 step；step id 在 operation 内唯一；kind 只能是 frontend/backend/when；frontend step id 必须是 camelCase，backend/when step id 必须是 snake_case；protocols 是单个字符串且 frontend step 不得声明；operation 的协议集合由 step.protocols 派生且至少一个；每个 step 必须有非空 rules", implemented_by: [ flow-operation-steps ] }
+  - { id: flow-step-io, text: "每个 step 必须声明 input/output/errors/goto（input/output/errors 可为空列表，goto 必填）；step.input.value 只能是 params.<path>、前序 step.<id>.output.<output>.<path> 或完全限定的 cap.services.<svc>.services.<method>.steps.<id>.output.<path>，支持 [index]，引用必须存在且类型兼容；每个 step output 必须被后续 step input 或 returns.value 消费；每个 operation.params 必须被至少一个 step input 消费；带 protocol 的 step 必须覆盖目标 service 的必填参数；service 的 input 对象参数由同名 step input 组装，input required 必须与目标 service 字段一致，input/output type 必须同族兼容，output 必须是 returns 子集且声明 nullable；operation.returns 每项必须有 value 与 nullable，最后一项必须是 {id: err, type: error, value: \"*\"} 且只能出现一次", implemented_by: [ flow-step-io ] }
+  - { id: flow-step-when, text: "when 只允许 kind=when 且必须有非空 when 分支；每个分支必须有 input/expr/goto；when.input 必须在本步 input 中声明；expr 只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !，引用的每个 input 都必须在本步声明；每个 input 必须被至少一个分支引用；kind=when 不得声明 protocols，output 必须为空", implemented_by: [ flow-step-when ] }
   - { id: flow-step-goto, text: "goto 必填；除 $end 外只能指向本 operation 内更靠后的 step，保证控制流无环；第一个 step 必须能经 goto 到达所有 step，不得有不可达 step", implemented_by: [ flow-step-goto ] }
-  - { id: flow-operation-io, text: "operation.params/returns 名称唯一且非空；params.type/returns.type 必填；params.default 省略表示必填；每个 step.output 必须声明 nullable；页面动作每个 operations step input 与 source param 都必须是 operation.params 中声明的名字", implemented_by: [ flow-operation-io ] }
-  - { id: flow-operation-rules, text: "每个 step.rules 必须非空且只能引用已声明的流程规则，允许跨流程引用；frontend step 规则的 implemented_by 必须为 [ self ]；backend step 规则的 implemented_by 必须完整列出 operation 闭包内该规则的全部直接实现 service step ID；无 protocol 的 backend step 该列表只作完整实现展示，errors 仍以本步声明的 source 为准；operation 闭包内的每条 service/lifecycle rule 必须出现在该 operation 的某个 step.rules；同一条规则允许出现在多个 step；闭包是可能集，不代表规则在每次执行中都会触发", implemented_by: [ flow-operation-rules ] }
-  - { id: flow-operation-rule-anchor, text: "backend step.rules[].implemented_by 必须等于 operation 闭包内该规则的全部直接实现 service step ID 集合；由 gen-graph 写回并校验；frontend step.rules[].implemented_by 固定为 [ self ]", implemented_by: [ flow-operation-rule-anchor ] }
-  - { id: flow-operation, text: "页面动作的 kind=operations 步骤必须声明且只能声明一个 operation；operation 必须存在；所有被页面引用的 operation 必须至少有一个 HTTP protocol；页面不得直接引用 cap.services 或 cap.protocols.http", implemented_by: [ flow-operation ] }
+  - { id: flow-operation-io, text: "operation.params/returns 名称唯一且非空；params.type/returns.type 必须是调用链中的类型；params.default 省略表示必填；每个 step.output 必须声明 nullable", implemented_by: [ flow-operation-io ] }
+  - { id: flow-operation-rules, text: "每个 step.rules 必须非空、同一 step 内 rule 唯一且只能引用已声明的流程规则，允许跨流程引用；operation 闭包内的每条 service/lifecycle rule 必须出现在 operation 的某个 step.rules；同一条规则允许出现在多个 step；闭包是可能集", implemented_by: [ flow-operation-rules ] }
+  - { id: flow-operation-rule-anchor, text: "backend step.rules[].implemented_by 必须等于 operation 闭包内该规则的全部直接实现 service step ID；frontend step.rules[].implemented_by 固定为 [ self ]；由 gen-graph 写回并精确比对", implemented_by: [ flow-operation-rule-anchor ] }
   - { id: flow-rule-usage, text: "每条规则必须被至少一个流程的 step.rules 引用；允许跨流程引用，使用方不要求与声明方相同", implemented_by: [ flow-rule-usage ] }
   - { id: flow-rule-anchor, text: "rules[].used_by 必须等于引用该规则的 operation 集合；由 gen-graph 写回并精确比对", implemented_by: [ flow-rule-anchor ] }
-  - { id: flow-operation-used-by, text: "operations[].implemented_by 必须等于通过 kind=operations 步骤或 sources.data.operation 引用该 operation 的 feature.pages 集合且非空；由 gen-graph 写回并精确比对", implemented_by: [ flow-operation-used-by ] }
-  - { id: flow-step-errors, text: "steps[].errors 必须是 [{error, sources}]，sources 是非空列表；带 protocol 的 backend step 的每项只能是本步 protocol 或本步 protocol/implemented_by 闭包内的 service step ID，有具体 step producer 时必须列出全部 producer step，只有没有 step producer 时才允许写 protocol，并必须覆盖 carrier 的递归错误闭包；无 protocol 的 backend step 的 source 必须是 operation 闭包内能产生该错误的直接实现 step，不要求列出 implemented_by 的全部错误；frontend step 的每项只能是本步 rule ID 或 self；frontend self 错误必须属于 operation 闭包；错误闭包是可能集；platform.errors.errors[].used_by 由 error-used-by 校验", implemented_by: [ flow-step-errors ] }
-  - { id: flow-refs, text: "规则 id 派生出的全限定 ID 必须是 feature.flows.<文件 stem>.rules.<name> 且全局唯一", implemented_by: [ flow-refs ] }
-  - { id: flow-data-boundary, text: "features/pages 与 features/flows 不得引用 data.tables.* / data.queries.* / data.storage；scenarios/tables 允许引用 data.queries.*，scenarios/** 允许引用 data.tables.* 做持久化断言", implemented_by: [ flow-data-boundary ] }
+  - { id: flow-operation-used-by, text: "operations[].implemented_by 必须等于通过 kind=operations 步骤引用该 operation 的 feature.pages 集合且非空；由 gen-graph 写回并精确比对", implemented_by: [ flow-operation-used-by ] }
+  - { id: flow-step-errors, text: "steps[].errors 必须是 [{error, sources}]，sources 是非空列表；带 protocol 的 backend step 的每项只能是本步 protocol 或本步 protocol/implemented_by 闭包内的 service step ID，有具体 step producer 时必须列出全部 producer step，只有没有 step producer 时才允许写 protocol，并必须覆盖 carrier 的递归错误闭包；无 protocol 的 backend step 的 source 必须是 operation 闭包内能产生该错误的直接实现 step，不要求列出 implemented_by 的全部错误；frontend step 的每项只能是本步 rule ID 或 self；frontend self 错误必须属于 operation 闭包；错误闭包是可能集", implemented_by: [ flow-step-errors ] }
+  - { id: flow-refs, text: "契约与规则 id 必须由 targets 派生：契约 id 必须是 feature.flows.<文件 stem>，规则全限定 ID 必须是 feature.flows.<文件 stem>.rules.<name> 且全局唯一", implemented_by: [ flow-refs ] }
+  - { id: flow-data-boundary, text: "features/** 不得引用 data.tables.* / data.queries.* / data.storage；scenarios 的 data 引用由 scenario 校验负责", implemented_by: [ flow-data-boundary ] }

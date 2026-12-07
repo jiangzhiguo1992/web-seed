@@ -25,9 +25,6 @@ func (c *Checker) checkFeatureRoutes() {
 	c.validateDoc(doc, schema.Fields, rel)
 	c.checkFieldOrder(rel, schema.Fields, orderRules{})
 	c.checkStability(doc, rel)
-	if id, _ := doc["id"].(string); id != schema.Targets.ID {
-		c.rulef("route-structure", "%s: id must be %s, got %q", rel, schema.Targets.ID, id)
-	}
 	pages := c.featurePageIDs()
 	layouts := map[string]bool{}
 	layoutMap, _ := asMap(doc["layout"])
@@ -82,16 +79,7 @@ func (c *Checker) checkFeatureRoutes() {
 			c.rulef("route-structure", "%s: app %s is not in contracts/index.yaml feature.routes.consumers", rel, app)
 		}
 	}
-	for i, raw := range asList(doc["redirects"]) {
-		item, _ := asMap(raw)
-		where := fmt.Sprintf("%s.redirects[%d]", rel, i)
-		for _, key := range []string{"from", "to"} {
-			value, _ := item[key].(string)
-			if !strings.HasPrefix(value, "/") {
-				c.rulef("route-redirect", "%s: %s must start with /", where, key)
-			}
-		}
-	}
+	c.checkRouteRedirects(rel, doc["redirects"], paths)
 	if nf, _ := asMap(doc["not_found"]); nf != nil {
 		if page, _ := nf["page"].(string); page != "" && !pages[page] {
 			c.rulef("route-redirect", "%s: unknown not_found page %s", rel, page)
@@ -134,4 +122,75 @@ func (c *Checker) featurePageIDs() map[string]bool {
 		}
 	}
 	return out
+}
+
+// checkRouteRedirects 校验 redirects 的目标可解析、不与真实路由冲突且无环。
+func (c *Checker) checkRouteRedirects(rel string, raw any, paths map[string]bool) {
+	redirects := map[string]string{}
+	var order []string
+	for i, item := range asList(raw) {
+		m, _ := asMap(item)
+		from := stringValue(m["from"])
+		to := stringValue(m["to"])
+		if from == "" || to == "" {
+			continue
+		}
+		where := fmt.Sprintf("%s.redirects[%d]", rel, i)
+		if routePathMatchesAny(paths, from) {
+			c.rulef("route-redirect", "%s: redirect from %s conflicts with a route path", where, from)
+		}
+		if prev, ok := redirects[from]; ok {
+			c.rulef("route-redirect", "%s: duplicate redirect from %s (already -> %s)", where, from, prev)
+			continue
+		}
+		redirects[from] = to
+		order = append(order, from)
+	}
+	for _, from := range order {
+		target := redirects[from]
+		seen := map[string]bool{from: true}
+		for {
+			if routePathMatchesAny(paths, target) {
+				break
+			}
+			next, ok := redirects[target]
+			if !ok {
+				c.rulef("route-redirect", "%s: redirect %s target %s is not a route path or redirect", rel, from, target)
+				break
+			}
+			if seen[target] {
+				c.rulef("route-redirect", "%s: redirect %s contains a cycle through %s", rel, from, target)
+				break
+			}
+			seen[target] = true
+			target = next
+		}
+	}
+}
+
+// routePathMatchesAny 判断静态路径是否命中任一路由 path；路由 :param 段匹配任意单段。
+func routePathMatchesAny(paths map[string]bool, path string) bool {
+	for pattern := range paths {
+		if routePathMatches(pattern, path) {
+			return true
+		}
+	}
+	return false
+}
+
+func routePathMatches(pattern, path string) bool {
+	pp := strings.Split(strings.Trim(pattern, "/"), "/")
+	ps := strings.Split(strings.Trim(path, "/"), "/")
+	if len(pp) != len(ps) {
+		return false
+	}
+	for i := range pp {
+		if strings.HasPrefix(pp[i], ":") {
+			continue
+		}
+		if pp[i] != ps[i] {
+			return false
+		}
+	}
+	return true
 }

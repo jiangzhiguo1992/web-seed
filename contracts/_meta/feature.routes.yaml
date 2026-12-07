@@ -1,7 +1,7 @@
-# 路由与菜单契约；页面/权限/布局引用由 checker 校验。
+# 路由契约；page/layout/permission 与 redirects 由 checker 与 gen_pages 校验。
 
 id: meta.feature.routes
-title: "路由与菜单"
+title: "路由"
 targets:
   dir: "contracts/features"
   glob: "routes.yaml"
@@ -65,31 +65,21 @@ fields:
       - { name: page, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "页面 ID" }
       - { name: layout, type: _types.basics.string, required: true, description: "布局名；必须在 layout 注册表中" }
       - { name: permission, type: _types.basics.string, required: false, pattern: '^platform\.security\.permissions\.permissions\.[a-z][a-z0-9_]*$', description: "权限 ID；公开路由为 null" }
-      - name: menu
-        type: _types.structures.object
-        required: false
-        description: "菜单项；不展示为 null"
-        fields:
-          - { name: group, type: _types.basics.string, required: true, description: "菜单分组" }
-          - { name: label, type: _types.basics.string, required: true, description: "菜单文案" }
-          - { name: icon, type: _types.basics.string, required: false, description: "图标名" }
-          - { name: order, type: _types.basics.integer.32, required: false, description: "排序" }
       - name: meta
         type: _types.structures.object
         required: false
         description: "路由元信息"
         fields:
-          - { name: title, type: _types.basics.string, required: false, description: "页面标题" }
           - { name: public, type: _types.basics.boolean, required: false, description: "是否公开路由" }
-          - { name: description, type: _types.basics.string, required: false, description: "说明" }
 
   - name: redirects
     type: _types.structures.list<_types.structures.object>
     required: false
-    description: "重定向列表"
+    unique_key: from
+    description: "静态重定向列表；from 唯一，不支持路径参数"
     item_fields:
-      - { name: from, type: _types.basics.string, required: true, pattern: *route_path, description: "来源路径" }
-      - { name: to, type: _types.basics.string, required: true, pattern: *route_path, description: "目标路径" }
+      - { name: from, type: _types.basics.string, required: true, pattern: &route_static_path '^/$|^/([A-Za-z0-9_-]+)(/([A-Za-z0-9_-]+))*$', description: "来源路径；静态路径，不含 :param" }
+      - { name: to, type: _types.basics.string, required: true, pattern: *route_static_path, description: "目标路径；静态路径，不含 :param" }
 
   - name: not_found
     type: _types.structures.object
@@ -100,5 +90,5 @@ fields:
       - { name: layout, type: _types.basics.string, required: true, description: "布局名" }
 
 rules:
-  - { id: route-structure, text: "id 必须为 feature.routes；route id/path/name 唯一；page 必须存在且由本路由唯一挂载；route 不得指向 not_found 页面；layout 必须在 layout 注册表中；permission 必须存在于 platform.security.permissions；meta.public:true 的路由不得声明 permission；app 必须出现在 contracts/index.yaml feature.routes.consumers", implemented_by: [ route-structure ] }
-  - { id: route-redirect, text: "redirects.from/to 与 not_found.layout 必须是合法路径/布局；not_found.page 必须存在", implemented_by: [ route-redirect ] }
+  - { id: route-structure, text: "route id/path/name 唯一；page 必须存在；route 不得指向 not_found 页面；layout 必须在 layout 注册表中；permission 必须存在于 platform.security.permissions；meta.public:true 的路由不得声明 permission；app 必须出现在 contracts/index.yaml feature.routes.consumers", implemented_by: [ route-structure ] }
+  - { id: route-redirect, text: "redirects 是静态路径；from 唯一且不得与路由 path 冲突；to 必须解析到路由 path 或另一条 redirect 且无环；not_found.page 必须存在，not_found.layout 必须在 layout 注册表中", implemented_by: [ route-redirect, schema.unique ] }

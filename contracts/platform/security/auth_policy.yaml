@@ -7,6 +7,8 @@ stability: draft
 do_not:
   - "认证只依赖 JWT 与 Authorization header"
   - "token 表只存 JWT 哈希与吊销/轮换元数据，不存 JWT 原文"
+  - "浏览器端 access JWT 只存内存；refresh JWT 由 auth 层存储（browser localStorage / mobile Keychain），不进入页面组件状态或 URL"
+  - "页面不得解析 JWT 或自行实现刷新逻辑"
 
 token:
   persistence: data.storage.tables.postgres.token

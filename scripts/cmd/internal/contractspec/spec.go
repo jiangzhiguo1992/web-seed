@@ -15,10 +15,6 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-type Limits struct {
-	MaxWidgetDepth int `yaml:"max_widget_depth"`
-}
-
 type Schema struct {
 	ID         string                `yaml:"id"`
 	Contract   string                `yaml:"-"`
@@ -30,7 +26,6 @@ type Schema struct {
 	PropertyKeys []Field            `yaml:"-"`
 	Fields       []Field            `yaml:"fields"`
 	Nodes        map[string][]Field `yaml:"nodes"`
-	Limits       Limits             `yaml:"limits"`
 	Rules        []Rule             `yaml:"rules"`
 }
 

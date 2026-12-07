@@ -1,4 +1,5 @@
 import { pageLoaders, pageRoutePaths, pageRoutes } from '../generated/page-registry'
+import { pageRedirects } from '../generated/page-redirects'
 
 const PREFIX = '/pages/'
 const SLUG = /^[a-z0-9_]+$/
@@ -32,8 +33,25 @@ const routePatterns = Object.entries(pageRoutePaths)
   .map(([routeID, path]) => compileRoute(routeID, path))
   .filter((pattern) => Boolean(pattern.page))
 
+const redirects = pageRedirects as Record<string, string>
+
+function normalizePath(pathname: string): string {
+  return pathname.replace(/\/+$/, '') || '/'
+}
+
+function resolveRedirect(pathname: string): string {
+  let path = normalizePath(pathname)
+  const seen = new Set<string>()
+  while (path in redirects) {
+    if (seen.has(path)) break
+    seen.add(path)
+    path = normalizePath(redirects[path]!)
+  }
+  return path
+}
+
 export function pageRouteFromPath(pathname: string): MatchedPage | null {
-  const normalized = pathname.replace(/\/+$/, '') || '/'
+  const normalized = resolveRedirect(pathname)
   for (const pattern of routePatterns) {
     const match = pattern.regex.exec(normalized)
     if (!match) continue

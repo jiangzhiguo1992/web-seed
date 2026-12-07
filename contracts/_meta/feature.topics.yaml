@@ -1,4 +1,4 @@
-# 全局 topic 注册契约；页面只引用 topic，不定义 topic 的发布者/订阅者。
+# 全局 topic 注册表；页面只声明本地 publisher/subscriber，本文件汇总并双向核对。
 
 id: meta.feature.topics
 title: "全局 topic 注册"
@@ -63,15 +63,15 @@ fields:
         required: true
         unique: true
         min_items: 1
-        pattern: '^(feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*)$'
-        description: "发送该 topic 的页面动作或 flow operation；必须与 broadcasts 步骤双向一致"
+        pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$'
+        description: "发送该 topic 的页面动作；必须与页面 broadcasts 步骤双向一致"
       - name: subscribers
         type: _types.structures.list<_types.basics.string>
         required: true
         unique: true
         min_items: 1
-        pattern: '^(feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*)$'
-        description: "消费该 topic 的页面动作或 flow operation；页面动作必须与 info.topics.consumer 双向一致"
+        pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*$'
+        description: "消费该 topic 的页面动作；必须与页面 info.topics.consumer 双向一致"
 
 rules:
-  - { id: topic-structure, text: "topics.id 全局唯一；payload 字段名唯一；publishers/subscribers 不得为空且引用必须存在；页面 broadcasts 步骤的 topic 必须注册；页面 info.topics 的 id 必须注册；页面 info.topics.consumer 必须出现在对应 topic 的 subscribers 中；topic 的每个页面订阅者必须出现在对应页面的 info.topics 中；topic 的每个页面发布者必须出现在对应页面动作的 broadcasts 步骤中", implemented_by: [ topic-structure ] }
+  - { id: topic-structure, text: "publishers/subscribers 非空且引用本页动作；页面 broadcasts 步骤的 topic 必须注册且发送动作进入 publishers；页面 info.topics 的 id 必须注册且 consumer 进入 subscribers；publishers/subscribers 的每个动作必须实际 broadcast / 消费该 topic", implemented_by: [ topic-structure ] }

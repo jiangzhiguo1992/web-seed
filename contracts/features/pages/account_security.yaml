@@ -3,7 +3,7 @@ summary: "账号认证安全页"
 schema_version: 1
 stability: draft
 do_not:
-  - "认证绑定只通过 feature.flows.auth 的 bind_* operation；页面不得直连 auth_* 表"
+  - "认证绑定只走 auth 的 bind_* operation；页面不直连 auth_* 表"
   - "密码/验证码输入必须标记 secret，不得写入页面状态或日志"
 info:
   name: account_security

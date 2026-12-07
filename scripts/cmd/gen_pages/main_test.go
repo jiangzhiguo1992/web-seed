@@ -90,6 +90,19 @@ func TestRenderDeleteConfirmComponent(t *testing.T) {
 	}
 }
 
+func TestRenderPageRedirects(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	redirects, err := loadPageRedirects(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := renderPageRedirects(redirects)
+	text := string(file.Body)
+	if !strings.Contains(text, `"/": "/account"`) {
+		t.Fatalf("page redirects missing / -> /account: %s", text)
+	}
+}
+
 func TestRenderPageEnumsAndRegistry(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	files, err := renderPageComponents(root)

@@ -96,6 +96,50 @@ func whenFields(n *whenNode, prefix string) []string {
 	return fields
 }
 
+// whenInputRefs 解析 when 表达式并返回引用的 input 根名；只允许 input.* 与字面量比较。
+func whenInputRefs(expr string) (map[string]bool, error) {
+	n, err := parseWhen(expr)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateWhenCompareOperands(n); err != nil {
+		return nil, err
+	}
+	refs := map[string]bool{}
+	for _, field := range whenFields(n, "") {
+		if !strings.HasPrefix(field, "input.") {
+			return nil, fmt.Errorf("only input.* references are allowed, got %s", field)
+		}
+		rest := strings.TrimPrefix(field, "input.")
+		if i := strings.IndexAny(rest, ".["); i >= 0 {
+			rest = rest[:i]
+		}
+		if rest == "" {
+			return nil, fmt.Errorf("invalid input reference %q", field)
+		}
+		refs[rest] = true
+	}
+	return refs, nil
+}
+
+// validateWhenCompareOperands 要求每次比较恰好一侧是 input 字段、另一侧是字面量。
+func validateWhenCompareOperands(n *whenNode) error {
+	if n == nil {
+		return nil
+	}
+	if n.kind == "compare" {
+		leftField := n.left != nil && n.left.kind == "field"
+		rightField := n.right != nil && n.right.kind == "field"
+		if leftField == rightField {
+			return fmt.Errorf("comparison must have exactly one input field and one literal")
+		}
+	}
+	if err := validateWhenCompareOperands(n.left); err != nil {
+		return err
+	}
+	return validateWhenCompareOperands(n.right)
+}
+
 type whenRange struct {
 	op    string
 	value string

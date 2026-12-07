@@ -347,7 +347,7 @@ func TestFlowFrontendRule(t *testing.T) {
 	c.errs = nil
 	c.pages = nil
 	c.checkFeatureFlows()
-	mustContainRule(t, c.errs, "flow-operation-steps")
+	mustContainRule(t, c.errs, "flow-operation-rule-anchor")
 
 }
 
@@ -582,4 +582,79 @@ func TestFlowBackendErrorRequiresSource(t *testing.T) {
 	c.checkFlowOperationErrors("contracts/features/flows/x.yaml", "feature.flows.x", "create", steps,
 		map[string]bool{"cap.services.x.services.create": true}, map[string]map[string]bool{})
 	mustContainRule(t, c.errs, "flow-step-errors")
+}
+
+func TestFlowWhenExprMustReferenceBranchInput(t *testing.T) {
+	c := &Checker{}
+	steps := []flowStep{{
+		ID:    "check",
+		Kind:  "when",
+		Input: []flowStepInput{{ID: "x", Value: "params.x"}},
+		When:  []flowStepWhen{{Input: "x", Expr: "input.y != ''", Goto: "$end"}},
+		Goto:  "$end",
+	}}
+	c.checkFlowGoto("x.operations.create", steps)
+	mustContainRule(t, c.errs, "flow-step-when")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must reference input.x") {
+		t.Fatalf("missing branch reference error: %v", c.errs)
+	}
+}
+
+func TestFlowParamDefaultTypeMismatch(t *testing.T) {
+	c := &Checker{}
+	c.checkDefaultType("x.operations.create.params.id", "text", "_types.basics.integer.32")
+	mustContainRule(t, c.errs, "schema.type")
+}
+
+func TestFlowWhenBranchTargetIsReachable(t *testing.T) {
+	c := &Checker{}
+	steps := []flowStep{
+		{ID: "start", Kind: "backend", Goto: "branch"},
+		{ID: "branch", Kind: "when", Goto: "$end", Input: []flowStepInput{{ID: "x"}}, When: []flowStepWhen{{Input: "x", Expr: `input.x == "y"`, Goto: "target"}}},
+		{ID: "target", Kind: "backend", Goto: "$end"},
+	}
+	c.checkFlowGoto("x.operations.create", steps)
+	for _, err := range c.errs {
+		if strings.Contains(err, "unreachable") {
+			t.Fatalf("branch target reported unreachable: %v", c.errs)
+		}
+	}
+}
+
+func TestFlowWhenUndeclaredInputReportsOnce(t *testing.T) {
+	c := &Checker{}
+	steps := []flowStep{{
+		ID:   "branch",
+		Kind: "when",
+		When: []flowStepWhen{{Input: "x", Expr: `input.x == "y"`, Goto: "$end"}},
+		Goto: "$end",
+	}}
+	c.checkFlowGoto("x.operations.create", steps)
+	joined := strings.Join(c.errs, "\n")
+	if strings.Count(joined, "is not declared") != 1 {
+		t.Fatalf("want one undeclared error, got %v", c.errs)
+	}
+}
+
+func TestFlowGotoBackwardTarget(t *testing.T) {
+	c := &Checker{}
+	steps := []flowStep{
+		{ID: "a", Kind: "backend", Goto: "b"},
+		{ID: "b", Kind: "backend", Goto: "a"},
+	}
+	c.checkFlowGoto("x.operations.create", steps)
+	mustContainRule(t, c.errs, "flow-step-goto")
+}
+
+func TestFlowGotoUnreachableStep(t *testing.T) {
+	c := &Checker{}
+	steps := []flowStep{
+		{ID: "a", Kind: "backend", Goto: "$end"},
+		{ID: "b", Kind: "backend", Goto: "$end"},
+	}
+	c.checkFlowGoto("x.operations.create", steps)
+	joined := strings.Join(c.errs, "\n")
+	if !strings.Contains(joined, "b is unreachable") {
+		t.Fatalf("missing unreachable error: %v", c.errs)
+	}
 }

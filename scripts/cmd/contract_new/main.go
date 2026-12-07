@@ -122,11 +122,11 @@ func main() {
 		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; add services/steps/queries/rules; add permissions/audit/rate_limit to platform/security/access.yaml if needed; register in contracts/index.yaml; make gen-graph; make contract-check")
 
 	case "feature.flows":
-		b, err := contractspec.RenderRule(schema, *name, *module, *summary)
+		b, err := contractspec.RenderFlow(schema, *name, *module, *summary)
 		if err != nil {
 			fail(err)
 		}
-		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; choose constraint/invariant/policy; policy must replace the default decision; reference the rule from a service step then run make gen-graph; implemented_by must be non-empty; register in contracts/index.yaml; make contract-check")
+		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; fill pipelines/operations/steps; reference rules from service steps then run make gen-graph; implemented_by/used_by are generated; register in contracts/index.yaml; make contract-check")
 
 	case "feature.pages":
 		b, err := contractspec.RenderPagePreset(schema, *preset, *name, *summary)

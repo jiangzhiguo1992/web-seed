@@ -81,7 +81,6 @@ var knownRuleIDs = map[string]bool{
 	"family-params":               true,
 	"family-range":                true,
 	"flow-data-boundary":          true,
-	"flow-operation":              true,
 	"flow-operation-io":           true,
 	"flow-operation-rule-anchor":  true,
 	"flow-operation-rules":        true,

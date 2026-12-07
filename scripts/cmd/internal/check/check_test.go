@@ -1297,7 +1297,7 @@ func scaffoldRenderCases() []scaffoldRenderCase {
 			return contractspec.RenderLifecycle(s, "smoke", "smoke", "x")
 		}},
 		{"feature.flows", true, func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderRule(s, "smoke", "smoke", "x")
+			return contractspec.RenderFlow(s, "smoke", "smoke", "x")
 		}},
 		{"feature.pages", true, func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderPage(s, "smoke", "x")

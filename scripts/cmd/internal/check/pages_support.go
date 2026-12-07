@@ -59,14 +59,6 @@ func (c *Checker) pageActionErrorCodes(pi *pageInfo, action pageActionInfo) map[
 	return out
 }
 
-// flowOpReturnFields 返回 operation 返回类型的扁平字段。
-func (c *Checker) flowOpReturnFields(operation string) map[string]string {
-	if op, ok := c.pageFlowOps[operation]; ok {
-		return op.Fields
-	}
-	return map[string]string{}
-}
-
 // actionHasOperation 判断动作是否包含指定 flow operation。
 func (c *Checker) actionHasOperation(pi *pageInfo, action pageActionInfo, operation string) bool {
 	for _, id := range c.pageActionOperationIDs(pi, action) {

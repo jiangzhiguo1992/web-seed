@@ -824,7 +824,7 @@ type methodArgScaffold struct {
 	Default  any    `yaml:"default,omitempty"`
 }
 
-type ruleFileScaffold struct {
+type flowFileScaffold struct {
 	ID            string                  `yaml:"id"`
 	Summary       string                  `yaml:"summary"`
 	OwnerModule   string                  `yaml:"owner_module"`
@@ -833,7 +833,7 @@ type ruleFileScaffold struct {
 	DoNot         []string                `yaml:"do_not"`
 	Pipelines     []pipelineScaffold      `yaml:"pipelines"`
 	Operations    []flowOperationScaffold `yaml:"operations"`
-	Rules         []ruleScaffold          `yaml:"rules"`
+	Rules         []flowRuleScaffold      `yaml:"rules"`
 }
 
 type pipelineScaffold struct {
@@ -904,7 +904,7 @@ type flowStepOutputScaffold struct {
 	Description string `yaml:"description"`
 }
 
-type ruleScaffold struct {
+type flowRuleScaffold struct {
 	ID      string   `yaml:"id"`
 	Summary string   `yaml:"summary"`
 	UsedBy  []string `yaml:"used_by"`
@@ -1146,13 +1146,13 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 	return append([]byte(fmt.Sprintf("# %s\n\n", summary)), b...), nil
 }
 
-// RenderRule 生成 feature.flows 的最小 policy 骨架。
-func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
+// RenderFlow 生成 feature.flows 的最小骨架。
+func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 	if s == nil || s.Contract != "feature.flows" {
-		return nil, fmt.Errorf("RenderRule: want feature.flows schema")
+		return nil, fmt.Errorf("RenderFlow: want feature.flows schema")
 	}
 	if !validName(name) || !validName(module) {
-		return nil, fmt.Errorf("RenderRule: invalid name/module")
+		return nil, fmt.Errorf("RenderFlow: invalid name/module")
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "owner_module": true, "schema_version": true,
@@ -1198,6 +1198,16 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 					return nil, err
 				}
 			}
+			if errors, ok := FindField(steps.ItemFields, "errors"); ok {
+				if err := requireSupported(errors.ItemFields, map[string]bool{"error": true, "sources": true}, "feature.flows.operations.steps.errors"); err != nil {
+					return nil, err
+				}
+			}
+			if when, ok := FindField(steps.ItemFields, "when"); ok {
+				if err := requireSupported(when.ItemFields, map[string]bool{"input": true, "expr": true, "goto": true}, "feature.flows.operations.steps.when"); err != nil {
+					return nil, err
+				}
+			}
 		}
 	}
 	if f, ok := FindField(s.Fields, "rules"); ok {
@@ -1206,7 +1216,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 		}
 	}
 	fileID := s.Targets.FileID(name + ".yaml")
-	doc := ruleFileScaffold{
+	doc := flowFileScaffold{
 		SchemaVersion: intConst(s.Fields, "schema_version", 1),
 		ID:            fileID,
 		Summary:       summary,
@@ -1235,7 +1245,7 @@ func RenderRule(s *Schema, name, module, summary string) ([]byte, error) {
 			}},
 			ImplementedBy: []string{},
 		}},
-		Rules: []ruleScaffold{{
+		Rules: []flowRuleScaffold{{
 			ID:      "example",
 			Summary: "TODO: 规则说明",
 			UsedBy:  []string{contractid.FlowOperationID(name, "example")},
