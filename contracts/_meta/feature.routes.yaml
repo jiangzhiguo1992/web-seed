@@ -70,7 +70,7 @@ fields:
         required: false
         description: "路由元信息"
         fields:
-          - { name: public, type: _types.basics.boolean, required: false, description: "是否公开路由" }
+          - { name: public, type: _types.basics.boolean, required: false, default: false, description: "是否公开路由" }
 
   - name: redirects
     type: _types.structures.list<_types.structures.object>

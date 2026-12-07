@@ -45,9 +45,18 @@ export type PageStep = {
   goto: string
 }
 
+export type PageParam = {
+  id: string
+  type: string
+  nullable: boolean
+  required: boolean
+  default?: unknown
+}
+
 export type PageAction = {
   name: string
   summary: string
+  params?: readonly PageParam[]
   returns?: readonly PageActionReturn[]
   steps: readonly PageStep[]
 }
@@ -105,6 +114,7 @@ export type PageActionReturn = {
 export type PageMeta = {
   id: string
   inits: readonly string[]
+  params?: Readonly<Record<string, readonly PageParam[]>>
   returns?: Readonly<Record<string, readonly PageReturn[]>>
   sources?: Readonly<Record<string, PageSource>>
   topics?: readonly PageTopic[]

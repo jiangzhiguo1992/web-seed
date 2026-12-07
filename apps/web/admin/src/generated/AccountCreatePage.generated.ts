@@ -4,10 +4,13 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
-  "nickname": { label: "昵称", render: "text", widget: "string", required: true, autocomplete: "" },
-  "number": { label: "账号编号", render: "text", widget: "string", required: true, autocomplete: "" },
-  "user_id": { label: "关联用户", render: "text", widget: "string", required: false, autocomplete: "" },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "nickname": { label: "昵称", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "number": { label: "账号编号", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "user_id": { label: "关联用户", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+}
+
+const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -31,6 +34,9 @@ const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> 
 export const pageMeta = {
   "id": "feature.pages.account_create",
   "inits": [],
+  "params": {
+    "default": []
+  },
   "sources": {
     "form": {
       "actions": [
@@ -59,6 +65,26 @@ export const pageMeta = {
     {
       "name": "submit",
       "summary": "创建账号",
+      "params": [
+        {
+          "id": "number",
+          "type": "_types.customs.account_number",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "nickname",
+          "type": "_types.customs.account_nickname",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "user_id",
+          "type": "_types.customs.id",
+          "nullable": true,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "account",
@@ -162,6 +188,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
+      if (fieldExprs[name]) return fieldExprs[name](scope) ?? '—'
       return scope[name] ?? '—'
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
@@ -170,7 +197,7 @@ export default defineComponent({
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
-      const value = String(props.data[name] ?? '')
+      const value = String(props.data[name] ?? spec?.default ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })

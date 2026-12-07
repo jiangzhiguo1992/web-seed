@@ -4,17 +4,20 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
-  "content_type": { label: "MIME 类型", render: "text", widget: "string", required: true, autocomplete: "" },
-  "original_name": { label: "原始文件名", render: "text", widget: "string", required: true, autocomplete: "" },
-  "owner_id": { label: "所有者 ID", render: "text", widget: "string", required: true, autocomplete: "" },
-  "owner_table_name": { label: "所有者表名", render: "text", widget: "string", required: true, autocomplete: "" },
-  "purpose": { label: "用途", render: "text", widget: "string", required: true, autocomplete: "" },
-  "replaces_id": { label: "替换附件 ID", render: "text", widget: "string", required: false, autocomplete: "" },
-  "sha256": { label: "SHA-256", render: "text", widget: "string", required: false, autocomplete: "" },
-  "size_bytes": { label: "大小（字节）", render: "text", widget: "string", required: true, autocomplete: "" },
-  "sort": { label: "排序", render: "text", widget: "string", required: true, autocomplete: "" },
-  "visibility": { label: "访问级别", render: "text", widget: "string", required: true, autocomplete: "" },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "content_type": { label: "MIME 类型", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "original_name": { label: "原始文件名", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "owner_id": { label: "所有者 ID", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "owner_table_name": { label: "所有者表名", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "purpose": { label: "用途", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "replaces_id": { label: "替换附件 ID", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "sha256": { label: "SHA-256", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "size_bytes": { label: "大小（字节）", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "sort": { label: "排序", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "visibility": { label: "访问级别", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+}
+
+const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -38,6 +41,9 @@ const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> 
 export const pageMeta = {
   "id": "feature.pages.attachment_upload",
   "inits": [],
+  "params": {
+    "default": []
+  },
   "returns": {
     "default": []
   },
@@ -69,6 +75,68 @@ export const pageMeta = {
     {
       "name": "submit",
       "summary": "创建附件上传",
+      "params": [
+        {
+          "id": "owner_table_name",
+          "type": "_types.basics.string",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "owner_id",
+          "type": "_types.customs.id",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "purpose",
+          "type": "_types.basics.string",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "sort",
+          "type": "_types.basics.integer.32",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "original_name",
+          "type": "_types.basics.string",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "content_type",
+          "type": "_types.basics.string",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "size_bytes",
+          "type": "_types.customs.byte_size",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "sha256",
+          "type": "_types.basics.string",
+          "nullable": true,
+          "required": false
+        },
+        {
+          "id": "visibility",
+          "type": "data.enums.system.enums.attachment_visibility",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "replaces_id",
+          "type": "_types.customs.id",
+          "nullable": true,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "ticket",
@@ -199,6 +267,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
+      if (fieldExprs[name]) return fieldExprs[name](scope) ?? '—'
       return scope[name] ?? '—'
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
@@ -207,7 +276,7 @@ export default defineComponent({
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
-      const value = String(props.data[name] ?? '')
+      const value = String(props.data[name] ?? spec?.default ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })

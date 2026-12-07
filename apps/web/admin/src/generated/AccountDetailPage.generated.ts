@@ -4,14 +4,17 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
-  "created_at": { label: "created_at", render: "text", widget: "string", required: false, autocomplete: "" },
-  "nickname": { label: "nickname", render: "text", widget: "string", required: false, autocomplete: "" },
-  "number": { label: "number", render: "text", widget: "string", required: false, autocomplete: "" },
-  "reason": { label: "封禁原因", render: "text", widget: "string", required: true, autocomplete: "" },
-  "status": { label: "status", render: "text", widget: "string", required: false, autocomplete: "" },
-  "updated_at": { label: "updated_at", render: "text", widget: "string", required: false, autocomplete: "" },
-  "user_id": { label: "user_id", render: "text", widget: "string", required: false, autocomplete: "" },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "created_at": { label: "created_at", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "nickname": { label: "nickname", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "number": { label: "number", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "reason": { label: "封禁原因", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "status": { label: "status", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "updated_at": { label: "updated_at", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "user_id": { label: "user_id", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+}
+
+const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -40,6 +43,16 @@ export const pageMeta = {
   "inits": [
     "load_detail"
   ],
+  "params": {
+    "default": [
+      {
+        "id": "id",
+        "type": "_types.customs.id",
+        "nullable": false,
+        "required": true
+      }
+    ]
+  },
   "sources": {
     "detail": {
       "actions": [
@@ -286,6 +299,14 @@ export const pageMeta = {
     {
       "name": "edit",
       "summary": "保存账号资料",
+      "params": [
+        {
+          "id": "nickname",
+          "type": "_types.customs.account_nickname",
+          "nullable": false,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "account",
@@ -458,6 +479,14 @@ export const pageMeta = {
     {
       "name": "suspend",
       "summary": "封禁账号",
+      "params": [
+        {
+          "id": "reason",
+          "type": "_types.customs.account_suspend_reason",
+          "nullable": false,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "account",
@@ -539,6 +568,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
+      if (fieldExprs[name]) return fieldExprs[name](scope) ?? '—'
       return scope[name] ?? '—'
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
@@ -547,7 +577,7 @@ export default defineComponent({
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
-      const value = String(props.data[name] ?? '')
+      const value = String(props.data[name] ?? spec?.default ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })

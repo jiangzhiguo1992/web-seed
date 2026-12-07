@@ -67,22 +67,24 @@ fields:
       - name: params
         type: _types.structures.list<_types.structures.object>
         required: true
+        unique_key: id
         description: "业务入参；必须来自 operation 调用链的协议/服务入参；允许为空列表"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "参数 ID" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
-          - { name: nullable, type: _types.basics.boolean, required: false, description: "是否可为空" }
+          - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "是否可为空l" }
           - { name: default, type: _types.basics.any, required: false, description: "缺省值；省略表示必填" }
           - { name: description, type: _types.basics.string, required: true, description: "参数说明" }
       - name: returns
         type: _types.structures.list<_types.structures.object>
         required: true
+        unique_key: id
         description: "业务出参；必须来自 operation 调用链的协议/服务返回；至少包含 err 结束项"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "结果 ID" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
           - { name: value, type: _types.basics.string, required: true, pattern: '^(\*|params\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|step\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*)$', description: "结果来源；err 固定写 *，其他项必须指向前序 step 输出或 operation.params" }
-          - { name: nullable, type: _types.basics.boolean, required: true, description: "结果是否可为 null" }
+          - { name: nullable, type: _types.basics.boolean, required: true, description: "成功路径结果是否可为 null；错误路径用 err 表达，service 返回的 nullable 不自动传播到此字段" }
           - { name: description, type: _types.basics.string, required: true, description: "结果说明" }
       - name: steps
         type: _types.structures.list<_types.structures.object>
@@ -109,7 +111,7 @@ fields:
             item_fields:
               - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输出名" }
               - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
-              - { name: nullable, type: _types.basics.boolean, required: true, description: "产出是否可为 null" }
+              - { name: nullable, type: _types.basics.boolean, required: true, description: "成功路径产出是否可为 null；service 返回的 nullable 不自动传播到此字段" }
               - { name: description, type: _types.basics.string, required: false, description: "这项产出的业务含义" }
           - name: errors
             type: _types.structures.list<_types.structures.object>
@@ -154,10 +156,10 @@ fields:
 rules:
   - { id: flow-structure, text: "operations 非空且 operation id 唯一；pipelines 非空且 pipelines id 唯一，path 序列唯一；每条路径的 operation 必须存在且不重复；每个 operation 必须至少出现在一条路径中", implemented_by: [ flow-structure, schema.unique ] }
   - { id: flow-operation-steps, text: "每个 operation 至少一个 step；step id 在 operation 内唯一；kind 只能是 frontend/backend/when；frontend step id 必须是 camelCase，backend/when step id 必须是 snake_case；protocols 是单个字符串且 frontend/when step 不得声明；operation 的协议集合由 step.protocols 派生且至少一个；每个 step 必须有非空 rules", implemented_by: [ flow-operation-steps ] }
-  - { id: flow-step-io, text: "每个 step 必须声明 input/output/errors/goto（input/output/errors 可为空列表，goto 必填）；step.input.value 只能是 params.<path>、前序 step.<id>.output.<output>.<path> 或完全限定的 cap.services.<svc>.services.<method>.steps.<id>.output.<path>，支持 [index]，引用必须存在且类型兼容；每个 step output 必须被后续 step input 或 returns.value 消费；每个 operation.params 必须被至少一个 step input 消费；带 protocol 的 step 必须覆盖目标 service 的必填参数；service 的 input 对象参数由同名 step input 组装，input required/nullable 必须与目标 service 字段一致，input/output type 必须同族兼容，output 必须是 returns 子集且声明 nullable；operation.returns 每项必须有 value 与 nullable，最后一项必须是 {id: err, type: error, value: \"*\"} 且只能出现一次", implemented_by: [ flow-step-io ] }
+  - { id: flow-step-io, text: "每个 step 必须声明 input/output/errors/goto（input/output/errors 可为空列表，goto 必填）；step.input.value 只能是 params.<path>、前序 step.<id>.output.<output>.<path> 或完全限定的 cap.services.<svc>.services.<method>.steps.<id>.output.<path>，支持 [index]，引用必须存在且类型兼容；每个 step output 必须被后续 step input 或 returns.value 消费；每个 operation.params 必须被至少一个 step input 消费；带 protocol 的 step 必须覆盖目标 service 的必填参数；service 的 input 对象参数由同名 step input 组装，input required 必须与目标 service 字段一致，input nullable 不得比 service 更宽，input/output type 必须同族兼容，output 必须是 returns 子集且声明 nullable；operation.returns 每项必须有 value 与 nullable；nullable 描述成功路径，错误路径由 err 表达，最后一项必须是 {id: err, type: error, value: \"*\"} 且只能出现一次", implemented_by: [ flow-step-io ] }
   - { id: flow-step-when, text: "when 只允许 kind=when 且必须有非空 when 分支；每个分支必须有 input/expr/goto；when.input 必须在本步 input 中声明；expr 只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !，引用的每个 input 都必须在本步声明；每个 input 必须被至少一个分支引用；kind=when 不得声明 protocols 与 errors，output 必须为空", implemented_by: [ flow-step-when ] }
   - { id: flow-step-goto, text: "goto 必填；除 $end 外只能指向本 operation 内更靠后的 step，保证控制流无环；第一个 step 必须能经 goto 到达所有 step，不得有不可达 step", implemented_by: [ flow-step-goto ] }
-  - { id: flow-operation-io, text: "operation.params/returns 名称唯一且非空；params.type/returns.type 必须是调用链中的类型；params.default 省略表示必填；每个 step.output 必须声明 nullable", implemented_by: [ flow-operation-io ] }
+  - { id: flow-operation-io, text: "operation.params/returns 名称唯一且非空；params.type/returns.type 必须是调用链中的类型；params.default 省略表示必填；params.default:null 必须 nullable:true；每个 step.output 必须声明 nullable；nullable 描述成功路径", implemented_by: [ flow-operation-io ] }
   - { id: flow-operation-rules, text: "每个 step.rules 必须非空、同一 step 内 rule 唯一且只能引用已声明的流程规则，允许跨流程引用；operation 闭包内的每条 service/lifecycle rule 必须出现在 operation 的某个 step.rules；同一条规则允许出现在多个 step；闭包是可能集", implemented_by: [ flow-operation-rules ] }
   - { id: flow-operation-rule-anchor, text: "backend step.rules[].implemented_by 必须等于 operation 闭包内该规则的全部直接实现 service step ID；frontend/when step.rules[].implemented_by 固定为 [ self ]；由 gen-graph 写回并精确比对", implemented_by: [ flow-operation-rule-anchor ] }
   - { id: flow-rule-usage, text: "每条规则必须被至少一个流程的 step.rules 引用；允许跨流程引用，使用方不要求与声明方相同", implemented_by: [ flow-rule-usage ] }

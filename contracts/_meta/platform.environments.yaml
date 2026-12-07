@@ -60,7 +60,7 @@ fields:
         description: "安全开关"
         fields:
           - { name: require_https, type: _types.basics.boolean, required: true, description: "是否强制 HTTPS" }
-          - { name: require_mfa, type: _types.basics.boolean, required: false, description: "是否强制 MFA" }
+          - { name: require_mfa, type: _types.basics.boolean, required: false, default: false, description: "是否强制 MFA；省略按 false" }
   - name: differences
     type: _types.structures.list<_types.structures.object>
     required: true

@@ -163,18 +163,22 @@ schemas:
             description: "属性值域"
           - name: required
             type: _types.basics.boolean
+            default: false
             description: "键是否必须出现"
           - name: nullable
             type: _types.basics.boolean
+            default: false
             description: "值是否可为 null"
           - name: default
             type: _types.basics.any
             description: "缺省值；仅槽位层"
           - name: read_only
             type: _types.basics.boolean
+            default: false
             description: "仅响应输出"
           - name: write_only
             type: _types.basics.boolean
+            default: false
             description: "仅请求输入"
           - name: description
             type: _types.basics.string

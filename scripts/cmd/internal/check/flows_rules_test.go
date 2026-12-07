@@ -409,7 +409,7 @@ func TestPageActionAndFieldRules(t *testing.T) {
 			}},
 		},
 		pageFlowOps: map[string]pageFlowOp{
-			"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get", Fields: map[string]string{"known": "public", "password": "secret"}},
+			"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get"},
 		},
 	}
 	ghostDoc := map[string]any{
@@ -693,4 +693,30 @@ func TestFlowReturnTypeUsesFieldTypes(t *testing.T) {
 	if len(c.errs) != 0 {
 		t.Fatalf("field type should be used, not sensitivity: %v", c.errs)
 	}
+}
+
+func TestFlowOperationIOConflictingParamTypes(t *testing.T) {
+	c := &Checker{
+		valueTypes: testValueTypes(),
+		pageParamTypes: map[string]map[string]string{
+			"cap.services.a.services.x": {"id": "_types.basics.string"},
+			"cap.services.b.services.y": {"id": "_types.basics.integer"},
+		},
+		methodReturns: map[string]map[string]returnType{},
+	}
+	op := map[string]any{
+		"params":  []any{map[string]any{"id": "id", "type": "_types.basics.string"}},
+		"returns": []any{map[string]any{"id": "err", "type": "error", "value": "*"}},
+	}
+	c.checkFlowOperationIO("x", op, map[string]bool{
+		"cap.services.a.services.x": true,
+		"cap.services.b.services.y": true,
+	})
+	mustContainRule(t, c.errs, "flow-operation-io")
+}
+
+func TestFlowReturnMustCoverNullableStepOutput(t *testing.T) {
+	flow := mustReplace(t, validFlowYAML(), "output:\n          - { id: result, type: _types.basics.string, nullable: false", "output:\n          - { id: result, type: _types.basics.string, nullable: true")
+	c := newFlowChecker(t, flow, validFlowPageYAML())
+	mustContainRule(t, c.errs, "flow-step-io")
 }

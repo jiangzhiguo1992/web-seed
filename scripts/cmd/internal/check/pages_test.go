@@ -861,7 +861,6 @@ func TestPageWidgetPropsFieldDuplicateAcrossProps(t *testing.T) {
 		Actions: map[string]pageActionInfo{
 			"load": {Returns: []pageActionReturn{{ID: "page", Type: "data.entities.x"}}},
 		},
-		FieldUsed:  map[string]bool{},
 		FormFields: map[string]bool{},
 	}
 	w := pageWidgetInfo{
@@ -883,4 +882,17 @@ func TestResolveTypeFieldNullableUsesExplicitNullable(t *testing.T) {
 	if nullable, known := c.resolveTypeFieldNullable("data.entities.x", "note"); !known || !nullable {
 		t.Fatalf("explicit nullable not used: nullable=%v known=%v", nullable, known)
 	}
+}
+
+func TestPageReturnMustCoverNullableStepOutput(t *testing.T) {
+	action := pageActionInfo{
+		Returns: []pageActionReturn{{ID: "value", Type: "_types.basics.string", Value: "step.call.output.value", Nullable: false}},
+		Steps: []pageStepInfo{{
+			ID:     "call",
+			Output: []pageStepOutput{{ID: "value", Type: "_types.basics.string", Nullable: true}},
+		}},
+	}
+	c := &Checker{}
+	c.checkPageActionReturns("x.yaml", "load", action)
+	mustContainRule(t, c.errs, "page-returns")
 }

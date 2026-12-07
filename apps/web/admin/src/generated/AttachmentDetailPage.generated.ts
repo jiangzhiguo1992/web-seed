@@ -4,17 +4,20 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
-  "content_type": { label: "MIME 类型", render: "text", widget: "string", required: false, autocomplete: "" },
-  "created_at": { label: "创建时间", render: "text", widget: "string", required: false, autocomplete: "" },
-  "expires_at": { label: "过期时间", render: "text", widget: "string", required: false, autocomplete: "" },
-  "original_name": { label: "原始文件名", render: "text", widget: "string", required: false, autocomplete: "" },
-  "owner_id": { label: "所有者 ID", render: "text", widget: "string", required: false, autocomplete: "" },
-  "sha256": { label: "SHA-256", render: "text", widget: "string", required: false, autocomplete: "" },
-  "size_bytes": { label: "大小（字节）", render: "text", widget: "string", required: false, autocomplete: "" },
-  "status": { label: "状态", render: "text", widget: "string", required: false, autocomplete: "" },
-  "url": { label: "下载地址", render: "text", widget: "string", required: false, autocomplete: "" },
-  "visibility": { label: "访问级别", render: "text", widget: "string", required: false, autocomplete: "" },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "content_type": { label: "MIME 类型", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "created_at": { label: "创建时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "expires_at": { label: "过期时间", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "original_name": { label: "原始文件名", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "owner_id": { label: "所有者 ID", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "sha256": { label: "SHA-256", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "size_bytes": { label: "大小（字节）", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "状态", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "url": { label: "下载地址", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "visibility": { label: "访问级别", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+}
+
+const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -41,6 +44,16 @@ export const pageMeta = {
     "load_detail",
     "load_download"
   ],
+  "params": {
+    "default": [
+      {
+        "id": "id",
+        "type": "_types.customs.id",
+        "nullable": false,
+        "required": true
+      }
+    ]
+  },
   "sources": {
     "detail": {
       "actions": [
@@ -409,6 +422,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
+      if (fieldExprs[name]) return fieldExprs[name](scope) ?? '—'
       return scope[name] ?? '—'
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
@@ -417,7 +431,7 @@ export default defineComponent({
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
-      const value = String(props.data[name] ?? '')
+      const value = String(props.data[name] ?? spec?.default ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })

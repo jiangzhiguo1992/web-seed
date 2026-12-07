@@ -4,13 +4,16 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
-  "account_id": { label: "账号 ID", render: "text", widget: "string", required: false, autocomplete: "" },
-  "auth_type": { label: "认证方式", render: "text", widget: "string", required: true, autocomplete: "" },
-  "code": { label: "验证码", render: "text", widget: "password", required: true, autocomplete: "one-time-code" },
-  "identifier": { label: "账号标识", render: "text", widget: "string", required: true, autocomplete: "username" },
-  "password": { label: "密码", render: "text", widget: "password", required: true, autocomplete: "current-password" },
-  "purpose": { label: "验证用途", render: "text", widget: "string", required: true, autocomplete: "" },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "account_id": { label: "账号 ID", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "auth_type": { label: "认证方式", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "code": { label: "验证码", render: "text", widget: "password", required: true, autocomplete: "one-time-code", edit: true, default: null },
+  "identifier": { label: "账号标识", render: "text", widget: "string", required: true, autocomplete: "username", edit: true, default: null },
+  "password": { label: "密码", render: "text", widget: "password", required: true, autocomplete: "current-password", edit: true, default: null },
+  "purpose": { label: "验证用途", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+}
+
+const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -34,6 +37,9 @@ const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> 
 export const pageMeta = {
   "id": "feature.pages.login",
   "inits": [],
+  "params": {
+    "default": []
+  },
   "sources": {
     "form": {
       "actions": [
@@ -82,6 +88,32 @@ export const pageMeta = {
     {
       "name": "send_code",
       "summary": "发送验证码",
+      "params": [
+        {
+          "id": "auth_type",
+          "type": "data.enums.account.enums.auth_type",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "identifier",
+          "type": "_types.customs.verification_target",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "purpose",
+          "type": "data.enums.account.enums.verification_purpose",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "account_id",
+          "type": "_types.customs.id",
+          "nullable": true,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "verification",
@@ -166,6 +198,26 @@ export const pageMeta = {
     {
       "name": "submit",
       "summary": "登录",
+      "params": [
+        {
+          "id": "auth_type",
+          "type": "data.enums.account.enums.auth_type",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "identifier",
+          "type": "_types.customs.auth_identifier",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "password",
+          "type": "_types.basics.string",
+          "nullable": false,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "result",
@@ -260,6 +312,38 @@ export const pageMeta = {
     {
       "name": "verify_code",
       "summary": "校验验证码",
+      "params": [
+        {
+          "id": "auth_type",
+          "type": "data.enums.account.enums.auth_type",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "identifier",
+          "type": "_types.customs.verification_target",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "purpose",
+          "type": "data.enums.account.enums.verification_purpose",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "code",
+          "type": "_types.customs.verification_code",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "account_id",
+          "type": "_types.customs.id",
+          "nullable": true,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "result",
@@ -356,6 +440,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
+      if (fieldExprs[name]) return fieldExprs[name](scope) ?? '—'
       return scope[name] ?? '—'
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
@@ -364,7 +449,7 @@ export default defineComponent({
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
-      const value = String(props.data[name] ?? '')
+      const value = String(props.data[name] ?? spec?.default ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })

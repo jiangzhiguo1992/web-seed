@@ -4203,3 +4203,14 @@ func TestStorageEntryTableAndArchiveExclusive(t *testing.T) {
 		t.Fatalf("table/archive_of exclusivity not reported: %v", c.errs)
 	}
 }
+
+func TestOptionalBooleanMustDeclareDefault(t *testing.T) {
+	field := Field{Name: "flag", Type: "_types.basics.boolean"}
+	if err := validateSchemaDefaults([]Field{field}); err == nil {
+		t.Fatal("optional boolean without default must fail")
+	}
+	field.Default = false
+	if err := validateSchemaDefaults([]Field{field}); err != nil {
+		t.Fatalf("optional boolean with default must pass: %v", err)
+	}
+}

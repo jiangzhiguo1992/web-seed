@@ -4,15 +4,18 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
-  "action": { label: "action", render: "text", widget: "string", required: true, autocomplete: "" },
-  "code": { label: "验证码", render: "text", widget: "string", required: false, autocomplete: "one-time-code" },
-  "email": { label: "邮箱", render: "text", widget: "string", required: false, autocomplete: "" },
-  "number": { label: "number", render: "text", widget: "string", required: false, autocomplete: "" },
-  "password": { label: "密码", render: "text", widget: "password", required: false, autocomplete: "new-password" },
-  "phone": { label: "手机号", render: "text", widget: "string", required: false, autocomplete: "" },
-  "status": { label: "status", render: "text", widget: "string", required: false, autocomplete: "" },
-  "username": { label: "用户名", render: "text", widget: "string", required: false, autocomplete: "" },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "action": { label: "action", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+  "code": { label: "验证码", render: "text", widget: "string", required: false, autocomplete: "one-time-code", edit: true, default: null },
+  "email": { label: "邮箱", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "number": { label: "number", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "password": { label: "密码", render: "text", widget: "password", required: false, autocomplete: "new-password", edit: true, default: null },
+  "phone": { label: "手机号", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+  "status": { label: "status", render: "text", widget: "string", required: false, autocomplete: "", edit: false, default: null },
+  "username": { label: "用户名", render: "text", widget: "string", required: false, autocomplete: "", edit: true, default: null },
+}
+
+const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -38,6 +41,16 @@ export const pageMeta = {
   "inits": [
     "load_account"
   ],
+  "params": {
+    "default": [
+      {
+        "id": "id",
+        "type": "_types.customs.id",
+        "nullable": false,
+        "required": true
+      }
+    ]
+  },
   "sources": {
     "account": {
       "actions": [
@@ -127,6 +140,26 @@ export const pageMeta = {
     {
       "name": "bind_email",
       "summary": "绑定邮箱",
+      "params": [
+        {
+          "id": "action",
+          "type": "data.enums.account.enums.auth_bind_action",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "username",
+          "type": "_types.customs.email_username",
+          "nullable": true,
+          "required": false
+        },
+        {
+          "id": "email",
+          "type": "_types.customs.email_domain",
+          "nullable": true,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "binding",
@@ -211,6 +244,26 @@ export const pageMeta = {
     {
       "name": "bind_password",
       "summary": "设置密码",
+      "params": [
+        {
+          "id": "action",
+          "type": "data.enums.account.enums.auth_password_action",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "username",
+          "type": "_types.customs.auth_username",
+          "nullable": true,
+          "required": false
+        },
+        {
+          "id": "password",
+          "type": "_types.basics.string",
+          "nullable": true,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "binding",
@@ -295,6 +348,26 @@ export const pageMeta = {
     {
       "name": "bind_phone",
       "summary": "绑定手机号",
+      "params": [
+        {
+          "id": "action",
+          "type": "data.enums.account.enums.auth_bind_action",
+          "nullable": false,
+          "required": false
+        },
+        {
+          "id": "code",
+          "type": "_types.customs.phone_code",
+          "nullable": true,
+          "required": false
+        },
+        {
+          "id": "phone",
+          "type": "_types.customs.phone_number",
+          "nullable": true,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "binding",
@@ -429,6 +502,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
+      if (fieldExprs[name]) return fieldExprs[name](scope) ?? '—'
       return scope[name] ?? '—'
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
@@ -437,7 +511,7 @@ export default defineComponent({
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
-      const value = String(props.data[name] ?? '')
+      const value = String(props.data[name] ?? spec?.default ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })

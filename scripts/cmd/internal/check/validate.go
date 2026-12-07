@@ -629,6 +629,22 @@ func (c *Checker) checkDefaultType(path string, value any, typeRef string) {
 // 生成字段必须标记为不可手写，write 只允许 forbidden。
 // validateMetaFields 校验字段规范自身：同层 name 唯一且非空，description 非空。
 // Unordered 是运行时注入的类型族参数，不在 _meta 中手写。
+// validateSchemaDefaults 要求可选布尔字段显式声明 default，避免“省略时为 true 还是 false”的隐式语义。
+func validateSchemaDefaults(fields []Field) error {
+	for _, f := range fields {
+		if !f.Required && f.Default == nil && normalizeTypeExpr(f.Type) == "boolean" {
+			return fmt.Errorf("field %s: optional boolean must declare default", f.Name)
+		}
+		if err := validateSchemaDefaults(f.Fields); err != nil {
+			return err
+		}
+		if err := validateSchemaDefaults(f.ItemFields); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func validateMetaFields(fields []Field, where string) error {
 	seen := map[string]bool{}
 	for _, f := range fields {

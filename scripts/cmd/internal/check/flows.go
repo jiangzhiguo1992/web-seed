@@ -1322,6 +1322,24 @@ func equalStrings(a, b []string) bool {
 	return true
 }
 
+func sortedTypeKeys(m map[string]string) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func sortedReturnKeys(m map[string]returnType) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
 // checkFlowOperationIO 校验 operation.params/returns 与协议/服务签名一致。
 func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, closure map[string]bool) {
 	paramTypes := map[string]string{}
@@ -1332,13 +1350,33 @@ func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, c
 		services = append(services, svc)
 	}
 	sort.Strings(services)
+	paramConflict := map[string]bool{}
+	returnConflict := map[string]bool{}
 	for _, svc := range services {
-		for name, typ := range c.pageParamTypes[svc] {
-			paramTypes[name] = typ
+		for _, name := range sortedTypeKeys(c.pageParamTypes[svc]) {
+			typ := c.pageParamTypes[svc][name]
+			if prev, ok := paramTypes[name]; ok && prev != "" && typ != "" && !c.pageTypeCompatible(prev, typ) && !c.pageTypeCompatible(typ, prev) {
+				if !paramConflict[name] {
+					c.rulef("flow-operation-io", "%s: param %s has conflicting types %s and %s across services in the operation call chain", where, name, prev, typ)
+					paramConflict[name] = true
+				}
+				continue
+			}
+			if _, ok := paramTypes[name]; !ok || paramTypes[name] == "" {
+				paramTypes[name] = typ
+			}
 		}
-		for name, rt := range c.methodReturns[svc] {
+		for _, name := range sortedReturnKeys(c.methodReturns[svc]) {
+			rt := c.methodReturns[svc][name]
 			if name != "err" {
-				returnTypes[name] = rt.typ
+				if prev, ok := returnTypes[name]; ok && prev != "" && rt.typ != "" && !c.pageTypeCompatible(prev, rt.typ) && !c.pageTypeCompatible(rt.typ, prev) {
+					if !returnConflict[name] {
+						c.rulef("flow-operation-io", "%s: return %s has conflicting types %s and %s across services in the operation call chain", where, name, prev, rt.typ)
+						returnConflict[name] = true
+					}
+				} else if _, ok := returnTypes[name]; !ok || returnTypes[name] == "" {
+					returnTypes[name] = rt.typ
+				}
 			}
 			c.collectTypeFieldTypes(rt.typ, returnFields, map[string]bool{})
 		}

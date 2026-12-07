@@ -4,8 +4,11 @@ import { Avatar, Badge, Breadcrumb, Button, ButtonWidget, Chart, CommandPalette,
 import type { CommandItem, SelectOption, TableColumn, TableRow, TabItem } from '@webseed/ui-kit'
 import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'
 
-const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {
-  "input": { label: "导入内容", render: "text", widget: "string", required: true, autocomplete: "" },
+const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "input": { label: "导入内容", render: "text", widget: "string", required: true, autocomplete: "", edit: true, default: null },
+}
+
+const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
 }
 
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
@@ -29,6 +32,9 @@ const widgetLifecycle: Record<string, { created?: string; destroyed?: string }> 
 export const pageMeta = {
   "id": "feature.pages.dictionary_import",
   "inits": [],
+  "params": {
+    "default": []
+  },
   "returns": {
     "default": []
   },
@@ -60,6 +66,14 @@ export const pageMeta = {
     {
       "name": "submit",
       "summary": "批量导入字典",
+      "params": [
+        {
+          "id": "input",
+          "type": "cap.services.dictionary.schemas.DictionaryImportInput",
+          "nullable": false,
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "result",
@@ -145,6 +159,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
+      if (fieldExprs[name]) return fieldExprs[name](scope) ?? '—'
       return scope[name] ?? '—'
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
@@ -153,7 +168,7 @@ export default defineComponent({
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
     const fieldControl = (name: string) => {
       const spec = fieldSpecs[name]
-      const value = String(props.data[name] ?? '')
+      const value = String(props.data[name] ?? spec?.default ?? '')
       const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)
       const testId = `page.${PAGE_NAME}.field.${name}`
       if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })

@@ -176,8 +176,8 @@ fields:
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "参数名" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
-          - { name: nullable, type: _types.basics.boolean, required: true, description: "该参数是否可为空" }
-          - { name: default, type: _types.basics.any, required: false, description: "缺省值；省略表示必填" }
+          - { name: nullable, type: _types.basics.boolean, required: true, description: "该参数是否可为空；nullable:true 且省略 default 表示必填但可传 null，需要可省略时显式写 default: null" }
+          - { name: default, type: _types.basics.any, required: false, description: "缺省值；省略表示必填；写 null 必须同时 nullable:true" }
           - { name: description, type: _types.basics.string, required: true, description: "参数说明" }
       - name: returns
         type: _types.structures.list<_types.structures.object>
@@ -187,7 +187,7 @@ fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "结果名" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "结果值类型" }
           - { name: value, type: _types.basics.string, required: true, pattern: '^step\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.(?:[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\]))*$', description: "结果来源；必须指向前序 step 输出" }
-          - { name: nullable, type: _types.basics.boolean, required: true, description: "结果是否可为 null" }
+          - { name: nullable, type: _types.basics.boolean, required: true, description: "成功路径结果是否可为 null；step output 可空时 return 必须可空" }
           - { name: description, type: _types.basics.string, required: true, description: "结果说明" }
       - name: steps
         type: _types.structures.list<_types.structures.object>
@@ -216,7 +216,7 @@ fields:
             item_fields:
               - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输出名；必须是 operation return、页面 return 或动作 return" }
               - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
-              - { name: nullable, type: _types.basics.boolean, required: true, description: "产出是否可为 null" }
+              - { name: nullable, type: _types.basics.boolean, required: true, description: "成功路径产出是否可为 null；operation 返回 nullable 不自动传播到此字段" }
               - { name: description, type: _types.basics.string, required: false, description: "这项产出的业务含义" }
           - name: errors
             type: _types.structures.list<_types.structures.object>
@@ -292,12 +292,12 @@ nodes:
             - { name: description, type: _types.basics.string, required: true, description: "字段的业务说明" }
             - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "字段名；必须存在于来源类型的字段集合" }
             - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "字段值类型；必须与来源字段类型兼容" }
-            - { name: nullable, type: _types.basics.boolean, required: true, description: "字段值是否可为 null" }
-            - { name: default, type: _types.basics.any, required: false, description: "默认值；类型必须与 type 兼容" }
-            - { name: expr, type: _types.basics.string, required: false, description: "计算表达式；只能引用 field.<name>、value、字面量、算术/比较/布尔运算符与括号" }
+            - { name: nullable, type: _types.basics.boolean, required: true, description: "字段值是否可为 null；与来源字段的 nullable 对齐，不得把可空来源声明为非空" }
+            - { name: default, type: _types.basics.any, required: false, description: "默认值；类型必须与 type 兼容；作为表单初值，写 null 必须同时 nullable:true" }
+            - { name: expr, type: _types.basics.string, required: false, description: "计算表达式；只能引用 field.<name>、value、字面量、算术/比较/布尔运算符与括号；生成器在详情渲染时计算" }
             - { name: edit, type: _types.basics.boolean, required: false, default: false, description: "是否可编辑；true 的字段可作为 form.<field> 输入" }
             - { name: autocomplete, type: _types.basics.string, required: false, enum: [ username, current-password, new-password, email, tel, one-time-code, name, given-name, family-name, organization, street-address, postal-code, country, url, off ], description: "浏览器自动填充提示" }
-            - { name: secret, type: _types.basics.boolean, required: false, description: "是否敏感输入；来源为 secret 字段时必填" }
+            - { name: secret, type: _types.basics.boolean, required: false, default: false, description: "是否敏感输入；来源为 secret 字段时必填" }
     - name: triggers
       type: _types.structures.list<_types.structures.object>
       required: false
@@ -334,7 +334,7 @@ nodes:
     - name: container
       type: _types.structures.list<_types.structures.object>
       required: false
-      description: "子组件布局说明；必须与 children 一一对应"
+      description: "子组件布局说明；必须与 children 一一对应；布局是软约束，不参与生成"
       item_fields:
         - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "子组件实例 ID" }
         - { name: layout, type: _types.basics.string, required: false, description: "该子组件的布局/摆放规则；软约束" }
@@ -357,7 +357,7 @@ rules:
   - { id: page-field-binding, text: "每个 actions.params 必须被 sources[from=params] 或 step.input params.<name> 消费；每个 source 必须至少有一个 action 绑定且被至少一个 widget 绑定；每个 sources.actions 的 action 必须属于本页", implemented_by: [ page-field-binding ] }
   - { id: page-action-flow, text: "actions.steps 通过 kind=operations 引用 operation；每个被页面引用的 operation 必须把本页写入 implemented_by；页面在 implemented_by 中出现的每个 operation 必须被某个 operations 步骤引用", implemented_by: [ page-action-flow ] }
   - { id: page-action-steps, text: "actions.steps 非空且 step id 在列表内唯一；kind 只能是 operations/broadcasts/views/when/content_provider；operations 必须声明 operation；goto 必填且只能指向本动作更靠后的 step 或 $end；每个 step 必须从第一个 step 可达；when 只允许 kind=when 且必须有非空 branch，branch 必须 input/expr/goto 且 input 在本步 input 中声明并被该分支 expr 引用，每个 input 必须被至少一个分支引用；step.input.value 只能引用 params/form/route.params/row/query/device/user/page/auth/topic 或前序 step 输出，params/route.params/topic 的根引用必须存在；broadcasts 不得声明 output/errors；views 只有 open_page/close_page 可声明 output 且不得声明 errors；when 不得声明 output/errors；content_provider 不得声明 errors；各 kind 的专属字段必须与 kind 配套且互斥", implemented_by: [ page-action-steps ] }
-  - { id: page-returns, text: "route 页不得声明 info.returns；info.returns 名称唯一；open_page/close_page 的 output 必须命中目标页对应 returns 签名且类型兼容，签名由 output id 唯一匹配；目标页的 required returns 必须出现在 close_page 的 output 中；非 route 页的每个 return 至少被一个 close_page output 产生；close_page 的 input id 必须命中本页 returns；actions.returns 的 value 必须指向本动作前序 step output，nullable 必填，类型必须兼容", implemented_by: [ page-returns ] }
+  - { id: page-returns, text: "route 页不得声明 info.returns；info.returns 名称唯一；open_page/close_page 的 output 必须命中目标页对应 returns 签名且类型兼容，签名由 output id 唯一匹配；目标页的 required returns 必须出现在 close_page 的 output 中；非 route 页的每个 return 至少被一个 close_page output 产生；close_page 的 input id 必须命中本页 returns；actions.returns 的 value 必须指向本动作前序 step output，nullable 必填且必须覆盖可空的 step output，类型必须兼容", implemented_by: [ page-returns ] }
   - { id: page-topics, text: "info.topics 的 id 必须存在于 feature.topics；info.topics.consumer 唯一且必须是本页动作，并与 feature.topics.subscribers 双向一致；broadcasts 步骤的 topic 必须存在于 feature.topics，发送动作必须出现在 publishers 中，input 必须命中 topic payload 且类型兼容，并覆盖 required", implemented_by: [ page-topics, schema.unique ] }
   - { id: page-action-effects, text: "views.navigate 的 target 必须是已存在的 route；refresh 的 target 必须是本页 sources key；navigate/open_page 的 input 必须覆盖目标页对应 params 签名的必填项，签名由 input id 唯一匹配", implemented_by: [ page-action-effects ] }
   - { id: page-params, text: "actions.params 名称唯一；actions.steps[].input 的 key 必须是 flow operation 参数且来源类型兼容，来源 nullable 不得放宽 operation 参数，operation 必填参数不得缺失（access_token 由 auth 注入，不需声明）；props.fields[].expr 必须是合法表达式且 field.<name> 引用同 widget 的字段", implemented_by: [ page-params ] }

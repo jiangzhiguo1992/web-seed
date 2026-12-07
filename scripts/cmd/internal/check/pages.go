@@ -210,7 +210,6 @@ type pageWidgetInfo struct {
 	// Source 是第一条 bind 的 source key。
 	Source string
 	Nested bool
-	Depth  int
 }
 
 type pageContainer struct {
@@ -246,16 +245,6 @@ func (w pageWidgetInfo) triggerActions(event string) []string {
 	return out
 }
 
-type pageRouteRef struct {
-	Action string
-	Value  string
-}
-
-type pageRoutesInfo struct {
-	Inbound  []pageRouteRef
-	Outbound []pageRouteRef
-}
-
 type pageTopicRef struct {
 	ID       string
 	Consumer string
@@ -272,7 +261,6 @@ type pageInfo struct {
 	Sources             map[string]pageSourceInfo
 	Actions             map[string]pageActionInfo
 	InitRefs            []string
-	Routes              pageRoutesInfo
 	Topics              []pageTopicRef
 	Widgets             map[string]pageWidgetInfo
 	WidgetOrder         []string
@@ -284,7 +272,6 @@ type pageInfo struct {
 	// ParamsUsed/ReturnsUsed 记录被导航/打开/关闭步骤实际选择的签名 key。
 	ParamsUsed  map[string]bool
 	ReturnsUsed map[string]bool
-	FieldUsed   map[string]bool
 	FormFields  map[string]bool
 	WidgetPaths map[string]string
 	// Elements 是 Widgets 的别名，供场景校验按 widget ID 定位。
@@ -719,7 +706,6 @@ type pageFlowOp struct {
 	ParamRequired map[string]bool
 	ParamNullable map[string]bool
 	Returns       map[string]string
-	Fields        map[string]string // 返回类型的扁平字段 → sensitivity
 	Errors        map[string]bool
 	Protocols     []string
 	ImplementedBy []string
@@ -805,7 +791,6 @@ func (c *Checker) loadPageFlowOps() map[string]pageFlowOp {
 				ParamRequired: map[string]bool{},
 				ParamNullable: map[string]bool{},
 				Returns:       map[string]string{},
-				Fields:        map[string]string{},
 				Errors:        map[string]bool{},
 				ImplementedBy: stringList(item["implemented_by"]),
 			}
@@ -829,13 +814,6 @@ func (c *Checker) loadPageFlowOps() map[string]pageFlowOp {
 				}
 				typ := stringValue(ret["type"])
 				op.Returns[name] = typ
-				fields := map[string]string{}
-				c.collectTypeFields(typ, fields, map[string]bool{})
-				for field, sensitivity := range fields {
-					if existing, ok := op.Fields[field]; !ok || existing == "" {
-						op.Fields[field] = sensitivity
-					}
-				}
 			}
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
@@ -986,10 +964,9 @@ func collectNestedPageWidgets(pi *pageInfo, parent map[string]any, depth int) {
 			continue
 		}
 		w := parsePageWidgetInfo(item)
-		w.Depth = depth + 1
 		pi.Widgets[w.ID] = w
 		pi.WidgetOrder = append(pi.WidgetOrder, w.ID)
-		collectNestedPageWidgets(pi, item, w.Depth)
+		collectNestedPageWidgets(pi, item, depth+1)
 	}
 }
 
@@ -1027,7 +1004,6 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 		Returns:       map[string]map[string]pageReturnInfo{},
 		ParamsUsed:    map[string]bool{},
 		ReturnsUsed:   map[string]bool{},
-		FieldUsed:     map[string]bool{},
 		FormFields:    map[string]bool{},
 		WidgetPaths:   map[string]string{},
 	}
@@ -1060,19 +1036,6 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 			returns[name] = pageReturnInfo{Type: stringValue(item["type"]), Required: required}
 		}
 		pi.Returns[signature] = returns
-	}
-	routes, _ := asMap(infoDoc["routes"])
-	for _, rawRef := range asList(routes["inbound"]) {
-		ref, _ := asMap(rawRef)
-		if ref != nil {
-			pi.Routes.Inbound = append(pi.Routes.Inbound, pageRouteRef{Action: stringValue(ref["from"]), Value: stringValue(ref["value"])})
-		}
-	}
-	for _, rawRef := range asList(routes["outbound"]) {
-		ref, _ := asMap(rawRef)
-		if ref != nil {
-			pi.Routes.Outbound = append(pi.Routes.Outbound, pageRouteRef{Action: stringValue(ref["to"]), Value: stringValue(ref["value"])})
-		}
 	}
 	for _, rawTopic := range asList(infoDoc["topics"]) {
 		topic, _ := asMap(rawTopic)
@@ -1112,7 +1075,6 @@ func buildPageInfo(id string, doc map[string]any) *pageInfo {
 				continue
 			}
 			w := parsePageWidgetInfo(item)
-			w.Depth = 1
 			pi.Widgets[w.ID] = w
 			pi.WidgetOrder = append(pi.WidgetOrder, w.ID)
 			collectNestedPageWidgets(pi, item, 1)
@@ -1599,7 +1561,6 @@ func (c *Checker) checkWidgetProps(rel, where string, w pageWidgetInfo, pi *page
 				c.rulef("page-widget-shape", "%s: props field %s is declared more than once in this widget", where, field.Name)
 			}
 			seenFields[field.Name] = true
-			pi.FieldUsed[field.Name] = true
 			if field.Edit {
 				pi.FormFields[field.Name] = true
 			}
@@ -2502,6 +2463,9 @@ func (c *Checker) checkPageActionReturns(rel, name string, action pageActionInfo
 			}
 			if ret.Type != "" && outType != "" && !c.pageTypeCompatible(ret.Type, outType) {
 				c.rulef("page-returns", "%s: return %s type %s does not match step output %s type %s", where, ret.ID, ret.Type, parts[2], outType)
+			}
+			if out.Nullable && !ret.Nullable {
+				c.rulef("page-returns", "%s: return %s is not nullable but step output %s is nullable on the success path", where, ret.ID, parts[2])
 			}
 		}
 		if !found {

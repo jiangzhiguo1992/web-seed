@@ -444,6 +444,9 @@ func validateSchemaMeta(s *Schema, path string) error {
 	if err := validateMetaFields(s.Fields, "fields"); err != nil {
 		return fmt.Errorf("%s: %w", path, err)
 	}
+	if err := validateSchemaDefaults(s.Fields); err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
 	return nil
 }
 

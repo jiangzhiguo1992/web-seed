@@ -48,7 +48,7 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "场景 ID；项 ID 为 scenario.protocols.http.<file>.<id>" }
       - { name: summary, type: _types.basics.string, required: true, description: "场景说明" }
-      - { name: pending, type: _types.basics.boolean, required: false, description: "结构性/待实现场景；acceptance runner 默认跳过，-include-pending 可强制执行" }
+      - { name: pending, type: _types.basics.boolean, required: false, default: false, description: "结构性/待实现场景；省略按 false；acceptance runner 默认跳过，-include-pending 可强制执行" }
       - name: actor
         type: _types.structures.object
         required: true

@@ -85,7 +85,7 @@ fields:
                   - { name: value, type: _types.basics.string, required: false, description: "固定值；与 type 二选一" }
                   - { name: type, type: _types.basics.string, required: false, pattern: '^(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)$', description: "header 值类型 ID；与 value 二选一" }
                   - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
-                  - { name: multiple, type: _types.basics.boolean, required: false, description: "是否允许重复；如 Link" }
+                  - { name: multiple, type: _types.basics.boolean, required: false, default: false, description: "是否允许重复；如 Link" }
               - name: path
                 type: _types.structures.list<_types.structures.object>
                 required: false
@@ -145,7 +145,7 @@ fields:
                   - { name: value, type: _types.basics.string, required: false, description: "固定值；与 type 二选一" }
                   - { name: type, type: _types.basics.string, required: false, pattern: '^(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)$', description: "header 值类型 ID" }
                   - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
-                  - { name: multiple, type: _types.basics.boolean, required: false, description: "是否允许重复；如 Link" }
+                  - { name: multiple, type: _types.basics.boolean, required: false, default: false, description: "是否允许重复；如 Link" }
               - { name: msg, type: _types.basics.string, required: true, description: "响应默认消息" }
               - { name: errors, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "业务错误 ID" }
               - name: body

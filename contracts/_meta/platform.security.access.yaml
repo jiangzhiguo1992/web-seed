@@ -62,7 +62,8 @@ fields:
       - name: audit
         type: _types.basics.boolean
         required: false
-        description: "是否写审计"
+        default: false
+        description: "是否写审计；省略按 false"
 
       - name: rate_limit
         type: _types.structures.object

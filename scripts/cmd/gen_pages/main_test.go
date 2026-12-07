@@ -358,6 +358,7 @@ func TestPageTypesMatchGeneratorStructs(t *testing.T) {
 		"PageStepWhen":         pageWhenBranch{},
 		"PageStepViews":        pageStepViews{},
 		"PageStep":             pageStep{},
+		"PageParam":            pageParam{},
 		"PageAction":           pageMetaAction{},
 		"PageTopic":            pageTopic{},
 		"PageSource":           pageSource{},
@@ -497,3 +498,58 @@ func TestPageComponentEmitsPageStatesAndItems(t *testing.T) {
 }
 
 func boolPtr(value bool) *bool { return &value }
+
+func TestFieldExprsToJS(t *testing.T) {
+	if got := fieldExprsToJS("field.a + value", "total"); got != `values["a"] + values["total"]` {
+		t.Fatalf("fieldExprsToJS = %q", got)
+	}
+	if got := fieldExprsToJS("field.value", "value"); got != `values["value"]` {
+		t.Fatalf("fieldExprsToJS field.value = %q", got)
+	}
+}
+
+func TestPageMetaIncludesActionParams(t *testing.T) {
+	src, err := pageMetaSource(pageFile{
+		ID: "feature.pages.x",
+		Info: pageInfo{Name: "x", Summary: "x", Params: map[string][]pageParam{
+			"default": {{ID: "id", Type: "_types.customs.id", Required: true}},
+		}},
+		Action: map[string]pageAction{
+			"load": {Summary: "load", Params: []pageParam{{ID: "id", Type: "_types.customs.id", Required: true}}},
+		},
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(src)
+	for _, want := range []string{`"params"`, `"id"`, `"required": true`} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("pageMeta missing %s: %s", want, got)
+		}
+	}
+}
+
+func TestFormWidgetFiltersNonEditableFields(t *testing.T) {
+	source, err := pageComponentSource(pageFile{
+		Info: pageInfo{Name: "x", Summary: "x"},
+		UI: pageUI{Body: []pageWidget{{
+			ID: "form", Summary: "form", Widget: "_widgets.input.form.variants.default",
+			Props: []pageProp{{Bind: "form", Type: "_types.structures.object", Fields: []pagePropField{
+				{Name: "name", Type: "_types.basics.string", Edit: true, Default: "guest"},
+				{Name: "readonly", Type: "_types.basics.string", Edit: false},
+			}}},
+			Triggers: []pageTrigger{{Event: "click", Action: "feature.pages.x.actions.submit", Summary: "submit"}},
+		}}},
+		Action: map[string]pageAction{"submit": {Summary: "submit", Steps: []pageStep{{ID: "call", Kind: "when", Summary: "x", Goto: "$end"}}}},
+	}, nil, nil, false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(source)
+	if !strings.Contains(got, `"name": { label`) || !strings.Contains(got, `edit: true`) || !strings.Contains(got, `default: "guest"`) {
+		t.Fatalf("generated form metadata missing edit/default: %s", got)
+	}
+	if strings.Contains(got, `fieldBlock("readonly")`) {
+		t.Fatalf("form rendered non-editable field: %s", got)
+	}
+}

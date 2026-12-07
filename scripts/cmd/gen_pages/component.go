@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -227,6 +229,19 @@ func (w pageWidget) bindFields() []string {
 	return out
 }
 
+// editFields 返回 form 可编辑字段；edit=false 的字段只用于展示。
+func (w pageWidget) editFields() []string {
+	var out []string
+	for _, prop := range w.Props {
+		for _, field := range prop.Fields {
+			if field.Name != "" && field.Edit {
+				out = append(out, field.Name)
+			}
+		}
+	}
+	return out
+}
+
 // source 返回 widget 运行时读取的 source key。
 func (w pageWidget) source() string {
 	for _, prop := range w.Props {
@@ -362,7 +377,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("import { defineComponent, h, onMounted, onUnmounted, ref, type PropType } from 'vue'\n\n")
 
 	// 字段与动作元数据。
-	b.WriteString("const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string }> = {\n")
+	b.WriteString("const fieldSpecs: Record<string, { label: string; render: string; widget: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {\n")
 	fieldSpecs := map[string]pagePropField{}
 	for _, widget := range ordered {
 		for _, prop := range widget.Props {
@@ -391,7 +406,25 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 		if field.Secret {
 			widget = "password"
 		}
-		fmt.Fprintf(&b, "  %s: { label: %s, render: %s, widget: %s, required: %t, autocomplete: %s },\n", jsString(name), jsString(label), jsString("text"), jsString(widget), !field.Nullable, jsString(field.Autocomplete))
+		defaultLiteral := "null"
+		if field.Default != nil {
+			if raw, err := json.Marshal(field.Default); err == nil {
+				defaultLiteral = string(raw)
+			}
+		}
+		fmt.Fprintf(&b, "  %s: { label: %s, render: %s, widget: %s, required: %t, autocomplete: %s, edit: %t, default: %s },\n", jsString(name), jsString(label), jsString("text"), jsString(widget), !field.Nullable, jsString(field.Autocomplete), field.Edit, defaultLiteral)
+	}
+	b.WriteString("}\n\n")
+	b.WriteString("const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {\n")
+	exprNames := make([]string, 0)
+	for name, field := range fieldSpecs {
+		if strings.TrimSpace(field.Expr) != "" {
+			exprNames = append(exprNames, name)
+		}
+	}
+	sort.Strings(exprNames)
+	for _, name := range exprNames {
+		fmt.Fprintf(&b, "  %s: (values) => (%s),\n", jsString(name), fieldExprsToJS(fieldSpecs[name].Expr, name))
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [\n")
@@ -513,6 +546,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("  setup(props, { emit }) {\n")
 	b.WriteString("    const fieldValue = (name: string, source = '') => {\n")
 	b.WriteString("      const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data\n")
+	b.WriteString("      if (fieldExprs[name]) return fieldExprs[name](scope) ?? '—'\n")
 	b.WriteString("      return scope[name] ?? '—'\n")
 	b.WriteString("    }\n")
 	b.WriteString("    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []\n")
@@ -521,7 +555,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("    const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'\n")
 	b.WriteString("    const fieldControl = (name: string) => {\n")
 	b.WriteString("      const spec = fieldSpecs[name]\n")
-	b.WriteString("      const value = String(props.data[name] ?? '')\n")
+	b.WriteString("      const value = String(props.data[name] ?? spec?.default ?? '')\n")
 	b.WriteString("      const onField = (event: Event) => emit('field', name, (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value)\n")
 	b.WriteString("      const testId = `page.${PAGE_NAME}.field.${name}`\n")
 	b.WriteString("      if (spec?.widget === 'textarea') return h('textarea', { class: 'ui-textarea', value, onInput: onField, 'data-testid': testId })\n")
@@ -726,7 +760,7 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 	case "drawer":
 		fmt.Fprintf(&b, "h(DrawerWidget, { %s })", panelArgs(widget))
 	case "form":
-		fields := widget.bindFields()
+		fields := widget.editFields()
 		action := widget.triggerAction("click")
 		if action == "" {
 			return "", fmt.Errorf("form %s requires a click trigger", id)
@@ -1041,6 +1075,7 @@ func chartKind(variant string) string {
 type pageMetaAction struct {
 	Name    string             `json:"name"`
 	Summary string             `json:"summary"`
+	Params  []pageParam        `json:"params,omitempty"`
 	Returns []pageActionReturn `json:"returns,omitempty"`
 	Steps   []pageStep         `json:"steps"`
 }
@@ -1059,6 +1094,7 @@ type pageOperationBinding struct {
 type pageMetaDoc struct {
 	ID               string                                `json:"id"`
 	Inits            []string                              `json:"inits"`
+	Params           map[string][]pageParam                `json:"params,omitempty"`
 	Returns          map[string][]pageReturn               `json:"returns,omitempty"`
 	Sources          map[string]pageSource                 `json:"sources,omitempty"`
 	Topics           []pageTopic                           `json:"topics,omitempty"`
@@ -1099,6 +1135,16 @@ func emptyLifecycleMap(in map[string]pageWidgetLifecycle) map[string]pageWidgetL
 	return in
 }
 
+// fieldExprsToJS 把契约表达式转换为生成代码中的 JS 表达式。
+// 只支持 checker 已校验的 field.<name>、value、字面量与运算符。
+func fieldExprsToJS(expr, own string) string {
+	re := regexp.MustCompile(`\bfield\.([a-zA-Z0-9_]+)`)
+	out := re.ReplaceAllString(expr, `values["$1"]`)
+	valueRe := regexp.MustCompile(`(^|[^A-Za-z0-9_"'])value($|[^A-Za-z0-9_"'])`)
+	replacement := `${1}values[` + strconv.Quote(own) + `]${2}`
+	return valueRe.ReplaceAllString(out, replacement)
+}
+
 func pageMetaSource(file pageFile, operations map[string]pageOperationBinding) ([]byte, error) {
 	names := make([]string, 0, len(file.Action))
 	for name := range file.Action {
@@ -1112,7 +1158,7 @@ func pageMetaSource(file pageFile, operations map[string]pageOperationBinding) (
 		if steps == nil {
 			steps = []pageStep{}
 		}
-		actions = append(actions, pageMetaAction{Name: name, Summary: action.Summary, Returns: action.Returns, Steps: steps})
+		actions = append(actions, pageMetaAction{Name: name, Summary: action.Summary, Params: action.Params, Returns: action.Returns, Steps: steps})
 	}
 	sources := file.Sources
 	if len(sources) == 0 {
@@ -1154,6 +1200,7 @@ func pageMetaSource(file pageFile, operations map[string]pageOperationBinding) (
 	encoded, err := json.MarshalIndent(pageMetaDoc{
 		ID:               file.ID,
 		Inits:            inits,
+		Params:           file.Info.Params,
 		Returns:          file.Info.Returns,
 		Sources:          sources,
 		Topics:           file.Info.Topics,
@@ -1315,9 +1362,18 @@ export type PageStep = {
   goto: string
 }
 
+export type PageParam = {
+  id: string
+  type: string
+  nullable: boolean
+  required: boolean
+  default?: unknown
+}
+
 export type PageAction = {
   name: string
   summary: string
+  params?: readonly PageParam[]
   returns?: readonly PageActionReturn[]
   steps: readonly PageStep[]
 }
@@ -1375,6 +1431,7 @@ export type PageActionReturn = {
 export type PageMeta = {
   id: string
   inits: readonly string[]
+  params?: Readonly<Record<string, readonly PageParam[]>>
   returns?: Readonly<Record<string, readonly PageReturn[]>>
   sources?: Readonly<Record<string, PageSource>>
   topics?: readonly PageTopic[]
